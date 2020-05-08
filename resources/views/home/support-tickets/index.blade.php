@@ -89,7 +89,7 @@
                 ]
             ])
                 @slot('actions')
-                    <a class="ivu-btn ivu-btn-primary ivu-btn-small" href="{{ route('home.support-tickets.show', ['id' => '$resourceId']) }}">
+                    <a class="ivu-btn ivu-btn-primary ivu-btn-small" href="{{ route('home.support-tickets.show', '$resourceId') }}">
                         {{ trans('app.view') }}
                     </a>
                 @endslot

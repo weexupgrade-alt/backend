@@ -96,7 +96,7 @@
             <warehouse-entry-detail
                     :id="showWarehouseEntryId"
                     v-if="showModal"
-                    loading-path="{{ route($routeNameSpace . '.show', ['id' => 'itemId']) }}"
+                    loading-path="{{ route($routeNameSpace . '.show', 'itemId') }}"
             ></warehouse-entry-detail>
         </Modal>
         @endcomponent

@@ -1,4 +1,4 @@
-FROM php:7.2-fpm
+FROM php:7.4-fpm
 RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" > composer-setup.php \
     && php composer-setup.php \
     && php -r "unlink('composer-setup.php');" \
@@ -9,12 +9,12 @@ RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" > 
 # echo 'deb http://mirrors.163.com/debian-security/ jessie/updates main non-free contrib' >> /etc/apt/sources.list
 
 #install nodejs
-RUN curl -sL https://deb.nodesource.com/setup_10.x | bash - \
+RUN curl -sL https://deb.nodesource.com/setup_12.x | bash - \
     # && sed -i "s#deb.nodesource.com/node_10.x#mirrors.tuna.tsinghua.edu.cn/nodesource/deb_10.x#g" /etc/apt/sources.list.d/nodesource.list \
     && curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
     && echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list
 
-RUN apt-get update && apt-get install -y libmcrypt-dev libjpeg62-turbo-dev libfreetype6-dev libpng-dev git zlib1g-dev libpq-dev libpng-dev nodejs yarn libmagickwand-dev imagemagick cron vim \
+RUN apt-get update && apt-get install -y libmcrypt-dev libjpeg62-turbo-dev libfreetype6-dev libpng-dev git zlib1g-dev libpq-dev libpng-dev libzip-dev libonig-dev nodejs yarn libmagickwand-dev imagemagick cron vim \
     && pecl install imagick mcrypt \
     && docker-php-ext-enable imagick mcrypt \
     && docker-php-ext-install -j$(nproc) mbstring pdo_pgsql zip bcmath pcntl \

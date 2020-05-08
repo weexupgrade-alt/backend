@@ -94,11 +94,11 @@ class Helper
     {
     }
 
-    public static function custom_logs($fileName, $message)
+    public static function custom_logs($fileName, $message, $level = 200)
     {
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
-        $log->addInfo($message);
+        $log->addRecord($level, $message);
     }
 
     public static function curl($url, $params = false, $ispost = 0, $https = 0)

@@ -34,7 +34,7 @@ class ReturnOrdersController extends BaseController
             return response()->json($items);
         }
 
-        return view('admin.return-orders.put-away', compact('queryOrderId', 'items'));
+        return view('admin.return-orders.put-away', compact('queryOrderId1', 'items'));
     }
 
     public function index(Request $request)
@@ -68,7 +68,6 @@ class ReturnOrdersController extends BaseController
         $orders = $orders_query->paginate(50);
         return view('admin.return-orders.index', compact(
             'orders',
-            'ordersCount',
             'queryOrderId',
             'queryUserId',
             'queryState',

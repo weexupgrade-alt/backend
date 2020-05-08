@@ -141,7 +141,7 @@
             <warehouse-entry-detail
             :id="showWarehouseEntryId"
             v-if="showModal"
-            loading-path="{{ route($routeNameSpace . '.show', ['id' => 'itemId']) }}"
+            loading-path="{{ route($routeNameSpace . '.show', 'itemId') }}"
             ></warehouse-entry-detail>
         </Modal>
     @endcomponent
@@ -166,7 +166,7 @@
         this.showWarehouseEntryId = null;
       },
       gotoPutAway: function(entryId) {
-        var url = "{!! route($routeNameSpace . '.put-away', ['entryId' => 'entryItemId', 'commit' => 'commit']) !!}"
+        var url = "{!! route($routeNameSpace . '.put-away', ['id' => 'entryItemId', 'commit' => 'commit']) !!}"
         window.open(decodeURI(url.replace('entryItemId', entryId)));
       },
     },
