@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Console\Commands\Manuals;
+
+use Illuminate\Console\Command;
+use App\Exceptions\LogicException;
+use App\PackingMaterial;
+use App\OutboundOrder;
+use App\WeightConverter;
+
+class ScanOutboundOrder extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'scan:outbound-order
+                            {--pid=0} {--weight=0} {--length=0} {--width=0} {--height=0} {--materialid=0} {--save=0}';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '指定出库单至扫描出库完成';
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return mixed
+     */
+    public function handle()
+    {
+        $order = OutboundOrder::find($this->option('pid'));
+
+        $materialId = $this->option('materialid');
+        $weight = $this->option('weight');
+        $length = $this->option('length');
+        $width = $this->option('width');
+        $height = $this->option('height');
+
+        if ($weight == 0) {
+            $weight = $order->weight;
+            $this->line("未指定重量，使用订单默认重量$weight");
+        }
+        if ($length == 0) {
+            $length = $order->length;
+            $this->line("未指定长度，使用订单默认长度$length");
+        }
+        if ($width == 0) {
+            $width = $order->width;
+            $this->line("未指定宽度，使用订单默认宽度$width");
+        }
+        if ($height == 0) {
+            $height = $order->height;
+            $this->line("未指定高度，使用订单默认高度$height");
+        }
+
+        \DB::transaction(function () use ($order, $weight, $length, $width, $height, $materialId) {
+            if ($weight > pow(10, 8) || $height > pow(10, 8) || $width > pow(10, 8) || $length > pow(10, 8)) {
+                throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
+            }
+
+            if (!$order->getShippingChannel()->canUseChannel($order->order_type, $order->user_id)) {
+                throw new LogicException($order->shipping_channel_key . '渠道不可用 请选择其他渠道');
+            }
+
+            $limitWeight = $order->getShippingChannel()->getAttribute('weight_limit');
+            if ($limitWeight) {
+                $weightUseUnit = $order->getShippingChannel()->getAttribute('weight_limit_unit', 'lb');
+                $weight = (new WeightConverter($weight, 'g'))->getWeightInUnit($weightUseUnit);
+                $temp = explode("-", $limitWeight);
+
+                if ($weight > $temp[1] || $weight < $temp[0]) {
+                    $this->error('商品重量超出渠道限制');
+                    return;
+                }
+            }
+
+            if ($materialId == 0 && $order->is_package) {
+                $this->error('请选择包材');
+                return;
+            }
+
+            if ($this->option('save') == 0) {
+                return;
+            }
+
+            $material = PackingMaterial::find($materialId);
+
+            if ($material) {
+                $order->packing_charge = $material->charge;
+                $order->actual_height  = $material->height;
+                $order->actual_width   = $material->width;
+                $order->actual_length  = $material->length;
+                $order->package_id     = $material->id;
+                $order->dimension_unit = 'in';
+            } else {
+                $order->packing_charge = 0;
+                $order->package_id     = 0;
+            }
+
+            $order->actual_weight = $weight;
+            $order->actual_length = $length;
+            $order->actual_width  = $width;
+            $order->actual_height = $height;
+
+            // 保存扫码出库完成时间
+            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->dimension_unit = 'cm';
+            $order->save();
+
+            if ($order->canRunEvent('check_finish')) {
+                $order->runEvent('check_finish');
+            }
+        });
+    }
+}

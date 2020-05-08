@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Services\Inventory\Manager;
+
+use App\Exceptions\InventoryException;
+
+class InventoryManager
+{
+    protected $inventoryable = null;
+    protected $inventoryChangeCount = 0;
+    protected $warehouseManager = null;
+    protected $bulkWarehouseManager = null;
+    protected $inventoryOwner = null;
+
+    protected $meta = [];
+    protected $externalData = [];
+
+    // 对外开放的库存变更执行结果
+    public $result = null;
+
+    public function __construct($inventoryable, $inventoryChangeCount)
+    {
+        $this->inventoryable = $inventoryable;
+        $this->inventoryChangeCount = $inventoryChangeCount;
+    }
+
+    public function setOwner($inventoryOwner)
+    {
+        $this->inventoryOwner = $inventoryOwner;
+    }
+
+    public function setMeta($meta)
+    {
+        $this->meta = $meta;
+    }
+
+    public function setMetaValue($key, $value)
+    {
+        $this->meta[$key] = $value;
+    }
+
+    public function getMetaValue($key, $value = null)
+    {
+        if (!isset($this->meta[$key])) {
+            $this->meta[$key] = $value;
+        }
+        return $this->meta[$key];
+    }
+
+    public function setExternalData($data)
+    {
+        $this->externalData = $data;
+    }
+
+    public function saveInventoryLog()
+    { }
+
+    public function saveInventories()
+    {
+        return true;
+    }
+
+    public function doInventoryBefore()
+    { }
+
+    public function doInventoryAfter()
+    { }
+
+    public function doInventorySuccess()
+    { }
+
+    public function doInventoryFailed()
+    { }
+
+    public function doInventory()
+    {
+        $this->doInventoryBefore();
+
+        \DB::transaction(function () {
+            $saved = $this->saveInventories();
+
+            if (!$saved) {
+                $this->doInventoryFailed();
+                return;
+            }
+
+            $this->doInventorySuccess();
+            $this->saveInventoryLog();
+        });
+
+        $this->doInventoryAfter();
+    }
+
+    public function getInventoryOwner()
+    {
+        if ($this->inventoryOwner) {
+            return $this->inventoryOwner;
+        }
+
+        if (!isset($this->inventoryable->user_id)) {
+            throw new InventoryException(get_class($this->inventoryable) . " 没有找到user_id属性");
+        }
+
+        $this->inventoryOwner = $this->inventoryable->user;
+        return $this->inventoryOwner;
+    }
+}

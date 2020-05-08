@@ -1,0 +1,21 @@
+<?php
+return [
+    'user_employee_role' => 'Roles',
+    'user_employee' => 'Sub Accounts',
+    'commodity' => 'Commodity',
+    'warehouse_entry' => 'Warehouse Entry',
+    'return_order' => 'Return Order',
+    'outbound_order' => 'Order',
+    'warehouse_commodity' => 'Inventory',
+    'inventory_log' => 'Inventory log',
+    'user_statement' => 'Transaction Amount',
+    'admin_role' => 'Admin Role',
+    'dashboard' => 'DashBoard',
+    'bulk_commodity' => 'Bulk Commodity',
+    'bulk_warehouse_entry' => 'Bulk Warehouse Entry',
+    'bulk_outbound_order' => 'Bulk Order',
+    'return_commodity' => 'Return Commodity',
+    'return_plan_entry' => 'Return Plan',
+    'direct_order' => 'Virtual Order',
+    'batch-outbound-order' => 'Batch Outbound Order',
+];

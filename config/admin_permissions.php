@@ -1,0 +1,1051 @@
+<?php
+return [
+    [
+        'key' => 'accounts',
+        'name' => '账号',
+        'children' => [
+            [
+                'name' => '管理员列表',
+                'values' => [
+                    'admin.admin-users.index',
+                    'admin.admin-users.user-manager',
+                ],
+            ],
+            // [
+            //     'name' => '管理员详情',
+            //     'values' => [
+            //         'admin.admin-users.show',
+            //     ],
+            // ],
+            [
+                'name' => '新建管理员',
+                'values' => [
+                    'admin.admin-users.create',
+                    'admin.admin-users.store'
+                ],
+            ],
+            [
+                'name' => '修改管理员',
+                'values' => [
+                    'admin.admin-users.edit',
+                    'admin.admin-users.update',
+                    'admin.admin-users.assign-user',
+                    'admin.admin-users.assigned-users'
+                ],
+            ],
+            [
+                'name' => '删除管理员',
+                'values' => [
+                    'admin.admin-users.destroy'
+                ],
+            ],
+            [
+                'name' => '管理员角色列表',
+                'values' => [
+                    'admin.admin-roles.index',
+                ],
+            ],
+            // [
+            //     'name' => '管理员角色详情',
+            //     'values' => [
+            //         'admin.admin-roles.show'
+            //     ],
+            // ],
+            [
+                'name' => '新建管理员角色',
+                'values' => [
+                    'admin.admin-roles.create',
+                    'admin.admin-roles.store'
+                ],
+            ],
+            [
+                'name' => '修改管理员角色',
+                'values' => [
+                    'admin.admin-roles.edit',
+                    'admin.admin-roles.update',
+                ],
+            ],
+            [
+                'name' => '删除管理员角色',
+                'values' => [
+                    'admin.admin-roles.destroy'
+                ],
+            ],
+        ]
+    ],
+    [
+        'key' => 'users',
+        'name' => '客户',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.users.full-access'
+                ],
+            ],
+            [
+                'name' => '客户列表',
+                'values' => [
+                    'admin.users.index'
+                ],
+            ],
+            [
+                'name' => '修改客户',
+                'values' => [
+                    'admin.users.edit',
+                    'admin.users.update'
+                ],
+            ],
+            [
+                'name' => '修改客户状态',
+                'values' => [
+                    'admin.users.change-state',
+                    'admin.users.show-change-state'
+                ],
+            ],
+            [
+                'name' => '查看客户折扣',
+                'values' => [
+                    'admin.users.showDiscounts',
+                    'admin.users.saveDiscounts'
+                ],
+            ],
+            [
+                'name' => '审核用户折扣',
+                'values' => [
+                    'admin.users.reviewDiscounts'
+                ],
+            ],
+            [
+                'name' => '使用该客户登录',
+                'values' => [
+                    'admin.users.login'
+                ],
+            ],
+        ]
+    ],
+    [
+        'key' => 'commodities',
+        'name' => '小包产品',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.commodities.full-access'
+                ],
+            ],
+            [
+                'name' => '小包产品列表',
+                'values' => [
+                    'admin.commodities.index'
+                ],
+            ],
+            [
+                'name' => '小包产品导出',
+                'values' => [
+                    'admin.commodities.index.export-excel'
+                ],
+            ],
+            [
+                'name' => '小包产品详情',
+                'values' => [
+                    'admin.commodities.show'
+                ],
+            ],
+            [
+                'name' => '修改小包产品',
+                'values' => [
+                    'admin.commodities.edit',
+                    'admin.commodities.update'
+                ],
+            ],
+        ]
+    ],
+    [
+        'key' => 'warehouse-storages',
+        'name' => '小包储位',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.warehouse-storages.full-access'
+                ],
+            ],
+            [
+                'name' => '小包出入库记录',
+                'values' => [
+                    'admin.inventory-logs.index'
+                ],
+            ],
+            // [
+            //     'name' => '盘点列表',
+            //     'values' => [
+            //         'admin.inventory-checks.index'
+            //     ],
+            // ],
+            // [
+            //     'name' => '盘点详情',
+            //     'values' => [
+            //         'admin.inventory-checks.show'
+            //     ],
+            // ],
+            // [
+            //     'name' => '新建盘点',
+            //     'values' => [
+            //         'admin.inventory-checks.create',
+            //         'admin.inventory-checks.store'
+            //     ],
+            // ],
+            [
+                'name' => '小包储位查询',
+                'values' => [
+                    'admin.warehouse-commodities.index'
+                ],
+            ],
+            [
+                'name' => '小包库存转移',
+                'values' => [
+                    'admin.warehouse-commodities.transfer'
+                ],
+            ],
+            [
+                'name' => '零星上下架',
+                'values' => [
+                    'admin.scattered-put-away.index',
+                    'admin.scattered-put-away.update'
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'warehouse-entries',
+        'name' => '小包头程单',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.warehouse-entries.full-access'
+                ],
+            ],
+            [
+                'name' => '仓库客户数据访问', //
+                'values' => [
+                    'admin.warehouse-entries.users-access'
+                ],
+            ],
+            [
+                'name' => '仓库小包产品数据访问',
+                'values' => [
+                    'admin.warehouse-entries.commodities-access'
+                ],
+            ],
+            [
+                'name' => '小包头程单列表',
+                'values' => [
+                    'admin.warehouse-entries.index'
+                ],
+            ],
+            [
+                'name' => '小包头程单详情',
+                'values' => [
+                    'admin.warehouse-entries.show',
+                    'admin.warehouse-entry-box-items.show'
+                ],
+            ],
+            [
+                'name' => '小包头程单上架',
+                'values' => [
+                    'admin.warehouse-entries.put-away',
+                    'admin.warehouse-entries.do-put-away',
+                    'admin.warehouse-entries.change-to-on-shelves-state',
+                    'admin.warehouse-entries.search'
+                ],
+            ],
+            [
+                'name' => '打印小包头程单',
+                'values' => [
+                    'admin.warehouse-entries.print'
+                ],
+            ],
+            [
+                'name' => '删除小包头程单',
+                'values' => [
+                    'admin.warehouse-entries.destroy'
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'outbound-orders',
+        'name' => '一件代发',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.outbound-orders.full-access'
+                ],
+            ],
+            [
+                'name' => '仓库客户数据访问', //
+                'values' => [
+                    'admin.outbound-orders.users-access'
+                ],
+            ],
+            [
+                'name' => '仓库小包产品数据访问',
+                'values' => [
+                    'admin.outbound-orders.commodities-access'
+                ],
+            ],
+            [
+                'name' => '一件代发订单列表',
+                'values' => [
+                    'admin.outbound-orders.index',
+                    'admin.direct-orders.index'
+                ],
+            ],
+            [
+                'name' => '一件代发订单导出',
+                'values' => [
+                    'admin.outbound-orders.index.export-excel',
+                    'admin.direct-orders.index.export-excel'
+                ],
+            ],
+            [
+                'name' => '一件代发订单详情',
+                'values' => [
+                    'admin.outbound-orders.show',
+                    'admin.direct-orders.show',
+                ],
+            ],
+            [
+                'name' => '删除一件代发订单',
+                'values' => [
+                    'admin.outbound-orders.destroy',
+                    'admin.direct-orders.destroy'
+                ],
+            ],
+            [
+                'name' => '未扣费订单',
+                'values' => [
+                    'admin.scan-order.uncharged',
+                    'admin.outbound-orders.show',
+                    'admin.scan-order.batch-charge',
+                    'admin.scan-order.charge',
+                    'admin.scan-order.revert',
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'outbound-orders-scan',
+        'name' => '小包拣货出库',
+        'children' => [
+            [
+                'name' => '拣货出库列表',
+                'values' => ['admin.batch-outbound-orders.index'],
+            ],
+            [
+                'name' => '新建拣货批次',
+                'values' => ['admin.batch-outbound-orders.create', 'admin.batch-outbound-orders.store'],
+            ],
+            [
+                'name' => '打印拣货批次Label',
+                'values' => ['admin.batch-outbound-orders.print-labels'],
+            ],
+            [
+                'name' => '拣货批次详情',
+                'values' => ['admin.batch-outbound-orders.show'],
+            ],
+            [
+                'name' => '修改拣货批次',
+                'values' => ['admin.batch-outbound-orders.edit', 'admin.batch-outbound-orders.update'],
+            ],
+            [
+                'name' => '删除拣货批次',
+                'values' => ['admin.batch-outbound-orders.destroy'],
+            ],
+            [
+                'name' => '取消拣货批次',
+                'values' => ['admin.batch-outbound-orders.cancel'],
+            ],
+            [
+                'name' => '完成拣货批次',
+                'values' => ['admin.batch-outbound-orders.finish'],
+            ],
+            [
+                'name' => '变更运输方式',
+                'values' => [
+                    'admin.outbound-orders.change-shipping-channel',
+                    'admin.outbound-orders.change-order-shipping-channel'
+                ],
+            ],
+            [
+                'name' => '扫描出库',
+                'values' => [
+                    'admin.outbound-orders.search',
+                    'admin.scan-order.index',
+                    'admin.scan-order.batch-charge',
+                    'admin.scan-order.charge',
+                    'admin.scan-order.revert',
+                    'admin.scan-order.confirm-weight',
+                    'admin.scan-order.apply-packing-material',
+                    'admin.scan-order.update'
+                ],
+            ],
+        ]
+    ],
+    [
+        'key' => 'return-orders',
+        'name' => '退件订单',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.return-orders.full-access'
+                ],
+            ],
+            [
+                'name' => '仓库客户数据访问', //
+                'values' => [
+                    'admin.return-orders.users-access'
+                ],
+            ],
+            [
+                'name' => '仓库小包产品数据访问',
+                'values' => [
+                    'admin.return-orders.commodities-access'
+                ],
+            ],
+            [
+                'name' => '退件订单列表',
+                'values' => [
+                    'admin.return-orders.index'
+                ],
+            ],
+            [
+                'name' => '退件订单详情',
+                'values' => [
+                    'admin.return-orders.show',
+                    'admin.order-items.show'
+                ],
+            ],
+            [
+                'name' => '退件订单上架',
+                'values' => [
+                    'admin.order-items.put-away',
+                    'admin.return-orders.put-away',
+                ],
+            ],
+            [
+                'name' => '退件订单认领',
+                'values' => [
+                    'admin.return-orders.claim',
+                    'admin.return-orders.update'
+                ],
+            ]
+        ],
+    ],
+    [
+        'key' => 'bulk-commodities',
+        'name' => '大宗产品',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.bulk-commodities.full-access'
+                ],
+            ],
+            [
+                'name' => '大宗产品列表',
+                'values' => [
+                    'admin.bulk-commodities.index'
+                ],
+            ],
+            [
+                'name' => '大宗产品导出',
+                'values' => [
+                    'admin.bulk-commodities.index.export-excel'
+                ],
+            ],
+            [
+                'name' => '大宗产品详情',
+                'values' => [
+                    'admin.bulk-commodities.show'
+                ],
+            ],
+            [
+                'name' => '修改大宗产品',
+                'values' => [
+                    'admin.bulk-commodities.edit',
+                    'admin.bulk-commodities.update',
+                ],
+            ],
+            [
+                'name' => '大宗产品弃置记录',
+                'values' => [
+                    'admin.bulk-commodities.discard-records'
+                ],
+            ],
+            [
+                'name' => '大宗产品出入库记录',
+                'values' => [
+                    'admin.bulk-commodities.storage-records'
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'bulk-warehouse-storages',
+        'name' => '大宗储位',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.bulk-warehouse-storages.full-access'
+                ],
+            ],
+            [
+                'name' => '大宗储位查询',
+                'values' => [
+                    'admin.return-plan-entry-storage'
+                ],
+            ]
+        ],
+    ],
+    [
+        'key' => 'bulk-warehouse-entries',
+        'name' => '大宗头程单',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.bulk-warehouse-entries.full-access'
+                ],
+            ],
+            [
+                'name' => '仓库客户数据访问', //
+                'values' => [
+                    'admin.bulk-warehouse-entries.users-access'
+                ],
+            ],
+            [
+                'name' => '仓库大宗产品数据访问',
+                'values' => [
+                    'admin.bulk-warehouse-entries.bulk-commodities-access'
+                ],
+            ],
+            [
+                'name' => '大宗头程单列表',
+                'values' => [
+                    'admin.bulk-warehouse-entries.index'
+                ],
+            ],
+            [
+                'name' => '大宗头程单详情',
+                'values' => [
+                    'admin.bulk-warehouse-entries.show',
+                    'admin.bulk-warehouse-entry-box-items.show'
+                ],
+            ],
+            [
+                'name' => '大宗头程单上架',
+                'values' => [
+                    'admin.bulk-warehouse-entries.put-away',
+                    'admin.bulk-warehouse-entries.do-put-away',
+                    'admin.bulk-warehouse-entry-box-items.put-away',
+                    'admin.bulk-warehouse-entries.change-to-on-shelves-state',
+                ],
+            ],
+            [
+                'name' => '清点大宗头程单货物',
+                'values' => [
+                    'admin.bulk-warehouse-entries.items-check'
+                ],
+            ],
+            [
+                'name' => '打印大宗头程单',
+                'values' => [
+                    'admin.bulk-warehouse-entries.print'
+                ],
+            ],
+            [
+                'name' => '删除大宗头程单',
+                'values' => [
+                    'admin.bulk-warehouse-entries.destroy'
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'bulk-outbound-orders',
+        'name' => '大宗出库单',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.bulk-outbound-orders.full-access'
+                ],
+            ],
+            [
+                'name' => '仓库客户数据访问', //
+                'values' => [
+                    'admin.bulk-outbound-orders.users-access'
+                ],
+            ],
+            [
+                'name' => '仓库大宗产品数据访问',
+                'values' => [
+                    'admin.bulk-outbound-orders.bulk-commodities-access'
+                ],
+            ],
+            [
+                'name' => '大宗订单列表',
+                'values' => [
+                    'admin.bulk-outbound-orders.index'
+                ],
+            ],
+            [
+                'name' => '大宗订单详情',
+                'values' => [
+                    'admin.bulk-outbound-orders.show'
+                ],
+            ],
+            [
+                'name' => '修改订单状态',
+                'values' => [
+                    'admin.bulk-outbound-orders.edit',
+                    'admin.bulk-outbound-orders.update',
+                    'admin.bulk-outbound-orders.change-state',
+                ],
+            ],
+            [
+                'name' => '删除大宗订单',
+                'values' => [
+                    'admin.bulk-outbound-orders.destroy'
+                ],
+            ],
+            [
+                'name' => '大宗订单扣费',
+                'values' => [
+                    'admin.bulk-outbound-orders.charge'
+                ],
+            ],
+            [
+                'name' => '大宗订单附加费调整',
+                'values' => [
+                    'admin.bulk-outbound-orders.create-addtion-price',
+                    'admin.bulk-outbound-orders.store-addtion-price',
+                    'admin.bulk-outbound-orders.destroy-addtion-price'
+                ],
+            ],
+            [
+                'name' => '获取订单Tracking',
+                'values' => [
+                    'admin.bulk-outbound-orders.edit-tracking',
+                    'admin.bulk-outbound-orders.get-label',
+                    'admin.bulk-outbound-orders.get-labels',
+                ],
+            ],
+            [
+                'name' => '打印拣货单',
+                'values' => [
+                    'admin.bulk-outbound-orders.print-pick-list'
+                ],
+            ],
+            [
+                'name' => '打印分箱单',
+                'values' => [
+                    'admin.bulk-outbound-orders.print-subbox-list'
+                ],
+            ],
+            [
+                'name' => '大宗订单新建分箱',
+                'values' => [
+                    'admin.bulk-outbound-orders.subBox',
+                    'admin.bulk-delivery-boxes.create',
+                    'admin.bulk-delivery-boxes.store'
+                ],
+            ],
+            [
+                'name' => '大宗订单修改分箱',
+                'values' => [
+                    'admin.bulk-delivery-boxes.edit',
+                    'admin.bulk-delivery-boxes.update',
+                ],
+            ],
+            [
+                'name' => '大宗订单删除分箱',
+                'values' => [
+                    'admin.bulk-delivery-boxes.destroy',
+                    'admin.bulk-outbound-order-delivery-boxes.delete-all',
+                ],
+            ],
+            [
+                'name' => '大宗订单修改Tracking',
+                'values' => [
+                    'admin.bulk-outbound-order-deliveries.batch-edit-tracking',
+                    'admin.bulk-outbound-order-deliveries.batch-upload-tracking',
+                    'admin.bulk-outbound-order-delivery-boxes.edit-tracking',
+                    'admin.bulk-outbound-order-delivery-boxes.upload-tracking'
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'return-plan-entries',
+        'name' => '退仓订单',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.return-plan-entries.full-access'
+                ],
+            ],
+            [
+                'name' => '仓库客户数据访问', //
+                'values' => [
+                    'admin.return-plan-entries.users-access'
+                ],
+            ],
+            [
+                'name' => '仓库大宗产品数据访问',
+                'values' => [
+                    'admin.return-plan-entries.bulk-commodities-access'
+                ],
+            ],
+            [
+                'name' => '退仓订单列表',
+                'values' => [
+                    'admin.return-plan-entries.list',
+                    'admin.return-plan-entries.show-box',
+                    'admin.return-plan-entries.show'
+                ],
+            ],
+            [
+                'name' => '退仓订单导出',
+                'values' => [
+                    'admin.return-plan-entries.list.export-excel',
+                ],
+            ],
+            [
+                'name' => '异常货物列表',
+                'values' => [
+                    'admin.return-plan-entry-errors.index'
+                ]
+            ],
+            [
+                'name' => '异常货物详情',
+                'values' => [
+                    'admin.return-plan-entry-errors.show'
+                ]
+            ],
+            [
+                'name' => '处理异常货物',
+                'values' => [
+                    'admin.return-plan-entry-errors.edit',
+                    'admin.return-plan-entry-errors.update',
+                ]
+            ],
+            [
+                'name' => '删除异常货物',
+                'values' => [
+                    'admin.return-plan-entry-errors.destroy'
+                ]
+            ],
+        ],
+    ],
+    [
+        'key' => 'return-plan-scan',
+        'name' => '退仓扫描入库',
+        'children' => [
+            [
+                'name' => '退仓入库扫描',
+                'values' => [
+                    'admin.return-plan-entries.index',
+                    'admin.return-plan-entries.search',
+                    'admin.return-plan-entries.warehouse',
+                ],
+            ],
+            [
+                'name' => '打印Label',
+                'values' => [
+                    'admin.return-plan-entries.print-label'
+                ]
+            ],
+        ]
+    ],
+    [
+        'key' => 'messages',
+        'name' => '站内消息',
+        'children' => [
+            [
+                'name' => '站内消息列表',
+                'values' => [
+                    'admin.messages.index',
+                    'admin.messages.show',
+                    'admin.messages.update',
+                    'admin.messages.destroy',
+                    'admin.messages.destroy-storage'
+                ],
+            ]
+        ],
+    ],
+    [
+        'key' => 'support-tickets',
+        'name' => '工单',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.support-tickets.full-access'
+                ],
+            ],
+            [
+                'name' => '工单列表',
+                'values' => [
+                    'admin.support-tickets.index'
+                ],
+            ],
+            [
+                'name' => '工单详情',
+                'values' => [
+                    'admin.support-tickets.show'
+                ],
+            ],
+            [
+                'name' => '工单赔付',
+                'values' => [
+                    'admin.support-tickets.compensate'
+                ],
+            ],
+            [
+                'name' => '处理工单',
+                'values' => [
+                    'admin.support-tickets.change-status',
+                    'admin.support-tickets.close',
+                    'admin.support-tickets.reply',
+                    'admin.support-tickets.edit',
+                    'admin.support-tickets.update',
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'user-statements',
+        'name' => '账单与金额流水',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.user-statements.full-access'
+                ],
+            ],
+            [
+                'name' => '金额流水列表',
+                'values' => [
+                    'admin.user-statements.index'
+                ],
+            ],
+            [
+                'name' => '金额流水导出',
+                'values' => [
+                    'admin.user-statements.index.export-excel'
+                ],
+            ],
+            [
+                'name' => '欠费账单列表',
+                'values' => [
+                    'admin.user-statements.bill'
+                ],
+            ],
+            [
+                'name' => '订单补扣/客户充值',
+                'values' => [
+                    'admin.user-statements.create',
+                    'admin.user-statements.store',
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'statistics',
+        'name' => '数据统计',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.statistical-data.full-access'
+                ],
+            ],
+            [
+                'name' => '一件代发订单统计',
+                'values' => [
+                    'admin.statistical-data.outbound-orders'
+                ],
+            ],
+            [
+                'name' => '大宗订单统计',
+                'values' => [
+                    'admin.statistical-data.bulk-outbound-orders'
+                ],
+            ],
+            [
+                'name' => '销售提成提现统计',
+                'values' => [
+                    'admin.statistical-data.profit-cashed-out'
+                ],
+            ],
+            [
+                'name' => '销售提成详情统计',
+                'values' => [
+                    'admin.statistical-data.profit-details'
+                ],
+            ],
+            [
+                'name' => '销售提成统计',
+                'values' => [
+                    'admin.statistical-data.profit-statements'
+                ],
+            ],
+            [
+                'name' => '退仓计划统计',
+                'values' => [
+                    'admin.statistical-data.return-plan-entries'
+                ],
+            ],
+            [
+                'name' => '销售业绩统计',
+                'values' => [
+                    'admin.statistical-data.sales-performances'
+                ],
+            ],
+            [
+                'name' => '欠费账单统计',
+                'values' => [
+                    'admin.statistical-data.user-bills'
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'tools',
+        'name' => '系统工具',
+        'children' => [
+            [
+                'name' => '每日检视',
+                'values' => [
+                    'admin.daily-orders.index'
+                ],
+            ],
+            [
+                'name' => 'Manifests列表',
+                'values' => [
+                    'admin.manifests.index'
+                ],
+            ],
+            [
+                'name' => '生成当前Manifests',
+                'values' => [
+                    'admin.manifests.create',
+                    'admin.manifests.store',
+                    'admin.manifests.edit',
+                    'admin.manifests.update',
+                ],
+            ],
+            [
+                'name' => '渠道列表',
+                'values' => [
+                    'admin.shipping-channels.index'
+                ],
+            ],
+            [
+                'name' => '包材列表',
+                'values' => [
+                    'admin.packing-materials.index'
+                ],
+            ],
+            [
+                'name' => '包材详情',
+                'values' => [
+                    'admin.packing-materials.show'
+                ],
+            ],
+            [
+                'name' => '新建包材',
+                'values' => [
+                    'admin.packing-materials.create',
+                    'admin.packing-materials.store',
+                ],
+            ],
+            [
+                'name' => '修改包材',
+                'values' => [
+                    'admin.packing-materials.edit',
+                    'admin.packing-materials.update',
+                ],
+            ],
+            [
+                'name' => '删除包材',
+                'values' => [
+                    'admin.packing-materials.destroy',
+                ],
+            ],
+            [
+                'name' => '仓库地址列表',
+                'values' => [
+                    'admin.warehouse-address.index',
+                ],
+            ],
+            [
+                'name' => '切换仓库',
+                'values' => [
+                    'admin.warehouse-address.set-default',
+                ],
+            ],
+            [
+                'name' => '仓库详情',
+                'values' => [
+                    'admin.warehouse-address.show',
+                ],
+            ],
+            [
+                'name' => '修改仓库',
+                'values' => [
+                    'admin.warehouse-address.edit',
+                    'admin.warehouse-address.update',
+                ],
+            ],
+            [
+                'name' => '出口易OAuth鉴权',
+                'values' => [
+                    'admin.chukouyi.oauth2'
+                ],
+            ],
+            [
+                'name' => 'FedEx鉴权',
+                'values' => [
+                    'admin.fedex.oauth2.start'
+                ],
+            ],
+            [
+                'name' => 'FedEx获取Token',
+                'values' => [
+                    'admin.fedex.oauth2.token'
+                ],
+            ],
+            [
+                'name' => 'USPS鉴权',
+                'values' => [
+                    'admin.usps.oauth2.start'
+                ],
+            ],
+            [
+                'name' => 'USPS获取token',
+                'values' => [
+                    'admin.usps.oauth2.token'
+                ],
+            ],
+        ],
+    ]
+];

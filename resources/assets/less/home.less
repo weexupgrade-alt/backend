@@ -1,0 +1,68 @@
+@import "~iview/src/styles/custom";
+@import "~iview/src/styles/mixins/index";
+@import "~iview/src/styles/common/iconfont/ionicons";
+@ionicons-font-path: "/fonts";
+@import "~iview/src/styles/common/layout.less";
+@import "~iview/src/styles/components/index";
+@import "~iview/src/styles/animation/index";
+@import "~bootstrap/dist/css/bootstrap.min.css";
+
+a.gray-color {
+  color: rgba(0, 0, 0, 0.65);
+}
+
+a.white-color {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.dropdown-menu {
+  left: initial;
+  right: 0;
+}
+
+.header-dropdown {
+  padding: 0;
+  border: none;
+  margin-top: 4px;
+}
+
+.ant-table-body {
+  overflow-x: auto;
+}
+
+.ant-table-body > table {
+  word-break: break-word;
+  width: 100%;
+  max-width: 100%;
+}
+
+.ant-table-tbody > tr > td,
+.ant-table-thead > tr > th {
+  padding: 12px !important;
+  white-space: nowrap !important;
+}
+
+.ant-table-tbody.wrapline > tr > td,
+.ant-table-thead.wrapline > tr > th {
+  padding: 6px !important;
+  white-space: normal !important;
+}
+
+.ant-menu-inline .ant-menu-submenu-title {
+  margin-top: 2px !important;
+  margin-bottom: 2px !important;
+}
+
+.ant-menu-inline .ant-menu-item:not(:last-child) {
+  margin-bottom: 2px !important;
+}
+
+.ant-menu-sub.ant-menu-inline > .ant-menu-item {
+  height: 32px !important;
+  line-height: 32px !important;
+}
+
+.ant-descriptions-item-label {
+  font-weight: 500 !important;
+  width: 25%;
+}

@@ -1,0 +1,615 @@
+<?php
+
+namespace App;
+
+use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\Log;
+use zgldh\QiniuStorage\QiniuStorage;
+use App\Traits\HasPriceTable;
+use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Charge\IChargeable;
+use App\Services\Charge\Manager\ChargeManager;
+
+/**
+ * Class ShippingOrder
+ * Shipping something from somewhere to somewhere
+ * @package App
+ */
+abstract class ShippingOrder extends AppModel implements ShippingOrderInterface, Auditable
+{
+    use \OwenIt\Auditing\Auditable;
+    use HasPriceTable;
+
+    protected $api;
+    protected $shipping_channel;
+
+    public static function calcOrderId($user_id)
+    {
+        $today = date('ymd');
+        $namespace = 'order' . $user_id . $today;
+
+        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+
+        return static::getOrderIdPrefix() . $user_id . $today . $id;
+    }
+
+    public function scopeByTracking($query, $tracking)
+    {
+        return $query->where('orderId', $tracking)->orWhere('tracking_no', $tracking);
+    }
+
+    public function scopeByRefNo($query, $ref_no)
+    {
+        return $query->where('ref_no', 'like', '%' . $ref_no . '%');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
+    public function getShippingChargeDiscountAttribute()
+    {
+        return $this->getShippingChargeDiscount();
+    }
+
+    public function getProcessingChargeDiscountAttribute()
+    {
+        return $this->getProcessingChargeDiscount();
+    }
+
+    public function getServiceChargeRateAttribute()
+    {
+        return $this->getServiceChargeRate();
+    }
+
+    public function getFuleRateAttribute()
+    {
+        return $this->getFuleRate();
+    }
+
+    public function getShippingChargeDiscount()
+    {
+        return $this->user->getDiscount($this->shipping_channel_key, 'shipping_charge_discount');
+    }
+
+    public function getWeightDiscount()
+    {
+        return $this->user->getDiscount($this->shipping_channel_key, 'weight');
+    }
+
+    public function getProcessingChargeDiscount()
+    {
+        return $this->user->getDiscount($this->shipping_channel_key, 'outbound_processing_charge_discount');
+    }
+
+    public function getPackageChargeDiscount()
+    {
+        return $this->user->getDiscount($this->shipping_channel_key, 'outbound_package_charge_discount');
+    }
+
+    public function getDirectOrderProcessingChargeDiscount()
+    {
+        return $this->user->getDiscount($this->shipping_channel_key, 'virtual_processing_charge_discount');
+    }
+
+    public function getDirectOrderPackageChargeDiscount()
+    {
+        return $this->user->getDiscount($this->shipping_channel_key, 'virtual_package_charge_discount');
+    }
+
+    public function getServiceChargeRate()
+    {
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel ? $shippingChannel->getAttribute('service_charge_rate') : 0;
+    }
+
+    public function getFuleRate()
+    {
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel ? $shippingChannel->getAttribute('fule_rate') : 0;
+    }
+
+    public function needBarCodeOnLabel()
+    {
+        return isset($this->getShippingChannel()->getAttribute('label_watermark_params')['barCode']);
+    }
+
+    public function hasPriceBeforeLabel()
+    {
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel ? $shippingChannel->getAttribute('has_price_before_label') : false;
+    }
+
+    public function returnOrderIDLabel()
+    {
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel ? $shippingChannel->getAttribute('return_order_id_label') : false;
+    }
+
+    public function isUserDefinedChannelOrder()
+    {
+        return $this->shipping_channel_key == 'PAC_SS';
+    }
+
+    public function canEditOrderManually()
+    {
+        return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_LTL_DELIVERY';
+    }
+
+    public function getPricesTableAttribute()
+    {
+        return $this->userViewPriceTable();
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        return null;
+    }
+
+    // IChargeable implements
+    public function getOrderId()
+    {
+        return $this->orderId;
+    }
+
+    public function userViewPriceTable()
+    {
+        $priceTable = $this->price_table;
+
+        if (!isset($priceTable['items'])) {
+            return $priceTable;
+        }
+
+        $baseChargeIndex = null;
+        $serviceChargeIndex = null;
+
+        foreach ($priceTable['items'] as $index => $item) {
+            // TODO 费用名称不标准，执行转换，如已存在订单全部统一费用名称，可删除本段代码
+            if ($item['name'] == '服务费') {
+                $serviceChargeIndex = $index;
+            }
+
+            if ($item['name'] == '基础运费' || $item['name'] == '运费') {
+                $baseChargeIndex = $index;
+            }
+        }
+
+        if ($serviceChargeIndex) {
+            $priceTable['items'][$baseChargeIndex]['price'] += $priceTable['items'][$serviceChargeIndex]['price'];
+            $priceTable['items'][$baseChargeIndex]['base'] += $priceTable['items'][$serviceChargeIndex]['price'];
+            unset($priceTable['items'][$serviceChargeIndex]);
+        }
+
+        $res = $priceTable;
+        $res['items'] = collect($priceTable['items'])->values();
+        return $res;
+    }
+
+    public function getPriceTableItem($name)
+    {
+        $priceTable = $this->price_table;
+        if (is_null($priceTable)) {
+            return null;
+        }
+
+        if (!isset($priceTable['items'])) {
+            return null;
+        }
+
+        // TODO 费用名称不标准，执行转换，如已存在订单全部统一费用名称，可删除本段代码
+        $name1 = $name;
+        if ($name == ChargeManager::CHARGE_NAME_SHIPPING) {
+            $name1 = '基础运费';
+        } elseif ($name == ChargeManager::CHARGE_NAME_PACKING) {
+            $name1 = '包装费';
+        }
+
+        foreach ($priceTable['items'] as $item) {
+            if ($item['name'] == $name || $item['name'] == $name1) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
+    public function getPriceTableItemPrice($name, $base = false)
+    {
+        $item = $this->getPriceTableItem($name);
+
+        if (is_null($item)) {
+            return null;
+        }
+
+        // 返回 折扣前价格 或 折扣后价格
+        return $base ? $item['base'] : $item['price'];
+    }
+
+    public function itemsWeight()
+    {
+        return static::itemsSumWeight($this->items);
+    }
+
+    public function itemsValue()
+    {
+        return static::itemsSumValue($this->items);
+    }
+
+    public static function itemsSumValue($items)
+    {
+        return $items->reduce(function ($carry, $item) {
+            $declareValue = $item->commodity ? $item->commodity->declareValue : 0;
+            return ($declareValue * $item->count) + $carry;
+        }, 0);
+    }
+
+    public function totalCommoditiesCount()
+    {
+        return $this->items->reduce(function ($carry, $item) {
+            return $item->count + $carry;
+        }, 0);
+    }
+
+    /**
+     * @param $items Collection
+     * @return float
+     */
+    public static function itemsSumWeight($items)
+    {
+        return $items->reduce(function ($carry, $item) {
+            $weight = $item->commodity ? $item->commodity->weight : 0;
+            return ($weight * $item->count) + $carry;
+        }, 0);
+    }
+
+    public function itemsWidth()
+    {
+        return static::itemsSumWidth($this->items);
+    }
+
+    public static function itemsSumWidth($items)
+    {
+        return $items->map(function ($item) {
+            return $item->commodity ? $item->commodity->width : 0;
+        })->max();
+    }
+
+    public function itemsHeight()
+    {
+        return static::itemsSumHeight($this->items);
+    }
+
+    public static function itemsSumHeight($items)
+    {
+        return $items->reduce(function ($carry, $item) {
+            $height = $item->commodity ? $item->commodity->height : 0;
+            return $carry + ($height * $item->count);
+        }, 0);
+    }
+
+    public function itemsLength()
+    {
+        return static::itemsSumLength($this->items);
+    }
+
+    public static function itemsSumLength($items)
+    {
+        return $items->map(function ($item) {
+            return $item->commodity ? $item->commodity->length : 0;
+        })->max();
+    }
+
+    public function getWeightAttribute()
+    {
+        return $this->itemsWeight();
+    }
+
+    public function getLengthAttribute()
+    {
+        return $this->itemsLength();
+    }
+
+    public function getWidthAttribute()
+    {
+        return $this->itemsWidth();
+    }
+
+    public function getHeightAttribute()
+    {
+        return $this->itemsHeight();
+    }
+
+    /**
+     * get order weight in g
+     * @return float
+     */
+    public function weightG()
+    {
+        $weight = $this->getWeightAttribute();
+        return $weight;
+    }
+
+    /**
+     * get order weight in lb
+     * @return float
+     */
+    public function weightLBS()
+    {
+        $weight = $this->getWeightAttribute();
+        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
+    }
+
+    /**
+     * get order weight in oz
+     * @return float
+     */
+    public function weightOz()
+    {
+        $weight = $this->getWeightAttribute();
+        return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+    }
+
+    /**
+     * get order volume weight
+     *
+     * @param integer|float $volWeightParameter
+     * @return float
+     */
+    public function getVolumeWeight($volWeightParameter)
+    {
+        $volume = $this->calcVolume(); // 体积 立方厘米
+        // 处以体积参数后 单位为kg 转换为g
+        return round($volume / $volWeightParameter, 1) * 1000;
+    }
+
+    /**
+     * calc order volume according order width\length and height
+     *
+     * @return float
+     */
+    public function calcVolume()
+    {
+        return DimensionWithUnit::dimensionInUnit($this->getLengthAttribute(), 'cm')
+            * DimensionWithUnit::dimensionInUnit($this->getWidthAttribute(), 'cm')
+            * DimensionWithUnit::dimensionInUnit($this->getHeightAttribute(), 'cm');
+    }
+
+    /**
+     * update order's label image url and tracking number
+     * @param $labelUrl
+     * @param $trackingNumber
+     * @param $totalCharge
+     */
+    public function updateLabel($labelUrl, $trackingNumber, $totalCharge = null)
+    {
+        $this->label_image_url = $labelUrl;
+        $this->tracking_no = $trackingNumber;
+
+        if ($totalCharge) {
+            $this->shipping_charge = $totalCharge;
+        }
+
+        $this->label_fetched = true;
+        $this->save();
+    }
+
+    public function updateShippingCharge($totalCharge)
+    {
+        if (is_null($totalCharge)) {
+            return;
+        }
+
+        $this->shipping_charge = $totalCharge;
+        $this->save();
+    }
+
+    /**
+     * fetch order's label image and tracking number
+     * from logistics provider api
+     *
+     * @return
+     */
+    public function getLabel()
+    {
+        Log::info("开始获取Label，渠道：{$this->shipping_channel_key}");
+        $result = $this->getChannelApi()->getLabel();
+        $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
+        return $this;
+    }
+
+    public function getLabelAsync()
+    {
+        return $this->getChannelApi()->getLabelAsync()->then(function ($result) {
+            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
+            return $this;
+        });
+    }
+
+    public function getUpsCharge()
+    {
+        $channel = $this->getChannelApi();
+        $price = $channel->getCharge();
+        $this->shipping_charge = $price;
+        $this->save();
+    }
+
+    public function getFedexCharge()
+    {
+        $this->shipping_charge = $this->getShippingChannel()->getShippingPrice($this);;
+        $this->save();
+    }
+
+    public function getChargeAsync()
+    {
+        $promise = $this->getChannelApi()->getChargeAsync();
+
+        if (!$promise) {
+            return $this;
+        }
+
+        return $promise->then(function ($result) {
+            $this->updateShippingCharge($result);
+            return $this;
+        });
+    }
+
+    /**
+     * get order's shipping label image url
+     *
+     * @return string | null
+     */
+    public function getLabelImageUrlAttribute()
+    {
+        if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
+            $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($this->attributes['label_image_url']);
+
+            if ($this->isUserDefinedChannelOrder()) {
+                return $originUrl->__toString();
+            }
+
+            return $originUrl . '?' . $this->labelCropParams();
+        } else {
+            return null;
+        }
+    }
+
+    public function getRawLabelImageUrlAttribute()
+    {
+        if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
+            return QiniuStorage::disk('qiniu')->downloadUrl($this->attributes['label_image_url']);
+        } else {
+            return null;
+        }
+    }
+
+    /**
+     * Label图片 旋转 缩放 裁剪处理
+     */
+    public function labelCropParams()
+    {
+        $labelImageParams = $this->getShippingChannel()->labelImageParams();
+
+        if (is_null($labelImageParams)) {
+            return null;
+        }
+
+        return 'imageMogr2' . $labelImageParams;
+    }
+
+    /**
+     * get this order's shipping channel object according to order's shipping chanel key
+     *
+     * @return \App\ShippingChannel ShippingChannel
+     * @throws LogicException
+     */
+    public function getShippingChannel()
+    {
+        if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $this->shipping_channel_key) {
+            return $this->shipping_channel;
+        }
+
+        $this->shipping_channel = ShippingChannel::get($this->shipping_channel_key, true);
+
+        if (!$this->shipping_channel) {
+            return null;
+        }
+
+        $this->shipping_channel->mergeUserConfigChannels($this->order_type, $this->user_id);
+        return $this->shipping_channel;
+    }
+
+    public function getTrackUrl()
+    {
+        if (is_null($this->getShippingChannel())) {
+            return null;
+        }
+
+        if (is_null($this->tracking_no)) {
+            return null;
+        }
+
+        return $this->getShippingChannel()->getTrackUrl($this->tracking_no);
+    }
+
+    /**
+     * get this order's shipping price
+     *
+     * @throws LogicException
+     * @return float
+     */
+    public function getShippingPrice()
+    {
+        if ($this->shipping_charge) {
+            //return $this->shipping_charge;
+        }
+
+        $channel = $this->getShippingChannel();
+
+        if (is_null($channel)) {
+            throw new LogicException('Cant get shipping channel', 200);
+        }
+
+        $res = $channel->getShippingPrice($this);
+
+        if (is_null($res)) {
+            throw new LogicException('Cant calc shipping price of order', 200);
+        }
+
+        return $res;
+    }
+
+    abstract public function getCustomPostalCode();
+
+    abstract public function getCustomCountryCode();
+
+    abstract public static function getOrderIdPrefix();
+
+    public function isSetZoneTable()
+    {
+        $channel = $this->getShippingChannel();
+        return $channel->isSetZoneTable();
+    }
+
+    public function isSetPriceTable()
+    {
+        $channel = $this->getShippingChannel();
+        return $channel->isSetPriceTable();
+    }
+
+    /**
+     * get shipping channel api
+     *
+     * @return Services\Logistics\Carrier
+     */
+    public function getChannelApi()
+    {
+        if (!is_null($this->api)) {
+            return $this->api;
+        } else {
+            $channel = $this->getShippingChannel();
+            $this->api = $channel->getApiClassInstance($this);
+            return $this->api;
+        }
+    }
+
+    public function references()
+    {
+        return null;
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::creating(function ($model) {
+            $model->orderId = self::calcOrderId($model->user_id);
+        });
+    }
+}

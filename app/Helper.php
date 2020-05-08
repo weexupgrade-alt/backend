@@ -1,0 +1,189 @@
+<?php
+
+namespace App;
+
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
+use Qiniu\Auth;
+
+class Helper
+{
+    public static function getRouteOfAction($action)
+    {
+        $currentRouteName = \Route::getCurrentRoute()->getName();
+        $currentRoutePathArray = explode('.', $currentRouteName);
+
+        //将路由数组的最后一个元素替换
+        $currentRoutePathArray[count($currentRoutePathArray) - 1] = $action;
+
+        return implode('.', $currentRoutePathArray);
+    }
+
+    public static function roundUp($value, $precision)
+    {
+        $pow = pow(10, $precision);
+        return (ceil($pow * $value) + ceil($pow * $value - ceil($pow * $value))) / $pow;
+    }
+
+    public static function flashMessage($message, $class = 'success')
+    {
+        request()->session()->flash('message', $message);
+        request()->session()->flash('alert-class', $class);
+    }
+
+    public static function qiniuToken()
+    {
+        $auth = new Auth(config('filesystems.disks.qiniu.access_key'), config('filesystems.disks.qiniu.secret_key'));
+
+        $policy = [
+            'returnBody' => '{"key": $(key), "hash": $(key), "link": "' .
+                config('filesystems.disks.qiniu.domains.default') .
+                '/${key}"}'
+        ];
+
+        $expire = 3600 * 24 * 7;
+        return $auth->uploadToken(config('filesystems.disks.qiniu.bucket'), null, $expire, $policy);
+    }
+
+    public static function divideMonths($start, $end)
+    {
+        $startMonth = Carbon::parse($start);
+        $endMonth   = Carbon::parse($end);
+
+        $monthLen = $endMonth->diffInMonths($startMonth->copy());
+        $divides  = [];
+        for ($i = 0; $i <= $monthLen; $i++) {
+            if ($i != 0) {
+                $currentMonth = $startMonth->copy()->addMonths($i);
+            } else {
+                $currentMonth = $startMonth->copy();
+            }
+            $divides[] = [$currentMonth->copy()->startOfMonth(), $currentMonth->copy()->endOfMonth()];
+            if ($currentMonth->endOfMonth() == $endMonth->endOfMonth()) {
+                break;
+            }
+        }
+
+        return $divides;
+    }
+
+    public static function showMessage($content, $limit = -1)
+    {
+        if (is_string($content)) {
+            $content = json_decode($content, true);
+        }
+
+        $messageTemplateName = $content['template'];
+        $messageParams = $content['params'] ?? [];
+
+        $local = \App::getLocale();
+        $messageContent = config('message_template.' . $messageTemplateName . '.' . $local);
+
+        foreach ($messageParams as $key => $value) {
+            $messageContent = str_replace(':' . $key, $value, $messageContent);
+        }
+
+        if ($limit > 0) {
+            $messageContent = \Illuminate\Support\Str::limit($messageContent, $limit, '...');
+        }
+
+        return $messageContent;
+    }
+
+    public static function sendMessageToUser($user, $template, $params = [])
+    {
+    }
+
+    public static function custom_logs($fileName, $message)
+    {
+        $log = new \Monolog\Logger($fileName);
+        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
+        $log->addInfo($message);
+    }
+
+    public static function curl($url, $params = false, $ispost = 0, $https = 0)
+    {
+        $httpInfo = [];
+        $ch = curl_init();
+
+        curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+        curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/41.0.2272.118 Safari/537.36');
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 30);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+        if ($https) {
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // 对认证证书来源的检查
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false); // 从证书中检查SSL加密算法是否存在
+        }
+
+        if ($ispost) {
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $params);
+            curl_setopt($ch, CURLOPT_URL, $url);
+        } else {
+            if ($params) {
+                if (is_array($params)) {
+                    $params = http_build_query($params);
+                }
+                curl_setopt($ch, CURLOPT_URL, $url . '?' . $params);
+            } else {
+                curl_setopt($ch, CURLOPT_URL, $url);
+            }
+        }
+
+        $response = curl_exec($ch);
+
+        if ($response === false) {
+            //echo "cURL Error: " . curl_error($ch);
+            return false;
+        }
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $httpInfo = array_merge($httpInfo, curl_getinfo($ch));
+        curl_close($ch);
+        return $response;
+    }
+
+    public static function array2Xml($data, &$xml_data)
+    {
+        foreach ($data as $key => $value) {
+            if (is_numeric($key)) {
+                $key = 'item' . $key; //dealing with <0/>..<n/> issues
+            }
+            if (is_array($value)) {
+                $subnode = $xml_data->addChild($key);
+                array_to_xml($value, $subnode);
+            } else {
+                $xml_data->addChild("$key", htmlspecialchars("$value"));
+            }
+        }
+    }
+
+    public static function readCsv($fileName)
+    {
+        $file = fopen($fileName, 'r');
+        $index = 0;
+        $res = [];
+        $keys = [];
+
+        while (($line = fgetcsv($file)) !== false) {
+            if ($index == 0) {
+                //header
+                foreach ($line as $key) {
+                    $keys[] = strtolower(str_replace("\xEF\xBB\xBF", '', trim($key)));
+                }
+            } else {
+                $lineItem = [];
+                foreach ($line as $index => $value) {
+                    $lineItem[$keys[$index]] = $value;
+                }
+
+                $res[] = $lineItem;
+            }
+            $index += 1;
+        }
+        fclose($file);
+
+        return $res;
+    }
+}

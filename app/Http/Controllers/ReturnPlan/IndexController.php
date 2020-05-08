@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers\ReturnPlan;
+
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryError;
+use App\BulkStorageHistory;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+use App\Warehouse;
+
+class IndexController extends Controller
+{
+    public function index()
+    {
+        $user = \Auth::user();
+
+        if ($user->can_use_return_plan) {
+            //计算用户已清点退仓计划
+            $returnPlanes = ReturnPlanEntry::where('state', 'checked')->where('user_id', $user->id)->get();
+
+            $isTruck = ReturnPlanEntry::where('state', 'checked')
+                ->where('user_id', $user->id)
+                ->where('is_truck', true)
+                ->count();
+
+            //计算用户已清点在库的产品总数
+            $total = 0;
+            $error = 0;
+            if (!empty($returnPlanes)) {
+                foreach ($returnPlanes as $plan) {
+                    $total    += $plan->items()->count();
+                    $tracking = $plan->getTrackingNumbers();
+                    if (!empty($tracking)) {
+                        foreach ($tracking as $item) {
+                            $error += ReturnPlanEntryError::where('state', 'waiting_for_process')
+                                ->where('tracking', $item)
+                                ->count();
+                        }
+                    }
+                }
+            }
+
+            //占用的储位数量及其位置，同时标注‘占用开始日期’，‘免租结束日期’，‘下次扣费日期’，‘储位仓租总金额’
+            $storages = BulkWarehouseStorage::where('user_id', $user->id)->get();
+            $containers = '目前，您的退仓货物在仓库中占用了' . count($storages) . '个储位，分别为';
+            $detail = '';
+
+            foreach ($storages as $storage) {
+                // 检查储位是否有库存
+                $ids = BulkStorageBox::where('container_id', $storage->id)->pluck('id');
+                $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
+                $count = 0;
+                foreach ($items as $item) {
+                    if ($item->count >= 0) {
+                        $count = $count + $item->count;
+                    }
+                }
+
+                if ($count > 0) {
+                    $warehouse = Warehouse::find($storage->warehouse_id);
+                    $containers .= $warehouse->code . ' - ' . $storage->container_id . ", ";
+                    //计算‘占用开始日期’，‘免租结束日期’，‘下次扣费日期’，‘储位仓租总金额’
+                    $detail .= $this->storageDetail($warehouse->code, $storage);
+                }
+            }
+
+            $containers = trim($containers, ', ');
+
+            $messages = [
+                '目前，我们已收到并清点' . count($returnPlanes) . '批次您的退仓货，其中有' . $isTruck . '批次为卡车运输',
+                '目前，系统中已清点' . $total . '件您的退仓货物，其中有' . $error . '件因条码问题而不能被直接处理，请查看‘异常货物处理’',
+                $containers,
+                $detail
+            ];
+
+            return view('return-plan.index.index', [
+                'user' => $user,
+                'messages' => $messages
+            ]);
+        }
+
+        return view('return-plan.index.deny');
+    }
+
+
+    private function storageDetail($warehouseCode, $storage)
+    {
+        $today = Carbon::now();
+        $amount = 0;
+
+        if ($storage->storageBoxes()->count() > 0) {
+            $startDate = $storage->currentHistory->held_at;
+            $freeDate = $storage->currentHistory->held_at->addDays(BulkStorageHistory::FREE_DAYS);
+
+            $subDays = $today->diffInDays($startDate);
+            $chargeDays = $subDays - BulkStorageHistory::FREE_DAYS;
+
+            if ($chargeDays > 0) {
+                while ($chargeDays > 0) {
+                    $amount += 15;
+                    $chargeDays = $chargeDays - 15;
+                }
+            }
+
+            $nextDate = $today->addDays(abs($chargeDays))->toDateString();
+
+            return  $warehouseCode . ' - ' . $storage->container_id . '的占用开始日期为' . $startDate . '，免租结束日期为' . $freeDate . '，下次扣费日期为' . $nextDate . '，当前该储位的仓租总金额为' . $amount . "<br />";
+        }
+    }
+}

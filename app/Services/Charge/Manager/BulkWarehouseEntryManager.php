@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Services\Charge\Manager;
+
+use App\Services\Charge\ChargeItem;
+use App\BulkWarehouseEntry;
+use App\MessageHelper;
+
+class BulkWarehouseEntryManager extends ChargeManager
+{
+    public function __construct(BulkWarehouseEntry $bulkEntry)
+    {
+        $this->chargeable = $bulkEntry;
+    }
+
+    public function chargeItemsAtOnce()
+    {
+        return collect([
+            $this->getCheckCharge(),
+        ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function executeChargeAtOnce()
+    {
+        $totalPrice = $this->totalPrice();
+        $message = '大宗入库清点扣费：' . $totalPrice;
+        return $this->executeAtomicCharge($totalPrice, $message);
+    }
+
+    public function doChargeSuccess()
+    {
+        $this->chargeable->count_status = 1;
+        $this->chargeable->save();
+        MessageHelper::notifyCountRequestCreated($this->chargeable);
+    }
+
+    public function getCheckCharge()
+    {
+        $chargePerItem = 0.1;
+        $charge = 0;
+
+        $items = $this->chargeable->items()->with('commodity')->with('box.entry')
+            ->whereHas('box', function ($query) {
+                return $query;
+            })
+            ->whereHas('commodity', function ($query) {
+                return $query;
+            })
+            ->orderBy('id')
+            ->get();
+
+        foreach ($items as $key => $item) {
+            $charge += $chargePerItem * $item->count;
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_CHECK, $charge);
+    }
+}

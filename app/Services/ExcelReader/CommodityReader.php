@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Services\ExcelReader;
+
+use App\Commodity;
+use LogicException;
+use Illuminate\Support\Facades\Validator;
+use Maatwebsite\Excel\Row;
+use Maatwebsite\Excel\Concerns\OnEachRow;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithValidation;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Imports\HeadingRowFormatter;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+
+class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithValidation, WithCustomValueBinder
+{
+    private $commodity = null;
+    private $rowsCount = 0;
+
+    public function __construct()
+    {
+        HeadingRowFormatter::extend('custom', function ($value) {
+            $map = [
+                'SKU' => 'SKU',
+                '申报中文名称' => 'declareChineseName',
+                '申报英文名称' => 'declareEnglishName',
+                '描述' => 'description',
+                '申报价值' => 'declareValue',
+                '重量' => 'weight',
+                '长' => 'length',
+                '宽' => 'width',
+                '高' => 'height',
+                '海关编码' => 'hsCode',
+                '是否带电池' => 'hasBattery',
+                '平台SKU' => 'platformSKU',
+            ];
+            return $map[$value] ?? null;
+        });
+    }
+
+    public function bindValue(Cell $cell, $value)
+    {
+        return parent::bindValue($cell, $value);
+    }
+
+    public function onRow(Row $row)
+    {
+        ++$this->rowsCount;
+
+        $rowIndex = $row->getIndex();
+        $row = $row->toArray();
+
+        if (!isset($row['SKU'])) {
+            return;
+        }
+
+        $row['hasBattery'] = ($row['hasBattery'] == '是') ? true : false;
+        $row['user_id'] = \Auth::user()->id;
+        $row['SKU'] = "" . $row['SKU'];
+
+        $validator = Validator::make($row, $this->rules());
+
+        if ($validator->fails()) {
+            $error = '';
+            foreach ($validator->errors()->all() as $e) {
+                $error .= $e . "; \n";
+            }
+            throw new LogicException("Line: $rowIndex " . $error);
+        }
+
+        $this->commodity = new Commodity($row);
+        $this->commodity->save();
+    }
+
+    public function rules(): array
+    {
+        return Commodity::$rules;
+    }
+
+    public function getRowCount(): int
+    {
+        return $this->rowsCount;
+    }
+}

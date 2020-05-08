@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Services\Logistics;
+
+use App\ShippingOrderInterface;
+use GuzzleHttp\Client;
+use Psr\Http\Message\ResponseInterface;
+use zgldh\QiniuStorage\QiniuStorage;
+use Qiniu\Storage\UploadManager;
+use App\Exceptions\LogicException;
+use DB;
+use Log;
+
+abstract class Carrier
+{
+    /**
+     * @var \App\OutboundOrder order using to find shipping address and weight
+     */
+    protected $order;
+
+    /**
+     * @var array using to indicate api params like witch server using to ship
+     */
+    protected $params;
+
+    /**
+     * Carrier constructor.
+     * @param $order
+     * @param array $params
+     */
+    public function __construct(ShippingOrderInterface $order, $params = [])
+    {
+        $this->order = $order;
+        $this->params = $params;
+    }
+
+    /**
+     * get shipping label from api server
+     * @return array label image url and tracking number
+     * @throws LogicException
+     */
+    abstract public function getLabel();
+
+    /**
+     * get label async
+     * @return mixed
+     */
+    abstract public function getLabelAsync();
+
+    abstract public function getChargeAsync();
+
+    abstract public function voidShipping();
+
+    /**
+     * 渠道特殊规则附加费用，重载此函数
+     * @return int
+     */
+    public function extraPrice(): int
+    {
+        return 0;
+    }
+
+    /**
+     * save base64 image to qiniu server
+     *
+     * @param $b64Content
+     * @return mixed
+     * @throws LogicException
+     */
+    public function uploadBase64Image($b64Content)
+    {
+        $disk = QiniuStorage::disk('qiniu');
+        $token = $disk->uploadToken();
+        $uploadMgr = new UploadManager();
+        $key = 'label-image-of-' . rand(1000, 9999) . '-' . $this->order->orderId;
+        $fileContent = "data:image/jpeg;base64,{$b64Content}";
+
+        list($ret, $err) = $uploadMgr->putFile($token, $key, $fileContent);
+
+        if ($err !== null) {
+            throw new LogicException('Label上传失败');
+        } else {
+            return $ret['key'];
+        }
+    }
+
+    public function sendPostRequestAsync($url, $headers, $content)
+    {
+        $randomRequestId = substr(md5(rand()), 0, 7);
+
+        $logArray = [
+            'requestId' => $randomRequestId,
+            'url' => $url,
+            'headers' => $headers,
+            'content' => $content
+        ];
+
+        Log::info('send logistics api request async.' . print_r($logArray, true));
+
+        $client = new Client();
+        return $client->postAsync($url, [
+            'headers' => $headers,
+            'body' => $content
+        ])->then(function (ResponseInterface $res) use ($randomRequestId) {
+            $content = $res->getBody()->getContents();
+            $responseLogArray = [
+                'requestId' => $randomRequestId,
+                'result' => $content
+            ];
+
+            Log::info('get logistics api response.' . print_r($responseLogArray, true));
+
+            return $content;
+        });
+    }
+
+    /**
+     * send post request to url
+     *
+     * @param $url string url
+     * @param $headers array head of request
+     * @param $content mixed body of request
+     * @return string
+     */
+    public function sendPostRequest($url, $headers, $content)
+    {
+        return static::postRequest($url, $headers, $content);
+    }
+
+    public static function postRequest($url, $headers, $content)
+    {
+        $randomRequestId = substr(md5(rand()), 0, 7);
+
+        $logArray = [
+            'requestId' => $randomRequestId,
+            'url' => $url,
+            'headers' => $headers,
+            'content' => $content
+        ];
+
+        Log::info('send logistics api request.' . print_r($logArray, true));
+
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $content);
+        $result = curl_exec($ch);
+        curl_close($ch);
+
+        $responseLogArray = [
+            'requestId' => $randomRequestId,
+            'result' => $result
+        ];
+
+        Log::info('get logistics api response.' . print_r($responseLogArray, true));
+
+        return $result;
+    }
+
+    protected function isInternationalShipping()
+    {
+        return $this->order->getShippingChannel()->isInternationalChannel();
+    }
+
+    protected function isDomesticShipping()
+    {
+        return !$this->isInternationalShipping();
+    }
+
+    /**
+     * 订单描述 返回商品条码
+     */
+    protected function getPackageDescription()
+    {
+        return $this->order->items->map(function ($item) {
+            return $item->commodity->SKU;
+        })->implode(',');
+    }
+}

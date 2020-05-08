@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Services\ExcelReader;
+
+use App\Commodity;
+use App\Warehouse;
+use App\OutboundOrder;
+use App\ShippingChannel;
+use LogicException;
+use Maatwebsite\Excel\Row;
+use Maatwebsite\Excel\Concerns\OnEachRow;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Imports\HeadingRowFormatter;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+
+class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
+{
+    private $order = null;
+    private $rowsCount = 0;
+
+    public function __construct()
+    {
+        HeadingRowFormatter::extend('custom', function ($value) {
+            $map = [
+                '订单号' => 'ref_no',
+                '仓库代码' => 'warehouse_id',
+                '产品SKU' => 'SKU',
+                '数量' => 'count',
+                '店铺名' => 'shop_name',
+                '收货邮编' => 'postal_code',
+                '收货地址1' => 'street1',
+                '收货地址2' => 'street2',
+                '收货地址3' => 'street3',
+                '收货人名称' => 'contact_name',
+                '收货国家代码' => 'country',
+                '收货省州' => 'state',
+                '收货城市' => 'city',
+                '联系电话' => 'phone',
+                '是否添加包材' => 'is_package',
+                '物流渠道' => 'shipping_channel_key',
+                'SKU信息' => 'sku_info',
+            ];
+            return $map[$value] ?? null;
+        });
+    }
+
+    public function newOrder()
+    {
+        return OutboundOrder::class;
+    }
+
+    public function commodityQuery()
+    {
+        return Commodity::query();
+    }
+
+    protected function hasItems()
+    {
+        return true;
+    }
+
+    public function bindValue(Cell $cell, $value)
+    {
+        return parent::bindValue($cell, $value);
+    }
+
+    public function onRow(Row $row)
+    {
+        ++$this->rowsCount;
+
+        $rowIndex = $row->getIndex();
+        $row = $row->toArray();
+
+        if (!empty($row['street1'])) {
+            if (!isset($row['warehouse_id'])) {
+                throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
+            }
+
+            if (!empty($row['shipping_channel_key'])) {
+                $shippingChannel = ShippingChannel::get($row['shipping_channel_key'], true);
+                if (!$shippingChannel) {
+                    throw new LogicException("Line: $rowIndex 物流渠道未找到");
+                }
+            }
+
+            $row['user_id'] = \Auth::user()->id;
+            if (isset($row['is_package'])) {
+                $row['is_package'] = ($row['is_package'] == '是') ? true : false;
+            }
+            $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
+
+            $modelName = $this->newOrder();
+            $this->order = new $modelName($row);
+            $this->order->save();
+
+            $this->order->shipTo()->create([
+                'street1' => $row['street1'],
+                'street2' => $row['street2'] ?? null,
+                'street3' => $row['street3'] ?? null,
+                'country' => $row['country'],
+                'postal_code' => $row['postal_code'],
+                'state' => $row['state'],
+                'city' => $row['city'],
+                'phone' => $row['phone'] ?? null,
+                'contact_name' => $row['contact_name'],
+            ]);
+
+            // $errors = $shippingChannel->available(
+            //     $this->order->weight,
+            //     $this->order->length,
+            //     $this->order->width,
+            //     $this->order->height
+            // );
+
+            // if (count($errors) > 0) {
+            //     throw new LogicException("Line: " . ($rowIndex) . " 物流渠道" . $row['shipping_channel_key'] . "限制：\n" . $this->order->shippingChannelErrorsToString($errors));
+            // }
+        }
+
+        if (!$this->hasItems()) {
+            return;
+        }
+
+        if (!isset($row['SKU'])) {
+            throw new LogicException("Line: $rowIndex 产品SKU必填");
+        }
+
+        $commodity = $this->commodityQuery()
+            ->where('SKU', $row['SKU'])
+            ->where('user_id', \Auth::user()->id)
+            ->first();
+
+        if (!$commodity) {
+            throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
+        }
+
+        $itemCount = intval($row['count']);
+        if ($itemCount < 1) {
+            throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的数量无效, 请检查后重新上传");
+        }
+
+        $this->order->items()->create([
+            'commodity_id' => $commodity->id,
+            'count' => $row['count']
+        ]);
+    }
+
+    public function getRowCount(): int
+    {
+        return $this->rowsCount;
+    }
+}

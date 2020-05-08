@@ -1,0 +1,63 @@
+<title>大宗出库 {{$order->orderId}} 分箱单</title>
+
+<style>
+.print-table {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+table
+{
+    border-collapse: collapse;
+    border-spacing: 0px;
+    align-items: center;
+}
+table, th, td
+{
+    padding: 5px;
+    border: 1px solid black;
+    text-align: center;
+}
+</style>
+
+<div class="print-table">
+    <table>
+        <caption><h3>大宗出库 {{$order->orderId}} 分箱单</h3></caption>
+        <thead>
+            <tr>
+                <th width="200">箱子ID</th>
+                <th width="200">SKU</th>
+                <th width="150">旧条码</th>
+                <th width="150">新条码</th>
+                <th width="60">数量</th>
+            </tr>
+        <thead>
+        <tbody>
+        @php
+            $boxNo = 1;
+        @endphp
+        @foreach ($boxes as $boxId => $items)
+            @php
+                $index = 0;
+            @endphp
+            @foreach ($items as $item)
+                <tr>
+                    @if($index == 0)
+                    <td rowspan="{{count($items)}}">箱子{{ $boxNo }}</td>
+                    @endif
+                    <td>{{ $item['commodity']->SKU }}</td>
+                    <td>{{ $item['commodity']->barCode }}</td>
+                    <td>{{ $item['new_barcode'] }}</td>
+                    <td>{{ $item['sum'] }}</td>
+                </tr>
+                @php
+                $index++;
+                @endphp
+            @endforeach
+            @php
+                $boxNo++;
+            @endphp
+        @endforeach
+        </tbody>
+    </table>
+</div>

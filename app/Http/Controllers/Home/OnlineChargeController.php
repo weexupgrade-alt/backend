@@ -1,0 +1,255 @@
+<?php
+
+namespace App\Http\Controllers\Home;
+
+use App\AccountChargeOrder;
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Services\Payment\JoinPayGatewayService;
+use App\Services\Payment\JoinPayUniService;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+use Illuminate\Validation\Rule;
+use PayPal\Api\Amount;
+use PayPal\Api\Item;
+use PayPal\Api\ItemList;
+use PayPal\Api\Payer;
+use PayPal\Api\Payment;
+use PayPal\Api\PaymentExecution;
+use PayPal\Api\RedirectUrls;
+use PayPal\Api\Transaction;
+use PayPal\Exception\PayPalConnectionException;
+
+class OnlineChargeController extends Controller
+{
+    public function index()
+    {
+        return view('home.online-charge.form');
+    }
+
+    public function create(Request $request)
+    {
+        $this->validate($request, [
+            'amount' => 'required|numeric|min:1|max:1000000',
+            'payment' => [
+                Rule::in(['paypal', 'joinpay-union', 'joinpay-wechat'])
+            ]
+        ]);
+
+        $amount = $request->input('amount');
+        $payment = $request->input('payment');
+
+        if ($payment == 'paypal') {
+            return $this->requestPaypalPayment($amount);
+        }
+
+        if ($payment == 'joinpay-union' || $payment == 'joinpay-wechat') {
+            $frpCode = ($payment == 'joinpay-union') ? JoinPayUniService::FRP_CODE_UNION : JoinPayUniService::FRP_CODE_WEIXIN;
+            return $this->requestJoinpayPayment($amount, $frpCode);
+        }
+    }
+
+    public function search(Request $request)
+    {
+        $orderNumber = $request->input('paymentId');
+        $order = null;
+
+        if ($orderNumber) {
+            $order = AccountChargeOrder::query()->where('payment_id', $orderNumber)->first();
+        }
+
+        if (!$orderNumber || !$order) {
+            return response()->json(['message' => '等待回调', 'result' => 'pending']);
+        }
+
+        return response()->json(['message' => '支付成功', 'result' => 'success']);
+    }
+
+    public function joinpayCallback(Request $request)
+    {
+        $params = $request->all();
+        $hmac = $params['hmac'];
+
+        unset($params['hmac']);
+
+        // URL decode 每个参数
+        $params = array_map(function ($item) {
+            return urldecode($item);
+        }, $params);
+
+        if (!empty($params['r6_FrpCode'])) {
+            $sign = JoinPayUniService::sign($params);
+        } else {
+            $sign = JoinPayGatewayService::sign($params);
+        }
+
+        if ($sign != $hmac) {
+            return response('false');
+        }
+
+        # find order
+        $orderNumber = $params['r2_OrderNo'];
+
+        $order = AccountChargeOrder::query()->where('payment_id', $orderNumber)->first();
+
+        $data = explode('|', $params['r5_Mp']);
+
+        if (is_null($order)) {
+            $order = new AccountChargeOrder([
+                'amount' => $data[0],
+                'currency' => 'USD',
+                'payment' => 'joinpay',
+                'user_id' => $data[1],
+                'payment_id' => $orderNumber,
+                'meta' => $params
+            ]);
+
+            $order->save();
+            $order->pay();
+        }
+
+        if ($request->method() == 'GET') {
+            if (\Auth::user()) {
+                Helper::flashMessage(__('app.charge-success'));
+                return redirect()->route('home.online-charge.index');
+            } else {
+                return 'charge success';
+            }
+        } else {
+            return 'success';
+        }
+    }
+
+    public function paypalCallback(Request $request)
+    {
+        $paymentId = $request->input('paymentId');
+        $payerId = $request->input('PayerID');
+
+        $apiContext = app('paypal_api');
+
+        $payment = Payment::get($paymentId, $apiContext);
+
+        $execution = new PaymentExecution();
+        $execution->setPayerId($payerId);
+
+        try {
+            \DB::transaction(function () use ($payment, $execution, $apiContext) {
+                $result = $payment->execute($execution, $apiContext);
+                if ($result->getState() == 'approved') {
+                    $amount = $payment->getTransactions()[0]->getAmount()->getTotal();
+                    $currency = $payment->getTransactions()[0]->getAmount()->getCurrency();
+
+                    $accountChargeOrder = new AccountChargeOrder([
+                        'amount' => $amount,
+                        'currency' => $currency,
+                        'payment' => 'paypal',
+                        'user_id' => \Auth::user()->id,
+                        'payment_id' => $payment->getId(),
+                        'meta' => $payment->toArray()
+                    ]);
+
+                    $accountChargeOrder->save();
+                    $accountChargeOrder->pay();
+
+                    Helper::flashMessage(__('app.charge-success'));
+                } else {
+                }
+            });
+
+            return redirect()->route('home.online-charge.index');
+        } catch (PayPalConnectionException $exception) {
+            $message = $exception->getMessage();
+            $data = $exception->getData();
+            \Log::error('paypal exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
+            Helper::flashMessage($message, 'danger');
+
+            return redirect()->route('home.online-charge.index');
+        }
+    }
+
+    protected function requestJoinpayPayment($amount, $frpCode)
+    {
+        if ($frpCode == JoinPayUniService::FRP_CODE_WEIXIN) {
+            $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id, $frpCode);
+            $url = JoinPayUniService::ENDPOINT;
+
+            try {
+                $client = new Client();
+                $response = $client->request('POST', $url, [
+                    'form_params' => $params
+                ]);
+                $params = json_decode((string) $response->getBody(), true);
+                $hmac = $params['hmac'];
+                unset($params['hmac']);
+
+                $sign = JoinPayUniService::sign($params, false);
+                \Log::info($sign);
+                \Log::info($hmac);
+
+                if ($sign != $hmac) {
+                    // return response()->json(['message' => '签名验证失败，请重新提交'], 400);
+                }
+
+                return response()->json([
+                    'qrcode' => $params['rd_Pic'],
+                    'orderid' => $params['r2_OrderNo'],
+                    'message' => '请求成功'
+                ]);
+            } catch (ClientException $exception) {
+                return response()->json(['message' => $exception->getMessage()], 400);
+            }
+        } else {
+            $params = JoinPayGatewayService::paramsWithSign($amount, \Auth::user()->id);
+            $url = JoinPayGatewayService::ENDPOINT;
+            return view('home.online-charge.join-pay-form', compact('url', 'params'));
+        }
+    }
+
+    protected function requestPaypalPayment($charge_amount)
+    {
+        $apiContext = app('paypal_api');
+        $apiContext->setConfig(array('http.CURLOPT_SSLVERSION' => CURL_SSLVERSION_TLSv1));
+
+        $payper = new Payer();
+        $payper->setPaymentMethod('paypal');
+
+        $item = new Item();
+        $item->setName('Charge')
+            ->setCurrency('USD')
+            ->setQuantity(1)
+            ->setPrice($charge_amount);
+
+        $itemList = new ItemList();
+        $itemList->setItems([$item]);
+
+        $amount = new Amount();
+        $amount->setCurrency('USD')
+            ->setTotal($charge_amount);
+
+        $transaction = new Transaction();
+        $transaction->setAmount($amount)
+            ->setItemList($itemList)
+            ->setDescription('charge zipto-' . \Auth::user()->id . ' balance');
+
+        $redirectUrl = new RedirectUrls();
+        $redirectUrl->setReturnUrl(route('home.online-charge.paypal-callback'))->setCancelUrl(route('home.online-charge.index'));
+
+        $payment = new Payment();
+        $payment->setIntent('sale')
+            ->setPayer($payper)
+            ->setRedirectUrls($redirectUrl)
+            ->setTransactions([$transaction]);
+
+        try {
+            $payment->create($apiContext);
+            $approval_url = $payment->getApprovalLink();
+            return redirect()->away($approval_url);
+        } catch (PayPalConnectionException $exception) {
+            $data = $exception->getData();
+            \Log::error('paypal exception: ' . $data);
+            throw new LogicException('PayPalConnectionException ' . $exception->getMessage());
+        }
+    }
+}

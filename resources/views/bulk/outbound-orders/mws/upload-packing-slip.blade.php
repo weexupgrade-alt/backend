@@ -1,0 +1,104 @@
+@extends('layouts.bulk')
+
+@section('content')
+    @component('components.content-page', ['title' => '上传箱唛'])
+        @component('components.box')
+            @foreach($order->deliveries as $index => $delivery)
+                @component('components.panel', ['title' => '发货信息' . ($index + 1), 'type' => 'success'])
+                    <a class="view-button ivu-btn ivu-btn-primary" href="{{ route('bulk.mws-outbound-orders.get-packing-slip', ['id' => $delivery->id]) }}">获取箱唛</a>
+                    <button class="view-button ivu-btn ivu-btn-primary pop-form" data-href="{{ route('bulk.outbound-order-deliveries.edit', ['id' => $delivery->id]) }}">上传箱唛</button>
+                    <div style="margin-top: 10px;"></div>
+                    @include('bulk.outbound-orders.partials.delivery', [
+                        'delivery' => $delivery
+                    ])
+
+                    @include('bulk.outbound-orders.partials.items', [
+                        'delivery' => $delivery
+                    ])
+
+                    @component('components.panel', ['title' => '分箱结果'])
+                        @foreach($delivery->boxes as $index => $box)
+                            <div class="box box-success box-solid">
+                                <div class="box-header">
+                                    <strong>箱子 {{ $index + 1 }}</strong>
+                                </div>
+                                <div class="box-body">
+                                    @if ($delivery->isCustomChannel())
+                                        <button class="ivu-btn ivu-btn-primary ivu-btn-small pop-form" data-href="{{ route('bulk.outbound-order-delivery-boxes.edit', $box) }}">上传tracking</button>
+                                        <div style="margin-top: 10px;"></div>
+                                    @endif
+
+                                    @include('components.attribute-table', [
+                                       'resource' => $box,
+                                       'columns' => [
+                                           [
+                                               'title' => '重量',
+                                               'key' => 'weight'
+                                           ],
+                                           [
+                                               'title' => '运费',
+                                               'key' => 'base_shipping_charge'
+                                           ],
+                                           [
+                                               'title' => 'Tracking',
+                                               'key' => 'tracking_no'
+                                           ],
+                                           [
+                                                'title' => '类型',
+                                                'key' => 'type'
+                                           ],
+                                           [
+                                                'title' => 'Label',
+                                                'render' => function($item) {
+                                                    if ($item->label_image_url) {
+                                                        return link_to($item->label_image_url, 'Label', ['target' => '_blank']);
+                                                    }
+                                                }
+                                           ]
+                                       ]
+                                   ])
+                                    <div style="margin-top: 10px;"></div>
+                                    @include('partials.resource-list-table', [
+                                        'resources' => $box->items,
+                                        'columns' => [
+                                            [
+                                                'title' => 'SKU',
+                                                'key' => 'SKU'
+                                            ],
+                                            [
+                                                'title' => '数量',
+                                                'key' => 'count'
+                                            ]
+                                        ]
+                                    ])
+                                </div>
+                            </div>
+                        @endforeach
+                    @endcomponent
+                @endcomponent
+                <div style="margin-top: 10px"></div>
+            @endforeach
+
+            <a href="{{ route('bulk.mws-outbound-orders.change-state', ['id' => $order->id, 'event' => 'confirm-packing-slip']) }}" data-method="patch" data-disable-with="请等待..." class="btn btn-info">确认上传完成</a>
+        @endcomponent
+    @endcomponent
+@endsection
+
+@section('js')
+    <script>
+        $(function() {
+            $(".pop-form").click(function () {
+                var title = $(this).text();
+                $.get($(this).data('href'), function (res) {
+                    bootbox.dialog({
+                        size: 'large',
+                        title: title,
+                        message: res,
+                        onEscape: true,
+                    })
+                });
+            });
+
+        });
+    </script>
+@endsection

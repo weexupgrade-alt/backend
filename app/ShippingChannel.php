@@ -1,0 +1,1019 @@
+<?php
+
+namespace App;
+
+use App\Exceptions\LogicException;
+use Webit\Util\EvalMath\EvalMath;
+
+class ShippingChannel
+{
+    /**
+     * @var array raw channel config array
+     */
+    protected $attributes;
+
+    /**
+     * ShippingChannel constructor.
+     * @param $attributes
+     */
+    public function __construct($attributes)
+    {
+        $this->attributes = $attributes;
+    }
+
+    public static function getDatabaseConfig($key)
+    {
+        $key = static::databaseKey($key);
+        return Setting::get($key, []);
+    }
+
+    public function toArray()
+    {
+        return $this->attributes;
+    }
+
+    /**
+     * get channel config file
+     *
+     * @param string $key
+     * @param mixed $default
+     * @return mixed
+     */
+    public function getAttribute($key, $default = null)
+    {
+        if ($key == 'price_table') {
+            return $this->getPriceTable();
+        }
+
+        if ($key == 'remote_price_table') {
+            return $this->getPriceTable($key);
+        }
+
+        if ($key == 'zone_table') {
+            return $this->getZoneTable($default);
+        }
+
+        if (isset($this->attributes[$key])) {
+            return $this->attributes[$key];
+        } else {
+            return $default;
+        }
+    }
+
+    public function setAttribute($key, $value)
+    {
+        if (!$this->attributes) {
+            $this->attributes = [];
+        }
+        $this->attributes[$key] = $value;
+    }
+
+    /**
+     * update channel config
+     *
+     * @param array $attributes
+     * return void
+     */
+    public function updateAttributes($attributes)
+    {
+        $key = static::databaseKey($this->attributes['key']);
+        $customConfig = static::getDatabaseConfig($this->attributes['key']);
+
+        Setting::set($key, array_merge($customConfig, $attributes));
+    }
+
+    /**
+     * get shipping price from price table with zone and weight
+     *
+     * @param integer $zone
+     * @param float $weight
+     * @throws LogicException
+     * @return float|null
+     */
+    public function getZoneShippingPrice($zone, $weight)
+    {
+        if ($weight == 0) {
+            return 0;
+        }
+
+        $priceTable = $this->getPriceTable() ?? [];
+
+        foreach ($priceTable as $record) {
+            $weightRange = $record['weight'];
+            $mather = new RangeMatcher($weightRange);
+
+            if ($mather->matching($weight)) {
+                $zone = trim(strtolower($zone));
+
+                try {
+                    $originPrice = $record['z' . $zone] ?? $record[$zone];
+                } catch (\ErrorException $e) {
+                    throw new LogicException('Cant find price of shipping zone ' . $zone);
+                }
+
+                $price = round($originPrice, 2);
+                return $price;
+            }
+        }
+
+        return null;
+    }
+
+    public function getExtraPrice(ShippingOrderInterface $order)
+    {
+        $api = $this->getApiClassInstance($order);
+        return $api->extraPrice();
+    }
+
+    public function isRemoteZone($customPostalCode)
+    {
+        if ($this->getAttribute('use_remote_zone') != 'true') {
+            return false;
+        }
+
+        $codeList = config('shipping.remote_area_zone');
+
+        if (in_array(substr($customPostalCode, 0, 5), $codeList) || in_array(substr($customPostalCode, 0, 3), $codeList)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * get this order's shipping price
+     *
+     * @param ShippingOrderInterface $order
+     * @return float
+     * @throws LogicException
+     */
+    public function getShippingPrice(ShippingOrderInterface $order)
+    {
+        $res = null;
+
+        $address = $order->shipToAddress();
+
+        // 退件订单，运费邮编以发件人为准
+        if (get_class($order) == ReturnOrder::class) {
+            $address = $order->shipFromAddress();
+        }
+
+        $customPostalCode = $address->postal_code;
+        $customCountryCode = $address->country ?? 'US';
+
+        // 固定价格
+        $res = $this->getAttribute('price');
+
+        if ($res) {
+            return $res;
+        }
+
+        // 偏远地区
+        $fireRemoteZone = $this->isRemoteZone($customPostalCode);
+
+        // 无偏远地区价格表且命中偏远地区邮编
+        $remotePriceTable = $this->getAttribute('remote_price_table');
+        if (!$remotePriceTable && $fireRemoteZone) {
+            throw new LogicException('邮编' . $customPostalCode . '不在服务区域内');
+        }
+
+        // 价格表
+        $warehouseId = ($order && !empty($order->warehouse_id)) ? $order->warehouse_id : null;
+        $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
+
+        $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
+        $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);
+        $shippingWeight = $this->shippingWeight($order, $priceTableUnit);
+
+        if ($fireRemoteZone) {
+            return $this->getNoZoneShippingPrice($shippingWeight, 'remote_price_table');
+        }
+
+        // 没有找到zone且价格查询与zone无关
+        if (is_null($zone) && $calPriceWithoutZone) {
+            throw new LogicException('Cant find shipping zone of order...', 100);
+        }
+
+        if (is_null($zone) || $calPriceWithoutZone) {
+            // 设置了价格表 没设置分区表 表明渠道是不分区计价的
+            if ($this->isSetPriceTable() && (!$this->isSetZoneTable() || $calPriceWithoutZone)) {
+                return $this->getNoZoneShippingPrice($shippingWeight);
+            } else {
+                throw new LogicException('Cant find shipping zone of order', 100);
+            }
+        }
+
+        $this->setAttribute('zone', $zone);
+
+        $res = $this->getZoneShippingPrice($zone, $shippingWeight);
+        $res += $this->getExtraPrice($order);
+
+        if (is_null($res)) {
+            throw new LogicException('Cant calc shipping price of order', 200);
+        }
+
+        return $res;
+    }
+
+    /**
+     * find witch warehouse id will be use
+     *
+     * @return int|null
+     */
+    public function getWarehouseId($postalCode, $countryCode)
+    {
+        $warehouses = Warehouse::all();
+        $warehouseId = null;
+        $compareZone = null;
+
+        foreach ($warehouses as $warehouse) {
+            if ($warehouse->country != "US") {
+                continue;
+            }
+
+            $zone = $this->getShippingZone($postalCode, $countryCode, $warehouse->id);
+            // 1 根据邮编自动获取分区 存在唯一的最小分区 则直接返回最小分区所属仓库
+            // 2 如存在多个最小分区 且存在唯一自营和至少一个加盟 优先返回自营仓库
+            // 3 如存在多个最小分区 且存在多个自营 优先返回序号最大的自营仓库
+            // 4 如存在多个最小分区 且不存在自营 且存在多个加盟 优先返回序号最大的加盟仓库
+            if ($compareZone == null || $zone < $compareZone || ($zone == $compareZone && $warehouse->type == Warehouse::TYPE_OFFICIAL)) {
+                $compareZone = $zone;
+                $warehouseId = $warehouse->id;
+            }
+        }
+
+        if (is_null($warehouseId)) {
+            throw new LogicException('Cant find warehouse of shipping code', 200);
+        }
+
+        //TODO 临时调整，3号仓库转1号仓库
+        if ($warehouseId == 3) {
+            $warehouseId = 1;
+        }
+
+        return $warehouseId;
+    }
+
+    /**
+     * get shipping zone of this order
+     *
+     * @return integer|null
+     */
+    public function getShippingZone($postalCode, $countryCode, $warehouseId)
+    {
+        if ($this->getAttribute('zone_table', $warehouseId)) {
+            return $this->isInternationalChannel()
+                // 国际渠道通过国家代码获取分区
+                ? $this->getZoneOfCountryCode($countryCode, $warehouseId)
+                // 国内渠道通过邮编获取分区
+                : $this->getZoneOfPostalCode($postalCode, $warehouseId);
+        } else {
+            return null;
+        }
+    }
+
+    /**
+     * get shipping weight
+     *
+     * if shipping channel has volume weight parameter,
+     * using max number of volume weight and order weight
+     * to calc order shipping weight
+     *
+     * @param ShippingOrderInterface $order
+     * @param $unit string 单位
+     * @return float
+     * @throws \Exception
+     */
+    public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
+        $orderWeight = null;
+        $orderWeightInG = $order->weightG();
+
+        if ($unit == 'lb') {
+            $orderWeight = $this->gToLb($orderWeightInG);
+        } elseif ($unit == 'oz') {
+            $orderWeight = $this->gToOz($orderWeightInG);
+        } elseif ($unit == 'g') {
+            $orderWeight = $orderWeightInG;
+        }
+
+        $volumeWeightParameter = $this->getAttribute('vol_weight_parameter');
+
+        if ($volumeWeightParameter) {
+            $volume = $order->calcVolume();
+
+            $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+
+            if ($unit == 'lb') {
+                $volumeWeight = $this->gToLb($volumeWeight);
+            } elseif ($unit == 'oz') {
+                $volumeWeight = $this->gToOz($volumeWeight);
+            } elseif ($unit == 'g') {
+                //$orderWeight = $volume;
+            }
+            return  max($volumeWeight, $orderWeight);
+        } else {
+            return $orderWeight;
+        }
+    }
+
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     */
+    protected function gToLb($weight)
+    {
+        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
+    }
+
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     */
+    protected function gToOz($weight)
+    {
+        return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+    }
+
+    /**
+     * 获取不分区的运费
+     *
+     * @param $weight
+     * @return float |null
+     */
+    public function getNoZoneShippingPrice($weight, $tableType = 'price_table')
+    {
+        if ($weight == 0) {
+            return 0;
+        }
+
+        $priceTable = $this->getPriceTable($tableType);
+
+        foreach ($priceTable as $record) {
+            $weightRange = $record['weight'];
+            $mather = new RangeMatcher($weightRange);
+
+            if ($mather->matching($weight)) {
+                $price = round($record['price'], 2);
+                return $price;
+            }
+        }
+
+        return null;
+    }
+
+    public function isSetZoneTable()
+    {
+        return !!$this->getAttribute('zone_table', false);
+    }
+
+    public function isSetPriceTable()
+    {
+        return !!$this->getAttribute('price_table', false);
+    }
+
+    public function getZoneOfPostalCode($shipToPostalCode, $warehouseId = null)
+    {
+        $zoneTable = $this->getZoneTable($warehouseId);
+        foreach ($zoneTable as $record) {
+            $zipCodeRange = $record['zipcode'];
+            $zone = $record['zone'];
+
+            $mather = new RangeMatcher($zipCodeRange);
+            $shortPostalCode = substr($shipToPostalCode, 0, 3);
+
+            if ($mather->matching($shipToPostalCode) || $mather->matching($shortPostalCode)) {
+                return $zone;
+            }
+        }
+
+        return null;
+    }
+
+    public function getZoneOfCountryCode($queryCountryCode, $warehouseId = null)
+    {
+        $zoneTable = $this->getZoneTable($warehouseId);
+
+        foreach ($zoneTable as $record) {
+            $countryCode = $record['countrycode'];
+            $zone = $record['zone'];
+
+            if ($countryCode == $queryCountryCode) {
+                return $zone;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * read channel zone table
+     *
+     * @return array
+     */
+    public function getZoneTable($warehouseId = null)
+    {
+        // 无价格表
+        if (!isset($this->attributes['zone_table'])) {
+            return null;
+        }
+
+        // 价格表数组
+        if (is_array($this->attributes['zone_table'])) {
+            return $this->attributes['zone_table'];
+        }
+
+        // 分仓文件
+        if ($this->getAttribute('use_warehouse_zone', 'false') != 'true') {
+            $warehouseId = "";
+        } else {
+            // 有分仓但没有指定仓库ID 默认用1号仓库
+            $warehouseId = $warehouseId ? $warehouseId : 1;
+        }
+
+        $zone_table_name = $this->attributes['zone_table'] . $warehouseId;
+        $zone_table_file_path = config_path() . '/shipping/zone_tables/' . $zone_table_name . '.csv';
+        return static::readCsv($zone_table_file_path);
+    }
+
+    /**
+     * find witch price table data will be use
+     *
+     * if use save it's custom price table using it
+     * other wist using pre config price table
+     * @return array|null
+     */
+    public function getPriceTable($tableType = 'price_table')
+    {
+        //有配置价格表
+        if (isset($this->attributes[$tableType])) {
+            if (is_array($this->attributes[$tableType])) {
+                //价格表数组
+                return $this->attributes[$tableType];
+            } else {
+                //价格表配置文件
+                $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->attributes[$tableType] . '.csv';
+                return static::readCsv($priceTableFilePath);
+            }
+        } else {
+            return null;
+        }
+    }
+
+    public function isInternationalChannel()
+    {
+        return !!$this->getAttribute('international_channel');
+    }
+
+    public function isDomesticChannel()
+    {
+        return !$this->isInternationalChannel();
+    }
+
+    /**
+     * get api instance
+     *
+     * @param $order \App\ShippingOrderInterface
+     * @return \App\Services\Logistics\Carrier
+     */
+    public function getApiClassInstance($order)
+    {
+        $apiName = $this->getAttribute('api');
+        $apiParams = $this->getAttribute('api_params');
+
+        $apiClass = config('shipping.api.' . $apiName)['class'];
+        $api = new $apiClass($order, $apiParams);
+
+        return $api;
+    }
+
+    public function getMaxInWeightAndVolumeWeight($weight, $length, $width, $height)
+    {
+        $volumeWeight = $this->getVolumeWeight($length, $width, $height);
+        return max($weight, $volumeWeight);
+    }
+
+    public function getVolumeWeight($length, $width, $height)
+    {
+        $volume = $length * $width * $height;
+        $volumeWeightParameter = $this->getAttribute('vol_weight_parameter');
+
+        if (is_null($volumeWeightParameter)) {
+            return null;
+        }
+
+        return round($volume / $volumeWeightParameter, 1) * 1000;
+    }
+
+    public function weightConvert($weight, $unit = 'g')
+    {
+        $weightUseUnit = $this->getAttribute('weight_limit_unit', 'lb');
+        return (new WeightConverter($weight, $unit))->getWeightInUnit($weightUseUnit);
+    }
+
+    public function lengthConvert($length, $unit = 'cm')
+    {
+        $lengthUseUnit = $this->getAttribute('dimension_limit_unit', 'in');
+        return (new DimensionConverter($length, $unit))->getDimensionInUnit($lengthUseUnit);
+    }
+
+    public function labelImageParams()
+    {
+        return $this->labelParamsToString('label_image_params') . '/thumbnail/1200x/crop/1200x1800';
+    }
+
+    public function labelWaterMarkQueryParams()
+    {
+        return $this->labelParamsToString('label_watermark_params');
+    }
+
+    public function labelParamsToString($key)
+    {
+        $config = $this->getAttribute($key);
+
+        if (is_null($config)) {
+            return null;
+        }
+
+        $res = '';
+
+        foreach ($config as $k => $v) {
+            $res .= '/' . $k . '/' . $v;
+        }
+
+        return $res;
+    }
+
+    public function getTrackUrl($trackingNo)
+    {
+        $trackingUrl = $this->getAttribute('tracking_url');
+
+        if ($trackingUrl) {
+            return $trackingUrl . $trackingNo;
+        }
+
+        return null;
+    }
+
+    // 转同类渠道小包
+    public function transform2NormalPackage()
+    {
+        $packages = [
+            'DHL_EC_Expedited_PLUS' => 'DHL_EC_Expedited',
+            'DHL_EC_Ground_PLUS' => 'DHL_EC_Ground',
+            'UPS_Expedited_Mail_Innovation_Exp+' => 'UPS_Expedited_Mail_Innovation_Exp'
+        ];
+
+        if (in_array($this->getAttribute('key'), array_keys($packages))) {
+            return $packages[$this->getAttribute('key')];
+        }
+
+        return null;
+    }
+
+    // 转同类渠道大包
+    public function transform2PlusPackage()
+    {
+        $packages = [
+            'DHL_EC_Expedited' => 'DHL_EC_Expedited_PLUS',
+            'DHL_EC_Ground' => 'DHL_EC_Ground_PLUS',
+            'UPS_Expedited_Mail_Innovation_Exp' => 'UPS_Expedited_Mail_Innovation_Exp+'
+        ];
+
+        if (in_array($this->getAttribute('key'), array_keys($packages))) {
+            return $packages[$this->getAttribute('key')];
+        }
+
+        return null;
+    }
+
+    public function canTransformPackage()
+    {
+        return in_array($this->getAttribute('key'), static::packageChannelKeys());
+    }
+
+    public static function packageChannelKeys()
+    {
+        return [
+            'DHL_EC_Expedited', 'DHL_EC_Expedited_PLUS', 'DHL_EC_Ground', 'DHL_EC_Ground_PLUS',
+            'UPS_Expedited_Mail_Innovation_Exp', 'UPS_Expedited_Mail_Innovation_Exp+'
+        ];
+    }
+
+    public static function packageChannels()
+    {
+        return static::channelsByKeys(static::packageChannelKeys());
+    }
+
+    public static function channelsByKeys($keys)
+    {
+        return collect($keys)->map(function ($key) {
+            return static::get($key);
+        });
+    }
+
+    public function isPlusPackage()
+    {
+        return ends_with($this->getAttribute('key'), ['PLUS', '+']);
+    }
+
+    public function isUPS()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'UPS');
+    }
+
+    public function isUSPS()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'USPS');
+    }
+
+    public function isDHL()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'DHL');
+    }
+
+    public function isFEDEX()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'FedEx');
+    }
+
+    public function isEXP()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'ZIPTO_EXP_PLUS') || 0 === strpos($this->getAttribute('key'), 'ZIPTO_EXP');
+    }
+
+    /**
+     * @param $weight
+     * @param $length
+     * @param $width
+     * @param $height
+     * @return array
+     */
+    public function available($weight, $length, $width, $height)
+    {
+        $errors = [];
+
+        // 长度从默认单位转换为渠道单位
+        $length = $this->lengthConvert($length) ?? 0;
+        $width = $this->lengthConvert($width) ?? 0;
+        $height = $this->lengthConvert($height) ?? 0;
+
+        // 重量从默认单位转换为渠道单位
+        $weightResult = $this->weightAvailable($this->weightConvert($weight));
+
+        if (isset($weightResult['error'])) {
+            $errors[] = $weightResult['error'];
+        }
+
+        // 长度验证
+        $lengthResult = $this->lengthAvailable($length);
+
+        if (isset($lengthResult['error'])) {
+            $errors[] = $lengthResult['error'];
+        }
+
+        // 宽度验证
+        $widthResult = $this->widthAvailable($width);
+
+        if (isset($widthResult['error'])) {
+            $errors[] = $widthResult['error'];
+        }
+
+        // 高度验证
+        $heightResult = $this->heightAvailable($height);
+
+        if (isset($heightResult['error'])) {
+            $errors[] = $heightResult['error'];
+        }
+
+        // 尺寸验证
+        $dimensionResult = $this->dimensionAvailable($length, $width, $height);
+
+        if (isset($dimensionResult['error'])) {
+            $errors[] = $dimensionResult['error'];
+        }
+
+        return $errors;
+    }
+
+    public function weightAvailable($weight)
+    {
+        $limitUnit = $this->getAttribute('weight_limit_unit', 'lb');
+        return $this->availableFinder($weight, 'weight_limit', $limitUnit);
+    }
+
+    public function widthAvailable($width)
+    {
+        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
+        return $this->availableFinder($width, 'width_limit', $limitUnit);
+    }
+
+    public function lengthAvailable($length)
+    {
+        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
+        return $this->availableFinder($length, 'length_limit', $limitUnit);
+    }
+
+    public function heightAvailable($height)
+    {
+        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
+        return $this->availableFinder($height, 'height_limit', $limitUnit);
+    }
+
+    public function dimensionAvailable($length, $width, $height)
+    {
+        $dimensionEquation = $this->getAttribute('dimension_equation');
+        $dimensionLimit = $this->getAttribute('dimension_limit');
+
+        if (is_null($dimensionEquation) || is_null($dimensionLimit)) {
+            return $this->matchSuccess();
+        }
+
+        $m = new EvalMath();
+        $equation = 'f(L,W,H) = ' . $dimensionEquation;
+
+        $equation = str_replace('L', 'x', $equation);
+        $equation = str_replace('W', 'y', $equation);
+        $equation = str_replace('H', 'z', $equation);
+
+        $m->evaluate($equation);
+        $result = $m->evaluate("f({$length}, {$width}, {$height})");
+
+        if ($this->matchRange($result, $dimensionLimit)) {
+            return $this->matchSuccess();
+        } else {
+            return $this->matchError($result, $dimensionEquation . $dimensionLimit, 'dimension_limit');
+        }
+    }
+
+    protected function matchRange($tester, $range)
+    {
+        $mather = new RangeMatcher($range);
+
+        return $mather->matching($tester);
+    }
+
+    protected function availableFinder($tester, $attribute, $unit = null)
+    {
+        $limit = $this->getAttribute($attribute);
+        if (is_null($limit)) {
+            return $this->matchSuccess();
+        }
+
+        if ($this->matchRange($tester, $limit)) {
+            return $this->matchSuccess();
+        } else {
+            return $this->matchError($tester, $limit, $attribute, $unit);
+        }
+    }
+
+    protected function matchError($tester, $limit, $attribute, $unit = null)
+    {
+        return [
+            'state' => 'ERROR',
+            'error' => [
+                'tester' => $tester . $unit,
+                'limit' => $limit . $unit,
+                'attribute' => $this->AttributeHuman($attribute),
+            ]
+        ];
+    }
+
+    protected function AttributeHuman($attribute)
+    {
+        switch ($attribute) {
+            case 'weight_limit':
+                return '重量限制';
+            case 'length_limit':
+                return '长度限制';
+            case 'width_limit':
+                return '宽度限制';
+            case 'height_limit':
+                return '高度限制';
+            case 'dimension_limit':
+                return '尺寸限制';
+            default:
+                return $attribute;
+        }
+    }
+
+    protected function matchSuccess()
+    {
+        return [
+            'state' => 'SUCCESS'
+        ];
+    }
+
+    /**
+     * read csv file to array
+     * @param $fileName
+     * @return array
+     */
+    public static function readCsv($fileName)
+    {
+        $file = fopen($fileName, 'r');
+        $index = 0;
+        $res = [];
+        $keys = [];
+
+        while (($line = fgetcsv($file)) !== false) {
+            if ($index == 0) {
+                //header
+                foreach ($line as $key) {
+                    $keys[] = strtolower(str_replace("\xEF\xBB\xBF", '', trim($key)));
+                }
+            } else {
+                $lineItem = [];
+                foreach ($line as $index => $value) {
+                    $lineItem[$keys[$index]] = $value;
+                }
+
+                $res[] = $lineItem;
+            }
+            $index += 1;
+        }
+        fclose($file);
+
+        return $res;
+    }
+
+    /**
+     * get channel database storage key
+     * @param $key
+     * @return string
+     */
+    public static function databaseKey($key)
+    {
+        return 'shipping-channel-config-' . $key;
+    }
+
+    /**
+     * merge channels in user_shipping config
+     * @param $orderType
+     * @param $userId
+     * @param $key
+     * @return void
+     */
+    public function mergeUserConfigChannels($orderType, $userId)
+    {
+        if (!$orderType) {
+            return;
+        }
+
+        $channels = config("user_shipping." . $orderType);
+        if (!array_key_exists($userId, $channels)) {
+            return;
+        }
+
+        $userChannels = $channels[$userId];
+        if (!array_key_exists('settings', $userChannels)) {
+            return;
+        }
+
+        $channelKey = $this->getAttribute("key");
+        $channelSettings = $userChannels['settings'];
+        if (!array_key_exists($channelKey, $channelSettings)) {
+            return;
+        }
+
+        $this->attributes = array_merge($this->attributes, $channelSettings[$channelKey]);
+    }
+
+    /**
+     * confirm user has permission to use channel
+     * @param $orderType
+     * @param $userId
+     * @param $permissions
+     * @return bool
+     */
+    public function canUseChannel($orderType, $userId, $permissionConfig = null)
+    {
+        if (!$orderType) {
+            return true;
+        }
+
+        $permissionConfig = $permissionConfig ?? config("user_shipping." . $orderType);
+        $channelKey = $this->getAttribute("key");
+
+        // 合并用户自定义的渠道配置
+        $this->mergeUserConfigChannels($orderType, $userId);
+
+        // 没有针对user做过滤则使用默认配置
+        if (!array_key_exists($userId, $permissionConfig)) {
+            $userId = "default";
+        }
+
+        $userPermissions = $permissionConfig[$userId];
+
+        if (in_array($channelKey, $userPermissions["allow"])) {
+            $canUseAllow = true;
+        } elseif ($userPermissions["allow"][0] === "-") {
+            $canUseAllow = false;
+        } elseif ($userPermissions["allow"][0] === "*") {
+            $canUseAllow = true;
+        } else {
+            $canUseAllow = false;
+        }
+
+        if (in_array($channelKey, $userPermissions["deny"])) {
+            $canUseDeny = false;
+        } elseif ($userPermissions["deny"][0] === "-") {
+            $canUseDeny = true;
+        } elseif ($userPermissions["deny"][0] === "*") {
+            $canUseDeny = false;
+        } else {
+            $canUseDeny = true;
+        }
+
+        if ($userPermissions["operate"] === "and") {
+            return $canUseAllow && $canUseDeny;
+        }
+
+        if ($userPermissions["operate"] === "or") {
+            return $canUseAllow || $canUseDeny;
+        }
+
+        return true;
+    }
+
+    /**
+     * get shipping channel object from key
+     *
+     * @param $key
+     * @param bool $noException
+     * @return ShippingChannel|null
+     * @throws LogicException
+     */
+    public static function get($key, $noException = false)
+    {
+        $channelsConfig = config('shipping.channels');
+
+        if (!isset($channelsConfig[$key])) {
+            if ($noException) {
+                return null;
+            } else {
+                throw new LogicException('渠道' . $key . '不存在 请核对');
+            }
+        }
+
+        $channelConfig = $channelsConfig[$key];
+        $channelConfig['key'] = $key;
+
+        $channelDatabaseConfig = static::getDatabaseConfig($key);
+        $attributes = array_merge($channelConfig, $channelDatabaseConfig);
+        return new ShippingChannel($attributes);
+    }
+
+    public static function all()
+    {
+        $rawConfig = config('shipping.channels');
+
+        // 获得数据库配置表中所有渠道的配置
+        $keys = array_map(function ($channelKey) {
+            return static::databaseKey($channelKey);
+        }, array_keys($rawConfig));
+
+        $settings = Setting::whereIn('key', $keys)->get();
+
+        $settingsByKey = [];
+        foreach ($settings as $setting) {
+            $settingsByKey[$setting->key] = $setting->value;
+        }
+
+        $channels = [];
+
+        //初始化Channel对象
+        foreach (array_keys($rawConfig) as $key) {
+            $channelDatabaseConfig = [];
+            $channelDatabaseConfigKey = static::databaseKey($key);
+            if (isset($settingsByKey[$channelDatabaseConfigKey])) {
+                $channelDatabaseConfig = $settingsByKey[$channelDatabaseConfigKey];
+            }
+
+            $channelConfig = $rawConfig[$key];
+            $channelConfig['key'] = $key;
+
+            $attributes = array_merge($channelConfig, $channelDatabaseConfig);
+            $channels[] = new static($attributes);
+        }
+
+        return collect($channels);
+    }
+
+    public static function domesticChannels()
+    {
+        // 非international的渠道都是国内可用
+        return static::all()->filter(function (ShippingChannel $channel) {
+            return !$channel->getAttribute('international', false);
+        });
+    }
+
+    public static function internationalChannels()
+    {
+        return static::all()->filter(function (ShippingChannel $channel) {
+            return $channel->getAttribute('wild', false) || $channel->getAttribute('international', false);
+        });
+    }
+}

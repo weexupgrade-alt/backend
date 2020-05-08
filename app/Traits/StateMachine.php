@@ -1,0 +1,109 @@
+<?php
+namespace App\Traits;
+
+use App\Exceptions\LogicException;
+use App\Exceptions\StateMachineException;
+use App\StateMachineLog;
+use Illuminate\Support\Facades\Event;
+
+trait StateMachine
+{
+    protected $events;
+    protected $states;
+    protected $defaultState;
+
+    public function stateLogs()
+    {
+        return $this->morphMany(StateMachineLog::class, 'logable');
+    }
+
+    public function getStates()
+    {
+        return $this->states;
+    }
+
+    public function createMachine($states, $defaultState, $events)
+    {
+        $this->events = $events;
+        $this->states = $states;
+        $this->defaultState = $defaultState;
+
+        Event::listen('eloquent.creating: '.static::class, function ($model) {
+            $model->state = $this->defaultState;
+        });
+    }
+
+    public function currentState()
+    {
+        return $this->getAttribute($this->stateColumn());
+    }
+
+    public function changeState($newState, $eventName=null)
+    {
+        $fromState = $this->currentState();
+        $toState = $newState;
+
+        $this->setAttribute($this->stateColumn(), $newState);
+        $this->save();
+
+        $log = new StateMachineLog([
+            'from' => $fromState,
+            'to' => $toState,
+            'event' => $eventName
+        ]);
+
+        $this->stateLogs()->save($log);
+    }
+
+    public function stateColumn()
+    {
+        return 'state';
+    }
+
+    public function isState($state)
+    {
+        return $this->currentState() == $state;
+    }
+
+    public function runEvent($name, $runCallBack=true)
+    {
+        if (!$this->canRunEvent($name)) {
+            throw new LogicException("Cant run event {$name}, Current State {$this->currentState()}");
+        }
+
+        $event = $this->findEvent($name);
+        $to = $event['to'];
+
+        if (isset($event['before']) && $runCallBack) {
+            call_user_func($event['before']);
+        }
+
+        $this->changeState($to, $name);
+
+        if (isset($event['after']) && $runCallBack) {
+            call_user_func($event['after']);
+        }
+    }
+
+    public function canRunEvent($name)
+    {
+        $event = $this->findEvent($name);
+        $fromStates = (array) $event['from'];
+        if (in_array($this->currentState(), $fromStates)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    protected function findEvent($name)
+    {
+        foreach ($this->events as $event) {
+            if ($event['name'] == $name) {
+                return $event;
+            }
+        }
+
+        throw new StateMachineException('event not found');
+    }
+}

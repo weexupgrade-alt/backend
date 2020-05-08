@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\BulkWarehouseEntryBoxItem;
+
+class BulkWarehouseEntryBoxItemsController extends BaseController
+{
+    use \App\Http\Controllers\Traits\WarehouseEntryBoxItemsController;
+
+    protected function getResourceModelName()
+    {
+        return BulkWarehouseEntryBoxItem::class;
+    }
+
+    public function show($id)
+    {
+        $item = $this->findResourceById($id);
+        $data = [
+            'item' => $item->toArray(),
+        ];
+        return response()->json($data);
+    }
+
+    protected function putAwayItem($item, $count)
+    {
+        $order = $item->box->entry;
+
+        $commodity = $item->commodity;
+        $commodity->putAway($count, $order->warehouse_id, [
+            'entry_id' => $item->box->entry->entryId
+        ]);
+
+        if ($order->allMounted()) {
+            $order->state = 'on_shelves';
+            $order->save();
+        }
+
+        return [];
+    }
+}

@@ -4,6 +4,19 @@ namespace App\Console;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Console\Commands\Manuals\EmptyCommodityStorage;
+use App\Console\Commands\Manuals\MatchCommoditySortingCount;
+use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
+use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
+use App\Console\Commands\Manuals\ScanOutboundOrder;
+use App\Console\Commands\Manuals\InitWarehouse;
+use App\Console\Commands\SyncCommodityStockCount;
+use App\Console\Commands\SyncProductsMabang;
+use App\Console\Commands\SyncOrdersLogisticsStatus;
+use App\Console\Commands\SyncOrdersTongTool;
+use App\Console\Commands\SyncOrdersMaBang;
+use App\Console\Commands\TimingTask;
+use App\Console\Commands\CopyUserStatementRecord;
 
 class Kernel extends ConsoleKernel
 {
@@ -13,7 +26,30 @@ class Kernel extends ConsoleKernel
      * @var array
      */
     protected $commands = [
-        //
+        // 定时执行
+        SyncProductsMabang::class,
+        SyncOrdersTongTool::class,
+        SyncOrdersMaBang::class,
+        SyncOrdersLogisticsStatus::class,
+        SyncCommodityStockCount::class,
+
+        CopyUserStatementRecord::class,
+        TimingTask::class,
+
+        // 手动执行
+        EmptyCommodityStorage::class,
+        MatchCommoditySortingCount::class,
+        MatchOutboundOrderWarehouseID::class,
+        MatchWarehouseEntryWarehouseID::class,
+        ScanOutboundOrder::class,
+        InitWarehouse::class,
+
+        // 单次执行数据修复
+        Commands\Fixtures\FindStorageCountLessThanMounted::class,
+        Commands\Fixtures\FindWarehouseEntryLogs::class,
+        Commands\Fixtures\FindStorageDuplicateSKU::class,
+        Commands\Fixtures\InitWarehouseHandleItems::class,
+        Commands\Fixtures\FindOutboundOrders::class,
     ];
 
     /**
@@ -24,18 +60,16 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        // $schedule->command('inspire')->hourly();
+        $schedule->command('horizon:snapshot')->everyFiveMinutes();
     }
 
     /**
-     * Register the commands for the application.
+     * Register the Closure based commands for the application.
      *
      * @return void
      */
     protected function commands()
     {
-        $this->load(__DIR__.'/Commands');
-
         require base_path('routes/console.php');
     }
 }

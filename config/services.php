@@ -8,26 +8,76 @@ return [
     |--------------------------------------------------------------------------
     |
     | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
+    | as Stripe, Mailgun, SparkPost and others. This file provides a sane
+    | default location for this type of information, allowing packages
+    | to have a conventional place to find your various credentials.
     |
     */
 
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),
-        'endpoint' => env('MAILGUN_ENDPOINT', 'api.mailgun.net'),
-    ],
-
-    'postmark' => [
-        'token' => env('POSTMARK_TOKEN'),
     ],
 
     'ses' => [
-        'key' => env('AWS_ACCESS_KEY_ID'),
-        'secret' => env('AWS_SECRET_ACCESS_KEY'),
-        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+        'key' => env('SES_KEY'),
+        'secret' => env('SES_SECRET'),
+        'region' => 'us-east-1',
     ],
 
+    'sparkpost' => [
+        'secret' => env('SPARKPOST_SECRET'),
+    ],
+
+    'stripe' => [
+        'model' => App\User::class,
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+    ],
+
+    'statistics' => [
+        'server_uri' => env("STATISTICS_SERVER_URI", "http://127.0.0.1:3000/")
+    ],
+
+    'zfiles' => [
+        'server_uri' => env("FILE_SERVER_URI", "http://127.0.0.1:8080/")
+    ],
+
+    'fedex' => [
+        'client_id' => env('FEDEX_CLIENT_ID'),
+        'secret_id' => env('FEDEX_SECRET_ID'),
+        'scope' => 'OpenApi',
+        'redirect_uri' => '/admin/fedex-oauth2/token', // 出口易应用申请时，回调地址需要和此地址完全一样
+    ],
+
+    'zipto_usps' => [
+        'client_id' => env('ZIPTO_USPS_CLIENT_ID'),
+        'secret_id' => env('ZIPTO_USPS_SECRET_ID'),
+        'scope' => 'OpenApi',
+        'redirect_uri' => '/admin/usps-oauth2/token', // 出口易应用申请时，回调地址需要和此地址完全一样
+    ],
+
+    'osm' => [
+        1 => [
+            'clientId' => 1108,
+            'accessKey' => '8f5f5048-ef73-1e9d',
+            'mid' => 902407897,
+            'osmdestination' => 1,
+            'zone_table' => 'osm_zone_gh',
+        ],
+        2 => [
+            'clientId' => 1108,
+            'accessKey' => '8f5f5048-ef73-1e9d',
+            'mid' => 902407888,
+            'osmdestination' => 3,
+            'zone_table' => 'osm_zone_vegas',
+        ],
+        3 => [
+            'clientId' => 1108,
+            'accessKey' => '8f5f5048-ef73-1e9d',
+            'mid' => 902337849,
+            'osmdestination' => 3,
+            'zone_table' => 'osm_zone_york',
+        ]
+    ],
 ];

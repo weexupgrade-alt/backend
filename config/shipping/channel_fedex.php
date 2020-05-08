@@ -1,0 +1,35 @@
+<?php
+
+$watermarkParams = [
+    'gravity' => 'NorthEast',
+    'dx' => '46',
+    'dy' => '930'
+];
+
+return [
+    'FedEx' => [
+        'name' => 'FedEx',
+        'chinese_name' => 'FedEx',
+        'english_name' => 'FedEx',
+        'api' => 'fedex',
+        'api_params' => [
+            'Service' => [
+                'Code' => 'ULC'
+            ],
+        ],
+        'weight_limit' => '0-150',
+        'weight_limit_unit' => 'lb',
+        'length_limit' => '<274',
+        'width_limit' => '<274',
+        'height_limit' => '<274',
+        'dimension_equation' => 'L+2(W+H)',
+        'dimension_limit' => '<419',
+        'dimension_limit_unit' => 'in',
+        'zone_table' => 'fedex_zone',
+        'use_warehouse_zone' => 'true',
+        'price_table' => 'fedex_ground',
+        'price_table_weight_unit' => 'lb',
+        'label_watermark_params' => $watermarkParams,
+        'tracking_url' => 'https://www.fedex.com/apps/fedextrack/index.html?tracknumbers=',
+    ]
+];

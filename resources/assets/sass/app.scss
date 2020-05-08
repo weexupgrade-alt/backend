@@ -1,0 +1,17 @@
+// Variables
+@import "variables";
+
+// Bootstrap
+@import "node_modules/bootstrap-sass/assets/stylesheets/bootstrap";
+
+a.gray-color {
+  color: rgba(0, 0, 0, 0.65);
+}
+
+a.white-color {
+  color: rgba(255, 255, 255, 1);
+}
+
+a.white-color:hover {
+  color: rgba(255, 255, 255, 1);
+}

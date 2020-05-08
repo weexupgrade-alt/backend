@@ -1,0 +1,103 @@
+<?php
+
+// 针对用户的渠道配置
+// - 匹配0个
+// * 匹配全部
+
+return [
+  "direct_order" => [
+    "81260" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "deny" => ["-"], // 没有禁止渠道
+      "operate" => "or",
+    ],
+    "80000" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "deny" => ["-"], // 没有禁止渠道
+      "operate" => "or",
+    ],
+    "81535" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS"],
+      "deny" => ["-"], // 没有禁止渠道
+      "operate" => "or",
+      "settings" => [
+        "ZIPTO_PS" => [
+          "zone_table" => "81535/zipto_ps_zone",
+          "price_table" => "81535/zipto_ps",
+          "price_table_weight_unit" => "lb",
+          "weight_limit" => "0-15",
+          "weight_limit_unit" => "lb",
+          "has_price_before_label" => true, // 获得label之前必须有价格
+          "return_order_id_label" => false, // 是否隐藏原版label而返回zipto订单ID生成的label
+        ],
+        "ZIPTO_LTWT" => [
+          "zone_table" => "81535/zipto_ltwt_zone",
+          "price_table" => "81535/zipto_ltwt",
+          "price_table_weight_unit" => "oz",
+          "price_without_zone" => true, // 不使用zone来查询价格
+          "weight_limit" => "0-15.9999",
+          "weight_limit_unit" => "oz",
+          "has_price_before_label" => true, // 获得label之前必须有价格
+          "return_order_id_label" => false, // 是否隐藏原版label而返回zipto订单ID生成的label
+        ],
+      ],
+    ],
+    "81569" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS"],
+      "deny" => ["*"], // 禁止所有渠道
+      "operate" => "or",
+      "settings" => [
+        "ZIPTO_PS" => [
+          "zone_table" => "81569/osm_zone",
+          "price_table" => "81569/zipto_ps",
+          "price_table_weight_unit" => "lb",
+          "weight_limit" => "0-10",
+          "weight_limit_unit" => "lb",
+          "has_price_before_label" => false, // 获得label之前必须有价格
+          "return_order_id_label" => false, // 是否隐藏原版label而返回zipto订单ID生成的label
+        ],
+        "ZIPTO_LTWT" => [
+          "zone_table" => "81569/osm_zone",
+          "price_table" => "81569/zipto_ltwt",
+          "price_table_weight_unit" => "oz",
+          "weight_limit" => "0-15.9999",
+          "weight_limit_unit" => "oz",
+          "has_price_before_label" => false, // 获得label之前必须有价格
+          "return_order_id_label" => false, // 是否隐藏原版label而返回zipto订单ID生成的label
+        ],
+      ],
+    ],
+    "default" => [
+      "allow" => ["*"],
+      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "operate" => "and",
+    ],
+  ],
+  "outbound_order" => [
+    "81412" => [
+      "allow" => ["*"], // 允许所有渠道
+      "deny" => ["FedEx"], // 禁止FedEx渠道
+      "operate" => "and",
+    ],
+    "81413" => [
+      "allow" => ["ZIPTO_EXP_PLUS_SP", "ZIPTO_EXP", "PAC_SS"], // 允许ZIPTO_EXP_PLUS_SP渠道
+      "deny" => ["*"], // 禁止所有渠道
+      "operate" => "or",
+    ],
+    "81578" => [
+      "allow" => ["ZIPTO_EXP_PLUS_SP", "ZIPTO_EXP", "PAC_SS"], // 允许ZIPTO_EXP_PLUS_SP渠道
+      "deny" => ["*"], // 禁止所有渠道
+      "operate" => "or",
+    ],
+    "81569" => [
+      "allow" => ["PAC_SS"], // 允许ZIPTO_EXP_PLUS_SP渠道
+      "deny" => ["*"], // 禁止所有渠道
+      "operate" => "or",
+    ],
+    "default" => [
+      "allow" => ["*"],
+      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "operate" => "and",
+    ],
+  ],
+];

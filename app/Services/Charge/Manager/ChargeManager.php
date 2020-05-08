@@ -1,0 +1,525 @@
+<?php
+
+namespace App\Services\Charge\Manager;
+
+use App\User;
+use App\ShippingOrder;
+use App\ChargeDetail;
+use App\Services\Charge\AddtionChargeItem;
+use App\Exceptions\ChargeException;
+use malkusch\lock\mutex\PredisMutex;
+use Predis\Client;
+
+class ChargeManager
+{
+    public $chargeable = null;
+
+    // 默认使用全部收费项
+    protected $selectNames = [];
+    // 默认使用一次性收费项
+    protected $chargeTerm = 'at_once';
+    protected $priceTable = null;
+    protected $meta = [];
+
+    const CHARGE_TERM_PERIODICALLY = 'periodically';
+    const CHARGE_TERM_MUTIPLE = 'mutiple';
+    const CHARGE_TERM_AT_ONCE = 'at_once';
+
+    const CHARGE_NAME_SHIPPING = '运费';
+    const CHARGE_NAME_HANDLE = '处理费';
+    const CHARGE_NAME_PACKING = '包材费';
+    const CHARGE_NAME_SERVICE = '服务费';
+    const CHARGE_NAME_FUEL = '燃油费';
+    const CHARGE_NAME_CHANGE_BARCODE = '换标费';
+    const CHARGE_NAME_LATE_PAYMENT = '滞纳金';
+    const CHARGE_NAME_CATEGORY = '品类费';
+    const CHARGE_NAME_STORAGE = '仓储费';
+    const CHARGE_NAME_DISCARD = '弃置费';
+    const CHARGE_NAME_TAKE_PHOTO = '拍照费';
+    const CHARGE_NAME_PICKUP_SELF = '自提费';
+    const CHARGE_NAME_CHECK = '清点费';
+    const CHARGE_NAME_INBOUND_FIRST = '优先入库费';
+    const CHARGE_NAME_OUTBOUND_FIRST = '优先出库费';
+    const CHARGE_NAME_HANDLE_TIMEOUT = '延迟处理费';
+
+    public function __construct(ShippingOrder $shippingOrder)
+    {
+        $this->chargeable = $shippingOrder;
+    }
+
+    public function setChargeType($chargeType)
+    {
+        $this->selectNames = (array) $chargeType;
+    }
+
+    public function setAddtionPriceTable($addtionPriceTable)
+    {
+        $this->addtionPriceTable = $addtionPriceTable;
+    }
+
+    public function setChargeTerm($chargeTerm)
+    {
+        if (!$this->isSupportTerm($chargeTerm)) {
+            throw new ChargeException(get_class($this->chargeable) . " 不支持扣费周期 " . $chargeTerm);
+        }
+        $this->chargeTerm = $chargeTerm;
+    }
+
+    public function meta()
+    {
+        return $this->meta;
+    }
+
+    public static function supportChargeNames()
+    {
+        return [
+            static::CHARGE_NAME_SHIPPING,
+            static::CHARGE_NAME_HANDLE,
+            static::CHARGE_NAME_PACKING,
+            static::CHARGE_NAME_SERVICE,
+            static::CHARGE_NAME_FUEL,
+            static::CHARGE_NAME_CHANGE_BARCODE,
+            static::CHARGE_NAME_LATE_PAYMENT,
+            static::CHARGE_NAME_CATEGORY,
+            static::CHARGE_NAME_STORAGE,
+            static::CHARGE_NAME_DISCARD,
+            static::CHARGE_NAME_TAKE_PHOTO,
+            static::CHARGE_NAME_PICKUP_SELF,
+            static::CHARGE_NAME_CHECK,
+            static::CHARGE_NAME_INBOUND_FIRST,
+            static::CHARGE_NAME_OUTBOUND_FIRST,
+            static::CHARGE_NAME_HANDLE_TIMEOUT,
+        ];
+    }
+
+    public static function initAddtionChargeItem($addtionName, $addtionPrice)
+    {
+        if (in_array($addtionName, static::supportChargeNames())) {
+            throw new ChargeException("保留费用名不能作为附加费用名, 请检查并修改");
+        }
+
+        if (!$addtionName || !$addtionPrice) {
+            throw new ChargeException("附加费用名称和金额必须填写, 请检查并修改");
+        }
+
+        return new AddtionChargeItem($addtionName, $addtionPrice);
+    }
+
+    public function isSupportTerm($chargeTerm)
+    {
+        return in_array($chargeTerm, [
+            static::CHARGE_TERM_PERIODICALLY,
+            static::CHARGE_TERM_MUTIPLE,
+            static::CHARGE_TERM_AT_ONCE,
+        ]);
+    }
+
+    public function isPeriodically()
+    {
+        return $this->chargeTerm == static::CHARGE_TERM_PERIODICALLY;
+    }
+
+    public function isMutiple()
+    {
+        return $this->chargeTerm == static::CHARGE_TERM_MUTIPLE;
+    }
+
+    public function isAtOnce()
+    {
+        return $this->chargeTerm == static::CHARGE_TERM_AT_ONCE;
+    }
+
+    public function doChargeBefore()
+    { }
+
+    public function doChargeAfter()
+    { }
+
+    public function doChargeSuccess()
+    { }
+
+    public function doChargeFailed()
+    { }
+
+    // 执行完整的计扣费操作
+    public function doCharge($chargeType = null, $hasBill = false, $paidNow = true)
+    {
+        $chargeType = $chargeType ?? static::CHARGE_TERM_AT_ONCE;
+
+        // 计扣费前必然执行
+        $this->doChargeBefore();
+
+        \DB::transaction(function () use ($chargeType, $hasBill, $paidNow) {
+            // 设置计费类型
+            $this->setChargeTerm($chargeType);
+
+            // 部分需要用到的数据(如:meta)在计费过程中才产生，先计一次费
+            $totalPrice = $this->totalPrice();
+            $user = $this->getChargeOwner();
+
+            if ($totalPrice == 0) {
+                return;
+            }
+
+            // 只计费不扣费
+            if (!$paidNow) {
+                $this->syncChargeDetails($paidNow);
+                return;
+            }
+
+            // 尝试扣费
+            if (!$this->executeChargeSelected()) {
+                // 扣费失败副作用
+                $this->doChargeFailed();
+
+                // 扣费失败且无账单，抛出异常
+                if (!$hasBill) {
+                    $balance = $user->balance;
+                    $credit = $user->credit;
+
+                    throw new ChargeException("客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$totalPrice}");
+                }
+
+                // 扣费失败且有账单
+                $this->createUserBillSelected();
+                return;
+            }
+
+            // 扣费成功副作用
+            $this->doChargeSuccess();
+            // 扣费成功，保存ChargeDetail
+            $this->syncChargeDetails($paidNow);
+        });
+
+        // 计扣费后必然执行
+        $this->doChargeAfter();
+    }
+
+    public function getChargeOwner()
+    {
+        if (!isset($this->chargeable->user_id)) {
+            throw new ChargeException(get_class($this->chargeable) . " 没有找到user_id属性");
+        }
+
+        $chargeOwner = User::where('id', $this->chargeable->user_id)->first();
+        return $chargeOwner;
+    }
+
+    // 如果有附加费用，合并附加费用
+    public function mergeAddtionPriceTable($chargeItems)
+    {
+        if (!isset($this->chargeable->addtion_price_table) || !is_array($this->chargeable->addtion_price_table)) {
+            return $chargeItems;
+        }
+
+        foreach ($this->chargeable->addtion_price_table as $chargeName => $addtionChargeItems) {
+            foreach ($chargeItems as $key => $item) {
+                if ($item->name() == $chargeName) {
+                    $chargeItems[$key]->setAddtion($addtionChargeItems);
+                }
+            }
+        }
+
+        return $chargeItems;
+    }
+
+    // 同步计费结果到 ChargeDetail
+    public function syncChargeDetails($paidNow = true)
+    {
+        $chargeItems = $this->chargeItemsSelected();
+
+        if (!method_exists($this->chargeable, 'chargeDetails')) {
+            throw new ChargeException(get_class($this->chargeable) . " 没有找到chargeDetails方法");
+        }
+
+        $userId = $this->getChargeOwner()->id;
+
+        foreach ($chargeItems as $chargeItem) {
+            $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId, $paidNow);
+
+            if ($this->isAtOnce()) {
+                $this->chargeable->chargeDetails()->updateOrCreate([
+                    'name' => $chargeItem->name(),
+                    'user_id' => $userId,
+                ], $chargeDetail);
+            } else {
+                $this->chargeable->chargeDetails()->create($chargeDetail);
+            }
+        }
+    }
+
+    public function executeChargeSelected()
+    {
+        if ($this->isPeriodically()) {
+            // 周期收费项数组，异步、多次执行扣费
+            return $this->executeChargePeriodically();
+        } elseif ($this->isMutiple()) {
+            // 多性收费项数组，同步、多次执行扣费
+            return $this->executeChargeMutiple();
+        } else {
+            // 一次性收费项数组，同步、单次执行扣费
+            return $this->executeChargeAtOnce();
+        }
+    }
+
+    public function executeChargePeriodically()
+    {
+        return false;
+    }
+
+    public function executeChargeMutiple()
+    {
+        return false;
+    }
+
+    public function executeChargeAtOnce()
+    {
+        return false;
+    }
+
+    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null)
+    {
+        $redis = new Client("redis://" . env('REDIS_HOST', '127.0.0.1'));
+        $mutex = new PredisMutex([$redis], "execute-atomic-charge");
+
+        return $mutex->synchronized(function () use ($totalPrice, $message, $orderId, $meta) {
+            $chargeOwner = $this->getChargeOwner();
+            return $chargeOwner->deduceBalanceQuietly($totalPrice, $message, $orderId, $meta);
+        });
+    }
+
+    public function createUserBillSelected()
+    {
+        if ($this->isPeriodically()) {
+            // 周期收费项数组，异步、多次执行创建账单
+            return $this->createUserBillPeriodically();
+        } elseif ($this->isMutiple()) {
+            // 多性收费项数组，同步、多次执行创建账单
+            return $this->createUserBillMutiple();
+        } else {
+            // 一次性收费项数组，同步、单次执行创建账单
+            return $this->createUserBillAtOnce();
+        }
+    }
+
+    public function createUserBillPeriodically()
+    {
+        return false;
+    }
+
+    public function createUserBillMutiple()
+    {
+        return false;
+    }
+
+    public function createUserBillAtOnce()
+    {
+        return false;
+    }
+
+    public function chargeItemsSelected()
+    {
+        try {
+            if ($this->isPeriodically()) {
+                // 周期收费项数组，异步、多次执行计费
+                $chargeItems = $this->chargeItemsPeriodically();
+            } elseif ($this->isMutiple()) {
+                // 多性收费项数组，同步、多次执行计费
+                $chargeItems = $this->chargeItemsMutiple();
+            } else {
+                // 一次性收费项数组，同步、单次执行计费
+                $chargeItems = $this->chargeItemsAtOnce();
+            }
+
+            $chargeItems = $this->mergeAddtionPriceTable($chargeItems);
+
+            if (!$this->selectNames) {
+                return $chargeItems;
+            }
+
+            $res = [];
+
+            foreach ($chargeItems as $chargeItem) {
+                if (in_array($chargeItem->name(), $this->selectNames)) {
+                    $res[] = $chargeItem;
+                }
+            }
+
+            return $res;
+        } catch (ChargeException $e) {
+            \Log::info("生成计费表失败 " . get_class($this) . ": {$e->getMessage()}");
+            return [];
+        }
+    }
+
+    public function chargeItemsPeriodically()
+    {
+        return [];
+    }
+
+    public function chargeItemsMutiple()
+    {
+        return [];
+    }
+
+    public function chargeItemsAtOnce()
+    {
+        return [];
+    }
+
+    public function priceTable()
+    {
+        $chargeItems = $this->chargeItemsSelected();
+
+        $this->priceTable = [
+            'items' => [],
+            'sum' => 0
+        ];
+
+        foreach ($chargeItems as $chargeItem) {
+            $this->priceTable['items'][] = $chargeItem->toArray();
+        }
+
+        foreach ($this->priceTable['items'] as $key => $priceItem) {
+            $this->priceTable['sum'] += $priceItem['price'] * 100;
+        }
+
+        $this->priceTable['sum'] = $this->priceTable['sum'] / 100;
+
+        return $this->priceTable;
+    }
+
+    public function totalPrice()
+    {
+        $priceTable = $this->priceTable();
+        return $priceTable['sum'];
+    }
+
+    public function print($echo = true)
+    {
+        $arrayAtOnce = [];
+        $arrayPeriodically = [];
+        $arrayMutiple = [];
+
+        $priceTable = $this->mergeAddtionPriceTable($this->chargeItemsAtOnce());
+        foreach ($priceTable as $item) {
+            $arrayAtOnce[] = $item->toArray();
+        }
+
+        $priceTable = $this->mergeAddtionPriceTable($this->chargeItemsPeriodically());
+        foreach ($priceTable as $item) {
+            $arrayPeriodically[] = $item->toArray();
+        }
+
+        $priceTable = $this->mergeAddtionPriceTable($this->chargeItemsMutiple());
+        foreach ($priceTable as $item) {
+            $arrayMutiple[] = $item->toArray();
+        }
+
+        if ($echo) {
+            echo '单次扣费:' . json_encode($arrayAtOnce, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            echo '周期扣费:' . json_encode($arrayPeriodically, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            echo '多次扣费:' . json_encode($arrayMutiple, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+        } else {
+            \Log::info('单次扣费:' . json_encode($arrayAtOnce));
+            \Log::info('周期扣费:' . json_encode($arrayPeriodically));
+            \Log::info('多次扣费:' . json_encode($arrayMutiple));
+        }
+    }
+
+    // 运费
+    public function getShippingCharge()
+    {
+        return null;
+    }
+
+    // 处理费
+    public function getHandleCharge()
+    {
+        return null;
+    }
+
+    // 包材费
+    public function getPackingCharge()
+    {
+        return null;
+    }
+
+    // 服务费
+    public function getServiceCharge()
+    {
+        return null;
+    }
+
+    // 燃油费
+    public function getFuelCharge()
+    {
+        return null;
+    }
+
+    // 换标费
+    public function getChangeBarcodeCharge()
+    {
+        return null;
+    }
+
+    // 自提费
+    public function getPickUpSelfCharge()
+    {
+        return null;
+    }
+
+    // 滞纳金
+    public function getLatePaymentCharge()
+    {
+        return null;
+    }
+
+    // 品类费
+    public function getCategoryCharge()
+    {
+        return null;
+    }
+
+    // 仓储费
+    public function getStorageCharge()
+    {
+        return null;
+    }
+
+    // 清点费
+    public function getCheckCharge()
+    {
+        return null;
+    }
+
+    // 弃置费
+    public function getDiscardCharge()
+    {
+        return null;
+    }
+
+    // 拍照费
+    public function getTakePhotoCharge()
+    {
+        return null;
+    }
+
+    // 优先入库费
+    public function getInboundFirstCharge()
+    {
+        return null;
+    }
+
+    // 优先出库费
+    public function getOutboundFirstCharge()
+    {
+        return null;
+    }
+
+    // 延迟处理费
+    public function getHandleTimeoutCharge()
+    {
+        return null;
+    }
+}

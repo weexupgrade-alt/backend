@@ -1,0 +1,1210 @@
+<?php
+
+namespace App;
+
+use App\Exceptions\LogicException;
+use App\Traits\StateMachine;
+use App\Traits\HasPriceTable;
+use App\Traits\HasStateTable;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Mockery\Exception;
+use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Charge\IChargeable;
+use App\Services\Inventory\AssignWarehouse;
+use App\Services\ZFilesService;
+use Carbon\Carbon;
+
+class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
+{
+    use \OwenIt\Auditing\Auditable;
+    use StateMachine, HasPriceTable, HasStateTable, SoftDeletes, AssignWarehouse;
+
+    private $chargeManager = null;
+
+    protected $casts = [
+        'meta' => 'array',
+        'price_table' => 'array',
+        'addtion_price_table' => 'array',
+        'state_table' => 'array',
+    ];
+
+    protected $with = [
+        'deliveries.items.commodity',
+        'deliveries.boxes.items.commodity',
+        'deliveries.boxes.packingMaterial',
+        'deliveries.shipTo'
+    ];
+
+    const TYPE_VE = 've';
+    const TYPE_VC = 'vc';
+    const TYPE_FBA = 'fba';
+    const TYPE_WAYFAIR = 'wayfair';
+    const TYPE_OTHER = 'other';
+
+    const STATE_DRAFT = 'draft';
+    const STATE_WAITING_FOR_SUB_BOX = 'waiting_for_sub_box';
+    const STATE_WAITING_FOR_CONFIRM_SUB_BOX = 'waiting_for_confirm_sub_box';
+    const STATE_WAITING_FOR_PACKING_SLIP = 'waiting_for_packing_slip';
+    const STATE_WAITING_FOR_TRACKING = 'waiting_for_tracking';
+    const STATE_WAITING_FOR_SHIP = 'waiting_for_ship';
+    const STATE_UNCHARGED = 'uncharged';
+    const STATE_CHARGING = 'charging';
+    const STATE_FINISHED = 'finished';
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $states = [
+            static::STATE_DRAFT,
+            static::STATE_WAITING_FOR_SUB_BOX,
+            static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            static::STATE_WAITING_FOR_PACKING_SLIP,
+            static::STATE_WAITING_FOR_TRACKING,
+            static::STATE_WAITING_FOR_SHIP,
+            static::STATE_UNCHARGED,
+            static::STATE_CHARGING,
+            static::STATE_FINISHED
+        ];
+
+        $events = [
+            [
+                'name' => 'confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                'before' => function () {
+                    $this->subBoxes();
+                },
+                'after' => function () {
+                    $this->saveStateTable();
+                    $this->checkSubBox();
+                }
+            ],
+            [
+                'name' => 'confirm2',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_WAITING_FOR_SUB_BOX,
+                'before' => function () {
+                    // $this->validateOrderItems();
+                },
+                'after' => function () {
+                    $this->saveStateTable();
+                }
+            ],
+            [
+                'name' => 'confirm_order',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_WAITING_FOR_SHIP,
+                'before' => function () {
+                    // $this->validateOrderItems();
+                },
+                'after' => function () {
+                    $this->saveStateTable();
+                    $this->markBarcodesToPDF();
+                }
+            ],
+            [
+                'name' => 'sub_box',
+                'from' => static::STATE_WAITING_FOR_SUB_BOX,
+                'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                'after' => function () {
+                    $this->saveStateTable();
+                    MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId());
+                }
+            ],
+            [
+                'name' => 'revert_sub_box',
+                'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                'to' => static::STATE_WAITING_FOR_SUB_BOX,
+                'after' => function () {
+                    $this->saveStateTable();
+                }
+            ],
+            [
+                'name' => 'confirm_sub_box',
+                'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
+                'after' => function () {
+                    $this->saveStateTable();
+                }
+            ],
+            [
+                'name' => 'confirm_packing_slip',
+                'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
+                'to' => static::STATE_WAITING_FOR_TRACKING,
+                'after' => function () {
+                    $this->saveStateTable();
+                    $this->autoSetTray();
+
+                    // 如果发货渠道选择的时UPS或FedEx，客户上传箱唛之后，自动获取tracking并确认
+                    if ($this->autoGetLable()) {
+                        $this->runEvent('confirm_tracking');
+                    }
+                }
+            ],
+            [
+                'name' => 'confirm_tracking',
+                'from' => static::STATE_WAITING_FOR_TRACKING,
+                'to' => static::STATE_WAITING_FOR_SHIP,
+                'after' => function () {
+                    $this->saveStateTable();
+                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $this->user->balance);
+                }
+            ],
+            [
+                'name' => 'deduce_failed',
+                'from' => static::STATE_WAITING_FOR_SHIP,
+                'to' => static::STATE_UNCHARGED,
+                'after' => function () {
+                    $this->saveStateTable();
+                }
+            ],
+            [
+                'name' => 'deduce_success',
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_UNCHARGED, static::STATE_CHARGING],
+                'to' => static::STATE_FINISHED,
+                'after' => function () {
+                    // 保存时间表
+                    $this->saveStateTable();
+                    // 保存价格表
+                    $this->savePriceTable();
+                    // 扣减库存
+                    $this->deduceInventory();
+                }
+            ],
+            [
+                'name' => 'run_charge',
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_UNCHARGED],
+                'to' => static::STATE_CHARGING,
+            ],
+            [
+                'name' => 'revert_charge',
+                'from' => [static::STATE_CHARGING],
+                'to' => static::STATE_UNCHARGED,
+            ],
+        ];
+
+        $this->createMachine($states, static::STATE_DRAFT, $events);
+    }
+
+    public static function getOrderIdPrefix()
+    {
+        return 'B';
+    }
+
+    public function deliveries()
+    {
+        return $this->hasMany(BulkOutboundOrderDelivery::class, 'order_id')->orderBy('created_at');
+    }
+
+    public function boxes()
+    {
+        return $this->hasManyThrough(BulkOutboundOrderDeliveryBox::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
+    }
+
+    public function profit()
+    {
+        return $this->morphOne(UserManagerProfit::class, 'orderable');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
+    public function canDelete()
+    {
+        return !in_array($this->state, [
+            static::STATE_WAITING_FOR_TRACKING,
+            static::STATE_WAITING_FOR_SHIP,
+            static::STATE_UNCHARGED,
+            static::STATE_CHARGING,
+            static::STATE_FINISHED,
+        ]);
+    }
+
+    public function canExportSubox()
+    {
+        return !in_array($this->state, [
+            static::STATE_DRAFT,
+            static::STATE_WAITING_FOR_SUB_BOX,
+            static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+        ]);
+    }
+
+    // 可打印拣货单
+    public function canPrintBatch($force = null)
+    {
+        $state = $force ?? $this->state;
+        return in_array($state, [
+            static::STATE_WAITING_FOR_SUB_BOX,
+            static::STATE_WAITING_FOR_TRACKING,
+            static::STATE_WAITING_FOR_SHIP,
+        ]);
+    }
+
+    // 最早可打印拣货单时间
+    public function canPrintBatchAt()
+    {
+        $target = null;
+
+        if (!$this->state_table) {
+            return null;
+        }
+
+        foreach ($this->state_table as $state => $time) {
+            if ($this->canPrintBatch($state)) {
+                if (is_null($target)) {
+                    $target = Carbon::now();
+                }
+
+                $tmp = Carbon::parse($time["date"], $time["timezone"]);
+                if ($target->isAfter($tmp)) {
+                    $target = $tmp;
+                }
+            }
+        }
+
+        return $target;
+    }
+
+    // 可打印分箱单
+    public function canPrintSubBox()
+    {
+        return in_array($this->state, [
+            static::STATE_WAITING_FOR_TRACKING,
+            static::STATE_WAITING_FOR_SHIP,
+            static::STATE_FINISHED,
+        ]);
+    }
+
+    public static function supportType()
+    {
+        return [
+            static::TYPE_FBA,
+            static::TYPE_VC,
+            static::TYPE_WAYFAIR,
+            static::TYPE_OTHER
+        ];
+    }
+
+    public static function types()
+    {
+        return [
+            ['type' => static::TYPE_VC, 'name' => 'VC'],
+            ['type' => static::TYPE_FBA, 'name' => 'FBA'],
+            ['type' => static::TYPE_WAYFAIR, 'name' => 'Wayfair'],
+            ['type' => static::TYPE_OTHER, 'name' => '其它']
+        ];
+    }
+
+    public function calUsed($packages, $volume)
+    {
+        foreach ($packages as $package) {
+            $volume = $package['volume'] - $volume;
+            //计算利用率
+            $used = (1 - number_format($volume / $package['volume'], 2)) * 100;
+            return $used;
+        }
+
+        return 0;
+    }
+
+    public function validateOrderItems()
+    {
+        foreach ($this->deliveries as $delivery) {
+            // 存在缺货的delivery 校验失败
+            if ($delivery->stockOut()) {
+                throw new LogicException('库存不足，请检查货物库存后重试');
+            }
+        }
+
+        return true;
+    }
+
+    public function autoSetTray()
+    {
+        $trayCount = 0;
+        //如果渠道是卡车自动计算托盘数量  大箱每20箱装一个托盘 中箱30个装一个托盘
+        $bigBox = 0;
+        $middleBox = 0;
+
+        $packages = [];
+        foreach (PackingMaterial::all() as $package) {
+            $volume = sprintf("%.2f", $package->width * $package->height * $package->length);
+            $packages[$volume] = $package->id;
+        }
+        krsort($packages); // 箱子体积按从大到小排序
+
+        foreach ($this->deliveries as $delivery) {
+            if ($delivery->shipping_channel_key == 'truck') {
+                $boxes = $delivery->boxes;
+                foreach ($boxes as $box) {
+                    if ($box->packing_material_id > 0) {
+                        if ($box->packing_material_id == current($packages)) {
+                            $bigBox++;
+                        } else {
+                            $middleBox++;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($bigBox == 0) {
+            $trayCount = ceil($middleBox / 30);
+        } else {
+            $trayCount = ceil($middleBox / 20);
+        }
+
+        $this->meta = array_merge($this->meta ?? [], ['tray_count' => $trayCount]);
+        $this->save();
+    }
+
+    public function checkSubBox()
+    {
+        $state = $this->state;
+        $count = 0;
+
+        foreach ($this->deliveries as $delivery) {
+            $count += BulkOutboundOrderDeliveryBox::where('delivery_id', $delivery->id)->count();
+        }
+
+        if ($state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX && $count == 0) {
+            $this->runEvent('revert_sub_box');
+        }
+    }
+
+    public function subBoxes()
+    {
+        $deliveries = $this->deliveries;
+
+        // 获取包材（箱子）体积
+        $packages = [];
+        foreach (PackingMaterial::all() as $package) {
+            $width = floor((new DimensionConverter($package->width, 'in'))->getDimensionInUnit('cm'));
+            $height = floor((new DimensionConverter($package->height, 'in'))->getDimensionInUnit('cm'));
+            $length = floor((new DimensionConverter($package->length, 'in'))->getDimensionInUnit('cm'));
+            $volume = sprintf("%.2f", $width * $height * $length);
+            $packages[$volume]['volume'] = $volume;
+            $packages[$volume]['width'] = $width;
+            $packages[$volume]['height'] = $height;
+            $packages[$volume]['length'] = $length;
+            $packages[$volume]['weight'] = $package->weight;
+            $packages[$volume]['id'] = $package->id;
+        }
+        krsort($packages); // 箱子体积按从大到小排序
+
+        $largestPackage = current($packages);
+
+        foreach ($deliveries as $delivery) {
+            BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
+            BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
+            $items = $delivery->items;
+
+            foreach ($items as $item) {
+                //计算商品总体积
+                $row['commodity_id'] = $item->commodity->id;
+                $row['delivery_id'] = $delivery->id;
+                $row['count'] = $item->count;
+                $row['weight'] = (new WeightConverter($item->getWeightAttribute(), 'g'))->getWeightInUnit('lb');
+                $row['height'] = $item->height;
+                $row['width'] = $item->width;
+                $row['length'] = $item->length;
+                $row['volume'] = sprintf("%.2f", $row['length'] * $row['width'] * $row['height'] * $row['count']); //总体积
+
+                BulkOutboundOrderDeliveryTempItem::create($row);  // 建立临时分箱产品数据
+            }
+        }
+
+        $this->autoSubbox($packages, $deliveries, 'large');
+
+        try {
+            foreach ($deliveries as $delivery) {
+                $boxes = BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->get();
+
+                foreach ($boxes as $box) {
+                    $meta = json_decode($box->meta);
+
+                    $boxItems = [];
+                    $weight   = 0;
+                    foreach ($meta as $val) {
+                        $weight = $weight + $val->weight;
+                    }
+
+                    $package = PackingMaterial::find($box->packing_material_id);
+                    if ($package) {
+                        $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
+                        $packing_material_id = $package->id;
+                    } else {
+                        $packageWeight = $weight;
+                        $packing_material_id = null;
+                    }
+
+                    $deliverBox = BulkOutboundOrderDeliveryBox::create([
+                        'delivery_id' => $delivery->id,
+                        'packing_material_id' => $packing_material_id,
+                        'type' => 'box',
+                        'weight' => $packageWeight
+                    ]);
+
+                    foreach ($meta as $val) {
+                        $r['commodity_id'] = $val->commodity_id;
+                        $r['box_id'] = $deliverBox->id;
+                        $r['count'] = $val->count;
+
+                        BulkOutboundOrderDeliveryBoxItem::create($r);
+                    }
+                }
+
+                BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
+                BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
+            }
+        } catch (Exception $exception) {
+            Helper::custom_logs('sub_boxes_erro', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
+
+            foreach ($deliveries as $delivery) {
+                BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
+                BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
+            }
+        } catch (\Error $error) {
+            Helper::custom_logs('sub_boxes_erro', "orderId:" . $this->getOrderId() . ", Message:" . $error->getMessage());
+
+            foreach ($deliveries as $delivery) {
+                BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
+                BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
+            }
+        }
+    }
+
+    public function autoSubbox($packages, $deliveries, $type)
+    {
+        foreach ($deliveries as $delivery) {
+            $commodites = BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)
+                ->where('count', '>', 0)
+                ->orderBy('volume', 'desc')
+                ->count();
+            if ($commodites == 0) {
+                continue;
+            }
+            $this->fillboexes($delivery->id, $packages, $type, $delivery->sub_box_type);
+        }
+    }
+
+    public function fillboexes($deliveryId, $packages, $type, $sub_box_type)
+    {
+        $commodites = BulkOutboundOrderDeliveryTempItem::where('delivery_id', $deliveryId)
+            ->where('count', '>', 0)
+            ->orderBy('volume', 'desc')
+            ->get()
+            ->toArray();
+
+        if (!empty($commodites)) {
+            $flag = 0;
+            foreach ($commodites as $key => $commodity) {
+                if ($commodity['count'] == 0) {
+                    continue;
+                }
+
+                $number = $this->calFillNumber($packages, $commodity, count($commodites), $type);
+
+                if (!isset($number['total_number'])) {
+                    $number['total_number'] = 0;
+                }
+
+                //如果箱子尺寸小于商品尺寸 则建立无箱容器
+                if ($number['total_number'] == 0) {
+                    $count = $commodity['count'];
+                    for ($i = 1; $i <= $count; $i++) {
+                        $meta = [];
+
+                        $box['delivery_id'] = $commodity['delivery_id'];
+                        $box['packing_material_id'] = 0;
+
+                        $meta[] = [
+                            'commodity_id' => $commodity['commodity_id'],
+                            'count' => 1,
+                            'weight' => round($commodity['weight'], 2)
+                        ];
+                        $box['meta'] = json_encode($meta);
+
+                        $box['height'] = 0;
+                        $box['weight'] = 0;
+                        $box['used']   = 0;
+                        $box['status'] = 1;
+
+                        $tempBox = BulkOutboundOrderDeliveryTempBox::create($box);
+
+                        $commodity['count'] = $commodity['count'] - 1;
+
+                        BulkOutboundOrderDeliveryTempItem::where('id', $commodity['id'])
+                            ->update(['count' => $commodity['count']]);
+                    }
+                    continue;
+                }
+
+                //查找是否有未分完的箱子 如果没有则新开一个箱子
+                $box = BulkOutboundOrderDeliveryTempBox::where('status', 0)->where('delivery_id', $deliveryId)->first();
+
+                if (!$box) {
+                    $flag = 0;
+                    $meta = [];
+
+                    $box['delivery_id'] = $commodity['delivery_id'];
+                    $box['packing_material_id'] = $number['package_id'];
+
+                    $count = $commodity['count'] > $number['total_number'] ? $number['total_number'] : $commodity['count'];
+
+                    $meta[] = [
+                        'commodity_id' => $commodity['commodity_id'],
+                        'count' => $count,
+                        'weight' => round($count * $commodity['weight'], 2)
+                    ];
+
+                    $box['meta'] = json_encode($meta);
+                    $box['height'] = $number['left_height'];
+                    $box['weight'] = 0;
+                    $box['used'] = $number['used'];
+                    $box['status'] = $box['used'] > 80 ? 1 : 0;
+                    $box['box_number'] = $number['total_number'] - $count;
+
+                    if ($type == 'large') {
+                        $box['status'] = $box['box_number'] == 0 && $box['used'] > 80 ? 1 : 0;
+                    } else {
+                        $box['status'] = 1;
+                    }
+
+                    $box['commodity_id'] = $commodity['commodity_id'];
+
+                    //创建临时箱子
+                    BulkOutboundOrderDeliveryTempBox::create($box);
+                    //扣除已分箱的数量
+
+                    BulkOutboundOrderDeliveryTempItem::where('id', $commodity['id'])->update(['count' =>  $commodity['count'] - $count]);
+
+                    break;
+                } else {
+                    if ($box->box_number > 0 && $sub_box_type == 1) {
+                        $boxItem = BulkCommodity::find($box->commodity_id);
+                        $commodites = BulkOutboundOrderDeliveryTempItem::where('delivery_id', $deliveryId)
+                            ->where('count', '>', 0)
+                            ->orderBy('volume', 'asc')
+                            ->get()
+                            ->toArray();
+
+                        foreach ($commodites as $item) {
+                            $result = $this->calculatecBoxSize($boxItem, $item);
+                            if ($result) {
+                                $itemNumber = $box->box_number >= $item['count'] ? $item['count'] : $box->box_number;
+                                $box->box_number = $box->box_number - $itemNumber;
+                                $boxMeta = json_decode($box->meta);
+
+                                $boxMeta[] = [
+                                    'commodity_id' => $item['commodity_id'],
+                                    'count' => $itemNumber,
+                                    'weight' => round($itemNumber * $item['weight'], 2)
+                                ];
+
+                                $box->meta = json_encode($boxMeta);
+                                $box->status = $box->box_number == 0 ? 1 : 0;
+                                $box->save();
+
+                                BulkOutboundOrderDeliveryTempItem::where('id', $item['id'])->update(['count' => $item['count'] - $itemNumber]);
+                            }
+
+                            if ($box->status == 1) {
+                                $flag = 0;
+                                break;
+                            }
+                        }
+                    }
+
+                    //如果箱子是大箱子并且空间已经用完则删除箱子重新分箱
+                    if ($box->packing_material_id == 3 && $box->status == 0) {
+                        $boxMeta = json_decode($box->meta);
+
+                        foreach ($boxMeta as $bm) {
+                            $bTempItem = BulkOutboundOrderDeliveryTempItem::where('delivery_id', $deliveryId)
+                                ->where('commodity_id', $bm->commodity_id)->first();
+                            if ($bTempItem) {
+                                $bTempItem->count = $bTempItem->count + $bm->count;
+                                $bTempItem->save();
+                            }
+                        }
+
+                        $box->delete();
+                        $flag = 1;
+                        break;
+                    } else {
+                        $box->status = 1;
+                        $box->save();
+                        $flag = 0;
+                        break;
+                    }
+                }
+            }
+
+            if ($flag) {
+                $this->fillboexes($deliveryId, $packages, 'medium', $sub_box_type);
+            } else {
+                $this->fillboexes($deliveryId, $packages, 'large', $sub_box_type);
+            }
+        }
+    }
+
+    public function calculatecBoxSize($boxItem, $item)
+    {
+        if (
+            $boxItem->width  >= $item['width'] &&
+            $boxItem->length  >= $item['length'] &&
+            $boxItem->height  >= $item['height']
+        ) {
+            return 1;
+        }
+        return 0;
+    }
+
+    // 包材、商品、商品总数、箱子类型
+    public function calFillNumber($packages, $item, $count, $type = 'large')
+    {
+        switch ($type) {
+            case 'large':
+                rsort($packages);
+                $package = $packages[0];
+                break;
+            case 'medium':
+                rsort($packages);
+                $package = $packages[1];
+                break;
+            case 'custom':
+                $package = $packages;
+                break;
+        }
+
+        //6种方式试装 计算出最大装箱数
+        $boxWidth  = $package['width'];
+        $boxHeight = $package['height'];
+        $boxLength = $package['length'];
+
+        $numbers   = [];
+        $numberArr = [];
+        $heightArr = [];
+
+        //方案1
+        $widthNumber  = intval($boxWidth / $item['width']);
+        $heightNumber = intval($boxHeight / $item['height']);
+        $lengthNumber = intval($boxLength / $item['length']);
+
+        $leftHeight   = $boxHeight - $item['height'] * $heightNumber;
+
+        if ($leftHeight >= 0) {
+            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[]         = $leftHeight;
+            $numberArr[]         = $totalNumer;
+            $row['total_number'] = $totalNumer;
+            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['left_height']  = $leftHeight;
+
+            $row['volume'] = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type']   = 1;
+            $numbers[]     = $row;
+        }
+
+
+        //方案2
+        $widthNumber  = intval($boxWidth / $item['width']);
+        $heightNumber = intval($boxHeight / $item['length']);
+        $lengthNumber = intval($boxLength / $item['height']);
+        $leftHeight   = $boxHeight - $item['length'] * $heightNumber;
+        if ($leftHeight >= 0) {
+            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[]         = $leftHeight;
+            $numberArr[]         = $totalNumer;
+            $row['left_height']  = $leftHeight;
+            $row['total_number'] = $totalNumer;
+            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['volume']       = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type']         = 2;
+            $numbers[]           = $row;
+        }
+
+        //方案3
+        $widthNumber  = intval($boxWidth / $item['height']);
+        $heightNumber = intval($boxHeight / $item['width']);
+        $lengthNumber = intval($boxLength / $item['length']);
+        $leftHeight   = $boxHeight - $item['width'] * $heightNumber;
+
+        if ($leftHeight >= 0) {
+            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[]         = $leftHeight;
+            $numberArr[]         = $totalNumer;
+            $row['left_height']  = $leftHeight;
+            $row['total_number'] = $totalNumer;
+            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['volume']       = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type']         = 3;
+            $numbers[]           = $row;
+        }
+
+        //方案4
+        $widthNumber  = intval($boxWidth / $item['height']);
+        $heightNumber = intval($boxHeight / $item['length']);
+        $lengthNumber = intval($boxLength / $item['width']);
+        $leftHeight   = $boxHeight - $item['length'] * $heightNumber;
+
+        if ($leftHeight >= 0) {
+            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[]         = $leftHeight;
+            $numberArr[]         = $totalNumer;
+            $row['left_height']  = $leftHeight;
+            $row['total_number'] = $totalNumer;
+            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+
+            $row['volume'] = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type']   = 4;
+            $numbers[]     = $row;
+        }
+        //方案5
+        $widthNumber  = intval($boxWidth / $item['length']);
+        $heightNumber = intval($boxHeight / $item['height']);
+        $lengthNumber = intval($boxLength / $item['width']);
+        $leftHeight   = $boxHeight - $item['height'] * $heightNumber;
+
+        if ($leftHeight >= 0) {
+            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[]         = $leftHeight;
+            $numberArr[]         = $totalNumer;
+            $row['left_height']  = $leftHeight;
+            $row['total_number'] = $totalNumer;
+            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['volume']       = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type']         = 5;
+            $numbers[]           = $row;
+        }
+
+
+        //方案6
+        $widthNumber  = intval($boxWidth / $item['length']);
+        $heightNumber = intval($boxHeight / $item['width']);
+        $lengthNumber = intval($boxLength / $item['height']);
+        $leftHeight   = $boxHeight - $item['width'] * $heightNumber;
+
+        if ($leftHeight >= 0) {
+            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[]         = $leftHeight;
+            $numberArr[]         = $totalNumer;
+            $row['left_height']  = $leftHeight;
+            $row['total_number'] = $totalNumer;
+            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['volume']       = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type']         = 6;
+            $numbers[]           = $row;
+        }
+
+        array_multisort($numberArr, SORT_DESC, $heightArr, SORT_DESC, $numbers);
+        if (!isset($numbers[0])) {
+            $vol = 0;
+        } else {
+            $vol = $numbers[0]['volume'];
+        }
+
+        if ($type == 'medium' && !isset($numbers[0])) {
+            $arr['left_height']  = 0;
+            $arr['total_number'] = 0;
+            $arr['volume']       = 0;
+            $arr['type']         = 0;
+            return $arr;
+        }
+
+
+        $used                     = sprintf("%.2f", $vol / $package['volume']) * 100;
+        $numbers[0]['used']       = $used;
+        $numbers[0]['package_id'] = $package['id'];
+
+        // 如果只有一个商品并占用率不足80 则换中箱子
+        if ($count == 1 && $type == 'large') {
+            if ($used < 80) {
+                return $this->calFillNumber($packages, $item, $count, 'medium');
+            }
+            return $numbers[0];
+        } else {
+            return $numbers[0]; //最大装箱数
+        }
+    }
+
+    public function findPackage($packages, $volume, $items)
+    {
+        foreach ($packages as $package) {
+            if (count($items) == 1) {
+                //计算利用率
+                $used = sprintf("%.2f", ($volume / $package['volume']) * 100);
+                if ($used >= 80) {
+                    return $package[1];
+                }
+            }
+
+            return $package[0];
+        }
+
+        return null;
+    }
+
+    public function markBarcodesToPDF()
+    {
+        // 非wayfair订单或label地址为空
+        if ($this->type != self::TYPE_WAYFAIR) {
+            return;
+        }
+
+        $service = new ZFilesService();
+
+        foreach ($this->boxes as $box) {
+            if (!$box->label_image_url) {
+                continue;
+            }
+            $mark = $box->barcodesImage();
+            $markedUrl = $service->markPDF($mark, "", "", $box->label_image_url);
+
+            if ($markedUrl) {
+                $box->label_image_url = $markedUrl;
+                $box->save();
+                @unlink($mark);
+            }
+        }
+    }
+
+    // IChargeable implements
+    public function charge()
+    {
+        if (!isset($this->priceTable['sum'])) {
+            throw new LogicException('订单无法计算价格');
+        }
+
+        if ($this->state == static::STATE_CHARGING) {
+            throw new LogicException('订单扣费中，无法重复扣费');
+        }
+
+        if (!$this->canRunEvent('run_charge')) {
+            throw new LogicException('订单不是等待发货或未扣费状态, 无法扣费..');
+        }
+
+        // 扣费中状态
+        $this->runEvent('run_charge');
+        // 分发到待扣费队列
+        Jobs\ChargeJob::dispatch($this)->onQueue('charge');
+    }
+
+    // IChargeable implements
+    public function revertCharge()
+    {
+        $this->runEvent('revert_charge');
+    }
+
+    // IChargeable implements
+    public function runCharge()
+    {
+        \DB::transaction(function () {
+            if (!isset($this->priceTable['sum'])) {
+                throw new LogicException('订单无法计算价格');
+            }
+
+            if (!$this->canRunEvent('deduce_success')) {
+                throw new LogicException('订单不是等待发货或未扣费状态, 无法扣费...');
+            }
+
+            // 保存计费价目明细、保存PriceTable、减库存
+            $this->runEvent('deduce_success');
+
+            // 保存价目明细
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->doCharge();
+
+            // 推荐奖励
+            $this->user->sendRecommendRewardIfNeeded();
+
+            MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId());
+        });
+    }
+
+    // 扣减库存
+    public function deduceInventory()
+    {
+        foreach ($this->deliveries as $deliveryIndex => $delivery) {
+            foreach ($delivery->items as $item) {
+                $manager = $item->getInventoryManager();
+                $manager->setMeta(['order_id' => $this->getOrderId()]);
+                $manager->setExternalData($deliveryIndex);
+                $manager->doInventory();
+            }
+        }
+    }
+
+    //保存价格表
+    public function savePriceTable()
+    {
+        $this->price_table = $this->getPriceTable();
+        $this->save();
+    }
+
+    public function saveStateTable()
+    {
+        $this->state_table = array_merge($this->state_table, [$this->state => Carbon::now()]);
+        $this->save();
+    }
+
+    public function chargeItems()
+    {
+        return $this->getChargeManager()->chargeItemsSelected();
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = $this->chargeItemsMap()[$this->type];
+        }
+        return $this->chargeManager;
+    }
+
+    // IChargeable implements
+    public function getOrderId()
+    {
+        return $this->orderId;
+    }
+
+    protected function chargeItemsMap()
+    {
+        return [
+            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
+            static::TYPE_FBA => new Services\Charge\Manager\BulkFBAOrderManager($this),
+            static::TYPE_WAYFAIR => new Services\Charge\Manager\BulkWayfairOrderManager($this),
+            static::TYPE_VE => new Services\Charge\Manager\BulkVEOrderManager($this),
+            static::TYPE_OTHER => new Services\Charge\Manager\BulkOtherOrderManager($this),
+        ];
+    }
+
+    public function deduceMessage()
+    {
+        return '大宗订单' . $this->getOrderId() . '扣费';
+    }
+
+    // 检查packing slip是否都上传了
+    public function checkPackingSlip()
+    {
+        foreach ($this->deliveries as $index => $delivery) {
+            try {
+                $delivery->checkPackingSlip();
+                $delivery->checkShip();
+                if ($delivery->shipping_channel_key == 'custom_channel') {
+                    $orderAmount = $this->price_table['sum'];
+                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $this->user->balance);
+                }
+            } catch (LogicException $exception) {
+                throw new LogicException('发货信息' . ($index + 1) . $exception->getMessage());
+            }
+        }
+    }
+
+    public static function calcOrderId($user_id)
+    {
+        $today = date('ymd');
+        $namespace = 'bulk_order' . $user_id . $today;
+
+        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+
+        return static::getOrderIdPrefix() . $user_id . $today . $id;
+    }
+
+    public function billThirdParty()
+    {
+        if ($this->type == static::TYPE_VC) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function getLabel()
+    {
+        foreach ($this->deliveries as $deliveryIndex => $delivery) {
+            try {
+                $delivery->getLabel();
+            } catch (LogicException $exception) {
+                throw new LogicException('发货信息' . ($deliveryIndex + 1) . '中的' . $exception->getMessage());
+            }
+        }
+    }
+
+    public function autoGetLable()
+    {
+        $count = 0;
+        foreach ($this->deliveries as $deliveryIndex => $delivery) {
+            try {
+                if ($delivery->shipping_channel_key == 'ups' || $delivery->shipping_channel_key == 'fedex') {
+                    $delivery->getLabel();
+                    $count++;
+                }
+                if ($delivery->shipping_channel_key == 'custom_channel') {
+                    $bool = $delivery->boxes->every(function ($value, $key) {
+                        return $value->tracking_no;
+                    });
+                    if ($bool) {
+                        $count++;
+                    }
+                }
+            } catch (LogicException $exception) {
+                throw new LogicException('发货信息' . ($deliveryIndex + 1) . '中的' . $exception->getMessage());
+            }
+        }
+
+        //如果订单delivery渠道全部是fedex或者ups 则返回true
+        if (count($this->deliveries) == $count) {
+            return true;
+        }
+        return false;
+    }
+
+    public function trackings($insertBr = false, $brCount = 2)
+    {
+        $s = [];
+
+        foreach ($this->deliveries as $delivery) {
+            $boxes = $delivery->boxes;
+            foreach ($boxes as $key => $box) {
+                $tracking = $box->tracking_no;
+                $br = "";
+                if ($tracking && $insertBr && ($key + 1) % $brCount == 0) {
+                    $br = "<br>";
+                }
+                $s[] = $tracking . "; " . $br;
+            }
+        }
+
+        return implode('', $s);
+    }
+
+    public function skus($insertBr = false, $brCount = 2)
+    {
+        $s = [];
+
+        foreach ($this->deliveries as $delivery) {
+            $items = $delivery->items;
+            foreach ($items as $key => $item) {
+                $sku = $item->commodity->SKU;
+                $br = "";
+                if ($sku && $insertBr && ($key + 1) % $brCount == 0) {
+                    $br = "<br>";
+                }
+                $s[] = $sku . "; " . $br;
+            }
+        }
+
+        return implode('', $s);
+    }
+
+    // 订单包含的产品、产品总数
+    public function commodityStorages()
+    {
+        $s = [];
+
+        foreach ($this->deliveries as $delivery) {
+            $items = $delivery->items;
+
+            foreach ($items as $item) {
+                if (!isset($s[$item->commodity_id])) {
+                    $s[$item->commodity_id] = [
+                        "commodity" => $item->commodity,
+                        "sum" => $item->count,
+                        "storages" => $item->commodity->storagesWithOrderBy($this->warehouse_id, $this->canPrintBatchAt()),
+                        "storageSum" => $item->commodity->warehouseStorageCount($this->warehouse_id),
+                    ];
+                    continue;
+                }
+                $s[$item->commodity_id]["sum"] += $item->count;
+            }
+        }
+
+        return $s;
+    }
+
+    // 订单包含的分箱后的产品，产品总数
+    public function boxCommodityStorages()
+    {
+        $s = [];
+
+        foreach ($this->boxes as $box) {
+            $boxItem = [];
+            $items = $box->items;
+            foreach ($items as $item) {
+                $deliveryItem = $item->deliveryItem();
+                if (!isset($boxItem[$item->commodity_id])) {
+                    $boxItem[$item->commodity_id] = [
+                        "commodity" => $item->commodity,
+                        "new_barcode" => ($deliveryItem ? $deliveryItem->new_barcode : "N/A"),
+                        "sum" => $item->count,
+                    ];
+                    continue;
+                }
+                $boxItem[$item->commodity_id]["sum"] += $item->count;
+            }
+            $s[$box->id] = $boxItem;
+        }
+
+        return $s;
+    }
+
+    public function countItems()
+    {
+        $count = 0;
+        foreach ($this->deliveries as $delivery) {
+            $items = $delivery->items;
+            foreach ($items as $item) {
+                $count = $count + $item->count;
+            }
+        }
+
+        return $count;
+    }
+
+    public function hasFullDataAccess($currentWarehouse = null)
+    {
+        return app('admin_permission_guard')->can("admin.bulk-outbound-orders.full-access", $currentWarehouse);
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        static::addGlobalScope(new \App\Scopes\DataAccessScope);
+
+        self::creating(function ($model) {
+            $model->orderId = self::calcOrderId($model->user_id);
+        });
+
+        self::created(function (BulkOutboundOrder $model) {
+            WarehouseHandleItem::createWarehouseHandleItem($model->user_id, User::class, $model->warehouse_id, "bulk-outbound-orders");
+            foreach ($model->deliveries as $delivery) {
+                foreach ($delivery->items as $item) {
+                    WarehouseHandleItem::createWarehouseHandleItem($item->commodity_id, BulkCommodity::class, $model->warehouse_id, "bulk-outbound-orders");
+                }
+            }
+        });
+
+        self::deleting(function (BulkOutboundOrder $model) {
+            foreach ($model->deliveries as $delivery) {
+                $channel = $delivery->getShippingChannel();
+                foreach ($delivery->boxes as $box) {
+                    if ($box->meta['ups_label'] ?? false) {
+                        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                        $api = $delivery->getChannelApi($channel, $adapter);
+                        $api->voidShipping();
+                    }
+                }
+            }
+        });
+    }
+}

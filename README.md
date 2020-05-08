@@ -1,1 +1,0 @@
-# zipto-backend

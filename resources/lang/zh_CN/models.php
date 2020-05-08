@@ -1,0 +1,21 @@
+<?php
+return [
+    'user_employee_role' => '子账号用户组',
+    'user_employee' => '子账号',
+    'commodity' => '产品',
+    'warehouse_entry' => '入库单',
+    'return_order' => '退件单',
+    'outbound_order' => '出库单',
+    'warehouse_commodity' => '库存',
+    'inventory_log' => '出入库记录',
+    'user_statement' => '金额流水',
+    'admin_role' => '管理员用户组',
+    'dashboard' => '仪表盘',
+    'bulk_commodity' => '大宗产品',
+    'bulk_warehouse_entry' => '大宗入库单',
+    'bulk_outbound_order' => '大宗订单',
+    'return_commodity' => '退货商品',
+    'return_plan_entry' => '退仓计划',
+    'direct_order' => '虚拟仓订单',
+    'batch-outbound-order' => '批次',
+];

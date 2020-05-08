@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Services\Charge\Manager;
+
+use App\OutboundOrder;
+use App\Services\Charge\ChargeItem;
+
+class DirectOrderManager extends ChargeManager
+{
+    public function __construct(OutboundOrder $shippingOrder)
+    {
+        $this->chargeable = $shippingOrder;
+    }
+
+    public function chargeItemsAtOnce()
+    {
+        return collect([
+            $this->getShippingCharge(),
+            $this->getHandleCharge(),
+            $this->getPackingCharge(),
+            $this->getServiceCharge(),
+            $this->getFuelCharge(),
+        ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function executeChargeAtOnce()
+    {
+        $meta = $this->priceTable();
+        $totalPrice = $this->totalPrice();
+        $orderId = $this->chargeable->orderId;
+        $message = '虚拟仓订单' . $orderId . '扣费';
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $meta);
+    }
+
+    public function getShippingCharge()
+    {
+        $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
+
+        return new ChargeItem(static::CHARGE_NAME_SHIPPING, $shippingChargeBaseOnChannel, [
+            'discount' => [
+                'value' => $this->chargeable->getShippingChargeDiscount(),
+                'operator' => '*'
+            ]
+        ]);
+    }
+
+    public function getHandleCharge()
+    {
+        $discount = $this->chargeable->getDirectOrderProcessingChargeDiscount();
+
+        if ($this->chargeable->user_id == 81260) {
+            $fee = 0;
+            $discount = null;
+        } else {
+            $fee = 0.4;
+        }
+
+        $operator = $discount > 0 ? "+" : "-";
+        $discount = $discount !== null ? abs($discount) : null;
+
+        return new ChargeItem(static::CHARGE_NAME_HANDLE, $fee, [
+            'discount' => [
+                'value' => $discount,
+                'operator' => $operator
+            ]
+        ]);
+    }
+
+    public function getPackingCharge()
+    {
+        if ($this->chargeable->package_id > 0) {
+            $discount = $this->chargeable->getDirectOrderPackageChargeDiscount();
+            $operator = $discount > 0 ? "+" : "-";
+            $discount = $discount !== null ? abs($discount) : null;
+        } else {
+            $operator = '--';
+            $discount = '';
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_PACKING, $this->chargeable->packing_charge, [
+            'discount' => [
+                'value' => $discount,
+                'operator' => $operator
+            ]
+        ]);
+    }
+
+    public function getServiceCharge()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+
+        if (!$channel->getAttribute('service_charge_rate', 0)) {
+            return null;
+        }
+
+        $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
+
+        return new ChargeItem(static::CHARGE_NAME_SERVICE, $shippingChargeBaseOnChannel, [
+            'rate' => [
+                'value' => $this->chargeable->getServiceChargeRate(),
+                'operator' => '*'
+            ]
+        ]);
+    }
+
+    public function getFuelCharge()
+    {
+        $fuelRate = $this->chargeable->getFuleRate();
+
+        if (!$fuelRate) {
+            return null;
+        }
+
+        $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
+
+        return new ChargeItem(static::CHARGE_NAME_FUEL, $shippingChargeBaseOnChannel, [
+            'rate' => [
+                'value' => $fuelRate,
+                'operator' => '*'
+            ]
+        ]);
+    }
+}

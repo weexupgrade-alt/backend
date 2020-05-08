@@ -1,0 +1,88 @@
+<?php
+namespace App\Services\Charge;
+
+use App\Exceptions\LogicException;
+
+class ChargeItem
+{
+    protected $base;
+    protected $name;
+    protected $operation;
+    protected $addtion;
+
+    public function __construct($name, $base, $operation=[], $addtion=[])
+    {
+        $this->name = $name;
+        $this->base = $base;
+        $this->operation = $operation;
+        $this->addtion = $addtion;
+    }
+
+    public function name()
+    {
+        return $this->name;
+    }
+
+    public function base()
+    {
+        return $this->base;
+    }
+
+    public function price()
+    {
+        $operation = null;
+        $amount = $this->base;
+
+        if (isset($this->operation['discount'])) {
+            $operation = $this->operation['discount'];
+        }
+
+        if (isset($this->addtion) && is_array($this->addtion)) {
+            foreach ($this->addtion as $addtion) {
+                $amount += $addtion['price'];
+            }
+        }
+
+        if ($operation && $operation['value']) {
+            return $this->calcPrice($amount, $operation['operator'], $operation['value']);
+        } else {
+            return $amount;
+        }
+    }
+
+    public function setAddtion($addtion)
+    {
+        $this->addtion = $addtion;
+    }
+
+    public function toArray()
+    {
+        return [
+            'name' => $this->name,
+            'base' => $this->base,
+            'operation' => $this->operation,
+            'addtion' => $this->addtion,
+            'price' => $this->price()
+        ];
+    }
+
+    public function calcPrice($base, $operator, $participator)
+    {
+        switch ($operator) {
+            case '+':
+                return $base + $participator;
+                break;
+            case '-':
+                return $base - $participator;
+                break;
+            case '*':
+                return round($base * $participator, 2);
+                break;
+            case '/':
+                return round($base / $participator, 2);
+                break;
+            default:
+                throw new LogicException('Unsupported operator');
+        }
+    }
+}

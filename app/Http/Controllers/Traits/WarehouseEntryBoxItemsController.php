@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\Controllers\Traits;
+
+use App\Http\Controllers\Traits\ControllerHelpers;
+use App\Services\Inventory\WarehouseManager;
+use App\InventoryLog;
+use App\MessageHelper;
+use Illuminate\Http\Request;
+use App\WarehouseEntryBoxItem;
+use DB;
+
+trait WarehouseEntryBoxItemsController
+{
+    use ControllerHelpers;
+
+    public function __construct()
+    {
+        parent::__construct();
+        view()->share('model', $this->getResourceModel());
+        view()->share('modelName', $this->getResourceModelName());
+        view()->share('routeNameSpace', $this->routeNameSpace());
+    }
+
+    protected function getResourceModelName()
+    {
+        return WarehouseEntryBoxItem::class;
+    }
+
+    protected function routeNameSpace()
+    {
+        return 'admin.warehouse-entry-box-items';
+    }
+
+    public function putAway($id, Request $request)
+    {
+        $count = $request->input('mount_count');
+        $containerId = $request->input('container_id');
+        $adjustParams = $request->input('adjustParams');
+
+        $result = null;
+
+        DB::transaction(function () use ($id, $count, $containerId, $adjustParams, &$result) {
+            $item = $this->findResourceById($id);
+            $item->mounted_count = $count + $item->mounted_count;
+            $item->save();
+
+            $commodity = $item->commodity;
+            if (isset($adjustParams['height'])) {
+                $commodity->height = $adjustParams['height'];
+            }
+
+            if (isset($adjustParams['length'])) {
+                $commodity->length = $adjustParams['length'];
+            }
+
+            if (isset($adjustParams['width'])) {
+                $commodity->width = $adjustParams['width'];
+            }
+
+            if (isset($adjustParams['weight'])) {
+                $commodity->weight = $adjustParams['weight'];
+            }
+
+            $commodity->save();
+
+            //增加库存
+            $result = $this->putAwayItem($item, $count);
+        });
+
+        return response()->json($result);
+    }
+
+    protected function putAwayItem($item, $count)
+    {
+        $order = $item->box->entry;
+
+        $manager = new WarehouseManager();
+        $result = $manager->putAway(
+            $item->commodity->id,
+            $order->warehouse_id,
+            $count,
+            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            $order->entryId
+        );
+
+        if ($order->allMounted()) {
+            $order->state = 'on_shelves';
+            $order->save();
+
+            MessageHelper::createEntryReceivedMessages($order->user_id, $order->id);
+        }
+
+        return $result;
+    }
+}

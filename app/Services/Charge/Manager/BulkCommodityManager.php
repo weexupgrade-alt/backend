@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Services\Charge\Manager;
+
+use App\BulkCommodity;
+use App\Services\Charge\ChargeItem;
+
+class BulkCommodityManager extends ChargeManager
+{
+    public function __construct(BulkCommodity $bulkCommodity)
+    {
+        $this->chargeable = $bulkCommodity;
+    }
+
+    public function chargeItemsAtOnce()
+    {
+        return collect([
+            $this->getDiscardCharge(),
+        ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function executeChargeAtOnce()
+    {
+        $totalPrice = $this->totalPrice();
+        $message = '销毁' . $this->chargeable->transferCount . '个' . $this->chargeable->barCode . '，处理费用' . $totalPrice;
+        return $this->executeAtomicCharge($totalPrice, $message);
+    }
+
+    public function chargeItemsMutiple()
+    {
+        return collect([
+            $this->getChangeBarcodeCharge(),
+        ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function executeChargeMutiple()
+    {
+        $totalPrice = $this->totalPrice();
+        $message = "Bulk to Common, SKU: {$this->chargeable->SKU}, Count: {$this->chargeable->transferCount}";
+        return $this->executeAtomicCharge($totalPrice, $message);
+    }
+
+    public function getChangeBarcodeCharge()
+    {
+        $charge = 0.3 * $this->chargeable->transferCount;
+        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge);
+    }
+
+    public function getDiscardCharge()
+    {
+        $size = $this->chargeable->height + $this->chargeable->length + $this->chargeable->width;
+        $weight = $this->chargeable->weight;
+        $hasBattery = $this->chargeable->hasBattery;
+
+        $sizePrice = 0;
+        if ($size < 75) {
+            $sizePrice =  0.1;
+        } elseif ($size >= 75 && $size <= 130) {
+            $sizePrice =  0.3;
+        } elseif ($size > 130) {
+            $sizePrice =  2;
+        }
+
+        $weightPrice = 0;
+        if ($weight <= 6800 && $hasBattery) {
+            $weightPrice = 0.5;
+        }
+
+        if (6800 < $weight && $weight <= 13600) {
+            if ($hasBattery) {
+                $weightPrice = 0.2 + 1;
+            }
+
+            $weightPrice = 0.2;
+        } elseif (13600 < $weight && $weight <= 22670) {
+            if ($hasBattery) {
+                $weightPrice = 0.5 + 1.5;
+            }
+
+            $weightPrice = 0.5;
+        } elseif (22670 < $weight && $weight <= 31750) {
+            if ($hasBattery) {
+                $weightPrice = 1 + 2;
+            }
+
+            $weightPrice = 1;
+        } elseif ($weight > 31750) {
+            if ($hasBattery) {
+                $weightPrice = 5 + 10;
+            }
+
+            $weightPrice = 5;
+        }
+
+        $charge = ($sizePrice + $weightPrice) * $this->chargeable->transferCount;
+
+        return new ChargeItem(static::CHARGE_NAME_DISCARD, $charge);
+    }
+}

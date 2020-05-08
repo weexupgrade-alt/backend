@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Services\ExcelWriter;
+
+use Illuminate\Http\Response;
+use League\Csv\Writer;
+
+abstract class DefaultWriter
+{
+    protected $data;
+    protected $filename;
+
+    public function __construct($data, $filename)
+    {
+        $this->data = $data;
+        $this->filename = $filename;
+    }
+
+    abstract protected function transform(): array;
+
+    abstract protected function header(): array;
+
+    public function download()
+    {
+        $writer = Writer::createFromString();
+        $writer->insertOne($this->header());
+        $writer->insertAll($this->transform($this->data));
+
+        return new Response($writer->getContent(), 200, [
+            'Content-Encoding' => 'none',
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $this->filename . '"',
+            'Content-Description' => 'File Transfer',
+        ]);
+    }
+
+    public function file()
+    {
+        $writer = Writer::createFromString();
+        $writer->insertOne($this->header());
+        $writer->insertAll($this->transform($this->data));
+
+        file_put_contents(storage_path($this->filename), $writer->getContent());
+    }
+}

@@ -1,0 +1,433 @@
+<?php
+
+namespace App;
+
+use App\Traits\StateMachine;
+use App\Traits\HasPriceTable;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
+use zgldh\QiniuStorage\QiniuStorage;
+use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Inventory\AssignWarehouse;
+use LogicException;
+
+class ReturnPlanEntry extends WarehouseEntry implements Auditable
+{
+    use \OwenIt\Auditing\Auditable;
+    use StateMachine, HasPriceTable, SoftDeletes, AssignWarehouse;
+
+    const STATE_DRAFT = 'draft';
+    const STATE_CONFIRMED = 'confirmed';
+    const STATE_CHECKING = 'checking';
+    const STATE_CHECKED = 'checked';
+
+    protected $casts = [
+        'price_table' => 'array'
+    ];
+
+    protected $fillable = [
+        'delivery',
+        'selfDelivery',
+        'remark',
+        'sender',
+        'address',
+        'zipCode',
+        'contact',
+        'price_table',
+        'boxes_count',
+        'user_id',
+        'is_truck',
+        'is_check_repair',
+        'is_inbound_first',
+        'cant_sold_barcodes',
+        'warehouse_id',
+        'scan_order_at'
+    ];
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $states = [
+            static::STATE_DRAFT, //草稿
+            static::STATE_CONFIRMED, //已确认
+            static::STATE_CHECKING, // 清点中
+            static::STATE_CHECKED //订单完成
+        ];
+
+        $defaultState = static::STATE_DRAFT;
+
+        $events = [
+            [
+                'name' => 'confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_CONFIRMED,
+                'before' => function () {
+                },
+                'after' => function () {
+                    MessageHelper::notifyReturnEntryCreated($this);
+                }
+            ],
+            [
+                'name' => 'checking',
+                'from' => static::STATE_CONFIRMED,
+                'to' => static::STATE_CHECKING
+            ],
+            [
+                'name' => 'confirm_revert',
+                'from' => static::STATE_CHECKED,
+                'to' => static::STATE_CONFIRMED
+            ],
+            [
+                'name' => 'checking_revert',
+                'from' => static::STATE_CHECKED,
+                'to' => static::STATE_CHECKING
+            ],
+            [
+                'name' => 'finish',
+                'from' => [
+                    static::STATE_DRAFT,
+                    static::STATE_CONFIRMED,
+                    static::STATE_CHECKING
+                ],
+                'to' => static::STATE_CHECKED,
+                'after' => function () {
+                    MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId);
+                    $this->finished();
+                }
+            ],
+        ];
+
+        $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function boxes()
+    {
+        return $this->hasMany(ReturnPlanEntryBox::class, 'entry_id');
+    }
+
+    public function items()
+    {
+        return $this->hasManyThrough(ReturnPlanEntryBoxItem::class, ReturnPlanEntryBox::class, 'entry_id', 'box_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
+    public static function orderIdPrefix()
+    {
+        return 'RP';
+    }
+
+    public static function initState()
+    {
+        return 'draft';
+    }
+
+    public function getScanOrderAtAttribute()
+    {
+        // 2020-02-27 不再考虑夏令时
+        return $this->attributes['scan_order_at'];
+
+        // if (!$this->attributes['scan_order_at']) {
+        //     return null;
+        // }
+
+        // 夏令时调整
+        // $scanedAtUTC = \Carbon\Carbon::parse($this->attributes['scan_order_at'])->setTimezone('UTC');
+        // $utcOffset = Warehouse::find($this->attributes['warehouse_id'])->getUTCOffset($scanedAtUTC);
+
+        // return $scanedAtUTC->addRealHours($utcOffset);
+    }
+
+    public function humanState()
+    {
+        switch ($this->state) {
+            case static::STATE_DRAFT:
+                return __('states.draft');
+            case static::STATE_CONFIRMED:
+                return __('states.confirmed');
+            case static::STATE_CHECKING:
+                return __('states.checking');
+            case static::STATE_CHECKED:
+                return __('states.checked');
+        }
+
+        return '-';
+    }
+
+    public function canCheck()
+    {
+        return in_array($this->state, [
+            static::STATE_CHECKING,
+            static::STATE_CONFIRMED
+        ]);
+    }
+
+    public function finished()
+    {
+        $this->scan_order_at = \Carbon\Carbon::now();
+        $this->save();
+    }
+
+    public function getTrackingNumbers()
+    {
+        return $this->boxes->map(function ($item) {
+            return $item->trackingNumber;
+        });
+    }
+
+    public function isAllChecked()
+    {
+        return $this->boxes->every(function ($item, $key) {
+            return $item->state == ReturnPlanEntryBox::STATE_CHECKED;
+        });
+    }
+
+    public function performCheck()
+    {
+        if ($this->canRunEvent('finish') && $this->isAllChecked()) {
+            $this->runEvent('finish');
+        } elseif ($this->canRunEvent('checking')) {
+            $this->runEvent('checking');
+        }
+    }
+
+    // 执行退仓计划的扣费以及其下的所有箱子的扣费
+    public function charge($unExistsBarCode = [])
+    {
+        \DB::transaction(function () use ($unExistsBarCode) {
+            // 所有box都checked时，勾选优先入库另收费
+            if ($this->isAllChecked() && $this->is_inbound_first) {
+                $chargeManager = $this->getChargeManager();
+                $chargeManager->doCharge();
+            }
+
+            if ($this->boxes->count() == 1) {
+                // 只有一个箱子，且有异常条码时，异常条码也要计费
+                // unExistsBarCode -> [{barcode: 'barcode_example', count: 1}]
+                $box = $this->boxes[0];
+                $box->unExistsBarcodes = $unExistsBarCode ?? [];
+                $box->charge();
+            } else {
+                foreach ($this->boxes as $box) {
+                    $box->charge();
+                }
+            }
+        });
+    }
+
+    public function chargeItems()
+    {
+        return [];
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new Services\Charge\Manager\ReturnPlanEntryManager($this);
+        }
+
+        return $this->chargeManager;
+    }
+
+    // IChargeable implements
+    public function getOrderId()
+    {
+        return $this->entryId;
+    }
+
+    public function getSortImage($box, $realCount = false)
+    {
+        $urls = [];
+
+        $items = $box->items;
+        $data = [];
+
+        foreach ($items as $key => $item) {
+            $row[] = $item;
+
+            if (($key > 0 && ($key + 1) % 3 == 0) || $key + 1 == $items->count()) {
+                $data[] = $row;
+                $row = [];
+            }
+        }
+
+        $scanedAt = null;
+
+        if ($realCount) {
+            // $box typeof BulkStorageBox
+            $trackingNo = $box->tracking_no;
+            $containerId = $box->container->container_id;
+
+            if ($box->entryBox && $box->entryBox->entry->scan_order_at) {
+                $scanedAt = \Carbon\Carbon::parse($box->entryBox->entry->scan_order_at)->format('Y-m-d');
+            }
+        } else {
+            // $box typeof ReturnPlanEntryBox
+            $trackingNo = $box->trackingNumber;
+            $container = BulkStorageBox::where('tracking_no', $trackingNo)->first();
+            $containerId = $container ? $container->container->container_id : "";
+
+            if ($box->entry->scan_order_at) {
+                $scanedAt = \Carbon\Carbon::parse($box->entry->scan_order_at)->format('Y-m-d');
+            }
+        }
+
+        foreach ($data as $val) {
+            $url = $this->sortImageUrl($val, $trackingNo, $containerId, $scanedAt);
+
+            $urls[] = str_replace('|', '?', $url);
+        }
+
+        return $urls;
+    }
+
+    public function labelParams($val, $trackingNo, $containerId)
+    {
+        $desc    = $this->itemsToDescription($val, $trackingNo, $containerId);
+
+        $descB64 = str_replace('/', '_', str_replace('+', '-', base64_encode($desc)));
+
+        $watermarkParams = [
+            'gravity' => 'NorthEast',
+            'dx' => '0',
+            'dy' => '100'
+        ];
+        $res = '';
+        foreach ($watermarkParams as $k => $v) {
+            $res .= '/' . $k . '/' . $v;
+        }
+
+        return '|watermark/2/text/' . $descB64 . '/fontsize/1800' . $res;
+    }
+
+    public function itemsToDescription($val, $trackingNo = null, $containerId = null)
+    {
+        // $firstLine = $trackingNo;
+        $secondLine = [];
+        // $thirdLine = $containerId;
+        foreach ($val as $v) {
+            $commodity = $v->commodity;
+            if (!$commodity) {
+                continue;
+            }
+
+            $secondLine[]  = trim("{$commodity->barCode} * {$v->count}") . "\r\n";
+        }
+
+        return join('', $secondLine) . "\r\n";
+    }
+
+    public function sortImageUrl($val, $trackingNo, $containerId, $scanedAt = null)
+    {
+        $yOffset = 0;
+        if ($scanedAt) {
+            $yOffset = -70;
+        }
+
+        $desc = $this->itemsToDescription($val, $trackingNo, $containerId);
+        $image = imagecreate(1200, 1800);
+        imagecolorallocate($image, 255, 255, 255);
+        $text_color = imagecolorallocate($image, 0, 0, 0);
+
+        imagettftext($image, 120, 90, 220, 1600 + $yOffset, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $desc);
+        imagettftext($image, 280, 90, 1100, 1600 + $yOffset, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $containerId);
+
+        if ($scanedAt) {
+            imagettftext($image, 80, 180, 1000, 1580, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $scanedAt);
+        }
+
+        imagettftext($image, 80, 180, 1000, 1700, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $trackingNo);
+        $fileKey = 'sort-image-of-' . time();
+        $filePath = public_path($fileKey . '.png');
+        imagepng($image, $filePath);
+        imagedestroy($image);
+        Storage::disk('qiniu')->put($fileKey, file_get_contents($filePath));
+        $this->label_image_url = $fileKey;
+        $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($fileKey);
+        return  $originUrl;
+    }
+
+    public function trackings($insertBr = false, $trackingsBr = 2)
+    {
+        $s = [];
+
+        foreach ($this->boxes as $key => $box) {
+            $tracking = $box->trackingNumber;
+            $br = "";
+            if ($tracking && $insertBr && ($key + 1) % $trackingsBr == 0) {
+                $br = "<br>";
+            }
+            $s[] = "<a class='pop-link' data-tracking='{$tracking}' href='/admin/return-plan-entries/box/{$box->id}'>{$tracking}</a>" . "; " . $br;
+        }
+
+        return implode('', $s);
+    }
+
+    // 构造并完成 退仓计划及其下的tracking和货物
+    public static function build($entryAttributes, $boxAttributes, $boxItems)
+    {
+        return \DB::transaction(function () use ($entryAttributes, $boxAttributes, $boxItems) {
+            try {
+                $entry = new self($entryAttributes);
+                $entry->save();
+
+                $entryBox = $entry->boxes()->create($boxAttributes);
+                $entryBox->performCheck();
+
+                $userId = null;
+                foreach ($boxItems as $item) {
+                    $commodity = BulkCommodity::where('barCode', $item['barcode'])
+                        ->orderBy('id', 'asc')
+                        ->first();
+                    $userId = ($userId == null) ? $commodity->user_id : $userId;
+                    if ($userId != $commodity->user_id) {
+                        throw new LogicException("订单内的货物{$commodity->barCode}属于不同客户, 请检查后重新提交");
+                    }
+
+                    $commodity->fixWidthLengthHeightWeight($item['length'], $item['height'], $item['width'], $item['weight']);
+                    $entryBox->items()->create([
+                        'commodity_id' => $commodity->id,
+                        'count' => $item['count'],
+                    ]);
+                }
+
+                return $entry;
+            } catch (\Exception $ex) {
+                throw new \Exception($ex->getMessage());
+            }
+        });
+    }
+
+    public function hasFullDataAccess($currentWarehouse = null)
+    {
+        return app('admin_permission_guard')->can("admin.return-plan-entries.full-access", $currentWarehouse);
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        static::addGlobalScope(new \App\Scopes\DataAccessScope);
+
+        // 订单创建时，保存客户经理与订单初始状态到分成记录
+        self::creating(function (ReturnPlanEntry $model) {
+            $model->boxes_count = (int) $model->boxes_count;
+        });
+
+        self::created(function (ReturnPlanEntry $model) {
+            WarehouseHandleItem::createWarehouseHandleItem($model->user_id, User::class, $model->warehouse_id, "return-plan-entries");
+            foreach ($model->items as $item) {
+                WarehouseHandleItem::createWarehouseHandleItem($item->commodity_id, BulkCommodity::class, $model->warehouse_id, "return-plan-entries");
+            }
+        });
+    }
+}

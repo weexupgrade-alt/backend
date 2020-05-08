@@ -1,0 +1,204 @@
+<?php
+
+/**
+ * Created by PhpStorm.
+ * User: lihao
+ * Date: 2018/5/14
+ * Time: 上午11:52
+ */
+
+namespace App\Http\Controllers\WeChat;
+
+use App\Helper;
+use App\Http\Controllers\Controller;
+use App\Services\WeChatService;
+use App\WxUser;
+use Carbon\Carbon;
+use Illuminate\Contracts\Auth\Guard;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+
+class IndexController extends Controller
+{
+    private $wechatService;
+
+    public function __construct()
+    {
+        $this->wechatService = new WeChatService();
+    }
+
+    //主入口
+    public function index(Request $request)
+    {
+        if ($request->isMethod('get')) {
+            $nonce     = $_GET['nonce'];
+            $token     = config('weixin.token');
+            $timestamp = $_GET['timestamp'];
+            $echostr   = $_GET['echostr'];
+            $signature = $_GET['signature'];
+            $array     = array(
+                $nonce,
+                $timestamp,
+                $token
+            );
+            sort($array);
+            $str = sha1(implode($array));
+            if ($str == $signature && $echostr) {
+                echo $echostr;
+                exit;
+            }
+        } else {
+            self::responseMsg();
+        }
+    }
+
+
+    public function menu()
+    {
+        $accessToken = $this->wechatService->getAccessToken();
+        $url         = 'https://api.weixin.qq.com/cgi-bin/menu/create?access_token=' . $accessToken;
+        $buttons     = ' {
+                 "button":[
+                 {
+                      "type":"view",
+                      "name":"授权",
+                      "url":"https://staging.zipto.cn/weixin/authorize"
+                  }]
+             }';
+        $res         = Helper::curl($url, $buttons, 1);
+        print_r($res);
+    }
+
+    public function wxAuthorize()
+    {
+        //获取用户openid
+        $appId        = config('weixin.app_id');
+        $REDIRECT_URI = url('/weixin/bind');
+        $url          = 'https://open.weixin.qq.com/connect/oauth2/authorize?appid=' .
+            $appId .
+            '&redirect_uri=' .
+            $REDIRECT_URI .
+            '&response_type=code&scope=snsapi_userinfo&state=STATE#wechat_redirect';
+        return redirect()->to($url);
+    }
+
+
+    public function bind(Request $request)
+    {
+        $code   = $request->get('code', '');
+        $appId  = config('weixin.app_id');
+        $secret = config('weixin.appsecret');
+
+        $url    = 'https://api.weixin.qq.com/sns/oauth2/access_token?appid=' .
+            $appId .
+            '&secret=' .
+            $secret .
+            '&code=' .
+            $code .
+            '&grant_type=authorization_code';
+        $res    = file_get_contents($url);
+        $res    = json_decode($res);
+        $openid = $res->openid;
+
+        $url = 'https://api.weixin.qq.com/sns/userinfo?access_token=' . $res->access_token . '&openid=' . $openid . '&lang=zh_CN';
+        $userInfo    = file_get_contents($url);
+        $userInfo = json_decode($userInfo);
+        $wxUser = WxUser::where('openid', $openid)->first();
+        if ($wxUser) {
+            $wxUser->nickname = $userInfo->nickname;
+            $wxUser->avatar = $userInfo->headimgurl;
+            $wxUser->save();
+            Auth::loginUsingId($wxUser->user_id);
+            return redirect()->route('weixin.search.index');
+        } else {
+            return redirect()->route('weixin.bindform', ['openid' => $openid, 'nickname' => $userInfo->nickname, 'avatar' => $userInfo->headimgurl]);
+        }
+    }
+
+    public function bindform(Request $request)
+    {
+        $openid = $request->get('openid');
+        $avatar = $request->get('avatar');
+        $nickname = $request->get('nickname');
+        return view('wechat.bind', compact('openid', 'nickname', 'avatar'));
+    }
+
+    public function check(Request $request)
+    {
+        $res = Auth::guard()->attempt($this->credentials($request), $request->has('remember'));
+
+        if ($res) {
+            WxUser::firstOrCreate([
+                'openid' => $request->get('openid'),
+                'user_id' => Auth::user()->id,
+                'avatar'  => $request->get('avatar'),
+                'nickname'  => $request->get('nickname'),
+            ]);
+            return redirect()->route('weixin.search.index');
+        } else {
+            $errors = ['username' => trans('auth.failed')];
+
+            if ($request->expectsJson()) {
+                return response()->json($errors, 422);
+            }
+
+            return redirect()->back()->withInput($request->only('username', 'password'))->withErrors($errors);
+        }
+    }
+
+
+    protected function credentials(Request $request)
+    {
+        return $request->only('username', 'password');
+    }
+
+    public function sendTpl()
+    {
+        $tokenArr   = $this->getAccessToken();
+        $url        = 'https://api.weixin.qq.com/cgi-bin/message/template/send?access_token=' . $tokenArr->access_token;
+        $templateId = config('weixin.template_id');
+        $params     = [
+            "touser" => 'oRXWrswwIeJVIcvvIISOzO7kuS1E',
+            "template_id" => $templateId,
+            "data" => [
+                "first" => [
+                    "value" => "系统信息通知",
+                    "color" => "#173177"
+                ],
+                "keyword1" => [
+                    "value" => "测试信息",
+                    "color" => "#173177"
+                ],
+                "keyword2" => [
+                    "value" => Carbon::today(),
+                    "color" => "#173177"
+                ],
+                "remark" => [
+                    "value" => "测试备注信息",
+                    "color" => "#173177"
+                ],
+            ],
+        ];
+
+        Helper::curl($url, json_encode($params), 1);
+    }
+
+
+    public function accounts(Request $request)
+    {
+        $userId = Auth::user()->id;
+        $accounts = WxUser::where('user_id', $userId)->get();
+        return view('wechat.accounts', compact('accounts'));
+    }
+
+    public function deleteAccounts($id)
+    {
+        $user = WxUser::find($id);
+        if ($user) {
+            $user->delete();
+        }
+
+        return back()->with('message', '操作成功');
+    }
+}

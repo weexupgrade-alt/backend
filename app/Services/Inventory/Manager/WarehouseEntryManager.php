@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Services\Inventory\Manager;
+
+use App\Commodity;
+use App\WarehouseEntryBoxItem;
+use App\InventoryLog;
+use App\Services\Inventory\WarehouseManager;
+
+class WarehouseEntryManager extends InventoryManager
+{
+    // 库存变更业务: 一般产品 头程入库
+    public function __construct(Commodity $commidity)
+    {
+        $this->inventoryable = $commidity;
+        $this->inventoryChangeCount = $commidity->transferCount;
+    }
+
+    public function saveInventories()
+    {
+        $this->warehouseManager = new WarehouseManager();
+        $this->result = $this->warehouseManager->putAway(
+            $this->inventoryable->id,
+            $this->externalData['warehouse_id'],
+            $this->inventoryChangeCount,
+            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            $this->meta
+        );
+
+        return $this->result;
+    }
+
+    public function doInventorySuccess()
+    {
+        $boxItem = WarehouseEntryBoxItem::where([
+            'commodity_id' => $this->externalData['id'],
+            'box_id' => $this->externalData['boxid']
+        ])->first();
+
+        $boxItem->unqualified_count = $boxItem->unqualified_count + $this->externalData['unqualified_count'];
+        $boxItem->real_count = $boxItem->real_count + $this->externalData['count'];
+        $boxItem->save();
+    }
+}

@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\BulkWarehouseStorage;
+use App\WarehouseStorageRake;
+use App\ReturnPlanEntryError;
+use App\BulkOutboundOrder;
+use App\Exceptions\ChargeException;
+use App\Services\Charge\Manager\ChargeManager;
+use Illuminate\Console\Command;
+use Carbon\Carbon;
+
+class TimingTask extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'timing-task:run';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '定时执行计划任务';
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    private function checkBulkLatePaymentCharge()
+    {
+        $orders = BulkOutboundOrder::query()
+            ->where('state', BulkOutboundOrder::STATE_UNCHARGED)
+            ->orWhere('state', BulkOutboundOrder::STATE_WAITING_FOR_SHIP)
+            ->get();
+
+        foreach ($orders as $order) {
+            \DB::transaction(function () use ($order) {
+                $chargeManager = $order->getChargeManager();
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            });
+        }
+    }
+
+    private function checkReturnErrorHandleTimeoutCharge()
+    {
+        $entryErrors = ReturnPlanEntryError::query()
+            ->where('state', ReturnPlanEntryError::STATE_WAITING_FOR_PROCESS)
+            ->whereDate('created_at', '<=', Carbon::now()->subDays(5))
+            ->get();
+
+        foreach ($entryErrors as $entryError) {
+            try {
+                $entryError->doCharge([ChargeManager::CHARGE_NAME_HANDLE_TIMEOUT], ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            } catch (ChargeException $ex) { } catch (\Exception $ex) {
+                \Log::error($ex->getMessage());
+            }
+        }
+    }
+
+    private function checkBulkStorageCharge()
+    {
+        $storages = BulkWarehouseStorage::query()
+            ->whereNotNull('user_id')
+            ->whereDate('updated_at', '<=', Carbon::now()->subDays(28))
+            ->get();
+
+        foreach ($storages as $storage) {
+            \DB::transaction(function () use ($storage) {
+                $currentStorage = $storage->currentHistory;
+
+                $chargeManager = $currentStorage->getChargeManager();
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            });
+        }
+    }
+
+    private function clearEmptyWarehouseRake()
+    {
+        $rakes = WarehouseStorageRake::query()
+            ->where('count', 0)
+            ->whereDate('updated_at', '<=', Carbon::now()->subDays(30))
+            ->get();
+
+        \DB::transaction(function () use ($rakes) {
+            foreach ($rakes as $rake) {
+                $rake->releaseContainer();
+            }
+        });
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return mixed
+     */
+    public function handle()
+    {
+        // 大宗储位 仓储费
+        $this->checkBulkStorageCharge();
+        // 大宗出库单 滞纳金
+        $this->checkBulkLatePaymentCharge();
+        // 异常货物 延迟处理费
+        $this->checkReturnErrorHandleTimeoutCharge();
+        // 超过1个月没使用的库存为0的小包流通储位自动清空
+        $this->clearEmptyWarehouseRake();
+    }
+}

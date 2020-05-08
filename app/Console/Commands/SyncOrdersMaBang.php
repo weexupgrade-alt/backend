@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Helper;
+use App\User;
+use App\Commodity;
+use App\OutboundOrder;
+use App\OrderAddress;
+use App\OrderItem;
+use Illuminate\Console\Command;
+use Carbon\Carbon;
+use App\Services\ERP\MaBangService;
+
+class SyncOrdersMaBang extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'sync:orders-mabang';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '从马帮同步并创建订单到至美通后台';
+
+    private $orders = [];
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return mixed
+     */
+    public function handle()
+    {
+        Helper::custom_logs('mabang_get_order_info', 'MaBang Service...');
+
+        $page = 1;
+
+        $users = User::where('mabang_account_id', '>', 0)->get();
+        $mabangService = new MaBangService();
+
+        foreach ($users as $user) {
+            $res = $mabangService->getOrderInfo($user, $page);
+
+            if (!$res || $res->code != 10021 || $res->page <= 0) {
+                continue;
+            }
+
+            $orders = $res->data->order;
+
+            if (empty($orders)) {
+                continue;
+            }
+
+            foreach ($orders as $val) {
+                try {
+                    if (isset($val->msg)) {
+                        Helper::custom_logs('mabang_get_order_info_error', $val->msg);
+                        continue;
+                    }
+                    // 是否已经存在order
+                    $outBoundOrder = OutboundOrder::where('erp_order_id', $val->orderId)
+                        ->where('user_id', $user->id)
+                        ->first();
+
+                    if ($outBoundOrder) {
+                        Helper::custom_logs('mabang_get_order_info_error', $val->orderId . " exists...");
+                        continue;
+                    }
+
+                    // 判断sku是否存在
+                    $orderItems = $val->orderItem;
+                    $items = [];
+                    $uniqSKUs = [];
+                    foreach ($orderItems as $item) {
+                        $uniqSKUs[] = $item->stockSku;
+
+                        $commodity = Commodity::where('SKU', $item->stockSku)
+                            ->where('user_id', $user->id)
+                            ->first();
+
+                        if (!$commodity) {
+                            $commodity = Commodity::where('platformSKU', 'like', '%' . $item->stockSku . '%')
+                                ->where('user_id', $user->id)
+                                ->first();
+                        }
+
+                        if ($commodity) {
+                            if (!isset($items[$commodity->id])) {
+                                $items[$commodity->id] = ['count' => 0];
+                            }
+                            $items[$commodity->id]['commodity_id'] = $commodity->id;
+                            $items[$commodity->id]['count'] += $item->quantity;
+                        }
+                    }
+
+                    // 如果订单不存在并且订单内的sku与系统完全匹配则开始创建订单
+                    $uniqSKUCount = count(array_unique($uniqSKUs));
+                    if (count($items) != $uniqSKUCount) {
+                        Helper::custom_logs('mabang_get_order_info_error', $val->orderId . "Mabang items count " . $uniqSKUCount . " Not equal to Zipto items count" . count($items));
+                        continue;
+                    }
+
+                    $shippingChannelKey = $val->tWarehourseCode;
+
+                    if ($shippingChannelKey == 'UPS_Exp_Mail_Innovation_Exp+') {
+                        $shippingChannelKey = 'UPS_Expedited_Mail_Innovation_Exp+';
+                    } else if ($shippingChannelKey == 'UPS_Exp_Mail_Innovation_Exp') {
+                        $shippingChannelKey = 'UPS_Expedited_Mail_Innovation_Exp';
+                    } else if ($shippingChannelKey == 'DHL eCommerce Ground') {
+                        $shippingChannelKey = 'DHL_EC_Ground';
+                    } else if ($shippingChannelKey == 'HL_GM_Packet_Priority') {
+                        $shippingChannelKey = 'DHL_GM_Packet_Priority';
+                    }
+
+                    $order = new OutboundOrder([
+                        'erp_name' => 'mabang',
+                        'erp_order_id' => $val->orderId,
+                        'ref_no' => '',
+                        'shop_name' => '',
+                        'package_type' => 'package',
+                        'shipping_channel_key' => $shippingChannelKey,
+                        'remark' => '',
+                        'sku_info' => '',
+                        'is_package' => false
+                    ]);
+                    $order->user_id = $user->id;
+                    $order->save();
+
+                    $address = new OrderAddress([
+                        'contact_name' => $val->buyerName,
+                        'country' => $val->countryCode,
+                        'state' => $val->province,
+                        'city' => $val->city,
+                        'street1' => $val->street1,
+                        'street2' => $val->street2,
+                        'postal_code' => $val->postCode,
+                        'phone' => $val->phone1,
+                        'email' => $val->email,
+                    ]);
+                    $order->shipTo()->save($address);
+                    foreach ($items as $v) {
+                        $id = $v['commodity_id'];
+                        $count = $v['count'];
+                        $orderItem = new OrderItem();
+                        $orderItem->commodity_id = $id;
+                        $orderItem->count = $count;
+                        $order->items()->save($orderItem);
+                    }
+
+                    $order->runEvent('confirm');
+                } catch (\Exception $e) {
+                    Helper::custom_logs('mabang_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage());
+                }
+            }
+            Helper::custom_logs('mabang_get_order_info', 'errocode:' . $res->code . ", message:" . $res->msg);
+        }
+    }
+}

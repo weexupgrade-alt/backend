@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Services\ExcelWriter;
+
+class ReturnPlanEntryWriter extends DefaultWriter
+{
+    protected function header(): array
+    {
+        return [
+            '订单号',
+            '跟踪号',
+            '产品信息',
+            '发件人',
+            '是否卡车',
+            '状态',
+            '客户ID',
+            '扫描时间'
+        ];
+    }
+
+    private function getCommodityInfo($box)
+    {
+        $infos = [];
+
+        foreach ($box->items as $item) {
+            $infos[] = $item->commodity->barCode . " * " . $item->count;
+        }
+
+        return implode('; ', $infos);
+    }
+
+    protected function transform(): array
+    {
+        $res = [];
+
+        foreach ($this->data['resources'] as $item) {
+            foreach ($item->boxes as $box) {
+                $res[] = [
+                    $item->entryId,
+                    $box->trackingNumber,
+                    $this->getCommodityInfo($box),
+                    $item->sender,
+                    ($item->is_truck ? 'YES' : 'NO'),
+                    $item->humanState(),
+                    $item->user_id,
+                    $item->scan_order_at,
+                ];
+            }
+        }
+
+        return $res;
+    }
+}

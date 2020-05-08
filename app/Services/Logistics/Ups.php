@@ -1,0 +1,498 @@
+<?php
+
+namespace App\Services\Logistics;
+
+use App\DimensionConverter;
+use App\DimensionWithUnit;
+use App\Exceptions\LogicException;
+use App\WeightConverter;
+use Illuminate\Support\Facades\Log;
+use Psr\Http\Message\ResponseInterface;
+use SimpleXMLElement;
+
+class Ups extends Carrier
+{
+    const USERNAME = 'PacificAsiana';
+    const PASSWORD = 'haose2015ABC';
+    const TOKEN = '3D234E7C588A532E';
+    const ACCOUNT_ID = '14XF86';
+    const MAIL_INNOVATION_SERVICE_CODES = ['M4', 'M5'];
+
+    const API_SHIP_ENDPOINT = 'https://onlinetools.ups.com/rest/Ship';
+    const API_VOID_ENDPOINT = 'https://onlinetools.ups.com/rest/Void';
+
+    protected $billThirdParty = false;
+    protected $validationLevel = 'validate';
+
+    public function setBillThirdParty()
+    {
+        $this->billThirdParty = true;
+    }
+
+    public function setValidationLevel($level)
+    {
+        $this->validationLevel = $level;
+    }
+
+    protected function hasCN22Form()
+    {
+        return $this->isM5();
+    }
+
+    protected function isM5()
+    {
+        return $this->getServiceCode() == 'M5';
+    }
+
+    protected function isM4()
+    {
+        return $this->getServiceCode() == 'M4';
+    }
+
+    protected function isGrd()
+    {
+        return $this->getServiceCode() == '03';
+    }
+
+    protected function isMailInnovation()
+    {
+        return in_array($this->params['Service']['Code'], static::MAIL_INNOVATION_SERVICE_CODES);
+    }
+
+    protected function orderWeightInLb()
+    {
+        $orderWeight = $this->order->weight;
+        return (new WeightConverter($orderWeight, 'g'))->getWeightInUnit('lb');
+    }
+
+    protected function orderWeightInOz()
+    {
+        $orderWeight = $this->order->weight;
+        $weightOz = (new WeightConverter($orderWeight, 'g'))->getWeightInUnit('oz');
+
+        if ($weightOz < 1) {
+            $weightOz = 1;
+        }
+
+        return $weightOz;
+    }
+
+    protected function getPackingCode()
+    {
+        if ($this->isM4()) {
+            // M4 1lb以下按照Irregulars包装方式 1lb+按照Parcel Post包装方式
+            if ($this->orderWeightInLb() < 1) {
+                return '62';
+            } else {
+                return '63';
+            }
+        }
+
+        return $this->params['Packing']['Code'];
+    }
+
+    protected function getService()
+    {
+        return [
+            'Code' => $this->params['Service']['Code']
+        ];
+    }
+
+    protected function getServiceCode()
+    {
+        return $this->getService()['Code'];
+    }
+
+    protected function getPackage()
+    {
+        $orderLength = $this->order->length;
+        $orderWidth = $this->order->width;
+        $orderHeight = $this->order->height;
+
+        $package = [
+            'Packaging' => [
+                'Code' => $this->getPackingCode(),
+            ],
+            'Dimensions' => [
+                'UnitOfMeasurement' => [
+                    'Code' => 'IN'
+                ],
+                'Length' => (string) DimensionWithUnit::dimensionInUnit($orderLength, 'in'),
+                'Width' => (string)  DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
+                'Height' => (string)  DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
+            ],
+            'PackageWeight' => $this->orderWeight()
+        ];
+
+        if ($this->order->references()) {
+            $package['ReferenceNumber'] = [];
+
+            foreach ($this->order->references() as $reference) {
+                $package['ReferenceNumber'][] = [
+                    'Value' => $reference,
+                ];
+            }
+        }
+
+        return $package;
+    }
+
+    protected function orderWeight()
+    {
+        if ($this->isM4()) {
+            if ($this->orderWeightInLb() < 1) {
+                return  [
+                    'UnitOfMeasurement' => [
+                        'Code' => 'OZS'
+                    ],
+                    'Weight' => (string) $this->orderWeightInOz(),
+                ];
+            }
+        }
+
+        return [
+            'UnitOfMeasurement' => [
+                'Code' => 'LBS'
+            ],
+            'Weight' => (string) $this->orderWeightInLb(),
+        ];
+    }
+
+    protected function getUPSSecurity()
+    {
+        return [
+            'UsernameToken' => [
+                'Username' => static::USERNAME,
+                'Password' => static::PASSWORD
+            ],
+            'ServiceAccessToken' => [
+                'AccessLicenseNumber' => static::TOKEN
+            ]
+        ];
+    }
+
+    protected function getCN22Form()
+    {
+        return [
+            'InternationalForms' => [
+                'FormType' => '09',
+                'CN22Form' => [
+                    'LabelSize' => '6',
+                    'PrintsPerPage' => '1',
+                    'LabelPrintType' => 'gif',
+                    'CN22Type' => "1", //Gift
+                    'CN22Content' => [
+                        'CN22ContentQuantity' => (string) $this->order->totalCommoditiesCount(),
+                        'CN22ContentDescription' => 'Gift',
+                        'CN22ContentWeight' => $this->orderWeight(),
+                        'CN22ContentTotalValue' => (string) $this->order->itemsValue(),
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    protected function getShipmentRequestPaymentInformation()
+    {
+        $paymentInformation = [
+            'ShipmentCharge' => [
+                'Type' => '01'
+            ]
+        ];
+
+        if ($this->billThirdParty) {
+            $paymentInformation['ShipmentCharge']['BillThirdParty'] = [
+                'AccountNumber' => '1Y750E',
+                'Address' => [
+                    'PostalCode' => '98109',
+                    'CountryCode' => 'US'
+                ]
+            ];
+        } else {
+            $paymentInformation['ShipmentCharge']['BillShipper'] = [
+                'AccountNumber' => static::ACCOUNT_ID
+            ];
+        }
+
+        return $paymentInformation;
+    }
+
+    protected function getShipper()
+    {
+        $fromAddress = $this->order->shipFromAddress();
+
+        return [
+            'Name' => $fromAddress->contact_name,
+            'ShipperNumber' => static::ACCOUNT_ID,
+            'AttentionName' => $fromAddress->contact_name,
+            'Address' => [
+                'AddressLine' => $fromAddress->street1,
+                'City' => $fromAddress->city,
+                'StateProvinceCode' => $fromAddress->state,
+                'PostalCode' => $fromAddress->postal_code,
+                'CountryCode' => $fromAddress->country ?? 'US',
+            ],
+            'Phone' => [
+                'Number' => $fromAddress->phone
+            ]
+        ];
+    }
+
+    protected function getShipTo()
+    {
+        $shipTo = $this->order->shipToAddress();
+        $shipToArray =  [
+            'Name' => $shipTo->company_name ?? 'N/A',
+            'AttentionName' => $shipTo->contact_name,
+            'Address' => [
+                'AddressLine' => [
+                    $shipTo->street1,
+                ],
+                'City' => $shipTo->city,
+                'PostalCode' => $shipTo->postal_code,
+                'CountryCode' => $shipTo->country ?? 'US'
+            ]
+        ];
+
+        if (isset($shipTo->street2)) {
+            $shipToArray['Address']['AddressLine'][] = $shipTo->street2;
+        }
+
+        if ($this->isDomesticShipping()) {
+            $shipToArray['Address']['StateProvinceCode'] = $shipTo->state;
+        }
+
+        if ($this->isInternationalShipping()) {
+            $shipToArray['Phone'] = [
+                'Number' => $shipTo->phone,
+            ];
+
+            if ($shipTo->street3) {
+                $shipToArray['Address']['AddressLine'][] = $shipTo->street3;
+            }
+        }
+
+        return $shipToArray;
+    }
+
+    protected function getShipmentParams()
+    {
+        $shipment = [
+            'PaymentInformation' => $this->getShipmentRequestPaymentInformation(),
+            'Shipper' => $this->getShipper(),
+            'ShipTo' => $this->getShipTo(),
+            'Service' => $this->getService(),
+            'Package' => $this->getPackage(),
+            'PackageID' => $this->order->orderId,
+            'ShipmentRatingOptions' => [
+                'NegotiatedRatesIndicator' => 'True'
+            ]
+        ];
+
+        if ($this->isMailInnovation()) {
+            $shipment['USPSEndorsement'] = '5';
+        }
+
+        if ($this->isInternationalShipping()) {
+            $shipment['Description'] = 'Gift';
+        }
+
+        if ($this->isM5()) {
+            $shipment['ShipmentServiceOptions'] = $this->getCN22Form();
+        }
+
+        return $shipment;
+    }
+
+    protected function getVoidShippingRequest($trackingNumber)
+    {
+        return [
+            'UPSSecurity' => $this->getUPSSecurity(),
+            'VoidShipmentRequest' => [
+                'Request' => [
+                    'TransactionReference' => [
+                        'CustomerContext' => time() . 'r' . rand(1111, 9999)
+                    ]
+                ],
+
+                'VoidShipment' => [
+                    'ShipmentIdentificationNumber' => $trackingNumber
+                ]
+            ]
+        ];
+    }
+
+    protected function getShipmentRequest()
+    {
+        return [
+            'Request' => [
+                'RequestOption' => $this->validationLevel
+            ],
+            'Shipment' => $this->getShipmentParams()
+        ];
+    }
+
+    protected function getLabelRequest()
+    {
+        return [
+            'UPSSecurity' => $this->getUPSSecurity(),
+            'ShipmentRequest' => $this->getShipmentRequest()
+        ];
+    }
+
+    protected function getChargeRequest()
+    {
+        return [
+            'UPSSecurity' => $this->getUPSSecurity(),
+            'ShipConfirmRequest' => $this->getShipmentRequest()
+        ];
+    }
+
+    public function resolveResponse($response)
+    {
+        $responseArray = json_decode($response, true);
+
+        if (isset($responseArray['Fault'])) {
+            $error = $responseArray['Fault']['detail']['Errors']['ErrorDetail']['PrimaryErrorCode'];
+            $code = $error['Code'];
+            $message = $error['Description'];
+            throw new LogicException($message . 'Code: ' . $code);
+        }
+
+        if ($this->params['Service']['Code'] == 'M4') {
+            $trackingNumber = $responseArray['ShipmentResponse']['ShipmentResults']['PackageResults']['USPSPICNumber'];
+        } else {
+            $trackingNumber = $responseArray['ShipmentResponse']['ShipmentResults']['PackageResults']['TrackingNumber'];
+        }
+
+        $base64ImageContent = $responseArray['ShipmentResponse']['ShipmentResults']['PackageResults']['ShippingLabel']['GraphicImage'];
+        $base64ImageUrl = $this->uploadBase64Image($base64ImageContent);
+
+        if ($this->hasCN22Form()) {
+            $CN22FormImageContent = $responseArray['ShipmentResponse']['ShipmentResults']['Form']['Image']['GraphicImage'];
+            $CN22FormUrl = $this->uploadBase64Image($CN22FormImageContent);
+            $this->order->cn22_form_url = $CN22FormUrl;
+        }
+
+        if ($this->isGrd()) {
+            $totalCharge = $responseArray['ShipmentResponse']['ShipmentResults']['NegotiatedRateCharges']['TotalCharge']['MonetaryValue'];
+        } else {
+            $totalCharge = null;
+        }
+
+        return [
+            'labelUrl' => $base64ImageUrl,
+            'trackingNumber' => $trackingNumber,
+            'totalCharge' => $totalCharge
+        ];
+    }
+
+    public function getLabel()
+    {
+        $response = $this->sendShippingRequest();
+
+        return $this->resolveResponse($response);
+    }
+
+    public function getLabelAsync()
+    {
+        return $this->sendShippingRequestAsync()->then(function ($content) {
+            return $this->resolveResponse($content);
+        });
+    }
+
+    public function sendShippingRequest()
+    {
+        $request = $this->getLabelRequest();
+        $requestJson = json_encode($request);
+
+        $result = $this->sendPostRequest(
+            static::API_SHIP_ENDPOINT,
+            ['Content-Type' => 'application/json'],
+            $requestJson
+        );
+
+        return $result;
+    }
+
+    public function sendShippingRequestAsync()
+    {
+        $request = $this->getLabelRequest();
+        $requestJson = json_encode($request);
+
+        return $this->sendPostRequestAsync(
+            static::API_SHIP_ENDPOINT,
+            ['Content-Type: application/json'],
+            $requestJson
+        );
+    }
+
+    public function getCharge()
+    {
+        $request = $this->getChargeRequest();
+        $requestJson = json_encode($request);
+
+        $response = $this->sendPostRequest(
+            static::API_SHIP_ENDPOINT,
+            ['Content-Type: application/json'],
+            $requestJson
+        );
+
+        $responseArray = json_decode($response, true);
+        if (isset($responseArray['Fault'])) {
+            $error = $responseArray['Fault']['detail']['Errors']['ErrorDetail']['PrimaryErrorCode'];
+            $code = $error['Code'];
+            $message = $error['Description'];
+            throw new LogicException($message . 'Code: ' . $code);
+        }
+
+        $totalCharge = $responseArray['ShipConfirmResponse']['ShipmentResults']['NegotiatedRateCharges']['TotalCharge']['MonetaryValue'];
+        return $totalCharge;
+    }
+
+    public function getChargeAsync()
+    {
+        return $this->sendShipConfirmRequestAsync()->then(function ($content) {
+            $responseArray = json_decode($content, true);
+            if ($this->isGrd()) {
+                $totalCharge = $responseArray['ShipConfirmResponse']['ShipmentResults']['NegotiatedRateCharges']['TotalCharge']['MonetaryValue'];
+            } else {
+                $totalCharge = null;
+            }
+            return $totalCharge;
+        });
+    }
+
+    public function sendShipConfirmRequestAsync()
+    {
+        $request = $this->getChargeRequest();
+        $requestJson = json_encode($request);
+
+        return $this->sendPostRequestAsync(
+            static::API_SHIP_ENDPOINT,
+            ['Content-Type: application/json'],
+            $requestJson
+        );
+    }
+
+    public function voidShipping()
+    {
+        // 非Ground渠道不需要void
+        if (!$this->isGrd()) {
+            return false;
+        }
+
+        $trackingNumber = $this->order->tracking_no;
+        $request = $this->getVoidShippingRequest($trackingNumber);
+
+        $requestJson = json_encode($request);
+
+        $result = $this->sendPostRequest(
+            static::API_VOID_ENDPOINT,
+            ['Content-Type' => 'application/json'],
+            $requestJson
+        );
+
+        return $result;
+    }
+}

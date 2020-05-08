@@ -1,0 +1,89 @@
+<?php
+
+/**
+ * Created by PhpStorm.
+ * User: chareice
+ * Date: 21/7/17
+ * Time: 下午7:07
+ */
+
+namespace App;
+
+class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
+{
+    protected $box;
+    protected $channel;
+
+    public $orderId;
+    public $warehouse_id;
+    public $weight;
+    public $length = 0;
+    public $width = 0;
+    public $height = 0;
+
+    public function __construct($box, $channel)
+    {
+        $this->box = $box;
+        $this->channel = $channel;
+
+        $this->tracking_no = $box->tracking_no;
+
+        // BulkOutboundOrderDeliveryBox weight 存的是lb(磅) 要转成g(克)
+        $this->weight = $box->weight * 453.59237;
+        $this->orderId = $box->delivery->order->orderId . $box->id;
+        $this->warehouse_id = $box->delivery->order->warehouse_id;
+
+        $packingMaterial = $box->packingMaterial;
+        // PackingMaterial 长宽高的单位都是in(英尺)
+        if ($packingMaterial) {
+            $this->height = new DimensionWithUnit($packingMaterial->height, 'in');
+            $this->width = new DimensionWithUnit($packingMaterial->width, 'in');
+            $this->length = new DimensionWithUnit($packingMaterial->length, 'in');
+        }
+    }
+
+    public function shipFromAddress()
+    {
+        return (object) OrderAddress::warehouse($this->box->delivery->order->user);
+    }
+
+    public function shipToAddress()
+    {
+        return $this->box->delivery->shipTo;
+    }
+
+    public function shipItems()
+    {
+        return $this->box->items;
+    }
+
+    public function getShippingChannel()
+    {
+        return $this->channel;
+    }
+
+    public function references()
+    {
+        return [
+            $this->box->delivery->reference_1 ?? 'N/A', $this->box->delivery->reference_2
+        ];
+    }
+
+    public function weightG()
+    {
+        return $this->weight;
+    }
+
+    public function weightLBS()
+    {
+        $weight = $this->weightG();
+        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
+    }
+
+    public function calcVolume()
+    {
+        return DimensionWithUnit::dimensionInUnit($this->height, 'cm')
+            * DimensionWithUnit::dimensionInUnit($this->width, 'cm')
+            * DimensionWithUnit::dimensionInUnit($this->length, 'cm');
+    }
+}

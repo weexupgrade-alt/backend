@@ -1,0 +1,41 @@
+<?php
+/**
+ * Created by PhpStorm.
+ * User: lihao
+ * Date: 2018/5/18
+ * Time: 下午4:05
+ */
+
+namespace App\Services;
+
+use App\Helper;
+use Carbon\Carbon;
+
+class WeChatService
+{
+    public function getAccessToken()
+    {
+        $appId  = config('weixin.app_id');
+        $secret = config('weixin.appsecret');
+
+        $url = 'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=' .
+               $appId .
+               '&secret=' .
+               $secret;
+        $res = file_get_contents($url);
+        $res = json_decode($res);
+        return empty($res->access_token) ? '' : $res->access_token;
+    }
+
+
+    public function sendTpl($templateId, $params, $openId)
+    {
+        $token  = $this->getAccessToken();
+        $url    = 'https://api.weixin.qq.com/cgi-bin/message/template/send?access_token=' . $token;
+        $params = ["touser" => $openId,
+                   "template_id" => $templateId,
+                   "data" => $params];
+
+        Helper::curl($url, json_encode($params), 1);
+    }
+}

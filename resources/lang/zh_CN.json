@@ -1,0 +1,9 @@
+{
+  "waiting_check": "等待处理",
+  "checked": "处理完成",
+  "discarded": "已弃置",
+  "barcode_changed": "已换标",
+  "waiting_for_process": "等待处理",
+  "waiting_for_take_photo": "等待拍照",
+  "photo_taken": "已拍照"
+}

@@ -1,0 +1,51 @@
+<?php
+namespace App\Services\Charge\Manager;
+
+use App\Services\Charge\ChargeItem;
+
+class BulkOtherOrderManager extends BulkOutboundOrderManager
+{
+    public function chargeItemsAtOnce()
+    {
+        return collect([
+            $this->getShippingCharge(),
+            $this->getHandleCharge(),
+            $this->getPackingCharge(),
+            $this->getChangeBarcodeCharge(),
+            $this->getCategoryCharge(),
+        ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function getHandleCharge()
+    {
+        $charge = 3.5;
+        $weightStart = 50;
+        $perBeyond = 0.5;
+        $totalWeight = 0;
+
+        foreach ($this->chargeable->boxes as $box) {
+            $totalWeight += $box->weight;
+        }
+
+        $weightDiff = $totalWeight - $weightStart;
+        if ($weightDiff > 0) {
+            $charge += intval($weightDiff / 10) * $perBeyond;
+        }
+
+        //卡板（托盘）的处理费
+        $perTrayCharge = 5;
+        $charge += $perTrayCharge * $this->getTrayCount();
+
+        $discount = $this->getProcessingChargeDiscount();
+        $operator = $discount > 0 ? "+"  : "-";
+        $discount = $discount !== null ? abs($discount) : null;
+        return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
+            'discount' => [
+                'value' => $discount,
+                'operator' => $operator
+            ]
+        ]);
+    }
+}

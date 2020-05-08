@@ -1,0 +1,197 @@
+<?php
+
+namespace App;
+
+use App\Traits\StateMachine;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Charge\Manager\ReturnOrderManager;
+use App\Services\Inventory\AssignWarehouse;
+
+class ReturnOrder extends ShippingOrder implements Auditable
+{
+    use \OwenIt\Auditing\Auditable;
+    use StateMachine, SoftDeletes, AssignWarehouse;
+
+    private $chargeManager = null;
+
+    const STATE_DRAFT = 'draft';
+    const STATE_CONFIRMED = 'confirmed';
+    const STATE_FINISHED = 'finished';
+
+    protected $table = 'return_orders';
+
+    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id'];
+
+    protected $casts = [
+        'price_table' => 'json',
+    ];
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $states = [
+            static::STATE_DRAFT, //草稿
+            static::STATE_CONFIRMED, //已确认
+            static::STATE_FINISHED //订单完成
+        ];
+
+        $defaultState = static::STATE_DRAFT;
+
+        $events = [
+            [
+                'name' => 'confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_CONFIRMED,
+                'before' => function () {
+                    $this->charge();
+                }
+            ],
+            [
+                'name' => 'finish',
+                'from' => static::STATE_CONFIRMED,
+                'to' => static::STATE_FINISHED,
+                'before' => function () {
+                }
+            ],
+        ];
+
+        $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function humanState()
+    {
+        switch ($this->state) {
+            case static::STATE_CONFIRMED:
+                return '已确认';
+            case static::STATE_DRAFT:
+                return '草稿';
+            case static::STATE_FINISHED:
+                return '完成';
+        }
+
+        return '-';
+    }
+
+    public function scopeConfirmed($query)
+    {
+        return $query->whereIn('state', [
+            static::STATE_CONFIRMED
+        ]);
+    }
+
+    public function items()
+    {
+        return $this->morphMany(OrderItem::class, 'orderable');
+    }
+
+    public function shipFrom()
+    {
+        return $this->morphOne(OrderAddress::class, 'orderable');
+    }
+
+    public function shipFromAddress()
+    {
+        return $this->shipFrom;
+    }
+
+    public function shipToAddress()
+    {
+        return (object) OrderAddress::warehouse($this->user);
+    }
+
+    public function shipItems()
+    {
+        return $this->items;
+    }
+
+    public function charge()
+    {
+        // 自定义渠道订单暂不用扣费
+        if ($this->isUserDefinedChannelOrder()) {
+            return;
+        }
+
+        \DB::transaction(function () {
+            // 获取Label
+            $this->getLabel();
+
+            // 保存价格表
+            $this->savePriceTable();
+
+            // 计费以及扣费
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->doCharge();
+        });
+    }
+
+    public function savePriceTable()
+    {
+        $this->price_table = $this->getPriceTable();
+        $this->save();
+    }
+
+    public function chargeItems()
+    {
+        return $this->getChargeManager()->chargeItemsSelected();
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new ReturnOrderManager($this);
+        }
+        return $this->chargeManager;
+    }
+
+    // IChargeable implements
+    // getOrderId在 ShippingOrder 中继承
+
+    public function deduceMessage()
+    {
+        return '退件订单' . $this->orderId . '扣费';
+    }
+
+    public function getCustomPostalCode()
+    {
+        return $this->shipFromAddress()->postal_code;
+    }
+
+    public function getCustomCountryCode()
+    {
+        return $this->shipFromAddress()->country;
+    }
+
+    public function allMounted()
+    {
+        return $this->items->reduce(function ($carry, $item) {
+            $mounted = isset($item->meta['mount_count']);
+            return $carry && $mounted;
+        }, true);
+    }
+
+    public static function getOrderIdPrefix()
+    {
+        return 'R';
+    }
+
+    public function hasFullDataAccess($currentWarehouse = null)
+    {
+        return app('admin_permission_guard')->can("admin.return-orders.full-access", $currentWarehouse);
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        static::addGlobalScope(new \App\Scopes\DataAccessScope);
+
+        self::created(function (ReturnOrder $model) {
+            WarehouseHandleItem::createWarehouseHandleItem($model->user_id, User::class, $model->warehouse_id, "return-orders");
+            foreach ($model->items as $item) {
+                WarehouseHandleItem::createWarehouseHandleItem($item->commodity_id, Commodity::class, $model->warehouse_id, "return-orders");
+            }
+        });
+    }
+}
