@@ -170,7 +170,6 @@ return [
         zgldh\QiniuStorage\QiniuFilesystemServiceProvider::class,
         Collective\Html\HtmlServiceProvider::class,
         Maatwebsite\Excel\ExcelServiceProvider::class,
-        Barryvdh\Debugbar\ServiceProvider::class,
         Milon\Barcode\BarcodeServiceProvider::class,
         MartinLindhe\VueInternationalizationGenerator\GeneratorProvider::class,
         Felixkiss\UniqueWithValidator\ServiceProvider::class,
@@ -241,7 +240,6 @@ return [
         'Markdown' => GrahamCampbell\Markdown\Facades\Markdown::class,
         'Helper' => App\Helper::class,
         'BearyChat' => ElfSundae\BearyChat\Laravel\BearyChat::class,
-        'Debugbar' => Barryvdh\Debugbar\Facade::class,
     ],
 
 ];
