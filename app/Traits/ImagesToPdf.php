@@ -97,7 +97,6 @@ trait ImagesToPdf
                 ];
             },
             'rejected' => function ($reason, $index) {
-                dd($reason);
             }
         ]);
 
