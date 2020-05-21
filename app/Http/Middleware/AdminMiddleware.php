@@ -11,7 +11,7 @@ class AdminMiddleware
     public function handle($request, Closure $next)
     {
         if (Auth::guard('admin')->guest()) {
-            return redirect()->route('admin.login');
+            return response()->json(['error' => 'Unauthenticated.'], 401);
         }
 
         $currentAdmin = Auth::guard('admin')->user();

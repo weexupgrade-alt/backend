@@ -3,32 +3,24 @@
 namespace App\Http\Controllers\Admin\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Foundation\Auth\AuthenticatesUsers;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
+use JWTAuth;
+use Tymon\JWTAuth\Exceptions\JWTException;
 
 class LoginController extends Controller
 {
-    use AuthenticatesUsers;
-
-    protected $redirectTo= '/admin';
-
-    public function __construct()
+    public function login(Request $request)
     {
-        $this->middleware('guest:admin', ['except' => 'logout']);
-    }
+        $credentials = $request->only('username', 'password');
 
-    public function username()
-    {
-        return 'username';
-    }
+        try {
+            if (!$token = JWTAuth::attempt($credentials)) {
+                return response()->json(['error' => 'invalid_credentials'], 401);
+            }
+        } catch (JWTException $e) {
+            return response()->json(['error' => 'could_not_create_token'], 500);
+        }
 
-    protected function guard()
-    {
-        return Auth::guard('admin');
-    }
-
-    public function showLoginForm()
-    {
-        return view('admin.auth.login');
+        return response()->json(compact('token'));
     }
 }

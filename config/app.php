@@ -174,6 +174,7 @@ return [
         MartinLindhe\VueInternationalizationGenerator\GeneratorProvider::class,
         Felixkiss\UniqueWithValidator\ServiceProvider::class,
         ElfSundae\BearyChat\Laravel\ServiceProvider::class,
+        Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
 
         /*
          * Application Service Providers...
@@ -240,6 +241,7 @@ return [
         'Markdown' => GrahamCampbell\Markdown\Facades\Markdown::class,
         'Helper' => App\Helper::class,
         'BearyChat' => ElfSundae\BearyChat\Laravel\BearyChat::class,
+        'JWTAuth' => Tymon\JWTAuth\Facades\JWTAuth::class,
     ],
 
 ];

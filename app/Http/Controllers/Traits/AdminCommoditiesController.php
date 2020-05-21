@@ -7,7 +7,6 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\ReturnPlanEntryBoxItem;
 use Illuminate\Http\Request;
-use App\Http\Requests\CommodityRequest;
 use App\Services\ExcelWriter\CommodityWriter;
 use Excel;
 use Auth;

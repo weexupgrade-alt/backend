@@ -55,13 +55,16 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $routeMiddleware = [
-        'auth' => \Illuminate\Auth\Middleware\Authenticate::class,
-        'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
+        // 'auth' => \Illuminate\Auth\Middleware\Authenticate::class,
+        'auth' => \Tymon\JWTAuth\Http\Middleware\Authenticate::class,
+        // 'auth.refresh' => \Tymon\JWTAuth\Http\Middleware\RefreshToken::class,
+        'auth.guard' => \App\Http\Middleware\AssignGuardMiddleware::class,
+        // 'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
+        // 'api.token' => ApiTokenMiddleware::class,
+        // 'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'bindings' => \Illuminate\Routing\Middleware\SubstituteBindings::class,
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
-        'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
-        'api.token' => ApiTokenMiddleware::class,
         'admin' => AdminMiddleware::class,
         'check.user.bill' => CheckUserBillMiddleware::class
     ];

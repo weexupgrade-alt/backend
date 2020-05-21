@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 |
 */
 
-Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1',], function () {
+Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1', 'middleware' => ['auth.guard:api', 'auth.jwt']], function () {
     // 运输渠道查询
     Route::get('shipping-channels', [
         'as' => 'api.v1.shipping-channels.index',

@@ -69,7 +69,7 @@ function writeToLog($client)
      * This location is not relative based on Include/Require.
      */
     if (!$logfile = fopen(__DIR__ . '/fedextransactions.log', "a")) {
-        error_func("Cannot open " . __DIR__ . '/fedextransactions.log' . " file.\n", 0);
+        // error_func("Cannot open " . __DIR__ . '/fedextransactions.log' . " file.\n", 0);
     }
 
     fwrite($logfile, sprintf("\r%s:- %s", date("D M j G:i:s T Y"), $client->__getLastRequest() . "\r\n" . $client->__getLastResponse() . "\r\n\r\n"));

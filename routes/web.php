@@ -66,10 +66,7 @@ Route::get('/weixin/account/delete/{id}', 'WeChat\IndexController@deleteAccounts
 // 邮箱验证
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 
-Route::post('/home/messages/read-all', 'Home\MessagesController@readall')->name('home.messages.read-all');
-Route::resource('/home/messages', 'Home\MessagesController', ['as' => 'home', 'middleware' => ['auth']]);
-
-Route::group(['prefix' => 'home', 'middleware' => ['auth', 'check.user.bill']], function () {
+Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'check.user.bill']], function () {
     Route::get('/qiniu-token', function () {
         return \Storage::disk('qiniu')->getDriver()->uploadToken();
     });
@@ -163,29 +160,29 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth', 'check.user.bill']], 
     Route::get('mabang/product-info', 'Home\MaBangController@getProductionInfo')->name('home.mabang.get-product-info');
     Route::get('mabang/send-hwc-product', 'Home\MaBangController@sendHwcProduct')->name('home.mabang.send-hwc-product');
     Route::get('mabang/translation-order-info', 'Home\MaBangController@translationOrderInfo')->name('home.mabang.translation-order-info');
+
     Route::post('api-token', 'Home\AccountController@createApiToken')->name('home.account.create-token');
 
     Route::get('mws-accounts', 'Home\SettingsController@mwsAccounts')->name('home.settings.mws—accounts');
     Route::get('mws-accounts/create', 'Home\SettingsController@createMwsAccounts')->name('home.settings.mws—accounts.create');
     Route::get('mws-accounts/{id}/edit', 'Home\SettingsController@editMwsAccounts')->name('home.settings.mws—accounts.edit');
     Route::get('mws-accounts/{id}/change-status', 'Home\SettingsController@changeMwsAccountStatus')->name('home.settings.mws—accounts.change-status');
-
-
     Route::post('mws-accounts/store', 'Home\SettingsController@storeMwsAccounts')->name('home.settings.mws—accounts.store');
     Route::post('mws-accounts/{id}/update', 'Home\SettingsController@updateMwsAccount')->name('home.settings.mws—accounts.update');
-
     Route::delete('mws-accounts/{id}/delete', 'Home\SettingsController@deleteMwsAccount')->name('home.settings.mws—accounts.delete');
     Route::post('mws-accounts/select-account', 'Home\SettingsController@selectMwsAccount')->name('home.settings.mws—accounts.select');
+
+    Route::post('messages/read-all', 'Home\MessagesController@readall')->name('home.messages.read-all');
+    Route::resource('messages', 'Home\MessagesController', ['as' => 'home']);
 
     Route::resource('warehouse-address', 'Home\WarehouseAddressController', ['as' => 'home']);
     Route::patch('warehouse-address/set-default/{id}', 'Home\WarehouseAddressController@setDefaultAddress')->name('home.warehouse-address.set-default');
 });
 
-Route::get('admin/login', 'Admin\Auth\LoginController@showLoginForm')->name('admin.login');
 Route::post('admin/login', 'Admin\Auth\LoginController@login');
 Route::get('admin/logout', 'Admin\Auth\LoginController@logout')->name('admin.logout');
 
-Route::group(['prefix' => 'admin', 'middleware' => ['admin']], function () {
+Route::group(['prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'admin', 'auth']], function () {
     Route::resource('import-tasks', 'Admin\ImportTasksController', ['only' => ['store', 'show']]);
     Route::any('/import-osm-tracking', 'Admin\HomeController@importOsmTracking')->name('admin.import-osm-tracking');
     Route::any('/submit-dhl-manifest', 'Admin\HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');

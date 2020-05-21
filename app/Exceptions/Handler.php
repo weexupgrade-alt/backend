@@ -66,8 +66,18 @@ class Handler extends ExceptionHandler
                 'message' => $exception->getMessage(),
                 'code' => $exception->getCode(),
             ], 422);
+        } elseif ($exception instanceof \Tymon\JWTAuth\Exceptions\TokenExpiredException) {
+            return response()->json([
+                'message' => 'Token Expired.',
+                'code' => $exception->getCode(),
+            ], 401);
+        } else if ($exception instanceof \Tymon\JWTAuth\Exceptions\TokenInvalidException) {
+            return response()->json([
+                'message' => 'Invalid Token.',
+                'code' => $exception->getCode(),
+            ], 401);
         }
-        //
+
         if ($exception instanceof TokenMismatchException) {
             return redirect($request->fullUrl())->with('csrf_error', "Oops! Seems you couldn't submit form for a long time. Please try again.");
         }
@@ -84,16 +94,6 @@ class Handler extends ExceptionHandler
      */
     protected function unauthenticated($request, AuthenticationException $exception)
     {
-        if ($request->expectsJson()) {
-            return response()->json(['error' => 'Unauthenticated.'], 401);
-        }
-
-        $redirectUrl = route('login');
-
-        if (in_array('admin', $exception->guards())) {
-            $redirectUrl = route('admin.login');
-        }
-
-        return redirect()->guest($redirectUrl);
+        return response()->json(['error' => 'Unauthenticated.'], 401);
     }
 }

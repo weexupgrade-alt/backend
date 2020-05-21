@@ -37,24 +37,25 @@ return [
 
     'guards' => [
         'web' => [
-            'driver' => 'session',
+            'driver' => 'jwt',
             'provider' => 'users',
         ],
 
         'api' => [
-            'driver' => 'token',
+            'driver' => 'jwt',
             'provider' => 'users',
         ],
 
         'admin' => [
-            'driver' => 'session',
+            'driver' => 'jwt',
             'provider' => 'admins',
         ],
 
-        'user_employee' =>[
-            'driver' => 'session',
-            'provider' => 'user_employees'
-        ]
+        // TODO 2020-03-30 关闭客户账号权限与子账号功能
+        // 'user_employee' =>[
+        //     'driver' => 'session',
+        //     'provider' => 'user_employees'
+        // ]
     ],
 
     /*
@@ -85,14 +86,11 @@ return [
             'model' => App\AdminUser::class,
         ],
 
-        'user_employees' => [
-            'driver' => 'eloquent',
-            'model' => \App\UserEmployee::class
-        ]
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+        // TODO 2020-03-30 关闭客户账号权限与子账号功能
+        // 'user_employees' => [
+        //     'driver' => 'eloquent',
+        //     'model' => \App\UserEmployee::class
+        // ]
     ],
 
     /*
