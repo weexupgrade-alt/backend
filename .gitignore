@@ -1,9 +1,12 @@
+/~
 /node_modules
 /public/storage
 /public/hot
 /vendor
 /.idea
 /.vscode
+/storage/laravel.json
+/storage/laravel.pid
 Homestead.json
 Homestead.yaml
 .env

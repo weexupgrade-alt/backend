@@ -9,18 +9,38 @@ use Tymon\JWTAuth\Exceptions\JWTException;
 
 class LoginController extends Controller
 {
+    public function __construct()
+    {
+    }
+
     public function login(Request $request)
     {
-        $credentials = $request->only('username', 'password');
+        $credentials = request(['username', 'password']);
 
-        try {
-            if (!$token = JWTAuth::attempt($credentials)) {
-                return response()->json(['error' => 'invalid_credentials'], 401);
-            }
-        } catch (JWTException $e) {
-            return response()->json(['error' => 'could_not_create_token'], 500);
+        if (!$token = auth('admin')->attempt($credentials)) {
+            return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        return response()->json(compact('token'));
+        return $this->respondWithToken($token);
+    }
+
+    public function logout()
+    {
+        auth('admin')->logout();
+        return response()->json(['message' => 'Logged out successfully.']);
+    }
+
+    public function refresh()
+    {
+        return $this->respondWithToken(auth('admin')->refresh());
+    }
+
+    protected function respondWithToken($token)
+    {
+        return response()->json([
+            'access_token' => $token,
+            'token_type' => 'bearer',
+            'expires_in' => auth('web')->factory()->getTTL() * 60
+        ]);
     }
 }

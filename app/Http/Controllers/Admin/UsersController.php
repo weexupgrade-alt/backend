@@ -35,7 +35,8 @@ class UsersController extends BaseController
         }
 
         $users = $usersQuery->paginate(50);
-        return view('admin.users.index', compact('users', 'username', 'userId', 'phone', 'state'));
+        // return view('admin.users.index', compact('users', 'username', 'userId', 'phone', 'state'));
+        return response()->json($users);
     }
 
     public function loginAsUser($id)

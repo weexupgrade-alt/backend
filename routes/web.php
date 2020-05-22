@@ -179,7 +179,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ch
     Route::patch('warehouse-address/set-default/{id}', 'Home\WarehouseAddressController@setDefaultAddress')->name('home.warehouse-address.set-default');
 });
 
-Route::post('admin/login', 'Admin\Auth\LoginController@login');
+Route::post('admin/login', 'Admin\Auth\LoginController@login')->name('admin.login');
 Route::get('admin/logout', 'Admin\Auth\LoginController@logout')->name('admin.logout');
 
 Route::group(['prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'admin', 'auth']], function () {

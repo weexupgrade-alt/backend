@@ -8,7 +8,6 @@
     "production": "cross-env NODE_ENV=production node_modules/webpack/bin/webpack.js --progress --hide-modules --config=node_modules/laravel-mix/setup/webpack.config.js"
   },
   "devDependencies": {
-    "admin-lte": "https://github.com/Paihe/AdminLTE",
     "axios": "^0.15.3",
     "babel-preset-env": "^1.7.0",
     "bootstrap": "^3.3.7",

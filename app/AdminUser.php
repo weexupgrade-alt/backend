@@ -6,43 +6,9 @@ use App\Interfaces\RoleUserContract;
 use App\Traits\RoleUser;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use OwenIt\Auditing\Contracts\Auditable;
+use Tymon\JWTAuth\Contracts\JWTSubject;
 
-/**
- * App\AdminUser
- *
- * @property int $id
- * @property string $name
- * @property string $username
- * @property string $password
- * @property string|null $remember_token
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property int|null $role_id
- * @property int|null $parent_admin_id
- * @property int $default_warehouse
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserManagerProfit[] $profits
- * @property-read int|null $profits_count
- * @property-read \App\AdminRole|null $role
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\User[] $users
- * @property-read int|null $users_count
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereDefaultWarehouse($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereParentAdminId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser wherePassword($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereRememberToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereRoleId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\AdminUser whereUsername($value)
- * @mixin \Eloquent
- */
-class AdminUser extends Authenticatable implements RoleUserContract, Auditable
+class AdminUser extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
     use RoleUser;
@@ -70,6 +36,16 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable
     public function profits()
     {
         return $this->hasMany(UserManagerProfit::class);
+    }
+
+    public function getJWTIdentifier()
+    {
+        return $this->getKey();
+    }
+
+    public function getJWTCustomClaims()
+    {
+        return [];
     }
 
     public static function ownUsers()

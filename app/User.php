@@ -11,144 +11,9 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
+use Tymon\JWTAuth\Contracts\JWTSubject;
 
-/**
- * App\User
- *
- * @property int $id
- * @property string $username
- * @property string $email
- * @property string $password
- * @property float $credit
- * @property string|null $company
- * @property string $state
- * @property string|null $phone
- * @property float $balance
- * @property string|null $address
- * @property string|null $mobile
- * @property string|null $remember_token
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $user_type
- * @property string|null $name
- * @property string|null $certificate_no
- * @property string|null $certificate_image
- * @property bool $certified
- * @property bool $confirmed_clause
- * @property \App\UserDiscount $discounts
- * @property array|null $in_review_discounts
- * @property string $discounts_review_state
- * @property int|null $discounts_submitter_id
- * @property string|null $discounts_submit_at
- * @property int|null $discounts_reviewer_id
- * @property string|null $discounts_review_at
- * @property string|null $api_token
- * @property string $company_id
- * @property bool $can_use_bulk_service
- * @property bool $confirmed_bulk_clause
- * @property bool $can_use_direct_order
- * @property bool $can_use_return_plan
- * @property int|null $admin_user_id
- * @property bool $can_claim
- * @property int|null $second_level_admin_id
- * @property float|null $balance_lower_than
- * @property string|null $aws_access_key_id
- * @property string|null $aws_secret_access_key
- * @property string|null $merchant_id
- * @property int $email_verify
- * @property string|null $email_verify_token
- * @property bool $shipping_insurance
- * @property int $recommend_user_id
- * @property int $recommend_reward_status
- * @property bool $support_tickets
- * @property string|null $mabang_access_token
- * @property string|null $mabang_account_id
- * @property int $default_warehouse
- * @property bool $can_use_check_repair
- * @property int $mobile_country_code
- * @property string|null $state_comment
- * @property-read \App\AdminUser|null $admin_user
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkCommodity[] $bulkCommodities
- * @property-read int|null $bulk_commodities_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrder[] $bulkOutboundOrders
- * @property-read int|null $bulk_outbound_orders_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $commodities
- * @property-read int|null $commodities_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseHandleItem[] $handleItems
- * @property-read int|null $handle_items_count
- * @property-read \Illuminate\Notifications\DatabaseNotificationCollection|\Illuminate\Notifications\DatabaseNotification[] $notifications
- * @property-read int|null $notifications_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrder[] $outboundOrders
- * @property-read int|null $outbound_orders_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ProfitRecord[] $profitRecords
- * @property-read int|null $profit_records_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserManagerProfit[] $profits
- * @property-read int|null $profits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserStatement[] $statements
- * @property-read int|null $statements_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntry[] $warehouseEntries
- * @property-read int|null $warehouse_entries_count
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User canAssignUser($admin_id)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereAddress($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereAdminUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereApiToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereAwsAccessKeyId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereAwsSecretAccessKey($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereBalance($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereBalanceLowerThan($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCanClaim($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCanUseBulkService($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCanUseCheckRepair($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCanUseDirectOrder($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCanUseReturnPlan($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCertificateImage($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCertificateNo($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCertified($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCompany($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCompanyId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereConfirmedBulkClause($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereConfirmedClause($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereCredit($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereDefaultWarehouse($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereDiscounts($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereDiscountsReviewAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereDiscountsReviewState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereDiscountsReviewerId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereDiscountsSubmitAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereDiscountsSubmitterId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereEmail($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereEmailVerify($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereEmailVerifyToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereInReviewDiscounts($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereMabangAccessToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereMabangAccountId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereMerchantId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereMobile($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereMobileCountryCode($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User wherePassword($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User wherePhone($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereRecommendRewardStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereRecommendUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereRememberToken($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereSecondLevelAdminId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereShippingInsurance($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereStateComment($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereSupportTickets($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereUserType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\User whereUsername($value)
- * @mixin \Eloquent
- */
-class User extends Authenticatable implements RoleUserContract, Auditable
+class User extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
     use Notifiable, RoleUser;
@@ -302,6 +167,16 @@ class User extends Authenticatable implements RoleUserContract, Auditable
     public function creditPlusAmount()
     {
         return $this->credit + $this->balance;
+    }
+
+    public function getJWTIdentifier()
+    {
+        return $this->getKey();
+    }
+
+    public function getJWTCustomClaims()
+    {
+        return [];
     }
 
     /**
