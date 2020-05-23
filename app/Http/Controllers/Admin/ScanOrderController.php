@@ -78,20 +78,9 @@ class ScanOrderController extends BaseController
         return response()->json($res);
     }
 
-    public function confirmWeight($id, Request $request)
-    {
-        $order = OutboundOrder::find($id);
-        $channelName = $order->shipping_channel_key;
-        $actualWeight = $request->json('actual_weight');
-
-        $channel = ShippingChannel::get($channelName);
-
-        return response()->json($channel->weightAvailable($channel->weightConvert($actualWeight)));
-    }
-
     public function update($id, Request $request)
     {
-        $order = OutboundOrder::find($id);
+        $order = OutboundOrder::decideTrashed()->find($id);
 
         //检查商品重量是否匹配渠道要求
         $actualWeight = $request->json('actual_weight');
@@ -148,6 +137,11 @@ class ScanOrderController extends BaseController
         $order->scan_order_at  = \Carbon\Carbon::now();
         $order->dimension_unit = 'cm';
         $order->save();
+        
+        // 恢复已删除的订单
+        if (!is_null($order->deleted_at)) {
+            $order->restore();
+        }
 
         if ($order->canRunEvent('check_finish')) {
             $order->runEvent('check_finish');
@@ -165,7 +159,7 @@ class ScanOrderController extends BaseController
             throw new LogicException('包材不存在 请重新选择包材');
         }
 
-        $order = OutboundOrder::find($id);
+        $order = OutboundOrder::decideTrashed()->find($id);
         $order->packing_charge = $material->charge;
 
         $order->actual_height = $material->height;

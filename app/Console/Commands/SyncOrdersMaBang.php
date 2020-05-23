@@ -74,12 +74,17 @@ class SyncOrdersMaBang extends Command
                         continue;
                     }
                     // 是否已经存在order
-                    $outBoundOrder = OutboundOrder::where('erp_order_id', $val->orderId)
+                    $outboundOrder = OutboundOrder::where('erp_order_id', $val->orderId)
                         ->where('user_id', $user->id)
                         ->first();
 
-                    if ($outBoundOrder) {
-                        Helper::custom_logs('mabang_get_order_info_error', $val->orderId . " exists...");
+                    if ($outboundOrder) {
+                        if ($outboundOrder->state == OutboundOrder::STATE_DRAFT) {
+                            Helper::custom_logs('mabang_get_order_info', $val->orderId . " confirm again...");
+                            $outboundOrder->runEvent('confirm');
+                        } else {
+                            Helper::custom_logs('mabang_get_order_info_error', $val->orderId . " exists...");
+                        }
                         continue;
                     }
 

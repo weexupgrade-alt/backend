@@ -388,7 +388,6 @@ return [
                     'admin.scan-order.batch-charge',
                     'admin.scan-order.charge',
                     'admin.scan-order.revert',
-                    'admin.scan-order.confirm-weight',
                     'admin.scan-order.apply-packing-material',
                     'admin.scan-order.update'
                 ],

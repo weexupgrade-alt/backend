@@ -469,9 +469,16 @@ class OutboundOrder extends ShippingOrder implements
         return $query->whereIn('state', [
             static::STATE_DRAFT,
             static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-            static::STATE_SORTED,
         ]);
+    }
+
+    public function scopeDecideTrashed($query)
+    {
+        if (AdminUser::isSpecialAdmin()) {
+            return $query->withTrashed();
+        } else {
+            return $query;
+        }
     }
 
     // 用户看到的 已确认状态
@@ -483,14 +490,21 @@ class OutboundOrder extends ShippingOrder implements
         ]);
     }
 
-    public function canDelete()
+    public function canDelete($isAdmin = false)
     {
-        return in_array($this->state, [
+        $canDeleted = [
             static::STATE_DRAFT,
             static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-            static::STATE_SORTED,
-        ]) && is_null($this->deleted_at);
+        ];
+
+        if ($isAdmin) {
+            $canDeleted = array_merge($canDeleted, [
+                static::STATE_SORTING,
+                static::STATE_SORTED,
+            ]);
+        }
+
+        return in_array($this->state, $canDeleted) && is_null($this->deleted_at);
     }
 
     public function hasScanOrderAt()
@@ -624,20 +638,20 @@ class OutboundOrder extends ShippingOrder implements
     {
         $width =
             $scanParams && $scanParams['width']
-                ? $scanParams['width']
-                : $this->width;
+            ? $scanParams['width']
+            : $this->width;
         $length =
             $scanParams && $scanParams['length']
-                ? $scanParams['length']
-                : $this->length;
+            ? $scanParams['length']
+            : $this->length;
         $height =
             $scanParams && $scanParams['height']
-                ? $scanParams['height']
-                : $this->height;
+            ? $scanParams['height']
+            : $this->height;
         $weight =
             $scanParams && $scanParams['weight']
-                ? $scanParams['weight']
-                : $this->weight;
+            ? $scanParams['weight']
+            : $this->weight;
 
         if (is_null($this->shipping_channel_key)) {
             throw new LogicException('请填写订单物流渠道');
@@ -669,6 +683,7 @@ class OutboundOrder extends ShippingOrder implements
             );
         }
 
+        \Log::info("validateShippingChannel => " . json_encode([$this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
         $errors = $shippingChannel->available(
             $weight,
             $length,
@@ -893,9 +908,9 @@ class OutboundOrder extends ShippingOrder implements
                 }
             }
             if (!empty($weight)) {
-                Commodity::where('id', $items[0]->commodity_id)->update([
-                    'weight' => max($weight),
-                ]);
+                $c = Commodity::where('id', $items[0]->commodity_id)->first();
+                $c->weight = max($weight);
+                $c->save();
             }
         }
     }
@@ -1174,8 +1189,7 @@ class OutboundOrder extends ShippingOrder implements
 
             $firstLine[] = "{$commodity->barCode} * {$item->count}" . "\r\n";
             $secondLine[] = "{$commodity->SKU} * {$item->count}" . "\r\n";
-            $thirdLine[] = "{$commodity->inventoryToDescription(
-                $this->warehouse_id
+            $thirdLine[] = "{$commodity->inventoryToDescription($this->warehouse_id
             )}";
         }
 

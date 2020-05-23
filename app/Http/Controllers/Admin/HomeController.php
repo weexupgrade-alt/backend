@@ -138,7 +138,7 @@ class HomeController extends BaseController
 
             foreach ($data as $key => $val) {
                 $row = array_values($val);
-                $order = OutboundOrder::where('tracking_no', $row[0])
+                $order = OutboundOrder::decideTrashed()->where('tracking_no', $row[0])
                     ->where('state', 'sorted')
                     ->first();
                 if ($order) {

@@ -446,7 +446,7 @@ class OutboundOrdersController extends BaseController
 
     public function destroy($id)
     {
-        $order = $this->baseQuery->find($id);
+        $order = $this->baseQuery->canDeleted()->find($id);
         $order->delete();
         request()->session()->flash('message', '删除成功');
         return back();

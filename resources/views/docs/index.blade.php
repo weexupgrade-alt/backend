@@ -680,6 +680,7 @@
   | warehouse_id(required) |string  | 仓库ID |
   | shipping_channel_key(required) |string  |渠道信息的key值 |
   | ref_no(optional) |string  |参考号 |
+  | is_package(optional) |int | 是否使用包材，0：不使用包材，1：使用包材 |
   | shop_name(optional) |string  |店铺名 |
   | remark(optional) |string  |订单备注 |
   | consigneeAddress(required) |stringified json object  |订单地址信息，json对象的keys为：contact_name(\*), country(\*), phone, state(\*), city(\*), street1(\*), street2, postal_code(\*)。（星号为必填项） |

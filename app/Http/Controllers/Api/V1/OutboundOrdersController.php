@@ -148,7 +148,7 @@ class OutboundOrdersController extends ApiController
             throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
 
-        $orderData = $request->only(['ref_no', 'shop_name', 'shipping_channel_key', 'remark']);
+        $orderData = $request->only(['ref_no', 'is_package', 'shop_name', 'shipping_channel_key', 'remark']);
         $warehouseId = $request->input('warehouse_id');
 
         if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {

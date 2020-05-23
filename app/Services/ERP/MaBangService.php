@@ -152,6 +152,7 @@ class MaBangService
             $this->getCommonData('translation_order_info', $user->mabang_access_token)
         );
         $params = json_encode($params);
+        Helper::custom_logs('mabang_translation_order_info', "Request: {$params}");
 
         try {
             $response = $this->client->request('POST', static::URL, [

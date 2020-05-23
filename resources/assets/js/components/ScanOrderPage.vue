@@ -340,6 +340,12 @@ export default {
               this.needCheckVolume = true;
             }
 
+            if (res.deleted_at) {
+              this.$Notice.warning({
+                title: "警告: 正在扫描已作废的订单"
+              });
+            }
+
             if (res.order_type === "direct_order") {
               this.needCheckOrder = false;
               this.onFlow = "order-adjustment";

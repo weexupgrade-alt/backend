@@ -6,7 +6,11 @@
                     <div class="ant-breadcrumb">
                         <span>
                             <span class="ant-breadcrumb-link">
+                                @if(starts_with(\Route::currentRouteName(), 'admin'))
+                                <a href="/admin">首页</a>
+                                @else
                                 <a href="/">首页</a>
+                                @endif
                             </span>
                             <span class="ant-breadcrumb-separator">/</span>
                         </span>
