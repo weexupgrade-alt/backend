@@ -26,8 +26,8 @@ class MabangController extends Controller
         $res = $request->get('data', '');
         if ($res) {
             $data = json_decode($res);
-            $user = User::where('mabang_account_id', $data->tCompanyId)->first();
-            $user->mabang_access_token = $data->accessToken;
+            $user = User::where('erp_name', User::ERP_MABANG)->where('erp_account_id', $data->tCompanyId)->first();
+            $user->erp_access_token = $data->accessToken;
             $user->save();
             Helper::flashMessage('授权成功');
         } else {

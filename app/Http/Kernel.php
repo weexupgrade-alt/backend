@@ -38,7 +38,7 @@ class Kernel extends HttpKernel
         ],
 
         'api' => [
-            'throttle:80,15',
+            'throttle:150,15',
             'bindings',
         ],
     ];

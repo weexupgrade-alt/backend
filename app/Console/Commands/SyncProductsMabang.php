@@ -43,7 +43,7 @@ class SyncProductsMabang extends Command
     public function handle()
     {
         $mabangService = new MaBangService();
-        $mabangUsers = User::whereNotNull('mabang_access_token')->get();
+        $mabangUsers = User::where('erp_name', User::ERP_MABANG)->whereNotNull('erp_access_token')->get();
 
         foreach ($mabangUsers as $user) {
             $query = Commodity::query()->where('warehouse_id', 1);

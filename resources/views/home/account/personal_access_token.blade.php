@@ -33,21 +33,23 @@
                             <td>{{ App\Services\ERP\TongToolService::getEncodeUserId(Auth::user()->id) }}</td>
                             <td>已生成</td>
                         </tr>
+                        @if(!Auth::user()->erp_name || Auth::user()->erp_name == App\User::ERP_MABANG)
                         <tr>
-                            <td>马帮{{ Auth::user()->mabang_account_id }}</td>
+                            <td>马帮{{ Auth::user()->erp_account_id }}</td>
                             <td>
-                                @if (Auth::user()->mabang_access_token)
-                                    {{ Auth::user()->mabang_access_token }}
+                                @if (Auth::user()->erp_access_token)
+                                    {{ Auth::user()->erp_access_token }}
                                 @endif
                             </td>
                             <td>
-                                @if (!Auth::user()->mabang_access_token)
+                                @if (!Auth::user()->erp_access_token)
                                     <a href="{{ route('home.mabang.mabang-account') }}" class="ivu-btn ivu-btn-primary ivu-btn-small" target="_blank">授权</a>
                                 @else
                                     已授权
                                 @endif
                             </td>
                         </tr>
+                        @endif
                     </tbody>
                 </table>
             </div>

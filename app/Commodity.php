@@ -684,7 +684,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             }
 
             // 创建产品后，推送该产品信息到马帮
-            if ($model->user->mabang_access_token) {
+            if ($model->user->erp_access_token && $model->user->erp_name == User::ERP_MABANG) {
                 $mabangService = new MaBangService();
                 $mabangService->sendHwcProduct($model->user, [$model]);
             }

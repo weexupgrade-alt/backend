@@ -18,6 +18,9 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     use \OwenIt\Auditing\Auditable;
     use Notifiable, RoleUser;
 
+    const ERP_MABANG = 'mabang';
+    const ERP_DIANXIAOMI = 'dianxiaomi';
+
     /**
      * The attributes that are mass assignable.
      *
@@ -36,8 +39,8 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
         'email_verify_token',
         'recommend_user_id',
         'recommend_reward_status',
-        'mabang_access_token',
-        'mabang_account_id',
+        'erp_account_id',
+        'erp_access_token',
         'default_warehouse',
         'state',
         'state_comment',

@@ -9,10 +9,6 @@ use Tymon\JWTAuth\Exceptions\JWTException;
 
 class LoginController extends Controller
 {
-    public function __construct()
-    {
-    }
-
     public function login(Request $request)
     {
         $credentials = request(['username', 'password']);

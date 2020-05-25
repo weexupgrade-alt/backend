@@ -47,7 +47,7 @@ class Kernel extends ConsoleKernel
         // 单次执行数据修复
         Commands\Fixtures\FindStorageCountLessThanMounted::class,
         Commands\Fixtures\FindWarehouseEntryLogs::class,
-        Commands\Fixtures\FindStorageDuplicateSKU::class,
+        Commands\Fixtures\FixUserERPMabangToNormal::class,
         Commands\Fixtures\InitWarehouseHandleItems::class,
         Commands\Fixtures\FindOutboundOrders::class,
     ];

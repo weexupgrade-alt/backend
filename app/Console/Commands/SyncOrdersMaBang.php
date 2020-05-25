@@ -51,7 +51,7 @@ class SyncOrdersMaBang extends Command
 
         $page = 1;
 
-        $users = User::where('mabang_account_id', '>', 0)->get();
+        $users = User::where('erp_name', 'mabang')->where('erp_account_id', '>', 0)->get();
         $mabangService = new MaBangService();
 
         foreach ($users as $user) {

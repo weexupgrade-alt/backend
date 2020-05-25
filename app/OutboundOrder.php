@@ -18,155 +18,6 @@ use App\Services\ERP\TongToolService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
 
-/**
- * App\OutboundOrder
- *
- * @property int $id
- * @property string $orderId
- * @property string|null $shipping_channel_key
- * @property string|null $tracking_no
- * @property string|null $ref_no
- * @property string $package_type
- * @property string $state
- * @property string $type
- * @property float $weight
- * @property string|null $remark
- * @property array|null $meta
- * @property int $user_id
- * @property int|null $batch_id
- * @property string|null $deleted_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property bool $label_fetched
- * @property array|null $label_response
- * @property float|null $actual_weight
- * @property float|null $actual_length
- * @property float|null $actual_width
- * @property float|null $actual_height
- * @property array|null $additional_charges
- * @property float|null $shipping_charge
- * @property float|null $shipping_charge_discount
- * @property float|null $service_charge
- * @property float|null $service_charge_rate
- * @property float|null $fule_charge
- * @property float|null $processing_charge
- * @property float|null $processing_charge_discount
- * @property float|null $packing_charge
- * @property string|null $label_image_url
- * @property array|null $price_table
- * @property string|null $dhl_packing_id
- * @property string|null $dhl_packing_request_id
- * @property bool|null $dhl_packing_is_closeout
- * @property string|null $cn22_form_url
- * @property string|null $shop_name
- * @property string|null $scan_order_at
- * @property string $order_type
- * @property int|null $entry_id
- * @property string|null $sku_info
- * @property string $dimension_unit
- * @property bool $is_package
- * @property int $package_id
- * @property string|null $erp_name
- * @property string|null $erp_order_id
- * @property bool $fedex_packing_is_closeout
- * @property int $warehouse_id
- * @property string|null $delivery_info
- * @property string|null $delivered_time
- * @property string|null $arrived_shipping_time
- * @property bool $is_imported
- * @property bool $osm_packing_is_closeout
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
- * @property-read int|null $charge_details_count
- * @property-read mixed $addtion_price_table
- * @property-read mixed $fule_rate
- * @property-read mixed $has_volume_weight
- * @property-read mixed $height
- * @property-read mixed $length
- * @property-read mixed $prices_table
- * @property-read mixed $raw_label_image_url
- * @property-read mixed $sort_image_url
- * @property-read mixed $sort_image_urls
- * @property-read mixed $sort_index
- * @property-read mixed $width
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $items
- * @property-read int|null $items_count
- * @property-read \App\UserManagerProfit $profit
- * @property-read \App\OrderAddress $shipTo
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
- * @property-read int|null $state_logs_count
- * @property-read \App\User $user
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserStatement[] $userStatements
- * @property-read int|null $user_statements_count
- * @property-read \App\Warehouse $warehouse
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ShippingOrder byRefNo($ref_no)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ShippingOrder byTracking($tracking)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder confirmed()
- * @method static bool|null forceDelete()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder newQuery()
- * @method static \Illuminate\Database\Query\Builder|\App\OutboundOrder onlyTrashed()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder query()
- * @method static bool|null restore()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereActualHeight($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereActualLength($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereActualWeight($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereActualWidth($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereAdditionalCharges($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereArrivedShippingTime($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereBatchId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereCn22FormUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereDeletedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereDeliveredTime($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereDeliveryInfo($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereDhlPackingId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereDhlPackingIsCloseout($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereDhlPackingRequestId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereDimensionUnit($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereEntryId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereErpName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereErpOrderId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereFedexPackingIsCloseout($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereFuleCharge($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereIsImported($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereIsPackage($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereLabelFetched($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereLabelImageUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereLabelResponse($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereMeta($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereOrderId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereOrderType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereOsmPackingIsCloseout($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder wherePackageId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder wherePackageType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder wherePackingCharge($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder wherePriceTable($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereProcessingCharge($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereProcessingChargeDiscount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereRefNo($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereRemark($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereScanOrderAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereServiceCharge($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereServiceChargeRate($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereShippingChannelKey($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereShippingCharge($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereShippingChargeDiscount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereShopName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereSkuInfo($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereTrackingNo($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereWarehouseId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\OutboundOrder whereWeight($value)
- * @method static \Illuminate\Database\Query\Builder|\App\OutboundOrder withTrashed()
- * @method static \Illuminate\Database\Query\Builder|\App\OutboundOrder withoutTrashed()
- * @mixin \Eloquent
- */
 class OutboundOrder extends ShippingOrder implements
     PrintAble,
     Auditable,
@@ -403,7 +254,7 @@ class OutboundOrder extends ShippingOrder implements
 
     public function changedErrorOrder($error)
     {
-        if ($this->erp_name == 'mabang') {
+        if ($this->erp_name == User::ERP_MABANG) {
             $mabangService = new MaBangService();
             $items = [];
             $row['orderId'] = $this->erp_order_id;
@@ -416,7 +267,7 @@ class OutboundOrder extends ShippingOrder implements
 
     public function translationOrderInfo()
     {
-        if ($this->erp_name == 'mabang') {
+        if ($this->erp_name == User::ERP_MABANG) {
             $mabangService = new MaBangService();
             $items = [
                 [
@@ -428,13 +279,6 @@ class OutboundOrder extends ShippingOrder implements
                 ],
             ];
             $mabangService->translationOrderInfo($this->user, $items);
-        }
-        if ($this->erp_name == 'tongtool') {
-            $tongtoolService = new TongToolService();
-            $tongtoolService->sendTrackingNumber(
-                $this->erp_order_id,
-                $this->tracking_no
-            );
         }
     }
 
@@ -1445,6 +1289,17 @@ class OutboundOrder extends ShippingOrder implements
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+
+        self::creating(function (OutboundOrder $model) {
+            if($model->user->erp_name == User::ERP_DIANXIAOMI){
+                $model->erp_name = User::ERP_DIANXIAOMI;
+                $model->erp_order_id = $model->ref_no;
+                $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
+                if ($order) {
+                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists.");
+                }
+            }
+        });
 
         self::created(function (OutboundOrder $model) {
             WarehouseHandleItem::createWarehouseHandleItem(

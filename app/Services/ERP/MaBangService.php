@@ -3,6 +3,7 @@
 namespace App\Services\ERP;
 
 use App\Helper;
+use App\User;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 
@@ -55,7 +56,8 @@ class MaBangService
 
     public function Authorize($user, $accountId)
     {
-        $user->mabang_account_id = $accountId;
+        $user->erp_name = User::ERP_MABANG;
+        $user->erp_account_id = $accountId;
         $user->save();
 
         $params = json_encode(array_merge(
@@ -96,7 +98,7 @@ class MaBangService
                     'endTime' => date('Y-m-d', time)
                 ]
             ],
-            $this->getCommonData('get_product_info', $user->mabang_access_token)
+            $this->getCommonData('get_product_info', $user->erp_access_token)
         );
 
         $params = json_encode($params);
@@ -125,7 +127,7 @@ class MaBangService
 
         $params = json_encode(array_merge(
             ['data' => $products],
-            $this->getCommonData('send_hwc_product', $user->mabang_access_token)
+            $this->getCommonData('send_hwc_product', $user->erp_access_token)
         ));
 
         try {
@@ -149,7 +151,7 @@ class MaBangService
     {
         $params = array_merge(
             ['data' => $items],
-            $this->getCommonData('translation_order_info', $user->mabang_access_token)
+            $this->getCommonData('translation_order_info', $user->erp_access_token)
         );
         $params = json_encode($params);
         Helper::custom_logs('mabang_translation_order_info', "Request: {$params}");
@@ -175,7 +177,7 @@ class MaBangService
     {
         $params = array_merge(
             ['data' => $items],
-            $this->getCommonData('changed_error_order', $user->mabang_access_token)
+            $this->getCommonData('changed_error_order', $user->erp_access_token)
         );
         $params = json_encode($params);
 
@@ -206,7 +208,7 @@ class MaBangService
                     'endTime' => date('Y-m-d', time() + 86400)
                 ]
             ],
-            $this->getCommonData('get_order_info', $user->mabang_access_token)
+            $this->getCommonData('get_order_info', $user->erp_access_token)
         );
         $params = json_encode($params);
 
