@@ -40,7 +40,8 @@ class BulkOutboundOrdersController extends BaseController
                 ELSE 5
             END, created_at desc")
             ->paginate(20);
-        return view('admin.bulk.outbound-orders.index', [
+        
+        return $this->response([
             'orders' => $orders,
             'search' => $search,
             'warehouseId' => $warehouseId,
@@ -50,13 +51,15 @@ class BulkOutboundOrdersController extends BaseController
     public function editTracking($id)
     {
         $order = BulkOutboundOrder::find($id);
-        return view('admin.bulk.outbound-orders.show', ['order' => $order]);
+
+        return $this->response(compact('order'));
     }
 
     public function createAddtionPrice($id)
     {
         $order = BulkOutboundOrder::find($id);
-        return view('admin.bulk.outbound-orders.create-addtion-price', ['order' => $order]);
+
+        return $this->response(compact('order'));
     }
 
     public function storeAddtionPrice($id, Request $request)
@@ -69,7 +72,8 @@ class BulkOutboundOrdersController extends BaseController
         $addtionRemark = $request->input('remark');
 
         $order->storeAddtionPrice($chargeName, $addtionName, $addtionPrice, $addtionRemark);
-        return back()->with('message', '保存成功');
+
+        return $this->response();
     }
 
     public function destroyAddtionPrice($id, Request $request)
@@ -80,13 +84,15 @@ class BulkOutboundOrdersController extends BaseController
         $addtionName = $request->input('name');
 
         $order->destroyAddtionPrice($chargeName, $addtionName);
-        return back()->with('message', '保存成功');
+        
+        return $this->response();
     }
 
     public function show($id)
     {
         $order = BulkOutboundOrder::find($id);
-        return view('admin.bulk.outbound-orders.show', ['order' => $order]);
+        
+        return $this->response(compact('order'));
     }
 
     public function getLabels($id)
@@ -103,12 +109,13 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         if (empty($imageUrls)) {
-            return response('无可打印的Label');
+            return $this->response([], '无可打印的Label', 400);
         }
 
         $file = $this->imagesToPdf($imageUrls);
+        $redirect = '/labels-dir/' . basename($file);
 
-        return redirect('/labels-dir/' . basename($file));
+        return $this->response(compact('redirect'));
     }
 
     public function printPickList($id)
@@ -116,12 +123,12 @@ class BulkOutboundOrdersController extends BaseController
         $order = BulkOutboundOrder::find($id);
 
         if (!$order->canPrintBatch()) {
-            throw new \Exception("订单状态错误{$order->state}, 无法查看拣货单.");
+            throw new LogicException("订单状态错误{$order->state}, 无法查看拣货单.");
         }
 
         $commodities = $order->commodityStorages();
 
-        return view('admin.bulk.outbound-orders.pick-list', ['order' => $order, 'commodities' => $commodities]);
+        return $this->response(compact('order', 'commodities'));
     }
 
     public function printSubBoxList($id)
@@ -134,7 +141,7 @@ class BulkOutboundOrdersController extends BaseController
 
         $boxes = $order->boxCommodityStorages();
 
-        return view('admin.bulk.outbound-orders.subbox-list', ['order' => $order, 'boxes' => $boxes]);
+        return $this->response(['order' => $order, 'boxes' => $boxes]);
     }
 
     public function update($id, Request $request)
@@ -145,28 +152,24 @@ class BulkOutboundOrdersController extends BaseController
         $order->meta = array_merge($order->meta ?? [], ['tray_count' => $tray_count]);
         $order->save();
 
-        return back()->with('message', '保存成功');
+        return $this->response();
     }
 
     public function edit($id)
     {
         $order = BulkOutboundOrder::find($id);
-        return view('admin.bulk.outbound-orders.edit', ['order' => $order]);
+        
+        return $this->response(['order' => $order]);
     }
 
     public function getLabel($id)
     {
         $order = BulkOutboundOrder::find($id);
-        try {
-            $order->getLabel();
-            $order->auto_label = 1;
-            $order->save();
-        } catch (LogicException $e) {
-            Helper::flashMessage($e->getMessage(), 'danger');
-            return back();
-        }
+        $order->getLabel();
+        $order->auto_label = 1;
+        $order->save();
 
-        return back()->with('message', '获取完成');
+        return $this->response();
     }
 
     public function changeState($id, Request $request)
@@ -185,8 +188,7 @@ class BulkOutboundOrdersController extends BaseController
                         if ($channel == 'truck' && $boxIndex != 0) {
                         } else {
                             $message = '发货信息' . ($deliveryIndex + 1) . '中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
-                            Helper::flashMessage($message, 'danger');
-                            return back();
+                            throw new LogicException($message);
                         }
                     }
                 }
@@ -249,16 +251,14 @@ class BulkOutboundOrdersController extends BaseController
 
                 $order->charge();
             } catch (LogicException $e) {
-                Helper::flashMessage($e->getMessage(), 'danger');
-                return back();
+                throw new LogicException($e->getMessage());
             } catch (UserStatementException | Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');
                 }
 
-                Helper::flashMessage($e->getMessage(), 'danger');
-                return back();
+                throw new UserStatementException($e->getMessage());
             }
 
             $message = '添加待扣费队列成功';
@@ -300,7 +300,7 @@ class BulkOutboundOrdersController extends BaseController
             Helper::custom_logs('send_error', "Bulk:" . $exception->getMessage());
         }
 
-        return back()->with('message', $message);
+        return $this->response([], $message);
     }
 
     public function subBox($id)
@@ -312,21 +312,20 @@ class BulkOutboundOrdersController extends BaseController
                 $delivery->subBoxFulfilled();
             } catch (LogicException $exception) {
                 $message = '发货信息' . ($index + 1) . '中的' . $exception->getMessage() . '请修改分箱信息';
-                Helper::flashMessage($message, 'danger');
-                return back();
+                return $this->response([], $message, 400);
             }
         }
 
         $order->runEvent('sub_box');
 
-        return redirect()->route('admin.bulk-outbound-orders.index')->with('message', '分箱成功');
+        return $this->response(['redirect' => url('admin.bulk-outbound-orders.index')], '分箱成功');
     }
 
     public function destroy($id)
     {
         $order = BulkOutboundOrder::find($id);
         $order->delete();
-        Helper::flashMessage('订单作废成功');
-        return back();
+        
+        return $this->response();
     }
 }

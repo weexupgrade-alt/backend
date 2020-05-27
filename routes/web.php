@@ -142,7 +142,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ch
         Route::get('user-statements/bills/list', 'UserStatementsController@bill')->name('home.user-statements.bill');
 
         // 修改密码
-        Route::get('change-password', 'AccountController@getChangePassword')->name('home.account.change-password');
         Route::patch('change-password', 'AccountController@changePassword')->name('home.account.change-password');
 
         Route::get('inventory-logs', 'InventoryLogsController@index')->name('home.inventory-logs.index');
@@ -356,17 +355,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::resource('bulk-packing-materials', 'BulkPackingMaterialsController', ['as' => 'admin']);
 
-    // MWS大宗订单
-    Route::post('mws-bulk-outbound-orders/{id}/get-label', 'MwsBulkOutboundOrdersController@getLabel')->name('admin.mws-bulk-outbound-orders.get-label');
-    Route::post('mws-bulk-outbound-orders/{id}/sub-box', 'MwsBulkOutboundOrdersController@subBox')->name('admin.mws-bulk-outbound-orders.subBox');
-    Route::get('mws-bulk-outbound-orders/{id}/edit-tracking', 'MwsBulkOutboundOrdersController@editTracking')->name('admin.mws-bulk-outbound-orders.edit-tracking');
-    Route::patch('mws-bulk-outbound-orders/{id}/change-state', 'MwsBulkOutboundOrdersController@changeState')->name('admin.mws-bulk-outbound-orders.change-state');
-    Route::patch('mws-bulk-outbound-orders/{id}/charge', 'MwsBulkOutboundOrdersController@charge')->name('admin.mws-bulk-outbound-orders.charge');
-    Route::get('mws-bulk-outbound-orders/{id}/get-labels', 'MwsBulkOutboundOrdersController@getLabels')->name('admin.mws-bulk-outbound-orders.get-labels');
-    Route::resource('mws-bulk-outbound-orders', 'MwsBulkOutboundOrdersController', ['as' => 'admin']);
-    Route::get('mws-bulk-outbound-order-delivery-boxes/{id}/edit-tracking', 'BulkOutboundOrderDeliveryBoxesController@editTracking')->name('admin.mws-bulk-outbound-order-delivery-boxes.edit-tracking');
-    Route::patch('mws-bulk-outbound-order-delivery-boxes/{id}/upload-tracking', 'BulkOutboundOrderDeliveryBoxesController@uploadTracking')->name('admin.mws-bulk-outbound-order-delivery-boxes.upload-tracking');
-
     // 大宗入库单
     Route::get('bulk-warehouse-entries/{id}/print', 'BulkWarehouseEntriesController@print')->name('admin.bulk-warehouse-entries.print');
     Route::patch('bulk-warehouse-entries/{id}/change-to-on-shelves-state', 'BulkWarehouseEntriesController@changeToOnShelvesState')->name('admin.bulk-warehouse-entries.change-to-on-shelves-state');
@@ -404,7 +392,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('support-tickets/compensate/{id}', 'SupportTicketsController@compensate')->name('admin.support-tickets.compensate');
 
     // 修改密码
-    Route::get('change-password', 'AccountController@getChangePassword')->name('admin.account.change-password');
     Route::patch('change-password', 'AccountController@changePassword')->name('admin.account.change-password');
 
     Route::resource('messages', 'MessagesController', ['as' => 'admin']);

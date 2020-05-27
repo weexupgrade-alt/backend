@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
@@ -20,9 +21,8 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     public function editTracking($id)
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
-        return view('admin.bulk.outbound-order-delivery-boxes.edit-tracking', [
-            'box' => $box
-        ]);
+
+        return $this->response(compact('box'));
     }
 
     public function uploadTracking($id, Request $request)
@@ -42,29 +42,16 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
 
         $box->packing_material_id = $request->input('packing_material_id');
         $box->save();
-        return back()->with('message', '设置成功');
+        
+        return $this->response();
     }
 
     public function create(Request $request)
     {
         $order_id = $request->input('order_id');
-        $order = \App\BulkOutboundOrder::query()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($order_id);
+        $order = BulkOutboundOrder::query()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($order_id);
 
-        $bills = UserBill::hasBill($order->user_id);
-        if ($bills) {
-            Helper::flashMessage('该用户还有欠费账单，无法分箱', 'danger');
-            return back();
-        }
-
-        if ($order->is_mws) {
-            return view('admin.bulk.mws.outbound-order-delivery-boxes.create', [
-                'order' => $order
-            ]);
-        } else {
-            return view('admin.bulk.outbound-order-delivery-boxes.create', [
-                'order' => $order
-            ]);
-        }
+        return $this->response(compact('order'));
     }
 
     public function store(Request $request)
@@ -74,9 +61,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
 
         $boxData = $request->json('box');
 
-
         $this->validateBoxData($boxData);
-
         $this->validateSubBoxType($delivery->sub_box_type, $boxData);
 
         $box = \DB::transaction(function () use ($delivery, $boxData) {
@@ -100,7 +85,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
             return $box;
         });
 
-        return response()->json($box);
+        return $this->response($box);
     }
 
     public function update($id, Request $request)

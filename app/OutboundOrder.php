@@ -334,21 +334,14 @@ class OutboundOrder extends ShippingOrder implements
         ]);
     }
 
-    public function canDelete($isAdmin = false)
+    public function canDelete()
     {
-        $canDeleted = [
+        return in_array($this->state, [
             static::STATE_DRAFT,
             static::STATE_WAITING_FOR_SORT,
-        ];
-
-        if ($isAdmin) {
-            $canDeleted = array_merge($canDeleted, [
-                static::STATE_SORTING,
-                static::STATE_SORTED,
-            ]);
-        }
-
-        return in_array($this->state, $canDeleted) && is_null($this->deleted_at);
+            static::STATE_SORTING,
+            static::STATE_SORTED,
+        ]) && is_null($this->deleted_at);
     }
 
     public function hasScanOrderAt()

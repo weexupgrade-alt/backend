@@ -116,7 +116,7 @@
 
                             $res = null;
 
-                            if ($item->canDelete(true)) {
+                            if ($item->canDelete()) {
                                 $res =  $viewButton . $deleteButton;
                             } else {
                                 $res =  $viewButton;

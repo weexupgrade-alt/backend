@@ -28,7 +28,6 @@ class MaBangController extends BaseController
         $this->mabangService = new MaBangService();
     }
 
-
     public function mabangAccount()
     {
         return view('home.settings.mabang-account-authorize');
@@ -36,7 +35,7 @@ class MaBangController extends BaseController
 
     public function mabangAuthorize(Request $request)
     {
-        $accountId = $request->get('mabang_account_id');
+        $accountId = $request->get('erp_account_id');
         if (!$accountId) {
             Helper::flashMessage('请输入马帮企业ID');
             return back();

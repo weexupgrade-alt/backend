@@ -19,7 +19,8 @@ class BulkWarehouseEntryBoxItemsController extends BaseController
         $data = [
             'item' => $item->toArray(),
         ];
-        return response()->json($data);
+        
+        return $this->response($data);
     }
 
     protected function putAwayItem($item, $count)

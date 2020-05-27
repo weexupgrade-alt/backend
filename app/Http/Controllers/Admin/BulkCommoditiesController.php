@@ -89,7 +89,7 @@ class BulkCommoditiesController extends BaseController
             });
         }
 
-        return view('admin.commodities.storage_records', compact(
+        return $this->response(compact(
             'logs',
             'queryCommodityName',
             'queryUserId',
@@ -124,7 +124,7 @@ class BulkCommoditiesController extends BaseController
         }
         $records = $query->orderBy('id', 'desc')->paginate(50);
 
-        return view('admin.commodities.discard_records', compact(
+        return $this->response(compact(
             'records',
             'barCode',
             'container',

@@ -30,15 +30,13 @@ class WarehouseEntriesController extends BaseController
             $warehouseEntry = $this->getResourceQuery()->where(['entryId' => $entryId])->first();
 
             if (!$warehouseEntry) {
-                $request->session()->flash('message', '未找到对应的入库单，请核对');
-                $request->session()->flash('alert-class', 'danger');
-
-                return redirect()->route('admin.warehouse-entries.put-away', [
+                return $this->response([
+                    'redirect' => url('admin.warehouse-entries.put-away'),
                     'redirected' => 'redirected',
                     'entryId' => $entryId,
                     'barCode' => $barCode,
                     'boxId' => $boxId
-                ]);
+                ], '未找到对应的入库单，请核对', 400);
             }
 
             $items = $warehouseEntry->items()
@@ -60,7 +58,7 @@ class WarehouseEntriesController extends BaseController
 
         $putAwayGetUrl = $this->putAwayGetUrl();
 
-        return view('admin.warehouse-entries.put-away', compact(
+        return $this->response(compact(
             'searched',
             'entryId',
             'barCode',
@@ -111,6 +109,6 @@ class WarehouseEntriesController extends BaseController
         } catch (\Exception $exception) {
             Helper::custom_logs('send_error', "Common:" . $exception->getMessage());
         }
-        return response()->json($res);
+        return $this->response($res);
     }
 }

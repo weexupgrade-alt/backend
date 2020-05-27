@@ -11,9 +11,8 @@ class BulkOutboundOrderDeliveriesController extends Controller
     public function batchEditTracking($id)
     {
         $delivery = BulkOutboundOrderDelivery::find($id);
-        return view('admin.bulk.outbound-order-deliveries.edit-tracking', [
-            'delivery' => $delivery
-        ]);
+
+        return $this->response(compact('delivery'));
     }
 
     public function batchUploadTracking($id, Request $request)
@@ -22,7 +21,7 @@ class BulkOutboundOrderDeliveriesController extends Controller
         $trackings = $request->input('tracking_numbers');
 
         if (!$trackings) {
-            return back()->with(['message' => 'Trackings不可留空', 'alert-class' => 'danger']);
+            return $this->response([], 'Trackings不可留空', 400);
         }
 
         $trackingList = explode(PHP_EOL, $trackings);
@@ -39,6 +38,6 @@ class BulkOutboundOrderDeliveriesController extends Controller
             $box->save();
         }
 
-        return back()->with('message', '上传成功');
+        return $this->response();
     }
 }

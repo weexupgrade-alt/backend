@@ -75,27 +75,18 @@ class UserStatementsController extends BaseController
         $statements = $statementsQuery->paginate(50);
         $warehouseId = Commodity::currentWarehouse();
 
-        return view('admin.user-statements.index', compact('statements', 'warehouseId', 'queryOrderId', 'queryUserId', 'queryStatementId', 'queryDateRange', 'queryShopName', 'queryCatgory', 'startDate', 'endDate'));
-    }
-
-    public function create()
-    {
-        return view('admin.user-statements.create');
+        return $this->response(compact('statements', 'warehouseId', 'queryOrderId', 'queryUserId', 'queryStatementId', 'queryDateRange', 'queryShopName', 'queryCatgory', 'startDate', 'endDate'));
     }
 
     public function getUserIdFromOrderId($id)
     {
         $order = OutboundOrder::where('orderId', $id)->first();
         if ($order) {
-            return response()->json([
-                'data' => $order->user_id
-            ]);
+            return $this->response($order->user_id);
         } else {
             $order = BulkOutboundOrder::where('orderId', $id)->first();
             if ($order) {
-                return response()->json([
-                    'data' => $order->user_id
-                ]);
+                return $this->response($order->user_id);
             }
             throw new LogicException('订单查找失败');
         }
@@ -146,7 +137,7 @@ class UserStatementsController extends BaseController
             }
         }
 
-        return response()->json();
+        return $this->response();
     }
 
     public function bill(Request $request)
@@ -158,14 +149,16 @@ class UserStatementsController extends BaseController
             $query->where('user_id', $userId);
         }
         $bills = $query->paginate(50);
-        return view('admin.user-statements.bill', compact('bills', 'userId'));
+        
+        return $this->response(compact('bills', 'userId'));
     }
 
 
     public function editBill($id)
     {
         $bill = UserBill::find($id);
-        return view('admin.user-statements.bill-edit', compact('bill', 'id'));
+        
+        return $this->response(compact('bill', 'id'));
     }
 
     public function updateBill(Request $request, $id)
@@ -174,6 +167,6 @@ class UserStatementsController extends BaseController
         $bill->remark = $request->input('remark');
         $bill->save();
 
-        return redirect()->route('admin.user-statements.bill');
+        return $this->response(['redirect' => url('admin.user-statements.bill')]);
     }
 }

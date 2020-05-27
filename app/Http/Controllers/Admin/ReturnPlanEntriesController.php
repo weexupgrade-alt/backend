@@ -32,11 +32,6 @@ class ReturnPlanEntriesController extends BaseController
 {
     use ImagesToPdf;
 
-    public function index()
-    {
-        return view('admin.return-plan-entries.index');
-    }
-
     public function list(Request $request)
     {
         $queryUserId = $request->input('queryUserId');
@@ -94,7 +89,7 @@ class ReturnPlanEntriesController extends BaseController
 
         $orders = $ordersQuery->paginate(50);
 
-        return view('admin.return-plan-entries.list', compact(
+        return $this->response(compact(
             'orders',
             'queryTrackingNo',
             'queryUserId',
@@ -122,18 +117,18 @@ class ReturnPlanEntriesController extends BaseController
             ->first();
 
         if (!$box) {
-            return response()->json();
+            return $this->response();
         }
 
         if (!$box->canCheck()) {
-            return response()->json(['message' => 'Tracking状态不正确: ' . $box->state], 422);
+            return $this->response([], 'Tracking状态不正确: ' . $box->state, 422);
         }
 
         if (!$box->entry->canCheck()) {
-            return response()->json(['message' => '退仓计划状态不正确: ' . $box->entry->state], 422);
+            return $this->response([], '退仓计划状态不正确: ' . $box->entry->state, 422);
         }
 
-        return response()->json($box->toArray());
+        return $this->response($box);
     }
 
     /**
@@ -158,7 +153,7 @@ class ReturnPlanEntriesController extends BaseController
         //检查tracking是否存在
         $hasTracking = BulkStorageBox::where('tracking_no', $tracking)->count();
         if ($hasTracking) {
-            return response()->json(['message' => '追踪号:' . $tracking . '已存在，不能重复入库'], 422);
+            return $this->response([], '追踪号:' . $tracking . '已存在，不能重复入库', 422);
         }
 
         $warehouseBox = BulkWarehouseBox::build(
@@ -176,11 +171,11 @@ class ReturnPlanEntriesController extends BaseController
 
             if ($entryBox) {
                 if (!$entryBox->canCheck()) {
-                    return response()->json(['message' => 'Tracking状态不正确: ' . $entryBox->state], 422);
+                    return $this->response([], 'Tracking状态不正确: ' . $entryBox->state, 422);
                 }
 
                 if (!$entryBox->entry->canCheck()) {
-                    return response()->json(['message' => '退仓计划状态不正确: ' . $entryBox->entry->state], 422);
+                    return $this->response([], '退仓计划状态不正确: ' . $entryBox->entry->state, 422);
                 }
 
                 DB::transaction(function () use (&$container, $entryBox, $warehouseBox) {
@@ -260,18 +255,20 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         $container->tracking = $tracking;
-        return response()->json($container);
+        return $this->response($container);
     }
 
     public function showBox($boxId)
     {
         $box = ReturnPlanEntryBox::query()->find($boxId);
-        return view('admin.return-plan-entries.box', compact('box'));
+
+        return $this->response(compact('box'));
     }
 
     public function destroy($id)
     {
         $entry = ReturnPlanEntry::query()->find($id);
+        
         if ($entry->state != ReturnPlanEntry::STATE_CHECKED) {
             foreach ($entry->boxes as $box) {
                 foreach ($box->items as $item) {
@@ -280,12 +277,10 @@ class ReturnPlanEntriesController extends BaseController
                 $box->delete();
             }
             $entry->delete();
-            Helper::flashMessage('删除成功');
+            return $this->response([], '删除成功');
         } else {
-            Helper::flashMessage('已完成清点 无法删除', 'danger');
+            return $this->response([], '已完成清点, 无法删除', 400);
         }
-
-        return back();
     }
 
     public function printLabel($id, $type)
@@ -303,7 +298,8 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         $file = $this->imagesToPdf($imageUrls);
+        $redirect = '/labels-dir/' . basename($file);
 
-        return redirect('/labels-dir/' . basename($file));
+        return $this->response(compact('redirect'));
     }
 }

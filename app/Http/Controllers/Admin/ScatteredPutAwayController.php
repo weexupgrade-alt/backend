@@ -35,7 +35,7 @@ class ScatteredPutAwayController extends BaseController
             }
         }
 
-        return view('admin.scattered-put-away.index', compact(
+        return $this->response(compact(
             'barCode',
             'flushMessage',
             'commodity',
@@ -52,9 +52,7 @@ class ScatteredPutAwayController extends BaseController
         $commodity = Commodity::find($id);
 
         if (is_null($commodity)) {
-            request()->session()->flash('message', '商品不存在');
-            request()->session()->flash('alter-class', 'danger');
-            return back();
+            return $this->response([], '商品不存在', 400);
         }
 
         if ($changeMethod == 'add') {
@@ -63,11 +61,10 @@ class ScatteredPutAwayController extends BaseController
             try {
                 $commodity->deduceCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
             } catch (InventoryException $e) {
-                return back()->with(['message' => $e->getMessage(), 'alert-class' => 'danger']);
+                return $this->response([], $e->getMessage(), 400);
             }
         }
 
-        request()->session()->flash('message', '操作成功');
-        return back();
+        return $this->response();
     }
 }

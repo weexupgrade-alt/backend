@@ -25,17 +25,15 @@ class WarehouseCommoditiesController extends BaseController
             ->first();
 
         if (is_null($newContainer)) {
-            return response()->json([
+            return $this->response([
                 'state' => 'error',
-                'message' => '库位' . $newContainerId . '不存在'
-            ]);
+            ], '库位' . $newContainerId . '不存在');
         }
 
         if (!$newContainer->empty()) {
-            return response()->json([
+            return $this->response([
                 'state' => 'error',
-                'message' => '库位' . $newContainerId . '不为空'
-            ]);
+            ], '库位' . $newContainerId . '不为空');
         }
 
         $container = WarehouseStorageRake::where('container_id', $id)
@@ -43,10 +41,9 @@ class WarehouseCommoditiesController extends BaseController
             ->first();
 
         if (is_null($container->commodity_id)) {
-            return response()->json([
+            return $this->response([
                 'state' => 'error',
-                'message' => '库位' . $container->container_id . '为空'
-            ]);
+            ], '库位' . $container->container_id . '为空');
         }
 
         $commodity_id = $container->commodity_id;
@@ -59,9 +56,7 @@ class WarehouseCommoditiesController extends BaseController
         $container->count = 0;
         $container->save();
 
-        return response()->json([
-            'state' => 'ok'
-        ]);
+        return $this->response();
     }
 
     public function index(Request $request)
@@ -134,19 +129,14 @@ class WarehouseCommoditiesController extends BaseController
             ))->download();
         }
 
-        //盘点用
-        if ($request->ajax()) {
-            return response()->json($resources);
-        } else {
-            $resources = $commodityQuery->paginate(50);
-            return view('admin.warehouse-commodities.index', compact(
-                'resources',
-                'barCode',
-                'userId',
-                'storageArea',
-                'search',
-                'warehouseId'
-            ));
-        }
+        $resources = $commodityQuery->paginate(50);
+        return $this->response(compact(
+            'resources',
+            'barCode',
+            'userId',
+            'storageArea',
+            'search',
+            'warehouseId'
+        ));
     }
 }

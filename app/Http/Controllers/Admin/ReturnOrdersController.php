@@ -31,10 +31,10 @@ class ReturnOrdersController extends BaseController
             if ($order) {
                 $items = $order->items;
             }
-            return response()->json($items);
+            return $this->response($items);
         }
 
-        return view('admin.return-orders.put-away', compact('queryOrderId1', 'items'));
+        return $this->response(compact('queryOrderId1', 'items'));
     }
 
     public function index(Request $request)
@@ -66,7 +66,7 @@ class ReturnOrdersController extends BaseController
         }
 
         $orders = $orders_query->paginate(50);
-        return view('admin.return-orders.index', compact(
+        return $this->response(compact(
             'orders',
             'queryOrderId',
             'queryUserId',
@@ -78,13 +78,8 @@ class ReturnOrdersController extends BaseController
     public function show($id)
     {
         $order = ReturnOrder::withTrashed()->with('items.commodity')->find($id);
-        $html = view('admin.return-orders.show', compact('order'))->render();
-        return response()->json($html);
-    }
 
-    public function getClaim()
-    {
-        return view('admin.return-orders.claim');
+        return $this->response(compact('order'));
     }
 
     public function claim(Request $request)
@@ -120,6 +115,6 @@ class ReturnOrdersController extends BaseController
             $chargeManager->doCharge();
         });
 
-        return response()->json($res);
+        return $this->response($res);
     }
 }

@@ -14,7 +14,7 @@ class ManifestsController extends Controller
     public function index()
     {
         $resources = Manifest::orderBy('created_at', 'desc')->paginate(50);
-        return view('admin.manifests.index', compact('resources'));
+        return $this->response(compact('resources'));
     }
 
     public function store()
@@ -23,7 +23,7 @@ class ManifestsController extends Controller
         $osmOrders = $this->osmOrders();
 
         if (($dhlOrders['totalCount'] + $osmOrders['totalCount']) == 0) {
-            return redirect()->route('admin.manifests.index')->with('message', '无可生成Manifest的订单')->with('alert-class', 'danger');
+            return $this->response(['redirect' => url('admin.manifests.index')], '无可生成Manifest的订单', 400);
         }
 
         $errorMessage = null;
@@ -48,10 +48,10 @@ class ManifestsController extends Controller
         }
 
         if ($errorMessage) {
-            return redirect()->route('admin.manifests.index')->with('message', $errorMessage)->with('alert-class', 'danger');
+            return $this->response(['redirect' => url('admin.manifests.index')], $errorMessage, 400);
         }
 
-        return redirect()->route('admin.manifests.index')->with('message', '生成成功');
+        return $this->response(['redirect' => url('admin.manifests.index')], '生成成功');
     }
 
     private function dhlOrders()

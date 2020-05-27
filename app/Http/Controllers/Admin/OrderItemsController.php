@@ -22,7 +22,7 @@ class OrderItemsController extends Controller
             'containerId' => null,
         ];
 
-        return response()->json($data);
+        return $this->response($data);
     }
 
     /**
@@ -66,7 +66,7 @@ class OrderItemsController extends Controller
             }
         });
 
-        return response()->json($res);
+        return $this->response($res);
     }
 
 
@@ -79,6 +79,6 @@ class OrderItemsController extends Controller
         $item->meta = $newMeta;
         $item->save();
 
-        return response()->json();
+        return $this->response();
     }
 }

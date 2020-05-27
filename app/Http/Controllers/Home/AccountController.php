@@ -8,11 +8,6 @@ use Hash;
 
 class AccountController extends BaseController
 {
-    public function getChangePassword()
-    {
-        return view('home.account.change-password');
-    }
-
     public function changePassword(Request $request)
     {
         $this->validate($request, [

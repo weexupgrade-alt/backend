@@ -29,12 +29,12 @@ class OutboundOrdersController extends BaseController
             ->first();
 
         if (!$order) {
-            return response()->json(['message' => '未找到订单记录'], 404);
+            return $this->response([], '未找到订单记录', 404);
         }
 
         if (is_null($request->input('skip-state-check')) && !$order->isState(OutboundOrder::STATE_SORTED)) {
             $humanState = $order->humanState();
-            return response()->json(['message' => '订单状态不正确，该订单状态为：' . $humanState], 422);
+            return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
         }
 
         if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
@@ -66,20 +66,21 @@ class OutboundOrdersController extends BaseController
         $data['length'] =  DimensionWithUnit::dimensionInUnit($data['length'], 'cm');
         $data['height'] =  DimensionWithUnit::dimensionInUnit($data['height'], 'cm');
 
-        return response()->json($data);
+        return $this->response($data);
     }
 
     public function edit($id)
     {
         $order = OutboundOrder::withTrashed()->where('id', $id)->with(['items.commodity', 'shipTo'])->first();
-        return view('admin.outbound-orders.edit', compact('order'));
+
+        return $this->response(compact('order'));
     }
 
     public function show($id)
     {
         $order = OutboundOrder::withTrashed()->with('items.commodity')->find($id);
-        $html = view('admin.outbound-orders.show', compact('order'))->render();
-        return response()->json($html);
+
+        return $this->response(compact('order'));
     }
 
     public function index(Request $request)
@@ -110,7 +111,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryOrderId) {
-            $ordersQuery->byTracking($queryOrderId);
+            $ordersQuery->byTracking($queryOrderId)->orWhere('erp_order_id', $queryOrderId);
         }
 
         if ($queryRefNo) {
@@ -127,7 +128,7 @@ class OutboundOrdersController extends BaseController
 
         if ($queryState) {
             if ($queryState == 'deleted') {
-                $ordersQuery->whereNotNull('deleted_at');
+                $ordersQuery->onlyTrashed();
             } else {
                 $ordersQuery->where('state', $queryState);
             }
@@ -177,7 +178,7 @@ class OutboundOrdersController extends BaseController
 
         $orders = $ordersQuery->paginate(50);
 
-        return view('admin.outbound-orders.index', compact(
+        return $this->response(compact(
             'orders',
             'queryOrderId',
             'queryUserId',
@@ -223,7 +224,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        return view('admin.outbound-orders.change-shipping-channel', compact(
+        return $this->response(compact(
             'orderId',
             'flushMessage',
             'order'
@@ -236,28 +237,23 @@ class OutboundOrdersController extends BaseController
         $newChannelKey = $request->input('newChannelKey');
 
         if (!$order) {
-            request()->session()->flash('message', '未查找到订单');
-            request()->session()->flash('alert-class', 'danger');
-            return back();
+            return $this->response([], '未查找到订单', 404);
         }
 
         try {
             $order->changeShippingChannel($newChannelKey);
         } catch (LogicException $e) {
-            request()->session()->flash('message', $e->getMessage());
-            request()->session()->flash('alert-class', 'danger');
-            return back();
+            return $this->response([], $e->getMessage(), 400);
         }
 
         MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no);
-        request()->session()->flash('message', '变更成功');
-        return back();
+        return $this->response();
     }
 
     public function destroy($id)
     {
         $order = OutboundOrder::find($id);
         $order->delete();
-        return back()->with('message', '订单已作废');
+        return $this->response();
     }
 }

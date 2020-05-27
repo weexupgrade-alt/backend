@@ -16,11 +16,9 @@ class SettingController extends BaseController
     {
         $value = Setting::get($key);
         if ($value) {
-            //已存在 修改
-            return view('admin.setting.create-'. $key, compact('value', 'key'));
+            return $this->reponse(compact('value', 'key'));
         } else {
-            //不存在 新建
-            return view('admin.setting.create-'. $key, compact('key'));
+            return $this->reponse(compact('key'));
         }
     }
 
@@ -28,6 +26,6 @@ class SettingController extends BaseController
     {
         $value = $request->input('value');
         Setting::set($key, $value);
-        return response()->json();
+        return $this->response();
     }
 }

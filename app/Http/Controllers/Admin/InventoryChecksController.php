@@ -12,23 +12,18 @@ use Auth;
 
 class InventoryChecksController extends BaseController
 {
-    public function create()
-    {
-        return view('admin.inventory-checks.create');
-    }
-
     public function show($id)
     {
         $check = InventoryCheck::find($id);
 
-        return view('admin.inventory-checks.show', compact('check'));
+        return $this->response(compact('check'));
     }
 
     public function index()
     {
         $checks = InventoryCheck::orderBy('id', 'desc')->with('adminUser')->paginate('15');
 
-        return view('admin.inventory-checks.index', compact('checks'));
+        return $this->response(compact('checks'));
     }
 
     public function store(Request $request)
@@ -62,6 +57,6 @@ class InventoryChecksController extends BaseController
             }
         });
 
-        return response()->json();
+        return $this->response();
     }
 }

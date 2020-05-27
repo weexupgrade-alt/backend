@@ -18,11 +18,6 @@ use App\Exceptions\ChargeException;
 
 class ScanOrderController extends BaseController
 {
-    public function index()
-    {
-        return view('admin.scan-order.index');
-    }
-
     public function unchargedOrders(Request $request)
     {
         $queryOrderId = $request->input('queryOrderId');
@@ -42,7 +37,7 @@ class ScanOrderController extends BaseController
         }
 
         $orders = $ordersQuery->paginate(50);
-        return view('admin.scan-order.uncharged-orders', compact(
+        return $this->response(compact(
             'orders',
             'queryOrderId',
             'queryUserId',
@@ -75,7 +70,7 @@ class ScanOrderController extends BaseController
             $this->sendWeChatTpl($order);
         }
 
-        return response()->json($res);
+        return $this->response($res);
     }
 
     public function update($id, Request $request)
@@ -111,7 +106,7 @@ class ScanOrderController extends BaseController
         $materialId = $request->json('material_id', "");
 
         if (!$materialId && $order->is_package) {
-            return response()->json(['message' => '客户要求包材'], 404);
+            return $this->response([], '客户要求包材', 404);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
         }
@@ -147,7 +142,7 @@ class ScanOrderController extends BaseController
             $order->runEvent('check_finish');
         }
 
-        return response()->json($order);
+        return $this->response($order);
     }
 
     public function applyPackingMaterial($id, Request $request)
@@ -169,7 +164,7 @@ class ScanOrderController extends BaseController
 
         $order->save();
 
-        return response()->json($order);
+        return $this->response($order);
     }
 
     public function charge($id)
@@ -186,7 +181,7 @@ class ScanOrderController extends BaseController
             throw new LogicException($e->getMessage() . '，订单已进入未扣费状态。');
         }
         $this->sendWeChatTpl($order);
-        return response()->json(['message' => '添加待扣费队列成功']);
+        return $this->response([], '添加待扣费队列成功');
     }
 
     public function revert($id, Request $request)
@@ -198,11 +193,7 @@ class ScanOrderController extends BaseController
 
         $order->runEvent('check_revert');
 
-        if ($request->isJson()) {
-            return response()->json();
-        }
-
-        return back()->with('message', '撤销成功');
+        return $this->response();
     }
 
     private function sendWeChatTpl($order)

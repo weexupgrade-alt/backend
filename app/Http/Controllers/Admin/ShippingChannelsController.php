@@ -12,19 +12,20 @@ class ShippingChannelsController extends Controller
     {
         $channelsConfig = config('shipping.channels');
         $channels = [];
+
         foreach ($channelsConfig as $key => $config) {
             $config['id'] = $key;
             $channels[] = (object) $config;
         }
 
-        return view('admin.shipping-channels.index', compact('channels'));
+        return $this->reponse(compact('channels'));
     }
 
     public function edit($key)
     {
         $channel = ShippingChannel::get($key);
 
-        return view('admin.shipping-channels.edit', compact('channel', 'key'));
+        return $this->reponse(compact('channel', 'key'));
     }
 
     public function update($key, Request $request)
@@ -52,7 +53,6 @@ class ShippingChannelsController extends Controller
 
         $channel->updateAttributes($attributes);
 
-        request()->session()->flash('message', '修改成功');
-        return back();
+        return $this->response();
     }
 }

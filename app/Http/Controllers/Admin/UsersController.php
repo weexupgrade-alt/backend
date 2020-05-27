@@ -35,8 +35,8 @@ class UsersController extends BaseController
         }
 
         $users = $usersQuery->paginate(50);
-        // return view('admin.users.index', compact('users', 'username', 'userId', 'phone', 'state'));
-        return response()->json($users);
+        
+        return $this->response($users);
     }
 
     public function loginAsUser($id)
@@ -44,14 +44,14 @@ class UsersController extends BaseController
         \Auth::guard('user_employee')->logout();
         $user = User::find($id);
         Auth::guard('web')->login($user);
-        return redirect('/home');
+        return $this->reponse(['redirect' => '/home']);
     }
 
     public function showChangeState($id)
     {
         $user = User::find($id);
-        $html = view('admin.users.show-change-state', compact('user'))->render();
-        return response()->json($html);
+
+        return $this->response(compact('user'));
     }
 
     public function changeState(Request $request, $id)
@@ -64,11 +64,9 @@ class UsersController extends BaseController
             $user->state = $state;
             $user->state_comment = $stateComment;
             $user->save();
-
-            $request->session()->flash('message', '修改成功');
         }
 
-        return back();
+        return $this->response();
     }
 
     public function showDiscounts($id)
@@ -83,7 +81,7 @@ class UsersController extends BaseController
 
         $weightZone = Helper::readCsv(config_path('shipping/zipto_weight.csv'));
 
-        return view('admin.users.discounts', compact('user', 'discount', 'weightZone'));
+        return $this->response(compact('user', 'discount', 'weightZone'));
     }
 
     public function reviewDiscounts($id)
@@ -92,15 +90,15 @@ class UsersController extends BaseController
         $discount = $user->in_review_discounts;
         $weightZone = Helper::readCsv(config_path('shipping/zipto_weight.csv'));
 
-        return view('admin.users.review-discounts', compact('user', 'discount', 'weightZone'));
+        return $this->response(compact('user', 'discount', 'weightZone'));
     }
 
     public function submitReviewDiscounts(Request $request, $id)
     {
         $user = User::find($id);
         $user->reviewDiscount(Auth::guard('admin')->user()->id);
-        $request->session()->flash('message', '审核通过');
-        return back();
+
+        return $this->response();
     }
 
     public function saveDiscounts($id, Request $request)
@@ -109,13 +107,13 @@ class UsersController extends BaseController
         $discounts = $request->input('discounts');
 
         $user->updateDiscount($discounts, Auth::guard('admin')->user()->id);
-        $request->session()->flash('message', '修改成功');
-        return back();
+        
+        return $this->response();
     }
 
     public function edit(User $user)
     {
-        return view('admin.users.edit', compact('user'));
+        return $this->response(compact('user'));
     }
 
     public function update(User $user, Request $request)
@@ -144,7 +142,6 @@ class UsersController extends BaseController
         }
         $user->save();
 
-        $request->session()->flash('message', '修改成功');
-        return back();
+        return $this->response();
     }
 }

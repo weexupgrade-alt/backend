@@ -60,7 +60,7 @@ class SupportTicketsController extends BaseController
         }
 
         $tickets = $query->orderBy('ticket_id', 'desc')->paginate(20);
-        return view('admin.support-tickets.index', compact('tickets', 'queryUserId', 'queryStatus', 'queryDateRange', 'queryTicketId', 'startDate', 'endDate', 'queryCatgory'));
+        return $this->response(compact('tickets', 'queryUserId', 'queryStatus', 'queryDateRange', 'queryTicketId', 'startDate', 'endDate', 'queryCatgory'));
     }
 
     public function show($id)
@@ -71,7 +71,7 @@ class SupportTicketsController extends BaseController
             ->orderBy('created_at', 'DESC')
             ->get();
 
-        return view('admin.support-tickets.show', compact('ticket', 'last_ticket'));
+        return $this->response(compact('ticket', 'last_ticket'));
     }
 
     public function reply(Request $request)
@@ -79,8 +79,7 @@ class SupportTicketsController extends BaseController
         $data = $request->only(['content', 'ticket_id']);
 
         if (empty($data['content'])) {
-            Helper::flashMessage('请填写回复内容', 'danger');
-            return back();
+            return $this->response([], '请填写回复内容', 400);
         }
 
         $ticket = SupportTicket::ticketGroup($data['ticket_id'])->firstOrFail();
@@ -121,7 +120,7 @@ class SupportTicketsController extends BaseController
 
         MessageHelper::createNewSupportTicketReplyMessage($ticket->user_id);
 
-        return back()->with('message', '回复成功');
+        return $this->response();
     }
 
     public function close(Request $request)
@@ -131,7 +130,7 @@ class SupportTicketsController extends BaseController
             'status' => SupportTicket::TICKET_CLOSED
         ]);
 
-        return back()->with('message', '关闭成功');
+        return $this->response();
     }
 
 
@@ -144,7 +143,7 @@ class SupportTicketsController extends BaseController
             ->update([
                 'status' => $status
             ]);
-        return back()->with('message', '操作成功');
+        return $this->response();
     }
 
     public function compensate(Request $request, $id)
@@ -170,9 +169,9 @@ class SupportTicketsController extends BaseController
             $ticket->compensate_status = 1;
             $ticket->compensate_time = Carbon::now()->toDateTimeString();
             $ticket->save();
-            return back()->with('message', '赔付成功');
+            return $this->response();
         } else {
-            return view('admin.support-tickets.compensate', [
+            return $this->response([
                 'ticket' => $ticket
             ]);
         }

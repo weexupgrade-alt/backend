@@ -16,13 +16,14 @@ class WarehouseAddressController extends BaseController
     {
         $addresses = Warehouse::orderBy('id')->get();
 
-        return view('admin.warehouse-address.index', compact('addresses'));
+        return $this->response(compact('addresses'));
     }
 
     public function edit($id)
     {
         $address = Warehouse::find($id);
-        return view('admin.warehouse-address.edit', compact('address'));
+        
+        return $this->response(compact('address'));
     }
 
 
@@ -43,14 +44,14 @@ class WarehouseAddressController extends BaseController
         $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code']);
 
         Warehouse::where('id', $id)->update($data);
-        return redirect()->route('admin.warehouse-address.index')->with('message', '修改成功');
-        ;
+
+        return $this->response(['redirect' => url('admin.warehouse-address.index')]);
     }
 
     public function setDefaultAddress($id)
     {
         \Auth::guard('admin')->user()->update(['default_warehouse' => $id]);
-        return redirect()->back()->with('message', '修改成功');
-        ;
+
+        return $this->response();
     }
 }

@@ -18,15 +18,13 @@ class AdminUsersController extends BaseController
     public function index()
     {
         $users = AdminUser::orderBy('id')->paginate(50);
-
-        return view('admin.admin-users.index', compact('users'));
+        return $this->response($users);
     }
 
     public function userManager()
     {
         $users = AdminUser::orderBy('id')->paginate(50);
-
-        return view('admin.admin-users.user-manager', compact('users'));
+        return $this->response($users);
     }
 
     // 列出查询客户经理所属的用户
@@ -35,7 +33,7 @@ class AdminUsersController extends BaseController
         $adminUser = AdminUser::find($id);
         $assignedUsers = User::where('admin_user_id', $adminUser->id)->paginate(50);
 
-        return view('admin.admin-users.assigned-users', compact('assignedUsers', 'adminUser'));
+        return $this->response(compact('assignedUsers', 'adminUser'));
     }
 
     public function assignUser($id, Request $request)
@@ -69,7 +67,7 @@ class AdminUsersController extends BaseController
                 ]);
             }
 
-            return back()->with('message', '设置成功');
+            return $this->response();
         }
 
         if ($username) {
@@ -85,14 +83,15 @@ class AdminUsersController extends BaseController
         }
 
         $users = $usersQuery->paginate(30);
-        return view('admin.admin-users.assign-user', compact('admin', 'users', 'username', 'userId', 'phone', 'state'));
+
+        return $this->response(compact('admin', 'users', 'username', 'userId', 'phone', 'state'));
     }
 
     public function edit($id)
     {
         $user = AdminUser::find($id);
 
-        return view('admin.admin-users.edit', compact('user'));
+        return $this->response($user);
     }
 
     public function create(Request $request)
@@ -106,7 +105,7 @@ class AdminUsersController extends BaseController
             $user->role_id = $role->id;
         }
 
-        return view('admin.admin-users.create', compact('user', 'role'));
+        return $this->response(compact('user', 'role'));
     }
 
     public function store(Request $request)
@@ -120,14 +119,9 @@ class AdminUsersController extends BaseController
 
         $user = new AdminUser($request->all());
         $user->password = Hash::make($request->input('password'));
-
         $user->save();
 
-        if ($redirectUrl = $request->input('redirect')) {
-            return redirect($redirectUrl)->with('message', '创建成功');
-        } else {
-            return redirect()->route('admin.admin-users.index')->with('message', '创建成功');
-        }
+        return $this->response();
     }
 
     public function update(Request $request, $id)
@@ -145,15 +139,15 @@ class AdminUsersController extends BaseController
         }
 
         $user->update($request->only(['name', 'username', 'role_id', 'default_warehouse']));
-        return back()->with('message', '修改成功');
+
+        return $this->response();
     }
 
     public function destroy($id)
     {
         $user = AdminUser::find($id);
-
         $user->delete();
-
-        return redirect()->route('admin.admin-users.index')->with('message', '删除成功');
+        
+        return $this->response();
     }
 }

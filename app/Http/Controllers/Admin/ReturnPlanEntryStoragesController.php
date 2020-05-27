@@ -70,7 +70,7 @@ class ReturnPlanEntryStoragesController extends BaseController
             $items[$k]->storageItems = $rows;
         }
 
-        return view('admin.return-plan-entry-storages.index', compact(
+        return $this->response(compact(
             'items',
             'userId',
             'entryId',
@@ -99,7 +99,7 @@ class ReturnPlanEntryStoragesController extends BaseController
             $trackings = $query->paginate(50);
         }
 
-        return view('admin.return-plan-entry-storages.warehouse-storage', compact('trackings', 'containerId', 'warehouseId'));
+        return $this->response(compact('trackings', 'containerId', 'warehouseId'));
     }
 
     public function deletePlan(Request $request)
@@ -151,7 +151,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $container->tryRelease();
             }
         });
-        return back()->with('message', '删除成功');
+        return $this->response();
     }
 
 

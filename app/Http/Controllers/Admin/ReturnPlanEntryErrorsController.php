@@ -29,7 +29,7 @@ class ReturnPlanEntryErrorsController extends BaseController
 
         $errors = $errorsQuery->with('entry.boxes')->orderBy('created_at', 'desc')->paginate();
 
-        return view('admin.return-plan-entry-errors.index', compact(
+        return $this->response(compact(
             'errors',
             'queryUserId',
             'queryTrackingNo'
@@ -40,14 +40,14 @@ class ReturnPlanEntryErrorsController extends BaseController
     {
         $error = ReturnPlanEntryError::query()->find($id);
 
-        return view('admin.return-plan-entry-errors.edit', compact('error'));
+        return $this->response(compact('error'));
     }
 
     public function show($id)
     {
         $error = ReturnPlanEntryError::query()->find($id);
 
-        return view('admin.return-plan-entry-errors.show', compact('error'));
+        return $this->response(compact('error'));
     }
 
     public function update($id, Request $request)
@@ -66,7 +66,6 @@ class ReturnPlanEntryErrorsController extends BaseController
 
         $error->photoTaken($images);
 
-        Helper::flashMessage('上传成功');
-        return redirect()->route('admin.return-plan-entry-errors.show', $error);
+        return $this->response(compact('error'));
     }
 }

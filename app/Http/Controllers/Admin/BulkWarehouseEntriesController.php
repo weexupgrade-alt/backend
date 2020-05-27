@@ -36,12 +36,10 @@ class BulkWarehouseEntriesController extends BaseController
         $warehouseEntry = $this->findResourceById($id);
 
         if (is_null($warehouseEntry)) {
-            $request->session()->flash('message', '未找到对应的入库单，请核对');
-            $request->session()->flash('alert-class', 'danger');
-            return redirect()->back();
+            return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
-        return view('admin.warehouse-entries.bulk-put-away', compact('warehouseEntry'));
+        return $this->response(compact('warehouseEntry'));
     }
 
     public function doPutAway(Request $request, $id)
@@ -52,9 +50,7 @@ class BulkWarehouseEntriesController extends BaseController
         $warehouseEntry = $this->findResourceById($id);
 
         if (!$warehouseEntry || !$arrivedCount) {
-            $request->session()->flash('message', '实到箱数为空或未找到对应的入库单，请核对');
-            $request->session()->flash('alert-class', 'danger');
-            return redirect()->back();
+            return $this->response([], '实到箱数为空或未找到对应的入库单，请核对', 404);
         }
 
         \DB::transaction(function ()  use ($warehouseEntry, $arrivedCount, $isTruck) {
@@ -76,7 +72,7 @@ class BulkWarehouseEntriesController extends BaseController
             $warehouseEntry->saveStateTable();
         });
 
-        return response()->json();
+        return $this->response();
     }
 
     public function splitApartItemsToBoxes(BulkWarehouseEntry $warehouseEntry, $arrivedCount, $isTruck)
@@ -175,13 +171,10 @@ class BulkWarehouseEntriesController extends BaseController
                 $warehouseEntry->save();
             });
 
-            $request->session()->flash('message', '清点完成');
-            return redirect()->to('/admin/bulk-warehouse-entries?state=on_shelves');
+            return $this->response(['redirect' => '/admin/bulk-warehouse-entries?state=on_shelves'], '清点完成');
         } else {
             if (is_null($warehouseEntry)) {
-                $request->session()->flash('message', '未找到对应的入库单，请核对');
-                $request->session()->flash('alert-class', 'danger');
-                return redirect()->back();
+                return $this->response([], '未找到对应的入库单，请核对', 404);
             }
 
             $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
@@ -190,7 +183,7 @@ class BulkWarehouseEntriesController extends BaseController
                 return $query;
             })->orderBy('id')->get();
 
-            return view('admin.warehouse-entries.bulk-items-check', compact('warehouseEntry', 'items'));
+            return $this->response(compact('warehouseEntry', 'items'));
         }
     }
 }

@@ -25,8 +25,9 @@ class BatchOutboundOrdersController extends BaseController
         })->flatten();
 
         $file = $this->imagesToPdf($imageUrls);
+        $redirect = '/labels-dir/' . basename($file);
 
-        return redirect('/labels-dir/' . basename($file));
+        return $this->response(compact('redirect'));
     }
 
     public function index(Request $request)
@@ -42,9 +43,9 @@ class BatchOutboundOrdersController extends BaseController
             $batchQuery = $batchQuery->where('state', $queryState);
         }
 
-        $batch_orders = $batchQuery->paginate(100);
+        $batchOrders = $batchQuery->paginate(100);
 
-        return view('admin.batch-outbound-orders.index', compact('queryState', 'batch_orders', 'warehouseId'));
+        return $this->response(compact('queryState', 'batchOrders', 'warehouseId'));
     }
 
     public function create(Request $request)
@@ -111,7 +112,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $confirmedOrders = $baseQuery->paginate($pageCount);
 
-        return view('admin.batch-outbound-orders.create', compact(
+        return $this->response(compact(
             'confirmedOrders',
             'queryOrderId',
             'queryUserId',
@@ -124,9 +125,9 @@ class BatchOutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $batch_order = BatchOutboundOrder::with('orders.items.commodity')->find($id);
-        $html = view('admin.batch-outbound-orders.show', compact('batch_order'))->render();
-        return response()->json($html);
+        $batchOrder = BatchOutboundOrder::with('orders.items.commodity')->find($id);
+
+        return $this->response($batchOrder);
     }
 
     public function finish($id)
@@ -134,8 +135,7 @@ class BatchOutboundOrdersController extends BaseController
         $batchOrder = BatchOutboundOrder::find($id);
         $batchOrder->runEvent('finish_sort');
 
-        request()->session()->flash('message', '操作成功');
-        return back();
+        return $this->response();
     }
 
     public function cancel($id)
@@ -150,8 +150,7 @@ class BatchOutboundOrdersController extends BaseController
             $batchOrder->delete();
         });
 
-        request()->session()->flash('message', '操作成功');
-        return back();
+        return $this->response();
     }
 
     public function store(Request $request)
@@ -186,6 +185,6 @@ class BatchOutboundOrdersController extends BaseController
             }
         });
 
-        return response()->json('创建成功');
+        return $this->response();
     }
 }

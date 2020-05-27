@@ -11,7 +11,7 @@ class DirectOrdersController extends BaseController
     public function show($id)
     {
         $order = DirectOrder::withTrashed()->with('items.commodity')->find($id);
-        $html = view('admin.outbound-orders.show', compact('order'))->render();
-        return response()->json($html);
+        
+        $this->response(compact('order'));
     }
 }

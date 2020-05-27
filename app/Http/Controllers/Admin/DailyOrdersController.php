@@ -37,7 +37,7 @@ class DailyOrdersController extends BaseController
             }
         }
 
-        return view('admin.daily-orders.index', [
+        return $this->response([
             'orders' => $orders,
         ]);
     }

@@ -13,6 +13,6 @@ class WarehouseEntryBoxItemsController extends BaseController
             'item' => $item->toArray(),
             'containerId' => null,
         ];
-        return response()->json($data);
+        return $this->response($data);
     }
 }

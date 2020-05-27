@@ -14,7 +14,7 @@ class ChukouyiOAuth2Controller extends BaseController
     {
         $fedexAccessToken = FedEx::getAccessToken();
         $uspsAccessToken = ZiptoUsps::getAccessToken();
-        return view('admin.chukouyi-oauth2.index', compact('fedexAccessToken', 'uspsAccessToken'));
+        return $this->response(compact('fedexAccessToken', 'uspsAccessToken'));
     }
 
     public function fedexStart()
@@ -28,7 +28,7 @@ class ChukouyiOAuth2Controller extends BaseController
 
         $authUrl = 'https://openapi.chukou1.cn/oauth2/authorization?' . http_build_query($params);
 
-        return redirect($authUrl);
+        return $this->response(['redirect' => $authUrl]);
     }
 
     public function fedexToken(Request $request)
@@ -36,7 +36,8 @@ class ChukouyiOAuth2Controller extends BaseController
         $code = $request->input('code', '');
 
         FedEx::setToken('code', $code, 'authorization_code');
-        return redirect('/admin/chukouyi-oauth2');
+
+        return $this->response(['redirect' => '/admin/chukouyi-oauth2']);
     }
 
     public function uspsStart()
@@ -50,7 +51,7 @@ class ChukouyiOAuth2Controller extends BaseController
 
         $authUrl = 'https://openapi.chukou1.cn/oauth2/authorization?' . http_build_query($params);
 
-        return redirect($authUrl);
+        return $this->response(['redirect' => $authUrl]);
     }
 
     public function uspsToken(Request $request)
@@ -58,6 +59,7 @@ class ChukouyiOAuth2Controller extends BaseController
         $code = $request->input('code', '');
 
         ZiptoUsps::setToken('code', $code, 'authorization_code');
-        return redirect('/admin/chukouyi-oauth2');
+
+        return $this->response(['redirect' => '/admin/chukouyi-oauth2']);
     }
 }

@@ -15,11 +15,6 @@ use Illuminate\Support\Facades\DB;
 
 class HomeController extends BaseController
 {
-    public function index()
-    {
-        return view('admin.index.index');
-    }
-
     public function revisionable(Request $request)
     {
         $queryUserId = $request->input('queryUserId');
@@ -59,19 +54,16 @@ class HomeController extends BaseController
 
         $revisions = $revisionQuery->paginate(50);
 
-        return view(
-            'admin.index.revision',
-            compact(
-                'revisions',
-                'queryUserId',
-                'queryModelId',
-                'queryModelType',
-                'queryURL',
-                'queryDateRange',
-                'startDate',
-                'endDate'
-            )
-        );
+        return $this->response(compact(
+            'revisions',
+            'queryUserId',
+            'queryModelId',
+            'queryModelType',
+            'queryURL',
+            'queryDateRange',
+            'startDate',
+            'endDate'
+        ));
     }
 
     public function submitDhlManifest(Request $request)
@@ -103,15 +95,11 @@ class HomeController extends BaseController
 
             if (count($errors) > 0) {
                 $msg = implode(', ', $errors);
-                Helper::flashMessage('提交完成. ' . $msg, 'error');
-                return back();
+                return $this->response([], '提交完成. ' . $msg, 400);
             }
 
-            Helper::flashMessage('提交完成.');
-            return back();
+            return $this->response();
         }
-
-        return view('admin.index.submit-dhl-manifest');
     }
 
     public function importOsmTracking(Request $request)
@@ -121,14 +109,12 @@ class HomeController extends BaseController
         if ($request->isMethod('post')) {
             $file = $request->file('trackings');
             if (!$file) {
-                Helper::flashMessage('请选择文件', 'danger');
-                return back();
+                return $this->response([], '请选择文件', 400);
             }
 
             $warehouse = $request->get('warehouse', '');
             if (!$warehouse) {
-                Helper::flashMessage('请选择仓库', 'danger');
-                return back();
+                return $this->response([], '请选择仓库', 400);
             }
 
             $clientName = $file->getClientOriginalName();
@@ -181,11 +167,8 @@ class HomeController extends BaseController
                 }
             }
 
-            Helper::flashMessage('导入成功');
-            return back();
+            return $this->response();
         }
-
-        return view('admin.index.import-osm-tracking');
     }
 
     public static function readCsv($fileName)

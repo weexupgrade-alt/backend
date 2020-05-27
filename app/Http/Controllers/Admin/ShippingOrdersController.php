@@ -15,7 +15,7 @@ class ShippingOrdersController extends BaseController
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 
-        return view('admin.shipping-orders.edit-order-manually', compact('order'));
+        return $this->response(compact('order'));
     }
 
     public function updateOrderManually(Request $request, $id)
@@ -55,11 +55,7 @@ class ShippingOrdersController extends BaseController
 
         $order->save();
 
-        if ($request->isJson()) {
-            return response()->json($order->toArray());
-        } else {
-            return back()->with('message', '操作成功');
-        }
+        return $this->response($order);
     }
 
     private function findOrderByIdAndType($id, $type)

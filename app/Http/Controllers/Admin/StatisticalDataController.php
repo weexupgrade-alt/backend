@@ -43,7 +43,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return view('admin.statistical.outbound-orders', compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
+        return $this->reponse(compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
     }
 
     public function bulkOutboundOrders(Request $request)
@@ -56,7 +56,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return view('admin.statistical.bulk-outbound-orders', compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
+        return $this->reponse(compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
     }
 
     public function returnPlanEntries(Request $request)
@@ -69,7 +69,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return view('admin.statistical.return-plan-entries', compact('userId', 'warehouseId', 'returnPlanEntry', 'warehouseStorage', 'status'));
+        return $this->reponse(compact('userId', 'warehouseId', 'returnPlanEntry', 'warehouseStorage', 'status'));
     }
 
     public function userBills(Request $request)
@@ -82,7 +82,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return view('admin.statistical.user-bills', compact('userId', 'type', 'take', 'userBill', 'topBill', 'status'));
+        return $this->reponse(compact('userId', 'type', 'take', 'userBill', 'topBill', 'status'));
     }
 
     public function profitCashedOut(Request $request)
@@ -90,19 +90,18 @@ class StatisticalDataController extends BaseController
         $cashedAmount = $request->get('cashed_amount');
         $adminUserId = $request->get('admin_user_id');
         if (!$cashedAmount) {
-            return back()->with(['message' => '提现金额必填且必须大于0', 'alert-class' => 'danger']);
+            return $this->reponse([], '提现金额必填且必须大于0', 400);
         }
 
         $adminUser = \Auth::guard('admin')->user();
 
         if (!in_array($adminUser->id, [2, 3, 5])) {
-            return back()->with(['message' => '无提现权限', 'alert-class' => 'danger']);
+            return $this->reponse([], '无提现权限', 400);
         }
 
         $result = $this->service->getData("profit_cashed_out", ['admin_user_id' => $adminUserId, 'cashed_amount' => $cashedAmount], true);
 
-        $alertClass = ($result->code == 1) ? 'danger' : 'success';
-        return back()->with(['message' => $result->message, 'alert-class' => $alertClass]);
+        return $this->reponse([], $result->message);
     }
 
     public function profitStatements(Request $request)
@@ -114,13 +113,14 @@ class StatisticalDataController extends BaseController
             $adminUserId = $adminUser->id;
         }
 
+        // TODO cashed out 页面
         if ((in_array($adminUser->id, [2, 3, 5])) && $request->get('cashed-out')) {
             return view('admin.statistical.profit-cashed-out');
         }
 
         $profits = $this->service->getData("profit_statements", ['admin_user_id' => $adminUserId]);
 
-        return view('admin.statistical.profit-statements', compact('profits'));
+        return $this->response(compact('profits'));
     }
 
     public function profitDetails(Request $request)
@@ -151,7 +151,7 @@ class StatisticalDataController extends BaseController
             return (new ProfitStatementWriter($profits, $createdAt . '提成流水明细.csv'))->download();
         }
 
-        return view('admin.statistical.profit-details', compact('profits'));
+        return $this->response(compact('profits'));
     }
 
     public function salesPerformances(Request $request)
@@ -167,6 +167,6 @@ class StatisticalDataController extends BaseController
 
         $salesPerformances = $this->service->getData("sales_performances", ['admin_user_id' => $adminUserId, 'duration' => $duration]);
 
-        return view('admin.statistical.sales-performances', compact('salesPerformances', 'duration'));
+        return $this->response(compact('salesPerformances', 'duration'));
     }
 }
