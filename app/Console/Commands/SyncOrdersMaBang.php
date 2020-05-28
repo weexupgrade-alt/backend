@@ -73,14 +73,16 @@ class SyncOrdersMaBang extends Command
                         Helper::custom_logs('mabang_get_order_info_error', $val->msg);
                         continue;
                     }
+                    
                     // 是否已经存在order
-                    $outboundOrder = OutboundOrder::where('erp_order_id', $val->orderId)
+                    $outboundOrder = OutboundOrder::where('erp_name', User::ERP_MABANG)
+                        ->where('erp_order_id', $val->orderId)
                         ->where('user_id', $user->id)
                         ->first();
 
                     if ($outboundOrder) {
                         if ($outboundOrder->state == OutboundOrder::STATE_DRAFT) {
-                            Helper::custom_logs('mabang_get_order_info', $val->orderId . " confirm again...");
+                            Helper::custom_logs('mabang_get_order_info', $val->orderId . " confirm...");
                             $outboundOrder->runEvent('confirm');
                         } else {
                             Helper::custom_logs('mabang_get_order_info_error', $val->orderId . " exists...");
@@ -159,6 +161,7 @@ class SyncOrdersMaBang extends Command
                         'email' => $val->email,
                     ]);
                     $order->shipTo()->save($address);
+
                     foreach ($items as $v) {
                         $id = $v['commodity_id'];
                         $count = $v['count'];
@@ -168,7 +171,9 @@ class SyncOrdersMaBang extends Command
                         $order->items()->save($orderItem);
                     }
 
-                    $order->runEvent('confirm');
+                    if ($order->items->count() == count($items)) {
+                        $order->runEvent('confirm');
+                    }
                 } catch (\Exception $e) {
                     Helper::custom_logs('mabang_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage());
                 }

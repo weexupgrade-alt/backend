@@ -313,6 +313,8 @@ class OutboundOrder extends ShippingOrder implements
         return $query->whereIn('state', [
             static::STATE_DRAFT,
             static::STATE_WAITING_FOR_SORT,
+            static::STATE_SORTING,
+            static::STATE_SORTED,
         ]);
     }
 

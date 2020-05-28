@@ -20,19 +20,20 @@ class ManifestsController extends Controller
     public function store()
     {
         $dhlOrders = $this->dhlOrders();
-        $osmOrders = $this->osmOrders();
+        // $osmOrders = $this->osmOrders();
 
-        if (($dhlOrders['totalCount'] + $osmOrders['totalCount']) == 0) {
-            return $this->response(['redirect' => url('admin.manifests.index')], '无可生成Manifest的订单', 400);
+        // + $osmOrders['totalCount']
+        if ($dhlOrders['totalCount'] == 0) {
+            return redirect()->route('admin.manifests.index')->with('message', '无可生成Manifest的订单')->with('alert-class', 'danger');
         }
 
         $errorMessage = null;
         $manifest = new Manifest();
 
-        if ($osmOrders['totalCount'] > 0) {
+        // if ($osmOrders['totalCount'] > 0) {
             // TODO 涉及分仓 暂停OSM Manifest生成
             // $manifest->getOsmUrl($osmOrders['osmOrders']);
-        }
+        // }
 
         try {
             $manifest->getDhlUrl($dhlOrders['domesticOrders'], $dhlOrders['internationalOrders']);
@@ -48,10 +49,10 @@ class ManifestsController extends Controller
         }
 
         if ($errorMessage) {
-            return $this->response(['redirect' => url('admin.manifests.index')], $errorMessage, 400);
+            return redirect()->route('admin.manifests.index')->with('message', $errorMessage)->with('alert-class', 'danger');
         }
 
-        return $this->response(['redirect' => url('admin.manifests.index')], '生成成功');
+        return redirect()->route('admin.manifests.index')->with('message', '生成成功');
     }
 
     private function dhlOrders()
