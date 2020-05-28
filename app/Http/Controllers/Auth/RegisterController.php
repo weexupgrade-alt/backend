@@ -85,13 +85,12 @@ class RegisterController extends Controller
         ]);
 
         if ($user) {
-            //add by cl . 用户注册后 "除了PAC_SS渠道，处理费折扣默认设置-0.2"
             $allShipChannels   = config('shipping.channels');
-            $default_discounts = array();
+            $default_discounts = [];
             foreach ($allShipChannels as $channelKey => $value) {
                 $channel = ShippingChannel::get($channelKey);
                 if ($channelKey != "PAC_SS" && !$channel->isPlusPackage()) {
-                    $channelDiscount                = array("processing_charge_discount" => 0.2);
+                    $channelDiscount = ["processing_charge_discount" => 0.2];
                     $default_discounts[$channelKey] = $channelDiscount;
                 }
             }

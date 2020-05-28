@@ -65,7 +65,7 @@ class WarehouseCommoditiesController extends BaseController
 
         $resources = $commodityQuery->get();
 
-        return view('home.warehouse-commodities.index', compact(
+        return $this->response(compact(
             'resources',
             'barCode',
             'chineseName',

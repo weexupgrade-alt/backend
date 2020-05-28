@@ -15,11 +15,6 @@ use GuzzleHttp\Promise;
 
 class ShippingChargeCalculateController extends BaseController
 {
-    public function index()
-    {
-        return view('home.shipping-charge-calculate.index');
-    }
-
     public function store(Request $request)
     {
         $this->validate($request, [
@@ -91,8 +86,7 @@ class ShippingChargeCalculateController extends BaseController
                 try {
                     $price = $api->getCharge();
                 } catch (LogicException $e) {
-                    Helper::flashMessage($e->getMessage(), 'danger');
-                    return back()->withInput();
+                    return $this->response([], $e->getMessage(), 400);
                 }
             } else {
                 try {
@@ -118,7 +112,7 @@ class ShippingChargeCalculateController extends BaseController
             ];
         }
 
-        return back()->withInput()->with('res', $res);
+        return $this->response($res);
     }
 
     protected function getShippingZone(ShippingChannel $channel, $postalCode)

@@ -22,7 +22,8 @@ class ImagesController extends Controller
         }
 
         $file = $this->imagesToPdf($imageUrls);
+        $redirect = '/labels-dir/' . basename($file);
 
-        return redirect('/labels-dir/' . basename($file));
+        return $this->response(compact('redirect'));
     }
 }

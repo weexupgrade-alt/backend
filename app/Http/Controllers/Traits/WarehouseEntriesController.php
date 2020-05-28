@@ -35,7 +35,8 @@ trait WarehouseEntriesController
     {
         $warehouse_entry = $this->getResourceQuery()->with('boxes.items.commodity')->find($id);
         $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
-        return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
+        
+        return $this->response(compact('warehouse_entry', 'is_bulk'));
     }
 
     public function index(Request $request)
@@ -75,7 +76,7 @@ trait WarehouseEntriesController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        return view('home.warehouse-entries.index', compact('resources', 'state', 'shippingCount', 'onShelvesCount', 'deletedCount', 'entryId', 'warehouseId'));
+        return $this->response(compact('resources', 'state', 'shippingCount', 'onShelvesCount', 'deletedCount', 'entryId', 'warehouseId'));
     }
 
     /**
@@ -85,7 +86,7 @@ trait WarehouseEntriesController
      */
     public function create()
     {
-        return view('home.warehouse-entries.create', [
+        return $this->response([
             'commodities' => $this->getCommodities(),
             'createUrl' => route($this->routeNameSpace() . '.store'),
             'uploadUrl' => route($this->routeNameSpace() . '.batch-store'),
@@ -111,7 +112,7 @@ trait WarehouseEntriesController
             throw new LogicException($e->getMessage());
         }
 
-        return response()->json(['data' => '成功上传' . $count . '条产品信息']);
+        return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
     protected function beforeStore($request)
@@ -176,7 +177,7 @@ trait WarehouseEntriesController
             }
         });
 
-        return response()->json('创建成功');
+        return $this->response();
     }
 
     public function show($id)
@@ -187,7 +188,7 @@ trait WarehouseEntriesController
             ->with('orders')
             ->where(['id' => $id])
             ->first();
-        return response()->json($warehouseEntry->toArray());
+        return $this->response($warehouseEntry);
     }
 
     public function update($id, Request $request)
@@ -196,7 +197,7 @@ trait WarehouseEntriesController
         $data = $request->input('data');
         $warehouseEntry->update($data);
 
-        return response()->json('修改成功');
+        return $this->response();
     }
 
     public function destroy($id, Request $request)
@@ -216,8 +217,7 @@ trait WarehouseEntriesController
             }
         }
 
-        $request->session()->flash('message', '删除成功');
-        return back();
+        return $this->response();
     }
 
     public function requestCount(Request $request, $id)
@@ -225,20 +225,18 @@ trait WarehouseEntriesController
         $warehouseEntry = $this->findResourceById($id);
 
         if (!$warehouseEntry) {
-            $request->session()->flash('message', '未找到对应的入库单，请核对');
-            $request->session()->flash('alert-class', 'danger');
+            return $this->response([], '未找到对应的入库单，请核对', 400);
         } else {
             \DB::transaction(function () use ($warehouseEntry) {
                 try {
                     $chargeManager = $warehouseEntry->getChargeManager();
                     $chargeManager->doCharge();
                 } catch (UserStatementException $exception) {
-                    Helper::flashMessage($exception->getMessage(), 'danger');
+                    return $this->response([], $exception->getMessage(), 400);
                 }
             });
-            $request->session()->flash('message', '请求成功');
         }
-        return back();
+        return $this->response();
     }
 
     public function countDetail(Request $request, $id)
@@ -254,7 +252,7 @@ trait WarehouseEntriesController
                 return $query;
             })->orderBy('id')->get();
 
-            return view('home.warehouse-entries.count-detail', compact('items'));
+            return $this->response(compact('items'));
         }
     }
 
@@ -285,7 +283,7 @@ trait WarehouseEntriesController
         }
 
 
-        return view('home.warehouse-entries.detail', compact('data'));
+        return $this->response(compact('data'));
     }
 
     protected function getResourceModelName()

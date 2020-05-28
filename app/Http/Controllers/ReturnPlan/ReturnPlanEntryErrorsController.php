@@ -28,13 +28,13 @@ class ReturnPlanEntryErrorsController extends Controller
 
         $errors = $query->paginate();
 
-        return view('return-plan.errors.index', compact('errors', 'state'));
+        return $this->response(compact('errors', 'state'));
     }
 
     public function show($id)
     {
         $error = ReturnPlanEntryError::query()->where('user_id', \Auth::user()->id)->find($id);
-        return view('return-plan.errors.show', compact('error'));
+        return $this->response(compact('error'));
     }
 
     public function update($id, Request $request)
@@ -56,11 +56,9 @@ class ReturnPlanEntryErrorsController extends Controller
                 $entryError->requestTakePhoto();
             }
         } catch (UserStatementException | ChargeException | LogicException $e) {
-            Helper::flashMessage($e->getMessage(), 'danger');
-            return back();
+            return $this->response([], $e->getMessage(), 400);
         }
 
-        Helper::flashMessage('处理成功');
-        return back();
+        return $this->response();
     }
 }

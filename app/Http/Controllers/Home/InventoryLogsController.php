@@ -61,7 +61,7 @@ class InventoryLogsController extends BaseController
         }
 
         $logs = $logsQuery->paginate(50);
-        return view('home.inventory-logs.index', compact(
+        return $this->response(compact(
             'logs',
             'queryBarcode',
             'querySKU',

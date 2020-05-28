@@ -34,7 +34,6 @@ class SyncOrdersLogisticsStatus extends Command
     public function __construct()
     {
         parent::__construct();
-        require_once(base_path('app/Services/FedEx/library/fedex-common.php5'));
     }
 
     const USERNAME = 'pacificasiana.track';
@@ -69,7 +68,6 @@ class SyncOrdersLogisticsStatus extends Command
     {
         try {
             $this->dhl();
-            // $this->fedex();
             $this->usps();
             Helper::custom_logs('track_status', 'success');
         } catch (\Exception $exception) {
@@ -257,78 +255,6 @@ class SyncOrdersLogisticsStatus extends Command
 
                 $order->delivery_info = $status;
                 $order->save();
-            }
-        }
-    }
-
-    public function fedex()
-    {
-        $path_to_wsdl = base_path('app/Services/FedEx/wsdl/TrackService_v16.wsdl');
-
-        $orders = OutboundOrder::where('shipping_channel_key', 'FedEx')
-            ->where('delivered_time', null)
-            ->where('state', 'finished')
-            ->get();
-
-        foreach ($orders as $order) {
-            $request['WebAuthenticationDetail'] = array(
-                'ParentCredential' => array(
-                    'Key' => getProperty('parentkey'),
-                    'Password' => getProperty('parentpassword')
-                ),
-                'UserCredential' => array(
-                    'Key' => getProperty('key'),
-                    'Password' => getProperty('password')
-                )
-            );
-
-            $request['ClientDetail'] = array(
-                'AccountNumber' => getProperty('shipaccount'),
-                'MeterNumber' => getProperty('meter')
-            );
-            $request['TransactionDetail'] = array('CustomerTransactionId' => '*** Track Request using PHP ***');
-            $request['Version'] = array(
-                'ServiceId' => 'trck',
-                'Major' => '16',
-                'Intermediate' => '0',
-                'Minor' => '0'
-            );
-            $request['SelectionDetails'] = array(
-                'PackageIdentifier' => array(
-                    'Type' => 'TRACKING_NUMBER_OR_DOORTAG',
-                    'Value' => $order->tracking_no // Replace 'XXX' with a valid tracking identifier
-                )
-            );
-
-            // Refer to http://us3.php.net/manual/en/ref.soap.php for more information
-            $client = new \SoapClient($path_to_wsdl, array('trace' => 1));
-            $response = $client->track($request);
-
-            if ($response->HighestSeverity != 'FAILURE' && $response->HighestSeverity != 'ERROR') {
-                if ($response->HighestSeverity == 'SUCCESS') {
-                    $status = strtolower($response->CompletedTrackDetails->TrackDetails->StatusDetail->Description);
-                    switch ($status) {
-                        case "pickde up":
-                            $status = '已取件';
-                            break;
-                        case "in transit":
-                            $status = '转运中';
-                            break;
-                        case "out for delivery":
-                            $status = '外出投递';
-                            break;
-                        case "delivered":
-                            $status = '送达';
-                            $order->delivered_time = date('Y-m-d H:i:s', strtotime($response->CompletedTrackDetails->TrackDetails->StatusDetail->CreationTime));
-                            break;
-                        default:
-                            $status = '转运中';
-                            break;
-                    }
-
-                    $order->delivery_info = $status;
-                    $order->save();
-                }
             }
         }
     }

@@ -22,6 +22,6 @@ class MessagesController extends BaseController
             }
         });
 
-        return response()->json('阅读成功');
+        return $this->response([], '阅读成功');
     }
 }

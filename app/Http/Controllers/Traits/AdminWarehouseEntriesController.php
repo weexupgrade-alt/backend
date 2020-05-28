@@ -66,7 +66,7 @@ trait AdminWarehouseEntriesController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        return view('admin.warehouse-entries.index', compact(
+        return $this->response(compact(
             'resources',
             'state',
             'shippingCount',
@@ -86,7 +86,8 @@ trait AdminWarehouseEntriesController
             ->with('orders')
             ->where(['id' => $id])
             ->first();
-        return response()->json($warehouseEntry->toArray());
+
+        return $this->response($warehouseEntry);
     }
 
     public function showOneBox($id, $boxId)
@@ -106,7 +107,8 @@ trait AdminWarehouseEntriesController
 
         $ret = $warehouseEntry->toArray();
         $ret["boxes"] = $oneBox;
-        return response()->json($ret);
+
+        return $this->response($ret);
     }
 
     public function search(Request $request)
@@ -140,7 +142,7 @@ trait AdminWarehouseEntriesController
     public function print($id)
     {
         $warehouseEntry = $this->getResourceQuery()->with('boxes.items')->where(['id' => $id])->first();
-        return view('admin.warehouse-entries.print', compact('warehouseEntry'));
+        return $this->response(compact('warehouseEntry'));
     }
 
     public function update($id, Request $request)
@@ -148,15 +150,16 @@ trait AdminWarehouseEntriesController
         $warehouseEntry = $this->findResourceById($id);
         $data = $request->input('data');
         $warehouseEntry->update($data);
-        return response()->json('修改成功');
+        
+        return $this->response();
     }
 
     public function destroy($id)
     {
         $warehouseEntry = $this->findResourceById($id);
         $warehouseEntry->delete();
-        request()->session()->flash('message', '删除成功');
-        return back();
+
+        return $this->response();
     }
 
     public function changeToOnShelvesState($id, Request $request)
@@ -166,7 +169,6 @@ trait AdminWarehouseEntriesController
         $warehouseEntry->save();
         MessageHelper::createEntryReceivedMessages($warehouseEntry->user_id, $warehouseEntry->entryId);
 
-        $request->session()->flash('message', '修改状态成功');
-        return back();
+        return $this->response();
     }
 }

@@ -16,37 +16,38 @@ class SettingsController extends BaseController
 
     public function store(Request $request)
     {
-        $balance_lower_than       = $request->input('balance_lower_than');
-        $user                     = \Auth::user();
-        $user->balance_lower_than = $balance_lower_than;
+        $balanceLowerThan = $request->input('balance_lower_than');
+        $user = \Auth::user();
+        $user->balance_lower_than = $balanceLowerThan;
         $user->save();
 
-        Helper::flashMessage('保存成功');
-        return back();
+        return $this->response();
     }
-
 
     public function mwsAccounts()
     {
-        return view('home.settings.mws-accounts', ['accounts' => MwsAccount::where('user_id', \Auth::user()->id)
-            ->orderBy('id', 'desc')
-            ->get()]);
+        return $this->response([
+            'accounts' => MwsAccount::where('user_id', \Auth::user()->id)
+                ->orderBy('id', 'desc')
+                ->get()
+        ]);
     }
 
     public function createMwsAccounts()
     {
         $account = new MwsAccount();
-        return view('home.settings.mws-accounts-form', compact('account'));
+        return $this->response(compact('account'));
     }
 
     public function editMwsAccounts($id)
     {
         $account = MwsAccount::find($id);
+        
         if (!$account) {
-            Helper::flashMessage('请选择正确的账号');
-            return back();
+            return $this->response([], '请选择正确的账号', 404);
         }
-        return view('home.settings.mws-accounts-form', compact('account'));
+
+        return $this->response(compact('account'));
     }
 
 
@@ -54,66 +55,59 @@ class SettingsController extends BaseController
     {
         $account = MwsAccount::find($id);
         if (!$account) {
-            Helper::flashMessage('请选择正确的账号');
-            return back();
+            return $this->response([], '请选择正确的账号', 404);
         }
+
         $status = $account->status == 1 ? 0 : 1;
         if ($status == 1) {
             MwsAccount::where('user_id', $account->user_id)->update(['status' => 0]);
         }
-
         $account->status = $status;
         $account->save();
 
-
-        Helper::flashMessage('修改成功');
-        return back();
+        return $this->response();
     }
 
 
     public function storeMwsAccounts(Request $request)
     {
-        $aws_access_key_id     = $request->input('aws_access_key_id');
+        $aws_access_key_id = $request->input('aws_access_key_id');
         $aws_secret_access_key = $request->input('aws_secret_access_key');
-        $merchant_id           = $request->input('merchant_id');
-        $account_name          = $request->input('account_name');
-        $user                  = \Auth::user();
-        $model                 = new MwsAccount();
-        //$status                = $model->hasStatus($user->id);
-        $model->account_name     = $account_name;
-        $model->aws_access_key_id     = $aws_access_key_id;
+        $merchant_id = $request->input('merchant_id');
+        $account_name = $request->input('account_name');
+
+        $user = \Auth::user();
+        $model = new MwsAccount();
+        $model->account_name = $account_name;
+        $model->aws_access_key_id = $aws_access_key_id;
         $model->aws_secret_access_key = $aws_secret_access_key;
-        $model->merchant_id           = $merchant_id;
-        $model->user_id               = $user->id;
-        $model->status                = 0;
+        $model->merchant_id = $merchant_id;
+        $model->user_id = $user->id;
+        $model->status = 0;
         $model->save();
 
-
-        Helper::flashMessage('保存成功');
-        return redirect()->route('home.settings.mws—accounts');
+        return $this->response(['redirect' => url('home.settings.mws—accounts')]);
     }
 
     public function updateMwsAccount(Request $request, $id)
     {
-        $aws_access_key_id     = $request->input('aws_access_key_id');
+        $aws_access_key_id = $request->input('aws_access_key_id');
         $aws_secret_access_key = $request->input('aws_secret_access_key');
-        $merchant_id           = $request->input('merchant_id');
-        $account_name          = $request->input('account_name');
+        $merchant_id = $request->input('merchant_id');
+        $account_name = $request->input('account_name');
 
         $model = MwsAccount::find($id);
         if (!$model) {
-            Helper::flashMessage('请选择正确的账号');
-            return back();
+            return $this->response([], '请选择正确的账号', 404);
         }
 
-        $model->account_name     = $account_name;
-        $model->aws_access_key_id     = $aws_access_key_id;
+        $model->account_name = $account_name;
+        $model->aws_access_key_id = $aws_access_key_id;
         $model->aws_secret_access_key = $aws_secret_access_key;
-        $model->merchant_id           = $merchant_id;
+        $model->merchant_id = $merchant_id;
         $model->save();
 
-        Helper::flashMessage('保存成功');
-        return redirect()->route('home.settings.mws—accounts');
+        return $this->response(['redirect' => url('home.settings.mws—accounts')]);
     }
 
     public function deleteMwsAccount($id)
@@ -123,8 +117,8 @@ class SettingsController extends BaseController
         if ($account) {
             $account->delete();
         }
-        Helper::flashMessage('操作成功');
-        return back();
+        
+        return $this->response();
     }
 
     public function selectMwsAccount(Request $request)
@@ -133,11 +127,11 @@ class SettingsController extends BaseController
         $account = MwsAccount::find($request->get('id', 0));
 
         if (!$account) {
-            return response()->json(['message' => '请选择正确的亚马逊账号']);
+            return $this->response([], '请选择正确的账号', 404);
         }
 
         $account->status = 1;
         $account->save();
-        return response()->json(['message' => '切换成功']);
+        return $this->response();
     }
 }

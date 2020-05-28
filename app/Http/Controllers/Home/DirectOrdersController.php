@@ -22,16 +22,16 @@ class DirectOrdersController extends BaseController
     public function create()
     {
         if (!\Auth::user()->can_use_direct_order) {
-            return view('bulk.index.deny');
+            return $this->response([], '未开通虚拟仓服务', 400);
         }
 
-        return view('home.direct-orders.create');
+        return $this->response();
     }
 
     public function show($id)
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
-        $html  = view('home.outbound-orders.show', compact('order'))->render();
-        return response()->json($html);
+
+        return $this->response(compact('order'));
     }
 }

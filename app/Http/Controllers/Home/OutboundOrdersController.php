@@ -47,14 +47,14 @@ class OutboundOrdersController extends BaseController
     public function edit($id)
     {
         $order = $this->baseQuery->with(['items', 'shipTo'])->find($id);
-        return view('home.outbound-orders.edit', compact('order'));
+        return $this->response(compact('order'));
     }
 
     public function show($id)
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
-        $html  = view('home.outbound-orders.show', compact('order'))->render();
-        return response()->json($html);
+
+        return $this->response(compact('order'));;
     }
 
     public function batchRevert()
@@ -76,7 +76,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        return response()->json($res);
+        return $this->response($res);
     }
 
     public function batchConfirm()
@@ -96,7 +96,7 @@ class OutboundOrdersController extends BaseController
             $res['fail'] += 1;
         }
 
-        return response()->json($res);
+        return $this->response($res);
     }
 
     public function batchDelete()
@@ -108,7 +108,7 @@ class OutboundOrdersController extends BaseController
             $order->delete();
         }
 
-        return response()->json();
+        return $this->response();
     }
 
     public function index(Request $request)
@@ -191,9 +191,7 @@ class OutboundOrdersController extends BaseController
             $startDate = Carbon::parse($startDate);
             $endDate = Carbon::parse($endDate);
             if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 30) {
-                $request->session()->flash('message', '导出记录最多不能超过30天，请核对');
-                $request->session()->flash('alert-class', 'danger');
-                return back();
+                return $this->response([], '导出记录最多不能超过30天，请核对', 400);
             }
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
@@ -241,7 +239,7 @@ class OutboundOrdersController extends BaseController
 
         $orders = $ordersQuery->paginate(50);
 
-        return view("home.outbound-orders.index", compact(
+        return $this->response(compact(
             'orders',
             'currentState',
             'queryOrderId',
@@ -268,24 +266,23 @@ class OutboundOrdersController extends BaseController
             ->get();
 
         $tuneCommodity = $originCommodidy;
-        return view('home.outbound-orders.create', compact("tuneCommodity"));
+        return $this->response(compact("tuneCommodity"));
     }
 
     public function confirm(Request $request, $id)
     {
         $order = $this->findById($id);
+
         try {
             if (!$order->shipping_channel_key) {
                 throw new LogicException('物流渠道不存在，请核对');
             }
 
             $order->runEvent('confirm');
-            $request->session()->flash('message', '操作成功');
+            return $this->response();
         } catch (LogicException $e) {
-            $request->session()->flash('message', $e->getMessage());
-            $request->session()->flash('alert-class', 'danger');
+            return $this->response([], $e->getMessage(), 400);
         }
-        return back();
     }
 
     public function cancelConfirm(Request $request, $id)
@@ -297,12 +294,10 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
             }
             $order->runEvent('cancel_confirm');
-            $request->session()->flash('message', '操作成功');
+            return $this->response();
         } catch (LogicException $e) {
-            $request->session()->flash('message', $e->getMessage());
-            $request->session()->flash('alert-class', 'danger');
+            return $this->response([], $e->getMessage(), 400);
         }
-        return back();
     }
 
     public function update(Request $request, $id)
@@ -331,7 +326,7 @@ class OutboundOrdersController extends BaseController
             }
         });
 
-        return response()->json('修改成功');
+        return $this->response();
     }
 
     public function store(Request $request)
@@ -382,7 +377,7 @@ class OutboundOrdersController extends BaseController
             }
         });
 
-        return response()->json('创建成功');
+        return $this->response();
     }
 
     protected function updateRemarkExcelData($id, $remark)
@@ -430,7 +425,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException($e->getMessage());
         }
 
-        return response()->json(['data' => '成功上传' . $count . '条订单信息']);
+        return $this->response([], '成功上传' . $count . '条订单信息');
     }
 
     protected function findById($id)
@@ -448,7 +443,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->baseQuery->canDeleted()->find($id);
         $order->delete();
-        request()->session()->flash('message', '删除成功');
-        return back();
+        
+        return $this->response();
     }
 }

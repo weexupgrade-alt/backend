@@ -28,13 +28,13 @@ trait PackingMaterialController
     public function index()
     {
         $materials = $this->getResourceQuery()->paginate(50);
-        return view('admin.packing-materials.index', compact('materials'));
+        return $this->response(compact('materials'));
     }
 
     public function create()
     {
         $material = $this->getResourceModel();
-        return view('admin.packing-materials.create', compact('material'));
+        return $this->response(compact('material'));
     }
 
     public function store(PackingMaterialsRequest $request)
@@ -43,13 +43,14 @@ trait PackingMaterialController
         $material = $this->getResourceModel($data);
         $material->save();
 
-        return redirect()->route($this->routeNameSpace() . '.index')->with('message', '创建成功');
+        return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
 
     public function edit($id)
     {
         $material = $this->findResourceById($id);
-        return view('admin.packing-materials.edit', compact('material'));
+
+        return $this->response(compact('material'));
     }
 
     public function update(PackingMaterialsRequest $request, $id)
@@ -57,13 +58,14 @@ trait PackingMaterialController
         $material = $this->findResourceById($id);
         $material->update($request->all());
 
-        return back()->with('message', '修改成功');
+        return $this->response();
     }
 
     public function destroy($id)
     {
         $material = $this->findResourceById($id);
         $material->delete();
-        return back()->with('message', '删除成功');
+        
+        return $this->response();
     }
 }

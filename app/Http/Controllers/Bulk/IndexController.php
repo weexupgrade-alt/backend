@@ -11,12 +11,12 @@ class IndexController extends Controller
     {
         $user = \Auth::user();
 
-        if ($user->can_use_bulk_service) {
-            return view('bulk.index.index', [
-                'user' => $user
-            ]);
+        if (!$user->can_use_bulk_service) {
+            return $this->response([], '未开通大宗服务', 400);
         }
 
-        return view('bulk.index.deny');
+        return $this->response([
+            'user' => $user
+        ]);
     }
 }

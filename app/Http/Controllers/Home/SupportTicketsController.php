@@ -20,7 +20,7 @@ class SupportTicketsController extends BaseController
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
-            return view('bulk.index.deny');
+            return $this->response([], '未开通站内信服务', 400);
         }
 
         $queryUserId = $request->input('queryUserId');
@@ -64,7 +64,7 @@ class SupportTicketsController extends BaseController
 
         $tickets = $query->orderBy('ticket_id', 'desc')->paginate(20);
 
-        return view('home.support-tickets.index', compact(
+        return $this->response(compact(
             'tickets',
             'queryUserId',
             'queryStatus',
@@ -83,7 +83,7 @@ class SupportTicketsController extends BaseController
             ->orderBy('created_at', 'DESC')
             ->get();
 
-        return view('home.support-tickets.show', compact('ticket', 'last_ticket'));
+        return $this->response(compact('ticket', 'last_ticket'));
     }
 
     public function create()
@@ -91,11 +91,10 @@ class SupportTicketsController extends BaseController
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
-            return view('bulk.index.deny');
+            return $this->response([], '未开通站内信服务', 400);
         }
 
-        $list = config('support_tickets_category');
-        return view('home.support-tickets.create');
+        return $this->response();
     }
 
     public function store(Request $request)
@@ -126,7 +125,7 @@ class SupportTicketsController extends BaseController
 
         SupportTicket::create($data);
 
-        return back()->with('message', '创建成功');
+        return $this->response();
     }
 
     public function reply(Request $request)
@@ -164,7 +163,7 @@ class SupportTicketsController extends BaseController
             'status' => SupportTicket::TICKET_CLIENT_REPLY
         ]);
 
-        return back()->with('message', '回复成功');
+        return $this->response();
     }
 
     public function close(Request $request)
@@ -174,7 +173,7 @@ class SupportTicketsController extends BaseController
             'status' => SupportTicket::TICKET_CLOSED
         ]);
 
-        return back()->with('message', '关闭成功');
+        return $this->response();
     }
 
     public function reopen(Request $request)
@@ -184,7 +183,7 @@ class SupportTicketsController extends BaseController
             'status' => SupportTicket::TICKET_CREATED
         ]);
 
-        return back()->with('message', '重新打开成功');
+        return $this->response();
     }
 
 
@@ -201,7 +200,7 @@ class SupportTicketsController extends BaseController
 
         foreach ($subCategory as $key => $val) {
             if ($key == $category) {
-                return response()->json($val);
+                return $this->response($val);
             }
         }
     }

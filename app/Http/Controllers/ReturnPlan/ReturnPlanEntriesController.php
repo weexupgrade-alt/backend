@@ -50,12 +50,12 @@ class ReturnPlanEntriesController extends BaseController
             throw new LogicException($e->getMessage());
         }
 
-        return response()->json(['data' => '成功上传' . $count . '条产品信息']);
+        return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
     public function create()
     {
-        return view('return-plan.return-plan-entries.create', [
+        return $this->response([
             'commodities' => $this->getCommodities(),
             'createUrl' => route($this->routeNameSpace() . '.store'),
             'redirectUrl' => route($this->routeNameSpace() . '.index'),
@@ -69,7 +69,7 @@ class ReturnPlanEntriesController extends BaseController
             ->where('id', $id)
             ->firstOrFail();
 
-        return view('return-plan.return-plan-entries.edit', [
+        return $this->response([
             'commodities' => $this->getCommodities(),
             'returnPlan' => $return_plan,
             'createUrl' => route($this->routeNameSpace() . '.update', $return_plan),
@@ -119,7 +119,7 @@ class ReturnPlanEntriesController extends BaseController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        return view('return-plan.return-plan-entries.index', compact(
+        return $this->response(compact(
             'resources',
             'state',
             'entryId',
@@ -171,7 +171,7 @@ class ReturnPlanEntriesController extends BaseController
             }
         });
 
-        return response()->json('修改成功');
+        return $this->response();
     }
 
     public function batchConfirm(Request $request)
@@ -192,7 +192,7 @@ class ReturnPlanEntriesController extends BaseController
             }
         }
 
-        return response()->json($res);
+        return $this->response($res);
     }
 
     public function confirm(Request $request, $id)
@@ -201,12 +201,10 @@ class ReturnPlanEntriesController extends BaseController
         try {
             $this->confirmEntry($return_plan);
         } catch (LogicException $exception) {
-            Helper::flashMessage($exception->getMessage(), 'danger');
-            return back();
+            return $this->response([], $exception->getMessage(), 400);
         }
 
-        Helper::flashMessage('操作成功');
-        return back();
+        return $this->response();
     }
 
     protected function confirmEntry($entry)
@@ -237,7 +235,8 @@ class ReturnPlanEntriesController extends BaseController
     public function show($id)
     {
         $entry = $this->findResourceById($id);
-        return view('return-plan.return-plan-entries.show', compact('entry'));
+        
+        return $this->response(compact('entry'));
     }
 
     protected function getResourceModelName()

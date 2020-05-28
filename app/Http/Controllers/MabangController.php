@@ -29,10 +29,11 @@ class MabangController extends Controller
             $user = User::where('erp_name', User::ERP_MABANG)->where('erp_account_id', $data->tCompanyId)->first();
             $user->erp_access_token = $data->accessToken;
             $user->save();
-            Helper::flashMessage('授权成功');
+            $message = '授权成功';
         } else {
-            Helper::flashMessage('授权失败', 'danger');
+            $message = '授权失败';
         }
-        return redirect()->route('home.mabang.mabang-account');
+
+        return $this->response(['redirect' => url('home.mabang.mabang-account')], $message);
     }
 }

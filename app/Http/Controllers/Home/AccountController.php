@@ -29,13 +29,13 @@ class AccountController extends BaseController
         }
 
         if (!Hash::check($oldPassword, $user->password)) {
-            return back()->with(['message' => '原密码不正确', 'alert-class' => 'danger']);
+            return $this->response([], '原密码不正确', 400);
         }
 
         $user->password = Hash::make($password);
         $user->save();
 
-        return back()->with(['message' => '修改成功']);
+        return $this->response();
     }
 
     public function createApiToken()
@@ -51,6 +51,6 @@ class AccountController extends BaseController
         $user->api_token = $token;
         $user->save();
 
-        return back()->with('message', '生成成功');
+        return $this->response();
     }
 }

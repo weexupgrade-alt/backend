@@ -204,8 +204,8 @@ class MaBangService
             [
                 'data' => [
                     'page' => $page, //100481
-                    'startTime' => date('Y-m-d', time() - 86400 * 4),
-                    'endTime' => date('Y-m-d', time() + 86400)
+                    'startTime' => date('Y-m-d', time() - 86400 * 4) . ' 00:00:00',
+                    'endTime' => date('Y-m-d', time() + 86400) . ' 00:00:00'
                 ]
             ],
             $this->getCommonData('get_order_info', $user->erp_access_token)

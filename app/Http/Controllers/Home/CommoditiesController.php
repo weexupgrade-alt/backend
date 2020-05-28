@@ -23,14 +23,12 @@ class CommoditiesController extends BaseController
         $commodity = $this->findResourceById($id);
 
         if (!$changeCount || !$newBarCode) {
-            Helper::flashMessage('转换失败, 转换数量必须大于0. 大宗条码必填. ', 'danger');
-            return back();
+            return $this->response([], '转换失败, 转换数量必须大于0. 大宗条码必填. ', 400);
         }
 
         $commodityTotalCount = $commodity->totalCountByWarehouse($warehouseId);
         if ($changeCount > $commodityTotalCount) {
-            Helper::flashMessage('转换失败, 库存数量不足. 库存数量为' . $commodityTotalCount, 'danger');
-            return back();
+            return $this->response([], '转换失败, 库存数量不足. 库存数量为' . $commodityTotalCount, 400);
         }
 
         \DB::transaction(function () use ($commodity, $changeCount, $warehouseId, $newBarCode) {
@@ -60,6 +58,6 @@ class CommoditiesController extends BaseController
             }
         });
 
-        return response()->json();
+        return $this->response();
     }
 }

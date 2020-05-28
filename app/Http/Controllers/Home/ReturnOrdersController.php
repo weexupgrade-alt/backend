@@ -28,7 +28,8 @@ class ReturnOrdersController extends BaseController
     public function edit($id)
     {
         $order = $this->baseQuery->with(['items', 'shipFrom'])->find($id);
-        return view('home.return-orders.edit', compact('order'));
+
+        return $this->response(compact('order'));
     }
 
     public function index(Request $request)
@@ -67,7 +68,7 @@ class ReturnOrdersController extends BaseController
 
         $orders = $ordersQuery->orderBy('id', 'desc')->paginate(50);
 
-        return view('home.return-orders.index', compact(
+        return $this->response(compact(
             'orders',
             'currentState',
             'queryOrderId',
@@ -82,26 +83,20 @@ class ReturnOrdersController extends BaseController
     public function confirm(Request $request, $id)
     {
         $order = $this->baseQuery->find($id);
+        
         try {
             $order->runEvent('confirm');
-            $request->session()->flash('message', '操作成功');
+            return $this->response();
         } catch (\Exception $e) {
-            $request->session()->flash('message', $e->getMessage());
-            $request->session()->flash('alert-class', 'danger');
+            return $this->response([], $e->getMessage(), 400);
         }
-        return back();
-    }
-
-    public function create()
-    {
-        return view('home.return-orders.create');
     }
 
     public function show($id)
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
-        $html = view('home.return-orders.show', compact('order'))->render();
-        return response()->json($html);
+        
+        return $this->response(compact('order'));
     }
 
     public function update($id, Request $request)
@@ -130,7 +125,7 @@ class ReturnOrdersController extends BaseController
             }
         });
 
-        return response()->json('修改成功');
+        return $this->response();
     }
 
     public function batchStore(Request $request)
@@ -143,7 +138,7 @@ class ReturnOrdersController extends BaseController
             throw new LogicException($e->getMessage());
         }
 
-        return response()->json(['data' => '成功上传' . $count . '条订单信息']);
+        return $this->response([], '成功上传' . $count . '条订单信息');
     }
 
     public function store(Request $request)
@@ -172,15 +167,15 @@ class ReturnOrdersController extends BaseController
             }
         });
 
-        return response()->json('创建成功');
+        return $this->response();
     }
 
     public function destroy($id)
     {
         $order = $this->baseQuery->find($id);
         $order->delete();
-        request()->session()->flash('message', '删除成功');
-        return back();
+        
+        return $this->response();
     }
 
     protected function routeNameSpace()

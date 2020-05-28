@@ -27,13 +27,13 @@ class HomeController extends BaseController
 
         $amount = UserBill::where('user_id', \Auth::user()->id)->where('status', 0)->sum('amount');
 
-        return view('home', compact('unreadMessageCount', 'amount'));
+        return $this->response(compact('unreadMessageCount', 'amount'));
     }
 
     public function logout()
     {
         Auth::logout();
-        return redirect('/login');
+        return $this->response(['redirect' => '/login']);
     }
 
     public function verifyEmail($token)
@@ -44,12 +44,11 @@ class HomeController extends BaseController
             $user->email_verify = 1;
             $user->save();
 
-            Helper::flashMessage('邮箱验证成功', 'success');
+            $message = '邮箱验证成功';
         } else {
-            Helper::flashMessage('邮箱验证失败', 'error');
+            $message = '邮箱验证失败';
         }
 
-
-        return redirect()->route('user.dashboard');
+        return $this->response(['redirect' => 'user.dashboard'], $message);
     }
 }

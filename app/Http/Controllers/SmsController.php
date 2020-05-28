@@ -26,6 +26,19 @@ class SmsController
             ->asGlobalClient();
     }
 
+    protected function response($data = [], $msg = '操作成功', $code = 200)
+    {
+        if (method_exists($data, 'toArray')) {
+            $data = $data->toArray();
+        }
+
+        return response()->json([
+            'data' => empty($data) ? [] : $data,
+            'message' => $msg,
+            'code' => $code,
+        ], $code, [], JSON_UNESCAPED_UNICODE);
+    }
+
     public function sendSms($phone, $country)
     {
         try {
@@ -65,13 +78,13 @@ class SmsController
                 ])
                 ->request();
 
-            return response()->json(['status' => 1], 200);
+            return $this->response(['status' => 1]);
         } catch (ClientException $e) {
             Helper::custom_logs('send_sms', $e->getErrorMessage());
-            return response()->json(['status' => 0], 200);
+            return $this->response(['status' => 0], $e->getErrorMessage());
         } catch (ServerException $e) {
             Helper::custom_logs('send_sms', $e->getErrorMessage());
-            return response()->json(['status' => 0], 200);
+            return $this->response(['status' => 0], $e->getErrorMessage());
         }
     }
 
@@ -80,20 +93,21 @@ class SmsController
         //验证码短信验证码
         $res = SmsCode::where(['phone'=>$phone, 'code' => $code])->first();
         if (!$res) {
-            return response()->json(['status' =>0, 'message' => '验证码错误'], 200);
+            return $this->response(['status' =>0], '验证码错误');
         }
 
         if ($res->status == 1) {
-            return response()->json(['status' =>0, 'message' => '验证码已使用，请获取新验证码'], 200);
+            return $this->response(['status' =>0], '验证码已使用，请获取新验证码');
         }
 
         //判断时间
         if (time() - $res->expire_time > 300) {
-            return response()->json(['status' =>0, 'message' => '验证码已失效，请获取新验证码'], 200);
+            return $this->response(['status' =>0], '验证码已失效，请获取新验证码');
         }
 
         $res->status = 1;
         $res->save();
-        return response()->json(['status' =>1], 200);
+        
+        return $this->response(['status' =>1]);
     }
 }

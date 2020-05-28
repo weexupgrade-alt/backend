@@ -53,14 +53,12 @@ class CommoditiesController extends BaseController
         $bulkCommodity = $this->findResourceById($id);
 
         if (!$changeCount) {
-            Helper::flashMessage('转换失败, 转换数量必须大于0. ', 'danger');
-            return back();
+            return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
         }
 
         $commodityTotalCount = $bulkCommodity->storageCountByWarehouseId($warehouseId);
         if ($changeCount > $commodityTotalCount) {
-            Helper::flashMessage('转换失败 数量不足 库存数量为' . $commodityTotalCount, 'danger');
-            return back();
+            return $this->response([], '转换失败 数量不足 库存数量为' . $commodityTotalCount, 400);
         }
 
         \DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
@@ -114,7 +112,7 @@ class CommoditiesController extends BaseController
             $newCommodity->save();
         }
 
-        return response()->json();
+        return $this->response();
     }
 
     public function storageRecords(Request $request)
@@ -171,7 +169,7 @@ class CommoditiesController extends BaseController
             });
         }
 
-        return view('home.commodities.storage_records', compact(
+        return $this->response(compact(
             'logs',
             'queryCommodityName',
             'queryType',
@@ -186,8 +184,7 @@ class CommoditiesController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         if ($count > $commodity->storageCountByWarehouseId($warehouseId)) {
-            Helper::flashMessage('商品库存不足', 'danger');
-            return back();
+            return $this->response([], '商品库存不足', 400);
         }
 
         DB::transaction(function () use ($commodity, $warehouseId, $count) {
@@ -197,8 +194,7 @@ class CommoditiesController extends BaseController
                 $chargeManager = $commodity->getChargeManager();
                 $chargeManager->doCharge();
             } catch (UserStatementException $exception) {
-                Helper::flashMessage($exception->getMessage(), 'danger');
-                return back();
+                return $this->response([], $exception->getMessage(), 400);
             }
 
             try {
@@ -227,12 +223,11 @@ class CommoditiesController extends BaseController
                     ]);
                 }
             } catch (InventoryException $exception) {
-                Helper::flashMessage($exception->getMessage(), 'danger');
-                return back();
+                return $this->response([], $exception->getMessage(), 400);
             }
 
             MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count);
-            Helper::flashMessage('弃置成功');
+            return $this->response();
         });
     }
 }

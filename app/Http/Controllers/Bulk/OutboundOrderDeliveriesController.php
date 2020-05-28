@@ -27,7 +27,7 @@ class OutboundOrderDeliveriesController extends BaseController
         $delivery = $this->findResource($id);
         $unfitBarcodes = $delivery->unfitCustomChannelBarcodes();
 
-        return view('bulk.outbound-order-deliveries.edit', [
+        return $this->response([
             'delivery' => $delivery,
             'unfitBarcodes' => $unfitBarcodes,
         ]);
@@ -37,7 +37,7 @@ class OutboundOrderDeliveriesController extends BaseController
     {
         $delivery = $this->findResource($id);
 
-        return view('bulk.outbound-order-deliveries.edit-tracking', [
+        return $this->response([
             'delivery' => $delivery
         ]);
     }
@@ -48,7 +48,7 @@ class OutboundOrderDeliveriesController extends BaseController
         $trackings = $request->input('tracking_numbers');
 
         if (!$trackings) {
-            return back()->with(['message' => 'Trackings不可留空', 'alert-class' => 'danger']);
+            return $this->response([], 'Trackings不可留空', 400);
         }
 
         $trackingList = explode(PHP_EOL, $trackings);
@@ -65,14 +65,14 @@ class OutboundOrderDeliveriesController extends BaseController
             $box->save();
         }
 
-        return back()->with('message', '上传成功');
+        return $this->response();
     }
 
     public function addressEdit($id)
     {
         $delivery = $this->findResource($id);
 
-        return view('bulk.outbound-order-deliveries.edit-address', [
+        return $this->response([
             'delivery' => $delivery
         ]);
     }
@@ -94,7 +94,7 @@ class OutboundOrderDeliveriesController extends BaseController
             $delivery->shipTo()->save($deliveryAddress);
         }
 
-        return back()->with('message', '设置成功');
+        return $this->response();
     }
 
     public function updateSlip($id, Request $request)
@@ -126,6 +126,6 @@ class OutboundOrderDeliveriesController extends BaseController
 
         $delivery->save();
 
-        return back()->with('message', '设置成功');
+        return $this->response();
     }
 }

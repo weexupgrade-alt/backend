@@ -80,9 +80,7 @@ class UserStatementsController extends BaseController
             $endDate = Carbon::parse($endDate);
 
             if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 31) {
-                $request->session()->flash('message', '导出记录最多不能超过30天，请核对');
-                $request->session()->flash('alert-class', 'danger');
-                return back();
+                return $this->response([], '导出记录最多不能超过30天，请核对', 400);
             }
 
             return (new UserStatementRecordWriter($statementrecordsQuery->get(), '金额流水.csv'))->download();
@@ -91,12 +89,22 @@ class UserStatementsController extends BaseController
 
         $statements = $statementsQuery->paginate(50);
 
-        return view('home.user-statements.index', compact('statements', 'queryOrderId', 'queryStatementId', 'queryDateRange', 'queryShopName', 'queryCatgory', 'startDate', 'endDate'));
+        return $this->response(compact(
+            'statements',
+            'queryOrderId',
+            'queryStatementId',
+            'queryDateRange',
+            'queryShopName',
+            'queryCatgory',
+            'startDate',
+            'endDate'
+        ));
     }
 
     public function bill()
     {
-        $bills = UserBill::where('user_id', Auth::user()->id)->orderBy('id', 'desc')->paginate(50);
-        return view('home.user-statements.bill', compact('bills'));
+        $bills = UserBill::where('user_id',
+        Auth::user()->id)->orderBy('id', 'desc')->paginate(50);
+        return $this->response(compact('bills'));
     }
 }

@@ -68,7 +68,7 @@ trait WarehouseEntryBoxItemsController
             $result = $this->putAwayItem($item, $count);
         });
 
-        return response()->json($result);
+        return $this->response($result);
     }
 
     protected function putAwayItem($item, $count)

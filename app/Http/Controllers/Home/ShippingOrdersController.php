@@ -14,7 +14,7 @@ class ShippingOrdersController extends BaseController
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 
-        return view('home.shipping-orders.edit-order-manually', compact('order'));
+        return $this->response(compact('order'));
     }
 
     public function updateOrderManually(Request $request, $id)
@@ -32,7 +32,7 @@ class ShippingOrdersController extends BaseController
 
         $order->save();
 
-        return back()->with('message', '设置成功');
+        return $this->response();
     }
 
     private function findOrderByIdAndType($id, $type)

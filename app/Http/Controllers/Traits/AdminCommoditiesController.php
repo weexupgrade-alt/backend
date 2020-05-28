@@ -82,32 +82,28 @@ trait AdminCommoditiesController
 
         $commodities = $commoditiesQuery->paginate(50);
 
-        $data =  compact(
+        return $this->response(compact(
             'commodities',
             'barCode',
             'userId',
             'categoryId',
             'name',
             'warehouseId'
-        );
-
-        if ($request->ajax()) {
-            return response()->json($commodities);
-        }
-
-        return view('admin.commodities.index', $data);
+        ));
     }
 
     public function edit($id)
     {
         $commodity = $this->findResourceById($id);
-        return view('admin.commodities.edit', compact('commodity'));
+
+        return $this->response(compact('commodity'));
     }
 
     public function show($id)
     {
         $commodity = $this->findResourceById($id);
-        return view('admin.commodities.show', compact('commodity'));
+
+        return $this->response(compact('commodity'));
     }
 
     public function update($id, Request $request)
@@ -150,9 +146,9 @@ trait AdminCommoditiesController
         }
 
         if ($errorMessage) {
-            return redirect()->route($this->routeNameSpace() . '.index')->with('message', $errorMessage)->with('alert-class', 'danger');
+            return $this->response(['redirect' => $this->routeNameSpace() . '.index'], $errorMessage, 400);
         }
 
-        return redirect()->route($this->routeNameSpace() . '.index')->with('message', '修改成功');
+        return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
 }

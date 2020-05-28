@@ -66,15 +66,13 @@ trait CommoditiesController
 
         $commodities = $commoditiesQuery->paginate(50);
 
-        $data =  compact(
+        return $this->response(compact(
             'commodities',
             'barCode',
             'categoryId',
             'name',
             'warehouseId'
-        );
-
-        return view('home.commodities.index', $data);
+        ));
     }
 
     public function batchStore(Request $request)
@@ -97,7 +95,7 @@ trait CommoditiesController
             throw new LogicException($err);
         }
 
-        return response()->json(['data' => '成功上传' . $count . '条产品信息']);
+        return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
     public function store(Request $request)
@@ -121,7 +119,7 @@ trait CommoditiesController
             $commodity->fetchReturnPlanEntryError();
         }
 
-        return back()->with('message', '创建成功');
+        return $this->response();
     }
 
     public function update(Request $request, $id)
@@ -143,36 +141,38 @@ trait CommoditiesController
 
         $commodity->update($data);
 
-        return redirect()->route($this->routeNameSpace() . '.index')->with('message', '修改成功');
+        return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
 
     public function create()
     {
         if ($this->confirmedClause()) {
-            return view('home.commodities.create', [
+            return $this->response([
                 'commodity' => $this->getResourceModel()
             ]);
         } else {
-            return view('home.commodities.clause');
+            return $this->response();
         }
     }
 
     public function confirmClause()
     {
         $this->userConfirmClause();
-        return back();
+        return $this->response();
     }
 
     public function edit($id)
     {
         $commodity = $this->findCommodity($id);
-        return view('home.commodities.edit', compact('commodity'));
+
+        return $this->response(compact('commodity'));
     }
 
     public function show($id)
     {
         $commodity = $this->findCommodity($id);
-        return view('home.commodities.show', compact('commodity'));
+
+        return $this->response(compact('commodity'));
     }
 
     public function destroy($id, Request $request)
@@ -181,8 +181,7 @@ trait CommoditiesController
         $commodity->state = 'disabled';
         $commodity->save();
 
-        $request->session()->flash('message', '禁用成功');
-        return back();
+        return $this->response();
     }
 
     public function enable($id, Request $request)
@@ -191,8 +190,7 @@ trait CommoditiesController
         $commodity->state = 'enabled';
         $commodity->save();
 
-        $request->session()->flash('message', '启用成功');
-        return back();
+        return $this->response();
     }
 
     protected function createCommodity($data)

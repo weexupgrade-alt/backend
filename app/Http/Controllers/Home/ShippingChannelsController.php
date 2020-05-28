@@ -24,7 +24,7 @@ class ShippingChannelsController extends BaseController
                 $obj['errors'] = [];
                 return $obj;
             });
-            return $channels;
+            return $this->response($channels);
         }
 
         //获取商品ID where in 查询 避免N+1
@@ -96,7 +96,7 @@ class ShippingChannelsController extends BaseController
             return $channelObject;
         });
 
-        return response()->json($channels);
+        return $this->response($channels);
     }
 
     private function filterCanUseChannels($channels, $orderType)

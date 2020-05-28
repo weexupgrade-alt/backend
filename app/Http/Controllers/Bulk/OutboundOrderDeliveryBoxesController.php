@@ -22,7 +22,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     public function edit($id)
     {
         $box = $this->findResource($id);
-        return view('bulk.outbound-order-delivery-boxes.edit', ['box' => $box]);
+        return $this->response(['box' => $box]);
     }
 
     public function update($id, Request $request)
@@ -38,6 +38,6 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         }
 
         $box->save();
-        return back()->with('message', '设置成功');
+        return $this->response();
     }
 }

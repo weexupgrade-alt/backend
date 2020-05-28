@@ -28,11 +28,6 @@ class MaBangController extends BaseController
         $this->mabangService = new MaBangService();
     }
 
-    public function mabangAccount()
-    {
-        return view('home.settings.mabang-account-authorize');
-    }
-
     public function mabangAuthorize(Request $request)
     {
         $accountId = $request->get('erp_account_id');
@@ -45,10 +40,9 @@ class MaBangController extends BaseController
         $res = json_decode($res);
 
         if ($res->code == 10001) {
-            header('Location:' . $res->data->url);
+            return $this->response(['location' => $res->data->url]);
         } else {
-            Helper::flashMessage('授权失败');
-            return back();
+            return $this->response([], '授权失败', 401);
         }
     }
 
@@ -61,8 +55,7 @@ class MaBangController extends BaseController
     {
         $user = \Auth::user();
         $res = $this->mabangService->getProductInfo($user, 1);
-        print_r($res);
-        exit;
+        return $this->response($res);
     }
 
     public function sendHwcProduct(Request $request)
@@ -95,6 +88,6 @@ class MaBangController extends BaseController
             break;
         }
 
-        $res = $this->mabangService->translationOrderInfo($user, $items);
+        $this->mabangService->translationOrderInfo($user, $items);
     }
 }

@@ -45,7 +45,7 @@ class OutboundOrdersController extends BaseController
             ->orderBy('created_at', 'desc')
             ->paginate(20);
 
-        return view('bulk.outbound-orders.index', [
+        return $this->response([
             'orders' => $orders,
             'search' => $search,
             'warehouseId' => $warehouseId,
@@ -55,7 +55,7 @@ class OutboundOrdersController extends BaseController
     public function remarkEdit($id)
     {
         $order = $this->orderQuery()->find($id);
-        return view('bulk.outbound-orders.edit-remark', ['order' => $order]);
+        return $this->response(['order' => $order]);
     }
 
     public function remarkSave(Request $request, $id)
@@ -66,13 +66,13 @@ class OutboundOrdersController extends BaseController
         $order->remark = $remark;
         $order->save();
 
-        return back()->with('message', '保存成功');
+        return $this->response();
     }
 
     public function show($id)
     {
         $order = $this->orderQuery()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($id);
-        return view('bulk.outbound-orders.show', ['order' => $order]);
+        return $this->response(['order' => $order]);
     }
 
     public function edit($id)
@@ -82,15 +82,15 @@ class OutboundOrdersController extends BaseController
             ->with('deliveries.shipTo')
             ->with('deliveries.boxes')
             ->find($id);
-        return view('bulk.outbound-orders.edit', ['order' => $order]);
+        return $this->response(['order' => $order]);
     }
 
     public function destroy($id)
     {
         $order = $this->orderQuery()->find($id);
         $order->delete();
-        Helper::flashMessage('订单作废成功');
-        return back();
+        
+        return $this->response();
     }
 
     public function update($id, Request $request)
@@ -116,10 +116,10 @@ class OutboundOrdersController extends BaseController
         $type = $request->input('type');
 
         if (is_null($type) || !in_array($type, BulkOutboundOrder::supportType())) {
-            return view('bulk.outbound-orders.create', ['types' => BulkOutboundOrder::types(),]);
+            return $this->response(['types' => BulkOutboundOrder::types(),]);
         }
 
-        return view('bulk.outbound-orders.types.' . $type);
+        return $this->response();
     }
 
     public function store(Request $request)
@@ -152,7 +152,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException($e->getMessage());
         }
 
-        return response()->json(['data' => '成功上传' . $count . '条订单信息']);
+        return $this->response([], '成功上传' . $count . '条订单信息');
     }
 
     public function changeState($id, Request $request)
@@ -190,7 +190,8 @@ class OutboundOrdersController extends BaseController
             if ($eventName == 'confirm-packing-slip') {
                 $order->checkPackingSlip();
                 $order->runEvent('confirm_packing_slip');
-                return redirect()->route('bulk.outbound-orders.index')->with('message', '确认成功');
+                
+                return $this->response(['redirect' => url('bulk.outbound-orders.index')]);
             }
 
             if ($eventName == 'revert-sub-box') {
@@ -198,11 +199,10 @@ class OutboundOrdersController extends BaseController
                 $message = '已请求重新分箱';
             }
         } catch (UserStatementException | LogicException | Exception $e) {
-            Helper::flashMessage($e->getMessage(), 'danger');
-            return back();
+            return $this->response([], $e->getMessage(), 400);
         }
 
-        return back()->with('message', $message);
+        return $this->response([], $message);
     }
 
     public function fabChangeState(Request $request, $id)
@@ -234,14 +234,12 @@ class OutboundOrdersController extends BaseController
             }
 
             $order->checkPackingSlip();
-        } catch (LogicException $exception) {
-            Helper::flashMessage($exception->getMessage(), 'danger');
-            return back();
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
         }
 
         $order->runEvent($event);
-        $message = '确认成功';
-        return redirect()->route('bulk.outbound-orders.index')->with('message', $message);
+        return $this->response(['redirect' => 'bulk.outbound-orders.index']);
     }
 
     public function uploadPackingSlip($id)
@@ -260,7 +258,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        return view('bulk.outbound-orders.upload-packing-slip', ['order' => $order]);
+        return $this->response(['order' => $order]);
     }
 
     public function getPackingSlip($id)

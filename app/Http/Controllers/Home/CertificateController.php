@@ -11,7 +11,7 @@ class CertificateController extends Controller
     public function index()
     {
         $user = Auth::user();
-        return view('home.certificate.index', compact('user'));
+        return $this->response(compact('user'));
     }
 
     public function update(Request $request)
@@ -44,6 +44,6 @@ class CertificateController extends Controller
         $user->save();
 
         $request->session()->flash('message', '已成功上传认证信息');
-        return back();
+        return $this->response();
     }
 }
