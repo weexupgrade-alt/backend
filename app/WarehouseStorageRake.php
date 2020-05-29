@@ -111,7 +111,7 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
         $remark = null
     ) {
         try {
-            $container = self::assignContainer($commodityId, $warehouseId);
+            $container = self::assignContainer($commodityId, $warehouseId, $count);
         } catch (InventoryException $e) {
             return [
                 'container_id' => null,
@@ -165,12 +165,12 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
      * @throws InventoryException
      * @return \App\WarehouseStorageRake
      */
-    public static function assignContainer($commodityId, $warehouseId)
+    public static function assignContainer($commodityId, $warehouseId, $count = 0)
     {
         $maxContainerCanHold = WarehouseStorageRake::maxContainerHoldCount(
             $commodityId
         );
-        // 容器放不下
+        
         if ($maxContainerCanHold == 0) {
             throw new InventoryException('容器放不下商品');
         }
@@ -181,6 +181,10 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
             ->first();
 
         if (is_null($rakeBox)) {
+            if ($count == 0) {
+                throw new InventoryException('货物数量为0, 不占用储位');
+            }
+
             $rakeBox = self::whereNull('commodity_id')
                 ->where('warehouse_id', $warehouseId)
                 ->orderBy('container_id', 'asc')

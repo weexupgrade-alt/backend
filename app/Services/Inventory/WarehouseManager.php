@@ -23,7 +23,7 @@ class WarehouseManager
     public function setCount($commodityId, $warehouseId, $count, $changeMethod)
     {
         try {
-            $rackContainer = WarehouseStorageRake::assignContainer($commodityId, $warehouseId);
+            $rackContainer = WarehouseStorageRake::assignContainer($commodityId, $warehouseId, $count);
         } catch (InventoryException $e) {
             $rackContainer = null;
         }
@@ -50,6 +50,10 @@ class WarehouseManager
     {
         //优先上架rack
         $rackResult = WarehouseStorageRake::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);
+
+        if (!$rackResult) {
+            return null;
+        }
 
         $res = [
             'rack' => [

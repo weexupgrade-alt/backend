@@ -85,6 +85,7 @@ class WarehouseEntriesController extends BaseController
             $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $entry->warehouse_id]));
             $manager->setMeta($entry->entryId);
             $manager->doInventory();
+
             $res[$commodity->id] = $manager->result;
         }
 
