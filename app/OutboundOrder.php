@@ -522,13 +522,14 @@ class OutboundOrder extends ShippingOrder implements
             );
         }
 
-        \Log::info("validateShippingChannel => " . json_encode([$this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
+        \Log::info("validateShippingChannel => " . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
         $errors = $shippingChannel->available(
             $weight,
             $length,
             $width,
             $height
         );
+        \Log::info("validateShippingChannel => " . json_encode([$this->state, $this->orderId, $errors]));
 
         if ($throw && count($errors) > 0) {
             throw new LogicException(
@@ -1028,8 +1029,7 @@ class OutboundOrder extends ShippingOrder implements
 
             $firstLine[] = "{$commodity->barCode} * {$item->count}" . "\r\n";
             $secondLine[] = "{$commodity->SKU} * {$item->count}" . "\r\n";
-            $thirdLine[] = "{$commodity->inventoryToDescription($this->warehouse_id
-            )}";
+            $thirdLine[] = "{$commodity->inventoryToDescription($this->warehouse_id)}";
         }
 
         if (isset($this->sku_info) && $this->sku_info) {
@@ -1286,9 +1286,7 @@ class OutboundOrder extends ShippingOrder implements
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::creating(function (OutboundOrder $model) {
-            if($model->user->erp_name == User::ERP_DIANXIAOMI){
-                $model->erp_name = User::ERP_DIANXIAOMI;
-                $model->erp_order_id = $model->ref_no;
+            if ($model->erp_name) {
                 $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
                 if ($order) {
                     throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists.");

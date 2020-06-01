@@ -180,25 +180,6 @@
                         </div>
                     </div>
 
-                    <div class="ant-row ant-form-item">
-                        <div class="ant-col ant-form-item-label ant-col-xs-24 ant-col-sm-7">
-                            <label for="state" class="ant-form-item-required" title="">
-                                <span>使用ERP</span>
-                            </label>
-                        </div>
-                        <div class="ant-col ant-form-item-control-wrapper ant-col-xs-24 ant-col-sm-12 ant-col-md-10">
-                            <div class="ant-form-item-control">
-                                <span class="ant-form-item-children">
-                                    <select class="ant-input" name="erp_name">
-                                        <option>无</option>
-                                        <option value="mabang" @if($user->erp_name == 'mabang') selected @endif>马帮</option>
-                                        <option value="dianxiaomi" @if($user->erp_name == 'dianxiaomi') selected @endif>店小秘</option>
-                                    </select>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
                     @if(App\AdminUser::isSpecialAdmin())
                     <div class="ant-row ant-form-item">
                         <div class="ant-col ant-form-item-label ant-col-xs-24 ant-col-sm-7">

@@ -9,6 +9,15 @@ class MessagesController extends BaseController
 {
     use \App\Http\Controllers\Traits\MessagesController;
 
+    protected function currentUserIdentification()
+    {
+        if (env('APP_ENV') == 'production') {
+            return 2;
+        }
+
+        return $this->currentUser()->messageIdentification();
+    }
+
     protected function currentUser()
     {
         return \Auth::guard('admin')->user();

@@ -56,6 +56,7 @@
 
   |  Arguments    |     |
   | ------------- | --- |
+  | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
   | key(optional) | 根据**渠道编号**，**中文名称**或**英文名称**查询渠道信息，若不提供，则返回所有渠道信息。  |
 
   #### 返回示例
@@ -121,6 +122,7 @@
 
   |  Arguments    |     |
   | ------------- | --- |
+  | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
   | barCode(optional) | 产品条码 |
   | SKU(optional) | 产品SKU |
   | name(optional) | 产品中文名或英文名 |
@@ -176,6 +178,7 @@
   |  Arguments    |     |
   | ------------- | --- |
   | key(required) | **产品条码**或**SKU** |
+  | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
 
   #### 返回示例
 
@@ -225,6 +228,7 @@
 
   |  Arguments    |     |
   | ------------- | --- |
+  | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
   | warehouse_id(optional) | 仓库ID |
   | key(required) | **产品条码**或**SKU** |
 
@@ -263,6 +267,7 @@
 
   |  Arguments    |     |
   | ------------- | --- |
+  | erp_name(required) | 至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
   | warehouse_id(optional) | 仓库ID |
 
   #### 返回示例
@@ -318,6 +323,7 @@
 
   |  Arguments    |     |
   | ------------- | --- |
+  | erp_name(required) | 至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
   | from(optional) | 查询出库单创建日期起始日期 |
   | to(optional) | 查询出库单创建日期截止日期，不填则为今天 |
   | warehouse_id(optional) | 仓库ID |
@@ -501,6 +507,7 @@
   |  Arguments    |     |
   | ------------- | --- |
   | orderId(required) | 出库单订单号 |
+  | erp_name(required) | 至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
 
 
   #### 返回示例
@@ -679,6 +686,8 @@
   | ------------- | --- |--- |
   | warehouse_id(required) |string  | 仓库ID |
   | shipping_channel_key(required) |string  |渠道信息的key值 |
+  | erp_name(required) |string  |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
+  | erp_order_id(required) |string  |ERP内该订单唯一ID |
   | ref_no(optional) |string  |参考号 |
   | is_package(optional) |int | 是否使用包材，0：不使用包材，1：使用包材 |
   | shop_name(optional) |string  |店铺名 |
@@ -722,6 +731,8 @@
   | warehouse_id(required) |string  | 仓库ID |
   | weight(required) |string  | 产品重量，单位为克 |
   | shipping_channel_key(required) |string  |渠道信息的key值 :DHL_EC_Expedited, DHL_EC_Expedited_Max, DHL_EC_Expedited_PLUS, ZIPTO_LTWT(重量限制1lb以下), ZIPTO_PS(重量限制1lb以上) |
+  | erp_name(required) |string  |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), ECang(易仓)，传值忽略括号内内容 |
+  | erp_order_id(required) |string  |ERP内该订单唯一ID |
   | ref_no(optional) |string  |参考号 |
   | shop_name(optional) |string  |店铺名 |
   | remark(optional) |string  |订单备注 |

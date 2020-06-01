@@ -49,14 +49,17 @@ class SyncOrdersMaBang extends Command
     {
         Helper::custom_logs('mabang_get_order_info', 'MaBang Service...');
 
-        $page = 1;
         $maxPage = 100;
 
-        $users = User::where('erp_name', 'mabang')->where('erp_account_id', '>', 0)->get();
+        $users = User::where('erp_name', User::ERP_MABANG)->where('erp_account_id', '>', 0)->get();
         $mabangService = new MaBangService();
 
         foreach ($users as $user) {
-            while($page <= $maxPage) {
+            $page = 1;
+
+            while ($page <= $maxPage) {
+                Helper::custom_logs('mabang_get_order_info', $user->id . ", AccessToken: " . $user->erp_access_token . ", Page: " . $page);
+
                 $res = $mabangService->getOrderInfo($user, $page);
 
                 if (!$res || $res->code != 10021 || $res->page <= 0) {
@@ -77,7 +80,7 @@ class SyncOrdersMaBang extends Command
                             Helper::custom_logs('mabang_get_order_info_error', $val->msg);
                             continue;
                         }
-                        
+
                         // 是否已经存在order
                         $outboundOrder = OutboundOrder::where('erp_name', User::ERP_MABANG)
                             ->where('erp_order_id', $val->orderId)
@@ -140,7 +143,7 @@ class SyncOrdersMaBang extends Command
                         }
 
                         $order = new OutboundOrder([
-                            'erp_name' => 'mabang',
+                            'erp_name' => User::ERP_MABANG,
                             'erp_order_id' => $val->orderId,
                             'ref_no' => '',
                             'shop_name' => '',

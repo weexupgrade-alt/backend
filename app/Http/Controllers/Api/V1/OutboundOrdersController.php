@@ -1,12 +1,5 @@
 <?php
 
-/**
- * Created by PhpStorm.
- * User: renyuan
- * Date: 14/05/2017
- * Time: 14:35
- */
-
 namespace App\Http\Controllers\Api\V1;
 
 use App\DirectOrder;
@@ -16,7 +9,7 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\ShippingChannel;
 use App\Warehouse;
-use App\Commodity;
+use App\User;
 use App\CommodityWarehouse;
 use DB;
 use App\OutboundOrder;
@@ -60,6 +53,16 @@ class OutboundOrdersController extends ApiController
         $endDate   = $request->input('to');
         $orderIds = $request->input('orderIds');
 
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
         if ($startDate) {
             $from = Carbon::parse($startDate)->startOfDay();
             $to = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now();
@@ -85,6 +88,16 @@ class OutboundOrdersController extends ApiController
 
     public function show($orderId)
     {
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
         $order = $this->baseQuery->where('orderId', $orderId)->first();
         if (!$order) {
             return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
@@ -148,8 +161,16 @@ class OutboundOrdersController extends ApiController
             throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
 
-        $orderData = $request->only(['ref_no', 'is_package', 'shop_name', 'shipping_channel_key', 'remark']);
+        $orderData = $request->only(['ref_no', 'is_package', 'erp_name', 'erp_order_id', 'shop_name', 'shipping_channel_key', 'remark']);
         $warehouseId = $request->input('warehouse_id');
+
+        if (!$orderData['erp_name'] || !$orderData['erp_order_id']) {
+            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($orderData['erp_name'])) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
 
         if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
             return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
@@ -246,7 +267,6 @@ class OutboundOrdersController extends ApiController
         return response()->json($res, 200);
     }
 
-
     public function dierctOrder(Request $request)
     {
         if (!Auth::user()->can_use_direct_order) {
@@ -257,6 +277,17 @@ class OutboundOrdersController extends ApiController
         $addressData = $request->json('consigneeAddress');
         $shippingChannelkey = $request->json('shipping_channel_key');
         $weight = $request->json('weight');
+
+        $erpName = $request->json('erp_name');
+        $erpOrderId = $request->json('erp_order_id');
+
+        if (!$erpName || !$erpOrderId) {
+            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
 
         if (!$weight && in_array($shippingChannelkey, DirectOrder::mixChannelKeys())) {
             return response()->json(['message' => 'weight required.'], 400);
@@ -333,6 +364,8 @@ class OutboundOrdersController extends ApiController
             'ref_no' => $request->json('ref_no'),
             'shop_name' => $request->json('shop_name'),
             'shipping_channel_key' => $shippingChannelkey,
+            'erp_name' => $erpName,
+            'erp_order_id' => $erpOrderId,
             'remark' => $request->json('remark'),
             'sku_info' => $request->json('sku_info'),
             'warehouse_id' => $warehouseId,
@@ -360,127 +393,6 @@ class OutboundOrdersController extends ApiController
             } catch (\Exception $ex) {
                 Helper::custom_logs('direct_order', $ex->getLine() . ' :' . $ex->getMessage());
                 throw new LogicException('创建失败:' . $ex->getMessage(), 400);
-            }
-        });
-
-        return response()->json($res, 200);
-    }
-
-    /**
-     * 出口易创建出库订单
-     * @param Request $request
-     *
-     * @return \Illuminate\Http\JsonResponse
-     * @throws LogicException
-     */
-    public function createOutBoundOrder(Request $request)
-    {
-        $shipment = $request->json('Shipment');
-        $items = $request->json('Packs');
-
-        $shippingChannel = ShippingChannel::get($shipment['Rule']);
-
-        if ($shippingChannel->getAttribute('disabled') == 'true') {
-            return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
-        }
-
-        $orderData['shipping_channel_key'] = $shipment['Rule'];
-
-        if (!isset($shipment['To'])) {
-            throw new LogicException('未填写收件人信息');
-        }
-
-        $shipTo = $shipment['To'];
-        if (!isset($shipTo['Name'])) {
-            throw new LogicException('未填写收件人名称');
-        }
-
-        if (!isset($shipTo['Address']['Country']['Code'])) {
-            throw new LogicException('未填写收件人国家');
-        }
-
-        $countries = config('countries');
-        if (!isset($countries[$shipTo['Address']['Country']['Code']])) {
-            throw new LogicException('国家代码不正确，请输入两位国家代码');
-        }
-
-        if (!isset($shipTo['Address']['City'])) {
-            throw new LogicException('未填写收件人城市');
-        }
-
-        if (!isset($shipTo['Address']['Province'])) {
-            throw new LogicException('未填写收件人州');
-        }
-
-        if (!isset($shipTo['Address']['Street1'])) {
-            throw new LogicException('未填写收件人地址1');
-        }
-
-        if (!isset($shipTo['Address']['Postcode'])) {
-            throw new LogicException('未填写收件人邮编');
-        }
-
-        $addressData = [
-            'contact_name' => $shipTo['Name'],
-            'phone' => $shipTo['Phone'],
-            'country' => $shipTo['Address']['Country']['Code'],
-            'state' => $shipTo['Address']['Province'],
-            'city' => $shipTo['Address']['City'],
-            'street1' => $shipTo['Address']['Street1'],
-            'street2' => $shipTo['Address']['Street2'],
-            'postal_code' => $shipTo['Address']['Postcode'],
-        ];
-
-        if (!$items) {
-            throw new LogicException('未填写订单货物信息');
-        }
-
-        $res = null;
-        $items = $items[0];
-
-
-        DB::transaction(function () use ($orderData, $items, $addressData, &$res) {
-            try {
-                $order = new OutboundOrder($orderData);
-                $order->user_id = Auth::user()->id;
-                $order->save();
-
-                $address = new OrderAddress($addressData);
-                $order->shipTo()->save($address);
-
-                foreach ($items['Contents'] as $item) {
-                    if (!isset($item['Sku']['Number'])) {
-                        throw new LogicException('请填写商品SKU');
-                    }
-
-                    $sku = $item['Sku']['Number'];
-
-                    $commodity = Auth::user()->commodities->where('SKU', $sku)->first();
-
-                    if (is_null($commodity)) {
-                        throw new LogicException('SKU为 ' . $sku . ' 的商品不存在 请核对');
-                    }
-
-                    if (!isset($item['Quantity'])) {
-                        throw new LogicException('请填写商品数量');
-                    }
-
-                    $count = $item['Quantity'];
-
-                    if ($count < 1) {
-                        throw new LogicException('商品数量必须大于0');
-                    }
-
-                    $orderItem = new OrderItem();
-                    $orderItem->commodity_id = $commodity->id;
-                    $orderItem->count = $count;
-                    $order->items()->save($orderItem);
-                }
-
-                $order->runEvent('confirm');
-                $res = ["orderId" => $order->orderId, 'lable_image_url' => $order->label_image_url];
-            } catch (\Exception $ex) {
-                throw new LogicException($ex->getMessage());
             }
         });
 

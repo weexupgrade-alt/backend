@@ -7,6 +7,7 @@ use App\OrderAddress;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
 use App\WeightConverter;
+use App\User;
 use Illuminate\Http\Request;
 
 class ShippingChannelsController extends ApiController
@@ -19,6 +20,15 @@ class ShippingChannelsController extends ApiController
     public function index()
     {
         $key = request('key');
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
 
         $channels = ShippingChannel::all()->filter(function (ShippingChannel $channel) {
             return $channel->getAttribute('disabled') != 'true';

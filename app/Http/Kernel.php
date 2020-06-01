@@ -56,7 +56,7 @@ class Kernel extends HttpKernel
         // 'auth.refresh' => \Tymon\JWTAuth\Http\Middleware\RefreshToken::class,
         'auth.guard' => \App\Http\Middleware\AssignGuardMiddleware::class,
         // 'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
-        // 'api.token' => \App\Http\Middleware\ApiTokenMiddleware::class,
+        'api.token' => \App\Http\Middleware\ApiTokenMiddleware::class,
         // 'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'bindings' => \Illuminate\Routing\Middleware\SubstituteBindings::class,
         'can' => \Illuminate\Auth\Middleware\Authorize::class,

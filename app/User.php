@@ -18,8 +18,13 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     use \OwenIt\Auditing\Auditable;
     use Notifiable, RoleUser;
 
-    const ERP_MABANG = 'mabang';
-    const ERP_DIANXIAOMI = 'dianxiaomi';
+    const ERP_MABANG = 'MBang';
+    const ERP_DIANXIAOMI = 'DXM';
+    const ERP_SHOPELF = 'ShopElf';
+    const ERP_SAIHE = 'IRBox';
+    const ERP_TONGTU = 'TTool';
+    const ERP_ECPP = 'ECPP';
+    const ERP_YICANG = 'ECang';
 
     /**
      * The attributes that are mass assignable.
@@ -131,6 +136,33 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
         } else {
             return $this->id;
         }
+    }
+
+    public static function supportERP()
+    {
+        // 用户使用第三方ERP
+        $erpNames = [
+            static::ERP_MABANG,
+            static::ERP_DIANXIAOMI,
+            static::ERP_SHOPELF,
+            static::ERP_SAIHE,
+            static::ERP_TONGTU,
+            static::ERP_ECPP,
+            static::ERP_YICANG,
+        ];
+
+        // 用户自建ERP
+        $users = [
+            81712,
+            81672
+        ];
+
+        return array_merge($erpNames, $users);
+    }
+
+    public static function isERPSupported($name)
+    {
+        return in_array($name, static::supportERP());
     }
 
     public function changeableUserStates()

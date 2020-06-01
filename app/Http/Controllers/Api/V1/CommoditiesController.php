@@ -6,7 +6,7 @@ use Auth;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
-use App\OutboundOrder;
+use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -22,6 +22,16 @@ class CommoditiesController extends ApiController
         $barCode = request('barCode');
         $SKU = request('SKU');
         $name = request('name');
+
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
 
         $commoditiesQuery = Commodity::where('user_id', Auth::user()->id)->orderBy('id');
 
@@ -50,6 +60,16 @@ class CommoditiesController extends ApiController
      */
     public function show($key)
     {
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
         $commodity = Commodity::where('user_id', Auth::user()->id)
             ->where(function ($query) use ($key) {
                 $query->where('barCode', $key)
@@ -66,6 +86,16 @@ class CommoditiesController extends ApiController
     public function stockInfoList()
     {
         $warehouseId = request('warehouse_id');
+
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
 
         $query = CommodityWarehouse::select(['commodity_id', 'warehouse_id'])
             ->whereHas('commodity', function ($q) {
@@ -108,6 +138,16 @@ class CommoditiesController extends ApiController
     {
         $warehouseId = request('warehouse_id');
 
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
         $query = CommodityWarehouse::select(['commodity_id', 'warehouse_id'])
             ->whereHas('commodity', function ($q) use ($key) {
                 $q->where('user_id', Auth::user()->id)
@@ -139,32 +179,5 @@ class CommoditiesController extends ApiController
         }
 
         return response()->json($commodityList);
-    }
-
-    public function store(Request $request)
-    {
-        $res = $request->json();
-        $data = [];
-        foreach ($res as $key => $val) {
-            $row['SKU'] = $val['Number'];
-            $row['width'] = $val['Size']['Width'];
-            $row['height'] = $val['Size']['Height'];
-            $row['length'] = $val['Size']['Length'];
-            $row['weight'] = $val['Weight']['Value'];
-            $row['declareChineseName'] = $val['CustomsDeclaration']['DeclaredName'];
-            $row['declareEnglishName'] = $val['CustomsDeclaration']['DeclaredName'];
-            $row['declareValue'] = $val['CustomsDeclaration']['DeclaredValue']['Amount'];
-            $row['user_id'] = Auth::user()->id;
-            $data[]  = $row;
-        }
-        try {
-            DB::transaction(function () use ($data) {
-                Commodity::create($data);
-            }, 1);
-        } catch (\Exception $exception) {
-            throw new LogicException('创建失败:' . $exception->getMessage());
-        }
-
-        return response()->json(['message' => '创建成功'], 200);
     }
 }
