@@ -4,10 +4,6 @@ RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" > 
     && php -r "unlink('composer-setup.php');" \
     && mv composer.phar /usr/local/bin/composer
 
-# RUN mv /etc/apt/sources.list /etc/apt/sources.list.bak && \
-# echo 'deb http://mirrors.163.com/debian/ jessie main non-free contrib' >> /etc/apt/sources.list && \
-# echo 'deb http://mirrors.163.com/debian-security/ jessie/updates main non-free contrib' >> /etc/apt/sources.list
-
 #install nodejs
 RUN curl -sL https://deb.nodesource.com/setup_12.x | bash - \
     # && sed -i "s#deb.nodesource.com/node_10.x#mirrors.tuna.tsinghua.edu.cn/nodesource/deb_10.x#g" /etc/apt/sources.list.d/nodesource.list \
@@ -15,7 +11,7 @@ RUN curl -sL https://deb.nodesource.com/setup_12.x | bash - \
     && echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list
 
 RUN apt-get update && apt-get install -y libmcrypt-dev libjpeg62-turbo-dev libfreetype6-dev git zlib1g-dev libpq-dev libpng-dev libzip-dev libonig-dev nodejs yarn libmagickwand-dev imagemagick cron vim \
-    && pecl install imagick mcrypt \
+    && pecl install imagick mcrypt swoole \
     && docker-php-ext-enable imagick mcrypt \
     && docker-php-ext-install -j$(nproc) mbstring pdo_pgsql zip bcmath pcntl \
     && docker-php-ext-configure gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/ \
