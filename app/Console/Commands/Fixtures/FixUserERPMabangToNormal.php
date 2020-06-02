@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Fixtures;
 
 use App\User;
+use App\OutboundOrder;
 use Illuminate\Console\Command;
 
 class FixUserERPMabangToNormal extends Command
@@ -38,10 +39,29 @@ class FixUserERPMabangToNormal extends Command
      */
     public function handle()
     {
-        $users = User::whereRaw("erp_account_id is not null or erp_access_token is not null")->get();
-        foreach($users as $user) {
-            $user->erp_name = 'mabang';
-            $user->save();
+        // $users = User::whereRaw("erp_account_id is not null or erp_access_token is not null")->get();
+        // foreach($users as $user) {
+        //     $user->erp_name = 'mabang';
+        //     $user->save();
+        // }
+        $orders = OutboundOrder::where('state', OutboundOrder::STATE_FINISHED)->where('created_at', '>=', '2020-01-01 00:00:00')->where('shipping_channel_key', 'FedEx')->get();
+        foreach ($orders as $order) {
+            $shipto = $order->shipTo;
+            $this->line($order->id . "," .
+                $order->order_type . "," .
+                trim($shipto->country) . "," .
+                trim($shipto->state) . "," .
+                trim($shipto->city) . "," .
+                str_replace([PHP_EOL, ','], ' ', trim($shipto->street1)) . "," .
+                str_replace([PHP_EOL, ','], ' ', trim($shipto->street2)) . "," .
+                str_replace([PHP_EOL, ','], ' ', trim($shipto->street3)) . "," .
+                trim($shipto->postal_code) . "  " .
+                str_replace([PHP_EOL, ','], ' ', trim($shipto->contact_name)) . "," .
+                trim($order->actual_length) . "," .
+                trim($order->actual_width) . "," .
+                trim($order->actual_height) . "," .
+                trim($order->actual_weight) . "," .
+                $order->created_at);
         }
     }
 }

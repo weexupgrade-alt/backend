@@ -5,8 +5,8 @@
 /vendor
 /.idea
 /.vscode
-/storage/laravel.json
-/storage/laravel.pid
+/storage/laravels.json
+/storage/laravels.pid
 Homestead.json
 Homestead.yaml
 .env

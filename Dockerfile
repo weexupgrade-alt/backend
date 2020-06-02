@@ -1,25 +1,19 @@
-FROM php:7.4-fpm
-RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" > composer-setup.php \
-    && php composer-setup.php \
-    && php -r "unlink('composer-setup.php');" \
-    && mv composer.phar /usr/local/bin/composer
+FROM phpswoole/swoole:4.5.2-php7.4
 
-#install nodejs
 RUN curl -sL https://deb.nodesource.com/setup_12.x | bash - \
-    # && sed -i "s#deb.nodesource.com/node_10.x#mirrors.tuna.tsinghua.edu.cn/nodesource/deb_10.x#g" /etc/apt/sources.list.d/nodesource.list \
     && curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
     && echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list
 
-RUN apt-get update && apt-get install -y libmcrypt-dev libjpeg62-turbo-dev libfreetype6-dev git zlib1g-dev libpq-dev libpng-dev libzip-dev libonig-dev nodejs yarn libmagickwand-dev imagemagick cron vim
-RUN pecl install imagick mcrypt swoole \
+RUN apt-get update && apt-get install -y libmcrypt-dev libjpeg62-turbo-dev libfreetype6-dev git zlib1g-dev libpq-dev libpng-dev libzip-dev libonig-dev nodejs yarn libmagickwand-dev imagemagick cron vim \
+    && pecl install imagick mcrypt \
     && docker-php-ext-enable imagick mcrypt \
     && docker-php-ext-install -j$(nproc) mbstring pdo_pgsql zip bcmath pcntl \
     && docker-php-ext-configure gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/ \
     && docker-php-ext-install -j$(nproc) gd \
     && docker-php-ext-install -j$(nproc) soap
 
-COPY ./laravel-cron /etc/cron.d/laravel-cron
-RUN crontab /etc/cron.d/laravel-cron && chmod 0644 /etc/cron.d/laravel-cron
+# COPY ./laravel-cron /etc/cron.d/laravel-cron
+# RUN crontab /etc/cron.d/laravel-cron && chmod 0644 /etc/cron.d/laravel-cron
 
 COPY php.ini /usr/local/etc/php/
 COPY www.conf /usr/local/etc/php-fpm.d/
@@ -37,8 +31,8 @@ RUN cd /tmp/yarn-install && yarn run production
 
 COPY . /var/www/webapp
 WORKDIR /var/www/webapp
-RUN chmod +x /var/www/webapp/bin/supervisord_0.6.3_linux_amd64 \
-    && cp -r /tmp/composer-install/vendor /var/www/webapp \
+RUN cp -r /tmp/composer-install/vendor /var/www/webapp \
+    && composer install \
     && composer run-script post-install-cmd \
     && cp -r /tmp/yarn-install/public/* /var/www/webapp/public/ \
     && mv /tmp/yarn-install/node_modules /var/www/webapp/ \
