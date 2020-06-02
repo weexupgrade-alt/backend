@@ -47,20 +47,21 @@ class FixUserERPMabangToNormal extends Command
         $orders = OutboundOrder::where('state', OutboundOrder::STATE_FINISHED)->where('created_at', '>=', '2020-01-01 00:00:00')->where('shipping_channel_key', 'FedEx')->get();
         foreach ($orders as $order) {
             $shipto = $order->shipTo;
-            $this->line($order->id . "," .
-                $order->order_type . "," .
-                trim($shipto->country) . "," .
-                trim($shipto->state) . "," .
-                trim($shipto->city) . "," .
+            $this->line("" .
+                $order->orderId . "," .
+                $order->tracking_no . "," .
+                str_replace([PHP_EOL, ','], ' ', trim($shipto->country)) . "," .
+                str_replace([PHP_EOL, ','], ' ', trim($shipto->state)) . "," .
+                str_replace([PHP_EOL, ','], ' ', trim($shipto->city)) . "," .
                 str_replace([PHP_EOL, ','], ' ', trim($shipto->street1)) . "," .
                 str_replace([PHP_EOL, ','], ' ', trim($shipto->street2)) . "," .
                 str_replace([PHP_EOL, ','], ' ', trim($shipto->street3)) . "," .
-                trim($shipto->postal_code) . "  " .
+                str_replace([PHP_EOL, ','], ' ', trim($shipto->postal_code)) . "," .
                 str_replace([PHP_EOL, ','], ' ', trim($shipto->contact_name)) . "," .
-                trim($order->actual_length) . "," .
-                trim($order->actual_width) . "," .
-                trim($order->actual_height) . "," .
-                trim($order->actual_weight) . "," .
+                trim(($order->actual_length ? $order->actual_length : $order->length)) . "," .
+                trim(($order->actual_width ? $order->actual_width : $order->width)) . "," .
+                trim(($order->actual_height ? $order->actual_height : $order->height)) . "," .
+                trim(($order->actual_weight ? $order->actual_weight : $order->weight)) . "," .
                 $order->created_at);
         }
     }

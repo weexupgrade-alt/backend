@@ -12,7 +12,7 @@ class MessagesController extends BaseController
     protected function currentUserIdentification()
     {
         if (env('APP_ENV') == 'production') {
-            return 2;
+            return '2admin';
         }
 
         return $this->currentUser()->messageIdentification();

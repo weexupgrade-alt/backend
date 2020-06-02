@@ -101,8 +101,8 @@ class OutboundOrdersController extends BaseController
 
     public function batchDelete()
     {
-        $ids    = request()->input('ids');
-        $orders = OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)->whereIn('id', $ids)->get();
+        $ids = request()->input('ids');
+        $orders = OutboundOrder::withTrashed()->canDeleted()->where('user_id', Auth::user()->id)->whereIn('id', $ids)->get();
 
         foreach ($orders as $order) {
             $order->delete();
@@ -302,7 +302,7 @@ class OutboundOrdersController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $order = $this->baseQuery->find($id);
+        $order = $this->baseQuery->where('state', OutboundOrder::STATE_DRAFT)->find($id);
 
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
@@ -385,29 +385,6 @@ class OutboundOrdersController extends BaseController
         OutboundOrder::find($id)->update(['remark' => $remark]);
     }
 
-    protected function validExcelData($row)
-    {
-        if (!isset($row['物流渠道'])) {
-            throw new LogicException('物流渠道未填写');
-        }
-
-        if (!isset($row['items']) || count($row['items']) == 0) {
-            throw new LogicException('没有填写订单商品信息');
-        }
-
-        if (!isset($row['收货国家代码'])) {
-            throw new LogicException('国家代码不正确');
-        }
-
-        $countryCode = $row['收货国家代码'];
-
-        $countries = config('countries');
-
-        if (!isset($countries[$countryCode])) {
-            throw new LogicException('国家代码不正确，请输入两位国家代码');
-        }
-    }
-
     public function batchStore(Request $request)
     {
         $orderType = $request->input('orderType');
@@ -443,7 +420,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->baseQuery->canDeleted()->find($id);
         $order->delete();
-        
+
         return $this->response();
     }
 }
