@@ -19,7 +19,7 @@ class ApiTokenMiddleware
             }
         }
 
-        $user = \App\User::where('api_token', $token)->first();
+        $user = \App\User::where('api_token', $token)->where('state', '!=', 'disabled')->first();
 
         if (!$user) {
             throw new LogicException('Token 无效');
