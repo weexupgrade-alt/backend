@@ -58,7 +58,7 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
 
         $row['hasBattery'] = ($row['hasBattery'] == '是') ? true : false;
         $row['user_id'] = \Auth::user()->id;
-        $row['SKU'] = "" . $row['SKU'];
+        $row['SKU'] = "" . trim($row['SKU']);
 
         $validator = Validator::make($row, $this->rules());
 

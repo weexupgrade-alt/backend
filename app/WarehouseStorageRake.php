@@ -170,7 +170,7 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
         $maxContainerCanHold = WarehouseStorageRake::maxContainerHoldCount(
             $commodityId
         );
-        
+
         if ($maxContainerCanHold == 0) {
             throw new InventoryException('容器放不下商品');
         }

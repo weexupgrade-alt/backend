@@ -43,7 +43,7 @@ class FedEx extends Chukouyi\DirectOrder
         rsort($lengthArr);
 
         if ($overlength) {
-            $price += 55;
+            $price += 85;
         } else {
             if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
                 $price += 12;

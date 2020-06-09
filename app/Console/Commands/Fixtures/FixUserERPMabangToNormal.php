@@ -4,6 +4,11 @@ namespace App\Console\Commands\Fixtures;
 
 use App\User;
 use App\OutboundOrder;
+use App\WarehouseEntry;
+use App\WarehouseStorageRake;
+use App\WarehouseStorageStack;
+use App\InventoryLog;
+use App\Services\Inventory\WarehouseManager;
 use Illuminate\Console\Command;
 
 class FixUserERPMabangToNormal extends Command
@@ -44,25 +49,60 @@ class FixUserERPMabangToNormal extends Command
         //     $user->erp_name = 'mabang';
         //     $user->save();
         // }
-        $orders = OutboundOrder::where('state', OutboundOrder::STATE_FINISHED)->where('created_at', '>=', '2020-01-01 00:00:00')->where('shipping_channel_key', 'FedEx')->get();
-        foreach ($orders as $order) {
-            $shipto = $order->shipTo;
-            $this->line("" .
-                $order->orderId . "," .
-                $order->tracking_no . "," .
-                str_replace([PHP_EOL, ','], ' ', trim($shipto->country)) . "," .
-                str_replace([PHP_EOL, ','], ' ', trim($shipto->state)) . "," .
-                str_replace([PHP_EOL, ','], ' ', trim($shipto->city)) . "," .
-                str_replace([PHP_EOL, ','], ' ', trim($shipto->street1)) . "," .
-                str_replace([PHP_EOL, ','], ' ', trim($shipto->street2)) . "," .
-                str_replace([PHP_EOL, ','], ' ', trim($shipto->street3)) . "," .
-                str_replace([PHP_EOL, ','], ' ', trim($shipto->postal_code)) . "," .
-                str_replace([PHP_EOL, ','], ' ', trim($shipto->contact_name)) . "," .
-                trim(($order->actual_length ? $order->actual_length : $order->length)) . "," .
-                trim(($order->actual_width ? $order->actual_width : $order->width)) . "," .
-                trim(($order->actual_height ? $order->actual_height : $order->height)) . "," .
-                trim(($order->actual_weight ? $order->actual_weight : $order->weight)) . "," .
-                $order->created_at);
+
+        // $entry1 = WarehouseEntry::where('entryId', 'A816722004230003')->first();
+        // $entry2 = WarehouseEntry::where('entryId', 'A817642004270001')->first();
+
+        // foreach ($entry1->items as $item) {
+        //     $rake = WarehouseStorageRake::where('commodity_id', $item->commodity_id)->where('warehouse_id', 1)->first();
+        //     $stack = WarehouseStorageStack::where('commodity_id', $item->commodity_id)->where('warehouse_id', 1)->first();
+
+        //     if (!$rake) {
+        //         $this->line("Found Empty Rake: " . $entry1->entryId . " -> " . $item->commodity_id . '[' . $item->commodity->barCode . ']');
+        //     }
+
+        //     if (!$stack) {
+        //         $this->line("Found Empty Stack: " . $entry1->entryId . " -> " . $item->commodity_id . '[' . $item->commodity->barCode . ']');
+        //     }
+        // }
+
+        // foreach ($entry2->items as $item) {
+        //     $rake = WarehouseStorageRake::where('commodity_id', $item->commodity_id)->where('warehouse_id', 1)->first();
+        //     $stack = WarehouseStorageStack::where('commodity_id', $item->commodity_id)->where('warehouse_id', 1)->first();
+
+        //     if (!$rake) {
+        //         $this->line("Found Empty Rake: " . $entry1->entryId . " -> " . $item->commodity_id . '[' . $item->commodity->barCode . ']');
+        //     }
+
+        //     if (!$stack) {
+        //         $this->line("Found Empty Stack: " . $entry1->entryId . " -> " . $item->commodity_id . '[' . $item->commodity->barCode . ']');
+        //     }
+        // }
+
+        // $commodities = [113202, 113203, 113204, 113205, 113206, 113194, 113235, 113237];
+        $entry1 = WarehouseEntry::where('entryId', 'A816722004230003')->first();
+        $entry2 = WarehouseEntry::where('entryId', 'A817642004270001')->first();
+
+        foreach ($entry1->items as $item) {
+            $rake = WarehouseStorageRake::where('commodity_id', $item->commodity_id)->where('warehouse_id', 1)->first();
+
+            if (!$rake) {
+                $this->line("Found Empty Rake: " . $entry1->entryId . " -> " . $item->commodity_id . '[' . $item->commodity->barCode . ']');
+                $manager = new WarehouseManager();
+                $result = $manager->putAway($item->commodity_id, 1, $item->count, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY, $entry1->entryId);
+                $this->line(json_encode($result));
+            }
+        }
+
+        foreach ($entry2->items as $item) {
+            $rake = WarehouseStorageRake::where('commodity_id', $item->commodity_id)->where('warehouse_id', 1)->first();
+
+            if (!$rake) {
+                $this->line("Found Empty Rake: " . $entry2->entryId . " -> " . $item->commodity_id . '[' . $item->commodity->barCode . ']');
+                $manager = new WarehouseManager();
+                $result = $manager->putAway($item->commodity_id, 1, $item->count, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY, $entry2->entryId);
+                $this->line(json_encode($result));
+            }
         }
     }
 }

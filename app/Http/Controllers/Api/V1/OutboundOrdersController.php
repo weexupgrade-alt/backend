@@ -164,7 +164,7 @@ class OutboundOrdersController extends ApiController
         $orderData = $request->only(['ref_no', 'is_package', 'erp_name', 'erp_order_id', 'shop_name', 'shipping_channel_key', 'remark']);
         $warehouseId = $request->input('warehouse_id');
 
-        if (!$orderData['erp_name'] || !$orderData['erp_order_id']) {
+        if (!isset($orderData['erp_name']) || !isset($orderData['erp_order_id'])) {
             return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
         }
 
