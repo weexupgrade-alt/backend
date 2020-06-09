@@ -73,7 +73,7 @@ class WarehouseCommoditiesController extends BaseController
         $search = $request->input('search');
         $containerId = isset($search['containerId']) ? $search['containerId'] : null;
 
-        $commodityQuery = Commodity::with(['rack', 'stack'])
+        $commodityQuery = Commodity::query()
             ->select(DB::raw("*,
                 (
                     select sum(count) from order_items
@@ -86,12 +86,6 @@ class WarehouseCommoditiesController extends BaseController
                 ) as need_count
             "))->whereHas('warehouses', function ($q) use ($warehouseId) {
                 $q->where('warehouse_id', $warehouseId);
-            })->where(function ($query) use ($warehouseId) {
-                $query->orWhereHas('rack', function ($query) use ($warehouseId) {
-                    $query->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-                })->orWhereHas('stack', function ($query) use ($warehouseId) {
-                    $query->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
-                });
             });
 
         if ($barCode) {
