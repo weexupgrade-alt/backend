@@ -50,17 +50,15 @@ class AdminRole extends AppModel implements RoleContract, Auditable
         return $this->name == '超级管理';
     }
 
-    public function permissions($warehouseId)
+    public function permissions($warehouse)
     {
-        $warehouseCode = Warehouse::find($warehouseId)->code;
-
         $permissions = $this->permissions;
-        if (!isset($permissions[$warehouseCode])) {
+        if (!isset($permissions[$warehouse->code])) {
             return [];
         }
 
         $res = [];
-        $permissions = $permissions[$warehouseCode];
+        $permissions = $permissions[$warehouse->code];
         foreach ($permissions as $group) {
             foreach ($group as $p) {
                 if (str_contains($p, ",")) {

@@ -114,9 +114,9 @@ class WarehouseCommoditiesController extends BaseController
             });
         }
 
-        $resources  = $commodityQuery->get();
-
         if ($exportExcel) {
+            $resources  = $commodityQuery->get();
+
             return (new WarehouseCommodityWriter(
                 ['resources' => $resources, 'warehouseId' => $warehouseId],
                 '仓库库存列表.csv'

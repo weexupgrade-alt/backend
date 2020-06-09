@@ -68,13 +68,13 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         return $userIDs;
     }
 
-    public static function ownPermissions($warehouseId = null)
+    public static function ownPermissions($warehouse = null)
     {
         $permissions = [];
         $currentAdmin = \Auth::guard('admin')->user();
 
         if ($currentAdmin) {
-            $permissions = $currentAdmin->role->permissions($warehouseId);
+            $permissions = $currentAdmin->role->permissions($warehouse->id);
         }
 
         return $permissions;

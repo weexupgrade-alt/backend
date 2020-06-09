@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use Auth;
 use App\User;
+use App\Warehouse;
 
 trait RoleUser
 {
@@ -30,27 +31,18 @@ trait RoleUser
         return $this->hasPermission($ability, $currentWarehouse);
     }
 
-    public function hasPermission($permission, $currentWarehouse = null)
+    public function getPermissions($currentWarehouse = null)
     {
-        $whiteList = [
+        $available = [
             "admin.dashboard",
             "admin.login",
             "admin.logout",
             "admin.account.change-password"
         ];
 
-        // TODO 2020-03-30 关闭客户账号权限与子账号功能
-        if (get_class($this) == User::class) {
-            return true;
-        }
-
-        if ($this->isSuperAdmin() && env('FREE_SUPER_ADMIN')) {
-            return true;
-        }
-
         // 指定特殊账号扩展白名单
         if (static::isSpecialAdmin()) {
-            $whiteList = array_merge($whiteList, [
+            $available = array_merge($available, [
                 // 分配客户归属
                 "admin.admin-users.user-manager",
                 // 新建仓库
@@ -80,14 +72,27 @@ trait RoleUser
             ]);
         }
 
-        // 白名单直接通过
-        if (in_array($permission, $whiteList)) {
+        if ($this->role) {
+            $warehouse = $currentWarehouse ?? Warehouse::find($this->default_warehouse);
+            $available = array_merge($available, $this->role->getPermissions($warehouse));
+        }
+
+        return $available;
+    }
+
+    public function hasPermission($permission, $currentWarehouse = null)
+    {
+        // TODO 2020-03-30 关闭客户账号权限与子账号功能
+        if (get_class($this) == User::class) {
             return true;
         }
 
-        if ($this->role) {
-            $warehouse = $currentWarehouse ?? $this->default_warehouse;
-            return $this->role->hasPermission($permission, $warehouse);
+        if ($this->isSuperAdmin() && env('FREE_SUPER_ADMIN')) {
+            return true;
+        }
+
+        if (in_array($permission, $this->getPermissions($currentWarehouse))) {
+            return true;
         }
 
         return false;

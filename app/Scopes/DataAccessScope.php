@@ -4,6 +4,7 @@ namespace App\Scopes;
 
 use App\AdminUser;
 use App\Commodity;
+use App\Warehouse;
 use App\Helper;
 use Illuminate\Database\Eloquent\Scope;
 use Illuminate\Database\Eloquent\Model;
@@ -90,10 +91,11 @@ class DataAccessScope implements Scope
         $wheres = $builder->getQuery()->wheres;
         foreach ($wheres as $where) {
             if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
-                return $where["value"];
+                $current = $where["value"];
+                break;
             }
         }
-        return $current;
+        return Warehouse::find($current);
     }
 
     private function warehouseDataFilters($warehouse)

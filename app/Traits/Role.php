@@ -6,9 +6,14 @@ use App\Warehouse;
 
 trait Role
 {
-    public function hasPermission($permission, $warehouseId)
+    public function hasPermission($permission, $warehouse)
     {
-        return in_array($permission, $this->permissions($warehouseId));
+        return in_array($permission, $this->getPermissions($warehouse));
+    }
+
+    public function getPermissions($warehouse)
+    {
+        return $this->permissions($warehouse);
     }
 
     public function whereHasPermission($permission)
