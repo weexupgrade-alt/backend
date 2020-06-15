@@ -78,26 +78,14 @@ class ShippingChargeCalculateController extends BaseController
                 $channel
             );
 
-            if ($channel->getAttribute('key') == 'UPS_Grd') {
-                $adapter = new EmptyOrderAdapter($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel);
-                $api = $channel->getApiClassInstance($adapter);
-                $api->setValidationLevel('nonvalidate');
-
-                try {
-                    $price = $api->getCharge();
-                } catch (LogicException $e) {
-                    return $this->response([], $e->getMessage(), 400);
-                }
-            } else {
-                try {
-                    $price = $channel->getShippingPrice($adapter);
-                    $errors = [];
-                } catch (LogicException $e) {
-                    $price = null;
-                    $errors = [$e->getMessage()];
-                }
+            try {
+                $price = $channel->getShippingPrice($adapter);
+                $errors = [];
+            } catch (LogicException $e) {
+                $price = null;
+                $errors = [$e->getMessage()];
             }
-
+    
             $serviceChargeRate = $channel->getAttribute('service_charge_rate', 0);
 
             if ($serviceChargeRate && $price) {

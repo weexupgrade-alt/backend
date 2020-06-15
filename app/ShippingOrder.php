@@ -432,20 +432,6 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         });
     }
 
-    public function getUpsCharge()
-    {
-        $channel = $this->getChannelApi();
-        $price = $channel->getCharge();
-        $this->shipping_charge = $price;
-        $this->save();
-    }
-
-    public function getFedexCharge()
-    {
-        $this->shipping_charge = $this->getShippingChannel()->getShippingPrice($this);;
-        $this->save();
-    }
-
     public function getChargeAsync()
     {
         $promise = $this->getChannelApi()->getChargeAsync();
@@ -546,8 +532,9 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      */
     public function getShippingPrice()
     {
+        // 获取Label时同时从接口处获得了运费，则直接使用接口返回的运费
         if ($this->shipping_charge) {
-            //return $this->shipping_charge;
+            return $this->shipping_charge;
         }
 
         $channel = $this->getShippingChannel();

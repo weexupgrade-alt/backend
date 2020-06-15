@@ -374,11 +374,11 @@ class Ups extends Carrier
             $this->order->cn22_form_url = $CN22FormUrl;
         }
 
-        if ($this->isGrd()) {
-            $totalCharge = $responseArray['ShipmentResponse']['ShipmentResults']['NegotiatedRateCharges']['TotalCharge']['MonetaryValue'];
-        } else {
+        // if ($this->isGrd()) {
+        //     $totalCharge = $responseArray['ShipmentResponse']['ShipmentResults']['NegotiatedRateCharges']['TotalCharge']['MonetaryValue'];
+        // } else {
             $totalCharge = null;
-        }
+        // }
 
         return [
             'labelUrl' => $base64ImageUrl,

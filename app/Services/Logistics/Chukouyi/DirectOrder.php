@@ -59,12 +59,10 @@ abstract class DirectOrder extends Carrier
 
         $base64ImageUrl = $this->uploadBase64Image($base64ImageContent);
 
-        $channel = ShippingChannel::get(static::$shippingChannelKey);
-
         return [
             'labelUrl' => $base64ImageUrl,
             'trackingNumber' => $response['TrackingNumber'],
-            'totalCharge' => $channel->getShippingPrice($this->order),
+            'totalCharge' => null,
         ];
     }
 

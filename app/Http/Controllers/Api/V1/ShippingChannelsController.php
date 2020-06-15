@@ -154,23 +154,8 @@ class ShippingChannelsController extends ApiController
                         $price = $channel->getShippingPrice($adapter);
                     }
                 } else {
-                    if ($channel->getAttribute('key') == 'UPS_Grd') {
-                        $adapter =
-                            new EmptyOrderAdapter($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel);
-                        $api     = $channel->getApiClassInstance($adapter);
-                        $api->setValidationLevel('nonvalidate');
-
-                        try {
-                            $price = $api->getCharge();
-                        } catch (LogicException $e) {
-                            throw new LogicException($e->getMessage());
-                        }
-                    } else {
-                        //$price = $channel->getZoneShippingPrice($zone, $shippingWeight);
-                        $adapter =
-                            new EmptyOrderAdapter($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel);
-                        $price   = $channel->getShippingPrice($adapter);
-                    }
+                    $adapter = new EmptyOrderAdapter($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel);
+                    $price = $channel->getShippingPrice($adapter);
                 }
             }
 

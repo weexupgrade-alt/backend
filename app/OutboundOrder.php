@@ -168,21 +168,6 @@ class OutboundOrder extends ShippingOrder implements
                 'to' => static::STATE_UNCHARGED,
                 'before' => function () {
                     $this->checkFinish();
-
-                    // 需要计算体积重量
-                    if ($this->getHasVolumeWeightAttribute()) {
-                        $channel = $this->getShippingChannel();
-
-                        if ($channel->isUPS()) {
-                            $this->getUpsCharge();
-                        } elseif ($channel->isFEDEX()) {
-                            $this->getFedexCharge();
-                        } elseif ($channel->isEXP()) {
-                        } else {
-                            $promise = $this->getChargeAsync();
-                            Promise\settle($promise)->wait();
-                        }
-                    }
                 },
             ],
             [

@@ -61,13 +61,11 @@ class Osm extends Carrier
         $base64ImageContent = base64_encode($im->getImageBlob());
 
         $base64ImageUrl = $this->uploadBase64Image($base64ImageContent);
-
-        $channel = ShippingChannel::get('ZIPTO_LTWT');
-
+        
         return [
             'labelUrl' => $base64ImageUrl,
             'trackingNumber' => $response['TrackingNumber'],
-            'totalCharge' => $channel->getShippingPrice($this->order),
+            'totalCharge' => null,
         ];
     }
 

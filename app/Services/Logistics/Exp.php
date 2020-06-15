@@ -64,7 +64,7 @@ class Exp extends Carrier
         return [
             'labelUrl' => $base64ImageUrl,
             'trackingNumber' => $response['TrackingNumber'],
-            'totalCharge' => $this->order->getShippingPrice(),
+            'totalCharge' => null,
         ];
     }
 
