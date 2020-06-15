@@ -14,4 +14,6 @@ interface ShippingOrderInterface
     public function weightG();
 
     public function calcVolume();
+
+    public function getShippingChannel();
 }

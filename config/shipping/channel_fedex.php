@@ -27,6 +27,11 @@ return [
         'dimension_limit_unit' => 'in',
         'zone_table' => 'fedex_zone',
         'use_warehouse_zone' => 'true',
+        'remote_extra_table' => 'fedex_zone',
+        'remote_extra_price' => [
+            'zonea' => 4.5,
+            'zoneb' => 5.5,
+        ],
         'price_table' => 'fedex_ground',
         'price_table_weight_unit' => 'lb',
         'label_watermark_params' => $watermarkParams,

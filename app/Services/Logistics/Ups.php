@@ -475,6 +475,39 @@ class Ups extends Carrier
         );
     }
 
+    public function extraPrice(): int
+    {
+        $price = 0;
+
+        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit('lb');
+
+        $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
+        $width =  DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
+        $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+
+        $calcLength = $length + ($width + $height) * 2;
+
+        $overlength = $calcLength > 330 && $calcLength <= 419;
+        $overlengthWeight = $overlength ? 90 : 0;
+        $volumeWeight = $length * $width * $height / 7000;
+        $calcWeight = max($weight, $volumeWeight, $overlengthWeight);
+
+        $lengthArr = [$length, $width, $height];
+        rsort($lengthArr);
+
+        if ($overlength) {
+            $price += 55;
+        } else {
+            if ($calcWeight > 50) {
+                $price += 12;
+            } else if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
+                $price += 7.5;
+            }
+        }
+
+        return $price;
+    }
+
     public function voidShipping()
     {
         // 非Ground渠道不需要void

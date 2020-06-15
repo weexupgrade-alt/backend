@@ -125,6 +125,22 @@ class ShippingChannel
         return $api->extraPrice();
     }
 
+    public function getRemoteExtraPrice($customPostalCode)
+    {
+        $remoteExtraTable = $this->getAttribute('remote_extra_table');
+        $remoteExtraPrice = $this->getAttribute('remote_extra_price');
+        if (!$remoteExtraTable || !$remoteExtraPrice) {
+            return 0;
+        }
+
+        $zone = $this->getRemoteExtraZoneOfPostalCode($customPostalCode);
+        if (!$zone || !isset($remoteExtraPrice[$zone])) {
+            return 0;
+        }
+
+        return $remoteExtraPrice[$zone];
+    }
+
     public function isRemoteZone($customPostalCode)
     {
         if ($this->getAttribute('use_remote_zone') != 'true') {
@@ -207,6 +223,7 @@ class ShippingChannel
 
         $res = $this->getZoneShippingPrice($zone, $shippingWeight);
         $res += $this->getExtraPrice($order);
+        $res += $this->getRemoteExtraPrice($customPostalCode);
 
         if (is_null($res)) {
             throw new LogicException('Cant calc shipping price of order', 200);
@@ -374,6 +391,30 @@ class ShippingChannel
         return !!$this->getAttribute('price_table', false);
     }
 
+    public function getRemoteExtraZoneOfPostalCode($shipToPostalCode)
+    {
+        $shortPostalCode = substr($shipToPostalCode, 0, 5);
+        $zoneTable = $this->getRemoteExtraZoneTable();
+        
+        foreach ($zoneTable as $record) {
+            $zonea = $record['zonea'];
+            $mathera = new RangeMatcher($zonea);
+
+            if ($mathera->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
+                return 'zonea';
+            }
+
+            $zoneb = $record['zoneb'];
+            $matherb = new RangeMatcher($zoneb);
+
+            if ($matherb->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
+                return 'zoneb';
+            }
+        }
+
+        return null;
+    }
+
     public function getZoneOfPostalCode($shipToPostalCode, $warehouseId = null)
     {
         $zoneTable = $this->getZoneTable($warehouseId);
@@ -408,6 +449,13 @@ class ShippingChannel
         return null;
     }
 
+    public function getRemoteExtraZoneTable()
+    {
+        $zoneTableName = $this->attributes['remote_extra_table'];
+        $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
+        return static::readCsv($zoneTableFilePath);
+    }
+
     /**
      * read channel zone table
      *
@@ -433,9 +481,9 @@ class ShippingChannel
             $warehouseId = $warehouseId ? $warehouseId : 1;
         }
 
-        $zone_table_name = $this->attributes['zone_table'] . $warehouseId;
-        $zone_table_file_path = config_path() . '/shipping/zone_tables/' . $zone_table_name . '.csv';
-        return static::readCsv($zone_table_file_path);
+        $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
+        $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
+        return static::readCsv($zoneTableFilePath);
     }
 
     /**
