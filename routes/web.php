@@ -78,7 +78,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ch
 
     Route::get('/', 'HomeController@index')->name('user.dashboard');
     Route::delete('/logout', 'HomeController@logout')->name('home.logout');
-    
+
     Route::namespace('Home')->group(function () {
         Route::get('/shipping-charge-calculator', 'ShippingChargeCalculateController@index')->name('user.shipping-charge-calculator.index');
         Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.index');
