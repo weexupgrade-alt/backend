@@ -55,7 +55,7 @@ abstract class Carrier
      * 渠道特殊规则附加费用，重载此函数
      * @return int
      */
-    public function extraPrice(): int
+    public function extraPrice()
     {
         return 0;
     }
