@@ -92,13 +92,6 @@ trait AdminCommoditiesController
         ));
     }
 
-    public function edit($id)
-    {
-        $commodity = $this->findResourceById($id);
-
-        return $this->response(compact('commodity'));
-    }
-
     public function show($id)
     {
         $commodity = $this->findResourceById($id);
