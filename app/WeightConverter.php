@@ -20,7 +20,6 @@ class WeightConverter
         $this->originUnit = $unit;
     }
 
-
     public function getWeightInUnit($unit)
     {
         if ($unit == $this->originUnit) {

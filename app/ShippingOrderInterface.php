@@ -16,4 +16,6 @@ interface ShippingOrderInterface
     public function calcVolume();
 
     public function getShippingChannel();
+
+    public function getWarehouseId();
 }

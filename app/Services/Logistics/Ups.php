@@ -15,7 +15,8 @@ class Ups extends Carrier
     const USERNAME = 'PacificAsiana';
     const PASSWORD = 'haose2015ABC';
     const TOKEN = '3D234E7C588A532E';
-    const ACCOUNT_ID = '14XF86';
+    // 1、2、3号仓库与AccountID绑定
+    const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127'];
     const MAIL_INNOVATION_SERVICE_CODES = ['M4', 'M5'];
 
     const API_SHIP_ENDPOINT = 'https://onlinetools.ups.com/rest/Ship';
@@ -210,7 +211,7 @@ class Ups extends Carrier
             ];
         } else {
             $paymentInformation['ShipmentCharge']['BillShipper'] = [
-                'AccountNumber' => static::ACCOUNT_ID
+                'AccountNumber' => static::ACCOUNT_ID[$this->order->getWarehouseId()]
             ];
         }
 
@@ -223,7 +224,7 @@ class Ups extends Carrier
 
         return [
             'Name' => $fromAddress->contact_name,
-            'ShipperNumber' => static::ACCOUNT_ID,
+            'ShipperNumber' => static::ACCOUNT_ID[$this->order->getWarehouseId()],
             'AttentionName' => $fromAddress->contact_name,
             'Address' => [
                 'AddressLine' => $fromAddress->street1,

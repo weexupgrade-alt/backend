@@ -192,4 +192,9 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     {
         return 1;
     }
+
+    public function getWarehouseId()
+    {
+        return 1;
+    }
 }

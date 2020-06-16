@@ -381,6 +381,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             * DimensionWithUnit::dimensionInUnit($this->getHeightAttribute(), 'cm');
     }
 
+    public function getWarehouseId()
+    {
+        return $this->warehouse_id;
+    }
+
     /**
      * update order's label image url and tracking number
      * @param $labelUrl
