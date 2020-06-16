@@ -111,11 +111,6 @@ class UsersController extends BaseController
         return $this->response();
     }
 
-    public function edit(User $user)
-    {
-        return $this->response(compact('user'));
-    }
-
     public function update(User $user, Request $request)
     {
         $this->validate($request, [

@@ -27,7 +27,6 @@ class BulkOutboundOrderDeliveryShippingAdapter implements ShippingOrderInterface
         return $this->channel;
     }
 
-    // implements ShippingOrderInterface
     public function shipFromAddress()
     {
         return (object)OrderAddress::warehouse($this->delivery->order->user);
@@ -85,5 +84,10 @@ class BulkOutboundOrderDeliveryShippingAdapter implements ShippingOrderInterface
         }
 
         return $volumes;
+    }
+
+    public function getWarehouseId()
+    {
+        return $this->delivery->order->warehouse_id;
     }
 }

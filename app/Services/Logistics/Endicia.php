@@ -30,7 +30,8 @@ class Endicia extends Carrier
             $base64ImageUrl = $this->uploadBase64Image($base64ImageContent);
             return [
                 'labelUrl' => $base64ImageUrl,
-                'trackingNumber' => $response->TrackingNumber->__toString()
+                'trackingNumber' => $response->TrackingNumber->__toString(),
+                'totalCharge' => null,
             ];
         } else {
             throw new LogicException($response->ErrorMessage, $status);

@@ -398,17 +398,21 @@ class ShippingChannel
         
         foreach ($zoneTable as $record) {
             $zonea = $record['zonea'];
-            $mathera = new RangeMatcher($zonea);
+            if ($zonea){
+                $mathera = new RangeMatcher($zonea);
 
-            if ($mathera->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
-                return 'zonea';
+                if ($mathera->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
+                    return 'zonea';
+                }
             }
 
             $zoneb = $record['zoneb'];
-            $matherb = new RangeMatcher($zoneb);
+            if ($zoneb) {
+                $matherb = new RangeMatcher($zoneb);
 
-            if ($matherb->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
-                return 'zoneb';
+                if ($matherb->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
+                    return 'zoneb';
+                }
             }
         }
 
