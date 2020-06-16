@@ -22,7 +22,7 @@ class FedEx extends Chukouyi\DirectOrder
      * 计算渠道额外的价格
      * @return int
      */
-    public function extraPrice(): int
+    public function extraPrice()
     {
         $price = 0;
 

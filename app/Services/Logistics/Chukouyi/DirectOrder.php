@@ -403,7 +403,7 @@ abstract class DirectOrder extends Carrier
      * 计算渠道额外的价格
      * @return int
      */
-    public function extraPrice(): int
+    public function extraPrice()
     {
         return 0;
     }
