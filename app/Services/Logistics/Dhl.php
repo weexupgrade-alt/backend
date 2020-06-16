@@ -62,7 +62,8 @@ class Dhl extends Carrier
 
         return [
             'labelUrl' => $base64ImageUrl,
-            'trackingNumber' => $trackingNumber
+            'trackingNumber' => $trackingNumber,
+            'totalCharge' => null,
         ];
     }
 
