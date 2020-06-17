@@ -539,7 +539,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     {
         // 获取Label时同时从接口处获得了运费，则直接使用接口返回的运费
         if ($this->shipping_charge) {
-            return $this->shipping_charge;
+            // return $this->shipping_charge;
         }
 
         $channel = $this->getShippingChannel();

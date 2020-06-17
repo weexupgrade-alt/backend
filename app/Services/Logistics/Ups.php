@@ -378,7 +378,7 @@ class Ups extends Carrier
         // if ($this->isGrd()) {
         //     $totalCharge = $responseArray['ShipmentResponse']['ShipmentResults']['NegotiatedRateCharges']['TotalCharge']['MonetaryValue'];
         // } else {
-            $totalCharge = null;
+        $totalCharge = null;
         // }
 
         return [
@@ -476,7 +476,7 @@ class Ups extends Carrier
         );
     }
 
-    public function extraPrice(): int
+    public function extraPrice()
     {
         $price = 0;
 
@@ -502,7 +502,7 @@ class Ups extends Carrier
             if ($calcWeight > 50) {
                 $price += 12;
             } else if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
-                $price += 7.5;
+                $price += 8;
             }
         }
 

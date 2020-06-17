@@ -395,10 +395,10 @@ class ShippingChannel
     {
         $shortPostalCode = substr($shipToPostalCode, 0, 5);
         $zoneTable = $this->getRemoteExtraZoneTable();
-        
+
         foreach ($zoneTable as $record) {
             $zonea = $record['zonea'];
-            if ($zonea){
+            if ($zonea) {
                 $mathera = new RangeMatcher($zonea);
 
                 if ($mathera->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
