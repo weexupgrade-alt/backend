@@ -1,4 +1,5 @@
 <?php
+
 namespace App;
 
 class WeightConverter
@@ -11,7 +12,10 @@ class WeightConverter
             'kg' => 0.001,
             'oz' => 0.0353,
             'lb' => 0.0022,
-        ]
+        ],
+        'lb' => [
+            'g' => 453.59237,
+        ],
     ];
 
     public function __construct($weight, $unit)
@@ -37,6 +41,6 @@ class WeightConverter
     public function ceil_dec($v, $precision)
     {
         $c = pow(10, $precision);
-        return ceil($v*$c)/$c;
+        return ceil($v * $c) / $c;
     }
 }
