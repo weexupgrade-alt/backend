@@ -502,7 +502,7 @@ class Ups extends Carrier
             if ($calcWeight > 50) {
                 $price += 12;
             } else if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
-                $price += 7.5;
+                $price += 8;
             }
         }
 
