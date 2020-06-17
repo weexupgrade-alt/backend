@@ -25,23 +25,23 @@
 
 #### 2.3 管理员角色列表
 
-/admin/admin-roles
+`GET` /admin/admin-roles
 
 #### 2.4 新建管理员角色
 
-/admin/admin-roles/create
+`POST` /admin/admin-roles
 
 #### 2.5 管理员角色详情
 
-/admin/admin-roles/{admin_role}
+`GET` /admin/admin-roles/{admin_role}
 
 #### 2.6 删除管理员角色
 
-/admin/admin-roles/{admin_role}
+`DELETE` /admin/admin-roles/{admin_role}
 
 #### 2.7 修改管理员角色
 
-/admin/admin-roles/{admin_role}/edit
+/admin/admin-roles/{admin_role}
 
 #### 2.8 管理员列表 
 
@@ -49,7 +49,7 @@
 
 #### 2.9 新建管理员 
 
-/admin/admin-users/create
+/admin/admin-users
 
 #### 2.10 管理员详情 
 
@@ -61,7 +61,7 @@
 
 #### 2.12 修改管理员 
 
-/admin/admin-users/{admin_user}/edit
+/admin/admin-users/{admin_user}
 
 #### 2.13 修改当前账户密码 
 
@@ -158,35 +158,35 @@
 
 ### 4 小包头程
 
-#### 4.1 小包头程单列表 
+#### 4.1 小包头程列表 
 
 /admin/warehouse-entries
 
-#### 4.2 小包头程单上架 
+#### 4.2 小包头程上架 
 
 /admin/warehouse-entries/put-away
 
-#### 4.3 搜索头程单 
+#### 4.3 搜索小包头程
 
 /admin/warehouse-entries/search
 
-#### 4.4 修改小包头程单为已上架 
+#### 4.4 修改小包头程为已上架 
 
 /admin/warehouse-entries/{id}/change-to-on-shelves-state
 
-#### 4.5 打印小包头程单 
+#### 4.5 打印小包头程
 
 /admin/warehouse-entries/{id}/print
 
-#### 4.6 小包头程单详情 
+#### 4.6 小包头程详情 
 
 /admin/warehouse-entries/{warehouse_entry}
 
-#### 4.7 删除小包头程单 
+#### 4.7 删除小包头程 
 
 /admin/warehouse-entries/{warehouse_entry}
 
-#### 4.8 查看小包头程单货物详情 
+#### 4.8 查看小包头程货物详情 
 
 /admin/warehouse-entry-box-items/{warehouse_entry_box_item}
 
@@ -198,7 +198,7 @@
 
 #### 5.2 新建拣货批次 
 
-/admin/batch-outbound-orders/create
+/admin/batch-outbound-orders
 
 #### 5.3 打印拣货批次Label 
 
@@ -214,7 +214,7 @@
 
 #### 5.6 修改拣货批次 
 
-/admin/batch-outbound-orders/{batch_outbound_order}/edit
+/admin/batch-outbound-orders/{batch_outbound_order}
 
 #### 5.7 取消拣货批次 
 
@@ -246,7 +246,7 @@
 
 #### 5.14 修改一件代发订单 
 
-/admin/outbound-orders/{outbound_order}/edit
+/admin/outbound-orders/{outbound_order}
 
 #### 5.15 一件代发扫描出库
 
@@ -342,7 +342,7 @@
 
 #### 8.6 修改大宗产品 
 
-/admin/bulk-commodities/{bulk_commodity}/edit
+/admin/bulk-commodities/{bulk_commodity}
 
 #### 8.7 大宗储位查询 
 
@@ -364,7 +364,7 @@
 
 #### 9.4 修改大宗头程单 
 
-/admin/bulk-warehouse-entries/{bulk_warehouse_entry}/edit
+/admin/bulk-warehouse-entries/{bulk_warehouse_entry}
 
 #### 9.5 修改大宗头程单为已上架状态 
 
@@ -402,7 +402,7 @@
 
 #### 10.4 修改大宗订单 
 
-/admin/bulk-outbound-orders/{bulk_outbound_order}/edit
+/admin/bulk-outbound-orders/{bulk_outbound_order}
 
 #### 10.5 大宗订单状态变更 
 
@@ -414,7 +414,7 @@
 
 #### 10.7 大宗订单添加附加费名目 
 
-/admin/bulk-outbound-orders/{id}/create-addtion-price
+/admin/bulk-outbound-orders/{id}-addtion-price
 
 #### 10.8 大宗订单删除附加费名目 
 
@@ -422,7 +422,7 @@
 
 #### 10.9 大宗订单获取Tracking页 
 
-/admin/bulk-outbound-orders/{id}/edit-tracking
+/admin/bulk-outbound-orders/{id}-tracking
 
 #### 10.10 大宗订单获取单个Tracking 
 
@@ -446,7 +446,7 @@
 
 #### 10.15 新建大宗订单分箱 
 
-/admin/bulk-delivery-boxes/create
+/admin/bulk-delivery-boxes
 
 #### 10.16 删除大宗订单指定分箱 
 
@@ -454,7 +454,7 @@
 
 #### 10.17 修改大宗订单指定分箱 
 
-/admin/bulk-delivery-boxes/{bulk_delivery_box}/edit
+/admin/bulk-delivery-boxes/{bulk_delivery_box}
 
 #### 10.18 删除大宗订单所有分箱 
 
@@ -466,7 +466,7 @@
 
 #### 10.20 修改大宗订单指定箱子Tracking 
 
-/admin/bulk-outbound-order-delivery-boxes/{id}/edit-tracking
+/admin/bulk-outbound-order-delivery-boxes/{id}-tracking
 
 ### 11 退仓订单
 
@@ -500,7 +500,7 @@
 
 #### 11.8 修改退仓计划 
 
-/admin/return-plan-entries/{return_plan_entry}/edit
+/admin/return-plan-entries/{return_plan_entry}
 
 #### 11.9 异常货物列表 
 
@@ -516,7 +516,7 @@
 
 #### 11.12 修改异常货物 
 
-/admin/return-plan-entry-errors/{return_plan_entry_error}/edit
+/admin/return-plan-entry-errors/{return_plan_entry_error}
 
 #### 11.13 退仓入库删除列表，删除指定Tracking 
 
@@ -538,7 +538,7 @@
 
 #### 12.3 生成当前Manifests 
 
-/admin/manifests/create
+/admin/manifests
 
 ### 13 客户管理
 
@@ -676,11 +676,11 @@
 
 #### 16.3 修改欠费账单备注信息 
 
-/admin/user-statements/bills/{id}/edit
+/admin/user-statements/bills/{id}
 
 #### 16.4 订单补扣/客户充值 
 
-/admin/user-statements/create
+/admin/user-statements
 
 ### 17 数据统计
 
@@ -736,7 +736,7 @@
 
 #### 18.4 新建渠道 
 
-/admin/shipping-channels/create
+/admin/shipping-channels
 
 #### 18.5 渠道详情 
 
@@ -748,7 +748,7 @@
 
 #### 18.7 修改渠道 
 
-/admin/shipping-channels/{shipping_channel}/edit
+/admin/shipping-channels/{shipping_channel}
 
 #### 18.8 包材列表 
 
@@ -756,7 +756,7 @@
 
 #### 18.9 新建包材 
 
-/admin/bulk-packing-materials/create
+/admin/bulk-packing-materials
 
 #### 18.10 包材详情 
 
@@ -768,7 +768,7 @@
 
 #### 18.12 修改包材 
 
-/admin/bulk-packing-materials/{bulk_packing_material}/edit
+/admin/bulk-packing-materials/{bulk_packing_material}
 
 #### 18.13 包材列表 
 
@@ -776,7 +776,7 @@
 
 #### 18.14 新建包材 
 
-/admin/packing-materials/create
+/admin/packing-materials
 
 #### 18.15 包材详情 
 
@@ -788,7 +788,7 @@
 
 #### 18.17 修改包材 
 
-/admin/packing-materials/{packing_material}/edit
+/admin/packing-materials/{packing_material}
 
 #### 18.18 仓库地址列表 
 
@@ -796,7 +796,7 @@
 
 #### 18.19 新建仓库 
 
-/admin/warehouse-address/create
+/admin/warehouse-address
 
 #### 18.20 切换仓库 
 
@@ -812,7 +812,7 @@
 
 #### 18.23 修改仓库 
 
-/admin/warehouse-address/{warehouse_address}/edit
+/admin/warehouse-address/{warehouse_address}
 
 ## Client
 
@@ -882,7 +882,7 @@
 
 #### 3.2 新建小包产品
 
-`POST` /home/commodities/store
+`POST` /home/commodities
 
 | 参数               | 是否必填 | 备注         |
 | ------------------ | -------- | ------------ |
@@ -955,7 +955,7 @@
 | ----------- | -------- | ------ |
 | {commodity} | 是       | 产品ID |
 
-#### 3.7 打印产品条码
+#### 3.7 打印小包产品条码
 
 `GET` /home/commodities/print
 
@@ -965,11 +965,11 @@
 | nums  | 否       | 默认1,产品数量 |
 | style | 否       | 默认Product85  |
 
-#### 3.8 确认接受产品协议
+#### 3.8 确认接受小包产品协议
 
 `PATCH` /home/commodities/confirm-caluse
 
-#### 3.9 批量上传产品
+#### 3.9 批量上传小包产品
 
 `POST` /home/commodities/batch-create
 
@@ -1003,7 +1003,7 @@
 
 #### 4.2 新建小包头程
 
-/home/warehouse-entries/store
+/home/warehouse-entries
 
 #### 4.3 修改小包头程
 
@@ -1033,7 +1033,7 @@
 
 #### 5.2 新建一件代发
 
-/home/outbound-orders/store
+/home/outbound-orders
 
 #### 5.3 修改一件代发
 
@@ -1079,7 +1079,7 @@
 
 #### 6.2 新建虚拟仓订单
 
-/home/direct-orders/store
+/home/direct-orders
 
 #### 6.3 修改虚拟仓订单
 
@@ -1099,7 +1099,7 @@
 
 #### 6.7 新建虚拟仓头程
 
-/home/direct-warehouse-entries/store
+/home/direct-warehouse-entries
 
 #### 6.8 修改虚拟仓头程
 
@@ -1121,7 +1121,7 @@
 
 #### 7.2 新建退件订单
 
-/home/return-orders/store
+/home/return-orders
 
 #### 7.3 修改退件订单
 
@@ -1145,90 +1145,278 @@
 
 ### 8 大宗产品
 
-8.1 /bulk-service/commodities
-8.2 /bulk-service/commodities/create
-8.3 /bulk-service/commodities/{commodity}/edit
-8.4 /bulk-service/commodities/{commodity}
-8.5 /bulk-service/commodities/{id}/enable
-8.6 /bulk-service/commodities/{commodity}
-8.7 /bulk-service/commodities/{id}/discard
-8.8 /bulk-service/commodities/{id}/change-type
-8.9 /bulk-service/commodities/print
-8.10 /bulk-service/commodities/confirm-caluse
-8.11 /bulk-service/commodities/batch-create
-8.12 /bulk-service/commodities/print
-8.13 /bulk-service/commodities/storage/records
+#### 8.1 大宗产品列表
+
+/bulk-service/commodities
+
+#### 8.2 新建大宗产品
+
+/bulk-service/commodities
+
+#### 8.3 修改大宗产品
+
+/bulk-service/commodities/{commodity}
+
+#### 8.4 大宗产品详情
+
+/bulk-service/commodities/{commodity}
+
+#### 8.5 启用大宗产品
+
+/bulk-service/commodities/{id}/enable
+
+#### 8.6 禁用大宗产品
+
+/bulk-service/commodities/{commodity}
+
+#### 8.7 弃置大宗产品
+
+/bulk-service/commodities/{id}/discard
+
+#### 8.8 大宗产品转小包产品
+
+/bulk-service/commodities/{id}/change-type
+
+#### 8.9 打印大宗产品条码
+
+/bulk-service/commodities/print
+
+#### 8.10 确认接受大宗产品协议
+
+/bulk-service/commodities/confirm-caluse
+
+#### 8.11 批量上传大宗产品
+
+/bulk-service/commodities/batch-create
+
+#### 8.12 大宗产品库存查询
+
+/bulk-service/commodities/storage/records
 
 ### 9 大宗头程
 
-9.1 /bulk-service/warehouse-entries
-9.2 /bulk-service/warehouse-entries/create
-9.3 /bulk-service/warehouse-entries/{warehouse_entry}/edit
-9.4 /bulk-service/warehouse-entries/{warehouse_entry}
-9.5 /bulk-service/warehouse-entries/{warehouse_entry}
-9.6 /bulk-service/warehouse-entries/batch-create
-9.7 /bulk-service/warehouse-entries/{id}/print
-9.8 /bulk-service/warehouse-entries/{id}/request-count
-9.9 /bulk-service/warehouse-entries/{id}/count-tail
+#### 9.1 大宗头程列表
+
+/bulk-service/warehouse-entries
+
+#### 9.2 新建大宗头程
+
+/bulk-service/warehouse-entries
+
+#### 9.3 修改大宗头程
+
+/bulk-service/warehouse-entries/{warehouse_entry}
+
+#### 9.4 大宗头程详情
+
+/bulk-service/warehouse-entries/{warehouse_entry}
+
+#### 9.5 删除大宗头程
+
+/bulk-service/warehouse-entries/{warehouse_entry}
+
+#### 9.6 批量上传大宗头程
+
+/bulk-service/warehouse-entries/batch-create
+
+#### 9.7 打印大宗头程
+
+/bulk-service/warehouse-entries/{id}/print
+
+#### 9.8 申请大宗头程清点
+
+/bulk-service/warehouse-entries/{id}/request-count
+
+#### 9.9 查看大宗头程清点结果
+
+/bulk-service/warehouse-entries/{id}/count-tail
 
 ### 10 大宗订单
 
-10.1 /bulk-service/outbound-orders
-10.2 /bulk-service/outbound-orders/create
-10.3 /bulk-service/outbound-orders/{outbound_order}/edit
-10.4 /bulk-service/outbound-orders/{outbound_order}
-10.5 /bulk-service/outbound-orders/{outbound_order}
-10.6 /bulk-service/outbound-orders/batch-create
-10.7 /bulk-service/outbound-orders/{id}/change-state
-10.8 /bulk-service/outbound-orders/{id}/export-sub-boxes
-10.9 /bulk-service/outbound-orders/{id}/get-packing-slip
-10.10 /bulk-service/outbound-orders/{id}/upload-packing-slip
-10.11 /bulk-service/outbound-orders/{id}/remark-edit
-10.12 /bulk-service/outbound-order-delivery/{id}/address-edit
-10.13 /bulk-service/outbound-order-deliveries/{id}/batch-edit-tracking
+#### 10.1 大宗订单列表
+
+/bulk-service/outbound-orders
+
+#### 10.2 新建大宗订单
+
+/bulk-service/outbound-orders
+
+#### 10.3 修改大宗订单
+
+/bulk-service/outbound-orders/{outbound_order}
+
+#### 10.4 大宗订单详情
+
+/bulk-service/outbound-orders/{outbound_order}
+
+#### 10.5 删除大宗订单
+
+/bulk-service/outbound-orders/{outbound_order}
+
+#### 10.6 批量上传大宗订单
+
+/bulk-service/outbound-orders/batch-create
+
+#### 10.7 修改大宗订单状态
+
+/bulk-service/outbound-orders/{id}/change-state
+
+#### 10.8 导出大宗订单分箱
+
+/bulk-service/outbound-orders/{id}/export-sub-boxes
+
+#### 10.9 获取大宗订单箱唛
+
+/bulk-service/outbound-orders/{id}/get-packing-slip
+
+#### 10.10 上传大宗订单箱唛
+
+/bulk-service/outbound-orders/{id}/upload-packing-slip
+
+#### 10.11 大宗订单补充备注
+
+/bulk-service/outbound-orders/{id}/remark-save
+
+#### 10.12 大宗订单补充地址
+
+/bulk-service/outbound-order-delivery/{id}/address-save
+
+#### 10.13 自提渠道大宗订单，批量补充Tracking
+
+/bulk-service/outbound-order-deliveries/{id}/batch-upload-tracking
 
 ### 11 退仓订单
 
-11.1 /return-plan/errors
-11.2 /return-plan/errors/{error}
-11.3 /return-plan/errors/{error}
-11.4 /return-plan/return-plan-entries
-11.5 /return-plan/return-plan-entries/create
-11.6 /return-plan/return-plan-entries/{return_plan_entry}/edit
-11.7 /return-plan/return-plan-entries/{return_plan_entry}
-11.8 /return-plan/return-plan-entries/{return_plan_entry}
-11.9 /return-plan/return-plan-entries/{id}/confirm
-11.10 /return-plan/return-plan-entries/{id}/print 
-11.11 /return-plan/return-plan-entries/batch-create
-11.12 /return-plan/return-plan-entries/batch-confirm
+#### 11.1 退仓异常产品列表
+
+/return-plan/errors
+
+#### 11.2 退仓异常产品详情
+
+/return-plan/errors/{error}
+
+#### 11.3 退仓异常产品处理
+
+`弃置、换标、拍照`
+
+/return-plan/errors/{error}
+
+#### 11.4 退仓计划列表
+
+/return-plan/return-plan-entries
+
+#### 11.5 新建退仓计划
+
+/return-plan/return-plan-entries
+
+#### 11.6 修改退仓计划
+
+/return-plan/return-plan-entries/{return_plan_entry}
+
+#### 11.7 退仓计划详情
+
+/return-plan/return-plan-entries/{return_plan_entry}
+
+#### 11.8 删除退仓计划
+
+/return-plan/return-plan-entries/{return_plan_entry}
+
+#### 11.9 确认退仓计划
+
+/return-plan/return-plan-entries/{id}/confirm
+
+#### 11.10 打印退仓计划
+
+/return-plan/return-plan-entries/{id}/print 
+
+#### 11.11 批量上传退仓计划
+
+/return-plan/return-plan-entries/batch-create
+
+#### 11.12 批量确认退仓计划
+
+/return-plan/return-plan-entries/batch-confirm
 
 ### 12 站内消息
 
-12.1 /home/messages
-12.2 /home/messages/read-all
+#### 12.1 站内消息列表
+
+/home/messages
+
+#### 12.2 全部已读站内消息
+
+/home/messages/read-all
 
 ### 13 工单
 
-13.1 /home/support-tickets
-13.2 /home/support-tickets/show
-13.3 /home/support-tickets/create
-13.4 /home/support-tickets/close
-13.5 /home/support-tickets/reopen
-13.6 /home/support-tickets/reply
+#### 13.1 工单列表
+
+/home/support-tickets
+
+#### 13.2 工单详情
+
+/home/support-tickets/show
+
+#### 13.3 新建工单
+
+/home/support-tickets
+
+#### 13.4 关闭工单
+
+/home/support-tickets/close
+
+#### 13.5 重新打开工单
+
+/home/support-tickets/reopen
+
+#### 13.6 回复工单
+
+/home/support-tickets/reply
 
 ### 14 账单流水
 
-14.1 /hone/online-charge
-14.2 /home/user-statements
-14.3 /home/user-statements/bills/list
+#### 14.1 充值
+
+/hone/online-charge
+
+#### 14.2 金额流水列表
+
+/home/user-statements
+
+#### 14.3 账单列表
+
+/home/user-statements/bills/list
 
 ### 15 系统设置
 
-15.1 /images-to-pdf
-15.2 /shipping-charge-calculator
-15.3 /set-lang/{lang}
-15.4 /home/settings
-15.5 /home/warehouse-address
-15.6 /home/warehouse-address/set-default/{id}
-15.7 /home/mabang/mabang-account
-15.8 /home/mws-accounts
+#### 15.1 图片转PDF
+
+/images-to-pdf
+
+#### 15.2 运费计算器
+
+/shipping-charge-calculator
+
+#### 15.3 修改语言
+
+/set-lang/{lang}
+
+#### 15.4 设置最小余额
+
+/home/settings
+
+#### 15.5 仓库列表
+
+/home/warehouse-address
+
+#### 15.6 切换仓库
+
+/home/warehouse-address/set-default/{id}
+
+#### 15.7 马帮帐号列表
+
+/home/mabang/mabang-account
+
+#### 15.8 MWS帐号列表
+
+/home/mws-accounts
