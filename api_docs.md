@@ -31,6 +31,11 @@
 
 `POST` /admin/admin-roles
 
+| 参数        | 是否必填 | 备注                                         |
+| ----------- | -------- | -------------------------------------------- |
+| name        | 是       | 角色名                                       |
+| permissions | 是       | 角色权限（可用权限参考`app/Permission.php`） |
+
 #### 2.5 管理员角色详情
 
 `GET` /admin/admin-roles/{admin_role}
@@ -41,51 +46,78 @@
 
 #### 2.7 修改管理员角色
 
-/admin/admin-roles/{admin_role}
+`PATCH` /admin/admin-roles/{admin_role}
+
+| 参数        | 是否必填 | 备注                                         |
+| ----------- | -------- | -------------------------------------------- |
+| name        | 是       | 角色名                                       |
+| permissions | 是       | 角色权限（可用权限参考`app/Permission.php`） |
 
 #### 2.8 管理员列表 
 
-/admin/admin-users
+`GET` /admin/admin-users
 
 #### 2.9 新建管理员 
 
-/admin/admin-users
+`POST` /admin/admin-users
+
+| 参数              | 是否必填 | 备注     |
+| ----------------- | -------- | -------- |
+| username          | 是       | 用户名   |
+| name              | 是       | 姓名     |
+| password          | 是       | 密码     |
+| default_warehouse | 否       | 默认仓库 |
+| role_id           | 是       | 用户组   |
 
 #### 2.10 管理员详情 
 
-/admin/admin-users/{admin_user}
+`GET` /admin/admin-users/{admin_user}
 
 #### 2.11 删除管理员 
 
-/admin/admin-users/{admin_user}
+`DELETE` /admin/admin-users/{admin_user}
 
 #### 2.12 修改管理员 
 
-/admin/admin-users/{admin_user}
+`PATCH` /admin/admin-users/{admin_user}
+
+| 参数              | 是否必填 | 备注     |
+| ----------------- | -------- | -------- |
+| username          | 是       | 用户名   |
+| name              | 是       | 姓名     |
+| password          | 否       | 密码     |
+| default_warehouse | 否       | 默认仓库 |
+| role_id           | 是       | 用户组   |
 
 #### 2.13 修改当前账户密码 
 
-/admin/change-password
+`PATCH` /admin/change-password
+
+| 参数                  | 是否必填 | 备注       |
+| --------------------- | -------- | ---------- |
+| oldPassword           | 是       | 旧密码     |
+| password              | 是       | 新密码     |
+| password_confirmation | 是       | 确认新密码 |
 
 #### 2.14 出口易OAuth鉴权 
 
-/admin/chukouyi-oauth2
+`GET` /admin/chukouyi-oauth2
 
 #### 2.15 FedEx鉴权 
 
-/admin/fedex-oauth2/start
+`GET` /admin/fedex-oauth2/start
 
 #### 2.16 FedEx获取Token 
 
-/admin/fedex-oauth2/token
+`GET` /admin/fedex-oauth2/token
 
 #### 2.17 USPS鉴权 
 
-/admin/usps-oauth2/start
+`GET` /admin/usps-oauth2/start
 
 #### 2.18 USPS获取token 
 
-/admin/usps-oauth2/token
+`GET` /admin/usps-oauth2/token
 
 ### 3 小包产品
 
@@ -146,21 +178,47 @@
 
 #### 3.5 小包出入库记录 
 
-/admin/inventory-logs
+`GET` /admin/inventory-logs
 
-#### 3.6 小包储位查询 
+| 参数           | 是否必填 | 备注       |
+| -------------- | -------- | ---------- |
+| queryUserId    | 否       | 客户ID     |
+| queryBarcode   | 否       | 产品条码   |
+| querySKU       | 否       | 产品SKU    |
+| queryType      | 否       | 出入库类型 |
+| queryDateRange | 否       | 日期范围   |
+| warehouseId    | 否       | 仓库ID     |
 
-/admin/warehouse-commodities
+####  小包储位查询 
+
+`GET` /admin/warehouse-commodities
+
+| 参数                    | 是否必填 | 备注           |
+| ----------------------- | -------- | -------------- |
+| barCode                 | 否       | 产品条码       |
+| userId                  | 否       | 用户ID         |
+| declareEnglishName      | 否       | 产品英文名     |
+| declareChineseName      | 否       | 产品中文名     |
+| SKU                     | 否       | 产品SKU        |
+| containerId             | 否       | 储位编号       |
+| warehouseId             | 否       | 仓库ID         |
+| ids（暂不支持）         | 否       | 导出产品ID列表 |
+| exportExcel（暂不支持） | 否       | 是否触发导出   |
 
 #### 3.7 小包库存转移 
 
-/admin/warehouse-commodities/{id}/transfer
+`PATCH` /admin/warehouse-commodities/{id}/transfer
+
+| 参数        | 是否必填 | 备注     |
+| ----------- | -------- | -------- |
+| containerId | 是       | 储位编号 |
+| warehouseId | 是       | 仓库ID   |
 
 ### 4 小包头程
 
 #### 4.1 小包头程列表 
 
-/admin/warehouse-entries
+`GET` /admin/warehouse-entries
 
 #### 4.2 小包头程上架 
 
@@ -168,7 +226,7 @@
 
 #### 4.3 搜索小包头程
 
-/admin/warehouse-entries/search
+`GET` /admin/warehouse-entries/search
 
 #### 4.4 修改小包头程为已上架 
 
@@ -176,11 +234,11 @@
 
 #### 4.5 打印小包头程
 
-/admin/warehouse-entries/{id}/print
+`GET` /admin/warehouse-entries/{id}/print
 
 #### 4.6 小包头程详情 
 
-/admin/warehouse-entries/{warehouse_entry}
+`GET` /admin/warehouse-entries/{warehouse_entry}
 
 #### 4.7 删除小包头程 
 
@@ -188,13 +246,13 @@
 
 #### 4.8 查看小包头程货物详情 
 
-/admin/warehouse-entry-box-items/{warehouse_entry_box_item}
+`GET` /admin/warehouse-entry-box-items/{warehouse_entry_box_item}
 
 ### 5 一件代发
 
 #### 5.1 拣货出库列表 
 
-/admin/batch-outbound-orders
+`GET` /admin/batch-outbound-orders
 
 #### 5.2 新建拣货批次 
 
@@ -202,11 +260,11 @@
 
 #### 5.3 打印拣货批次Label 
 
-/admin/batch-outbound-orders/print-labels
+`GET` /admin/batch-outbound-orders/print-labels
 
 #### 5.4 拣货批次详情 
 
-/admin/batch-outbound-orders/{batch_outbound_order}
+`GET` /admin/batch-outbound-orders/{batch_outbound_order}
 
 #### 5.5 删除拣货批次 
 
@@ -226,7 +284,7 @@
 
 #### 5.9 一件代发订单列表 
 
-/admin/outbound-orders
+`GET` /admin/outbound-orders
 
 #### 5.10 变更运输方式 
 
@@ -234,11 +292,11 @@
 
 #### 5.11 扫描出库，搜索一件代发订单 
 
-/admin/outbound-orders/search
+`GET` /admin/outbound-orders/search
 
 #### 5.12 一件代发订单详情 
 
-/admin/outbound-orders/{outbound_order}
+`GET` /admin/outbound-orders/{outbound_order}
 
 #### 5.13 删除一件代发订单 
 
@@ -250,7 +308,7 @@
 
 #### 5.15 一件代发扫描出库
 
-/admin/scan-order
+`GET` /admin/scan-order
 
 #### 5.16 一件代发批量扣费 
 
@@ -262,7 +320,7 @@
 
 #### 5.18 未扣费订单列表 
 
-/admin/scan-order/uncharged
+`GET` /admin/scan-order/uncharged
 
 #### 5.19 确认提交扫描结果 
 
@@ -290,7 +348,7 @@
 
 `虚拟仓其他功能与一件代发共用 `
 
-/admin/direct-orders/{direct_order}
+`GET` /admin/direct-orders/{direct_order}
 
 ### 7 退件订单
 
@@ -300,11 +358,11 @@
 
 #### 7.2 退件订单产品详情 
 
-/admin/order-items/{order_item}
+`GET` /admin/order-items/{order_item}
 
 #### 7.3 退件订单列表
 
-/admin/return-orders
+`GET` /admin/return-orders
 
 #### 7.4 退件订单认领 
 
@@ -322,19 +380,19 @@
 
 #### 8.1 大宗产品列表
 
-/admin/bulk-commodities
+`GET` /admin/bulk-commodities
 
 #### 8.2 废弃大宗产品记录 
 
-/admin/bulk-commodities/discard/records
+`GET` /admin/bulk-commodities/discard/records
 
 #### 8.3 大宗产品储位记录 
 
-/admin/bulk-commodities/storage/records
+`GET` /admin/bulk-commodities/storage/records
 
 #### 8.4 大宗产品详情 
 
-/admin/bulk-commodities/{bulk_commodity}
+`GET` /admin/bulk-commodities/{bulk_commodity}
 
 #### 8.5 删除大宗产品 
 
@@ -346,17 +404,17 @@
 
 #### 8.7 大宗储位查询 
 
-/admin/return-plan-entry-storage
+`GET` /admin/return-plan-entry-storage
 
 ### 9 大宗头程
 
 #### 9.1 大宗头程单列表 
 
-/admin/bulk-warehouse-entries
+`GET` /admin/bulk-warehouse-entries
 
 #### 9.2 大宗头程单详情 
 
-/admin/bulk-warehouse-entries/{bulk_warehouse_entry}
+`GET` /admin/bulk-warehouse-entries/{bulk_warehouse_entry}
 
 #### 9.3 删除大宗头程单 
 
@@ -376,7 +434,7 @@
 
 #### 9.7 打印大宗头程单 
 
-/admin/bulk-warehouse-entries/{id}/print
+`GET` /admin/bulk-warehouse-entries/{id}/print
 
 #### 9.8 大宗头程单上架 
 
@@ -384,17 +442,17 @@
 
 #### 9.9 查看大宗头程单货物详情 
 
-/admin/bulk-warehouse-entry-box-items/{bulk_warehouse_entry_box_item}
+`GET` /admin/bulk-warehouse-entry-box-items/{bulk_warehouse_entry_box_item}
 
 ### 10 大宗订单
 
 #### 10.1 大宗订单列表 
 
-/admin/bulk-outbound-orders
+`GET` /admin/bulk-outbound-orders
 
 #### 10.2 大宗订单详情 
 
-/admin/bulk-outbound-orders/{bulk_outbound_order}
+`GET` /admin/bulk-outbound-orders/{bulk_outbound_order}
 
 #### 10.3 删除大宗订单 
 
@@ -414,7 +472,7 @@
 
 #### 10.7 大宗订单添加附加费名目 
 
-/admin/bulk-outbound-orders/{id}-addtion-price
+/admin/bulk-outbound-orders/{id}/create-addtion-price
 
 #### 10.8 大宗订单删除附加费名目 
 
@@ -422,7 +480,7 @@
 
 #### 10.9 大宗订单获取Tracking页 
 
-/admin/bulk-outbound-orders/{id}-tracking
+/admin/bulk-outbound-orders/{id}/edit-tracking
 
 #### 10.10 大宗订单获取单个Tracking 
 
@@ -466,7 +524,7 @@
 
 #### 10.20 修改大宗订单指定箱子Tracking 
 
-/admin/bulk-outbound-order-delivery-boxes/{id}-tracking
+/admin/bulk-outbound-order-delivery-boxes/{id}/edit-tracking
 
 ### 11 退仓订单
 
