@@ -59,8 +59,8 @@ class OutboundOrdersController extends BaseController
 
     public function batchRevert()
     {
-        $ids    = request()->input('ids');
-        $orders = OutboundOrder::whereIn('id', $ids)->get();
+        $ids = request()->input('ids');
+        $orders = $this->baseQuery->whereIn('id', $ids)->get();
 
         $res = [
             'success' => 0,
@@ -81,7 +81,7 @@ class OutboundOrdersController extends BaseController
 
     public function batchConfirm()
     {
-        $id    = request()->input('id');
+        $id = request()->input('id');
         $order = $this->findById($id);
 
         $res = [
@@ -102,7 +102,7 @@ class OutboundOrdersController extends BaseController
     public function batchDelete()
     {
         $ids = request()->input('ids');
-        $orders = OutboundOrder::withTrashed()->canDeleted()->where('user_id', Auth::user()->id)->whereIn('id', $ids)->get();
+        $orders = $this->baseQuery->withTrashed()->canDeleted()->whereIn('id', $ids)->get();
 
         foreach ($orders as $order) {
             $order->delete();

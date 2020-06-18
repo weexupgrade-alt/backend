@@ -58,6 +58,10 @@
                     }
                 ],
                 [
+                    'title' => 'ID',
+                    'key' => 'id'
+                ],
+                [
                     'title' => __('commodities.photo'),
                     'html' => true,
                     'render' => function ($item) {
