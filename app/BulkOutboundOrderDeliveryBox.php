@@ -99,6 +99,11 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         $channel = $this->delivery->getShippingChannel();
+
+        if (!$channel) {
+            return null;
+        }
+
         $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
         $charge = $channel->getShippingPrice($order);
 
