@@ -9,14 +9,18 @@ class ApiTokenMiddleware
 {
     public function handle($request, Closure $next)
     {
-        $auth_header = $request->header('authorization');
+        $authHeader = $request->header('authorization');
         $token = null;
 
-        if ($auth_header) {
-            $tokens = explode(' ', $auth_header);
+        if ($authHeader) {
+            $tokens = explode(' ', $authHeader);
             if (isset($tokens[1])) {
                 $token = $tokens[1];
             }
+        }
+
+        if (!$token) {
+            throw new LogicException('Token 必须填写');
         }
 
         $user = \App\User::where('api_token', $token)->where('state', '!=', 'disabled')->first();

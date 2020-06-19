@@ -13,7 +13,7 @@ class BaseController extends Controller
     {
         view()->share('menu', config('user_menu'));
 
-        $this->middleware(['auth', function ($request, $next) {
+        $this->middleware(['auth.guard:web', function ($request, $next) {
             view()->share('menu', config('user_menu'));
             $this->user= Auth::user();
             return $next($request);

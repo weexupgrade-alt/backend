@@ -40,6 +40,7 @@ class Kernel extends HttpKernel
         'api' => [
             'throttle:150,15',
             'bindings',
+            'api.token'
         ],
     ];
 
@@ -51,17 +52,13 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $routeMiddleware = [
-        // 'auth' => \Illuminate\Auth\Middleware\Authenticate::class,
         'auth' => \Tymon\JWTAuth\Http\Middleware\Authenticate::class,
-        // 'auth.refresh' => \Tymon\JWTAuth\Http\Middleware\RefreshToken::class,
         'auth.guard' => \App\Http\Middleware\AssignGuardMiddleware::class,
-        // 'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'api.token' => \App\Http\Middleware\ApiTokenMiddleware::class,
-        // 'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'bindings' => \Illuminate\Routing\Middleware\SubstituteBindings::class,
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
-        'check.user.bill' => \App\Http\Middleware\CheckUserBillMiddleware::class
+        'home' => \App\Http\Middleware\CheckUserBillMiddleware::class
     ];
 }

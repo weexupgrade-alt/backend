@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 |
 */
 
-Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1', 'middleware' => ['auth.guard:api', 'auth.jwt']], function () {
+Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], function () {
     // 运输渠道查询
     Route::get('shipping-channels', [
         'as' => 'api.v1.shipping-channels.index',
@@ -21,7 +21,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1', 'm
     ]);
 
     // 鉴权路由
-    Route::group(['middleware' => 'auth:api'], function () {
+    Route::group(['middleware' => 'auth.guard:api'], function () {
         Route::post('shipping-charge-calculate', [
             'as' => 'api.v1.shipping-channels.shipping-charge-calculate',
             'uses' => 'ShippingChannelsController@ShippingChargeCalculate'

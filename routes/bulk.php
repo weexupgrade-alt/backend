@@ -1,6 +1,6 @@
 <?php
 
-Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.', 'middleware' => ['auth.guard:web', 'auth.jwt', 'check.user.bill']], function () {
+Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.', 'middleware' => ['auth.guard:web', 'home']], function () {
     Route::get('/', 'IndexController@index')->name('index');
 
     Route::patch('commodities/{id}/change-type', 'CommoditiesController@changeType')->name('commodities.change-type');
