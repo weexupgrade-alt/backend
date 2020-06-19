@@ -20,7 +20,7 @@ use Carbon\Carbon;
 use Closure;
 use Illuminate\Routing\Route;
 
-class CheckUserBillMiddleware
+class HomeMiddleware
 {
     protected $except = [
         'user.dashboard',

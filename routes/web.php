@@ -66,7 +66,7 @@ Route::namespace('WeChat')->group(function () {
 // 邮箱验证
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 
-Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'home']], function () {
+Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('/qiniu-token', function () {
         return \Storage::disk('qiniu')->getDriver()->uploadToken();
     });
@@ -182,7 +182,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'home']], f
 
 Route::post('admin/login', 'Admin\Auth\LoginController@login')->name('admin.login');
 
-Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'admin']], function () {
+Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin']], function () {
     Route::resource('import-tasks', 'ImportTasksController', ['only' => ['store', 'show']]);
     Route::any('/import-osm-tracking', 'HomeController@importOsmTracking')->name('admin.import-osm-tracking');
     Route::any('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');

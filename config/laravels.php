@@ -44,9 +44,15 @@ return [
         'max_wait_time' => 5,
     ],
     'swoole_tables'            => [],
-    'register_providers'       => [],
+    'register_providers'       => [
+        App\Providers\AuthServiceProvider::class,
+        Tymon\JWTAuth\Providers\LaravelServiceProvider::class,
+    ],
     'cleaners'                 => [
         // See LaravelS's built-in cleaners: https://github.com/hhxsv5/laravel-s/blob/master/Settings.md#cleaners
+        Hhxsv5\LaravelS\Illuminate\Cleaners\SessionCleaner::class,
+        Hhxsv5\LaravelS\Illuminate\Cleaners\AuthCleaner::class,
+        Hhxsv5\LaravelS\Illuminate\Cleaners\JWTCleaner::class,
     ],
     'destroy_controllers'      => [
         'enable'        => false,
@@ -79,9 +85,9 @@ return [
         'http_compression'   => false,
 
         // Slow log
-        // 'request_slowlog_timeout' => 2,
-        // 'request_slowlog_file'    => storage_path(sprintf('logs/slow-%s.log', date('Y-m'))),
-        // 'trace_event_worker'      => true,
+        'request_slowlog_timeout' => 30,
+        'request_slowlog_file'    => storage_path(sprintf('logs/slow-%s.log', date('Y-m'))),
+        'trace_event_worker'      => true,
 
         /**
          * More settings of Swoole
