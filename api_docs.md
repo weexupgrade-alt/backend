@@ -901,7 +901,7 @@
 
 #### 2.2 帐号登出
 
-`DELETE` /home/logout
+`POST` /logout
 
 #### 2.3 帐号注册
 

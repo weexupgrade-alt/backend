@@ -30,12 +30,6 @@ class HomeController extends BaseController
         return $this->response(compact('unreadMessageCount', 'amount'));
     }
 
-    public function logout()
-    {
-        Auth::logout();
-        return $this->response(['redirect' => '/login']);
-    }
-
     public function verifyEmail($token)
     {
         $user = User::where('email_verify_token', $token)->first();

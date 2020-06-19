@@ -77,7 +77,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
     })->name('home.account.personal-tokens');
 
     Route::get('/', 'HomeController@index')->name('user.dashboard');
-    Route::delete('/logout', 'HomeController@logout')->name('home.logout');
 
     Route::namespace('Home')->group(function () {
         Route::get('/shipping-charge-calculator', 'ShippingChargeCalculateController@index')->name('user.shipping-charge-calculator.index');
@@ -188,7 +187,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::any('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');
 
     Route::delete('logout', 'Auth\LoginController@logout')->name('admin.logout');
-    Route::post('refresh', 'Auth\LoginController@refresh')->name('admin.refresh');
 
     Route::get('/', 'HomeController@index')->name('admin.dashboard');
 
