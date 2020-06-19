@@ -89,12 +89,7 @@ class BulkCommoditiesController extends BaseController
             });
         }
 
-        return $this->response(compact(
-            'logs',
-            'queryCommodityName',
-            'queryUserId',
-            'warehouseId'
-        ));
+        return $this->response($logs);
     }
 
     public function discardRecords(Request $request)
@@ -124,13 +119,6 @@ class BulkCommoditiesController extends BaseController
         }
         $records = $query->orderBy('id', 'desc')->paginate(50);
 
-        return $this->response(compact(
-            'records',
-            'barCode',
-            'container',
-            'userId',
-            'tracking',
-            'warehouseId'
-        ));
+        return $this->response($records);
     }
 }

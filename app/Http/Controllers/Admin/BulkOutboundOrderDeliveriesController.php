@@ -12,7 +12,7 @@ class BulkOutboundOrderDeliveriesController extends Controller
     {
         $delivery = BulkOutboundOrderDelivery::find($id);
 
-        return $this->response(compact('delivery'));
+        return $this->response($delivery);
     }
 
     public function batchUploadTracking($id, Request $request)

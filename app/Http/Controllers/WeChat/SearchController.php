@@ -76,61 +76,61 @@ class SearchController extends Controller
 
     public function bulkCommodities(Request $request)
     {
-        $barCode    = $request->input('barCode');
+        $barCode = $request->input('barCode');
         $categoryId = $request->input('categoryId');
 
-        $commodities_query = BulkCommodity::where('user_id', Auth::user()->id)->orderBy('id');
+        $commoditiesQuery = BulkCommodity::where('user_id', Auth::user()->id)->orderBy('id');
 
 
         if ($barCode) {
-            $commodities_query = $commodities_query->bySKU($barCode);
+            $commoditiesQuery = $commoditiesQuery->bySKU($barCode);
         }
 
         if ($categoryId) {
-            $commodities_query = $commodities_query->where('category_id', $categoryId);
+            $commoditiesQuery = $commoditiesQuery->where('category_id', $categoryId);
         }
 
-        $commodities = $commodities_query->paginate(50);
+        $commodities = $commoditiesQuery->paginate(50);
         $title = '大宗库存';
 
-        $data        = compact('commodities', 'barCode', 'categoryId', 'title');
+        $data = compact('commodities', 'barCode', 'categoryId', 'title');
         return view('wechat.bulk-commodities.index', $data);
     }
 
     public function warehouseEntries(Request $request)
     {
-        $state   = $request->input('state', 'shipping');
+        $state = $request->input('state', 'shipping');
         $entryId = $request->input('entryId', null);
-        $resources_query = WarehouseEntry::where(['user_id' => Auth::user()->id]);
-        $resources = $this->getWarehouseEntry($resources_query, $state, $entryId);
+        $resourcesQuery = WarehouseEntry::where(['user_id' => Auth::user()->id]);
+        $resources = $this->getWarehouseEntry($resourcesQuery, $state, $entryId);
         $title = '头程入库订单';
         return view('wechat.warehouse-entries.index', compact('resources', 'state', 'entryId', 'title'));
     }
 
     public function bulkWarehouseEntries(Request $request)
     {
-        $state   = $request->input('state', 'shipping');
+        $state = $request->input('state', 'shipping');
         $entryId = $request->input('entryId', null);
-        $resources_query = BulkWarehouseEntry::where(['user_id' => Auth::user()->id]);
-        $resources = $this->getWarehouseEntry($resources_query, $state, $entryId);
+        $resourcesQuery = BulkWarehouseEntry::where(['user_id' => Auth::user()->id]);
+        $resources = $this->getWarehouseEntry($resourcesQuery, $state, $entryId);
         $title = '大宗入库订单';
 
         return view('wechat.warehouse-entries.index', compact('resources', 'state', 'entryId', 'title'));
     }
 
 
-    protected function getWarehouseEntry($resources_query, $state, $entryId)
+    protected function getWarehouseEntry($resourcesQuery, $state, $entryId)
     {
         if (isset($entryId)) {
-            $resources_query->where('entryId', 'like', '%' . $entryId . '%');
+            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
         }
 
-        $count_query = clone $resources_query;
+        $count_query = clone $resourcesQuery;
         if ($state == 'deleted') {
             $resources =
-                $resources_query->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
+                $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
         } else {
-            $resources = $resources_query->orderBy('id', 'desc')->where('state', $state)->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
         }
 
         return $resources;
@@ -149,32 +149,32 @@ class SearchController extends Controller
         $queryRefNo = $request->input('queryRefNo');
         $queryContactName = $request->input('queryContactName');
 
-        $orders_query = OutboundOrder::query()->where('user_id', Auth::user()->id)->with(['items', 'shipTo'])->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+        $ordersQuery = OutboundOrder::query()->where('user_id', Auth::user()->id)->with(['items', 'shipTo'])->orderBy('created_at', 'desc')->orderBy('id', 'desc');
 
         if ($SKU) {
-            $orders_query->whereHas('items.commodity', function ($query) use ($SKU) {
+            $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {
                 $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
             });
         }
 
         if ($queryShopName) {
-            $orders_query->where('shop_name', 'like', '%' . $queryShopName . '%');
+            $ordersQuery->where('shop_name', 'like', '%' . $queryShopName . '%');
         }
 
         if ($queryChannel) {
-            $orders_query->where('shipping_channel_key', $queryChannel);
+            $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
         if ($queryOrderId) {
-            $orders_query->byTracking($queryOrderId);
+            $ordersQuery->byTracking($queryOrderId);
         }
 
         if ($queryRefNo) {
-            $orders_query->byRefNo($queryRefNo);
+            $ordersQuery->byRefNo($queryRefNo);
         }
 
         if ($queryContactName) {
-            $orders_query->whereHas('shipTo', function ($query) use ($queryContactName) {
+            $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', 'like', '%' . $queryContactName . '%');
             });
         }
@@ -187,21 +187,21 @@ class SearchController extends Controller
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
 
-            $orders_query->whereBetween('created_at', [$from, $to]);
+            $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
 
         if ($currentState == 'confirmed') {
-            $orders_query->confirmed();
+            $ordersQuery->confirmed();
         } elseif ($currentState == 'deleted') {
-            $orders_query->withTrashed()->whereNotNull('deleted_at');
+            $ordersQuery->withTrashed()->whereNotNull('deleted_at');
         } elseif ($currentState) {
-            $orders_query->where('state', $currentState);
+            $ordersQuery->where('state', $currentState);
         } else {
-            $orders_query->withTrashed();
+            $ordersQuery->withTrashed();
         }
 
 
-        $orders = $orders_query->paginate(50);
+        $orders = $ordersQuery->paginate(50);
         $title = '头程出库订单';
 
         return view("wechat.outbound-orders.index", compact(
@@ -245,16 +245,16 @@ class SearchController extends Controller
         $state = $request->input('state', 'draft');
         $entryId = $request->input('entryId', null);
 
-        $resources_query = ReturnPlanEntry::where(['user_id' => Auth::user()->id]);
+        $resourcesQuery = ReturnPlanEntry::where(['user_id' => Auth::user()->id]);
 
         if (isset($entryId)) {
-            $resources_query->where('entryId', 'like', '%' . $entryId . '%');
+            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
         }
 
         if ($state == 'deleted') {
-            $resources = $resources_query->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
         } else {
-            $resources = $resources_query->orderBy('id', 'desc')->where('state', $state)->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
         }
 
         $title = '退仓订单';

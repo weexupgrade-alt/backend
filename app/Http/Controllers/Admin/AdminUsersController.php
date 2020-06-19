@@ -84,7 +84,7 @@ class AdminUsersController extends BaseController
 
         $users = $usersQuery->paginate(30);
 
-        return $this->response(compact('admin', 'users', 'username', 'userId', 'phone', 'state'));
+        return $this->response($users);
     }
 
     public function edit($id)

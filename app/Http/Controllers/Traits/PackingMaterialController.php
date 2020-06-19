@@ -28,13 +28,13 @@ trait PackingMaterialController
     public function index()
     {
         $materials = $this->getResourceQuery()->paginate(50);
-        return $this->response(compact('materials'));
+        return $this->response($materials);
     }
 
     public function create()
     {
         $material = $this->getResourceModel();
-        return $this->response(compact('material'));
+        return $this->response($material);
     }
 
     public function store(PackingMaterialsRequest $request)
@@ -49,8 +49,7 @@ trait PackingMaterialController
     public function edit($id)
     {
         $material = $this->findResourceById($id);
-
-        return $this->response(compact('material'));
+        return $this->response($material);
     }
 
     public function update(PackingMaterialsRequest $request, $id)

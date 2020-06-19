@@ -21,7 +21,7 @@ class InventoryLogsController extends BaseController
         $startDate = null;
         $endDate = null;
 
-        $logs_query = InventoryLog::with('commodity')
+        $logsQuery = InventoryLog::with('commodity')
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->whereHas('commodity', function ($query) use ($queryUserId, $queryBarcode, $querySKU) {
@@ -44,28 +44,18 @@ class InventoryLogsController extends BaseController
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
 
-            $logs_query->whereBetween('created_at', [$from, $to]);
+            $logsQuery->whereBetween('created_at', [$from, $to]);
         }
 
         if ($queryType == 'in') {
-            $logs_query->where('addQuantity', '>', 0);
+            $logsQuery->where('addQuantity', '>', 0);
         }
 
         if ($queryType == 'out') {
-            $logs_query->where('deduceQuantity', '>', 0);
+            $logsQuery->where('deduceQuantity', '>', 0);
         }
 
-        $logs = $logs_query->paginate(50);
-        return $this->response(compact(
-            'logs',
-            'queryUserId',
-            'queryBarcode',
-            'querySKU',
-            'queryType',
-            'queryDateRange',
-            'startDate',
-            'endDate',
-            'warehouseId'
-        ));
+        $logs = $logsQuery->paginate(50);
+        return $this->response($logs);
     }
 }

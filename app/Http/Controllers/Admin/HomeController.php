@@ -54,16 +54,7 @@ class HomeController extends BaseController
 
         $revisions = $revisionQuery->paginate(50);
 
-        return $this->response(compact(
-            'revisions',
-            'queryUserId',
-            'queryModelId',
-            'queryModelType',
-            'queryURL',
-            'queryDateRange',
-            'startDate',
-            'endDate'
-        ));
+        return $this->response($revisions);
     }
 
     public function submitDhlManifest(Request $request)

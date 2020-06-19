@@ -65,13 +65,6 @@ class WarehouseCommoditiesController extends BaseController
 
         $resources = $commodityQuery->get();
 
-        return $this->response(compact(
-            'resources',
-            'barCode',
-            'chineseName',
-            'englishName',
-            'storageArea',
-            'warehouseId'
-        ));
+        return $this->response($resources);
     }
 }

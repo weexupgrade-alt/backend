@@ -29,7 +29,7 @@ class ReturnOrdersController extends BaseController
     {
         $order = $this->baseQuery->with(['items', 'shipFrom'])->find($id);
 
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function index(Request $request)
@@ -70,13 +70,10 @@ class ReturnOrdersController extends BaseController
 
         return $this->response(compact(
             'orders',
-            'currentState',
-            'queryOrderId',
             'finishedCount',
             'draftCount',
             'confirmCount',
             'deletedCount',
-            'warehouseId'
         ));
     }
 
@@ -96,7 +93,7 @@ class ReturnOrdersController extends BaseController
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
         
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function update($id, Request $request)

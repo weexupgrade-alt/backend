@@ -64,16 +64,7 @@ class SupportTicketsController extends BaseController
 
         $tickets = $query->orderBy('ticket_id', 'desc')->paginate(20);
 
-        return $this->response(compact(
-            'tickets',
-            'queryUserId',
-            'queryStatus',
-            'queryDateRange',
-            'queryTicketId',
-            'startDate',
-            'endDate',
-            'queryCatgory'
-        ));
+        return $this->response($tickets);
     }
 
     public function show($id)

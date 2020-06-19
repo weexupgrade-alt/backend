@@ -39,7 +39,7 @@ class BulkWarehouseEntriesController extends BaseController
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
-        return $this->response(compact('warehouseEntry'));
+        return $this->response($warehouseEntry);
     }
 
     public function doPutAway(Request $request, $id)

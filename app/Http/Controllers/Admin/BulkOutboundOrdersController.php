@@ -52,14 +52,14 @@ class BulkOutboundOrdersController extends BaseController
     {
         $order = BulkOutboundOrder::find($id);
 
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function createAddtionPrice($id)
     {
         $order = BulkOutboundOrder::find($id);
 
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function storeAddtionPrice($id, Request $request)
@@ -92,7 +92,7 @@ class BulkOutboundOrdersController extends BaseController
     {
         $order = BulkOutboundOrder::find($id);
         
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function getLabels($id)

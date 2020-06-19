@@ -72,12 +72,7 @@ class ReturnPlanEntryStoragesController extends BaseController
 
         return $this->response(compact(
             'items',
-            'userId',
-            'entryId',
-            'tracking',
-            'containerId',
             'commodityTotal',
-            'warehouseId'
         ));
     }
 
@@ -99,7 +94,7 @@ class ReturnPlanEntryStoragesController extends BaseController
             $trackings = $query->paginate(50);
         }
 
-        return $this->response(compact('trackings', 'containerId', 'warehouseId'));
+        return $this->response($trackings);
     }
 
     public function deletePlan(Request $request)

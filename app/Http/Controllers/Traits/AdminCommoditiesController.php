@@ -82,21 +82,14 @@ trait AdminCommoditiesController
 
         $commodities = $commoditiesQuery->paginate(50);
 
-        return $this->response(compact(
-            'commodities',
-            'barCode',
-            'userId',
-            'categoryId',
-            'name',
-            'warehouseId'
-        ));
+        return $this->response($commodities);
     }
 
     public function show($id)
     {
         $commodity = $this->findResourceById($id);
 
-        return $this->response(compact('commodity'));
+        return $this->response($commodity);
     }
 
     public function update($id, Request $request)

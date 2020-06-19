@@ -22,7 +22,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
-        return $this->response(compact('box'));
+        return $this->response($box);
     }
 
     public function uploadTracking($id, Request $request)
@@ -51,7 +51,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         $order_id = $request->input('order_id');
         $order = BulkOutboundOrder::query()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($order_id);
 
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function store(Request $request)

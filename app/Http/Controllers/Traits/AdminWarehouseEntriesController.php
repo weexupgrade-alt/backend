@@ -40,23 +40,23 @@ trait AdminWarehouseEntriesController
         $userId = $request->input('userId', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
-        $resources_query = $this->getResourceQuery()
+        $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
             ->where('warehouse_id', $warehouseId);
 
         if (isset($entryId)) {
-            $resources_query->where('entryId', 'like', '%' . $entryId . '%');
+            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
         }
 
         if (isset($userId)) {
-            $resources_query->where('user_id', $userId);
+            $resourcesQuery->where('user_id', $userId);
         }
 
-        $countQuery = clone $resources_query;
+        $countQuery = clone $resourcesQuery;
         if ($state == 'deleted') {
-            $resources = $resources_query->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
         } else {
-            $resources = $resources_query->orderBy('id', 'desc')->where('state', $state)->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
         }
 
         $onShippingCountQuery = clone $countQuery;
@@ -68,13 +68,9 @@ trait AdminWarehouseEntriesController
 
         return $this->response(compact(
             'resources',
-            'state',
             'shippingCount',
             'onShelvesCount',
-            'deletedCount',
-            'userId',
-            'entryId',
-            'warehouseId'
+            'deletedCount'
         ));
     }
 
@@ -142,7 +138,8 @@ trait AdminWarehouseEntriesController
     public function print($id)
     {
         $warehouseEntry = $this->getResourceQuery()->with('boxes.items')->where(['id' => $id])->first();
-        return $this->response(compact('warehouseEntry'));
+        
+        return $this->response($warehouseEntry);
     }
 
     public function update($id, Request $request)

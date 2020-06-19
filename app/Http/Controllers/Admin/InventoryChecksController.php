@@ -16,14 +16,14 @@ class InventoryChecksController extends BaseController
     {
         $check = InventoryCheck::find($id);
 
-        return $this->response(compact('check'));
+        return $this->response($check);
     }
 
     public function index()
     {
         $checks = InventoryCheck::orderBy('id', 'desc')->with('adminUser')->paginate('15');
 
-        return $this->response(compact('checks'));
+        return $this->response($checks);
     }
 
     public function store(Request $request)

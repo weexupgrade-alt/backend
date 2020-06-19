@@ -36,7 +36,7 @@ class SettingsController extends BaseController
     public function createMwsAccounts()
     {
         $account = new MwsAccount();
-        return $this->response(compact('account'));
+        return $this->response($account);
     }
 
     public function editMwsAccounts($id)
@@ -47,7 +47,7 @@ class SettingsController extends BaseController
             return $this->response([], '请选择正确的账号', 404);
         }
 
-        return $this->response(compact('account'));
+        return $this->response($account);
     }
 
 

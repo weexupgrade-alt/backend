@@ -59,10 +59,6 @@ class WarehouseEntriesController extends BaseController
         $putAwayGetUrl = $this->putAwayGetUrl();
 
         return $this->response(compact(
-            'searched',
-            'entryId',
-            'barCode',
-            'boxId',
             'warehouseEntry',
             'items',
             'putAwayGetUrl'

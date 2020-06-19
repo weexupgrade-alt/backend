@@ -121,14 +121,11 @@ class ReturnPlanEntriesController extends BaseController
 
         return $this->response(compact(
             'resources',
-            'state',
-            'entryId',
             'checkingCount',
             'draftCount',
             'confirmedCount',
             'checkedCount',
-            'deletedCount',
-            'warehouseId'
+            'deletedCount'
         ));
     }
 
@@ -236,7 +233,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $entry = $this->findResourceById($id);
         
-        return $this->response(compact('entry'));
+        return $this->response($entry);
     }
 
     protected function getResourceModelName()

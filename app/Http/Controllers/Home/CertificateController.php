@@ -11,7 +11,7 @@ class CertificateController extends Controller
     public function index()
     {
         $user = Auth::user();
-        return $this->response(compact('user'));
+        return $this->response($user);
     }
 
     public function update(Request $request)

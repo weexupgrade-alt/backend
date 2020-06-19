@@ -14,7 +14,7 @@ class ManifestsController extends Controller
     public function index()
     {
         $resources = Manifest::orderBy('created_at', 'desc')->paginate(50);
-        return $this->response(compact('resources'));
+        return $this->response($resources);
     }
 
     public function store()

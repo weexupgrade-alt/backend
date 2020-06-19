@@ -28,13 +28,14 @@ class ReturnPlanEntryErrorsController extends Controller
 
         $errors = $query->paginate();
 
-        return $this->response(compact('errors', 'state'));
+        return $this->response($errors);
     }
 
     public function show($id)
     {
         $error = ReturnPlanEntryError::query()->where('user_id', \Auth::user()->id)->find($id);
-        return $this->response(compact('error'));
+        
+        return $this->response($error);
     }
 
     public function update($id, Request $request)

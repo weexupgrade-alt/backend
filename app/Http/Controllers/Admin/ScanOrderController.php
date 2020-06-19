@@ -37,12 +37,7 @@ class ScanOrderController extends BaseController
         }
 
         $orders = $ordersQuery->paginate(50);
-        return $this->response(compact(
-            'orders',
-            'queryOrderId',
-            'queryUserId',
-            'warehouseId'
-        ));
+        return $this->response($orders);
     }
 
     public function batchCharge(Request $request)

@@ -124,13 +124,7 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         $resources = $commodityQuery->paginate(50);
-        return $this->response(compact(
-            'resources',
-            'barCode',
-            'userId',
-            'storageArea',
-            'search',
-            'warehouseId'
-        ));
+        
+        return $this->response($resources);
     }
 }

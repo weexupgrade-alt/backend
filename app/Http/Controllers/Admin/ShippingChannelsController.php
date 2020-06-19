@@ -18,7 +18,7 @@ class ShippingChannelsController extends Controller
             $channels[] = (object) $config;
         }
 
-        return $this->reponse(compact('channels'));
+        return $this->reponse($channels);
     }
 
     public function edit($key)

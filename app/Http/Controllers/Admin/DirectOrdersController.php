@@ -12,6 +12,6 @@ class DirectOrdersController extends BaseController
     {
         $order = DirectOrder::withTrashed()->with('items.commodity')->find($id);
         
-        $this->response(compact('order'));
+        $this->response($order);
     }
 }

@@ -45,7 +45,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $batchOrders = $batchQuery->paginate(100);
 
-        return $this->response(compact('queryState', 'batchOrders', 'warehouseId'));
+        return $this->response($batchOrders);
     }
 
     public function create(Request $request)
@@ -112,15 +112,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $confirmedOrders = $baseQuery->paginate($pageCount);
 
-        return $this->response(compact(
-            'confirmedOrders',
-            'queryOrderId',
-            'queryUserId',
-            'queryIsMultiOrder',
-            'queryHasPackage',
-            'queryShippingChannel',
-            'warehouseId'
-        ));
+        return $this->response($confirmedOrders);
     }
 
     public function show($id)

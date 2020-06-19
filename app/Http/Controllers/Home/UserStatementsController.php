@@ -15,13 +15,13 @@ class UserStatementsController extends BaseController
 {
     public function index(Request $request)
     {
-        $queryOrderId     = $request->input('queryOrderId');
-        $queryUserId      = $request->input('queryUserId');
+        $queryOrderId = $request->input('queryOrderId');
+        $queryUserId = $request->input('queryUserId');
         $queryStatementId = $request->input('queryStatementId');
-        $queryDateRange   = $request->input('queryDateRange');
-        $queryShopName    = $request->input('queryShopName');
-        $queryCatgory     = $request->input('queryCatgory');
-        $exportExcel      = $request->input('exportExcel', false);
+        $queryDateRange = $request->input('queryDateRange');
+        $queryShopName = $request->input('queryShopName');
+        $queryCatgory = $request->input('queryCatgory');
+        $exportExcel = $request->input('exportExcel', false);
         $statementsQuery = UserStatement::where('user_id', Auth::user()->id)->orderBy('id', 'desc');
         $statementrecordsQuery = UserStatementRecord::where('user_id', Auth::user()->id)->orderBy('id', 'desc');
 
@@ -69,7 +69,7 @@ class UserStatementsController extends BaseController
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
-            $to   = Carbon::parse($endDate)->endOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
 
             $statementsQuery->whereBetween('created_at', [$from, $to]);
             $statementrecordsQuery->whereBetween('created_at', [$from, $to]);
@@ -89,22 +89,13 @@ class UserStatementsController extends BaseController
 
         $statements = $statementsQuery->paginate(50);
 
-        return $this->response(compact(
-            'statements',
-            'queryOrderId',
-            'queryStatementId',
-            'queryDateRange',
-            'queryShopName',
-            'queryCatgory',
-            'startDate',
-            'endDate'
-        ));
+        return $this->response($statements);
     }
 
     public function bill()
     {
-        $bills = UserBill::where('user_id',
-        Auth::user()->id)->orderBy('id', 'desc')->paginate(50);
-        return $this->response(compact('bills'));
+        $bills = UserBill::where('user_id', Auth::user()->id)->orderBy('id', 'desc')->paginate(50);
+
+        return $this->response($bills);
     }
 }

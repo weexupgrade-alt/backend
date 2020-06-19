@@ -16,14 +16,14 @@ class WarehouseAddressController extends BaseController
     {
         $addresses = Warehouse::orderBy('id')->get();
 
-        return $this->response(compact('addresses'));
+        return $this->response($addresses);
     }
 
     public function edit($id)
     {
         $address = Warehouse::find($id);
         
-        return $this->response(compact('address'));
+        return $this->response($address);
     }
 
 

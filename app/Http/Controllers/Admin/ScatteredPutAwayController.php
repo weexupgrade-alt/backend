@@ -36,10 +36,8 @@ class ScatteredPutAwayController extends BaseController
         }
 
         return $this->response(compact(
-            'barCode',
             'flushMessage',
             'commodity',
-            'warehouseId'
         ));
     }
 

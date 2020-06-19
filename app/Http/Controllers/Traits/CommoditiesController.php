@@ -66,13 +66,7 @@ trait CommoditiesController
 
         $commodities = $commoditiesQuery->paginate(50);
 
-        return $this->response(compact(
-            'commodities',
-            'barCode',
-            'categoryId',
-            'name',
-            'warehouseId'
-        ));
+        return $this->response($commodities);
     }
 
     public function batchStore(Request $request)
@@ -165,14 +159,14 @@ trait CommoditiesController
     {
         $commodity = $this->findCommodity($id);
 
-        return $this->response(compact('commodity'));
+        return $this->response($commodity);
     }
 
     public function show($id)
     {
         $commodity = $this->findCommodity($id);
 
-        return $this->response(compact('commodity'));
+        return $this->response($commodity);
     }
 
     public function destroy($id, Request $request)

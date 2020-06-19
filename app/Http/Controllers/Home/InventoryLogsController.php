@@ -61,15 +61,6 @@ class InventoryLogsController extends BaseController
         }
 
         $logs = $logsQuery->paginate(50);
-        return $this->response(compact(
-            'logs',
-            'queryBarcode',
-            'querySKU',
-            'queryType',
-            'queryDateRange',
-            'startDate',
-            'endDate',
-            'warehouseId'
-        ));
+        return $this->response($logs);
     }
 }

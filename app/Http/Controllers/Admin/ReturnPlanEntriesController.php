@@ -89,16 +89,7 @@ class ReturnPlanEntriesController extends BaseController
 
         $orders = $ordersQuery->paginate(50);
 
-        return $this->response(compact(
-            'orders',
-            'queryTrackingNo',
-            'queryUserId',
-            'queryState',
-            'queryDateRange',
-            'startDate',
-            'endDate',
-            'warehouseId'
-        ));
+        return $this->response($orders);
     }
 
     public function search(Request $request)
@@ -262,7 +253,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $box = ReturnPlanEntryBox::query()->find($boxId);
 
-        return $this->response(compact('box'));
+        return $this->response($box);
     }
 
     public function destroy($id)

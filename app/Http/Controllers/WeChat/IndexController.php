@@ -189,7 +189,7 @@ class IndexController extends Controller
     {
         $userId = Auth::user()->id;
         $accounts = WxUser::where('user_id', $userId)->get();
-        return view('wechat.accounts', compact('accounts'));
+        return view('wechat.accounts', $accounts);
     }
 
     public function deleteAccounts($id)

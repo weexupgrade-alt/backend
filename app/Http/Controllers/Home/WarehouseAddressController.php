@@ -11,7 +11,7 @@ class WarehouseAddressController extends BaseController
     {
         $addresses = Warehouse::orderBy('id')->get();
 
-        return $this->response(compact('addresses'));
+        return $this->response($addresses);
     }
 
     public function setDefaultAddress(Request $request, $id)

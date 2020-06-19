@@ -169,12 +169,7 @@ class CommoditiesController extends BaseController
             });
         }
 
-        return $this->response(compact(
-            'logs',
-            'queryCommodityName',
-            'queryType',
-            'warehouseId'
-        ));
+        return $this->response($logs);
     }
 
     public function discard(Request $request, $id)

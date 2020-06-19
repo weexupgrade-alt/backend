@@ -14,7 +14,7 @@ class ShippingOrdersController extends BaseController
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function updateOrderManually(Request $request, $id)

@@ -51,7 +51,7 @@ class UsersController extends BaseController
     {
         $user = User::find($id);
 
-        return $this->response(compact('user'));
+        return $this->response($user);
     }
 
     public function changeState(Request $request, $id)

@@ -73,14 +73,14 @@ class OutboundOrdersController extends BaseController
     {
         $order = OutboundOrder::withTrashed()->where('id', $id)->with(['items.commodity', 'shipTo'])->first();
 
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function show($id)
     {
         $order = OutboundOrder::withTrashed()->with('items.commodity')->find($id);
 
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function index(Request $request)
@@ -178,22 +178,7 @@ class OutboundOrdersController extends BaseController
 
         $orders = $ordersQuery->paginate(50);
 
-        return $this->response(compact(
-            'orders',
-            'queryOrderId',
-            'queryUserId',
-            'queryState',
-            'queryChannel',
-            'queryIsMultiOrder',
-            'queryDateRange',
-            'queryShopName',
-            'startDate',
-            'endDate',
-            'queryRefNo',
-            'SKU',
-            'queryTrackingStatus',
-            'warehouseId'
-        ));
+        return $this->response($orders);
     }
 
     public function changeShippingChannel(Request $request)

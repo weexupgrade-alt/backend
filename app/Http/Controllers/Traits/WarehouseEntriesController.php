@@ -76,7 +76,7 @@ trait WarehouseEntriesController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        return $this->response(compact('resources', 'state', 'shippingCount', 'onShelvesCount', 'deletedCount', 'entryId', 'warehouseId'));
+        return $this->response(compact('resources', 'shippingCount', 'onShelvesCount', 'deletedCount'));
     }
 
     /**
@@ -252,7 +252,7 @@ trait WarehouseEntriesController
                 return $query;
             })->orderBy('id')->get();
 
-            return $this->response(compact('items'));
+            return $this->response($items);
         }
     }
 
@@ -283,7 +283,7 @@ trait WarehouseEntriesController
         }
 
 
-        return $this->response(compact('data'));
+        return $this->response($data);
     }
 
     protected function getResourceModelName()

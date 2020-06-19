@@ -47,14 +47,14 @@ class OutboundOrdersController extends BaseController
     public function edit($id)
     {
         $order = $this->baseQuery->with(['items', 'shipTo'])->find($id);
-        return $this->response(compact('order'));
+        return $this->response($order);
     }
 
     public function show($id)
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
 
-        return $this->response(compact('order'));;
+        return $this->response($order);;
     }
 
     public function batchRevert()
@@ -201,9 +201,6 @@ class OutboundOrdersController extends BaseController
         }
 
         if (Route::currentRouteName() == "home.outbound-orders.stock-out-index") {
-            $viewTitle = __('menu.outbound_orders_stock_out');
-            $forceShowStockOut = true;
-
             $ids = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
                 ->leftJoin('order_items', function ($join) {
                     $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
@@ -230,32 +227,11 @@ class OutboundOrdersController extends BaseController
                 ->pluck('id');
 
             $ordersQuery->whereIn('id', $ids);
-        } else {
-            if (Route::currentRouteName() == "home.outbound-orders.index") {
-                $viewTitle = __('menu.outbound_orders_index');
-                $forceShowStockOut = false;
-            }
         }
 
         $orders = $ordersQuery->paginate(50);
 
-        return $this->response(compact(
-            'orders',
-            'currentState',
-            'queryOrderId',
-            'queryShopName',
-            'SKU',
-            'barCode',
-            'queryChannel',
-            'queryDateRange',
-            'startDate',
-            'endDate',
-            'queryRefNo',
-            'queryContactName',
-            'forceShowStockOut',
-            'viewTitle',
-            'warehouseId'
-        ));
+        return $this->response($orders);
     }
 
     public function create()
@@ -265,8 +241,7 @@ class OutboundOrdersController extends BaseController
             ->withoutDisabled()
             ->get();
 
-        $tuneCommodity = $originCommodidy;
-        return $this->response(compact("tuneCommodity"));
+        return $this->response($originCommodidy);
     }
 
     public function confirm(Request $request, $id)

@@ -73,9 +73,8 @@ class UserStatementsController extends BaseController
         }
 
         $statements = $statementsQuery->paginate(50);
-        $warehouseId = Commodity::currentWarehouse();
 
-        return $this->response(compact('statements', 'warehouseId', 'queryOrderId', 'queryUserId', 'queryStatementId', 'queryDateRange', 'queryShopName', 'queryCatgory', 'startDate', 'endDate'));
+        return $this->response($statements);
     }
 
     public function getUserIdFromOrderId($id)
@@ -150,7 +149,7 @@ class UserStatementsController extends BaseController
         }
         $bills = $query->paginate(50);
         
-        return $this->response(compact('bills', 'userId'));
+        return $this->response($bills);
     }
 
 
@@ -158,7 +157,7 @@ class UserStatementsController extends BaseController
     {
         $bill = UserBill::find($id);
         
-        return $this->response(compact('bill', 'id'));
+        return $this->response($bill);
     }
 
     public function updateBill(Request $request, $id)
