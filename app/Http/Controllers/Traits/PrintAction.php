@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Traits;
 
 use Illuminate\Http\Request;
@@ -14,29 +15,29 @@ trait PrintAction
         $itemWidth = null;
         $itemHeight = null;
         $pageWidth = null;
-        $colNum = 1 ;
-        $rowNum = 1 ;
+        $colNum = 1;
+        $rowNum = 1;
 
         switch ($style) {
             case 'Product85':
-                $colNum = 5 ;
-                $rowNum = 8 ;
+                $colNum = 5;
+                $rowNum = 8;
                 $itemWidth = '40mm';
                 $itemHeight = '30mm';
                 $pageWidth = '210mm';
 
                 break;
             case 'Product84':
-                $colNum = 4 ;
-                $rowNum = 8 ;
+                $colNum = 4;
+                $rowNum = 8;
                 $itemWidth = '50mm';
                 $itemHeight = '30mm';
                 $pageWidth = '210mm';
 
                 break;
             case 'Product83':
-                $colNum = 3 ;
-                $rowNum = 8 ;
+                $colNum = 3;
+                $rowNum = 8;
                 $itemWidth = '60mm';
                 $itemHeight = '30mm';
                 $pageWidth = '210mm';
@@ -73,6 +74,7 @@ trait PrintAction
         }
 
         $resources = $this->getResourceQuery()->whereIn('id', $ids)->get();
+
         return view('home.commodities.print', compact('resources', 'colNum', 'rowNum'));
     }
 }
