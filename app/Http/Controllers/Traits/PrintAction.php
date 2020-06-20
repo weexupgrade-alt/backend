@@ -75,6 +75,6 @@ trait PrintAction
 
         $resources = $this->getResourceQuery()->whereIn('id', $ids)->get();
 
-        return view('home.commodities.print', compact('resources', 'colNum', 'rowNum'));
+        return view('home.commodities.print', compact('resources', 'itemWidth', 'itemHeight', 'nums', 'ids', 'style', 'pageWidth', 'colNum', 'rowNum'));
     }
 }
