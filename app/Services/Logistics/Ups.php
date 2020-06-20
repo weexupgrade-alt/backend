@@ -17,6 +17,7 @@ class Ups extends Carrier
     const TOKEN = '3D234E7C588A532E';
     // 1、2、3号仓库与AccountID绑定
     const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127'];
+    const BILL_THIRD_PARTY_ACCOUNT_ID = [1 => '1Y750E', 2 => '14XF86', 3 => '14XF86'];
     const MAIL_INNOVATION_SERVICE_CODES = ['M4', 'M5'];
 
     const API_SHIP_ENDPOINT = 'https://onlinetools.ups.com/rest/Ship';
@@ -203,7 +204,7 @@ class Ups extends Carrier
 
         if ($this->billThirdParty) {
             $paymentInformation['ShipmentCharge']['BillThirdParty'] = [
-                'AccountNumber' => '1Y750E',
+                'AccountNumber' => static::BILL_THIRD_PARTY_ACCOUNT_ID[$this->order->getWarehouseId()],
                 'Address' => [
                     'PostalCode' => '98109',
                     'CountryCode' => 'US'
