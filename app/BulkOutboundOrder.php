@@ -342,7 +342,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         krsort($packages); // 箱子体积按从大到小排序
 
         foreach ($this->deliveries as $delivery) {
-            if ($delivery->shipping_channel_key == 'truck') {
+            if ($delivery->isTruckChannel()) {
                 $boxes = $delivery->boxes;
                 foreach ($boxes as $box) {
                     if ($box->packing_material_id > 0) {
@@ -1000,7 +1000,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             try {
                 $delivery->checkPackingSlip();
                 $delivery->checkShip();
-                if ($delivery->shipping_channel_key == 'custom_channel') {
+                if ($delivery->isCustomChannel()) {
                     $orderAmount = $this->price_table['sum'];
                     MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $this->user->balance);
                 }
@@ -1020,15 +1020,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return static::getOrderIdPrefix() . $user_id . $today . $id;
     }
 
-    public function billThirdParty()
-    {
-        if ($this->type == static::TYPE_VC) {
-            return true;
-        }
-
-        return false;
-    }
-
     public function getLabel()
     {
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
@@ -1045,11 +1036,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
-                if ($delivery->shipping_channel_key == 'ups' || $delivery->shipping_channel_key == 'fedex') {
+                if ($delivery->isUPSChannel() || $delivery->isFedExChannel()) {
                     $delivery->getLabel();
                     $count++;
                 }
-                if ($delivery->shipping_channel_key == 'custom_channel') {
+                if ($delivery->isCustomChannel()) {
                     $bool = $delivery->boxes->every(function ($value, $key) {
                         return $value->tracking_no;
                     });

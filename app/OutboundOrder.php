@@ -740,6 +740,16 @@ class OutboundOrder extends ShippingOrder implements
         }
     }
 
+    public function isBillThirdParty()
+    {
+        // FBA或Other 且订单来自2号或3号仓库
+        if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $this->isUPSGrdChannelOrder()) {
+            return true;
+        }
+
+        return false;
+    }
+
     // 确认出库单撤回草稿，清空DHL与CN22特殊字段
     public function clearDhlCn22()
     {

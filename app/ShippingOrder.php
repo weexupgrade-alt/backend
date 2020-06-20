@@ -137,6 +137,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->shipping_channel_key == 'PAC_SS';
     }
 
+    public function isUPSGrdChannelOrder()
+    {
+        return $this->shipping_channel_key == 'UPS_Grd';
+    }
+
     public function canEditOrderManually()
     {
         return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_LTL_DELIVERY';
@@ -424,31 +429,16 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     public function getLabel()
     {
         Log::info("开始获取Label，渠道：{$this->shipping_channel_key}");
-        $result = $this->getChannelApi()->getLabel();
-        $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
-        return $this;
-    }
+        $api = $this->getChannelApi();
 
-    public function getLabelAsync()
-    {
-        return $this->getChannelApi()->getLabelAsync()->then(function ($result) {
-            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
-            return $this;
-        });
-    }
-
-    public function getChargeAsync()
-    {
-        $promise = $this->getChannelApi()->getChargeAsync();
-
-        if (!$promise) {
-            return $this;
+        if ($this->isBillThirdParty()) {
+            $api->setBillThirdParty();
         }
 
-        return $promise->then(function ($result) {
-            $this->updateShippingCharge($result);
-            return $this;
-        });
+        $result = $api->getLabel();
+
+        $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
+        return $this;
     }
 
     /**

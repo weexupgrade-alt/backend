@@ -7,57 +7,14 @@ use App\Services\Logistics\Carrier;
 use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\BulkOutboundOrderDelivery
- *
- * @property int $id
- * @property int $order_id
- * @property string|null $shipping_channel_key
- * @property string|null $warehouse_code
- * @property string|null $reference_1
- * @property string|null $reference_2
- * @property string|null $third_part_order_id
- * @property string|null $packing_slip_url
- * @property mixed|null $meta
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $bill_of_landing
- * @property string|null $shipment_id
- * @property bool $is_partnered
- * @property string|null $shipment_type
- * @property int $sub_box_type
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBox[] $boxes
- * @property-read int|null $boxes_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
- * @property-read int|null $items_count
- * @property-read \App\BulkOutboundOrder $order
- * @property-read \App\OrderAddress $shipTo
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereBillOfLanding($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereIsPartnered($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereMeta($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereOrderId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery wherePackingSlipUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereReference1($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereReference2($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereShipmentId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereShipmentType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereShippingChannelKey($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereSubBoxType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereThirdPartOrderId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDelivery whereWarehouseCode($value)
- * @mixin \Eloquent
- */
 class BulkOutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+
+    const TYPE_SHIPPING_CHANNEL_UPS = 'ups';
+    const TYPE_SHIPPING_CHANNEL_FEDEX = 'fedex';
+    const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
+    const TYPE_SHIPPING_CHANNEL_CUSTOM = 'custom_channel';
 
     protected $fillable = [
         'shipping_channel_key',
@@ -240,13 +197,38 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function isCustomChannel()
     {
-        return $this->shipping_channel_key == 'custom_channel';
+        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_CUSTOM;
+    }
+
+    public function isUPSChannel()
+    {
+        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_UPS;
+    }
+
+    public function isFedExChannel()
+    {
+        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX;
+    }
+
+    public function isTruckChannel()
+    {
+        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_TRUCK;
     }
 
     public function isBillThirdParty()
     {
-        return $this->order->billThirdParty() &&
-            $this->shipping_channel_key == 'UPS';
+        if ($this->isUPSChannel()) {
+            if ($this->type == BulkOutboundOrder::TYPE_VC) {
+                return true;
+            }
+
+            // FBA或Other 且订单来自2号或3号仓库
+            if (($this->type == BulkOutboundOrder::TYPE_FBA || $this->type == BulkOutboundOrder::TYPE_OTHER) && in_array($this->warehouse_id, [2, 3])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function getLabel()
@@ -266,7 +248,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
             // 三方支付
             if ($this->isBillThirdParty()) {
-                // $api->setBillThirdParty();
+                $api->setBillThirdParty();
             }
 
             try {
@@ -282,22 +264,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
             $box->meta = array_merge($box->meta ?? [], ['ups_label' => true]);
 
-            // 如果不是三方扣费 获取运费
-            if (!$this->order->billThirdParty()) {
-                $box->base_shipping_charge = $result['totalCharge'];
-                $serviceChargeRate = $channel->getAttribute(
-                    'service_charge_rate',
-                    0
-                );
-
-                if ($serviceChargeRate) {
-                    $box->base_shipping_charge += round(
-                        $box->base_shipping_charge * $serviceChargeRate,
-                        2
-                    );
-                }
-            }
-
             $box->save();
         }
     }
@@ -311,11 +277,11 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     {
         $channelKey = $this->shipping_channel_key;
 
-        if ($channelKey == 'ups') {
+        if ($channelKey == static::TYPE_SHIPPING_CHANNEL_UPS) {
             $channelKey = 'UPS_Grd';
         }
 
-        if ($channelKey == 'fedex') {
+        if ($channelKey == static::TYPE_SHIPPING_CHANNEL_FEDEX) {
             $channelKey = 'FedEx';
         }
 
