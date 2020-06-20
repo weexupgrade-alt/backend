@@ -17,10 +17,12 @@ class DirectWarehouseEntriesController extends BaseController
         $directOrders = DirectOrder::query()->where('user_id', \Auth::user()->id)->whereNull('entry_id')->get();
 
         return $this->response([
-            'createUrl' => route('home.warehouse-entries.store'),
-            'redirectUrl' => route('home.warehouse-entries.index'),
-            'uploadUrl' => route('home.warehouse-entries.batch-store'),
-            'directOrders' => $directOrders
+            'data' => $directOrders,
+            'meta' => [
+                'createUrl' => route('home.warehouse-entries.store'),
+                'redirectUrl' => route('home.warehouse-entries.index'),
+                'uploadUrl' => route('home.warehouse-entries.batch-store'),
+            ]
         ]);
     }
 }

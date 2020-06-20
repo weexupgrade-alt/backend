@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkWarehouseEntry;
 use DB;
 use Auth;
 use Excel;
 use App\Commodity;
-use App\Helper;
 use App\ReturnPlanEntryBoxItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
@@ -16,12 +14,10 @@ use App\ReturnPlanEntryBox;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use Illuminate\Http\Request;
-use App\Services\ExcelReader\BulkWarehouseEntryReader;
-use App\Services\ExcelReader\WarehouseEntryReader;
 
 trait WarehouseEntriesController
 {
-    use ControllerHelpers;
+    use ControllerHelpers, ResponseJSON;
 
     public function __construct()
     {
@@ -33,10 +29,10 @@ trait WarehouseEntriesController
 
     public function print($id)
     {
-        $warehouse_entry = $this->getResourceQuery()->with('boxes.items.commodity')->find($id);
-        $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
+        $warehouseEntry = $this->getResourceQuery()->with('boxes.items.commodity')->find($id);
+        $isBulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
 
-        return $this->response(compact('warehouse_entry', 'is_bulk'));
+        return $this->response(['data' => $warehouseEntry, 'meta' => compact('isBulk')]);
     }
 
     public function index(Request $request)
@@ -76,7 +72,7 @@ trait WarehouseEntriesController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        return $this->response(compact('resources', 'shippingCount', 'onShelvesCount', 'deletedCount'));
+        return $this->response(['data' => $resources, 'meta' => compact('shippingCount', 'onShelvesCount', 'deletedCount')]);
     }
 
     /**
@@ -87,10 +83,12 @@ trait WarehouseEntriesController
     public function create()
     {
         return $this->response([
-            'commodities' => $this->getCommodities(),
-            'createUrl' => route($this->routeNameSpace() . '.store'),
-            'uploadUrl' => route($this->routeNameSpace() . '.batch-store'),
-            'redirectUrl' => route($this->routeNameSpace() . '.index'),
+            'data' => $this->getCommodities(),
+            'meta' => [
+                'createUrl' => route($this->routeNameSpace() . '.store'),
+                'uploadUrl' => route($this->routeNameSpace() . '.batch-store'),
+                'redirectUrl' => route($this->routeNameSpace() . '.index'),
+            ],
         ]);
     }
 
@@ -188,6 +186,7 @@ trait WarehouseEntriesController
             ->with('orders')
             ->where(['id' => $id])
             ->first();
+
         return $this->response($warehouseEntry);
     }
 
@@ -236,6 +235,7 @@ trait WarehouseEntriesController
                 }
             });
         }
+
         return $this->response();
     }
 
@@ -243,8 +243,7 @@ trait WarehouseEntriesController
     {
         $warehouseEntry = $this->findResourceById($id);
         if (!$warehouseEntry) {
-            $request->session()->flash('message', '未找到对应的入库单，请核对');
-            $request->session()->flash('alert-class', 'danger');
+            return $this->response([], '未找到对应的入库单，请核对', 400);
         } else {
             $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
                 return $query;

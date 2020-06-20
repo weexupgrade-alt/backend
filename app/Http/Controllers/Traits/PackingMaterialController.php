@@ -6,7 +6,7 @@ use App\PackingMaterial;
 
 trait PackingMaterialController
 {
-    use ControllerHelpers;
+    use ControllerHelpers, ResponseJSON;
 
     public function __construct()
     {

@@ -23,8 +23,6 @@ class HomeController extends BaseController
         }
 
         $unreadMessageCount = app('message_server')->getUnreadMessageCount(\Auth::user()->id)['data'];
-        //欠费计数
-
         $amount = UserBill::where('user_id', \Auth::user()->id)->where('status', 0)->sum('amount');
 
         return $this->response(compact('unreadMessageCount', 'amount'));

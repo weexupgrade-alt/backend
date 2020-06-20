@@ -68,19 +68,21 @@ class ReturnOrdersController extends BaseController
 
         $orders = $ordersQuery->orderBy('id', 'desc')->paginate(50);
 
-        return $this->response(compact(
-            'orders',
-            'finishedCount',
-            'draftCount',
-            'confirmCount',
-            'deletedCount',
-        ));
+        return $this->response([
+            'data' => $orders,
+            'meta' => compact(
+                'finishedCount',
+                'draftCount',
+                'confirmCount',
+                'deletedCount',
+            )
+        ]);
     }
 
     public function confirm(Request $request, $id)
     {
         $order = $this->baseQuery->find($id);
-        
+
         try {
             $order->runEvent('confirm');
             return $this->response();
@@ -92,7 +94,7 @@ class ReturnOrdersController extends BaseController
     public function show($id)
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
-        
+
         return $this->response($order);
     }
 
@@ -171,7 +173,7 @@ class ReturnOrdersController extends BaseController
     {
         $order = $this->baseQuery->find($id);
         $order->delete();
-        
+
         return $this->response();
     }
 

@@ -17,7 +17,6 @@ use App\ShippingChannel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Services\ExcelReader\OutboundOrderExcelReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 
@@ -53,7 +52,6 @@ class OutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
-
         return $this->response($order);;
     }
 
@@ -76,7 +74,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        return $this->response($res);
+        return $this->response(['meta' => $res]);
     }
 
     public function batchConfirm()
@@ -96,7 +94,7 @@ class OutboundOrdersController extends BaseController
             $res['fail'] += 1;
         }
 
-        return $this->response($res);
+        return $this->response(['meta' => $res]);
     }
 
     public function batchDelete()

@@ -16,7 +16,7 @@ use DB;
 
 trait CommoditiesController
 {
-    use ControllerHelpers, PrintAction;
+    use ControllerHelpers, PrintAction, ResponseJSON;
 
     public function __construct()
     {

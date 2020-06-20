@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 trait AdminCommoditiesController
 {
-    use ControllerHelpers;
+    use ControllerHelpers, ResponseJSON;
 
     public function __construct()
     {

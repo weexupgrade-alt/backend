@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 trait AdminWarehouseEntriesController
 {
-    use ControllerHelpers;
+    use ControllerHelpers, ResponseJSON;
 
     public function __construct()
     {

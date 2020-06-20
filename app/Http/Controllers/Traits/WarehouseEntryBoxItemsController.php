@@ -12,7 +12,7 @@ use DB;
 
 trait WarehouseEntryBoxItemsController
 {
-    use ControllerHelpers;
+    use ControllerHelpers, ResponseJSON;
 
     public function __construct()
     {
