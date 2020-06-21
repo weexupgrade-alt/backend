@@ -8,66 +8,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Inventory\AssignWarehouse;
 
-/**
- * App\WarehouseEntry
- *
- * @property int $id
- * @property string $entryId
- * @property string|null $trackingNumber
- * @property bool $selfDelivery
- * @property float $weight
- * @property string|null $delivery
- * @property string|null $state
- * @property string|null $sender
- * @property string|null $address
- * @property string|null $zipCode
- * @property string|null $contact
- * @property string|null $remark
- * @property string|null $questionRemark
- * @property int $user_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $deleted_at
- * @property-read int|null $boxes_count
- * @property int $warehouse_id
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntryBox[] $boxes
- * @property-read mixed $total_items_count
- * @property-read mixed $total_items_real_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntryBoxItem[] $items
- * @property-read int|null $items_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrder[] $orders
- * @property-read int|null $orders_count
- * @method static bool|null forceDelete()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry newQuery()
- * @method static \Illuminate\Database\Query\Builder|\App\WarehouseEntry onlyTrashed()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry query()
- * @method static bool|null restore()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereAddress($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereBoxesCount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereContact($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereDeletedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereDelivery($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereEntryId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereQuestionRemark($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereRemark($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereSelfDelivery($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereSender($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereTrackingNumber($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereWarehouseId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereWeight($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseEntry whereZipCode($value)
- * @method static \Illuminate\Database\Query\Builder|\App\WarehouseEntry withTrashed()
- * @method static \Illuminate\Database\Query\Builder|\App\WarehouseEntry withoutTrashed()
- * @mixin \Eloquent
- */
 class WarehouseEntry extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -85,6 +25,11 @@ class WarehouseEntry extends AppModel implements Auditable
         'boxes_count',
         'warehouse_id',
         'user_id',
+    ];
+
+    protected $appends = [
+        'total_items_count',
+        'total_items_real_count',
     ];
 
     public function boxes()
