@@ -6,47 +6,6 @@ use App\Exceptions\LogicException;
 use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\BulkOutboundOrderDeliveryBox
- *
- * @property int $id
- * @property int $delivery_id
- * @property string|null $state
- * @property array|null $meta
- * @property int|null $packing_material_id
- * @property float|null $weight
- * @property string|null $weight_unit
- * @property string $type
- * @property float|null $base_shipping_charge
- * @property string|null $tracking_no
- * @property string|null $label_image_url
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \App\BulkOutboundOrderDelivery $delivery
- * @property-read mixed $item_ids
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBoxItem[] $items
- * @property-read int|null $items_count
- * @property-read \App\PackingMaterial|null $packingMaterial
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereBaseShippingCharge($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereDeliveryId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereLabelImageUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereMeta($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox wherePackingMaterialId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereTrackingNo($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereWeight($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkOutboundOrderDeliveryBox whereWeightUnit($value)
- * @mixin \Eloquent
- */
 class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -95,7 +54,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     public function getBaseShippingChargeAttribute()
     {
         if ($this->attributes['base_shipping_charge']) {
-            return $this->attributes['base_shipping_charge'];
+            // return $this->attributes['base_shipping_charge'];
         }
 
         $channel = $this->delivery->getShippingChannel();
@@ -125,7 +84,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             $url = QiniuStorage::disk('qiniu')->downloadUrl(
                 $this->attributes['label_image_url']
             );
-            if ($this->isFedex()) {
+            if ($this->delivery->isFedExChannel()) {
                 return route('images-to-pdf') .
                     '?image-urls[]=' .
                     $url .
@@ -179,7 +138,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             $this->attributes['label_image_url']
         );
 
-        if ($this->isFedex()) {
+        if ($this->delivery->isFedExChannel()) {
             return $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
         }
 
@@ -189,11 +148,6 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     public function isAutoUpsLabel()
     {
         return $this->meta['ups_label'] ?? false;
-    }
-
-    public function isFedex()
-    {
-        return $this->delivery->shipping_channel_key == 'fedex';
     }
 
     public function getLabel()

@@ -291,8 +291,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         ) {
             return $this->shipping_channel;
         } else {
-            $shipping_channel = ShippingChannel::get($channelKey, true);
-            return $shipping_channel;
+            $shippingChannel = ShippingChannel::get($channelKey, true);
+            return $shippingChannel;
         }
     }
 
