@@ -201,7 +201,7 @@ class Dhl extends Carrier
             'weightUom' => 'OZ',
             'mailType' => 2,
             'dimensionUom' => 'IN',
-            'packageDesc' => $this->getPackageDescription(),
+            'packageDesc' => mb_substr($this->getPackageDescription(), 0, 50),
             'dutiesPaid' => 'N'
         ];
     }
