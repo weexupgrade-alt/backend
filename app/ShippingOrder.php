@@ -164,6 +164,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->orderId;
     }
 
+    public function isBillThirdParty()
+    {
+        return false;
+    }
+
     public function userViewPriceTable()
     {
         $priceTable = $this->price_table;
