@@ -106,6 +106,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return $this->items;
     }
 
+    public function isBillThirdParty()
+    {
+        return false;
+    }
+
     public function charge()
     {
         // 自定义渠道订单暂不用扣费
