@@ -6,43 +6,6 @@ use Cache;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\UserStatement
- *
- * @property int $id
- * @property string $statementId
- * @property float $beforeAmount
- * @property float $afterAmount
- * @property float $in
- * @property float $out
- * @property string|null $remark
- * @property int $user_id
- * @property string|null $order_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property array|null $meta
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \App\BulkOutboundOrder|null $bulkOrder
- * @property-read \App\OutboundOrder|null $order
- * @property-read \App\User $user
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereAfterAmount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereBeforeAmount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereIn($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereMeta($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereOrderId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereOut($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereRemark($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereStatementId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatement whereUserId($value)
- * @mixin \Eloquent
- */
 class UserStatement extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

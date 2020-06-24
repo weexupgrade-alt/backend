@@ -6,58 +6,6 @@ use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\SupportTicketManager;
 
-/**
- * App\SupportTicket
- *
- * @property int $id
- * @property string $sender_id
- * @property string $receiver_id
- * @property string $title
- * @property string $content
- * @property string $status
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $images
- * @property int $user_id
- * @property string $ticket_id
- * @property string|null $catgory
- * @property string|null $subcatgory
- * @property string|null $order_number
- * @property string|null $tracking_number
- * @property string|null $serial_number
- * @property int $compensate_status
- * @property int $notice_status
- * @property string|null $compensate_time
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
- * @property-read int|null $charge_details_count
- * @property-read \App\User $user
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket ticketGroup($ticket_id)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereCatgory($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereCompensateStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereCompensateTime($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereContent($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereImages($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereNoticeStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereOrderNumber($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereReceiverId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereSenderId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereSerialNumber($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereSubcatgory($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereTicketId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereTitle($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereTrackingNumber($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\SupportTicket whereUserId($value)
- * @mixin \Eloquent
- */
 class SupportTicket extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

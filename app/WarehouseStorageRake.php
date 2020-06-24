@@ -6,37 +6,6 @@ use App\Exceptions\InventoryException;
 use DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\WarehouseStorageRake
- *
- * @property int $container_id
- * @property int|null $commodity_id
- * @property int|null $count
- * @property int|null $lock_placeholder_count
- * @property string|null $lock_placeholder_release_at
- * @property string|null $release_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property int $warehouse_id
- * @property int $id
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \App\Commodity|null $commodity
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereCommodityId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereContainerId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereCount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereLockPlaceholderCount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereLockPlaceholderReleaseAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereReleaseAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageRake whereWarehouseId($value)
- * @mixin \Eloquent
- */
 class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

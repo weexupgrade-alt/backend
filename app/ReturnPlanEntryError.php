@@ -13,53 +13,6 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\IChargeable;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\ReturnPlanEntryError
- *
- * @property int $id
- * @property int|null $entry_id
- * @property int|null $user_id
- * @property string $state
- * @property string $barcode
- * @property int $count
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $new_barcode
- * @property array|null $images
- * @property string|null $tracking
- * @property string|null $deleted_at
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
- * @property-read int|null $charge_details_count
- * @property-read \App\ReturnPlanEntry|null $entry
- * @property-read \App\ReturnPlanEntryBox|null $entryBox
- * @property-read \App\BulkStorageBox|null $storageBox
- * @property-read \App\User|null $user
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError finished()
- * @method static bool|null forceDelete()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError newQuery()
- * @method static \Illuminate\Database\Query\Builder|\App\ReturnPlanEntryError onlyTrashed()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError query()
- * @method static bool|null restore()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError waitingForProcess()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereBarcode($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereCount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereDeletedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereEntryId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereImages($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereNewBarcode($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereTracking($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryError whereUserId($value)
- * @method static \Illuminate\Database\Query\Builder|\App\ReturnPlanEntryError withTrashed()
- * @method static \Illuminate\Database\Query\Builder|\App\ReturnPlanEntryError withoutTrashed()
- * @mixin \Eloquent
- */
 class ReturnPlanEntryError extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

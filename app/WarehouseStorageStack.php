@@ -4,35 +4,6 @@ namespace App;
 
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\WarehouseStorageStack
- *
- * @property string $container_id
- * @property int|null $commodity_id
- * @property int|null $count
- * @property int|null $lock_placeholder_count
- * @property string|null $lock_placeholder_release_at
- * @property string|null $release_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property int $warehouse_id
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \App\Commodity|null $commodity
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereCommodityId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereContainerId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereCount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereLockPlaceholderCount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereLockPlaceholderReleaseAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereReleaseAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\WarehouseStorageStack whereWarehouseId($value)
- * @mixin \Eloquent
- */
 class WarehouseStorageStack extends WarehouseStorageArea implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

@@ -60,43 +60,6 @@ class BulkStorageCache
     }
 }
 
-/**
- * App\BulkWarehouseStorage
- *
- * @property string $container_id
- * @property int|null $user_id
- * @property string|null $type
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property int $warehouse_id
- * @property int $id
- * @property string|null $source
- * @property int|null $numeric_container_id
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBox[] $boxes
- * @property-read int|null $boxes_count
- * @property-read \App\BulkStorageHistory $currentHistory
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkStorageHistory[] $histories
- * @property-read int|null $histories_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ModelLog[] $logs
- * @property-read int|null $logs_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkStorageBox[] $storageBoxes
- * @property-read int|null $storage_boxes_count
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereContainerId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereNumericContainerId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereSource($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\BulkWarehouseStorage whereWarehouseId($value)
- * @mixin \Eloquent
- */
 class BulkWarehouseStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -260,17 +223,19 @@ class BulkWarehouseStorage extends Model implements Auditable
                     })
                     ->get()
                     ->filter(function ($container) {
-                        return $container->storageBoxes->reduce(function (
-                            $carry,
-                            $box
-                        ) {
-                            return $carry +
-                                $box->items->sum(function ($item) {
-                                    return $item->mounted_count *
-                                        $item->commodity->volume('m');
-                                });
-                        },
-                        0) < 2;
+                        return $container->storageBoxes->reduce(
+                            function (
+                                $carry,
+                                $box
+                            ) {
+                                return $carry +
+                                    $box->items->sum(function ($item) {
+                                        return $item->mounted_count *
+                                            $item->commodity->volume('m');
+                                    });
+                            },
+                            0
+                        ) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {

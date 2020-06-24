@@ -11,47 +11,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
 
-/**
- * App\ReturnPlanEntryBox
- *
- * @property int $id
- * @property string $boxId
- * @property int $entry_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $trackingNumber
- * @property int|null $container_id
- * @property string|null $state
- * @property array|null $price_table
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
- * @property-read int|null $charge_details_count
- * @property-read \App\BulkWarehouseStorage|null $container
- * @property-read \App\ReturnPlanEntry $entry
- * @property-read mixed $addtion_price_table
- * @property-read mixed $total_items_amount
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ReturnPlanEntryBoxItem[] $items
- * @property-read int|null $items_count
- * @property-write mixed $tracking_number
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
- * @property-read int|null $state_logs_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkStorageBox[] $storageTrackings
- * @property-read int|null $storage_trackings_count
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox whereBoxId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox whereContainerId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox whereEntryId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox wherePriceTable($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox whereTrackingNumber($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ReturnPlanEntryBox whereUpdatedAt($value)
- * @mixin \Eloquent
- */
 class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -94,7 +53,8 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
                 'name' => 'check',
                 'from' => static::STATE_WAIT,
                 'to' => static::STATE_CHECKED,
-                'after' => function () {},
+                'after' => function () {
+                },
             ],
         ];
 

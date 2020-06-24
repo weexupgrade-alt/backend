@@ -7,42 +7,6 @@ use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\ChargeDetail
- *
- * @property int $id
- * @property string $name
- * @property float $plan_amount
- * @property float|null $amount
- * @property \Illuminate\Support\Carbon $plan_paid_at
- * @property \Illuminate\Support\Carbon|null $paid_at
- * @property array|null $meta
- * @property int $user_id
- * @property int $chargeable_id
- * @property string $chargeable_type
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Model|\Eloquent $chargeable
- * @property-read \App\User $user
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereAmount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereChargeableId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereChargeableType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereMeta($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail wherePaidAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail wherePlanAmount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail wherePlanPaidAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\ChargeDetail whereUserId($value)
- * @mixin \Eloquent
- */
 class ChargeDetail extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

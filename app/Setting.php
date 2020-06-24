@@ -5,28 +5,6 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\Setting
- *
- * @property int $id
- * @property string $key
- * @property string $name
- * @property array $value
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting whereKey($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting whereName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Setting whereValue($value)
- * @mixin \Eloquent
- */
 class Setting extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

@@ -82,6 +82,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->morphMany(WarehouseHandleItem::class, 'handleable');
     }
 
+    public function entryBoxItems()
+    {
+        return $this->hasMany(WarehouseEntryBoxItem::class);
+    }
+
     public function rack()
     {
         return $this->hasMany(

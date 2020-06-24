@@ -4,18 +4,6 @@ namespace App;
 
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\UserStatementRecord
- *
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \App\BulkOutboundOrder $bulkOrder
- * @property-read \App\OutboundOrder $order
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatementRecord newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatementRecord newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\UserStatementRecord query()
- * @mixin \Eloquent
- */
 class UserStatementRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

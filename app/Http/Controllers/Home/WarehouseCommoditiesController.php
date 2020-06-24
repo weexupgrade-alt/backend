@@ -21,25 +21,26 @@ class WarehouseCommoditiesController extends BaseController
 
         $commodityQuery = Commodity::query()
             ->orderBy('commodities.id')
-            ->select(
-                "*",
-                DB::raw("(
-                    select sum(count) from order_items
-                    left join outbound_orders on order_items.orderable_id = outbound_orders.id and order_items.orderable_type = 'App\OutboundOrder'
-                    where order_items.commodity_id = commodities.id
-                    and outbound_orders.warehouse_id = " . $warehouseId . "
-                    and outbound_orders.state = 'waiting_for_sort'
-                    and outbound_orders.deleted_at IS NULL
-                    and order_items.orderable_type = 'App\OutboundOrder'
-                ) as need_count"),
-                DB::raw("(COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_quantity"),
-                DB::raw("(in_stock_quantity - need_count) as out_of_stock_quantity")
-            )
+            ->select(DB::raw("*,
+            (
+                select COALESCE(SUM(count), 0) from order_items
+                left join outbound_orders on order_items.orderable_id = outbound_orders.id and order_items.orderable_type = 'App\OutboundOrder'
+                where order_items.commodity_id = commodities.id
+                and outbound_orders.warehouse_id = " . $warehouseId . "
+                and outbound_orders.state = 'waiting_for_sort'
+                and outbound_orders.deleted_at IS NULL
+                and order_items.orderable_type = 'App\OutboundOrder'
+            ) as need_count,
+            (
+                select COALESCE(SUM(count), 0) from warehouse_entry_box_items
+                left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
+                left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
+                where warehouse_entry_box_items.commodity_id = commodities.id
+                and warehouse_entries.state = 'shipping'
+                and warehouse_entries.warehouse_id = " . $warehouseId . "
+            ) as shipping_count,
+            (COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_quantity"))
             ->where('user_id', Auth::user()->id)
-            // ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
-            //     $join->on('commodity_warehouses.commodity_id', '=', 'commodities.id')
-            //         ->where('commodity_warehouses.warehouse_id', $warehouseId);
-            // })
             ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
                 $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
                     ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
@@ -48,8 +49,6 @@ class WarehouseCommoditiesController extends BaseController
                 $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
                     ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
             });
-
-            // dd($commodityQuery->toSql());
 
         if ($barCode) {
             $commodityQuery->bySKU($barCode);

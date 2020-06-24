@@ -8,28 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\Manifest
- *
- * @property int $id
- * @property string|null $domestic_url
- * @property string|null $international_url
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $osm_url
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest whereDomesticUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest whereInternationalUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest whereOsmUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Manifest whereUpdatedAt($value)
- * @mixin \Eloquent
- */
 class Manifest extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

@@ -7,31 +7,6 @@ use Carbon\Carbon;
 use Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\InventoryCheck
- *
- * @property int $id
- * @property string $check_id
- * @property array $items
- * @property string|null $remark
- * @property int $admin_user_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\AdminUser $adminUser
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck whereAdminUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck whereCheckId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck whereItems($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck whereRemark($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryCheck whereUpdatedAt($value)
- * @mixin \Eloquent
- */
 class InventoryCheck extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
