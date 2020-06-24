@@ -53,8 +53,8 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getBaseShippingChargeAttribute()
     {
-        if ($this->attributes['base_shipping_charge']) {
-            // return $this->attributes['base_shipping_charge'];
+        if ($this->attributes['base_shipping_charge'] && $this->delivery->order->state == BulkOutboundOrder::STATE_WAITING_FOR_SHIP) {
+            return $this->attributes['base_shipping_charge'];
         }
 
         $channel = $this->delivery->getShippingChannel();
