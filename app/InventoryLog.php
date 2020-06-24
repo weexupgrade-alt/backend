@@ -2,46 +2,6 @@
 
 namespace App;
 
-/**
- * App\InventoryLog
- *
- * @property int $id
- * @property int $addQuantity
- * @property int $deduceQuantity
- * @property int $beforeQuantity
- * @property int $afterQuantity
- * @property string $containerId
- * @property int $commodityId
- * @property string $storage_area
- * @property string $changeMethod
- * @property string|null $remark
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string $total_quantity
- * @property int $warehouse_id
- * @property int|null $user_id
- * @property-read \App\Commodity $commodity
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog hideAutoOperation()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog query()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereAddQuantity($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereAfterQuantity($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereBeforeQuantity($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereChangeMethod($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereCommodityId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereContainerId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereDeduceQuantity($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereRemark($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereStorageArea($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereTotalQuantity($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\InventoryLog whereWarehouseId($value)
- * @mixin \Eloquent
- */
 class InventoryLog extends AppModel
 {
     // 小包头程上架
@@ -89,6 +49,14 @@ class InventoryLog extends AppModel
         'user_id',
     ];
 
+    protected $hidden = [
+        'changeMethod'
+    ];
+
+    protected $appends = [
+        'human_change_method'
+    ];
+
     public function commodity()
     {
         return $this->belongsTo(Commodity::class, 'commodityId');
@@ -134,6 +102,11 @@ class InventoryLog extends AppModel
             default:
                 return $this->changeMethod;
         }
+    }
+
+    public function getHumanChangeMethodAttribute()
+    {
+        return $this->humanChangeMethod();
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

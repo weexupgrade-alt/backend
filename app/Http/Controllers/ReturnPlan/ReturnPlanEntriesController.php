@@ -119,14 +119,16 @@ class ReturnPlanEntriesController extends BaseController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        return $this->response(compact(
-            'resources',
-            'checkingCount',
-            'draftCount',
-            'confirmedCount',
-            'checkedCount',
-            'deletedCount'
-        ));
+        return $this->response([
+            'data' => $resources,
+            'meta' => compact(
+                'checkingCount',
+                'draftCount',
+                'confirmedCount',
+                'checkedCount',
+                'deletedCount'
+            )
+        ]);
     }
 
     public function update($id, Request $request)
@@ -232,7 +234,6 @@ class ReturnPlanEntriesController extends BaseController
     public function show($id)
     {
         $entry = $this->findResourceById($id);
-        
         return $this->response($entry);
     }
 

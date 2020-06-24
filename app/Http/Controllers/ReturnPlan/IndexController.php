@@ -82,8 +82,8 @@ class IndexController extends Controller
         ];
 
         return $this->response([
-            'user' => $user,
-        ], $messages);
+            'meta' => compact('user', 'messages')
+        ]);
     }
 
 

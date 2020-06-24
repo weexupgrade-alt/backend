@@ -132,44 +132,44 @@ class CommoditiesController extends BaseController
         }
 
         $logs = $query->orderBy('id', 'desc')->get();
+        $result = [];
 
-        foreach ($logs as $key => $log) {
-            //获取商品信息
+        foreach ($logs as $log) {
+            $item = $log->toArray();
             $commodity = BulkCommodity::withTrashed()->where('user_id', \Auth::user()->id)->find($log->meta['commodity_id']);
 
             if (isset($commodity->barCode)) {
-                $logs[$key]['name'] = $commodity->declareChineseName;
-                $logs[$key]['bar_code'] = $commodity->barCode;
+                $item['name'] = $commodity->declareChineseName;
+                $item['bar_code'] = $commodity->barCode;
 
                 if (isset($log->meta['entry_id'])) {
-                    $logs[$key]['type'] = '头程入库';
-                    $logs[$key]['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                    $item['type'] = '头程入库';
+                    $item['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 } elseif (isset($log->meta['order_id'])) {
                     $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
-                    $logs[$key]['type'] = empty($order) ? "" : $order->type;
-                    $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $item['type'] = empty($order) ? "" : $order->type;
+                    $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
-                    $logs[$key]['type'] = '弃置';
-                    $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $item['type'] = '弃置';
+                    $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
-                    $logs[$key]['type'] = '大转小';
-                    $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $item['type'] = '大转小';
+                    $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } else {
-                    $logs[$key]['type'] = '退仓入库';
-                    $logs[$key]['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                    $item['type'] = '退仓入库';
+                    $item['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 }
-            } else {
-                unset($logs[$key]);
+                $result[] = $item;
             }
         }
 
         if ($queryType) {
-            $logs = $logs->filter(function ($log) use ($queryType) {
+            $result = collect($result)->filter(function ($log) use ($queryType) {
                 return $log['type'] == $queryType;
             });
         }
 
-        return $this->response($logs);
+        return $this->response($result);
     }
 
     public function discard(Request $request, $id)

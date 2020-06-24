@@ -16,14 +16,14 @@ class WarehouseCommoditiesController extends BaseController
         $barCode = $request->input('barCode');
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $storageArea = $request->input('storageArea');
         $exportExcel = $request->input('exportExcel', false);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
-        $commodityQuery = Commodity::with(['rack', 'stack'])
-            ->orderBy('id')
-            ->select(DB::raw("*,
-                (
+        $commodityQuery = Commodity::query()
+            ->orderBy('commodities.id')
+            ->select(
+                "*",
+                DB::raw("(
                     select sum(count) from order_items
                     left join outbound_orders on order_items.orderable_id = outbound_orders.id and order_items.orderable_type = 'App\OutboundOrder'
                     where order_items.commodity_id = commodities.id
@@ -31,18 +31,25 @@ class WarehouseCommoditiesController extends BaseController
                     and outbound_orders.state = 'waiting_for_sort'
                     and outbound_orders.deleted_at IS NULL
                     and order_items.orderable_type = 'App\OutboundOrder'
-                ) as need_count
-            "))
+                ) as need_count"),
+                DB::raw("(COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_quantity"),
+                DB::raw("(in_stock_quantity - need_count) as out_of_stock_quantity")
+            )
             ->where('user_id', Auth::user()->id)
-            ->whereHas('warehouses', function ($q) use ($warehouseId) {
-                $q->where('warehouse_id', $warehouseId);
-            })->where(function ($query) use ($warehouseId) {
-                $query->orWhereHas('rack', function ($query) use ($warehouseId) {
-                    return $query->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-                })->orWhereHas('stack', function ($query) use ($warehouseId) {
-                    return $query->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
-                });
+            // ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
+            //     $join->on('commodity_warehouses.commodity_id', '=', 'commodities.id')
+            //         ->where('commodity_warehouses.warehouse_id', $warehouseId);
+            // })
+            ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
+                $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
+                    ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
+            })
+            ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
+                $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
+                    ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
             });
+
+            // dd($commodityQuery->toSql());
 
         if ($barCode) {
             $commodityQuery->bySKU($barCode);

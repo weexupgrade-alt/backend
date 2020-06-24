@@ -34,7 +34,6 @@ class ReturnPlanEntryErrorsController extends Controller
     public function show($id)
     {
         $error = ReturnPlanEntryError::query()->where('user_id', \Auth::user()->id)->find($id);
-        
         return $this->response($error);
     }
 
