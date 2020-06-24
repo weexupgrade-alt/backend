@@ -39,8 +39,8 @@ return [
             'host' => env('MAIL_HOST', 'smtp.office365.com'),
             'port' => env('MAIL_PORT', 587),
             'encryption' => env('MAIL_ENCRYPTION', 'tls'),
-            'username' => env('MAIL_USERNAME', 'James.xu@zipto.cn'),
-            'password' => env('MAIL_PASSWORD', '1q2w#E$R'),
+            'username' => env('MAIL_USERNAME', 'ip.service@zipto.cn'),
+            'password' => env('MAIL_PASSWORD', 'XUyi0701'),
             'timeout' => null,
         ],
 
