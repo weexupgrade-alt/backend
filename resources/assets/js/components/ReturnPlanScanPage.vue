@@ -113,6 +113,11 @@ export default {
         return true;
       }
 
+      // AMAZON：TBA开头，15位
+      if (this.query.match("^TBA") && this.query.length == 15) {
+        return true;
+      }
+
       // UPS: 1Z开头，18位
       if (this.query.indexOf("1Z") == 0 && this.query.length == 18) {
         return true;
