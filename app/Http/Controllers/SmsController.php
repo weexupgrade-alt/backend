@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: lihao
@@ -11,12 +12,15 @@ namespace App\Http\Controllers;
 use AlibabaCloud\Client\AlibabaCloud;
 use AlibabaCloud\Client\Exception\ClientException;
 use AlibabaCloud\Client\Exception\ServerException;
+use App\Http\Controllers\Traits\ResponseJSON;
 use App\Helper;
 use App\SmsCode;
 use Illuminate\Support\Facades\DB;
 
 class SmsController
 {
+    use ResponseJSON;
+
     public function __construct()
     {
         $accessKeyId = config('sms.accesskey_id');
@@ -24,19 +28,6 @@ class SmsController
         AlibabaCloud::accessKeyClient($accessKeyId, $accessSecret)
             ->regionId('cn-hangzhou') // replace regionId as you need
             ->asGlobalClient();
-    }
-
-    protected function response($data = [], $msg = '操作成功', $code = 200)
-    {
-        if (method_exists($data, 'toArray')) {
-            $data = $data->toArray();
-        }
-
-        return response()->json([
-            'data' => empty($data) ? [] : $data,
-            'message' => $msg,
-            'code' => $code,
-        ], $code, [], JSON_UNESCAPED_UNICODE);
     }
 
     public function sendSms($phone, $country)
@@ -91,23 +82,23 @@ class SmsController
     public function checkCode($phone, $code)
     {
         //验证码短信验证码
-        $res = SmsCode::where(['phone'=>$phone, 'code' => $code])->first();
+        $res = SmsCode::where(['phone' => $phone, 'code' => $code])->first();
         if (!$res) {
-            return $this->response(['status' =>0], '验证码错误');
+            return $this->response(['status' => 0], '验证码错误');
         }
 
         if ($res->status == 1) {
-            return $this->response(['status' =>0], '验证码已使用，请获取新验证码');
+            return $this->response(['status' => 0], '验证码已使用，请获取新验证码');
         }
 
         //判断时间
         if (time() - $res->expire_time > 300) {
-            return $this->response(['status' =>0], '验证码已失效，请获取新验证码');
+            return $this->response(['status' => 0], '验证码已失效，请获取新验证码');
         }
 
         $res->status = 1;
         $res->save();
-        
-        return $this->response(['status' =>1]);
+
+        return $this->response(['status' => 1]);
     }
 }

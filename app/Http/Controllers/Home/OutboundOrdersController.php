@@ -7,16 +7,16 @@ use Auth;
 use Excel;
 use App\Commodity;
 use App\DirectOrder;
-use App\Exceptions\LogicException;
-use App\Http\Controllers\Traits\PrintAction;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\ExcelReader\DirectOrderReader;
 use App\ShippingChannel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Exceptions\LogicException;
+use App\Http\Controllers\Traits\PrintAction;
+use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 
@@ -37,7 +37,6 @@ class OutboundOrdersController extends BaseController
         view()->share('routeNameSpace', 'home.outbound-orders');
     }
 
-
     protected function getResourceQuery()
     {
         return $this->baseQuery;
@@ -53,7 +52,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
         $html  = view('home.outbound-orders.show', compact('order'))->render();
-        return response()->json($html);
+        return response($html);
     }
 
     public function batchRevert()
@@ -352,11 +351,6 @@ class OutboundOrdersController extends BaseController
         });
 
         return $this->response();
-    }
-
-    protected function updateRemarkExcelData($id, $remark)
-    {
-        OutboundOrder::find($id)->update(['remark' => $remark]);
     }
 
     public function batchStore(Request $request)
