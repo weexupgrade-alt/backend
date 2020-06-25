@@ -248,6 +248,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ]);
     }
 
+    public function canCacheShippingCharge()
+    {
+        return in_array($this->state, [
+            static::STATE_WAITING_FOR_TRACKING,
+            static::STATE_WAITING_FOR_SHIP,
+        ]);
+    }
+
     // 最早可打印拣货单时间
     public function canPrintBatchAt()
     {
