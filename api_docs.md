@@ -1,5 +1,38 @@
 # 至美通后台 2.0 接口文档
 
+## 流程描述
+
+### 1 大宗订单
+
+1. CLIENT端；客户创建大宗订单，创建完成后默认为`draft`草稿状态（`POST` /bulk-service/outbound-orders）。
+2. CLIENT端；客户在大宗订单列表找到草稿状态的订单，点确认（`PATCH` /bulk-service/outbound-orders/{id}/change-state?event=confirm）。
+   1. ve或wayfair类型的订单，直接从`draft`变为`waiting_for_ship`；即没有分箱以及获取label的过程；这也是为啥创建这种类型的订单的时候，表单的单位是箱Box，而不是发货信息Delivery；
+   2. 非ve或wayfair类型的订单
+      1. round(货物总数/SKU数) < 3；订单状态由`draft`变为`waiting_for_sub_box`等待分箱；
+      2. 不满足上述`<3`的要求，则触发自动分箱；订单状态由`draft`变为`waiting_for_confirm_sub_box`；
+         1. 如果客户确认分箱；订单状态变为`waiting_for_packing_slip`等待上传箱唛；（`PATCH` /bulk-service/outbound-orders/{id}/change-state?event=confirm-sub-box）
+         2. 如果客户请求重新分箱；订单状态变为`waiting_for_sub_box`等待分箱；（`PATCH` /bulk-service/outbound-orders/{id}/change-state?event=revert-sub-box）
+3. HOST端；如果大宗订单处于`waiting_for_sub_box`状态；手动为客户完成分箱（`GET` /admin/bulk-delivery-boxes/create?order_id={bulk-outbound-order-id}
+   1. 手动添加或删除箱子，向箱子里添加货物并保存（`POST` /admin/bulk-delivery-boxes?delivery_id={bulk-outbound-order-delivery-id}）
+   2. 确认完成分箱；订单状态变为`waiting_for_confirm_sub_box`（`POST` /admin/bulk-outbound-orders/{bulk-outbound-order-id}/sub-box）；
+   3. 如果客户确认分箱；订单状态变为`waiting_for_packing_slip`；
+   4. 如果客户请求重新分箱；订单状态变为`waiting_for_sub_box`；HOST重复手动分箱的过程，直到客户确认分箱结果；
+4. CLIENT端；如果大宗订单处于`waiting_for_packing_slip`状态；显示上传箱唛按钮；打开（`GET` /bulk-service/outbound-orders/{bulk-outbound-order-id}/upload-packing-slip）
+5. CLIENT端：在上传箱唛页面，点击上传箱唛；选择使用的发货渠道（UPS、FedEx、卡车、自提）；选择卡车需要多上传一个提货单；选择所有渠道都必须上传箱唛；
+   1. 保存箱唛（`PATCH` /bulk-service/outbound-order-deliveries/{bulk-outbound-order-delivery-id}/updateSlip）
+   2. 确认上传完成（`PATCH` /bulk-service/outbound-orders/{bulk-outbound-order-id}/change-state?event=confirm-packing-slip）；订单状态改为`waiting_for_tracking`
+   3. 如果该订单每一个发货信息，其渠道要么是UPS或FedEx，要么是自提且每一个箱子都填了Tracking；
+      1. UPS或FedEx渠道调用接口，自动获取Tracking，
+      2. 订单状态改为`waiting_for_ship`；
+   4. 如果`上述第3条`不满足；订单保持在`waiting_for_tracking`；等待HOST补充Tracking；
+6. HOST端；如果大宗订单处于`waiting_for_tracking`状态；HOST可以选择获取Tracking的方式；
+   1. 自动获取Tracking（`POST` /admin/bulk-outbound-orders/{bulk-outbound-order-id}/get-label）；
+   2. 手动填写Tracking（`POST` /admin/bulk-outbound-order-delivery-boxes/{bulk-outbound-order-delivery-box-id}/upload-tracking）
+   3. 确认Tracking获取完成（`PATCH` /admin/bulk-outbound-orders/{bulk-outbound-order-id}/change-state?event=confirm-tracking）；订单状态改为`waiting_for_ship`
+7. HOST端：如果大宗订单处于`waiting_for_ship`状态；HOST可以补充一些附加费用；也可以选择确认发货（`PATCH` /admin/bulk-outbound-orders/{bulk-outbound-order-id}/change-state?event=confirm-ship）；执行确认发货的同时会执行扣费操作；
+   1. 扣费成功，订单状态改为`finished`
+   2. 扣费失败，订单状态改为`uncharged`
+
 ## Host
 
 ### 1 默认首页
@@ -1135,39 +1168,27 @@
 
 /home/direct-orders 
 
-#### 6.2 新建虚拟仓订单
-
-/home/direct-orders
-
-#### 6.3 修改虚拟仓订单
+#### 6.2 虚拟仓订单详情
 
 /home/direct-orders/{direct_order}
 
-#### 6.4 虚拟仓订单详情
-
-/home/direct-orders/{direct_order}
-
-#### 6.5 删除虚拟仓订单
-
-/home/direct-orders/{direct_order}
-
-#### 6.6 虚拟仓头程列表
+#### 6.3 虚拟仓头程列表
 
 /home/direct-warehouse-entries
 
-#### 6.7 新建虚拟仓头程
+#### 6.4 新建虚拟仓头程
 
 /home/direct-warehouse-entries
 
-#### 6.8 修改虚拟仓头程
+#### 6.5 修改虚拟仓头程
 
 /home/direct-warehouse-entries/{direct_warehouse_entry}
 
-#### 6.9 虚拟仓头程详情
+#### 6.6 虚拟仓头程详情
 
 /home/direct-warehouse-entries/{direct_warehouse_entry}
 
-#### 6.10 删除虚拟仓头程
+#### 6.7 删除虚拟仓头程
 
 /home/direct-warehouse-entries/{direct_warehouse_entry}
 
@@ -1297,7 +1318,65 @@
 
 #### 10.2 新建大宗订单
 
-/bulk-service/outbound-orders
+`POST` /bulk-service/outbound-orders
+
+| 参数       | 是否必填 | 备注                                                         |
+| ---------- | -------- | ------------------------------------------------------------ |
+| type       | 是       | 大宗订单类型；支持ve、vc、fba、wayfair、other                |
+| deliveries | 是       | 发货信息数组；vc、fba、other类型必填；发货信息对象见Delivery对象表 |
+| boxes      | 是       | 分箱数组；ve、wayfair类型必填；箱子对象见Box对象表           |
+
+Delivery对象
+
+| 参数        | 是否必填 | 备注                                                |
+| ----------- | -------- | --------------------------------------------------- |
+| commodities | 是       | 产品信息数组；产品信息对象见DeliveryCommodity对象表 |
+| formData    | 是       | 订单信息、收发地址信息；                            |
+
+DeliveryCommodity对象
+
+| 参数       | 是否必填 | 备注                     |
+| ---------- | -------- | ------------------------ |
+| id         | 是       | 产品ID                   |
+| count      | 是       | 订单信息、收发地址信息； |
+| newBarcode | 否       | 新条码                   |
+
+formData对象
+
+| 参数                | 是否必填 | 备注                    |
+| ------------------- | -------- | ----------------------- |
+| consigneeAddress    | 是       | 地址对象                |
+| reference_1         | 否       | references 1#           |
+| sub_box_type        | 否       | 是否混合SKU分箱；默认否 |
+| third_part_order_id | 否       | 第三方订单号            |
+| warehouse_code      | 否       | 仓库编码                |
+
+consigneeAddress对象
+
+| 参数         | 是否必填 | 备注                    |
+| ------------ | -------- | ----------------------- |
+| city         | 否       | 收货城市                |
+| company_name | 否       | references 1#           |
+| postal_code  | 否       | 是否混合SKU分箱；默认否 |
+| state        | 否       | 第三方订单号            |
+| street1      | 否       | 仓库编码                |
+| street2      | 否       | 收货地址2               |
+
+Box对象
+
+| 参数            | 是否必填 | 备注                                     |
+| --------------- | -------- | ---------------------------------------- |
+| commoditiesKeys | 否       | 产品ID数组                               |
+| items           | 是       | 箱子包含的产品对象；详情见BoxCommodity表 |
+| label_image_url | 是       | 上传Label文件返回的文件URL               |
+| tracking_no     | 是       | 箱子对应的Tracking                       |
+
+BoxCommodity
+
+| 参数  | 是否必填 | 备注     |
+| ----- | -------- | -------- |
+| id    | 是       | 产品ID   |
+| count | 是       | 产品数量 |
 
 #### 10.3 修改大宗订单
 

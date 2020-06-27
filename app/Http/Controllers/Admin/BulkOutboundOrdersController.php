@@ -40,7 +40,7 @@ class BulkOutboundOrdersController extends BaseController
                 ELSE 5
             END, created_at desc")
             ->paginate(20);
-        
+
         return $this->response([
             'orders' => $orders,
             'search' => $search,
@@ -84,14 +84,14 @@ class BulkOutboundOrdersController extends BaseController
         $addtionName = $request->input('name');
 
         $order->destroyAddtionPrice($chargeName, $addtionName);
-        
+
         return $this->response();
     }
 
     public function show($id)
     {
         $order = BulkOutboundOrder::find($id);
-        
+
         return $this->response($order);
     }
 
@@ -158,7 +158,7 @@ class BulkOutboundOrdersController extends BaseController
     public function edit($id)
     {
         $order = BulkOutboundOrder::find($id);
-        
+
         return $this->response(['order' => $order]);
     }
 
@@ -325,7 +325,7 @@ class BulkOutboundOrdersController extends BaseController
     {
         $order = BulkOutboundOrder::find($id);
         $order->delete();
-        
+
         return $this->response();
     }
 }

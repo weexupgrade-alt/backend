@@ -42,7 +42,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
 
         $box->packing_material_id = $request->input('packing_material_id');
         $box->save();
-        
+
         return $this->response();
     }
 

@@ -89,7 +89,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->orderQuery()->find($id);
         $order->delete();
-        
+
         return $this->response();
     }
 
@@ -190,7 +190,7 @@ class OutboundOrdersController extends BaseController
             if ($eventName == 'confirm-packing-slip') {
                 $order->checkPackingSlip();
                 $order->runEvent('confirm_packing_slip');
-                
+
                 return $this->response(['redirect' => url('bulk.outbound-orders.index')]);
             }
 
@@ -245,6 +245,7 @@ class OutboundOrdersController extends BaseController
     public function uploadPackingSlip($id)
     {
         $order = $this->findOrder($id);
+
         //获取箱唛
         if ($order->type == BulkOutboundOrder::TYPE_FBA && \Auth::user()->isMws()) {
             $deliveries = $order->deliveries()->get();
