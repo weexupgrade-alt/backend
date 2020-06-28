@@ -65,6 +65,7 @@ class WarehouseHandleItem extends Model implements Auditable
                 'handleable_id' => $handleableId,
                 'handleable_type' => $handleableType,
                 'warehouse_id' => $warehouseId,
+                'permission' => 'admin.' . $permission . $d,
             ],
             [
                 'handleable_id' => $handleableId,

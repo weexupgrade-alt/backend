@@ -56,11 +56,13 @@ class InitWarehouseHandleItems extends Command
         $result = $query->get();
         $count = 1;
         foreach ($result as $res) {
-            $this->line("[" . $count . "/" . count($result) . "]Create User: " . $res->user_id);
+            $this->line("[" . $count . "/" . count($result) . "]Create User: " . $res->user_id . ", Warehouse " . $res->warehouse_id);
 
             WarehouseHandleItem::updateOrCreate([
                 'handleable_id' => $res->user_id,
                 'handleable_type' => User::class,
+                'warehouse_id' => $res->warehouse_id,
+                'permission' => 'admin.' . $p . '.users-access',
             ], [
                 'handleable_id' => $res->user_id,
                 'handleable_type' => User::class,
@@ -92,6 +94,8 @@ class InitWarehouseHandleItems extends Command
                 WarehouseHandleItem::updateOrCreate([
                     'handleable_id' => $item->commodity_id,
                     'handleable_type' => $c,
+                    'warehouse_id' => $res->warehouse_id,
+                    'permission' => 'admin.' . $p . $d,
                 ], [
                     'handleable_id' => $item->commodity_id,
                     'handleable_type' => $c,
@@ -111,6 +115,7 @@ class InitWarehouseHandleItems extends Command
      */
     public function handle()
     {
+        $this->line("Start....." . $this->option("step"));
         if ($this->option("step") == 1) {
             $this->parseUsersAndCommodities(WarehouseEntry::class, 'warehouse-entries');
         }
