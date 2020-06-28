@@ -81,4 +81,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $currentWarehouse
         );
     }
+
+    public function hasWarehouseDataAccess()
+    {
+        return true;
+    }
 }

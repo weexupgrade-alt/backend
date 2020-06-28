@@ -187,6 +187,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return app('admin_permission_guard')->can("admin.return-orders.full-access", $currentWarehouse);
     }
 
+    public function hasWarehouseDataAccess()
+    {
+        return true;
+    }
+
     public static function boot()
     {
         parent::boot();

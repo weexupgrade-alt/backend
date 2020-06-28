@@ -1275,6 +1275,11 @@ class OutboundOrder extends ShippingOrder implements
         );
     }
 
+    public function hasWarehouseDataAccess()
+    {
+        return true;
+    }
+
     public static function boot()
     {
         parent::boot();

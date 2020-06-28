@@ -109,6 +109,11 @@ class WarehouseEntry extends AppModel implements Auditable
         );
     }
 
+    public function hasWarehouseDataAccess()
+    {
+        return true;
+    }
+
     public static function boot()
     {
         parent::boot();

@@ -29,6 +29,21 @@ class WarehouseHandleItem extends Model implements Auditable
         return $this->belongsTo(Warehouse::class);
     }
 
+    public static function ownUsers($currentWarehouse)
+    {
+        $userIDs = [];
+
+        $users = self::where('warehouse_id', $currentWarehouse->id)
+            ->where('handleable_type', User::class)
+            ->get();
+
+        if ($users) {
+            $userIDs = $users->pluck("handleable_id")->unique()->all();
+        }
+
+        return $userIDs;
+    }
+
     public static function createWarehouseHandleItem(
         $handleableId,
         $handleableType,
@@ -49,6 +64,7 @@ class WarehouseHandleItem extends Model implements Auditable
             [
                 'handleable_id' => $handleableId,
                 'handleable_type' => $handleableType,
+                'warehouse_id' => $warehouseId,
             ],
             [
                 'handleable_id' => $handleableId,

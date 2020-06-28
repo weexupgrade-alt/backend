@@ -3,13 +3,14 @@
 namespace App\Scopes;
 
 use App\AdminUser;
+use App\BulkCommodity;
 use App\Commodity;
+use App\User;
 use App\Warehouse;
-use App\Helper;
+use App\WarehouseHandleItem;
 use Illuminate\Database\Eloquent\Scope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
-use LogicException;
 
 class DataAccessScope implements Scope
 {
@@ -31,7 +32,8 @@ class DataAccessScope implements Scope
 
         $userIDs = AdminUser::ownUsers();
         $currentWarehouse = $this->currentWarehouse($builder);
-        $isUserClass = get_class($model) == \App\User::class;
+        $isUserClass = get_class($model) == User::class;
+        $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class, BulkCommodity::class]);
         $key = $isUserClass ? "id" : "user_id";
 
         $schema = $model->getConnection()->getSchemaBuilder();
@@ -52,16 +54,21 @@ class DataAccessScope implements Scope
 
         // true: 限制按仓库访问，筛选仓库可看的客户或产品数据返回
         // false: 不限制按仓库访问，「向下」按客户归属筛选数据返回
-        // $model instanceof App\User || App\Commodity || App\BulkCommodity
         if ($this->hasWarehouseDataAccess($model)) {
-            $permissions = $this->warehouseDataFilters($currentWarehouse);
-            $builder->where(function ($query) use ($key, $currentWarehouse, $permissions, $userIDs) {
-                $query->whereHas("handleItems", function ($query) use ($currentWarehouse, $permissions) {
-                    $query->where("warehouse_id", $currentWarehouse)
-                        ->whereIn("permission", $permissions);
-                })->orWhereIn($key, $userIDs);
-            });
-            return;
+            // 如果是产品或者客户，根据handleItems筛选该仓库里出现过的产品或客户，或者归属当前admin的产品或客户
+            // 否则，根据handleItems里包含的在该仓库出现过的userId筛订单
+            if ($isUserOrCommodityClass) {
+                $permissions = $this->warehouseDataFilters($currentWarehouse);
+                $builder->where(function ($query) use ($key, $currentWarehouse, $permissions, $userIDs) {
+                    $query->whereHas("handleItems", function ($query) use ($currentWarehouse, $permissions) {
+                        $query->where("warehouse_id", $currentWarehouse)
+                            ->whereIn("permission", $permissions);
+                    })->orWhereIn($key, $userIDs);
+                });
+                return;
+            } else {
+                $userIDs = array_merge($userIDs, WarehouseHandleItem::ownUsers($currentWarehouse));
+            }
         }
 
         $builder->whereIn($key, $userIDs);

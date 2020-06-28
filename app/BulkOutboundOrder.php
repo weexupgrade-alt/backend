@@ -1175,6 +1175,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return app('admin_permission_guard')->can("admin.bulk-outbound-orders.full-access", $currentWarehouse);
     }
 
+    public function hasWarehouseDataAccess()
+    {
+        return true;
+    }
+
     public static function boot()
     {
         parent::boot();
