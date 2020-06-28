@@ -52,23 +52,19 @@ class DataAccessScope implements Scope
             return;
         }
 
+        // User、Commodity、BulkCommodity
         // true: 限制按仓库访问，筛选仓库可看的客户或产品数据返回
         // false: 不限制按仓库访问，「向下」按客户归属筛选数据返回
-        if ($this->hasWarehouseDataAccess($model)) {
-            // 如果是产品或者客户，根据handleItems筛选该仓库里出现过的产品或客户，或者归属当前admin的产品或客户
-            // 否则，根据handleItems里包含的在该仓库出现过的userId筛订单
-            if ($isUserOrCommodityClass) {
-                $permissions = $this->warehouseDataFilters($currentWarehouse);
-                $builder->where(function ($query) use ($key, $currentWarehouse, $permissions, $userIDs) {
-                    $query->whereHas("handleItems", function ($query) use ($currentWarehouse, $permissions) {
-                        $query->where("warehouse_id", $currentWarehouse)
-                            ->whereIn("permission", $permissions);
-                    })->orWhereIn($key, $userIDs);
-                });
-                return;
-            } else {
-                $userIDs = array_merge($userIDs, WarehouseHandleItem::ownUsers($currentWarehouse));
-            }
+        $permissions = $this->warehouseDataFilters($currentWarehouse);
+
+        if ($isUserOrCommodityClass) {
+            $builder->where(function ($query) use ($key, $currentWarehouse, $permissions, $userIDs) {
+                $query->whereHas("handleItems", function ($query) use ($currentWarehouse, $permissions) {
+                    $query->where("warehouse_id", $currentWarehouse)
+                        ->whereIn("permission", $permissions);
+                })->orWhereIn($key, $userIDs);
+            });
+            return;
         }
 
         $builder->whereIn($key, $userIDs);
@@ -81,15 +77,6 @@ class DataAccessScope implements Scope
         }
 
         return $model->hasFullDataAccess($warehouse);
-    }
-
-    private function hasWarehouseDataAccess($model)
-    {
-        if (!method_exists($model, "hasWarehouseDataAccess")) {
-            return false;
-        }
-
-        return $model->hasWarehouseDataAccess();
     }
 
     private function currentWarehouse(Builder $builder)

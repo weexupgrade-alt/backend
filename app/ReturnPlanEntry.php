@@ -413,11 +413,6 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         return app('admin_permission_guard')->can("admin.return-plan-entries.full-access", $currentWarehouse);
     }
 
-    public function hasWarehouseDataAccess()
-    {
-        return true;
-    }
-
     public static function boot()
     {
         parent::boot();

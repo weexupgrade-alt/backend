@@ -587,11 +587,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         );
     }
 
-    public function hasWarehouseDataAccess()
-    {
-        return true;
-    }
-
     public static function boot()
     {
         parent::boot();

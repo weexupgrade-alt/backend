@@ -498,11 +498,6 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
         );
     }
 
-    public function hasWarehouseDataAccess()
-    {
-        return true;
-    }
-
     public static function boot()
     {
         parent::boot();
