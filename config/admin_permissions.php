@@ -358,14 +358,6 @@ return [
                 'values' => ['admin.batch-outbound-orders.show'],
             ],
             [
-                'name' => '修改拣货批次',
-                'values' => ['admin.batch-outbound-orders.edit', 'admin.batch-outbound-orders.update'],
-            ],
-            [
-                'name' => '删除拣货批次',
-                'values' => ['admin.batch-outbound-orders.destroy'],
-            ],
-            [
                 'name' => '取消拣货批次',
                 'values' => ['admin.batch-outbound-orders.cancel'],
             ],
