@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\DirectOrder;
+use Illuminate\Http\Request;
 
 class DirectOrdersController extends BaseController
 {
@@ -18,13 +19,22 @@ class DirectOrdersController extends BaseController
     }
 
     // 未上架的虚拟仓订单
-    public function index()
+    public function index(Request $request)
     {
         if (!\Auth::user()->can_use_direct_order) {
             return $this->response([], '未开通虚拟仓服务', 400);
         }
 
-        $orders = $this->baseQuery->whereNull('entry_id')->get();
+        $queryPerPage = $request->input('perPage');
+
+        $query = $this->baseQuery->whereNull('entry_id');
+
+        if ($queryPerPage && is_numeric($queryPerPage)) {
+            $orders = $query->paginate($queryPerPage);
+        } else {
+            $orders = $query->get();
+        }
+
         return $this->response($orders);
     }
 

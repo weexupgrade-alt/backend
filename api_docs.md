@@ -1178,11 +1178,19 @@
 
 #### 6.1 虚拟仓订单列表
 
-/home/direct-orders 
+`GET` /home/direct-orders 
+
+| 参数    | 是否必填 | 备注                  |
+| ------- | -------- | --------------------- |
+| perPage | 否       | 待上传的产品excel文件 |
 
 #### 6.2 虚拟仓订单详情
 
-/home/direct-orders/{direct_order}
+`GET` /home/direct-orders/{direct_order}
+
+| 参数           | 是否必填 | 备注         |
+| -------------- | -------- | ------------ |
+| {direct_order} | 是       | 虚拟仓订单ID |
 
 #### 6.3 虚拟仓头程列表
 

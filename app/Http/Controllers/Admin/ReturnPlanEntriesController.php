@@ -27,6 +27,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use DB;
 use Illuminate\Support\Facades\Redis;
+use stdClass;
 
 class ReturnPlanEntriesController extends BaseController
 {
@@ -135,7 +136,7 @@ class ReturnPlanEntriesController extends BaseController
         $isTruck = $request->json('isTruck');
         $isInboundFirst = $request->json('isInboundFirst');
 
-        $container = null;
+        $container = new stdClass();
 
         if (!$tracking) {
             throw new InventoryException("退仓扫描追踪号tracking不可为空");
@@ -246,20 +247,21 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         $container->tracking = $tracking;
+
         return $this->response($container);
     }
 
     public function showBox($boxId)
     {
         $box = ReturnPlanEntryBox::query()->find($boxId);
-
-        return $this->response($box);
+        $html = view('admin.return-plan-entries.box', compact('box'))->render();
+        return response($html);
     }
 
     public function destroy($id)
     {
         $entry = ReturnPlanEntry::query()->find($id);
-        
+
         if ($entry->state != ReturnPlanEntry::STATE_CHECKED) {
             foreach ($entry->boxes as $box) {
                 foreach ($box->items as $item) {

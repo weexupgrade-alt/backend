@@ -234,7 +234,8 @@ class ReturnPlanEntriesController extends BaseController
     public function show($id)
     {
         $entry = $this->findResourceById($id);
-        return $this->response($entry);
+        $html = view('return-plan.return-plan-entries.show', compact('entry'))->render();
+        return response($html);
     }
 
     protected function getResourceModelName()

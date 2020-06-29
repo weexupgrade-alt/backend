@@ -75,11 +75,6 @@ trait WarehouseEntriesController
         return $this->response(['data' => $resources, 'meta' => compact('shippingCount', 'onShelvesCount', 'deletedCount')]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
         return $this->response([
