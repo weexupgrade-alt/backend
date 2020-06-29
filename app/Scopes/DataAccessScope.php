@@ -60,7 +60,7 @@ class DataAccessScope implements Scope
         if ($isUserOrCommodityClass) {
             $builder->where(function ($query) use ($key, $currentWarehouse, $permissions, $userIDs) {
                 $query->whereHas("handleItems", function ($query) use ($currentWarehouse, $permissions) {
-                    $query->where("warehouse_id", $currentWarehouse)
+                    $query->where("warehouse_id", $currentWarehouse->id)
                         ->whereIn("permission", $permissions);
                 })->orWhereIn($key, $userIDs);
             });
