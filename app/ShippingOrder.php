@@ -442,6 +442,10 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
         $result = $api->getLabel();
 
+        if (!$result['labelUrl'] || !$result['trackingNumber']) {
+            throw new LogicException('Cant get label url', 200);
+        }
+
         $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
         return $this;
     }
