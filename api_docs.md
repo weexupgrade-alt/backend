@@ -1076,9 +1076,9 @@
 
 `POST` /home/commodities/batch-create
 
-| 参数 | 是否必填 | 备注                  |
-| ---- | -------- | --------------------- |
-| file | 是       | 待上传的产品excel文件 |
+| 参数 | 是否必填 | 备注              |
+| ---- | -------- | ----------------- |
+| file | 是       | 待上传的excel文件 |
 
 #### 3.10 小包产品转大宗产品
 
@@ -1334,7 +1334,7 @@
 
 #### 10.1 大宗订单列表
 
-/bulk-service/outbound-orders
+`GET` /bulk-service/outbound-orders
 
 #### 10.2 新建大宗订单
 
@@ -1400,47 +1400,97 @@ BoxCommodity
 
 #### 10.3 修改大宗订单
 
-/bulk-service/outbound-orders/{outbound_order}
+`PATCH` /bulk-service/outbound-orders/{outbound_order}
+
+| 参数             | 是否必填 | 备注                                               |
+| ---------------- | -------- | -------------------------------------------------- |
+| {outbound_order} | 是       | 大宗订单ID                                         |
+| deliveries       | 是       | 发货信息数组；vc、fba、other类型必填；同10.2参数； |
+| boxes            | 是       | 分箱数组；ve、wayfair类型必填；同10.2参数；        |
 
 #### 10.4 大宗订单详情
 
-/bulk-service/outbound-orders/{outbound_order}
+`GET` /bulk-service/outbound-orders/{outbound_order}
+
+| 参数             | 是否必填 | 备注       |
+| ---------------- | -------- | ---------- |
+| {outbound_order} | 是       | 大宗订单ID |
 
 #### 10.5 删除大宗订单
 
-/bulk-service/outbound-orders/{outbound_order}
+`DELETE` /bulk-service/outbound-orders/{outbound_order}
+
+| 参数             | 是否必填 | 备注       |
+| ---------------- | -------- | ---------- |
+| {outbound_order} | 是       | 大宗订单ID |
 
 #### 10.6 批量上传大宗订单
 
-/bulk-service/outbound-orders/batch-create
+`POST` /bulk-service/outbound-orders/batch-create
+
+| 参数 | 是否必填 | 备注              |
+| ---- | -------- | ----------------- |
+| file | 是       | 待上传的excel文件 |
 
 #### 10.7 修改大宗订单状态
 
-/bulk-service/outbound-orders/{id}/change-state
+`PATCH` /bulk-service/outbound-orders/{outbound_order}/change-state
+
+| 参数             | 是否必填 | 备注             |
+| ---------------- | -------- | ---------------- |
+| {outbound_order} | 是       | 大宗订单ID       |
+| event            | 是       | 订单状态修改事件 |
 
 #### 10.8 导出大宗订单分箱
 
-/bulk-service/outbound-orders/{id}/export-sub-boxes
+`GET` /bulk-service/outbound-orders/{outbound_order}/export-sub-boxes
+
+| 参数             | 是否必填 | 备注       |
+| ---------------- | -------- | ---------- |
+| {outbound_order} | 是       | 大宗订单ID |
 
 #### 10.9 获取大宗订单箱唛
 
-/bulk-service/outbound-orders/{id}/get-packing-slip
+`GET` /bulk-service/outbound-orders/{outbound_order}/get-packing-slip
+
+| 参数             | 是否必填 | 备注       |
+| ---------------- | -------- | ---------- |
+| {outbound_order} | 是       | 大宗订单ID |
 
 #### 10.10 上传大宗订单箱唛
 
-/bulk-service/outbound-orders/{id}/upload-packing-slip
+`PATCH` /bulk-service/outbound-order-deliveries/{outbound_order}/updateSlip
+
+| 参数                 | 是否必填 | 备注                             |
+| -------------------- | -------- | -------------------------------- |
+| {outbound_order}     | 是       | 大宗订单发货信息ID               |
+| is_partnered         | 否       | 是否为第三方付款（功能已停用）； |
+| shipment_type        | 否       | 货件类型（功能已停用）；         |
+| shipping_channel_key | 是       | 发货渠道                         |
+| packing_slip         | 是       | 箱唛；                           |
+| bill_of_landing      | 否       | 提货单；卡车渠道必填；           |
 
 #### 10.11 大宗订单补充备注
 
-/bulk-service/outbound-orders/{id}/remark-save
+`PATCH` /bulk-service/outbound-orders/{outbound_order}/remark-save
+
+| 参数             | 是否必填 | 备注       |
+| ---------------- | -------- | ---------- |
+| {outbound_order} | 是       | 大宗订单ID |
+| remark           | 是       | 备注       |
 
 #### 10.12 大宗订单补充地址
 
-/bulk-service/outbound-order-delivery/{id}/address-save
+`POST` /bulk-service/outbound-order-delivery/{outbound_order}/address-save
+
+| 参数             | 是否必填 | 备注       |
+| ---------------- | -------- | ---------- |
+| {outbound_order} | 是       | 大宗订单ID |
+| remark           | 是       | 备注       |
 
 #### 10.13 自提渠道大宗订单，批量补充Tracking
 
-/bulk-service/outbound-order-deliveries/{id}/batch-upload-tracking
+/bulk-service/outbound-order-deliveries/{outbound_order}/batch-upload-tracking
 
 ### 11 退仓订单
 

@@ -61,8 +61,7 @@
         </div>
     </div>
 
-    <div class="form-group bill-of-landing-container"
-         @if($delivery->shipping_channel_key != 'truck') style="display: none" @endif>
+    <div class="form-group bill-of-landing-container" @if($delivery->shipping_channel_key != 'truck') style="display: none" @endif>
         <label for="label" class="col-sm-2 control-label">提货单</label>
         <div class="col-sm-10">
             <div class="row">

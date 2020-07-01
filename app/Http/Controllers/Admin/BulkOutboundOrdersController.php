@@ -158,7 +158,6 @@ class BulkOutboundOrdersController extends BaseController
     public function edit($id)
     {
         $order = BulkOutboundOrder::find($id);
-
         return $this->response(['order' => $order]);
     }
 

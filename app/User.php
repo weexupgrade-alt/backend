@@ -25,6 +25,7 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     const ERP_TONGTU = 'TTool';
     const ERP_ECPP = 'ECPP';
     const ERP_YICANG = 'ECang';
+    const ERP_SDGJ = 'SDGJ';
 
     /**
      * The attributes that are mass assignable.
@@ -149,6 +150,7 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
             static::ERP_TONGTU,
             static::ERP_ECPP,
             static::ERP_YICANG,
+            static::ERP_SDGJ,
         ];
 
         // 用户自建ERP
