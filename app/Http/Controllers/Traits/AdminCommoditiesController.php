@@ -50,6 +50,13 @@ trait AdminCommoditiesController
 
         if ($q) {
             list($field, $search) = explode('|', $q);
+
+            if ($request->ajax() && $field && $search) {
+                $commoditiesQuery = $commoditiesQuery->withoutGlobalScope(
+                    \App\Scopes\DataAccessScope::class
+                );
+            }
+
             $commoditiesQuery = $commoditiesQuery->where($field, $search);
         }
 
