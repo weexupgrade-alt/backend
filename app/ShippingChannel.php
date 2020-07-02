@@ -45,10 +45,6 @@ class ShippingChannel
             return $this->getPriceTable();
         }
 
-        if ($key == 'remote_price_table') {
-            return $this->getPriceTable($key);
-        }
-
         if ($key == 'zone_table') {
             return $this->getZoneTable($default);
         }
@@ -148,8 +144,9 @@ class ShippingChannel
         }
 
         $codeList = config('shipping.remote_area_zone');
+        $remoteKey = $this->getAttribute('remote_zone_table') ?? 'default';
 
-        if (in_array(substr($customPostalCode, 0, 5), $codeList) || in_array(substr($customPostalCode, 0, 3), $codeList)) {
+        if (in_array(substr($customPostalCode, 0, 5), $codeList[$remoteKey]) || in_array(substr($customPostalCode, 0, 3), $codeList[$remoteKey])) {
             return true;
         }
 
@@ -186,10 +183,7 @@ class ShippingChannel
 
         // 偏远地区
         $fireRemoteZone = $this->isRemoteZone($customPostalCode);
-
-        // 无偏远地区价格表且命中偏远地区邮编
-        $remotePriceTable = $this->getAttribute('remote_price_table');
-        if (!$remotePriceTable && $fireRemoteZone) {
+        if ($fireRemoteZone) {
             throw new LogicException('邮编' . $customPostalCode . '不在服务区域内');
         }
 
@@ -200,10 +194,6 @@ class ShippingChannel
         $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
         $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);
         $shippingWeight = $this->shippingWeight($order, $priceTableUnit);
-
-        if ($fireRemoteZone) {
-            return $this->getNoZoneShippingPrice($shippingWeight, 'remote_price_table');
-        }
 
         // 没有找到zone且价格查询与zone无关
         if (is_null($zone) && $calPriceWithoutZone) {

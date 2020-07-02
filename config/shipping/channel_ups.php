@@ -17,7 +17,9 @@ return [
             ]
         ],
         'zone_table' => 'ups_ground',
+        'remote_zone_table' => 'ups_ground',
         'use_warehouse_zone' => 'true',
+        'use_remote_zone' => 'true',
         'price_table' => 'ups_ground',
         'price_table_weight_unit' => 'lb',
         'weight_limit' => '0-150',

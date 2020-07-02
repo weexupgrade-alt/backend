@@ -498,10 +498,7 @@ class OutboundOrder extends ShippingOrder implements
         }
 
         // 无偏远地区价格表且命中偏远地区邮编
-        if (
-            $shippingChannel->isRemoteZone($this->getCustomPostalCode()) &&
-            !$shippingChannel->getAttribute('remote_price_table')
-        ) {
+        if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
             throw new LogicException(
                 '邮编' . $this->getCustomPostalCode() . '不在服务区域内'
             );
