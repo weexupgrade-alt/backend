@@ -70,6 +70,8 @@ class SyncCommodityStockCount extends Command
                 ->where('order_items.commodity_id', $commodity->commodity_id)
                 ->sum('order_items.count');
 
+            if (!$commodity->commodity) continue;
+
             $stockCount = $commodity->commodity->totalCountByWarehouse($commodity->warehouse_id) - $usageCount;
             Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $commodity->warehouse_id, $commodity->commodity_id, $stockCount);
 

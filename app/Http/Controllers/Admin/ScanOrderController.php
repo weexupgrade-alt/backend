@@ -106,36 +106,38 @@ class ScanOrderController extends BaseController
             $material = PackingMaterial::find($materialId);
         }
 
-        if ($material) {
-            $order->packing_charge = $material->charge;
-            $order->actual_height = $material->height;
-            $order->actual_width = $material->width;
-            $order->actual_length = $material->length;
-            $order->package_id = $material->id;
-            $order->dimension_unit = 'in';
-        } else {
-            $order->packing_charge = 0;
-            $order->package_id = 0;
-        }
+        \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+            if ($material) {
+                $order->packing_charge = $material->charge;
+                $order->actual_height = $material->height;
+                $order->actual_width = $material->width;
+                $order->actual_length = $material->length;
+                $order->package_id = $material->id;
+                $order->dimension_unit = 'in';
+            } else {
+                $order->packing_charge = 0;
+                $order->package_id = 0;
+            }
 
-        $order->actual_weight = $actualWeight;
-        $order->actual_length = $actualLength;
-        $order->actual_width = $actualWidth;
-        $order->actual_height = $actualHeight;
+            $order->actual_weight = $actualWeight;
+            $order->actual_length = $actualLength;
+            $order->actual_width = $actualWidth;
+            $order->actual_height = $actualHeight;
 
-        // 保存扫码出库完成时间
-        $order->scan_order_at  = \Carbon\Carbon::now();
-        $order->dimension_unit = 'cm';
-        $order->save();
-        
-        // 恢复已删除的订单
-        if (!is_null($order->deleted_at)) {
-            $order->restore();
-        }
+            // 保存扫码出库完成时间
+            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->dimension_unit = 'cm';
+            $order->save();
 
-        if ($order->canRunEvent('check_finish')) {
-            $order->runEvent('check_finish');
-        }
+            // 恢复已删除的订单
+            if (!is_null($order->deleted_at)) {
+                $order->restore();
+            }
+
+            if ($order->canRunEvent('check_finish')) {
+                $order->runEvent('check_finish');
+            }
+        });
 
         return $this->response($order);
     }

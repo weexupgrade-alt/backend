@@ -1161,10 +1161,7 @@ class OutboundOrder extends ShippingOrder implements
     public function getWidthAttribute()
     {
         if ($this->actual_width) {
-            return new DimensionWithUnit(
-                $this->actual_width,
-                $this->dimension_unit
-            );
+            return $this->actual_width;
         }
 
         return parent::getWidthAttribute();
@@ -1180,10 +1177,7 @@ class OutboundOrder extends ShippingOrder implements
     public function getLengthAttribute()
     {
         if ($this->actual_length) {
-            return new DimensionWithUnit(
-                $this->actual_length,
-                $this->dimension_unit
-            );
+            return $this->actual_length;
         }
 
         return parent::getLengthAttribute();
@@ -1199,10 +1193,7 @@ class OutboundOrder extends ShippingOrder implements
     public function getHeightAttribute()
     {
         if ($this->actual_height) {
-            return new DimensionWithUnit(
-                $this->actual_height,
-                $this->dimension_unit
-            );
+            return $this->actual_height;
         }
 
         return parent::getHeightAttribute();
