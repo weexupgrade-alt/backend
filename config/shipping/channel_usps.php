@@ -9,7 +9,6 @@ $uspsWatermarkParams = [
 $trackingUrl = 'https://tools.usps.com/go/TrackConfirmAction?tLabels=';
 
 return [
-    //无分区
     'USPS_FC_PACKAGE' => [
         'name' => 'United State Postal Service',
         'chinese_name' => '美国邮政小包',
