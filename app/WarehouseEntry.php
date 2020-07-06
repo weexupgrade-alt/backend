@@ -144,6 +144,7 @@ class WarehouseEntry extends AppModel implements Auditable
                     );
                 }
             }
+
             if (0 === strpos($entryId, 'BA')) {
                 WarehouseHandleItem::createWarehouseHandleItem(
                     $model->user_id,
