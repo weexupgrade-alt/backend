@@ -66,12 +66,14 @@ trait AdminWarehouseEntriesController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        return $this->response(compact(
-            'resources',
-            'shippingCount',
-            'onShelvesCount',
-            'deletedCount'
-        ));
+        return $this->response([
+            'data' => $resources,
+            'meta' => compact(
+                'shippingCount',
+                'onShelvesCount',
+                'deletedCount'
+            )
+        ]);
     }
 
     public function show($id)
