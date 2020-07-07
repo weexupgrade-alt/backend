@@ -63,13 +63,17 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             return null;
         }
 
-        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
-        $charge = $channel->getShippingPrice($order);
+        try {
+            $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
+            $charge = $channel->getShippingPrice($order);
 
-        $this->attributes['base_shipping_charge'] = $charge;
-        $this->save();
+            $this->attributes['base_shipping_charge'] = $charge;
+            $this->save();
 
-        return $charge;
+            return $charge;
+        } catch (\Exception $e) {
+            return null;
+        }
     }
 
     public function getLabelImageUrlAttribute()
