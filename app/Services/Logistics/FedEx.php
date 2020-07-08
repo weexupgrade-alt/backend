@@ -2,6 +2,7 @@
 
 namespace App\Services\Logistics;
 
+use App\Helper;
 use App\WeightConverter;
 use App\DimensionWithUnit;
 
@@ -33,11 +34,13 @@ class FedEx extends Chukouyi\DirectOrder
         $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
         $calcLength = $length + ($width + $height) * 2;
+        Helper::custom_logs('order', "Calc extraPrice dimensions => " . json_encode([$this->order->orderId, $length, $width, $height]));
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
         $overlengthWeight = $overlength ? 90 : 0;
         $volumeWeight = $length * $width * $height / 7000;
         $calcWeight = max($weight, $volumeWeight, $overlengthWeight);
+        Helper::custom_logs('order', "Calc extraPrice weight => " . json_encode([$this->order->orderId, $weight, $volumeWeight, $overlengthWeight]));
 
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);

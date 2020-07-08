@@ -504,14 +504,14 @@ class OutboundOrder extends ShippingOrder implements
             );
         }
 
-        \Log::info("validateShippingChannel => " . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
+        Helper::custom_logs('order', "validateShippingChannel => " . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
         $errors = $shippingChannel->available(
             $weight,
             $length,
             $width,
             $height
         );
-        \Log::info("validateShippingChannel => " . json_encode([$this->state, $this->orderId, $errors]));
+        Helper::custom_logs('order', "validateShippingChannel => " . json_encode([$this->state, $this->orderId, $errors]));
 
         if ($throw && count($errors) > 0) {
             throw new LogicException(
