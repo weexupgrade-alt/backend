@@ -358,7 +358,7 @@ class Ups extends Carrier
             $error = $responseArray['Fault']['detail']['Errors']['ErrorDetail']['PrimaryErrorCode'];
             $code = $error['Code'];
             $message = $error['Description'];
-            throw new LogicException($message . 'Code: ' . $code);
+            throw new LogicException($message . '. Code: ' . $code);
         }
 
         if ($this->params['Service']['Code'] == 'M4') {
