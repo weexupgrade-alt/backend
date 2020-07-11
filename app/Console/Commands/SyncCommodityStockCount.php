@@ -55,7 +55,7 @@ class SyncCommodityStockCount extends Command
      */
     public function handle()
     {
-        $cacheTake = 2000;
+        $cacheTake = 5000;
         $currentSkipPos = $this->currentSkipPos();
 
         $commodities = CommodityWarehouse::query()->skip($currentSkipPos)->take($cacheTake)->get();
