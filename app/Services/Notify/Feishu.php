@@ -25,32 +25,29 @@ class Feishu
 
     public static function getTokenHeader()
     {
-        if (!Cache::has(static::FEISHU_TOKEN_KEY)) {
+        if (Cache::has(static::FEISHU_TOKEN_KEY)) {
             $token = Cache::get(static::FEISHU_TOKEN_KEY);
         } else {
             $client = new Client([
-                'base_uri' => 'https://open.feishu.cn/open-apis'
+                'base_uri' => 'https://open.feishu.cn/open-apis/'
             ]);
 
             $response = $client->request(
                 'POST',
-                '/auth/v3/tenant_access_token/internal/',
+                'auth/v3/tenant_access_token/internal/',
                 [
-                    'body' => json_encode([
+                    // 'debug'=>true,
+                    'json' => [
                         "app_id" => static::APP_ID,
                         "app_secret" => static::APP_SECRET
-                    ]),
-                    'header' => [
-                        'Content-Type' => 'application/json; charset=utf-8'
                     ]
                 ]
             );
 
             $data = json_decode((string) $response->getBody(), true);
-
-            Cache::put(static::FEISHU_TOKEN_KEY, $data["tenant_access_token"], $data["expire"]/60);
-
             $token = $data["tenant_access_token"];
+
+            Cache::put(static::FEISHU_TOKEN_KEY, $token, $data["expire"]/60);
         }
 
         return [
@@ -61,24 +58,22 @@ class Feishu
 
     public static function sendNotifyText($content)
     {
-        $body = json_encode([
-            "open_id" => static::OPEN_ID,
-            "msg_type" => "text",
-            "content" => [
-                "text" => $content
-            ],
-        ]);
-
         try {
             $client = new Client([
-                'base_uri' => 'https://open.feishu.cn/open-apis'
+                'base_uri' => 'https://open.feishu.cn/open-apis/'
             ]);
 
             $client->request(
                 'POST',
-                '/message/v4/send/',
+                'message/v4/send/',
                 [
-                    'body' => $body,
+                    'json' => [
+                        "open_id" => static::OPEN_ID,
+                        "msg_type" => "text",
+                        "content" => [
+                            "text" => $content
+                        ],
+                    ],
                     'headers' => static::getTokenHeader()
                 ]
             );
