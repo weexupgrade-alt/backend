@@ -8,13 +8,11 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
 use App\Traits\StateMachine;
-use GuzzleHttp\Promise;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\ERP\MaBangService;
-use App\Services\ERP\TongToolService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
 

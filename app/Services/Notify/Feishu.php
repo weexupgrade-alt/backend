@@ -71,7 +71,7 @@ class Feishu
                         "open_id" => static::OPEN_ID,
                         "msg_type" => "text",
                         "content" => [
-                            "text" => $content
+                            "text" => (string)$content
                         ],
                     ],
                     'headers' => static::getTokenHeader()
