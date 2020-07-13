@@ -24,7 +24,7 @@ class IndexController extends Controller
         }
 
         //计算用户已清点退仓计划
-        $returnPlanes = ReturnPlanEntry::where('state', 'checked')->where('user_id', $user->id)->get();
+        $returnPlans = ReturnPlanEntry::where('state', 'checked')->where('user_id', $user->id)->get();
 
         $isTruck = ReturnPlanEntry::where('state', 'checked')
             ->where('user_id', $user->id)
@@ -34,8 +34,8 @@ class IndexController extends Controller
         //计算用户已清点在库的产品总数
         $total = 0;
         $error = 0;
-        if (!empty($returnPlanes)) {
-            foreach ($returnPlanes as $plan) {
+        if (!empty($returnPlans)) {
+            foreach ($returnPlans as $plan) {
                 $total    += $plan->items()->count();
                 $tracking = $plan->getTrackingNumbers();
                 if (!empty($tracking)) {
@@ -75,7 +75,7 @@ class IndexController extends Controller
         $containers = trim($containers, ', ');
 
         $messages = [
-            '目前，我们已收到并清点' . count($returnPlanes) . '批次您的退仓货，其中有' . $isTruck . '批次为卡车运输',
+            '目前，我们已收到并清点' . count($returnPlans) . '批次您的退仓货，其中有' . $isTruck . '批次为卡车运输',
             '目前，系统中已清点' . $total . '件您的退仓货物，其中有' . $error . '件因条码问题而不能被直接处理，请查看‘异常货物处理’',
             $containers,
             $detail
