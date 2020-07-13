@@ -32,19 +32,20 @@ class IndexController extends Controller
             ->count();
 
         //计算用户已清点在库的产品总数
+        // TODO 临时隐藏掉异常货物与储位数据的统计计算
         $total = 0;
-        $error = 0;
+        // $error = 0;
         if (!empty($returnPlans)) {
             foreach ($returnPlans as $plan) {
-                $total    += $plan->items()->count();
-                $tracking = $plan->getTrackingNumbers();
-                if (!empty($tracking)) {
-                    foreach ($tracking as $item) {
-                        $error += ReturnPlanEntryError::where('state', 'waiting_for_process')
-                            ->where('tracking', $item)
-                            ->count();
-                    }
-                }
+                $total += $plan->items()->count();
+                // $tracking = $plan->getTrackingNumbers();
+                // if (!empty($tracking)) {
+                //     foreach ($tracking as $item) {
+                //         $error += ReturnPlanEntryError::where('state', 'waiting_for_process')
+                //             ->where('tracking', $item)
+                //             ->count();
+                //     }
+                // }
             }
         }
 
@@ -53,30 +54,28 @@ class IndexController extends Controller
         $containers = '目前，您的退仓货物在仓库中占用了' . count($storages) . '个储位，分别为';
         $detail = '';
 
-        foreach ($storages as $storage) {
-            // 检查储位是否有库存
-            $ids = BulkStorageBox::where('container_id', $storage->id)->pluck('id');
-            $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
-            $count = 0;
-            foreach ($items as $item) {
-                if ($item->count >= 0) {
-                    $count = $count + $item->count;
-                }
-            }
+        // foreach ($storages as $storage) {
+        //     // 检查储位是否有库存
+        //     $ids = BulkStorageBox::where('container_id', $storage->id)->pluck('id');
+        //     $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
+        //     $count = 0;
+        //     foreach ($items as $item) {
+        //         if ($item->count >= 0) {
+        //             $count = $count + $item->count;
+        //         }
+        //     }
 
-            if ($count > 0) {
-                $warehouse = Warehouse::find($storage->warehouse_id);
-                $containers .= $warehouse->code . ' - ' . $storage->container_id . ", ";
-                //计算‘占用开始日期’，‘免租结束日期’，‘下次扣费日期’，‘储位仓租总金额’
-                $detail .= $this->storageDetail($warehouse->code, $storage);
-            }
-        }
-
-        $containers = trim($containers, ', ');
+        //     if ($count > 0) {
+        //         $warehouse = Warehouse::find($storage->warehouse_id);
+        //         $containers .= $warehouse->code . ' - ' . $storage->container_id . ", ";
+        //         //计算‘占用开始日期’，‘免租结束日期’，‘下次扣费日期’，‘储位仓租总金额’
+        //         $detail .= $this->storageDetail($warehouse->code, $storage);
+        //     }
+        // }
 
         $messages = [
             '目前，我们已收到并清点' . count($returnPlans) . '批次您的退仓货，其中有' . $isTruck . '批次为卡车运输',
-            '目前，系统中已清点' . $total . '件您的退仓货物，其中有' . $error . '件因条码问题而不能被直接处理，请查看‘异常货物处理’',
+            '目前，系统中已清点' . $total . '件您的退仓货物', //，其中有' . $error . '件因条码问题而不能被直接处理，请查看‘异常货物处理’',
             $containers,
             $detail
         ];
