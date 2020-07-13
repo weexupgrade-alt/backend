@@ -173,7 +173,6 @@ return [
         Milon\Barcode\BarcodeServiceProvider::class,
         MartinLindhe\VueInternationalizationGenerator\GeneratorProvider::class,
         Felixkiss\UniqueWithValidator\ServiceProvider::class,
-        ElfSundae\BearyChat\Laravel\ServiceProvider::class,
         Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
 
         /*
@@ -240,7 +239,6 @@ return [
         'DNS2D' => Milon\Barcode\Facades\DNS2DFacade::class,
         'Markdown' => GrahamCampbell\Markdown\Facades\Markdown::class,
         'Helper' => App\Helper::class,
-        'BearyChat' => ElfSundae\BearyChat\Laravel\BearyChat::class,
         'JWTAuth' => Tymon\JWTAuth\Facades\JWTAuth::class,
     ],
 

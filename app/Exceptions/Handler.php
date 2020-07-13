@@ -2,7 +2,6 @@
 
 namespace App\Exceptions;
 
-use ElfSundae\BearyChat\Laravel\Jobs\SendBearyChat;
 use Exception;
 use Throwable;
 use Illuminate\Auth\AuthenticationException;
@@ -41,14 +40,7 @@ class Handler extends ExceptionHandler
         parent::report($exception);
 
         if (app()->environment('production') && $this->shouldReport($exception)) {
-            dispatch(
-                (new SendBearyChat)
-                    ->client('default')
-                    ->text('New Exception!')
-                    ->notification('New Exception: ' . get_class($exception))
-                    ->markdown(false)
-                    ->add(str_limit($exception, 3000), get_class($exception), null, '#a0a0a0')
-            );
+            \App\Services\Notify\Feishu::sendNotifyText($exception);
         }
     }
 
