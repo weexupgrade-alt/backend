@@ -60,7 +60,8 @@ class Endicia extends Carrier
     }
 
     public function getChargeAsync()
-    { }
+    {
+    }
 
     protected function getImageLabelBase64Code($response)
     {
@@ -177,7 +178,9 @@ class Endicia extends Carrier
         }
 
         foreach ($this->params as $key => $value) {
-            $xml->addChild($key, $value);
+            if (!is_array($value)) {
+                $xml->addChild($key, $value);
+            }
         }
 
         if ($this->isDHL()) {
@@ -256,7 +259,8 @@ class Endicia extends Carrier
             if ($fromAddress->street2) {
                 $xml->addChild('ReturnAddress2', htmlspecialchars($fromAddress->street2));
             }
-        } catch (\Exception $exception) { }
+        } catch (\Exception $exception) {
+        }
     }
 
     protected function setRequestToAddress($xml)
@@ -269,7 +273,8 @@ class Endicia extends Carrier
             if ($shipTo->street2) {
                 $xml->addChild('ToAddress2', htmlspecialchars($shipTo->street2));
             }
-        } catch (\Exception $exception) { }
+        } catch (\Exception $exception) {
+        }
 
 
         $xml->addChild('ToCity', $shipTo->city);
