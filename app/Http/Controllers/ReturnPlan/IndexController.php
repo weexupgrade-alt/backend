@@ -51,7 +51,7 @@ class IndexController extends Controller
 
         //占用的储位数量及其位置，同时标注‘占用开始日期’，‘免租结束日期’，‘下次扣费日期’，‘储位仓租总金额’
         $storages = BulkWarehouseStorage::where('user_id', $user->id)->get();
-        $containers = '目前，您的退仓货物在仓库中占用了' . count($storages) . '个储位，分别为';
+        $containers = '目前，您的退仓货物在仓库中占用了' . count($storages) . '个储位'; //，分别为';
         $detail = '';
 
         // foreach ($storages as $storage) {

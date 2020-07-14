@@ -45,6 +45,49 @@
    1. 扣费成功，订单状态改为`finished`
    2. 扣费失败，订单状态改为`uncharged`
 
+### 3 退仓计划
+
+1. （可选）CLIENT端；客户创建退仓计划，每个计划可包含多个箱子，每个箱子对应一个Tracking；创建完成后默认为草稿`draft`状态（`POST` /return-plan/return-plan-entries）;
+   1. （可选）含不可售条码：勾选时，该退仓计划只允许创建1个箱子；
+   2. （可选）卡车发货：勾选时，该退仓计划只允许创建1个箱子；
+   3. （可选）维修检测：勾选时，该退仓计划每个箱子之允许有1种SKU；
+2. CLIENT端；客户确认，退仓计划状态变为`confirmed`（`PATCH` /return-plan-entries/{return-plan-entry-id}/confirm）
+3. HOST端；输入箱子对应的Tracking，并检查其是否符合规格要求；（`GET` /admin/return-plan-entries/search?query1=&query2=）。
+   1. 返回内容有两种情况；
+      1. 查到该箱包含的货物信息以及关联的退仓计划信息；
+         1. Tracking已扫过，返回状态422以及错误信息
+         2. 整个退仓计划都已扫描完成，即其包含的所有箱子Tracking都扫过了，返回状态422以及错误信息
+         3. 箱子以及退仓计划的状态都正常，返回查到的货物与退仓计划**「3.3.1.1.3」**
+      2. 没查到对应的Tracking或退仓计划，返回状态200但是数据为空；**「3.3.1.2」**
+   2. Tracking的规格要求：
+      1. DHL: PAGM开头
+      2. AMAZON：TBA开头，15位
+      3. UPS: 1Z开头，18位
+      4. USPS/类USPS: 420开头，30位，截取后22位
+      5. FedEx: 34位截后12位
+      6. FedEx: 22位长截后15位
+      7. 卡车公司: 纯数字，长度不定，多为10位以内
+   3. Tracking规格的相关处理：
+      1. 部分规格要求会截取Tracking，截取产生的新Tracking和原Tracking一起提交后端，即query1与query2，因为实际贴包裹上的Tracking有可能是截取前完整的，也可能是截取后的，这不可控，两个都查一下
+      2. Tracking不符合规格且满足以下条件时，disable条码输入框
+         1. 查询Tracking返回值满足「3.3.1.1.3」（上面加粗），且退仓计划中`is_check_repair`为true，即勾选了维修检测；
+         2. 查询Tracking返回值满足「3.3.1.2」（上面加粗）
+4. HOST端；扫描产品条码，确认实到的产品数量（维修检测无扫描条码步骤）；如果扫描的条码不存在，则置入`unExistBarcodes`参数，这些货物会放入异常货物的列表，走异常货物的处理流程。
+5. HOST端；如果产品是第一次被退仓扫描扫到，允许修改产品的长宽高、重量信息；
+6. HOST端；如果勾选了是否卡车`isTruck`或优先入库`isInboundFirst`，则这两个参数置为true即可；这两个参数只影响计费，和前端交互没啥关系；
+7. HOST端；产品条码、尺寸、重量、数量确认无误后提交扫描完成；（`PATCH` /admin/return-plan-entries/warehouse）
+   1. 如果Tracking已占用`储位`，返回状态422以及错误信息
+   2. 如果Tracking已在某个退仓计划的某个箱子中存在；
+      1. 该箱子状态不是`waiting_check`或该箱子对应的退仓计划状态不是`confirmed`也不是`checking`，返回状态422以及错误信息
+      2. 增加库存；占用储位；
+      3. 该箱子改状态为`checked`；如果是该退仓计划的第一个箱子，则该退仓计划状态改为`checking`；
+      4. 执行扣费；
+   3. 如果Tracking不存在于任何退仓计划中；
+      1. 增加库存；占用储位；
+      2. 使用传入的参数，创建退仓计划，且该退仓计划包含的箱数为1；在该退仓计划下创建箱子；
+      3. 该箱子改状态为`checked`；如果是该退仓计划的第一个箱子，则该退仓计划状态改为`checking`；
+      4. 执行扣费；
+
 ## Host
 
 ### 1 默认首页
@@ -591,11 +634,36 @@
 
 #### 11.5 搜索退仓计划 
 
-/admin/return-plan-entries/search
+`GET` /admin/return-plan-entries/search
+
+| 参数   | 是否必填 | 备注                 |
+| ------ | -------- | -------------------- |
+| query1 | 是       | 原Tracking           |
+| query2 | 是       | 规格剪裁后的Tracking |
 
 #### 11.6 提交退仓计划扫描结果上架 
 
-/admin/return-plan-entries/warehouse
+`PATCH` /admin/return-plan-entries/warehouse
+
+| 参数            | 是否必填 | 备注                                       |
+| --------------- | -------- | ------------------------------------------ |
+| isTruck         | 否       | 是否卡车发货；默认false                    |
+| isInboundFirst  | 否       | 是否优先入库；默认false                    |
+| tracking        | 是       | Tracking                                   |
+| barcodes        | 是       | 产品信息数组；产品信息对象见barcodes对象表 |
+| unExistBarcodes | 否       | 异常产品条码数组；默认为空数组；           |
+
+barcodes对象
+
+| 参数        | 是否必填 | 备注                    |
+| ----------- | -------- | ----------------------- |
+| barcode     | 是       | 产品条码                |
+| count       | 是       | 产品数量                |
+| height      | 否       | 高度                    |
+| length      | 否       | 长度                    |
+| width       | 否       | 宽度                    |
+| weight      | 否       | 重量                    |
+| return_scan | 否       | 是否首次扫描；默认false |
 
 #### 11.7 退仓计划详情 
 
@@ -1514,7 +1582,7 @@ BoxCommodity
 
 #### 11.5 新建退仓计划
 
-/return-plan/return-plan-entries
+`POST` /return-plan/return-plan-entries
 
 #### 11.6 修改退仓计划
 

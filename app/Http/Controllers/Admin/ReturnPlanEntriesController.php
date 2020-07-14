@@ -95,7 +95,7 @@ class ReturnPlanEntriesController extends BaseController
 
     public function search(Request $request)
     {
-        // 扫描进来的原始orderID或Tracking
+        // 扫描进来的原始Tracking
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
