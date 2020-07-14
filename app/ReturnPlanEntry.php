@@ -369,8 +369,9 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     public function trackings($insertBr = false, $trackingsBr = 2)
     {
         $s = [];
+        $boxes = $this->boxes()->select(["id", "trackingNumber"])->get();
 
-        foreach ($this->boxes as $key => $box) {
+        foreach ($boxes as $key => $box) {
             $tracking = $box->trackingNumber;
             $br = "";
             if ($tracking && $insertBr && ($key + 1) % $trackingsBr == 0) {
