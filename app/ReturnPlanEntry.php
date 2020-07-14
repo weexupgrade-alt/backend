@@ -44,6 +44,10 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         'scan_order_at'
     ];
 
+    protected $appends = [
+        'tracking_urls'
+    ];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -145,6 +149,11 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         // $utcOffset = Warehouse::find($this->attributes['warehouse_id'])->getUTCOffset($scanedAtUTC);
 
         // return $scanedAtUTC->addRealHours($utcOffset);
+    }
+
+    public function getTrackingUrlsAttribute()
+    {
+        return $this->trackings(true);
     }
 
     public function humanState()
