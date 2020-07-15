@@ -153,7 +153,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function getTrackingUrlsAttribute()
     {
-        return $this->trackings(true);
+        return $this->trackings();
     }
 
     public function humanState()
@@ -366,21 +366,10 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         return  $originUrl;
     }
 
-    public function trackings($insertBr = false, $trackingsBr = 2)
+    public function trackings()
     {
-        $s = [];
-        $boxes = $this->boxes()->select(["id", "trackingNumber"])->get();
-
-        foreach ($boxes as $key => $box) {
-            $tracking = $box->trackingNumber;
-            $br = "";
-            if ($tracking && $insertBr && ($key + 1) % $trackingsBr == 0) {
-                $br = "<br>";
-            }
-            $s[] = "<a class='pop-link' data-tracking='{$tracking}' href='/admin/return-plan-entries/box/{$box->id}'>{$tracking}</a>" . "; " . $br;
-        }
-
-        return implode('', $s);
+        $boxes = $this->boxes()->select(["id as box_id", "trackingNumber as tracking"])->get()->each->setAppends([]);
+        return $boxes ? $boxes->toArray() : null;
     }
 
     // 构造并完成 退仓计划及其下的tracking和货物
