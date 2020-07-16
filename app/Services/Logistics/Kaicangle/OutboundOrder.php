@@ -133,6 +133,9 @@ abstract class OutboundOrder extends Carrier
     {
         return [
             'ref_id' => $this->order->orderId,
+            'order_info' => [
+                'vendor_scan' => true,
+            ],
             'to_address' => $this->shipToAddress(),
             'parcel' => $this->parcel(),
             'items' => $this->items(),

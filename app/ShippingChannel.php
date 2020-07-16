@@ -229,7 +229,8 @@ class ShippingChannel
      */
     public function getWarehouseId($postalCode, $countryCode)
     {
-        $warehouses = Warehouse::all();
+        // TODO 2020-07-16 只在1、2、4、8号仓库内执行auto
+        $warehouses = Warehouse::whereIn("id", [1, 2, 4, 8])->get();
         $warehouseId = null;
         $compareZone = null;
 
