@@ -1,32 +1,30 @@
 <?php
 
-namespace App\Services\Logistics\Chukouyi;
+namespace App\Services\Logistics\Kaicangle;
 
 use App\ShippingOrderInterface;
 use App\DimensionWithUnit;
+use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use App\Services\Logistics\Carrier;
 
-abstract class OutboundOrder extends Carrier
+abstract class DirectOrder extends Carrier
 {
-    protected static $accessTokenKey = null;
-    protected static $refreshTokenKey = null;
-
-    protected static $shippingChannelKey = null;
-    protected static $shippingChannelName = null;
-
     protected $client;
 
-    const USERNAME = '2441f44d6ed442ca8eb2791b64923f9c';
-    const PASSWORD = 's6iI4rGr9lBnPK03MrIkjbpQvVlIJm1G';
+    // const USERNAME = '2441f44d6ed442ca8eb2791b64923f9c';
+    // const PASSWORD = 's6iI4rGr9lBnPK03MrIkjbpQvVlIJm1G';
+
+    const USERNAME = 'ed8784d515384369acd1e210fa316c54';
+    const PASSWORD = '1bcd104ac70411ea81ca6b3ea6278459';
 
     public function __construct(ShippingOrderInterface $order, array $params = [])
     {
         parent::__construct($order, $params);
 
         $this->client = new Client([
-            'base_uri' => 'https://opene-dev.com',
+            'base_uri' => 'https://opene.com',
             'auth' => [static::USERNAME, static::PASSWORD],
         ]);
     }
@@ -53,10 +51,12 @@ abstract class OutboundOrder extends Carrier
 
     public function resolveResponse($response)
     {
-        $base64PdfContent = $response['label_data'];
+        $base64PdfContent = $response->label_data;
+
         if (empty($base64PdfContent)) {
             return null;
         }
+
         $image = base64_decode($base64PdfContent);
         $im = new \Imagick();
         $im->setResolution(530, 532);
@@ -68,7 +68,7 @@ abstract class OutboundOrder extends Carrier
 
         return [
             'labelUrl' => $base64ImageUrl,
-            'trackingNumber' => $response['tracking_code'],
+            'trackingNumber' => $response->tracking_code,
             'totalCharge' => null,
         ];
     }
@@ -94,7 +94,7 @@ abstract class OutboundOrder extends Carrier
             return null;
         }
         \Log::info("Create order succeed: Request: {$createOrderRequestJson}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
-        return json_decode((string) $response->getBody(), true);
+        return json_decode((string) $response->getBody());
     }
 
     protected function sendGetLabelRequest($response)
@@ -119,7 +119,7 @@ abstract class OutboundOrder extends Carrier
         }
 
         \Log::info("Get label succeed: Request: {$getLabelRequestJson}, Response: code {$getLabelResult->getStatusCode()}, {$getLabelResult->getBody()}");
-        return json_decode((string) $getLabelResult->getBody(), true);
+        return json_decode((string) $getLabelResult->getBody());
     }
 
     protected function getLabelRequest()
@@ -132,11 +132,12 @@ abstract class OutboundOrder extends Carrier
     protected function createOrderRequest()
     {
         return [
-            'ref_id' => $this->order->orderId,
+            'ref_id' => $this->order->orderId . "." . Carbon::now()->format('YmdHis.u'),
             'order_info' => [
                 'vendor_scan' => true,
             ],
             'to_address' => $this->shipToAddress(),
+            'from_address' => $this->shipFromAddress(),
             'parcel' => $this->parcel(),
             'items' => $this->items(),
             'services' => $this->serviceCode(),
@@ -145,21 +146,34 @@ abstract class OutboundOrder extends Carrier
 
     protected function serviceCode()
     {
-        return $this->params['Service']['Code'];
+        $weight = intval($this->order->weightG());
+        $pos = ($weight > 450) ? 0 : 1;
+        return $this->params['Service']['Code'][$pos];
     }
 
     protected function parcel()
     {
+        $length = (string) DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
+        $width = (string) DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
+        $height = (string) DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $weight = intval($this->order->weightG());
+
+        if (isset($this->order->order_type) && $this->order->order_type == 'direct_order') {
+            $length = $length ?: 0.01;
+            $width = $width ?: 0.01;
+            $height = $height ?: 0.01;
+        }
+
         return [
             'data' => [
                 "dimension" => [
-                    "length" => (string) DimensionWithUnit::dimensionInUnit($this->order->length, 'in'),
-                    "width" => (string) DimensionWithUnit::dimensionInUnit($this->order->width, 'in'),
-                    "height" => (string) DimensionWithUnit::dimensionInUnit($this->order->height, 'in'),
-                    "unit" => "in"
+                    "length" => $length,
+                    "width" => $width,
+                    "height" => $height,
+                    "unit" => "cm"
                 ],
                 "weight" => [
-                    "value" => intval($this->order->weightG()),
+                    "value" => $weight,
                     "unit" => "g"
                 ],
             ]
@@ -168,6 +182,28 @@ abstract class OutboundOrder extends Carrier
 
     protected function items()
     {
+        if (isset($this->order->order_type) && $this->order->order_type == 'direct_order') {
+            return [[
+                'quantity' => 1,
+                'product' => [
+                    'data' => [
+                        'description' => [
+                            'content' => '遮阳伞'
+                        ],
+                        'value' => [
+                            'amount' => 5,
+                            'currency' => 'USD',
+                        ],
+                        'weight' => [
+                            'value' => 500,
+                            'unit' => 'g'
+                        ],
+                        'product_id' => '800000830'
+                    ],
+                ],
+            ]];
+        }
+
         return array_map(function ($item) {
             return [
                 'quantity' => intval($item->count),
@@ -220,6 +256,25 @@ abstract class OutboundOrder extends Carrier
 
         return [
             'data' => $shipToAddress
+        ];
+    }
+
+    protected function shipFromAddress()
+    {
+        $address = $this->order->shipFromAddress();
+
+        $shipFromAddress = [
+            'street1' => $address->street1,
+            'city' => $address->city,
+            'name' => $address->contact_name,
+            'postal_code' => $address->postal_code,
+            'state' => $address->state,
+            'country' => $address->country ?? 'US',
+            'phone' => $address->phone ?? '0000000000'
+        ];
+
+        return [
+            'data' => $shipFromAddress
         ];
     }
 

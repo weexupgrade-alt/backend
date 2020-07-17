@@ -104,7 +104,10 @@ return [
         'api' => 'zipto_usps',
         'api_params' => [
             'Service' => [
-                'Code' => 'ULU'
+                'Code' => [
+                    ['USPS PriorityMail'], // >450g
+                    ['USPS FirstClass'] // <=450g
+                ]
             ],
         ],
         'weight_limit' => '0-80',
