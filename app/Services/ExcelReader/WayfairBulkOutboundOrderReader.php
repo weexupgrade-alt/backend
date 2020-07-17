@@ -81,6 +81,7 @@ class WayfairBulkOutboundOrderReader extends DefaultValueBinder implements OnEac
         }
 
         $commodity = $this->commodityQuery()
+            ->withoutDisabled()
             ->where('barCode', $row['barCode'])
             ->where('user_id', \Auth::user()->id)
             ->first();

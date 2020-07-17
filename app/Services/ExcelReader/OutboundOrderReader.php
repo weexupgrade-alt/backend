@@ -128,6 +128,7 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
         }
 
         $commodity = $this->commodityQuery()
+            ->withoutDisabled()
             ->where('SKU', $row['SKU'])
             ->where('user_id', \Auth::user()->id)
             ->first();

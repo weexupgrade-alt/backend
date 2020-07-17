@@ -67,11 +67,10 @@
       5. FedEx: 34位截后12位
       6. FedEx: 22位长截后15位
       7. 卡车公司: 纯数字，长度不定，多为10位以内
-   3. Tracking规格的相关处理：
-      1. 部分规格要求会截取Tracking，截取产生的新Tracking和原Tracking一起提交后端，即query1与query2，因为实际贴包裹上的Tracking有可能是截取前完整的，也可能是截取后的，这不可控，两个都查一下
-      2. Tracking不符合规格且满足以下条件「之一」时，disable条码输入框
-         1. 查询Tracking返回值满足「3.3.1.1.3」（上面加粗），且退仓计划中`is_check_repair`为true，即勾选了维修检测；
-         2. 查询Tracking返回值满足「3.3.1.2」（上面加粗）
+   3. Tracking的部分规格要求会做截取，截取产生的新Tracking和原Tracking一起提交后端，即query1与query2，因为实际贴包裹上的Tracking有可能是截取前完整的，也可能是截取后的，这不可控，两个都查一下
+   4. disable条码输入框的条件：
+      1. 查询Tracking返回值满足「3.3.1.1.3」（上面加粗），且退仓计划中`is_check_repair`为true，即勾选了维修检测；
+      2. Tracking不符合规格且查询Tracking返回值满足「3.3.1.2」（上面加粗）时，disable条码输入框
 4. HOST端；扫描产品条码，确认实到的产品数量（维修检测无扫描条码步骤）；如果扫描的条码不存在，则置入`unExistBarcodes`参数，这些货物会放入异常货物的列表，走异常货物的处理流程。
 5. HOST端；如果产品是第一次被退仓扫描扫到，允许修改产品的长宽高、重量信息；
 6. HOST端；如果勾选了是否卡车`isTruck`或优先入库`isInboundFirst`，则这两个参数置为true即可；这两个参数只影响计费，和前端交互没啥关系；
