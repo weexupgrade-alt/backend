@@ -123,6 +123,7 @@ class OutboundOrder extends ShippingOrder implements
                     $this->beforeConfirm();
                 },
                 'after' => function () {
+                    $this->performWarehouseHandleItems();
                     $this->translationOrderInfo();
                 },
             ],
@@ -1261,6 +1262,24 @@ class OutboundOrder extends ShippingOrder implements
         );
     }
 
+    public function performWarehouseHandleItems()
+    {
+        WarehouseHandleItem::createWarehouseHandleItem(
+            $this->user_id,
+            User::class,
+            $this->warehouse_id,
+            "outbound-orders"
+        );
+        foreach ($this->items as $item) {
+            WarehouseHandleItem::createWarehouseHandleItem(
+                $item->commodity_id,
+                Commodity::class,
+                $this->warehouse_id,
+                "outbound-orders"
+            );
+        }
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -1276,20 +1295,6 @@ class OutboundOrder extends ShippingOrder implements
         });
 
         self::created(function (OutboundOrder $model) {
-            WarehouseHandleItem::createWarehouseHandleItem(
-                $model->user_id,
-                User::class,
-                $model->warehouse_id,
-                "outbound-orders"
-            );
-            foreach ($model->items as $item) {
-                WarehouseHandleItem::createWarehouseHandleItem(
-                    $item->commodity_id,
-                    Commodity::class,
-                    $model->warehouse_id,
-                    "outbound-orders"
-                );
-            }
         });
 
         self::updated(function (OutboundOrder $model) {

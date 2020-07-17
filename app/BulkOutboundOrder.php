@@ -77,6 +77,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 },
                 'after' => function () {
                     $this->saveStateTable();
+                    $this->performWarehouseHandleItems();
                     $this->checkSubBox();
                 }
             ],
@@ -89,6 +90,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 },
                 'after' => function () {
                     $this->saveStateTable();
+                    $this->performWarehouseHandleItems();
                 }
             ],
             [
@@ -100,6 +102,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 },
                 'after' => function () {
                     $this->saveStateTable();
+                    $this->performWarehouseHandleItems();
                     $this->markBarcodesToPDF();
                 }
             ],
@@ -1175,6 +1178,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return app('admin_permission_guard')->can("admin.bulk-outbound-orders.full-access", $currentWarehouse);
     }
 
+    public function performWarehouseHandleItems()
+    {
+        WarehouseHandleItem::createWarehouseHandleItem(
+            $this->user_id,
+            User::class,
+            $this->warehouse_id,
+            "bulk-outbound-orders"
+        );
+        foreach ($this->deliveries as $delivery) {
+            foreach ($delivery->items as $item) {
+                WarehouseHandleItem::createWarehouseHandleItem(
+                    $item->commodity_id,
+                    BulkCommodity::class,
+                    $this->warehouse_id,
+                    "bulk-outbound-orders"
+                );
+            }
+        }
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -1185,12 +1208,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         });
 
         self::created(function (BulkOutboundOrder $model) {
-            WarehouseHandleItem::createWarehouseHandleItem($model->user_id, User::class, $model->warehouse_id, "bulk-outbound-orders");
-            foreach ($model->deliveries as $delivery) {
-                foreach ($delivery->items as $item) {
-                    WarehouseHandleItem::createWarehouseHandleItem($item->commodity_id, BulkCommodity::class, $model->warehouse_id, "bulk-outbound-orders");
-                }
-            }
         });
 
         self::deleting(function (BulkOutboundOrder $model) {

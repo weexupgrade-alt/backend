@@ -46,6 +46,9 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 'to' => static::STATE_CONFIRMED,
                 'before' => function () {
                     $this->charge();
+                },
+                'after' => function () {
+                    $this->performWarehouseHandleItems();
                 }
             ],
             [
@@ -187,16 +190,30 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return app('admin_permission_guard')->can("admin.return-orders.full-access", $currentWarehouse);
     }
 
+    public function performWarehouseHandleItems()
+    {
+        WarehouseHandleItem::createWarehouseHandleItem(
+            $this->user_id,
+            User::class,
+            $this->warehouse_id,
+            "return-orders"
+        );
+        foreach ($this->items as $item) {
+            WarehouseHandleItem::createWarehouseHandleItem(
+                $item->commodity_id,
+                Commodity::class,
+                $this->warehouse_id,
+                "return-orders"
+            );
+        }
+    }
+
     public static function boot()
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope);
 
         self::created(function (ReturnOrder $model) {
-            WarehouseHandleItem::createWarehouseHandleItem($model->user_id, User::class, $model->warehouse_id, "return-orders");
-            foreach ($model->items as $item) {
-                WarehouseHandleItem::createWarehouseHandleItem($item->commodity_id, Commodity::class, $model->warehouse_id, "return-orders");
-            }
         });
     }
 }

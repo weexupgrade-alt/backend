@@ -412,6 +412,24 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         return app('admin_permission_guard')->can("admin.return-plan-entries.full-access", $currentWarehouse);
     }
 
+    public function performWarehouseHandleItems()
+    {
+        WarehouseHandleItem::createWarehouseHandleItem(
+            $this->user_id,
+            User::class,
+            $this->warehouse_id,
+            "return-plan-entries"
+        );
+        foreach ($this->items as $item) {
+            WarehouseHandleItem::createWarehouseHandleItem(
+                $item->commodity_id,
+                BulkCommodity::class,
+                $this->warehouse_id,
+                "return-plan-entries"
+            );
+        }
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -423,10 +441,6 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         });
 
         self::created(function (ReturnPlanEntry $model) {
-            WarehouseHandleItem::createWarehouseHandleItem($model->user_id, User::class, $model->warehouse_id, "return-plan-entries");
-            foreach ($model->items as $item) {
-                WarehouseHandleItem::createWarehouseHandleItem($item->commodity_id, BulkCommodity::class, $model->warehouse_id, "return-plan-entries");
-            }
         });
     }
 }

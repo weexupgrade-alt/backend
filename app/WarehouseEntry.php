@@ -109,6 +109,44 @@ class WarehouseEntry extends AppModel implements Auditable
         );
     }
 
+    public function performWarehouseHandleItems()
+    {
+        $entryId = $this->entryId;
+
+        if (0 === strpos($entryId, 'A')) {
+            WarehouseHandleItem::createWarehouseHandleItem(
+                $this->user_id,
+                User::class,
+                $this->warehouse_id,
+                "warehouse-entries"
+            );
+            foreach ($this->items as $item) {
+                WarehouseHandleItem::createWarehouseHandleItem(
+                    $item->commodity_id,
+                    Commodity::class,
+                    $this->warehouse_id,
+                    "warehouse-entries"
+                );
+            }
+        }
+        if (0 === strpos($entryId, 'BA')) {
+            WarehouseHandleItem::createWarehouseHandleItem(
+                $this->user_id,
+                User::class,
+                $this->warehouse_id,
+                "bulk-warehouse-entries"
+            );
+            foreach ($this->items as $item) {
+                WarehouseHandleItem::createWarehouseHandleItem(
+                    $item->commodity_id,
+                    BulkCommodity::class,
+                    $this->warehouse_id,
+                    "bulk-warehouse-entries"
+                );
+            }
+        }
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -127,40 +165,11 @@ class WarehouseEntry extends AppModel implements Auditable
                 // 创建完头程之后给管理员发消息
                 MessageHelper::notifyEntryCreated($model);
             }
+            $model->performWarehouseHandleItems();
+        });
 
-            if (0 === strpos($entryId, 'A')) {
-                WarehouseHandleItem::createWarehouseHandleItem(
-                    $model->user_id,
-                    User::class,
-                    $model->warehouse_id,
-                    "warehouse-entries"
-                );
-                foreach ($model->items as $item) {
-                    WarehouseHandleItem::createWarehouseHandleItem(
-                        $item->commodity_id,
-                        Commodity::class,
-                        $model->warehouse_id,
-                        "warehouse-entries"
-                    );
-                }
-            }
-
-            if (0 === strpos($entryId, 'BA')) {
-                WarehouseHandleItem::createWarehouseHandleItem(
-                    $model->user_id,
-                    User::class,
-                    $model->warehouse_id,
-                    "bulk-warehouse-entries"
-                );
-                foreach ($model->items as $item) {
-                    WarehouseHandleItem::createWarehouseHandleItem(
-                        $item->commodity_id,
-                        BulkCommodity::class,
-                        $model->warehouse_id,
-                        "bulk-warehouse-entries"
-                    );
-                }
-            }
+        self::updated(function ($model) {
+            $model->performWarehouseHandleItems();
         });
     }
 }
