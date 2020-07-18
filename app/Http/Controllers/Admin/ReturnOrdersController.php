@@ -66,15 +66,15 @@ class ReturnOrdersController extends BaseController
         }
 
         $orders = $orders_query->paginate(50);
-        
+
         return $this->response($orders);
     }
 
     public function show($id)
     {
         $order = ReturnOrder::withTrashed()->with('items.commodity')->find($id);
-
-        return $this->response($order);
+        $html = view('admin.return-orders.show', compact('order'))->render();
+        return response($html);
     }
 
     public function claim(Request $request)
