@@ -76,17 +76,13 @@ class ScanOutboundOrder extends Command
                 throw new LogicException($order->shipping_channel_key . '渠道不可用 请选择其他渠道');
             }
 
-            $limitWeight = $order->getShippingChannel()->getAttribute('weight_limit');
-            if ($limitWeight) {
-                $weightUseUnit = $order->getShippingChannel()->getAttribute('weight_limit_unit', 'lb');
-                $weight = (new WeightConverter($weight, 'g'))->getWeightInUnit($weightUseUnit);
-                $temp = explode("-", $limitWeight);
-
-                if ($weight > $temp[1] || $weight < $temp[0]) {
-                    $this->error('商品重量超出渠道限制');
-                    return;
-                }
-            }
+            $order->validateOrderItems();
+            $order->validateShippingChannel(true, [
+                'width' => $width,
+                'length' => $length,
+                'height' => $height,
+                'weight' => $weight,
+            ]);
 
             if ($materialId == 0 && $order->is_package) {
                 $this->error('请选择包材');
@@ -105,7 +101,6 @@ class ScanOutboundOrder extends Command
                 $order->actual_width   = $material->width;
                 $order->actual_length  = $material->length;
                 $order->package_id     = $material->id;
-                $order->dimension_unit = 'in';
             } else {
                 $order->packing_charge = 0;
                 $order->package_id     = 0;
