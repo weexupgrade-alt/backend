@@ -69,6 +69,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 'before' => function () {
                 },
                 'after' => function () {
+                    $this->performWarehouseHandleItems();
                     MessageHelper::notifyReturnEntryCreated($this);
                 }
             ],
