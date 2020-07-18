@@ -41,5 +41,6 @@ RUN cp -r /tmp/composer-install/vendor /var/www/webapp \
     && cp -r /tmp/yarn-install/public/* /var/www/webapp/public/ \
     && mv /tmp/yarn-install/node_modules /var/www/webapp/ \
     && awk '{gsub("/public", "");print}' /tmp/yarn-install/mix-manifest.json > public/mix-manifest.json \
+    && sed -i 's/rights=\"none\" pattern=\"PDF\"/rights=\"read|write\" pattern=\"PDF\"/g' /etc/ImageMagick-6/policy.xml \
     && chown www-data -R /var/www/webapp
 CMD bash /var/www/webapp/start-up.sh
