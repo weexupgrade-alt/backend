@@ -35,7 +35,7 @@ class UsersController extends BaseController
         }
 
         $users = $usersQuery->paginate(50);
-        
+
         return $this->response($users);
     }
 
@@ -44,7 +44,7 @@ class UsersController extends BaseController
         \Auth::guard('user_employee')->logout();
         $user = User::find($id);
         Auth::guard('web')->login($user);
-        return $this->reponse(['redirect' => '/home']);
+        return $this->response(['redirect' => '/home']);
     }
 
     public function showChangeState($id)
@@ -107,8 +107,13 @@ class UsersController extends BaseController
         $discounts = $request->input('discounts');
 
         $user->updateDiscount($discounts, Auth::guard('admin')->user()->id);
-        
+
         return $this->response();
+    }
+
+    public function show(User $user)
+    {
+        return $this->response($user);
     }
 
     public function update(User $user, Request $request)

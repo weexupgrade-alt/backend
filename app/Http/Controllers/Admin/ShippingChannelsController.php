@@ -18,14 +18,14 @@ class ShippingChannelsController extends Controller
             $channels[] = (object) $config;
         }
 
-        return $this->reponse($channels);
+        return $this->response($channels);
     }
 
     public function edit($key)
     {
         $channel = ShippingChannel::get($key);
 
-        return $this->reponse(compact('channel', 'key'));
+        return $this->response(compact('channel', 'key'));
     }
 
     public function update($key, Request $request)

@@ -13,6 +13,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 trait MessagesController
 {
+    use ResponseJSON;
+
     public function index(Request $request)
     {
         $page = $request->input('page');
@@ -90,13 +92,7 @@ trait MessagesController
 
         $pagination = new LengthAwarePaginator($messages['data'], $messages['meta']['total'], $perPage);
 
-        return view($this->viewNamespace() . '.index', [
-            'messages' => $pagination,
-            'namespace' => $namespace,
-            'filter_userid' => $filterUserId,
-            'filter_position' => $filterPosition,
-            'filter_barcode' => $filterBarcode,
-        ]);
+        return $this->response($pagination);
     }
 
     private function findSourcePosition($commodityID)
@@ -164,7 +160,7 @@ trait MessagesController
     public function show($id)
     {
         $message = $this->read($id);
-        return view($this->viewNamespace() . '.show', ['message' => $message]);
+        return $this->response($message);
     }
 
     protected function currentUserIdentification()
@@ -199,6 +195,6 @@ trait MessagesController
         } catch (\Exception $e) {
         }
 
-        return back();
+        return $this->response();
     }
 }

@@ -16,9 +16,9 @@ class SettingController extends BaseController
     {
         $value = Setting::get($key);
         if ($value) {
-            return $this->reponse(compact('value', 'key'));
+            return $this->response(compact('value', 'key'));
         } else {
-            return $this->reponse(compact('key'));
+            return $this->response(compact('key'));
         }
     }
 

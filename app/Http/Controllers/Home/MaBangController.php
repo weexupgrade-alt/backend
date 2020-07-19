@@ -31,10 +31,11 @@ class MaBangController extends BaseController
     public function mabangAuthorize(Request $request)
     {
         $accountId = $request->get('erp_account_id');
+
         if (!$accountId) {
-            Helper::flashMessage('请输入马帮企业ID');
-            return back();
+            return $this->response([], '请输入马帮企业ID', 401);
         }
+
         $user = \Auth::user();
         $res = $this->mabangService->Authorize($user, $accountId);
         $res = json_decode($res);

@@ -43,7 +43,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return $this->reponse(compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
+        return $this->response(compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
     }
 
     public function bulkOutboundOrders(Request $request)
@@ -56,7 +56,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return $this->reponse(compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
+        return $this->response(compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
     }
 
     public function returnPlanEntries(Request $request)
@@ -69,7 +69,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return $this->reponse(compact('userId', 'warehouseId', 'returnPlanEntry', 'warehouseStorage', 'status'));
+        return $this->response(compact('userId', 'warehouseId', 'returnPlanEntry', 'warehouseStorage', 'status'));
     }
 
     public function userBills(Request $request)
@@ -82,7 +82,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return $this->reponse(compact('userId', 'type', 'take', 'userBill', 'topBill', 'status'));
+        return $this->response(compact('userId', 'type', 'take', 'userBill', 'topBill', 'status'));
     }
 
     public function profitCashedOut(Request $request)
@@ -90,18 +90,18 @@ class StatisticalDataController extends BaseController
         $cashedAmount = $request->get('cashed_amount');
         $adminUserId = $request->get('admin_user_id');
         if (!$cashedAmount) {
-            return $this->reponse([], '提现金额必填且必须大于0', 400);
+            return $this->response([], '提现金额必填且必须大于0', 400);
         }
 
         $adminUser = \Auth::guard('admin')->user();
 
         if (!in_array($adminUser->id, [2, 3, 5])) {
-            return $this->reponse([], '无提现权限', 400);
+            return $this->response([], '无提现权限', 400);
         }
 
         $result = $this->service->getData("profit_cashed_out", ['admin_user_id' => $adminUserId, 'cashed_amount' => $cashedAmount], true);
 
-        return $this->reponse([], $result->message);
+        return $this->response([], $result->message);
     }
 
     public function profitStatements(Request $request)
