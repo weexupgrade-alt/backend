@@ -273,43 +273,25 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     }
 
     // TODO 计扣费服务迁移 防止依赖异常 临时方法
-    public function deduceBalanceQuietly(
-        $amount,
-        $remark,
-        $orderId = null,
-        $meta = null
-    ) {
+    public function deduceBalanceQuietly($amount, $remark, $orderId = null, $meta = null)
+    {
         return $this->deduceBalance($amount, $remark, $orderId, $meta, true);
     }
 
     //扣减余额 生成流水记录
-    public function deduceBalance(
-        $amount,
-        $remark,
-        $orderId = null,
-        $meta = null,
-        $noThrow = false
-    ) {
-        return \DB::transaction(function () use (
-            $amount,
-            $remark,
-            $orderId,
-            $meta,
-            $noThrow
-        ) {
+    public function deduceBalance($amount, $remark, $orderId = null, $meta = null, $noThrow = false)
+    {
+        return \DB::transaction(function () use ($amount, $remark, $orderId, $meta, $noThrow) {
             $beforeAmount = $this->balance;
             $afterAmount = $this->balance - $amount;
 
             if (!$this->hasEnoughAmount($amount)) {
-                MessageHelper::createInsufficientBalanceDelivery(
-                    $this->id,
-                    $beforeAmount,
-                    $orderId,
-                    $amount
-                );
+                MessageHelper::createInsufficientBalanceDelivery($this->id, $beforeAmount, $orderId, $amount);
+
                 if ($noThrow) {
                     return false;
                 }
+
                 throw new UserStatementException(
                     "客户余额和信用额度不足，无法扣减余额，客户余额为：{$beforeAmount} ，信用额度：{$this->credit}，尝试扣款金额：{$amount}，扣费原因：{$remark} "
                 );
@@ -348,26 +330,28 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     //增加余额 生成流水记录
     public function addBalance($amount, $remark, $orderId = null)
     {
-        $beforeAmount = $this->balance;
-        $afterAmount = $this->balance + $amount;
+        \DB::transaction(function () use ($amount, $remark, $orderId) {
+            $beforeAmount = $this->balance;
+            $afterAmount = $this->balance + $amount;
 
-        $this->balance = $afterAmount;
-        $this->save();
+            $this->balance = $afterAmount;
+            $this->save();
 
-        $statement = new UserStatement();
-        $statement->beforeAmount = $beforeAmount;
-        $statement->afterAmount = $afterAmount;
-        $statement->in = $amount;
-        $statement->remark = $remark;
-        $statement->user_id = $this->id;
-        $statement->order_id = $orderId ?? null;
-        $statement->save();
+            $statement = new UserStatement();
+            $statement->beforeAmount = $beforeAmount;
+            $statement->afterAmount = $afterAmount;
+            $statement->in = $amount;
+            $statement->remark = $remark;
+            $statement->user_id = $this->id;
+            $statement->order_id = $orderId ?? null;
+            $statement->save();
 
-        // 清理账单
-        $bills = UserBill::where('user_id', $this->id)
-            ->where('status', 0)
-            ->get();
-        $this->payUserBills($bills);
+            // 清理账单
+            $bills = UserBill::where('user_id', $this->id)
+                ->where('status', 0)
+                ->get();
+            $this->payUserBills($bills);
+        });
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();
