@@ -13,9 +13,6 @@ abstract class DirectOrder extends Carrier
 {
     protected $client;
 
-    // const USERNAME = '2441f44d6ed442ca8eb2791b64923f9c';
-    // const PASSWORD = 's6iI4rGr9lBnPK03MrIkjbpQvVlIJm1G';
-
     const USERNAME = 'ed8784d515384369acd1e210fa316c54';
     const PASSWORD = '1bcd104ac70411ea81ca6b3ea6278459';
 
