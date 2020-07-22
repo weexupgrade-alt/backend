@@ -2,7 +2,7 @@
 
 namespace App\Services\Logistics;
 
-// class ZiptoUsps extends Chukouyi\DirectOrder
+// class ZiptoUSPS extends Chukouyi\DirectOrder
 // {
 //     protected static $accessTokenKey = 'zipto_usps_access_token';
 //     protected static $refreshTokenKey = 'zipto_usps_refresh_token';
@@ -11,6 +11,6 @@ namespace App\Services\Logistics;
 //     protected static $shippingChannelName = 'zipto_usps';
 // }
 
-class ZiptoUsps extends Kaicangle\DirectOrder
+class ZiptoUSPS extends Kaicangle\DirectOrder
 {
 }

@@ -68,7 +68,7 @@ Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.ver
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('/qiniu-token', function () {
-        return \Storage::disk('qiniu')->getDriver()->uploadToken();
+        return \App\Helper::qiniuToken();
     });
 
     // 个人 API TOKEN

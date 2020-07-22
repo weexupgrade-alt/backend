@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
 use App\Services\Logistics\FedEx;
-use App\Services\Logistics\ZiptoUsps;
+use App\Services\Logistics\ZiptoUSPS;
 
 class ChukouyiOAuth2Controller extends BaseController
 {
@@ -13,7 +13,7 @@ class ChukouyiOAuth2Controller extends BaseController
     public function index()
     {
         $fedexAccessToken = FedEx::getAccessToken();
-        $uspsAccessToken = ZiptoUsps::getAccessToken();
+        $uspsAccessToken = ZiptoUSPS::getAccessToken();
         return $this->response(compact('fedexAccessToken', 'uspsAccessToken'));
     }
 
@@ -58,7 +58,7 @@ class ChukouyiOAuth2Controller extends BaseController
     {
         $code = $request->input('code', '');
 
-        ZiptoUsps::setToken('code', $code, 'authorization_code');
+        ZiptoUSPS::setToken('code', $code, 'authorization_code');
 
         return $this->response(['redirect' => '/admin/chukouyi-oauth2']);
     }

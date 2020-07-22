@@ -19,4 +19,9 @@ class IndexController extends Controller
             'user' => $user
         ]);
     }
+
+    public function amazonWarehouses()
+    {
+        return $this->response(config('amazon_warehouses'));
+    }
 }
