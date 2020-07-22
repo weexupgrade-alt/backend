@@ -28,6 +28,11 @@ class HomeController extends BaseController
         return $this->response(compact('unreadMessageCount', 'amount'));
     }
 
+    public function qiniuToken()
+    {
+        return $this->response(Helper::qiniuToken());
+    }
+
     public function verifyEmail($token)
     {
         $user = User::where('email_verify_token', $token)->first();

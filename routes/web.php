@@ -67,15 +67,12 @@ Route::namespace('WeChat')->group(function () {
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
-    Route::get('/qiniu-token', function () {
-        return \App\Helper::qiniuToken();
-    });
-
     // 个人 API TOKEN
     Route::get('personal-tokens', function () {
         return view('home.account.personal_access_token');
     })->name('home.account.personal-tokens');
 
+    Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('home.qiniu-token');
     Route::get('/', 'HomeController@index')->name('user.dashboard');
 
     Route::namespace('Home')->group(function () {
