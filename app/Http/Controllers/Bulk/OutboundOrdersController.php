@@ -45,11 +45,7 @@ class OutboundOrdersController extends BaseController
             ->orderBy('created_at', 'desc')
             ->paginate(20);
 
-        return $this->response([
-            'orders' => $orders,
-            'search' => $search,
-            'warehouseId' => $warehouseId,
-        ]);
+        return $this->response($orders);
     }
 
     public function remarkEdit($id)
