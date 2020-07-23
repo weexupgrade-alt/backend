@@ -20,10 +20,10 @@ return [
         'dimension_limit' => '<210',
         'dimension_limit_unit' => 'in',
         'price_table' => 'zipto_exp_plus',
+        'price_table_weight_unit' => 'g',
         'zone_table' => 'osm_zone',
         'use_warehouse_zone' => 'true',
         'use_remote_zone' => 'true',
-        'price_table_weight_unit' => 'lb',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
     ],
@@ -40,10 +40,10 @@ return [
         'dimension_limit' => '<210',
         'dimension_limit_unit' => 'in',
         'price_table' => 'zipto_exp_plus_sp',
+        'price_table_weight_unit' => 'g',
         'zone_table' => 'osm_zone',
         'use_warehouse_zone' => 'true',
         'use_remote_zone' => 'true',
-        'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
     ],
@@ -105,8 +105,8 @@ return [
         'api_params' => [
             'Service' => [
                 'Code' => [
-                    ['USPS PriorityMail'], // >450g
-                    ['USPS FirstClass'] // <=450g
+                    ['USPS PriorityMail'], // >=455g
+                    ['USPS FirstClass'] // <455g
                 ]
             ],
         ],
@@ -117,6 +117,7 @@ return [
         'dimension_limit_unit' => 'in',
         'zone_table' => 'usps_zone',
         'use_warehouse_zone' => 'true',
+        'use_remote_zone' => 'true',
         'price_table' => 'zipto_usps',
         'price_table_weight_unit' => 'oz',
         'label_watermark_params' => $watermarkParams,

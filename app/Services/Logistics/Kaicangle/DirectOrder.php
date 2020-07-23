@@ -144,7 +144,7 @@ abstract class DirectOrder extends Carrier
     protected function serviceCode()
     {
         $weight = intval($this->order->weightG());
-        $pos = ($weight > 450) ? 0 : 1;
+        $pos = ($weight >= 455) ? 0 : 1;
         return $this->params['Service']['Code'][$pos];
     }
 

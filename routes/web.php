@@ -299,8 +299,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('chukouyi-oauth2', 'ChukouyiOAuth2Controller@index', ['as' => 'admin'])->name('admin.chukouyi.oauth2');
     Route::get('fedex-oauth2/start', 'ChukouyiOAuth2Controller@fedexStart', ['as' => 'admin'])->name('admin.fedex.oauth2.start');
     Route::get('fedex-oauth2/token', 'ChukouyiOAuth2Controller@fedexToken', ['as' => 'admin'])->name('admin.fedex.oauth2.token');
-    Route::get('usps-oauth2/start', 'ChukouyiOAuth2Controller@uspsStart', ['as' => 'admin'])->name('admin.usps.oauth2.start');
-    Route::get('usps-oauth2/token', 'ChukouyiOAuth2Controller@uspsToken', ['as' => 'admin'])->name('admin.usps.oauth2.token');
 
     // 包材管理
     Route::resource('packing-materials', 'PackingMaterialsController', ['as' => 'admin']);

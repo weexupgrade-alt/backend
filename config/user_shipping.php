@@ -10,6 +10,12 @@ return [
       "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
       "deny" => ["-"], // 没有禁止渠道
       "operate" => "or",
+      "settings" => [
+        "ZIPTO_USPS" => [
+          "price_table" => "81260/zipto_usps",
+          "price_table_weight_unit" => "oz"
+        ]
+      ]
     ],
     "80000" => [
       "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
