@@ -23,6 +23,7 @@ Homestead.yaml
 /storage/barcode*
 /storage/labels/*
 /storage/manifests/*
+/storage/clockwork/*
 !/storage/labels/.gitkeeper
 /.sync
 /public/plugins/*

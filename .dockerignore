@@ -10,7 +10,7 @@ Homestead.yaml
 .DS_Store
 .git
 /storage/logs/*
-/storage/debugbar/*
+/storage/clockwork/*
 /storage/framework/views/*
 /storage/labels/*
 /public/js/admin.*.js

@@ -10,7 +10,6 @@ use App\WxUser;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Services\WeChatService;
-use App\Services\Charge\Manager\ChargeManager;
 use App\Traits\ImagesToPdf;
 use Carbon\Carbon;
 use Exception;
@@ -25,9 +24,7 @@ class BulkOutboundOrdersController extends BaseController
         $search = $request->input('search');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
-            ->with('deliveries.boxes')
-            ->with('deliveries.items.commodity')
+        $query = $this->chainQueryFromSearch(BulkOutboundOrder::without("deliveries"), $search)
             ->where('warehouse_id', $warehouseId)
             ->where('is_mws', false);
 
@@ -41,24 +38,18 @@ class BulkOutboundOrdersController extends BaseController
             END, created_at desc")
             ->paginate(20);
 
-        return $this->response([
-            'orders' => $orders,
-            'search' => $search,
-            'warehouseId' => $warehouseId,
-        ]);
+        return $this->response($orders);
     }
 
     public function editTracking($id)
     {
         $order = BulkOutboundOrder::find($id);
-
         return $this->response($order);
     }
 
     public function createAddtionPrice($id)
     {
         $order = BulkOutboundOrder::find($id);
-
         return $this->response($order);
     }
 
@@ -91,7 +82,6 @@ class BulkOutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = BulkOutboundOrder::find($id);
-
         return $this->response($order);
     }
 
@@ -153,12 +143,6 @@ class BulkOutboundOrdersController extends BaseController
         $order->save();
 
         return $this->response();
-    }
-
-    public function edit($id)
-    {
-        $order = BulkOutboundOrder::find($id);
-        return $this->response(['order' => $order]);
     }
 
     public function getLabel($id)

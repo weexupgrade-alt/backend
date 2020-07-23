@@ -196,8 +196,8 @@ class Exp extends Carrier
 <MID>" . $this->mid . "</MID>
 <delcon>Y</delcon>
 <costCenter>1</costCenter>
-<retCompany>zipto</retCompany>
-<retName>Pacific Asiana</retName>
+<retCompany>ZIPTO</retCompany>
+<retName>FULFILLMENT SERVICE</retName>
 <retAddress1>4101 W 42nd Pl</retAddress1>
 <retAddress2></retAddress2>
 <retCity>Chicago</retCity>
