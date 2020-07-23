@@ -10,7 +10,6 @@
 namespace App\Http\Middleware;
 
 use App\BulkOutboundOrder;
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\MessageHelper;
 use App\OutboundOrder;
@@ -18,7 +17,7 @@ use App\UserArrearageNotice;
 use App\UserBill;
 use Carbon\Carbon;
 use Closure;
-use Illuminate\Routing\Route;
+use Auth;
 
 class HomeMiddleware
 {
@@ -37,8 +36,8 @@ class HomeMiddleware
     {
         $route = $request->route()->getName();
 
-        if (\Auth::user()->state == 'disabled' && $route != 'user.dashboard') {
-            $comment = \Auth::user()->state_comment ?? '账户已禁用';
+        if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {
+            $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
             Helper::flashMessage($comment, 'danger');
             return redirect()->route('user.dashboard');
         }
@@ -47,7 +46,7 @@ class HomeMiddleware
             return $next($request);
         }
 
-        $userId = \Auth::user()->id;
+        $userId = Auth::guard('web')->user()->id;
 
         // if ($userId == 81712) {
         //     Helper::custom_logs('watch_' . $userId, $request->route()->uri());
@@ -110,7 +109,7 @@ class HomeMiddleware
             if (!$message) {
                 $message = '您有未付欠费账单，请及时续费！';
             } else {
-                $message .= "当前账户余额" . \Auth::user()->balance . "，已无法正常发货，请尽快充值。";
+                $message .= "当前账户余额" . Auth::guard('web')->user()->balance . "，已无法正常发货，请尽快充值。";
             }
 
             // 判断用户今日是否已发送过欠费站内信通知
