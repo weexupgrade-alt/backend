@@ -26,14 +26,14 @@
       <el-table-column prop="commodity.barCode" label="商品条码" width="180"></el-table-column>
       <el-table-column prop="commodity.declareChineseName" label="商品中文名称" width="180"></el-table-column>
       <el-table-column prop="commodity.declareEnglishName" label="商品英文名称" width="180"></el-table-column>
-      <el-table-column label="扫描数量" width="100">
+      <el-table-column label="扫描数量" width="125">
         <template slot-scope="scope">
           <el-input-number
             size="small"
             controls-position="right"
             v-model="scope.row.checked"
             :min="1"
-            style="width: 80px;"
+            style="width: 100px;"
           ></el-input-number>
         </template>
       </el-table-column>
