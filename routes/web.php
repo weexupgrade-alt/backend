@@ -335,6 +335,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
 
+    Route::get('bulk-outbound-order-deliveries/{id}/address-edit', 'BulkOutboundOrderDeliveriesController@addressEdit')->name('admin.bulk-outbound-order-deliveries.address-edit');
+    Route::post('bulk-outbound-order-deliveries/{id}/address-save', 'BulkOutboundOrderDeliveriesController@addressSave')->name('admin.bulk-outbound-order-deliveries.address-save');
     Route::get('bulk-outbound-order-deliveries/{id}/batch-edit-tracking', 'BulkOutboundOrderDeliveriesController@batchEditTracking')->name('admin.bulk-outbound-order-deliveries.batch-edit-tracking');
     Route::patch('bulk-outbound-order-deliveries/{id}/batch-upload-tracking', 'BulkOutboundOrderDeliveriesController@batchUploadTracking')->name('admin.bulk-outbound-order-deliveries.batch-upload-tracking');
 

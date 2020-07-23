@@ -1,5 +1,9 @@
 @component('components.panel-sub', ['title' => __('基本信息')])
+    @if(!starts_with(\Route::currentRouteName(), 'admin'))
     <button class="ivu-btn ivu-btn-primary ivu-btn-small pop-form" data-href="{{ route('bulk.outbound-order-delivery.address-edit', $delivery) }}">填写地址</button>
+    @else
+    <button class="ivu-btn ivu-btn-primary ivu-btn-small pop-form" data-href="{{ route('admin.bulk-outbound-order-deliveries.address-edit', $delivery) }}">填写地址</button>
+    @endif
     <div style="margin-top: 10px;"></div>
     @include('components.attribute-table', [
         'resource' => $delivery,

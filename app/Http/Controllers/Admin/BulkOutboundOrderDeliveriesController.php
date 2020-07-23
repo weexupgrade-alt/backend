@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\OrderAddress;
 use App\BulkOutboundOrderDelivery;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -36,6 +37,35 @@ class BulkOutboundOrderDeliveriesController extends Controller
 
             $box->tracking_no = trim($tracking);
             $box->save();
+        }
+
+        return $this->response();
+    }
+
+    public function addressEdit($id)
+    {
+        $delivery = BulkOutboundOrderDelivery::find($id);
+
+        return $this->response([
+            'delivery' => $delivery
+        ]);
+    }
+
+    public function addressSave(Request $request, $id)
+    {
+        $delivery = BulkOutboundOrderDelivery::find($id);
+        $address = $request->all();
+        $addressData['company_name'] = $address['company_name'];
+        $addressData['state'] = $address['state'];
+        $addressData['city'] = $address['city'];
+        $addressData['street1'] = $address['street1'];
+        $addressData['postal_code'] = $address['postal_code'];
+
+        if ($delivery->shipTo) {
+            $delivery->shipTo->update($addressData);
+        } else {
+            $deliveryAddress = new OrderAddress($addressData);
+            $delivery->shipTo()->save($deliveryAddress);
         }
 
         return $this->response();
