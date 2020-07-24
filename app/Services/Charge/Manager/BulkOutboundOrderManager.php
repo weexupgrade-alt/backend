@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\UserBill;
 use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
 use App\MessageHelper;
 use Carbon\Carbon;
 
@@ -114,8 +115,14 @@ class BulkOutboundOrderManager extends ChargeManager
     public function getShippingCharge()
     {
         $charge = 0;
-        foreach ($this->chargeable->boxes as $box) {
-            $charge += $box->base_shipping_charge;
+        $id = $this->chargeable->id;
+
+        // 防止递归调用 重新查询Order包含的Delivery
+        $deliveries = BulkOutboundOrderDelivery::where("order_id", $id)->get();
+        foreach ($deliveries as $delivery) {
+            foreach ($delivery->boxes as $box) {
+                $charge += $box->getBaseShippingCharge();
+            }
         }
 
         return new ChargeItem(static::CHARGE_NAME_SHIPPING, $charge);

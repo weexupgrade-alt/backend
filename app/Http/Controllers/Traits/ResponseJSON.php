@@ -26,10 +26,6 @@ trait ResponseJSON
             $meta = $input['meta'];
         }
 
-        if (method_exists($data, 'toArray')) {
-            $data = $data->toArray();
-        }
-
         return response()->json([
             'data' => $data,
             'meta' => $meta,

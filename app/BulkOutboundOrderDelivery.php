@@ -285,10 +285,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             $channelKey = 'FedEx';
         }
 
-        if (
-            isset($this->shipping_channel) &&
-            $this->shipping_channel->getAttribute('key') == $channelKey
-        ) {
+        if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $channelKey) {
             return $this->shipping_channel;
         } else {
             $shippingChannel = ShippingChannel::get($channelKey, true);
@@ -315,14 +312,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
 
             if ($totalCount != $boxCount) {
-                throw new LogicException(
-                    $item->commodity->SKU .
-                        '需求数量为' .
-                        $totalCount .
-                        '，分箱数量为' .
-                        $boxCount .
-                        '。'
-                );
+                throw new LogicException($item->commodity->SKU . '需求数量为' . $totalCount . '，分箱数量为' . $boxCount . '。');
             }
         }
 
