@@ -48,11 +48,6 @@ class HomeMiddleware
 
         $userId = Auth::guard('web')->user()->id;
 
-        // if ($userId == 81712) {
-        //     Helper::custom_logs('watch_' . $userId, $request->route()->uri());
-        //     Helper::custom_logs('watch_' . $userId, json_encode($request->toArray()));
-        // }
-
         $date = Carbon::now()->subDays(30)->toDateString();
 
         $flag = false;

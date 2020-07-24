@@ -24,10 +24,18 @@ class BulkOutboundOrdersController extends BaseController
         $search = $request->input('search');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $orders = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
+        $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
             ->where('warehouse_id', $warehouseId)
-            ->where('is_mws', false)
-            ->orderBy('created_at', 'desc')
+            ->where('is_mws', false);
+
+        $orders = $query->orderByRaw("
+             CASE state
+                WHEN 'waiting_for_sub_box' THEN 1
+                WHEN 'waiting_for_tracking' THEN 2
+                WHEN 'waiting_for_ship' THEN 3
+                WHEN 'uncharged' THEN 4
+                ELSE 5
+            END, created_at desc")
             ->paginate(20);
 
         return $this->response($orders);

@@ -16,7 +16,7 @@ trait HasPriceTable
         }
     }
 
-    public function getPriceTable($chargeItems=null)
+    public function getPriceTable($chargeItems = null)
     {
         try {
             if (is_null($chargeItems)) {
@@ -89,7 +89,7 @@ trait HasPriceTable
             throw new \Exception("不存在的附加费用, 无法删除");
         }
 
-        foreach ($priceTable[$chargeName] as $key=>$chargeItems) {
+        foreach ($priceTable[$chargeName] as $key => $chargeItems) {
             if ($chargeItems["name"] == $addtionName) {
                 unset($priceTable[$chargeName][$key]);
             }
