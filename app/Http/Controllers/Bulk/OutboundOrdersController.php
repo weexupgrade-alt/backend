@@ -158,7 +158,6 @@ class OutboundOrdersController extends BaseController
     public function changeState($id, Request $request)
     {
         /** @var BulkOutboundOrder $order */
-
         $order   = $this->findOrder($id);
         $message = null;
 
@@ -169,16 +168,13 @@ class OutboundOrdersController extends BaseController
                 if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
                     $order->runEvent('confirm_order');
                 } else {
-                    // 判断是否需要自动分箱 （总数量/总sku数<3 不需要分箱）
-                    $skus = explode(";", $order->skus());
-                    $itemsTotal = $order->countItems();
-
-                    if (round($itemsTotal / count($skus), 1) < 3) {
+                    if ($order->canAutoSubBox()) {
                         $order->runEvent('confirm2');
                     } else {
                         $order->runEvent('confirm');
                     }
                 }
+
                 $message = '确认成功';
             }
 
@@ -203,43 +199,6 @@ class OutboundOrdersController extends BaseController
         }
 
         return $this->response([], $message);
-    }
-
-    public function fabChangeState(Request $request, $id)
-    {
-        $event = 'confirmPackingSlip';
-        try {
-            $order = $this->findOrder($id);
-            $is_partnered  = $request->get('is_partnered', '');
-            $shipment_type = $request->get('shipment_type', '');
-            $tracking = $request->get('tracking', '');
-            $deliveries = $order->deliveries()->get();
-            foreach ($deliveries as $key => $delivery) {
-                if (!empty($is_partnered)) {
-                    $delivery->is_partnered = $is_partnered[$key];
-                }
-
-                if (!empty($shipment_type)) {
-                    $delivery->shipment_type = $shipment_type[$key];
-                }
-
-                $delivery->save();
-                if (!empty($tracking)) {
-                    $boxes = $delivery->boxes();
-                    foreach ($boxes as $box) {
-                        $box->tracking_no = $tracking[$key];
-                        $box->save();
-                    }
-                }
-            }
-
-            $order->checkPackingSlip();
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
-
-        $order->runEvent($event);
-        return $this->response(['redirect' => 'bulk.outbound-orders.index']);
     }
 
     public function uploadPackingSlip($id)

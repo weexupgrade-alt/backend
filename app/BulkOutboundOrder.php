@@ -251,6 +251,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return in_array($this->state, [
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
+            // static::STATE_UNCHARGED,
         ]);
     }
 
@@ -287,6 +288,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             static::STATE_WAITING_FOR_SHIP,
             static::STATE_FINISHED,
         ]);
+    }
+
+    // 判断是否需要自动分箱 （总数量/总sku数<3 不需要分箱）
+    public function canAutoSubBox()
+    {
+        $skus = explode(";", $this->skus());
+        $itemsTotal = $this->countItems();
+
+        return round($itemsTotal / count($skus), 1) < 3;
     }
 
     public static function supportType()

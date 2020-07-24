@@ -71,25 +71,6 @@ class UserStatement extends AppModel implements Auditable
         return 0;
     }
 
-    public function getUpsServiceCharge()
-    {
-        $fee = 0;
-        if ($this->bulkOrder) {
-            foreach ($this->bulkOrder->deliveries as $key => $item) {
-                if (
-                    $item->shipping_channel_key == 'ups' &&
-                    $this->bulkOrder->auto_label == 1
-                ) {
-                    foreach ($item->boxes as $box) {
-                        $fee += $box->base_shipping_charge;
-                    }
-                }
-            }
-        }
-
-        return number_format($fee * 0.15, 2);
-    }
-
     public function toProfitRecord()
     {
     }

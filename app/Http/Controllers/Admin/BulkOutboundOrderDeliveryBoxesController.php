@@ -29,12 +29,10 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
-        $trackingNumber = $request->input('tracking_number');
-        $box->tracking_no = $trackingNumber;
-
-        $baseShippingCharge = $request->input('base_shipping_charge');
-        $box->base_shipping_charge = $baseShippingCharge;
+        $box->tracking_no = $request->input('tracking_number');
+        $box->base_shipping_charge = $request->input('base_shipping_charge');
         $box->weight = $request->input('weight');
+
         if ($request->hasFile('label')) {
             $file = $request->label->store('labels', 'qiniu');
             $box->label_image_url = $file;
@@ -119,6 +117,8 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
 
             $box->items()->save($item);
         }
+
+        return $this->response();
     }
 
     public function deleteAllBox(Request $request, $id)
@@ -134,6 +134,8 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
             $box->items()->delete();
             $box->delete();
         }
+
+        return $this->response();
     }
 
     public function destroy($id)
@@ -143,6 +145,8 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
             $box->items()->delete();
         }
         $box->delete();
+
+        return $this->response();
     }
 
     protected function validateBoxData($boxData)

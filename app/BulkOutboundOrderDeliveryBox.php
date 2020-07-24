@@ -51,28 +51,34 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         });
     }
 
-    public function getBaseShippingChargeAttribute()
+    public function getBaseShippingCharge()
     {
-        if ($this->attributes['base_shipping_charge'] && $this->delivery->order->canCacheShippingCharge()) {
-            return $this->attributes['base_shipping_charge'];
-        }
-
-        $channel = $this->delivery->getShippingChannel();
-
-        if (!$channel) {
-            return null;
-        }
-
         try {
+            $delivery = BulkOutboundOrderDelivery::find($this->delivery_id);
+            $order = BulkOutboundOrder::find($delivery->order_id);
+
+            if ($this->base_shipping_charge && $order->canCacheShippingCharge()) {
+                return $this->base_shipping_charge;
+            }
+
+            $channel = $delivery->getShippingChannel();
+
+            if (!$channel) {
+                return 0;
+            }
+
             $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
             $charge = $channel->getShippingPrice($order);
 
-            $this->attributes['base_shipping_charge'] = $charge;
-            $this->save();
+            if ($charge > 0) {
+                $this->base_shipping_charge = $charge;
+                $this->save();
+            }
 
             return $charge;
         } catch (\Exception $e) {
-            return null;
+            \Log::info("BOX" . $this->id . " -> " . $e->getMessage());
+            return 0;
         }
     }
 
@@ -120,16 +126,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
-        imagettftext(
-            $image,
-            18,
-            0,
-            5,
-            20,
-            $text_color,
-            storage_path('/fonts/SourceSansPro-Regular.ttf'),
-            $text
-        );
+        imagettftext($image, 18, 0, 5, 20, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $text);
         imagepng($image, $path);
         imagedestroy($image);
 
