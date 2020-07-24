@@ -15,6 +15,11 @@ use Illuminate\Support\Facades\DB;
 
 class HomeController extends BaseController
 {
+    public function index()
+    {
+        return $this->response();
+    }
+
     public function revisionable(Request $request)
     {
         $queryUserId = $request->input('queryUserId');
