@@ -105,6 +105,8 @@ class OutboundOrdersController extends BaseController
                 $this->createOrderFromData($order, $deliveries);
             }
         });
+
+        return $this->response();
     }
 
     public function create(Request $request)
