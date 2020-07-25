@@ -82,7 +82,7 @@ class BulkOutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = BulkOutboundOrder::find($id);
-        return $this->response($order);
+        return $this->response(['data' => $order]);
     }
 
     public function getLabels($id)
