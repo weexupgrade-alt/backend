@@ -36,18 +36,12 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function items()
     {
-        return $this->hasMany(
-            BulkOutboundOrderDeliveryItem::class,
-            'delivery_id'
-        );
+        return $this->hasMany(BulkOutboundOrderDeliveryItem::class, 'delivery_id');
     }
 
     public function boxes()
     {
-        return $this->hasMany(
-            BulkOutboundOrderDeliveryBox::class,
-            'delivery_id'
-        )->orderBy('created_at');
+        return $this->hasMany(BulkOutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('created_at');
     }
 
     public function order()
@@ -62,6 +56,11 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $id = Incrementer::nextVal($namespace);
         $typeUpper = strtoupper($type);
         return "{$today}_{$user_id}_{$typeUpper}_{$id}";
+    }
+
+    public function getUnfitCustomChannelBarcodesAttribute()
+    {
+        return $this->unfitCustomChannelBarcodes();
     }
 
     public function getPackingSlipUrlAttribute()
@@ -168,7 +167,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     {
         $unfitBarcodes = [];
 
-        $items = $this->items;
+        $items = BulkOutboundOrderDeliveryItem::where('delivery_id', $this->id)->get();
+
         foreach ($items as $item) {
             // 该货物有新条码，直接可用自提渠道
             if ($item->new_barcode) {

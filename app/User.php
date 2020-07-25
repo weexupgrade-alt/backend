@@ -420,12 +420,7 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
 
     public function unreadMessages($limit)
     {
-        return app('message_server')->getUnreadMessage(
-            $this->id,
-            'main',
-            1,
-            $limit
-        )['data'];
+        return app('message_server')->getUnreadMessage($this->id, 'main', 1, $limit)['data'];
     }
 
     public function messageIdentification()

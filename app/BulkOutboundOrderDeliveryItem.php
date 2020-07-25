@@ -35,11 +35,7 @@ class BulkOutboundOrderDeliveryItem extends Model implements Auditable
 
     public function storageItems()
     {
-        return $this->hasMany(
-            BulkStorageBoxItem::class,
-            'commodity_id',
-            'commodity_id'
-        );
+        return $this->hasMany(BulkStorageBoxItem::class, 'commodity_id', 'commodity_id');
     }
 
     public function getKeyAttribute()

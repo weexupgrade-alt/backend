@@ -879,17 +879,19 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $service = new ZFilesService();
 
-        foreach ($this->boxes as $box) {
-            if (!$box->label_image_url) {
-                continue;
-            }
-            $mark = $box->barcodesImage();
-            $markedUrl = $service->markPDF($mark, "", "", $box->label_image_url);
+        foreach ($this->deliveries as $delivery) {
+            foreach($delivery->boxes as $box){
+                if (!$box->label_image_url) {
+                    continue;
+                }
+                $mark = $box->barcodesImage();
+                $markedUrl = $service->markPDF($mark, "", "", $box->label_image_url);
 
-            if ($markedUrl) {
-                $box->label_image_url = $markedUrl;
-                $box->save();
-                @unlink($mark);
+                if ($markedUrl) {
+                    $box->label_image_url = $markedUrl;
+                    $box->save();
+                    @unlink($mark);
+                }
             }
         }
     }
@@ -1144,22 +1146,24 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         $s = [];
 
-        foreach ($this->boxes as $box) {
-            $boxItem = [];
-            $items = $box->items;
-            foreach ($items as $item) {
-                $deliveryItem = $item->deliveryItem();
-                if (!isset($boxItem[$item->commodity_id])) {
-                    $boxItem[$item->commodity_id] = [
-                        "commodity" => $item->commodity,
-                        "new_barcode" => ($deliveryItem ? $deliveryItem->new_barcode : "N/A"),
-                        "sum" => $item->count,
-                    ];
-                    continue;
+        foreach ($this->deliveries as $delivery) {
+            foreach($delivery->boxes as $box){
+                $boxItem = [];
+                $items = $box->items;
+                foreach ($items as $item) {
+                    $deliveryItem = $item->deliveryItem();
+                    if (!isset($boxItem[$item->commodity_id])) {
+                        $boxItem[$item->commodity_id] = [
+                            "commodity" => $item->commodity,
+                            "new_barcode" => ($deliveryItem ? $deliveryItem->new_barcode : "N/A"),
+                            "sum" => $item->count,
+                        ];
+                        continue;
+                    }
+                    $boxItem[$item->commodity_id]["sum"] += $item->count;
                 }
-                $boxItem[$item->commodity_id]["sum"] += $item->count;
+                $s[$box->id] = $boxItem;
             }
-            $s[$box->id] = $boxItem;
         }
 
         return $s;

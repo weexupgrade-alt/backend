@@ -86,11 +86,9 @@
             <button data-disable-with="请等待..." type="submit" class="ivu-btn ivu-btn-primary submit-button">保存</button>
         </div>
     </div>
-
 </form>
 <script>
     $(function () {
-
         $('#shipping_channel_key').change(function () {
             var value = $(this).val();
             if (value === 'truck') {
