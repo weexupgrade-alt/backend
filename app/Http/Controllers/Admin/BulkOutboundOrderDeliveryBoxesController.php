@@ -33,9 +33,10 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         $box->base_shipping_charge = $request->input('base_shipping_charge');
         $box->weight = $request->input('weight');
 
-        if ($request->hasFile('label')) {
-            $file = $request->label->store('labels', 'qiniu');
-            $box->label_image_url = $file;
+        $label = $request->input('label');
+        // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
+        if ($label) {
+            $box->label_image_url = $label;
         }
 
         $box->packing_material_id = $request->input('packing_material_id');

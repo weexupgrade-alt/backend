@@ -100,28 +100,30 @@ class OutboundOrderDeliveriesController extends BaseController
     public function updateSlip($id, Request $request)
     {
         $isPartnered  = $request->input('is_partnered', false);
-        $shipmentType = $request->input('shipment_type', '');
-        $shippingChannelKey = $request->input('shipping_channel_key', '');
+        $shipmentType = $request->input('shipment_type', null);
+        $shippingChannelKey = $request->input('shipping_channel_key', null);
+        $packingSlip = $request->input('packing_slip', null);
+        $billOfLanding = $request->input('bill_of_landing', null);
 
         $delivery = $this->findResource($id);
         $delivery->is_partnered = $isPartnered;
 
-        if (!empty($shipmentType)) {
+        if ($shipmentType) {
             $delivery->shipment_type = $shipmentType;
         }
 
-        if (!empty($shippingChannelKey)) {
+        if ($shippingChannelKey) {
             $delivery->shipping_channel_key = $shippingChannelKey;
         }
 
-        if ($request->hasFile('packing_slip')) {
-            $file = $request->packing_slip->store('slips', 'qiniu');
-            $delivery->packing_slip_url = $file;
+        // slips/S2A2Cpu7Kp7bIS3sGtotfOr6wRaTFpaaGShJdiDE.pdf
+        if ($packingSlip) {
+            $delivery->packing_slip_url = $packingSlip;
         }
 
-        if ($request->hasFile('bill_of_landing')) {
-            $file = $request->bill_of_landing->store('slips', 'qiniu');
-            $delivery->bill_of_landing = $file;
+        // slips/6aMw6P5EGZIFgfkkJ3YS6PwZg8r4xuffgbFWzLvi.pdf
+        if ($billOfLanding) {
+            $delivery->bill_of_landing = $billOfLanding;
         }
 
         $delivery->save();
