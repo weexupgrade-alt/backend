@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\Charge\Manager;
 
 use App\Services\Charge\ChargeItem;
@@ -25,7 +26,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
         $perBeyond = 0.5;
         $totalWeight = 0;
 
-        foreach ($this->chargeable->boxes as $box) {
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
             $totalWeight += $box->weight;
         }
 

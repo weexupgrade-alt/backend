@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\Charge\Manager;
 
 use App\Services\Charge\ChargeItem;
@@ -21,7 +22,7 @@ class BulkVEOrderManager extends BulkOutboundOrderManager
     {
         $perCharge = 3.5;
 
-        $charge = $perCharge * $this->chargeable->boxes->count();
+        $charge = $perCharge * $this->chargeable->deliveryBoxes()->count();
 
         //卡板（托盘）的处理费
         $perTrayCharge = 5;
@@ -42,7 +43,7 @@ class BulkVEOrderManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->boxes as $box) {
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
             if ($box->packingMaterial && $box->packingMaterial->name == '自定义') {
                 $charge += $box->packingMaterial->charge;
             }

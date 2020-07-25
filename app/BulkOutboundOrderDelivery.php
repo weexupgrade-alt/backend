@@ -29,6 +29,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'remark',
     ];
 
+    protected $appends = ['unfit_custom_channel_barcodes'];
+
     public function shipTo()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');

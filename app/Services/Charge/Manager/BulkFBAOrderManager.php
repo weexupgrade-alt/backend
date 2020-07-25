@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\Charge\Manager;
 
 use App\Services\Charge\ChargeItem;
@@ -21,7 +22,7 @@ class BulkFBAOrderManager extends BulkOutboundOrderManager
 
     public function getHandleCharge()
     {
-        $charge = 2 * $this->chargeable->boxes->count();
+        $charge = 2 * $this->chargeable->deliveryBoxes()->count();
 
         //卡板（托盘）的处理费
         $perTrayCharge = 5;
@@ -30,7 +31,7 @@ class BulkFBAOrderManager extends BulkOutboundOrderManager
         $discount = $this->getProcessingChargeDiscount();
         $operator = $discount > 0 ? "+"  : "-";
         $discount = $discount !== null ? abs($discount) : null;
-        $discount = $discount * $this->chargeable->boxes->count();
+        $discount = $discount * $this->chargeable->deliveryBoxes()->count();
 
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [

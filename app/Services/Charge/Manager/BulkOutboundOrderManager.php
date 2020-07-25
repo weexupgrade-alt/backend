@@ -90,7 +90,7 @@ class BulkOutboundOrderManager extends ChargeManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->boxes as $box) {
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
             if ($box->packingMaterial) {
                 $charge += $box->packingMaterial->charge;
             }
@@ -156,9 +156,7 @@ class BulkOutboundOrderManager extends ChargeManager
         $operator = $discount > 0 ? "+"  : "-";
         $discount = $discount !== null ? abs($discount) : null;
 
-        $boxes = $this->chargeable->boxes;
-
-        foreach ($boxes as $box) {
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
             if ($box->items->count() <= $gateCount) {
                 continue;
             }

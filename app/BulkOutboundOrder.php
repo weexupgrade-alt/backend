@@ -343,6 +343,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return true;
     }
 
+    public function deliveryBoxes()
+    {
+        $boxes = collect([]);
+        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
+
+        foreach ($deliveries as $delivery) {
+            $boxes = $boxes->merge($delivery->boxes);
+        }
+
+        return $boxes;
+    }
+
     public function autoSetTray()
     {
         $trayCount = 0;
@@ -879,19 +891,17 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $service = new ZFilesService();
 
-        foreach ($this->deliveries as $delivery) {
-            foreach($delivery->boxes as $box){
-                if (!$box->label_image_url) {
-                    continue;
-                }
-                $mark = $box->barcodesImage();
-                $markedUrl = $service->markPDF($mark, "", "", $box->label_image_url);
+        foreach ($this->deliveryBoxes() as $box) {
+            if (!$box->label_image_url) {
+                continue;
+            }
+            $mark = $box->barcodesImage();
+            $markedUrl = $service->markPDF($mark, "", "", $box->label_image_url);
 
-                if ($markedUrl) {
-                    $box->label_image_url = $markedUrl;
-                    $box->save();
-                    @unlink($mark);
-                }
+            if ($markedUrl) {
+                $box->label_image_url = $markedUrl;
+                $box->save();
+                @unlink($mark);
             }
         }
     }
@@ -1082,16 +1092,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         $s = [];
 
-        foreach ($this->deliveries as $delivery) {
-            $boxes = $delivery->boxes;
-            foreach ($boxes as $key => $box) {
-                $tracking = $box->tracking_no;
-                $br = "";
-                if ($tracking && $insertBr && ($key + 1) % $brCount == 0) {
-                    $br = "<br>";
-                }
-                $s[] = $tracking . "; " . $br;
+        foreach ($this->deliveryBoxes() as $key => $box) {
+            $tracking = $box->tracking_no;
+            $br = "";
+            if ($tracking && $insertBr && ($key + 1) % $brCount == 0) {
+                $br = "<br>";
             }
+            $s[] = $tracking . "; " . $br;
         }
 
         return implode('', $s);
@@ -1146,24 +1153,22 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         $s = [];
 
-        foreach ($this->deliveries as $delivery) {
-            foreach($delivery->boxes as $box){
-                $boxItem = [];
-                $items = $box->items;
-                foreach ($items as $item) {
-                    $deliveryItem = $item->deliveryItem();
-                    if (!isset($boxItem[$item->commodity_id])) {
-                        $boxItem[$item->commodity_id] = [
-                            "commodity" => $item->commodity,
-                            "new_barcode" => ($deliveryItem ? $deliveryItem->new_barcode : "N/A"),
-                            "sum" => $item->count,
-                        ];
-                        continue;
-                    }
-                    $boxItem[$item->commodity_id]["sum"] += $item->count;
+        foreach ($this->deliveryBoxes() as $box) {
+            $boxItem = [];
+            $items = $box->items;
+            foreach ($items as $item) {
+                $deliveryItem = $item->deliveryItem();
+                if (!isset($boxItem[$item->commodity_id])) {
+                    $boxItem[$item->commodity_id] = [
+                        "commodity" => $item->commodity,
+                        "new_barcode" => ($deliveryItem ? $deliveryItem->new_barcode : "N/A"),
+                        "sum" => $item->count,
+                    ];
+                    continue;
                 }
-                $s[$box->id] = $boxItem;
+                $boxItem[$item->commodity_id]["sum"] += $item->count;
             }
+            $s[$box->id] = $boxItem;
         }
 
         return $s;

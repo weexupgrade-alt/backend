@@ -20,7 +20,7 @@ class BulkWayfairOrderManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->boxes as $box) {
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
             $charge += 2.5;
 
             $weight = $box->calculateBoxTotalWeight();
@@ -35,7 +35,7 @@ class BulkWayfairOrderManager extends BulkOutboundOrderManager
         $discount = $this->getProcessingChargeDiscount();
         $operator = $discount > 0 ? "+"  : "-";
         $discount = $discount !== null ? abs($discount) : null;
-        $discount = $discount * $this->chargeable->boxes->count();
+        $discount = $discount * $this->chargeable->deliveryBoxes()->count();
 
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [
