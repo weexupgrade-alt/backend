@@ -20,6 +20,11 @@ class HomeController extends BaseController
         return $this->response();
     }
 
+    public function qiniuToken()
+    {
+        return $this->response(Helper::qiniuToken());
+    }
+
     public function revisionable(Request $request)
     {
         $queryUserId = $request->input('queryUserId');

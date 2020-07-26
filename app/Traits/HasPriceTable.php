@@ -62,6 +62,10 @@ trait HasPriceTable
             throw new \Exception("不支持的保留费用{$chargeName}, 请检查");
         }
 
+        if (!is_numeric($addtionPrice)) {
+            throw new \Exception("费用{$addtionPrice}必须为数字, 请检查");
+        }
+
         if (!isset($this->addtion_price_table)) {
             $priceTable = [];
         } else {

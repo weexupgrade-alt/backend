@@ -185,6 +185,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::delete('logout', 'Auth\LoginController@logout')->name('admin.logout');
 
+    Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('admin.qiniu-token');
     Route::get('/', 'HomeController@index')->name('admin.dashboard');
 
     Route::get('/revisionable', 'HomeController@revisionable')->name('admin.dashboard.revisionable');
