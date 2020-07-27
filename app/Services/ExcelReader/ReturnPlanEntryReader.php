@@ -99,6 +99,7 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements OnEachRow, Wit
         ]);
 
         $commodity = $this->commodityQuery()
+            ->withoutDisabled()
             ->where('barCode', $row['barCode'])
             ->where('user_id', \Auth::user()->id)
             ->first();
