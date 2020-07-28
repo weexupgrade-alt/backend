@@ -70,10 +70,7 @@ class ReturnPlanEntryStoragesController extends BaseController
             $items[$k]->storageItems = $rows;
         }
 
-        return $this->response(compact(
-            'items',
-            'commodityTotal',
-        ));
+        return $this->response(['data' => $items, 'meta' => compact('commodityTotal')]);
     }
 
     public function warehouseStorage(Request $request)
@@ -81,7 +78,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         $containerId = $request->get('container_id', '');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = BulkStorageBox::whereHas('container', function ($query) use ($warehouseId) {
+        $query = BulkStorageBox::with(['items.commodity'])->whereHas('container', function ($query) use ($warehouseId) {
             return $query->where('warehouse_id', $warehouseId);
         });
 

@@ -50,7 +50,7 @@ class SearchController extends Controller
               and outbound_orders.deleted_at IS NULL
               and order_items.orderable_type = 'App\OutboundOrder'
             ) as need_count
-        "))->where('user_id', Auth::user()->id)->with(['rack', 'stack'])->where(function ($query) {
+        "))->where('user_id', Auth::user()->id)->with(['racks', 'stacks'])->where(function ($query) {
             $query->orWhereHas('rack');
             $query->orWhereHas('stack');
         });

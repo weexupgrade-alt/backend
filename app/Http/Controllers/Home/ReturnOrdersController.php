@@ -94,8 +94,8 @@ class ReturnOrdersController extends BaseController
     public function show($id)
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
-
-        return $this->response($order);
+        $html = view('home.return-orders.show', compact('order'))->render();
+        return response($html);
     }
 
     public function update($id, Request $request)

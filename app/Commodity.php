@@ -87,7 +87,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->hasMany(WarehouseEntryBoxItem::class);
     }
 
-    public function rack()
+    public function racks()
     {
         return $this->hasMany(
             WarehouseStorageRake::class,
@@ -96,7 +96,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         );
     }
 
-    public function stack()
+    public function stacks()
     {
         return $this->hasMany(
             WarehouseStorageStack::class,
@@ -107,14 +107,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function rackByWarehouse($warehouseId)
     {
-        return $this->rack()
+        return $this->racks()
             ->where('warehouse_id', $warehouseId)
             ->first();
     }
 
     public function stackByWarehouse($warehouseId)
     {
-        return $this->stack()
+        return $this->stacks()
             ->where('warehouse_id', $warehouseId)
             ->first();
     }
