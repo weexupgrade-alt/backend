@@ -115,7 +115,6 @@ class OutboundOrdersController extends BaseController
         $queryOrderId = $request->input('queryOrderId');
 
         $SKU = $request->input('SKU');
-        $barCode = $request->input('barCode');
         $queryShopName = $request->input('queryShopName');
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');

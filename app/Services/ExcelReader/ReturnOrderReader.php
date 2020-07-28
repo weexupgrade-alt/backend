@@ -90,6 +90,7 @@ class ReturnOrderReader extends DefaultValueBinder implements OnEachRow, WithHea
         ]);
 
         $commodity = $this->commodityQuery()
+            ->withoutDisabled()
             ->where('SKU', $row['SKU'])
             ->where('user_id', \Auth::user()->id)
             ->first();

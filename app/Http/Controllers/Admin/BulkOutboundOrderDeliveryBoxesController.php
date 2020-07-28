@@ -29,11 +29,11 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
-        $box->tracking_no = $request->input('tracking_number');
+        $box->tracking_no = $request->input('tracking_no');
         $box->base_shipping_charge = $request->input('base_shipping_charge');
         $box->weight = $request->input('weight');
 
-        $label = $request->input('label');
+        $label = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
         if ($label) {
             $box->label_image_url = $label;

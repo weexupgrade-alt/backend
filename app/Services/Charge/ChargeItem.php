@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\Charge;
 
 use App\Exceptions\LogicException;
@@ -10,7 +11,7 @@ class ChargeItem
     protected $operation;
     protected $addtion;
 
-    public function __construct($name, $base, $operation=[], $addtion=[])
+    public function __construct($name, $base, $operation = [], $addtion = [])
     {
         $this->name = $name;
         $this->base = $base;
@@ -39,7 +40,7 @@ class ChargeItem
 
         if (isset($this->addtion) && is_array($this->addtion)) {
             foreach ($this->addtion as $addtion) {
-                $amount += $addtion['price'];
+                $amount += (is_numeric($addtion['price']) ? $addtion['price'] : 0);
             }
         }
 

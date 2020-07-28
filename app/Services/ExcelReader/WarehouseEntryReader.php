@@ -84,6 +84,7 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
         $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
 
         $commodity = $this->commodityQuery()
+            ->withoutDisabled()
             ->where('SKU', $row['SKU'])
             ->where('user_id', \Auth::user()->id)
             ->first();
