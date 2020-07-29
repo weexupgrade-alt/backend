@@ -15,6 +15,12 @@ class AssignGuardMiddleware
      */
     public function handle($request, Closure $next, $guard = null)
     {
+        $urlToken = $request->input('token');
+
+        if ($urlToken) {
+            $request->headers->set('authorization', 'Bearer '.$urlToken);
+        }
+
         if ($guard != null)
             auth()->shouldUse($guard);
         return $next($request);
