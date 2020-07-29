@@ -6,15 +6,11 @@ use App\Helper;
 use App\Http\Controllers\Home\BaseController;
 use App\User;
 use App\UserBill;
+use App\Warehouse;
 use Illuminate\Support\Facades\Auth;
 
 class HomeController extends BaseController
 {
-    /**
-     * Show the application dashboard.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
         if (Auth::user()->balance + Auth::user()->credit < 0) {
@@ -26,6 +22,12 @@ class HomeController extends BaseController
         $amount = UserBill::where('user_id', \Auth::user()->id)->where('status', 0)->sum('amount');
 
         return $this->response(compact('unreadMessageCount', 'amount'));
+    }
+
+    public function warehouses()
+    {
+        $warehouses = Warehouse::select(['id','code'])->get();
+        return $this->response($warehouses);
     }
 
     public function qiniuToken()

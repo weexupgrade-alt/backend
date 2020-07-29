@@ -63,8 +63,8 @@ Route::namespace('WeChat')->group(function () {
     Route::get('/weixin/account/delete/{id}', 'IndexController@deleteAccounts')->name('weixin.account.delete');
 });
 
-// 邮箱验证
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
+Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     // 个人 API TOKEN
