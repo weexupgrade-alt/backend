@@ -118,8 +118,8 @@ class BatchOutboundOrdersController extends BaseController
     public function show($id)
     {
         $batchOrder = BatchOutboundOrder::with('orders.items.commodity')->find($id);
-
-        return $this->response($batchOrder);
+        $html = view('admin.batch-outbound-orders.show', compact('batchOrder'))->render();
+        return response($html);
     }
 
     public function finish($id)

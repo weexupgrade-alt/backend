@@ -33,7 +33,7 @@ class BulkWarehouseEntriesController extends BaseController
 
     public function putAway(Request $request, $id)
     {
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $this->findResourceById($id, null, 'boxes');
 
         if (is_null($warehouseEntry)) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
@@ -159,7 +159,7 @@ class BulkWarehouseEntriesController extends BaseController
     {
         $warehouseEntry = $this->findResourceById($id);
         if ($request->isMethod('post')) {
-            $arrive = $request->get('arrive_count');
+            $arrive = $request->json();
 
             \DB::transaction(function () use ($arrive, $warehouseEntry) {
                 foreach ($arrive as $key => $item) {

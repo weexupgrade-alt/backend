@@ -21,7 +21,8 @@ class OutboundOrdersController extends BaseController
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
 
-        $order = OutboundOrder::decideTrashed()->with('items.commodity.rack')
+        $order = OutboundOrder::decideTrashed()
+            ->with('items.commodity.racks')
             ->where('orderId', $query1)
             ->orWhere('tracking_no', $query1)
             ->orWhere('orderId', $query2)

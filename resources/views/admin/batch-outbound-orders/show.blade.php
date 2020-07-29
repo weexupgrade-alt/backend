@@ -14,7 +14,7 @@
         </tr>
         </thead>
         <tbody>
-        @foreach ($batch_order->orders as $order)
+        @foreach ($batchOrder->orders as $order)
             @foreach ($order->items as $item)
                 <tr>
                     <td>{{ $order->orderId }}</td>

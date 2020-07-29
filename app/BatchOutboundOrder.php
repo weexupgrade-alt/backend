@@ -16,6 +16,8 @@ class BatchOutboundOrder extends Model implements Auditable
     const STATE_SORTING = 'sorting';
     const STATE_SORTED = 'sorted';
 
+    protected $appends = ['order_count', 'sku_count', 'commodity_count'];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -45,5 +47,29 @@ class BatchOutboundOrder extends Model implements Auditable
     public function orders()
     {
         return $this->hasMany(OutboundOrder::class, 'batch_id');
+    }
+
+    public function getOrderCountAttribute()
+    {
+        return $this->orders->count();
+    }
+
+    public function getSkuCountAttribute()
+    {
+        return $this->orders->reduce(function($carry, $order) {
+            $skuCount = $order->items->count();
+            return $carry + $skuCount;
+        }, 0);
+    }
+
+    public function getCommodityCountAttribute()
+    {
+        return $this->orders->reduce(function($carry, $order) {
+            $commodityCount = $order->items->reduce(function($itemCount, $item) {
+                return $itemCount + $item->count;
+            }, 0);
+
+            return $carry + $commodityCount;
+        }, 0);
     }
 }

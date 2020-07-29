@@ -14,8 +14,8 @@ class DailyOrdersController extends BaseController
     public function index()
     {
         $orders_query = OutboundOrder::query()
-            ->with('items.commodity.rack')
-            ->with('items.commodity.stack')
+            ->with('items.commodity.racks')
+            ->with('items.commodity.stacks')
             ->where('state', OutboundOrder::STATE_SORTED)
             ->where('is_imported', false)
             ->whereHas('stateLogs', function ($query) {

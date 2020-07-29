@@ -27,7 +27,7 @@
                         'title' => __('attributes.order-count'),
                         'render' => function($item) {
                             return $item->orders->reduce(function($carry, $order) {
-                            return $carry + 1;
+                                return $carry + 1;
                             }, 0);
                         }
                     ],
@@ -35,12 +35,11 @@
                         'title' => __('attributes.sku-count'),
                         'render' => function($item) {
                             return $item->orders->reduce(function($carry, $order) {
+                                $skuCount = $order->items->reduce(function($itemCount, $item) {
+                                    return $itemCount + 1;
+                                }, 0);
 
-                            $order_skus = $order->items->reduce(function($itemCount, $item) {
-                                return $itemCount + 1;
-                            }, 0);
-
-                            return $carry + $order_skus;
+                                return $carry + $skuCount;
                             }, 0);
                         }
                     ],
@@ -48,12 +47,11 @@
                         'title' => __('attributes.commodity-count'),
                         'render' => function($item) {
                             return $item->orders->reduce(function($carry, $order) {
+                                $commodityCount = $order->items->reduce(function($itemCount, $item) {
+                                    return $itemCount + $item->count;
+                                }, 0);
 
-                            $order_skus = $order->items->reduce(function($itemCount, $item) {
-                                return $itemCount + $item->count;
-                            }, 0);
-
-                            return $carry + $order_skus;
+                                return $carry + $commodityCount;
                             }, 0);
                         }
                     ]

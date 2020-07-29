@@ -46,8 +46,8 @@ class OutboundOrder extends ShippingOrder implements
     protected $with = [
         'items.commodity',
         'shipTo',
-        'items.commodity.rack',
-        'items.commodity.stack',
+        'items.commodity.racks',
+        'items.commodity.stacks',
     ];
 
     protected $table = 'outbound_orders';
