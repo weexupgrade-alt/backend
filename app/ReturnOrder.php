@@ -109,6 +109,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return $this->items;
     }
 
+    public function getOrderType()
+    {
+        return ReturnOrder::class;
+    }
+
     public function isBillThirdParty()
     {
         return false;

@@ -5,6 +5,7 @@ namespace App\Services\Logistics;
 use App\DimensionConverter;
 use App\DimensionWithUnit;
 use App\Exceptions\LogicException;
+use App\ReturnOrder;
 use App\WeightConverter;
 use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\ResponseInterface;
@@ -279,10 +280,18 @@ class Ups extends Carrier
 
     protected function getShipmentParams()
     {
+        $shipTo = $this->getShipTo();
+        $shipFrom = $this->getShipper();
+
+        // if ($this->order->getOrderType() == ReturnOrder::class) {
+        //     $shipFrom = $this->getShipTo();
+        //     $shipTo = $this->getShipper();
+        // }
+
         $shipment = [
             'PaymentInformation' => $this->getShipmentRequestPaymentInformation(),
-            'Shipper' => $this->getShipper(),
-            'ShipTo' => $this->getShipTo(),
+            'Shipper' => $shipFrom,
+            'ShipTo' => $shipTo,
             'Service' => $this->getService(),
             'Package' => $this->getPackage(),
             'PackageID' => $this->order->orderId,
@@ -290,6 +299,10 @@ class Ups extends Carrier
                 'NegotiatedRatesIndicator' => 'True'
             ]
         ];
+
+        if ($this->order->getOrderType() == ReturnOrder::class) {
+            $shipment['ReturnService']['Code'] = '8'; // 9
+        }
 
         if ($this->isMailInnovation()) {
             $shipment['USPSEndorsement'] = '5';

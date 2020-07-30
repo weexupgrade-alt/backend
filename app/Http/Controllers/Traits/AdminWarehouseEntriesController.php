@@ -140,7 +140,7 @@ trait AdminWarehouseEntriesController
     public function print($id)
     {
         $warehouseEntry = $this->getResourceQuery()->with('boxes.items')->where(['id' => $id])->first();
-        return $this->response($warehouseEntry);
+        return view('admin.warehouse-entries.print', compact('warehouseEntry'));
     }
 
     public function update($id, Request $request)

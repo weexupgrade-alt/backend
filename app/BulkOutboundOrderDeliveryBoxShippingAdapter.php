@@ -91,4 +91,9 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     {
         return $this->warehouse_id;
     }
+
+    public function getOrderType()
+    {
+        return BulkOutboundOrder::class;
+    }
 }

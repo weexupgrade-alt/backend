@@ -93,6 +93,11 @@ class DirectOrder extends OutboundOrder implements Auditable
         return 0;
     }
 
+    public function getOrderType()
+    {
+        return DirectOrder::class;
+    }
+
     public static function normalChannelKeys()
     {
         return ['ZIPTO_LTWT', 'ZIPTO_EXP', 'FedEx'];

@@ -396,6 +396,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->warehouse_id;
     }
 
+    public function getOrderType()
+    {
+        return OutboundOrder::class;
+    }
+
     /**
      * update order's label image url and tracking number
      * @param $labelUrl

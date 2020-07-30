@@ -1,4 +1,5 @@
 <?php
+
 namespace App;
 
 interface ShippingOrderInterface
@@ -18,4 +19,6 @@ interface ShippingOrderInterface
     public function getShippingChannel();
 
     public function getWarehouseId();
+
+    public function getOrderType();
 }

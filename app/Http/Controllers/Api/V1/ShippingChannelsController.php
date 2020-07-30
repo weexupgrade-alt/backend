@@ -271,4 +271,9 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     {
         return 1;
     }
+
+    public function getOrderType()
+    {
+        return null;
+    }
 }

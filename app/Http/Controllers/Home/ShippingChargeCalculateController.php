@@ -85,7 +85,7 @@ class ShippingChargeCalculateController extends BaseController
                 $price = null;
                 $errors = [$e->getMessage()];
             }
-    
+
             $serviceChargeRate = $channel->getAttribute('service_charge_rate', 0);
 
             if ($serviceChargeRate && $price) {
@@ -196,5 +196,10 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public function getWarehouseId()
     {
         return 1;
+    }
+
+    public function getOrderType()
+    {
+        return null;
     }
 }

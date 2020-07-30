@@ -1,4 +1,5 @@
 <?php
+
 namespace App;
 
 class BulkOutboundOrderDeliveryShippingAdapter implements ShippingOrderInterface
@@ -89,5 +90,10 @@ class BulkOutboundOrderDeliveryShippingAdapter implements ShippingOrderInterface
     public function getWarehouseId()
     {
         return $this->delivery->order->warehouse_id;
+    }
+
+    public function getOrderType()
+    {
+        return BulkOutboundOrder::class;
     }
 }

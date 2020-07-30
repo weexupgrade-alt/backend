@@ -29,10 +29,10 @@ trait WarehouseEntriesController
 
     public function print($id)
     {
-        $warehouseEntry = $this->getResourceQuery()->with('boxes.items.commodity')->find($id);
-        $isBulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
+        $warehouse_entry = $this->getResourceQuery()->with('boxes.items.commodity')->find($id);
+        $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
 
-        return $this->response(['data' => $warehouseEntry, 'meta' => compact('isBulk')]);
+        return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
     }
 
     public function index(Request $request)
