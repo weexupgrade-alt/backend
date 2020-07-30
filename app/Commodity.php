@@ -89,12 +89,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function racks()
     {
-        return $this->hasMany( WarehouseStorageRake::class, 'commodity_id', 'id');
+        return $this->hasMany(WarehouseStorageRake::class, 'commodity_id', 'id');
     }
 
     public function stacks()
     {
-        return $this->hasMany( WarehouseStorageStack::class, 'commodity_id', 'id');
+        return $this->hasMany(WarehouseStorageStack::class, 'commodity_id', 'id');
     }
 
     public function rackByWarehouse($warehouseId)

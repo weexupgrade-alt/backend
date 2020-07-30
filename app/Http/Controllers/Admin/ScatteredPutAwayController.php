@@ -20,12 +20,19 @@ class ScatteredPutAwayController extends BaseController
         $commodity = null;
 
         if ($commit) {
-            $commodity = Commodity::with(['racks', 'stacks'])
+            $commodity = Commodity::with([
+                'racks' => function ($query) use ($warehouseId) {
+                    $query->where('warehouse_id', $warehouseId);
+                },
+                'stacks' => function ($query) use ($warehouseId) {
+                    $query->where('warehouse_id', $warehouseId);
+                },
+            ])
                 ->where('barCode', $barCode)
                 ->whereHas('warehouses', function ($q) use ($warehouseId) {
                     $q->where('warehouse_id', $warehouseId);
                 })
-                ->first();
+                ->first()->makeVisible(['racks', 'stacks']);
 
             if (!$commodity) {
                 $flushMessage = [
