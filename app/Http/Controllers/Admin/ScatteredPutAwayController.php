@@ -52,7 +52,7 @@ class ScatteredPutAwayController extends BaseController
     {
         $changeMethod = $request->input('change-method');
         $quantity = $request->input('quantity');
-        $warehouseId = $request->input('warehouseId');
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $commodity = Commodity::find($id);
 

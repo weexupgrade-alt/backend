@@ -39,6 +39,8 @@ class SupportTicket extends AppModel implements Auditable
         'compensate_time',
     ];
 
+    protected $appends = ['order_amount', 'statement_amount', 'original_catgory', 'human_status'];
+
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -74,7 +76,7 @@ class SupportTicket extends AppModel implements Auditable
         $this->attributes['images'] = json_encode($value);
     }
 
-    public function humanStatus()
+    public function getHumanStatusAttribute()
     {
         switch ($this->status) {
             case self::TICKET_CREATED:
@@ -119,18 +121,17 @@ class SupportTicket extends AppModel implements Auditable
         return 'T-' . $today . '-' . $user_id . '-' . $id;
     }
 
-    public function orderAmount()
+    public function getOrderAmountAttribute()
     {
         $order = OutboundOrder::where('orderId', $this->order_number)->first();
+
         if ($order) {
             $priceTable = $order->price_table;
             return isset($priceTable['sum']) ? $priceTable['sum'] : 0;
         }
 
-        $order = BulkOutboundOrder::where(
-            'orderId',
-            $this->order_number
-        )->first();
+        $order = BulkOutboundOrder::where('orderId', $this->order_number)->first();
+
         if ($order) {
             $priceTable = $order->price_table;
             return isset($priceTable['sum']) ? $priceTable['sum'] : 0;
@@ -139,12 +140,10 @@ class SupportTicket extends AppModel implements Auditable
         return 0;
     }
 
-    public function statementAmount()
+    public function getStatementAmountAttribute()
     {
-        $statement = UserStatement::where(
-            'statementId',
-            $this->serial_number
-        )->first();
+        $statement = UserStatement::where('statementId', $this->serial_number)->first();
+
         if ($statement) {
             return $statement->in > 0 ? $statement->in : $statement->out;
         }
@@ -152,7 +151,7 @@ class SupportTicket extends AppModel implements Auditable
         return 0;
     }
 
-    public function catgory()
+    public function getOriginalCatgoryAttribute()
     {
         $catgory = '';
         $ticket = self::whereNotNull('catgory')

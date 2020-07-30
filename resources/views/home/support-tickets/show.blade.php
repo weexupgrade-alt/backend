@@ -81,9 +81,6 @@
                     </div>
                 </li>
                 @endif
-
-
-
             </ul>
             @if($item->status != \App\SupportTicket::TICKET_CLOSED)
             <form role="form" action="{{ route('home.support-tickets.reply') }}" enctype="multipart/form-data" method="POST">
