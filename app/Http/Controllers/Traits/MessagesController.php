@@ -86,7 +86,11 @@ trait MessagesController
                     }
                 }
 
-                $messages['data'][$key]['content'] = json_encode($content);
+                $messages['data'][$key]['content'] = Helper::showMessage($content);
+            }
+        } else {
+            foreach ($messages['data'] as $key => $message) {
+                $messages['data'][$key]['content'] = Helper::showMessage($message['content']);
             }
         }
 
