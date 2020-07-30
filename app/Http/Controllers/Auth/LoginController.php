@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers\Auth;
 
+use Auth;
+use JWTAuth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use JWTAuth;
 use Tymon\JWTAuth\Exceptions\JWTException;
 
 class LoginController extends Controller
 {
     public function login(Request $request)
     {
-        $credentials = request(['username', 'password']);
+        $credentials = $request->only(['username', 'password']);
 
         if (!$token = auth()->attempt($credentials)) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -35,6 +36,7 @@ class LoginController extends Controller
     {
         return response()->json([
             'access_token' => $token,
+            'user' => Auth::guard('web')->user(),
             'token_type' => 'bearer',
             'expires_in' => auth()->factory()->getTTL() * 60
         ]);

@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Mail\UserRegister;
 use App\ShippingChannel;
+use Auth;
 use App\User;
 use App\Http\Controllers\Controller;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Foundation\Auth\RegistersUsers;
@@ -51,11 +54,26 @@ class RegisterController extends Controller
      */
     protected function validator(array $data)
     {
-        return Validator::make($data, ['username' => 'required|max:255|unique:users',
-                                       'email' => 'required|email|max:255|unique:users',
-                                       'name' => 'required',
-                                       'password' => 'required|min:6|confirmed',
-                                       'mobile' => 'required|numeric']);
+        return Validator::make($data, [
+            'username' => 'required|max:255|unique:users',
+            'email' => 'required|email|max:255|unique:users',
+            'name' => 'required',
+            'password' => 'required|min:6|confirmed',
+            'mobile' => 'required|numeric'
+        ]);
+    }
+
+    public function register(Request $request)
+    {
+        $this->validator($request->all())->validate();
+
+        event(new Registered($user = $this->create($request->all())));
+
+        if (!$token = auth()->attempt($user)) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        return $this->respondWithToken($token);
     }
 
     /**
@@ -87,6 +105,7 @@ class RegisterController extends Controller
         if ($user) {
             $allShipChannels   = config('shipping.channels');
             $default_discounts = [];
+
             foreach ($allShipChannels as $channelKey => $value) {
                 $channel = ShippingChannel::get($channelKey);
                 if ($channelKey != "PAC_SS" && !$channel->isPlusPackage()) {
@@ -94,6 +113,7 @@ class RegisterController extends Controller
                     $default_discounts[$channelKey] = $channelDiscount;
                 }
             }
+
             $user->updateDiscount($default_discounts, 0);
             $user->reviewDiscount(0);
             $url = route('home.verify-email', ['token' => $user->email_verify_token]);
@@ -102,5 +122,16 @@ class RegisterController extends Controller
         }
 
         return $user;
+    }
+
+    protected function respondWithToken($token)
+    {
+        return response()->json([
+            'access_token' => $token,
+            'user' => Auth::guard('web')->user(),
+            'redirect' => $this->redirectPath(),
+            'token_type' => 'bearer',
+            'expires_in' => auth()->factory()->getTTL() * 60
+        ]);
     }
 }

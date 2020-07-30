@@ -23,6 +23,8 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         'default_warehouse',
     ];
 
+    protected $hidden = ['password', 'remember_token'];
+
     public function role()
     {
         return $this->belongsTo(AdminRole::class, 'role_id');

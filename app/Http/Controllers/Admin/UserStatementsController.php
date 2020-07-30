@@ -93,30 +93,30 @@ class UserStatementsController extends BaseController
 
     public function store(Request $request)
     {
-        $order_id = $request->json('order_id');
-        $user_id = $request->json('user_id');
+        $orderId = $request->json('order_id');
+        $userId = $request->json('user_id');
         $amount = $request->json('amount');
         $remark = $request->json('remark');
 
-        if (empty($order_id)) {
-            $order_id = null;
+        if (empty($orderId)) {
+            $orderId = null;
         }
 
-        if ($order_id) {
-            $order = OutboundOrder::where('orderId', $order_id)->first();
+        if ($orderId) {
+            $order = OutboundOrder::where('orderId', $orderId)->first();
             if (is_null($order)) {
-                $order = BulkOutboundOrder::where('orderId', $order_id)->first();
+                $order = BulkOutboundOrder::where('orderId', $orderId)->first();
                 if (is_null($order)) {
                     throw new LogicException('无效的订单号 请核对');
                 }
             }
 
-            if ($order->user_id != $user_id) {
+            if ($order->user_id != $userId) {
                 throw new LogicException('订单号与客户ID不匹配 请核对');
             }
         }
 
-        $user = User::find($user_id);
+        $user = User::find($userId);
 
         if (is_null($user)) {
             throw new LogicException('无效的客户ID 请核对');
@@ -127,10 +127,10 @@ class UserStatementsController extends BaseController
         }
 
         if ($amount > 0) {
-            $user->addBalance($amount, $remark, $order_id);
+            $user->addBalance($amount, $remark, $orderId);
         } elseif ($amount < 0) {
             try {
-                $user->deduceBalance(-$amount, $remark, $order_id);
+                $user->deduceBalance(-$amount, $remark, $orderId);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -148,7 +148,7 @@ class UserStatementsController extends BaseController
             $query->where('user_id', $userId);
         }
         $bills = $query->paginate(50);
-        
+
         return $this->response($bills);
     }
 
@@ -156,7 +156,7 @@ class UserStatementsController extends BaseController
     public function editBill($id)
     {
         $bill = UserBill::find($id);
-        
+
         return $this->response($bill);
     }
 

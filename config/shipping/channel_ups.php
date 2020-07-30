@@ -36,6 +36,7 @@ return [
             'gravity' => 'SouthWest'
         ],
         'tracking_url' => $trackingUrl,
+        'return_channel' => true,
     ],
     // 'UPS_Express' => [
     //     'name' => 'UPS Express',

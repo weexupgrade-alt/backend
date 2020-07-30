@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Admin\Auth;
 
+use Auth;
+use JWTAuth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use JWTAuth;
 use Tymon\JWTAuth\Exceptions\JWTException;
 
 class LoginController extends Controller
@@ -35,6 +36,7 @@ class LoginController extends Controller
     {
         return response()->json([
             'access_token' => $token,
+            'user' => Auth::guard('admin')->user(),
             'token_type' => 'bearer',
             'expires_in' => auth('admin')->factory()->getTTL() * 60
         ]);
