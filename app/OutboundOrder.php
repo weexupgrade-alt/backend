@@ -389,7 +389,8 @@ class OutboundOrder extends ShippingOrder implements
     public function getHasVolumeWeightAttribute()
     {
         $channel = $this->getShippingChannel();
-        if (is_null($channel)) {
+
+        if (!$channel) {
             return false;
         }
 
@@ -1140,6 +1141,11 @@ class OutboundOrder extends ShippingOrder implements
         $weight = $this->actual_weight ?? parent::getWeightAttribute();
 
         $channel = $this->getShippingChannel();
+
+        if (is_null($channel)) {
+            return false;
+        }
+
         $volWeightParameter = $channel->getAttribute('vol_weight_parameter');
 
         // 对体积重有要求的渠道，返回体积重与实际重中大的

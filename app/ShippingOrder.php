@@ -458,6 +458,10 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      */
     public function getLabelImageUrlAttribute()
     {
+        if (!$this->getShippingChannel()) {
+            return null;
+        }
+
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
             $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($this->attributes['label_image_url']);
 

@@ -76,33 +76,20 @@ class SupportTicketsController extends BaseController
 
     public function reply(Request $request)
     {
-        $data = $request->only(['content', 'ticket_id']);
+        $data = $request->only(['content', 'ticket_id', 'images']);
 
         if (empty($data['content'])) {
-            return $this->response([], '请填写回复内容', 400);
+            Helper::flashMessage('请填写回复内容', 'danger');
+            return back();
         }
 
         $ticket = SupportTicket::ticketGroup($data['ticket_id'])->firstOrFail();
 
-        if ($request->hasFile('images')) {
-            if ($ticket->subcatgory && $ticket->subcatgory == '产品拍照') {
-                $ticket->imageCount = count($request->images);
+        if ($ticket->subcatgory && $ticket->subcatgory == '产品拍照') {
+            $ticket->imageCount = count($data['images']);
 
-                $chargeManager = $ticket->getChargeManager();
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE, true);
-            }
-
-            foreach ($request->images as $image) {
-                $data['images'][] = $image->store('images', 'qiniu');
-            }
-        }
-
-        if (isset($data['images'])) {
-            foreach ($data['images'] as $key => $val) {
-                if (is_object($val)) {
-                    unset($data['images'][$key]);
-                }
-            }
+            $chargeManager = $ticket->getChargeManager();
+            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE, true);
         }
 
         $data = array_merge($data, [

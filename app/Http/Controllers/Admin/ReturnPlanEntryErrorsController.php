@@ -50,6 +50,7 @@ class ReturnPlanEntryErrorsController extends BaseController
     {
         $error = ReturnPlanEntryError::query()->find($id);
         $images = [];
+
         foreach ($request->photos as $photo) {
             /** @var UploadedFile $photo */
             $disk = QiniuStorage::disk('qiniu');

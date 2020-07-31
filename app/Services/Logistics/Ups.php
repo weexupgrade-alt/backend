@@ -17,8 +17,8 @@ class Ups extends Carrier
     const PASSWORD = 'haose2015ABC';
     const TOKEN = '3D234E7C588A532E';
     // 1、2、3号仓库与AccountID绑定
-    const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127'];
-    const BILL_THIRD_PARTY_ACCOUNT_ID = [1 => '1Y750E', 2 => '14XF86', 3 => '14XF86'];
+    const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939'];
+    const BILL_THIRD_PARTY_ACCOUNT_ID = [1 => '1Y750E', 2 => '14XF86', 3 => '14XF86', 7 => '14XF86'];
     const MAIL_INNOVATION_SERVICE_CODES = ['M4', 'M5'];
 
     const API_SHIP_ENDPOINT = 'https://onlinetools.ups.com/rest/Ship';
@@ -113,6 +113,7 @@ class Ups extends Carrier
         $orderHeight = $this->order->height;
 
         $package = [
+            'Description' => '1',
             'Packaging' => [
                 'Code' => $this->getPackingCode(),
             ],
@@ -283,11 +284,6 @@ class Ups extends Carrier
         $shipTo = $this->getShipTo();
         $shipFrom = $this->getShipper();
 
-        // if ($this->order->getOrderType() == ReturnOrder::class) {
-        //     $shipFrom = $this->getShipTo();
-        //     $shipTo = $this->getShipper();
-        // }
-
         $shipment = [
             'PaymentInformation' => $this->getShipmentRequestPaymentInformation(),
             'Shipper' => $shipFrom,
@@ -301,7 +297,10 @@ class Ups extends Carrier
         ];
 
         if ($this->order->getOrderType() == ReturnOrder::class) {
-            $shipment['ReturnService']['Code'] = '8'; // 9
+            $shipment['ShipFrom'] = $shipFrom;
+            $shipment['ReturnService']['Code'] = '9';
+            $shipment['ReturnService']['Description'] = '1';
+            $shipment['ShipmentServiceOptions']['LabelDelivery'] = ['LabelLinksIndicator' => ""];
         }
 
         if ($this->isMailInnovation()) {
@@ -371,7 +370,7 @@ class Ups extends Carrier
             $error = $responseArray['Fault']['detail']['Errors']['ErrorDetail']['PrimaryErrorCode'];
             $code = $error['Code'];
             $message = $error['Description'];
-            throw new LogicException($message . '. Code: ' . $code);
+            throw new LogicException($message . 'Code: ' . $code);
         }
 
         if ($this->params['Service']['Code'] == 'M4') {

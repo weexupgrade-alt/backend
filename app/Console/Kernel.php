@@ -10,6 +10,7 @@ use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\InitWarehouse;
+use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\SyncCommodityStockCount;
 use App\Console\Commands\SyncProductsMabang;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
@@ -43,11 +44,11 @@ class Kernel extends ConsoleKernel
         MatchWarehouseEntryWarehouseID::class,
         ScanOutboundOrder::class,
         InitWarehouse::class,
+        SendShippingRequest::class,
 
         // 单次执行数据修复
         Commands\Fixtures\FindStorageCountLessThanMounted::class,
         Commands\Fixtures\FindWarehouseEntryLogs::class,
-        Commands\Fixtures\FixUserERPMabangToNormal::class,
         Commands\Fixtures\InitWarehouseHandleItems::class,
         Commands\Fixtures\FindOutboundOrders::class,
     ];

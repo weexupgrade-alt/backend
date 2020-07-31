@@ -26,7 +26,7 @@ class HomeController extends BaseController
 
     public function warehouses()
     {
-        $warehouses = Warehouse::select(['id','code'])->get();
+        $warehouses = Warehouse::select(['id', 'country', 'code'])->get();
         return $this->response($warehouses);
     }
 
