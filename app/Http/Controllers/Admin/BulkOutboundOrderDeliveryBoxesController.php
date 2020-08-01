@@ -45,18 +45,15 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    public function create(Request $request)
-    {
-        $order_id = $request->input('order_id');
-        $order = BulkOutboundOrder::query()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($order_id);
-
-        return $this->response($order);
-    }
-
     public function store(Request $request)
     {
-        $delivery_id = $request->input('delivery_id');
-        $delivery = BulkOutboundOrderDelivery::find($delivery_id);
+        $deliveryId = $request->input('delivery_id');
+        $delivery = BulkOutboundOrderDelivery::find($deliveryId);
+
+        $bills = UserBill::hasBill($delivery->order->user_id);
+        if ($bills) {
+            return $this->response([], '该用户还有欠费账单，无法分箱', 422);
+        }
 
         $boxData = $request->json('box');
 

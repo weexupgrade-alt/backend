@@ -222,7 +222,8 @@ class CommoditiesController extends BaseController
             }
 
             MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count);
-            return $this->response();
         });
+
+        return $this->response();
     }
 }

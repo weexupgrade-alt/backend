@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\Auth;
 
 use Auth;
 use JWTAuth;
+use App\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Tymon\JWTAuth\Exceptions\JWTException;
@@ -21,6 +22,22 @@ class LoginController extends Controller
         return $this->respondWithToken($token);
     }
 
+    public function loginAsUser($id)
+    {
+        $user = User::find($id);
+
+        if (!$token = auth()->login($user)) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        return $this->respondWithToken($token, $user);
+    }
+
+    public function me()
+    {
+        return response()->json(auth('admin')->user());
+    }
+
     public function logout()
     {
         auth('admin')->logout();
@@ -32,11 +49,13 @@ class LoginController extends Controller
         return $this->respondWithToken(auth('admin')->refresh());
     }
 
-    protected function respondWithToken($token)
+    protected function respondWithToken($token, $user = null)
     {
+        $user = $user ?: Auth::guard('admin')->user();
+
         return response()->json([
             'access_token' => $token,
-            'user' => Auth::guard('admin')->user(),
+            'user' => $user,
             'token_type' => 'bearer',
             'expires_in' => auth('admin')->factory()->getTTL() * 60
         ]);

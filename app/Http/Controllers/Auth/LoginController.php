@@ -21,6 +21,11 @@ class LoginController extends Controller
         return $this->respondWithToken($token);
     }
 
+    public function me()
+    {
+        return response()->json(auth()->user());
+    }
+
     public function logout()
     {
         auth()->logout();

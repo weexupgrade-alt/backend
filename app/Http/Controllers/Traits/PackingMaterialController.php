@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Traits;
 
 use App\Http\Requests\PackingMaterialsRequest;
@@ -64,7 +65,7 @@ trait PackingMaterialController
     {
         $material = $this->findResourceById($id);
         $material->delete();
-        
+
         return $this->response();
     }
 }

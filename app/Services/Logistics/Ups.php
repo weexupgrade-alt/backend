@@ -29,9 +29,9 @@ class Ups extends Carrier
 
     public function setBillThirdParty($key = null)
     {
-        if (strtolower($key) == 'vc'){
+        if (strtolower($key) == 'vc') {
             $this->billThirdPartyAccount = '1Y750E';
-        }else {
+        } else {
             $this->billThirdPartyAccount = '14XF86';
         }
 
@@ -184,7 +184,7 @@ class Ups extends Carrier
     protected function getCN22Form()
     {
         return [
-            'InternationalForms' => [''
+            'InternationalForms' => [
                 'FormType' => '09',
                 'CN22Form' => [
                     'LabelSize' => '6',

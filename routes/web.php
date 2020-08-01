@@ -72,6 +72,8 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         return view('home.account.personal_access_token');
     })->name('home.account.personal-tokens');
 
+    Route::get('me', 'Auth\LoginController@me')->name('home.me');
+
     Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('home.qiniu-token');
     Route::get('/', 'HomeController@index')->name('user.dashboard');
 
@@ -184,6 +186,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::any('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');
 
     Route::delete('logout', 'Auth\LoginController@logout')->name('admin.logout');
+    Route::get('users/{id}/login', 'Auth\LoginController@loginAsUser')->name('admin.users.login');
+    Route::get('me', 'Auth\LoginController@me')->name('admin.me');
 
     Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('admin.qiniu-token');
     Route::get('/', 'HomeController@index')->name('admin.dashboard');
@@ -210,7 +214,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('users/{id}/discounts', 'UsersController@saveDiscounts')->name('admin.users.saveDiscounts');
 
     Route::resource('users', 'UsersController', ['as' => 'admin']);
-    Route::get('users/{id}/login', 'UsersController@loginAsUser')->name('admin.users.login');
 
     // 商品
     Route::resource('commodities', 'CommoditiesController', ['as' => 'admin']);

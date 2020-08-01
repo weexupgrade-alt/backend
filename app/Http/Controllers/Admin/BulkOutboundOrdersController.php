@@ -103,9 +103,8 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         $file = $this->imagesToPdf($imageUrls);
-        $redirect = '/labels-dir/' . basename($file);
 
-        return $this->response(compact('redirect'));
+        return redirect('/labels-dir/' . basename($file));
     }
 
     public function printPickList($id)

@@ -39,14 +39,6 @@ class UsersController extends BaseController
         return $this->response($users);
     }
 
-    public function loginAsUser($id)
-    {
-        \Auth::guard('user_employee')->logout();
-        $user = User::find($id);
-        Auth::guard('web')->login($user);
-        return $this->response(['redirect' => '/home']);
-    }
-
     public function showChangeState($id)
     {
         $user = User::find($id);

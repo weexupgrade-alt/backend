@@ -22,7 +22,7 @@ class WarehouseAddressController extends BaseController
     public function edit($id)
     {
         $address = Warehouse::find($id);
-        
+
         return $this->response($address);
     }
 
