@@ -1,6 +1,6 @@
 <div style="width: 100%">
-    <table class="table table-bordered table-striped">
-        <thead>
+    <table style="word-break:break-word;width:100%;">
+        <thead class="ant-table-thead wrapline">
         <tr>
             <th>订单号</th>
             <th>追踪号</th>
@@ -13,7 +13,7 @@
             <th>密集区数量</th>
         </tr>
         </thead>
-        <tbody>
+        <tbody class="ant-table-tbody wrapline">
         @foreach ($batchOrder->orders as $order)
             @foreach ($order->items as $item)
                 <tr>

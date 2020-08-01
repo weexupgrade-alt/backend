@@ -13,16 +13,16 @@
 @section('content')
     @component('components.content-page', ['title' => '查看图片'])
         @component('components.box')
-            <table class="table table-bordered table-striped">
-                <thead>
-                <tr>
-                    <th>客户ID</th>
-                    <th>退仓单号</th>
-                    <th>扫瞄条码</th>
-                    <th>数量</th>
-                </tr>
+            <table style="word-break:break-word;width:100%;">
+                <thead class="ant-table-thead wrapline">
+                    <tr>
+                        <th>客户ID</th>
+                        <th>退仓单号</th>
+                        <th>扫瞄条码</th>
+                        <th>数量</th>
+                    </tr>
                 </thead>
-                <tbody>
+                <tbody class="ant-table-tbody wrapline">
                 <tr>
                     <td>{{ $error->user_id }}</td>
                     <td>{{ $error->tracking }}</td>
@@ -35,14 +35,14 @@
 
             @if ($error->hasImages())
                 <div style="margin-top: 10px"></div>
-                <table class="table table-bordered table-striped">
-                    <thead>
-                    <tr>
-                        <th>序号</th>
-                        <th>图片</th>
-                    </tr>
+                <table style="word-break:break-word;width:100%;">
+                    <thead class="ant-table-thead wrapline">
+                        <tr>
+                            <th>序号</th>
+                            <th>图片</th>
+                        </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="ant-table-tbody wrapline">
                         @foreach($error->images as $key => $image)
                             <tr>
 
@@ -56,4 +56,3 @@
         @endcomponent
     @endcomponent
 @endsection
-
