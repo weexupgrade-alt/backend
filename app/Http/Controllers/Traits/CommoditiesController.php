@@ -101,10 +101,6 @@ trait CommoditiesController
 
         $data = $request->all();
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->image->store('images', 'qiniu');
-        }
-
         $data['user_id'] = Auth::user()->id;
         $commodity = $this->createCommodity($data);
 
@@ -128,10 +124,6 @@ trait CommoditiesController
         $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
 
         $this->validate($request, $rules);
-
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->image->store('images', 'qiniu');
-        }
 
         $commodity->update($data);
 

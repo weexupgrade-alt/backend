@@ -41,6 +41,8 @@ abstract class Carrier
      */
     abstract public function getLabel();
 
+    abstract public function setBillThirdParty($key = null);
+
     /**
      * get label async
      * @return mixed

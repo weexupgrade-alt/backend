@@ -19,6 +19,10 @@ class FedEx extends Chukouyi\DirectOrder
         return "ON";
     }
 
+    public function setBillThirdParty($key = null)
+    {
+    }
+
     /**
      * 计算渠道额外的价格
      * @return int

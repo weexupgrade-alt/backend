@@ -14,7 +14,6 @@ use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\SyncCommodityStockCount;
 use App\Console\Commands\SyncProductsMabang;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
-use App\Console\Commands\SyncOrdersTongTool;
 use App\Console\Commands\SyncOrdersMaBang;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\CopyUserStatementRecord;
@@ -29,7 +28,6 @@ class Kernel extends ConsoleKernel
     protected $commands = [
         // 定时执行
         SyncProductsMabang::class,
-        SyncOrdersTongTool::class,
         SyncOrdersMaBang::class,
         SyncOrdersLogisticsStatus::class,
         SyncCommodityStockCount::class,

@@ -336,7 +336,10 @@ class Exp extends Carrier
         return 0;
     }
 
-    // TODO
+    public function setBillThirdParty($key = null)
+    {
+    }
+
     public function getLabelAsync()
     {
     }

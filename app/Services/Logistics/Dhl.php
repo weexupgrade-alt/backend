@@ -331,6 +331,10 @@ class Dhl extends Carrier
         return $responseJson['data']['closeouts'][0]['manifests'][0]['url'];
     }
 
+    public function setBillThirdParty($key = null)
+    {
+    }
+
     public function voidShipping()
     {
         return false;

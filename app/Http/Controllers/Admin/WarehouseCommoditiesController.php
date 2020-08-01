@@ -124,7 +124,7 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         $resources = $commodityQuery->paginate(50);
-        
+
         return $this->response($resources);
     }
 }

@@ -23,7 +23,12 @@ class VoidCarrier extends Carrier
     }
 
     public function getChargeAsync()
-    { }
+    {
+    }
+
+    public function setBillThirdParty($key = null)
+    {
+    }
 
     public function voidShipping()
     {
