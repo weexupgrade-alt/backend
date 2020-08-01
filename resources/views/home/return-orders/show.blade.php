@@ -17,7 +17,6 @@
     </table>
 @endcomponent
 
-
 @component('components.panel', ['title' => '发件人信息'])
     <table style="word-break:break-word;width:100%;">
         <thead class="ant-table-thead wrapline">

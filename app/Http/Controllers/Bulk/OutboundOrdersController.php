@@ -43,7 +43,7 @@ class OutboundOrdersController extends BaseController
             ->where('is_mws', false)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('created_at', 'desc')
-            ->paginate(20);
+            ->paginate(20)->append(['trackings', 'skus']);
 
         return $this->response($orders);
     }
