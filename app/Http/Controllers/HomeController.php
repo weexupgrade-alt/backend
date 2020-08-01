@@ -13,15 +13,17 @@ class HomeController extends BaseController
 {
     public function index()
     {
-        if (Auth::user()->balance + Auth::user()->credit < 0) {
-            request()->session()->flash('message', '余额不足，请充值。');
-            request()->session()->flash('alert-class', 'warning');
+        $balance = Auth::user()->balance;
+        $credit = Auth::user()->credit;
+
+        if ($balance + $credit < 0) {
+            return $this->response([], '余额不足，请充值。 ', 422);
         }
 
-        $unreadMessageCount = app('message_server')->getUnreadMessageCount(\Auth::user()->id)['data'];
-        $amount = UserBill::where('user_id', \Auth::user()->id)->where('status', 0)->sum('amount');
+        $unreadMessageCount = app('message_server')->getUnreadMessageCount(Auth::user()->id)['data'];
+        $amount = UserBill::where('user_id', Auth::user()->id)->where('status', 0)->sum('amount');
 
-        return $this->response(compact('unreadMessageCount', 'amount'));
+        return $this->response(compact('unreadMessageCount', 'amount', 'balance', 'credit'));
     }
 
     public function warehouses()

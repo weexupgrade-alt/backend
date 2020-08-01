@@ -79,8 +79,7 @@ class SupportTicketsController extends BaseController
         $data = $request->only(['content', 'ticket_id', 'images']);
 
         if (empty($data['content'])) {
-            Helper::flashMessage('请填写回复内容', 'danger');
-            return back();
+            return $this->response([], '请填写回复内容 ', 422);
         }
 
         $ticket = SupportTicket::ticketGroup($data['ticket_id'])->firstOrFail();

@@ -107,7 +107,6 @@ class OnlineChargeController extends Controller
 
         if ($request->method() == 'GET') {
             if (\Auth::user()) {
-                Helper::flashMessage(__('app.charge-success'));
                 return $this->response(['redirect' => url('home.online-charge.index')]);
             } else {
                 return 'charge success';
@@ -148,7 +147,7 @@ class OnlineChargeController extends Controller
                     $accountChargeOrder->save();
                     $accountChargeOrder->pay();
 
-                    Helper::flashMessage(__('app.charge-success'));
+                    return $this->response();
                 } else {
                 }
             });

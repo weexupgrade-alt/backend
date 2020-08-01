@@ -43,7 +43,6 @@ class CertificateController extends Controller
         $user->state = 'unreviewd';
         $user->save();
 
-        $request->session()->flash('message', '已成功上传认证信息');
         return $this->response();
     }
 }

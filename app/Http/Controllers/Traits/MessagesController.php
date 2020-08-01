@@ -187,7 +187,6 @@ trait MessagesController
         if ($type != 1) {
             $storage = BulkStorageBox::where('tracking_no', $planid)->first();
             $storage->delete();
-            Helper::flashMessage('删除成功');
         }
 
         $message = app('message_server')->getMessage($id, $this->currentUserIdentification());

@@ -1,7 +1,9 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use App\Helper;
+use Illuminate\Http\Request;
 
 abstract class ResourcesController
 {

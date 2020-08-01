@@ -87,7 +87,7 @@ class CommoditiesController extends BaseController
             }
         });
 
-        Helper::flashMessage('转换成功');
+        return $this->response();
     }
 
     public function addBarcodes(Request $request)
