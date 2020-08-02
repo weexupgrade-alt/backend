@@ -51,8 +51,8 @@ class SearchController extends Controller
               and order_items.orderable_type = 'App\OutboundOrder'
             ) as need_count
         "))->where('user_id', Auth::user()->id)->with(['racks', 'stacks'])->where(function ($query) {
-            $query->orWhereHas('rack');
-            $query->orWhereHas('stack');
+            $query->orWhereHas('racks');
+            $query->orWhereHas('stacks');
         });
 
         if ($barCode) {

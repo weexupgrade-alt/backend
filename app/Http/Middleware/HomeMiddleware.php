@@ -37,11 +37,14 @@ class HomeMiddleware
 
     public function handle($request, Closure $next)
     {
+        if (!Auth::guard('web')->check()) {
+            return $this->response([], 'Unauthenticated', 401);
+        }
+
         $route = $request->route()->getName();
 
         if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {
             $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
-
             return $this->response(['redirect' => 'user.dashboard'], $comment, 422);
         }
 

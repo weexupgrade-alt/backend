@@ -407,7 +407,7 @@ class OutboundOrder extends ShippingOrder implements
         }
     }
 
-    public function getStateAttribute()
+    public function getShowStateAttribute()
     {
         if ($this->deleted_at) {
             return 'deleted';
