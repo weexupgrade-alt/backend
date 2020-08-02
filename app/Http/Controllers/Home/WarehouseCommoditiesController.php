@@ -40,9 +40,9 @@ class WarehouseCommoditiesController extends BaseController
             and warehouse_entries.warehouse_id = " . $warehouseId . "
         ) as shipping_count,
         (COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_count,
-        warehouse_storage_rakes.container as rack_container_id,
+        warehouse_storage_rakes.container_id as rack_container_id,
         warehouse_storage_rakes.count as rack_count,
-        warehouse_storage_stacks.container as stack_container_id,
+        warehouse_storage_stacks.container_id as stack_container_id,
         warehouse_storage_stacks.count as stack_count"))
             ->where('user_id', Auth::user()->id)
             ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
