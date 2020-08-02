@@ -177,7 +177,7 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
 
-        $orders = $ordersQuery->paginate(50)->append(['actions', 'show_state']);
+        $orders = $ordersQuery->paginate(50)->appends(['actions', 'show_state']);
 
         return $this->response($orders);
     }

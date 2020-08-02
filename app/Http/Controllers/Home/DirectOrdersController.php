@@ -30,9 +30,9 @@ class DirectOrdersController extends BaseController
         $query = $this->baseQuery->whereNull('entry_id');
 
         if ($queryPerPage && is_numeric($queryPerPage)) {
-            $orders = $query->paginate($queryPerPage)->append(['actions', 'show_state']);
+            $orders = $query->paginate($queryPerPage)->appends(['actions', 'show_state']);
         } else {
-            $orders = $query->get()->append(['actions', 'show_state']);
+            $orders = $query->get()->appends(['actions', 'show_state']);
         }
 
         return $this->response($orders);
