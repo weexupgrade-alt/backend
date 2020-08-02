@@ -397,8 +397,8 @@ class OutboundOrder extends ShippingOrder implements
         // cancel-confirm 撤为草稿
         // delete 删除
         // edit-tracking 补充物流信息
-        // print 打印（虚拟仓独有）
-        // edit-price 补充价格信息（HOST独有）
+        // print 打印
+        // edit-price 补充价格信息
 
         if (starts_with(\Route::currentRouteName(), 'admin')) {
             return $this->getAdminActions();

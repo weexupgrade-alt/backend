@@ -5,13 +5,16 @@ namespace App\Http\Middleware;
 use Auth;
 use Closure;
 use App\Helper;
+use App\Http\Controllers\Traits\ResponseJSON;
 
 class AdminMiddleware
 {
+    use ResponseJSON;
+
     public function handle($request, Closure $next)
     {
         if (Auth::guard('admin')->guest()) {
-            return response()->json(['error' => 'Unauthenticated.'], 401);
+            return $this->response([], 'Unauthenticated', 401);
         }
 
         $currentAdmin = Auth::guard('admin')->user();
@@ -30,12 +33,7 @@ class AdminMiddleware
         }
 
         if (!$currentAdmin->can($route, $currentWarehouse)) {
-            return response()->json([
-                'data' => ['redirect' => 'admin.dashboard'],
-                'meta' => [],
-                'message' => '无权限，操作被拒绝，请联系管理员。',
-                'code' => 422,
-            ], 422, [], JSON_UNESCAPED_UNICODE);
+            return $this->response(['redirect' => 'admin.dashboard'], '无权限，操作被拒绝，请联系管理员。', 422);
         }
 
         return $next($request);

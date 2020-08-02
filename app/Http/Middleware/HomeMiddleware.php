@@ -15,12 +15,15 @@ use App\MessageHelper;
 use App\OutboundOrder;
 use App\UserArrearageNotice;
 use App\UserBill;
+use App\Http\Controllers\Traits\ResponseJSON;
 use Carbon\Carbon;
 use Closure;
 use Auth;
 
 class HomeMiddleware
 {
+    use ResponseJSON;
+
     protected $except = [
         'user.dashboard',
         'home.user-statements.bill',
@@ -39,12 +42,7 @@ class HomeMiddleware
         if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {
             $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
 
-            return response()->json([
-                'data' => ['redirect' => 'user.dashboard'],
-                'meta' => [],
-                'message' => $comment,
-                'code' => 422,
-            ], 422, [], JSON_UNESCAPED_UNICODE);
+            return $this->response(['redirect' => 'user.dashboard'], $comment, 422);
         }
 
         if (in_array($route, $this->except)) {
@@ -120,12 +118,7 @@ class HomeMiddleware
                 MessageHelper::sendArrearageNotice($userId, $message);
             }
 
-            return response()->json([
-                'data' => ['redirect' => 'user.dashboard'],
-                'meta' => [],
-                'message' => $message,
-                'code' => 422,
-            ], 422, [], JSON_UNESCAPED_UNICODE);
+            return $this->response(['redirect' => 'user.dashboard'], $message, 422);
         }
 
         return $next($request);
