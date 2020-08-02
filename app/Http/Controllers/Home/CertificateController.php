@@ -38,8 +38,8 @@ class CertificateController extends Controller
 
         $certificateImage = $request->input('certificate_image');
 
-        if ($certificateImage && !starts_with($certificateImage, 'images/')) {
-            return $this->response([], 'Certificate image url must starts with images/', 422);
+        if ($certificateImage && !starts_with($certificateImage, '/images/')) {
+            return $this->response([], 'Certificate image url must starts with /images/', 422);
         }
 
         $user->certificate_image = $certificateImage;

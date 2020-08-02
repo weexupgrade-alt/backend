@@ -25,8 +25,8 @@ class ShippingOrdersController extends BaseController
         $order->tracking_no = $request->input('tracking_number');
 
         $label = $request->input('label');
-        if ($label && !starts_with($label, 'labels/')) {
-            return $this->response([], 'Label url must starts with labels/', 422);
+        if ($label && !starts_with($label, '/labels/')) {
+            return $this->response([], 'Label url must starts with /labels/', 422);
         }
 
         $order->label_image_url = $label;

@@ -114,8 +114,8 @@ trait AdminCommoditiesController
 
         $image = $request->input('image');
 
-        if ($image && !starts_with($image, 'images/')) {
-            return $this->response([], 'Image url must starts with images/', 422);
+        if ($image && !starts_with($image, '/images/')) {
+            return $this->response([], 'Image url must starts with /images/', 422);
         }
 
         try {
