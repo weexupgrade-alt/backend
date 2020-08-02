@@ -19,14 +19,7 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
-        $commodityQuery = Commodity::with([
-            'racks' => function ($query) use ($warehouseId) {
-                $query->where('warehouse_id', $warehouseId);
-            },
-            'stacks' => function ($query) use ($warehouseId) {
-                $query->where('warehouse_id', $warehouseId);
-            },
-        ])
+        $commodityQuery = Commodity::query()
             ->orderBy('commodities.id')
             ->select(DB::raw("*,
         (
@@ -46,7 +39,11 @@ class WarehouseCommoditiesController extends BaseController
             and warehouse_entries.state = 'shipping'
             and warehouse_entries.warehouse_id = " . $warehouseId . "
         ) as shipping_count,
-        (COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_count"))
+        (COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_count,
+        warehouse_storage_rakes.container as rack_container_id,
+        warehouse_storage_rakes.count as rack_count,
+        warehouse_storage_stacks.container as stack_container_id,
+        warehouse_storage_stacks.count as stack_count"))
             ->where('user_id', Auth::user()->id)
             ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
                 $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')

@@ -141,7 +141,6 @@
                 window.open(newUrl);
             });
 
-
             $('.transfer-button').click(function() {
                 var rackId = $(this).data('container-id');
                 var warehouseId = $(this).data('warehouse-id');
