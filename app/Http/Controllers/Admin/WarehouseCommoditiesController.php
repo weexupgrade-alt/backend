@@ -7,7 +7,6 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\WarehouseStorageRake;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
 use Excel;
 use DB;
@@ -25,15 +24,11 @@ class WarehouseCommoditiesController extends BaseController
             ->first();
 
         if (is_null($newContainer)) {
-            return $this->response([
-                'state' => 'error',
-            ], '库位' . $newContainerId . '不存在');
+            return $this->response([], '库位' . $newContainerId . '不存在', 422);
         }
 
         if (!$newContainer->empty()) {
-            return $this->response([
-                'state' => 'error',
-            ], '库位' . $newContainerId . '不为空');
+            return $this->response([], '库位' . $newContainerId . '不为空', 422);
         }
 
         $container = WarehouseStorageRake::where('container_id', $id)
@@ -41,14 +36,12 @@ class WarehouseCommoditiesController extends BaseController
             ->first();
 
         if (is_null($container->commodity_id)) {
-            return $this->response([
-                'state' => 'error',
-            ], '库位' . $container->container_id . '为空');
+            return $this->response([], '库位' . $container->container_id . '为空', 422);
         }
 
-        $commodity_id = $container->commodity_id;
+        $commodityId = $container->commodity_id;
 
-        $newContainer->commodity_id = $commodity_id;
+        $newContainer->commodity_id = $commodityId;
         $newContainer->count = $container->count;
         $newContainer->save();
 
@@ -141,7 +134,7 @@ class WarehouseCommoditiesController extends BaseController
             ))->download();
         }
 
-        $resources = $commodityQuery->paginate(50)->makeVisible(['racks', 'stacks']);
+        $resources = $commodityQuery->paginate(50);
 
         return $this->response($resources);
     }

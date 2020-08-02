@@ -73,7 +73,7 @@ class WarehouseCommoditiesController extends BaseController
             ))->download();
         }
 
-        $resources = $commodityQuery->paginate(50)->makeVisible(['racks', 'stacks']);
+        $resources = $commodityQuery->paginate(50);
 
         return $this->response($resources);
     }
