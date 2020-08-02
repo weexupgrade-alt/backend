@@ -30,11 +30,11 @@ class PermissionGuardServiceProvider extends ServiceProvider
             // 如果不是子账号 传入User
             $authUser = null;
 
-            if ($app['auth']->guard('user_employee')->user()) {
-                $authUser = $app['auth']->guard('user_employee')->user();
-            } elseif ($app['auth']->user()) {
-                $authUser = $app['auth']->user();
-            }
+            // if ($app['auth']->guard('user_employee')->user()) {
+            //     $authUser = $app['auth']->guard('user_employee')->user();
+            // } elseif ($app['auth']->user()) {
+            $authUser = $app['auth']->user();
+            // }
 
             return new HomePermissionGuard($authUser);
         });

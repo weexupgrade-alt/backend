@@ -22,11 +22,11 @@ class AccountController extends BaseController
 
         $user = null;
 
-        if (app('auth')->guard('user_employee')->user()) {
-            $user = app('auth')->guard('user_employee')->user();
-        } elseif (app('auth')->user()) {
-            $user = app('auth')->user();
-        }
+        // if (app('auth')->guard('user_employee')->user()) {
+        //     $user = app('auth')->guard('user_employee')->user();
+        // } elseif (app('auth')->user()) {
+        $user = app('auth')->user();
+        // }
 
         if (!Hash::check($oldPassword, $user->password)) {
             return $this->response([], '原密码不正确', 400);

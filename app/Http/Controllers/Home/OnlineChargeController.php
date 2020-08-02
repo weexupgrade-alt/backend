@@ -24,6 +24,11 @@ use PayPal\Exception\PayPalConnectionException;
 
 class OnlineChargeController extends Controller
 {
+    public function index()
+    {
+        return view('home.online-charge.form');
+    }
+
     public function create(Request $request)
     {
         $this->validate($request, [
