@@ -38,8 +38,13 @@ class HomeMiddleware
 
         if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {
             $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
-            Helper::flashMessage($comment, 'danger');
-            return redirect()->route('user.dashboard');
+
+            return response()->json([
+                'data' => ['redirect' => 'user.dashboard'],
+                'meta' => [],
+                'message' => $comment,
+                'code' => 422,
+            ], 422, [], JSON_UNESCAPED_UNICODE);
         }
 
         if (in_array($route, $this->except)) {
@@ -109,11 +114,18 @@ class HomeMiddleware
 
             // 判断用户今日是否已发送过欠费站内信通知
             $res = UserArrearageNotice::where('user_id', $userId)->where('created_at', '>=', Carbon::now()->toDateString())->count();
+
             if ($res == 0) {
                 UserArrearageNotice::create(['user_id' => $userId]);
                 MessageHelper::sendArrearageNotice($userId, $message);
             }
-            return redirect()->route('user.dashboard');
+
+            return response()->json([
+                'data' => ['redirect' => 'user.dashboard'],
+                'meta' => [],
+                'message' => $message,
+                'code' => 422,
+            ], 422, [], JSON_UNESCAPED_UNICODE);
         }
 
         return $next($request);

@@ -30,8 +30,12 @@ class AdminMiddleware
         }
 
         if (!$currentAdmin->can($route, $currentWarehouse)) {
-            Helper::flashMessage('无权限，操作被拒绝，请联系管理员。', 'danger');
-            return redirect()->route('admin.dashboard');
+            return response()->json([
+                'data' => ['redirect' => 'admin.dashboard'],
+                'meta' => [],
+                'message' => '无权限，操作被拒绝，请联系管理员。',
+                'code' => 422,
+            ], 422, [], JSON_UNESCAPED_UNICODE);
         }
 
         return $next($request);

@@ -64,6 +64,8 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
         'in_review_discounts' => 'array',
     ];
 
+    protected $appends = ['name_to_string'];
+
     public function scopeCanAssignUser($query, $admin_id)
     {
         return $query
@@ -119,6 +121,11 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     public function admin_user()
     {
         return $this->belongsTo(AdminUser::class);
+    }
+
+    public function getNameToStringAttribute()
+    {
+        return $this->nameToString();
     }
 
     /**
