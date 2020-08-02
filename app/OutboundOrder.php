@@ -91,6 +91,8 @@ class OutboundOrder extends ShippingOrder implements
         'height',
         'prices_table',
         'has_volume_weight',
+        'actions',
+        'show_state'
     ];
 
     protected function confirmToState()
