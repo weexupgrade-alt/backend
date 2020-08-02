@@ -321,12 +321,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function getTrackingsAttribute()
     {
-        return $this->trackings();
+        return $this->trackings(true);
     }
 
     public function getSkusAttribute()
     {
-        return $this->skus();
+        return $this->skus(true);
     }
 
     public function calUsed($packages, $volume)

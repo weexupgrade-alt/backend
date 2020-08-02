@@ -11,7 +11,7 @@ class DirectOrdersController extends BaseController
     public function show($id)
     {
         $order = DirectOrder::withTrashed()->with('items.commodity')->find($id);
-        
+
         $this->response($order);
     }
 }

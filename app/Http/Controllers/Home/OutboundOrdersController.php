@@ -233,7 +233,7 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereIn('id', $ids);
         }
 
-        $orders = $ordersQuery->paginate(50);
+        $orders = $ordersQuery->paginate(50)->append(['actions']);
 
         return $this->response($orders);
     }

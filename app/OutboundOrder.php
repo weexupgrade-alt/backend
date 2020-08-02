@@ -320,6 +320,16 @@ class OutboundOrder extends ShippingOrder implements
         ]);
     }
 
+    public function isShowUserState()
+    {
+        return in_array($this->state, [
+            static::STATE_DRAFT,
+            static::STATE_SORTED,
+            static::STATE_UNCHARGED,
+            static::STATE_FINISHED,
+        ]);
+    }
+
     public function canDelete()
     {
         return in_array($this->state, [
@@ -379,6 +389,47 @@ class OutboundOrder extends ShippingOrder implements
         }
     }
 
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // edit 修改
+        // confirm 确认
+        // cancel-confirm 撤为草稿
+        // delete 删除
+        // edit-tracking 补充物流信息
+        // print 打印（虚拟仓独有）
+        // edit-price 补充价格信息（HOST独有）
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getStateAttribute()
+    {
+        if ($this->deleted_at) {
+            return 'deleted';
+        }
+
+        $state = $this->attributes['state'];
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $state;
+        }
+
+        if ($this->isUserConfirmedState()) {
+            return 'confirmed';
+        }
+
+        if ($this->isShowUserState()) {
+            return $state;
+        }
+
+        return null;
+    }
+
     //分拣ID
     public function getSortIndexAttribute()
     {
@@ -396,6 +447,61 @@ class OutboundOrder extends ShippingOrder implements
 
         $attributes = $channel->toArray();
         return !empty($attributes['vol_weight_parameter']) ? true : false;
+    }
+
+    protected function getUserActions()
+    {
+        $actions = [];
+        $channel = $this->getShippingChannel();
+
+        if ($this->deleted_at) {
+            return ['view'];
+        }
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['edit', 'confirm']);
+        } else if ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
+            $actions = ['view'];
+            if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT) {
+                $actions[] = 'cancel-confirm';
+            }
+        } else {
+            return ['view'];
+        }
+
+        if ($this->canDelete()) {
+            $actions[] = 'delete';
+        }
+
+        if ($this->isUserDefinedChannelOrder()) {
+            $actions[] = 'edit-tracking';
+        }
+
+        if ($this->type == static::TYPE_DIRECT_ORDER) {
+            $actions[] = 'print';
+        }
+
+        return $actions;
+    }
+
+    protected function getAdminActions()
+    {
+        $actions = [];
+
+        if ($this->canDelete()) {
+            $actions = array_merge($actions, ['view', 'delete']);
+        } else {
+            $actions[] = 'view';
+        }
+
+        if ($this->canEditOrderManually()) {
+            if ($this->isUserDefinedChannelOrder()) {
+                $actions[] = 'edit-price';
+            }
+            $actions[] = 'edit-tracking';
+        }
+
+        return $actions;
     }
 
     //开始分拣
