@@ -3,7 +3,6 @@
 namespace App\Services\ERP;
 
 use App\Helper;
-use App\OutboundOrder;
 use Hashids\Hashids;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;

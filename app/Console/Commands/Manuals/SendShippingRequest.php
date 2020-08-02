@@ -5,6 +5,7 @@ namespace App\Console\Commands\Manuals;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\ERP\WalmartService;
+use App\Services\ERP\WayfairService;
 use App\User;
 use App\Services\Logistics\Ups;
 use Illuminate\Console\Command;
@@ -42,9 +43,11 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $service = new WalmartService();
+        $service = new WayfairService();
+        $this->line(json_encode($service->getDropshipPurchaseOrders()));
 
-        $this->line($service->getReleasedOrders());
+        // $service = new WalmartService();
+        // $this->line($service->getReleasedOrders());
 
         // try {
         //     $order = ReturnOrder::find(18);
