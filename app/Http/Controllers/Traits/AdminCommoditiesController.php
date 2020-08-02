@@ -112,8 +112,10 @@ trait AdminCommoditiesController
         $data = $request->all();
         $errorMessage = null;
 
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->image->store('images', 'qiniu');
+        $image = $request->input('image');
+
+        if ($image && !starts_with($image, 'images/')) {
+            return $this->response([], 'Image url must starts with images/', 422);
         }
 
         try {

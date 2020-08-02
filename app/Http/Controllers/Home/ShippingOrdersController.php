@@ -22,13 +22,14 @@ class ShippingOrdersController extends BaseController
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 
-        $trackingNumber = $request->input('tracking_number');
-        $order->tracking_no = $trackingNumber;
+        $order->tracking_no = $request->input('tracking_number');
 
-        if ($request->hasFile('label')) {
-            $file = $request->label->store('labels', 'qiniu');
-            $order->label_image_url = $file;
+        $label = $request->input('label');
+        if ($label && !starts_with($label, 'labels/')) {
+            return $this->response([], 'Label url must starts with labels/', 422);
         }
+
+        $order->label_image_url = $label;
 
         $order->save();
 

@@ -28,11 +28,6 @@
                                 <a href="{{ route('api-doc') }}" class="ivu-btn ivu-btn-primary ivu-btn-small" target="_blank">查看 API 文档</a>
                             </td>
                         </tr>
-                        <tr>
-                            <td>通途</td>
-                            <td>{{ App\Services\ERP\TongToolService::getEncodeUserId(Auth::user()->id) }}</td>
-                            <td>已生成</td>
-                        </tr>
                         @if(!Auth::user()->erp_name || Auth::user()->erp_name == App\User::ERP_MABANG)
                         <tr>
                             <td>马帮{{ Auth::user()->erp_account_id }}</td>

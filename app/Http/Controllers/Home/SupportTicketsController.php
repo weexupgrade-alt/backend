@@ -93,20 +93,6 @@ class SupportTicketsController extends BaseController
         $data = $request->all();
         $ticketId = SupportTicket::calcTicketId(\Auth::user()->id);
 
-        if ($request->hasFile('images')) {
-            foreach ($request->images as $image) {
-                $data['images'][] = $image->store('images', 'qiniu');
-            }
-        }
-
-        if (isset($data['images'])) {
-            foreach ($data['images'] as $key => $val) {
-                if (is_object($val)) {
-                    unset($data['images'][$key]);
-                }
-            }
-        }
-
         $data = array_merge($data, [
             'user_id' => \Auth::user()->id,
             'sender_id' => \Auth::user()->id,

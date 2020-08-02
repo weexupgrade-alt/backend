@@ -36,10 +36,13 @@ class CertificateController extends Controller
         $user->name = $request->input('name');
         $user->user_type = $request->input('user_type');
 
-        if ($request->hasFile('certificate_image')) {
-            $user->certificate_image = $request->certificate_image->store('images', 'qiniu');
+        $certificateImage = $request->input('certificate_image');
+
+        if ($certificateImage && !starts_with($certificateImage, 'images/')) {
+            return $this->response([], 'Certificate image url must starts with images/', 422);
         }
 
+        $user->certificate_image = $certificateImage;
         $user->state = 'unreviewd';
         $user->save();
 

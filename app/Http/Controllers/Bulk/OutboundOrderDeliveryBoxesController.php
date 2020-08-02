@@ -14,7 +14,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         });
     }
 
-    protected function findResource($id) : BulkOutboundOrderDeliveryBox
+    protected function findResource($id): BulkOutboundOrderDeliveryBox
     {
         return $this->resourceQuery()->find($id);
     }
@@ -29,13 +29,14 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     {
         $box = $this->findResource($id);
 
-        $trackingNumber = $request->input('tracking_number');
-        $box->tracking_no = $trackingNumber;
+        $label = $request->input('label');
 
-        if ($request->hasFile('label')) {
-            $file = $request->label->store('labels', 'qiniu');
-            $box->label_image_url = $file;
+        if ($label && !starts_with($label, 'labels/')) {
+            return $this->response([], 'Label url must starts with labels/', 422);
         }
+
+        $box->tracking_no = $request->input('tracking_number');
+        $box->label_image_url = $label;
 
         $box->save();
         return $this->response();
