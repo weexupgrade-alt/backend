@@ -77,7 +77,7 @@ class WalmartService
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            Helper::custom_logs('walmart', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            \Log::error("[Walmart]Get order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 

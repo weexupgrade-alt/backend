@@ -61,7 +61,7 @@ class WayfairService
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("Get token error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            \Log::error("[Wayfair] Get token error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
@@ -88,7 +88,7 @@ class WayfairService
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("Get order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            \Log::error("[Wayfair] Get order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
