@@ -951,34 +951,19 @@ class OutboundOrder extends ShippingOrder implements
             return $url;
         }
 
-        $image = imagecreatefromjpeg($imageUrl);
-        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, "C39E", 2, 200);
-        $barCodeImage = imagecreatefrompng($barCodePath);
-        imagecopy(
-            $image,
-            $barCodeImage,
-            50,
-            250,
-            0,
-            0,
-            imagesx($barCodeImage),
-            imagesy($barCodeImage)
-        );
-        $text_color = imagecolorallocate($image, 0, 0, 0);
-
-        imagettftext(
-            $image,
-            25,
-            0,
-            80,
-            imagesy($barCodeImage) + 300,
-            $text_color,
-            storage_path('/fonts/SourceSansPro-Regular.ttf'),
-            $this->orderId
-        );
-
-        imagepng($image, $filePath);
-        imagedestroy($image);
+        try {
+            $image = imagecreatefromjpeg($imageUrl);
+            $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, "C39E", 2, 200);
+            $barCodeImage = imagecreatefrompng($barCodePath);
+            imagecopy($image, $barCodeImage, 50, 250, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
+            $text_color = imagecolorallocate($image, 0, 0, 0);
+            imagettftext($image, 25, 0, 80, imagesy($barCodeImage) + 300, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $this->orderId);
+            imagepng($image, $filePath);
+            imagedestroy($image);
+        } catch (\Exception $e) {
+            \Log::info($this->id . " -> " . $e->getMessage());
+            return null;
+        }
 
         return $url;
     }
@@ -992,37 +977,10 @@ class OutboundOrder extends ShippingOrder implements
 
         $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, "C39E", 2, 200);
         $barCodeImage = imagecreatefrompng($barCodePath);
-        imagecopy(
-            $image,
-            $barCodeImage,
-            10,
-            10,
-            0,
-            0,
-            imagesx($barCodeImage),
-            imagesy($barCodeImage)
-        );
+        imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
-        imagettftext(
-            $image,
-            25,
-            0,
-            160,
-            imagesy($barCodeImage) + 45,
-            $text_color,
-            storage_path('/fonts/SourceSansPro-Regular.ttf'),
-            $this->orderId
-        );
-        imagettftext(
-            $image,
-            25,
-            0,
-            190,
-            imagesy($barCodeImage) + 85,
-            $text_color,
-            storage_path('/fonts/SourceSansPro-Regular.ttf'),
-            "made in China"
-        );
+        imagettftext($image, 25, 0, 160, imagesy($barCodeImage) + 45, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $this->orderId);
+        imagettftext($image, 25, 0, 190, imagesy($barCodeImage) + 85, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), "made in China");
         $fileKey = 'order-id-image-of' . $this->orderId;
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
@@ -1050,27 +1008,9 @@ class OutboundOrder extends ShippingOrder implements
 
         $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, "C39E", 2, 200);
         $barCodeImage = imagecreatefrompng($barCodePath);
-        imagecopy(
-            $image,
-            $barCodeImage,
-            10,
-            10,
-            0,
-            0,
-            imagesx($barCodeImage),
-            imagesy($barCodeImage)
-        );
+        imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
-        imagettftext(
-            $image,
-            25,
-            0,
-            80,
-            imagesy($barCodeImage) + 50,
-            $text_color,
-            storage_path('/fonts/SourceSansPro-Regular.ttf'),
-            $this->orderId
-        );
+        imagettftext($image, 25, 0, 80, imagesy($barCodeImage) + 50, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $this->orderId);
         $fileKey = 'sort-image-of' . $this->orderId;
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
