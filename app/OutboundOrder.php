@@ -415,10 +415,8 @@ class OutboundOrder extends ShippingOrder implements
             return 'deleted';
         }
 
-        $state = $this->attributes['state'];
-
         if (starts_with(\Route::currentRouteName(), 'admin')) {
-            return $state;
+            return $this->state;
         }
 
         if ($this->isUserConfirmedState()) {
@@ -426,7 +424,7 @@ class OutboundOrder extends ShippingOrder implements
         }
 
         if ($this->isShowUserState()) {
-            return $state;
+            return $this->state;
         }
 
         return null;
