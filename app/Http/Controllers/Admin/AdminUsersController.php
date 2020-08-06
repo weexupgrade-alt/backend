@@ -147,7 +147,7 @@ class AdminUsersController extends BaseController
     {
         $user = AdminUser::find($id);
         $user->delete();
-        
+
         return $this->response();
     }
 }

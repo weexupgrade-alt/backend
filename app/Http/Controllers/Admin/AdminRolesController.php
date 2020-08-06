@@ -6,15 +6,51 @@ use App\AdminRole;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
-class AdminRolesController extends BaseResourcesController
+class AdminRolesController extends BaseController
 {
-    protected $resourceModelName = AdminRole::class;
-    protected $formView = 'admin.admin-roles._form';
+    public function index()
+    {
+        $roles = AdminRole::orderBy('id')->paginate(50);
+        return $this->response($roles);
+    }
 
-    protected $columns = [
-        [
-            'title' => 'name',
-            'key' => 'name'
-        ]
-    ];
+    public function show($id)
+    {
+        $role = AdminRole::find($id);
+        return $this->response($role);
+    }
+
+    public function store(Request $request)
+    {
+        $this->validate($request, [
+            'name' => 'required|unique:admin_roles',
+            'permissions' => 'required'
+        ]);
+
+        $role = new AdminRole($request->only(['name', 'permissions']));
+        $role->save();
+
+        return $this->response();
+    }
+
+    public function update(Request $request, $id)
+    {
+        $this->validate($request, [
+            'name' => 'required|unique:admin_roles',
+            'permissions' => 'required'
+        ]);
+
+        $role = AdminRole::find($id);
+        $role->update($request->only(['name', 'permissions']));
+
+        return $this->response();
+    }
+
+    public function destroy($id)
+    {
+        $role = AdminRole::find($id);
+        $role->delete();
+
+        return $this->response();
+    }
 }
