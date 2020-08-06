@@ -41,12 +41,10 @@ class AdminUsersController extends BaseController
         $username = $request->input('username');
         $userId = $request->input('userId');
         $phone = $request->input('phone');
-        $state = $request->input('state');
 
         $batchAssign = $request->input('batchAssign', false);
 
         //要设置的用户
-        $admin = AdminUser::find($id);
         $usersQuery = User::canAssignUser($id)->orderBy('id', 'desc');
 
         if ($batchAssign) {
