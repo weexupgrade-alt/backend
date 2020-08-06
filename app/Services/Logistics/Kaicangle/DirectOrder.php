@@ -247,7 +247,7 @@ abstract class DirectOrder extends Carrier
             $shipToAddress['street2'] = $address->street2;
         }
 
-        if ($address->email) {
+        if (isset($address->email) && $address->email) {
             $shipToAddress['email'] = $address->email;
         }
 

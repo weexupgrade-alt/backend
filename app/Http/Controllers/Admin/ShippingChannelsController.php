@@ -24,7 +24,6 @@ class ShippingChannelsController extends Controller
     public function edit($key)
     {
         $channel = ShippingChannel::get($key);
-
         return $this->response(compact('channel', 'key'));
     }
 

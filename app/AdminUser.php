@@ -25,6 +25,8 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     protected $hidden = ['password', 'remember_token'];
 
+    protected $appends = ['warehouse_code', 'role_name'];
+
     public function role()
     {
         return $this->belongsTo(AdminRole::class, 'role_id');
@@ -38,6 +40,16 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public function profits()
     {
         return $this->hasMany(UserManagerProfit::class);
+    }
+
+    public function getWarehouseCodeAttribute()
+    {
+        return Warehouse::find($this->default_warehouse)->code;
+    }
+
+    public function getRoleNameAttribute()
+    {
+        return $this->role->name;
     }
 
     public function getJWTIdentifier()

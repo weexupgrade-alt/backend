@@ -71,27 +71,209 @@ class WayfairService
         return $json['access_token'];
     }
 
-    public function getDropshipPurchaseOrders()
+    public function download(string $fileUrl): array
     {
-        $query = 'query getDropshipPurchaseOrders {getDropshipPurchaseOrders(limit: 10,hasResponse: false) {poNumber,poDate,estimatedShipDate,customerName,customerAddress1,customerAddress2,customerCity,customerState,customerPostalCode,orderType,shippingInfo {shipSpeed,carrierCode},packingSlipUrl,warehouse {id,name,address {name,address1,address2,address3,city,state,country,postalCode}},products {partNumber,quantity,price,event {id,type,name,startDate,endDate}},shipTo {name,address1,address2,address3,city,state,country,postalCode,phoneNumber}}}';
-        $graphQLPayload = "{\"query\": \"{$query}\", \"variables\": null}";
-
         try {
+            $response = $this->client->get($fileUrl, ['headers' => $this->getHeader()]);
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = $exception->getRequest()->getBody();
+            $responseBody = $exception->getResponse()->getBody();
+            \Log::error("[Wayfair] Download error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            return null;
+        }
+        //WF API returns this header in this format: attachment; filename="DE123456789.pdf"
+        preg_match_all("/\w+\.\w+/", $response->getHeader('Content-Disposition')[0], $output);
+        $fileName = $output[0][0];
+
+        return [
+            'fileName'    => $fileName,
+            'fileContent' => $response->getBody()->getContents()
+        ];
+    }
+
+    public function sendRequest(string $query, $variables = [], $json = false)
+    {
+        try {
+            $requestJSON = ['query' => $query, 'variables' => $variables];
+            \Log::info("[Wayfair] Request: " . json_encode($requestJSON));
             $response = $this->client->post(
                 static::API_URL,
                 [
                     'headers' => $this->getHeader(),
-                    'body' => $graphQLPayload
+                    'json' => $requestJSON,
                 ]
             );
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("[Wayfair] Get order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            \Log::error("[Wayfair] Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        return json_decode((string) $response->getBody(), true);
+        $body = (string) $response->getBody();
+        \Log::info("[Wayfair] Response: " . $body);
+
+        return $json ? json_decode($body, true) : $body;
+    }
+
+    public function getOrders()
+    {
+        $query = 'query getDropshipPurchaseOrders {'
+            . '	getDropshipPurchaseOrders('
+            . '		limit: 10,'
+            . '		hasResponse: false'
+            . '	) {'
+            . '		poNumber,'
+            . '		poDate,'
+            . '		estimatedShipDate,'
+            . '		customerName,'
+            . '		customerAddress1,'
+            . '		customerAddress2,'
+            . '		customerCity,'
+            . '		customerState,'
+            . '		customerPostalCode,'
+            . '		orderType,'
+            . '		shippingInfo {'
+            . '			shipSpeed,'
+            . '			carrierCode'
+            . '		},'
+            . '		packingSlipUrl,'
+            . '		warehouse {'
+            . '			id,'
+            . '			name,'
+            . '			address {'
+            . '				name,'
+            . '				address1,'
+            . '				address2,'
+            . '				address3,'
+            . '				city,'
+            . '				state,'
+            . '				country,'
+            . '				postalCode'
+            . '			}'
+            . '		},'
+            . '		products {'
+            . '			partNumber,'
+            . '			quantity,'
+            . '			price,'
+            . '			event {'
+            . '				id,'
+            . '				type,'
+            . '				name,'
+            . '				startDate,'
+            . '				endDate'
+            . '			}'
+            . '		},'
+            . '		shipTo {'
+            . '			name,'
+            . '			address1,'
+            . '			address2,'
+            . '			address3,'
+            . '			city,'
+            . '			state,'
+            . '			country,'
+            . '			postalCode,'
+            . '			phoneNumber'
+            . '		}'
+            . '	}';
+        $variables = null;
+
+        return $this->sendRequest($query, $variables, true);
+    }
+
+    public function acceptOrder(string $poNumber, string $shipSpeed)
+    {
+        $query = 'mutation acceptOrder($poNumber: String!, $shipSpeed: ShipSpeed!, $lineItems: [AcceptedLineItemInput!]!) {'
+            . '    purchaseOrders {'
+            . '        accept('
+            . '          poNumber: $poNumber,'
+            . '          shipSpeed: $shipSpeed,'
+            . '          lineItems: $lineItems'
+            . '        ) {'
+            . '        id,'
+            . '        handle,'
+            . '        status,'
+            . '        submittedAt,'
+            . '        completedAt'
+            . '        }'
+            . '    }'
+            . '}';
+        $variables = [
+            'poNumber' => $poNumber,
+            'shipSpeed' => $shipSpeed,
+            'lineItems' => [
+                [
+                    'partNumber' => 'EISWAU1003AA2',
+                    'quantity' => '1',
+                    'unitPrice' => '27',
+                    'estimatedShipDate' => '',
+                ]
+            ]
+        ];
+
+        return $this->sendRequest($query, $variables, true);
+    }
+
+    public function registerOrders(string $poNumber, int $warehouseId = null, string $requestForPickupDate = null)
+    {
+        $query = 'mutation register ($params: RegistrationInput!) { '
+            . '  purchaseOrders { '
+            . '    register(registrationInput: $params) { '
+            . '      id '
+            . '      eventDate '
+            . '      poNumber'
+            . '      consolidatedShippingLabel { '
+            . '        url '
+            . '      } '
+            . '      billOfLading { '
+            . '        url '
+            . '      } '
+            . '    } '
+            . '  } '
+            . '} ';
+
+        $params = ['poNumber' => $poNumber];
+        if (!empty($warehouseId)) {
+            $params['warehouseId'] = $warehouseId;
+        }
+        if (!empty($requestForPickupDate)) {
+            $params['requestForPickupDate'] = $requestForPickupDate;
+        }
+
+        return $this->sendRequest($query, ['params' => $params], true);
+    }
+
+    public function getShippingInfo(string $poNumber)
+    {
+        $query = 'query labelGenerationEvents($params: [LabelGenerationEventFilterInput!]) { '
+            . '  labelGenerationEvents(filters: $params) { '
+            . '    generatedShippingLabels { '
+            . '      numberOfLabels '
+            . '      trackingNumber '
+            . '      carrierCode '
+            . '      carrier '
+            . '    } '
+            . '  } '
+            . '} ';
+        $params = [['field' => 'poNumber', 'equals' => $poNumber]];
+
+        return $this->sendRequest($query, ['params' => $params]);
+    }
+
+    public function getLabel(string $poNumber, int $warehouseId = null, string $requestForPickupDate = null)
+    {
+        $response = $this->registerOrders($poNumber, $warehouseId, $requestForPickupDate);
+        $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
+        $fileResponse = $this->download($labelUrl);
+
+        if (!preg_match("/(\d+)/", $poNumber, $matches)) {
+            throw new LogicException("Invalid poNumber {$poNumber}");
+        }
+
+        $shippingInfo = $this->getShippingInfo($matches[1]);
+
+        return array_merge($fileResponse, $shippingInfo);
     }
 }

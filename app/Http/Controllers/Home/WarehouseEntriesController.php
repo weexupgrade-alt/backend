@@ -10,4 +10,9 @@ class WarehouseEntriesController extends BaseController
     {
         return $this->getResourceModel()->query()->where('user_id', \Auth::user()->id);
     }
+
+    protected function getCommodities()
+    {
+        return \Auth::user()->commodities()->withoutDisabled()->get();
+    }
 }

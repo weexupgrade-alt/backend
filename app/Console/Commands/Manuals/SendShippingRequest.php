@@ -44,7 +44,8 @@ class SendShippingRequest extends Command
     public function handle()
     {
         $service = new WayfairService();
-        $this->line(json_encode($service->getDropshipPurchaseOrders()));
+        // $this->line(json_encode($service->getOrders()));
+        $this->line(json_encode($service->getLabel("CS256754024")));
 
         // $service = new WalmartService();
         // $this->line($service->getReleasedOrders());

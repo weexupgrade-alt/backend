@@ -166,6 +166,16 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
     }
 
+    public function setdeclareEnglishNameAttribute($value)
+    {
+        $this->attributes['declareEnglishName'] = str_replace("'", "’", trim($value));
+    }
+
+    public function setdeclareChineseNameAttribute($value)
+    {
+        $this->attributes['declareChineseName'] = str_replace("'", "’", trim($value));
+    }
+
     public static function calcBarCode($user_id)
     {
         $namespace = 'commodity' . $user_id;

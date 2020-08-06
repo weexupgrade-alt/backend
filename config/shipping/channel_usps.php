@@ -18,12 +18,16 @@ return [
         'length_limit' => '<34',
         'width_limit' => '<17',
         'height_limit' => '<17',
+        'api' => 'zipto_usps',
         'api_params' => [
-            'MailClass' => 'First',
-            'MailpieceShape' => 'Parcel'
+            'Service' => [
+                'Code' => [
+                    ['USPS PriorityMail'], // >=455g
+                    ['USPS FirstClass'] // <455g
+                ]
+            ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
-        'api' => 'endicia',
         'price_table' => 'usps_fc_pkg',
         'price_table_weight_unit' => 'oz',
         'outbound_channel' => true,
@@ -61,12 +65,16 @@ return [
         'english_name' => 'USPS Priority Mail',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
+        'api' => 'zipto_usps',
         'api_params' => [
-            'MailClass' => 'Priority',
-            'MailpieceShape' => 'Parcel'
+            'Service' => [
+                'Code' => [
+                    ['USPS PriorityMail'], // >=455g
+                    ['USPS FirstClass'] // <455g
+                ]
+            ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
-        'api' => 'endicia',
         'zone_table' => 'usps_zone',
         'use_warehouse_zone' => 'true',
         'price_table' => 'usps_pm',
