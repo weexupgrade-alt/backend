@@ -52,11 +52,6 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         return $this->role->name;
     }
 
-    public function getAssignedUsersAttribute()
-    {
-        return self::ownUsers($this);
-    }
-
     public function getJWTIdentifier()
     {
         return $this->getKey();
