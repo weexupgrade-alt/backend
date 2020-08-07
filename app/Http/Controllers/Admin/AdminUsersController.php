@@ -38,18 +38,10 @@ class AdminUsersController extends BaseController
 
     public function assignUser($id, Request $request)
     {
-        $username = $request->input('username');
-        $userId = $request->input('userId');
-        $phone = $request->input('phone');
-        $state = $request->input('state');
-
-        $batchAssign = $request->input('batchAssign', false);
-
         //要设置的用户
         $admin = AdminUser::find($id);
-        $usersQuery = User::canAssignUser($id)->orderBy('id', 'desc');
 
-        if ($batchAssign) {
+        if ($request->input('batchAssign', false)) {
             $checkedIds = $request->input('checkedIds', null);
             $uncheckedIds = $request->input('unckeckedIds', null);
 
@@ -70,21 +62,8 @@ class AdminUsersController extends BaseController
             return $this->response();
         }
 
-        if ($username) {
-            $usersQuery = $usersQuery->where('username', 'like', '%' . $username . '%');
-        }
 
-        if ($phone) {
-            $usersQuery = $usersQuery->where('phone', 'like', '%' . $phone . '%');
-        }
-
-        if ($userId) {
-            $usersQuery = $usersQuery->where('id', $userId);
-        }
-
-        $users = $usersQuery->paginate(30);
-
-        return $this->response($users);
+        return $this->response($admin->assigned_users);
     }
 
     public function edit($id)

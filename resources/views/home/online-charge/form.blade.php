@@ -1,63 +1,61 @@
 @extends('layouts.home')
 
 @section('content')
-    @component('components.content-page', ['title' => __('menu.user_statements_recharge')])
-        @component('components.box')
-        <div class="ant-card" style="height: 100%;">
-            <div class="ant-card-body" style="padding: 0px;">
-                <form action="{{ route('home.online-charge.create') }}" method="POST" id="charge-form" class="ant-form ant-form-horizontal ant-form-hide-required-mark">
-                    {{ csrf_field() }}
+    @component('components.box')
+    <div class="ant-card" style="height: 100%;">
+        <div class="ant-card-body" style="padding: 0px;">
+            <form action="{{ route('home.online-charge.create', ['token' => request()->input('token')]) }}" method="POST" id="charge-form" class="ant-form ant-form-horizontal ant-form-hide-required-mark">
+                {{ csrf_field() }}
 
-                    <div class="ant-row ant-form-item" style="margin-top: 20px;">
-                        <div class="ant-col ant-form-item-label ant-col-xs-24 ant-col-sm-7">
-                            <label for="balance" class="ant-form-item-required" title="">
-                                <span>{{ __('dashboard.balance') }}</span>
-                            </label>
+                <div class="ant-row ant-form-item" style="margin-top: 20px;">
+                    <div class="ant-col ant-form-item-label ant-col-xs-24 ant-col-sm-7">
+                        <label for="balance" class="ant-form-item-required" title="">
+                            <span>余额</span>
+                        </label>
+                    </div>
+                    <div class="ant-col ant-form-item-control-wrapper ant-col-xs-24 ant-col-sm-12 ant-col-md-10">
+                        <div class="ant-form-item-control">
+                            <span class="ant-form-item-children">
+                                <p style="margin-bottom: 0">$ {{ \Auth::user()->balance }}</p>
+                            </span>
                         </div>
-                        <div class="ant-col ant-form-item-control-wrapper ant-col-xs-24 ant-col-sm-12 ant-col-md-10">
-                            <div class="ant-form-item-control">
-                                <span class="ant-form-item-children">
-                                    <p style="margin-bottom: 0">$ {{ \Auth::user()->balance }}</p>
-                                </span>
+                    </div>
+                </div>
+
+                @include('components.form-item', [
+                    'name' => 'amount',
+                    'id' => 'amount',
+                    'field' => '充值金额（美元）',
+                    'tips' => 'Paypal 在线充值收取5%的手续费'
+                ])
+
+                @include('components.form-item', [
+                    'name' => 'payment',
+                    'id' => 'payment',
+                    'field' => '支付方式',
+                    'value' => 'paypal',
+                    'radios' => [
+                        ['paypal', 'PayPal'],
+                        ['joinpay-union', '网银支付'],
+                        ['joinpay-wechat', '微信支付'],
+                    ],
+                ])
+
+                <div class="ant-row ant-form-item">
+                    <div class="ant-col ant-form-item-control-wrapper ant-col-xs-24 ant-col-xs-offset-0 ant-col-sm-10 ant-col-sm-offset-7">
+                        <div class="ant-form-item-control">
+                            <div class="ant-form-item-children">
+                                <span id="pay-result" data-result="" style="display:none;"></span>
+                                <button type="button" id="charge-submit" class="ant-btn ant-btn-primary ant-btn-two-chinese-chars">
+                                    <span>充值</span>
+                                </button>
                             </div>
                         </div>
                     </div>
-
-                    @include('components.form-item', [
-                        'name' => 'amount',
-                        'id' => 'amount',
-                        'field' => __('app.charge-amount'),
-                        'tips' => 'Paypal 在线充值收取5%的手续费'
-                    ])
-
-                    @include('components.form-item', [
-                        'name' => 'payment',
-                        'id' => 'payment',
-                        'field' => __('app.payment'),
-                        'value' => 'paypal',
-                        'radios' => [
-                            ['paypal', 'PayPal'],
-                            ['joinpay-union', '网银支付'],
-                            ['joinpay-wechat', '微信支付'],
-                        ],
-                    ])
-
-                    <div class="ant-row ant-form-item">
-                        <div class="ant-col ant-form-item-control-wrapper ant-col-xs-24 ant-col-xs-offset-0 ant-col-sm-10 ant-col-sm-offset-7">
-                            <div class="ant-form-item-control">
-                                <div class="ant-form-item-children">
-                                    <span id="pay-result" data-result="" style="display:none;"></span>
-                                    <button type="button" id="charge-submit" class="ant-btn ant-btn-primary ant-btn-two-chinese-chars">
-                                        <span>{{ __('app.charge') }}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-            </div>
+                </div>
+            </form>
         </div>
-        @endcomponent
+    </div>
     @endcomponent
 @endsection
 
@@ -81,7 +79,7 @@
 
             if (payment == 'joinpay-wechat') {
                 $.ajax({
-                    url: "{{ route('home.online-charge.create') }}",
+                    url: "{{ route('home.online-charge.create', ['token' => request()->input('token')]) }}",
                     method: 'POST',
                     dataType: 'json',
                     data: {
@@ -114,7 +112,7 @@
                 return;
             }
             $.ajax({
-                url: "{{ route('home.online-charge.search') }}",
+                url: "{{ route('home.online-charge.search', ['token' => request()->input('token')]) }}",
                 method: 'GET',
                 dataType: 'json',
                 data: {

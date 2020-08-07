@@ -208,7 +208,7 @@ class WayfairService
                     'partNumber' => 'EISWAU1003AA2',
                     'quantity' => '1',
                     'unitPrice' => '27',
-                    'estimatedShipDate' => '',
+                    'estimatedShipDate' => '2020-08-08 10:16:44.000000 -04:00',
                 ]
             ]
         ];

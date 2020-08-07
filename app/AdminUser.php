@@ -25,7 +25,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     protected $hidden = ['password', 'remember_token'];
 
-    protected $appends = ['warehouse_code', 'role_name', 'assigned_users'];
+    protected $appends = ['warehouse_code', 'role_name'];
 
     public function role()
     {
@@ -67,7 +67,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         return [];
     }
 
-    public static function ownUsers($current=null)
+    public static function ownUsers($current = null)
     {
         $userIDs = [];
         $currentAdmin = $current ?: \Auth::guard('admin')->user();

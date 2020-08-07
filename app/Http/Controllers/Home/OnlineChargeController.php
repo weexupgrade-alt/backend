@@ -61,10 +61,10 @@ class OnlineChargeController extends Controller
         }
 
         if (!$orderNumber || !$order) {
-            return $this->response(['message' => '等待回调', 'result' => 'pending']);
+            return response()->json(['message' => '等待回调', 'result' => 'pending']);
         }
 
-        return $this->response(['message' => '支付成功', 'result' => 'success']);
+        return response()->json(['message' => '支付成功', 'result' => 'success']);
     }
 
     public function joinpayCallback(Request $request)
@@ -112,7 +112,8 @@ class OnlineChargeController extends Controller
 
         if ($request->method() == 'GET') {
             if (\Auth::user()) {
-                return $this->response(['redirect' => url('home.online-charge.index')]);
+                Helper::flashMessage('充值成功');
+                return redirect('/home/online-charge');
             } else {
                 return 'charge success';
             }
@@ -152,18 +153,19 @@ class OnlineChargeController extends Controller
                     $accountChargeOrder->save();
                     $accountChargeOrder->pay();
 
-                    return $this->response();
+                    Helper::flashMessage('充值成功');
                 } else {
                 }
             });
 
-            return $this->response(['redirect' => url('home.online-charge.index')]);
+            return redirect('/home/online-charge');
         } catch (PayPalConnectionException $exception) {
             $message = $exception->getMessage();
             $data = $exception->getData();
             \Log::error('paypal exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
+            Helper::flashMessage($message, 'danger');
 
-            return $this->response(['redirect' => url('home.online-charge.index')], $message, 400);
+            return redirect('/home/online-charge');
         }
     }
 
@@ -187,19 +189,21 @@ class OnlineChargeController extends Controller
                 \Log::info($hmac);
 
                 if ($sign != $hmac) {
+                    // return response()->json(['message' => '签名验证失败，请重新提交'], 400);
                 }
 
-                return $this->response([
+                return response()->json([
                     'qrcode' => $params['rd_Pic'],
                     'orderid' => $params['r2_OrderNo'],
+                    'message' => '请求成功'
                 ]);
             } catch (ClientException $exception) {
-                return $this->response([], $exception->getMessage(), 400);
+                return response()->json(['message' => $exception->getMessage()], 400);
             }
         } else {
             $params = JoinPayGatewayService::paramsWithSign($amount, \Auth::user()->id);
             $url = JoinPayGatewayService::ENDPOINT;
-            return $this->response(compact('url', 'params'));
+            return view('home.online-charge.join-pay-form', compact('url', 'params'));
         }
     }
 
@@ -240,8 +244,8 @@ class OnlineChargeController extends Controller
 
         try {
             $payment->create($apiContext);
-            $approvalUrl = $payment->getApprovalLink();
-            return $this->response(['redirect' => $approvalUrl]);
+            $approval_url = $payment->getApprovalLink();
+            return redirect()->away($approval_url);
         } catch (PayPalConnectionException $exception) {
             $data = $exception->getData();
             \Log::error('paypal exception: ' . $data);
