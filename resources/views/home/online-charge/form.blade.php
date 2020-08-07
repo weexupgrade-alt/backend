@@ -1,4 +1,4 @@
-@extends('layouts.home')
+@extends('layouts.empty')
 
 @section('content')
     @component('components.box')
