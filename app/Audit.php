@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Audit extends Model
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
 
     public function getOldValuesAttribute()
     {

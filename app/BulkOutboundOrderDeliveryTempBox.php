@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class BulkOutboundOrderDeliveryTempBox extends Model
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
 
     protected $fillable = [
         'delivery_id',

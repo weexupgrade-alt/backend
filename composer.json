@@ -39,7 +39,6 @@
         "phpoffice/phpword": "^0.16.0",
         "predis/predis": "^1.1",
         "rmccue/requests": "^1.7",
-        "spiritix/lada-cache": "^5.0",
         "symfony/yaml": "^5.0",
         "tymon/jwt-auth": "^1.0",
         "webit/eval-math": "^1.0",

@@ -14,7 +14,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class StatisticalData extends Model implements Auditable
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
     use \OwenIt\Auditing\Auditable;
 
     protected $table = 'statistical_data';

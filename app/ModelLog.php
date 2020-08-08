@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ModelLog extends Model
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
 
     protected $casts = [
         'meta' => 'array',

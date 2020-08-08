@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EventLog extends Model
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
     use SoftDeletes;
 
     /**

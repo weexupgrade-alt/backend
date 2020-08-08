@@ -9,7 +9,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class ChargeDetail extends Model implements Auditable
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = [

@@ -7,7 +7,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class UserDiscount extends Model implements Auditable
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
     use \OwenIt\Auditing\Auditable;
 
     protected $casts = [

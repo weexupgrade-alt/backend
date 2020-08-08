@@ -10,7 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class Manifest extends Model implements Auditable
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
     use \OwenIt\Auditing\Auditable;
     use WordToPdf;
 

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Validator;
 
 abstract class AppModel extends Model
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
 
     public function modelName()
     {

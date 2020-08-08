@@ -9,7 +9,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BatchOutboundOrder extends Model implements Auditable
 {
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
     use \OwenIt\Auditing\Auditable;
     use StateMachine;
     use SoftDeletes;

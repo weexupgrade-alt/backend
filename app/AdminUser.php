@@ -11,7 +11,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
 class AdminUser extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
-    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
     use RoleUser;
 
     protected $fillable = [
