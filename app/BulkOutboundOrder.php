@@ -138,6 +138,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'after' => function () {
                     $this->saveStateTable();
                     $this->autoSetTray();
+                    $this->calcBaseShippingCharge();
 
                     // 如果发货渠道选择的时UPS或FedEx，客户上传箱唛之后，自动获取tracking并确认
                     if ($this->autoGetLable()) {
@@ -363,6 +364,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         return $boxes;
+    }
+
+    public function calcBaseShippingCharge()
+    {
+        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
+        foreach ($deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+
+            foreach ($delivery->boxes as $box) {
+                try {
+                    $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                    $charge = $channel->getShippingPrice($order);
+
+                    $box->base_shipping_charge = $charge;
+                    $box->save();
+                } catch (\Exception $e) {
+                    return null;
+                }
+            }
+        }
     }
 
     public function autoSetTray()

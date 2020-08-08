@@ -71,10 +71,6 @@ class UserStatement extends AppModel implements Auditable
         return 0;
     }
 
-    public function toProfitRecord()
-    {
-    }
-
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
@@ -90,10 +86,6 @@ class UserStatement extends AppModel implements Auditable
 
         self::creating(function ($model) {
             $model->statementId = self::calcstatementId($model->user_id);
-        });
-
-        self::created(function (UserStatement $model) {
-            $model->toProfitRecord();
         });
     }
 }

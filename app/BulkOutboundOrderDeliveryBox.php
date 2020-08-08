@@ -51,37 +51,6 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         });
     }
 
-    public function getBaseShippingCharge()
-    {
-        try {
-            $delivery = BulkOutboundOrderDelivery::find($this->delivery_id);
-            $order = BulkOutboundOrder::find($delivery->order_id);
-
-            if ($this->base_shipping_charge && $order->canCacheShippingCharge()) {
-                return $this->base_shipping_charge;
-            }
-
-            $channel = $delivery->getShippingChannel();
-
-            if (!$channel) {
-                return 0;
-            }
-
-            $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
-            $charge = $channel->getShippingPrice($order);
-
-            if ($charge > 0) {
-                $this->base_shipping_charge = $charge;
-                $this->save();
-            }
-
-            return $charge;
-        } catch (\Exception $e) {
-            \Log::info("BOX" . $this->id . " -> " . $e->getMessage());
-            return 0;
-        }
-    }
-
     public function getLabelImageUrlAttribute()
     {
         $rawUrl = $this->attributes['label_image_url'];
