@@ -9,6 +9,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BatchOutboundOrder extends Model implements Auditable
 {
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
     use \OwenIt\Auditing\Auditable;
     use StateMachine;
     use SoftDeletes;
@@ -56,7 +57,7 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public function getSkuCountAttribute()
     {
-        return $this->orders->reduce(function($carry, $order) {
+        return $this->orders->reduce(function ($carry, $order) {
             $skuCount = $order->items->count();
             return $carry + $skuCount;
         }, 0);
@@ -64,8 +65,8 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public function getCommodityCountAttribute()
     {
-        return $this->orders->reduce(function($carry, $order) {
-            $commodityCount = $order->items->reduce(function($itemCount, $item) {
+        return $this->orders->reduce(function ($carry, $order) {
+            $commodityCount = $order->items->reduce(function ($itemCount, $item) {
                 return $itemCount + $item->count;
             }, 0);
 

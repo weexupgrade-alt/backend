@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 
 class ImportTask extends Model
 {
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
     public $incrementing = false;
 
     protected $casts = [

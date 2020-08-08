@@ -8,6 +8,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class Address extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
 
     protected $fillable = [
         'country',

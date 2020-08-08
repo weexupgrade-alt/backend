@@ -10,6 +10,7 @@ class UserEmployee extends AuthenticatableUser implements
     RoleUserContract,
     Auditable
 {
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
     use \OwenIt\Auditing\Auditable;
     use RoleUser;
 

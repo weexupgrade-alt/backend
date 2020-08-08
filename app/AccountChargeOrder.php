@@ -10,6 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class AccountChargeOrder extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
 
     protected $casts = [
         'meta' => 'array',

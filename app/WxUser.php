@@ -14,6 +14,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WxUser extends Model implements Auditable
 {
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = ['user_id', 'openid', 'avatar', 'nickname'];

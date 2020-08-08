@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Validator;
 
 abstract class AppModel extends Model
 {
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
+
     public function modelName()
     {
         $modelName = $this->getTable();
@@ -30,6 +32,6 @@ abstract class AppModel extends Model
         $key = $instance->getTable() . '-management';
         $actionName = $action . '-' . $instance->getTable();
 
-        return $key . '.' .$actionName;
+        return $key . '.' . $actionName;
     }
 }

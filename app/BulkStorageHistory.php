@@ -10,6 +10,7 @@ use Carbon\Carbon;
 
 class BulkStorageHistory extends Model implements Auditable
 {
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
     use \OwenIt\Auditing\Auditable;
 
     const FREE_DAYS = 31;

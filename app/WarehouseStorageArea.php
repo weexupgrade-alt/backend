@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 abstract class WarehouseStorageArea extends Model
 {
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
     public static $rawConfig;
 
     /**

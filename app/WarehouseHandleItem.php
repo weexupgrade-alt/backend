@@ -8,6 +8,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseHandleItem extends Model implements Auditable
 {
+    use \Spiritix\LadaCache\Database\LadaCacheTrait;
     use \OwenIt\Auditing\Auditable;
 
     private $inventoryManager = null;
