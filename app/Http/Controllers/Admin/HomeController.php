@@ -17,7 +17,14 @@ class HomeController extends BaseController
 {
     public function index()
     {
-        return $this->response();
+        $unreadMessageCount = \Auth::guard('admin')->user()->unreadMessageCount();
+
+        $messages = [];
+        foreach (\Auth::guard('admin')->user()->unreadMessages(5) as $message) {
+            $messages[] = \App\Helper::showMessage($message['content'], 45);
+        }
+
+        return $this->response(compact('unreadMessageCount', 'messages'));
     }
 
     public function qiniuToken()
