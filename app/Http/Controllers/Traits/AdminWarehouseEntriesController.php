@@ -80,7 +80,11 @@ trait AdminWarehouseEntriesController
     {
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
-            ->with('boxes.items')
+            ->with(['boxes.items.commodity' => function ($query) {
+                $query->withoutGlobalScope(
+                    \App\Scopes\DataAccessScope::class
+                );
+            }])
             ->with('orders')
             ->where(['id' => $id])
             ->first();
