@@ -11,6 +11,19 @@ use Illuminate\Support\Facades\Log;
 
 class ShippingChannelsController extends BaseController
 {
+    public function all()
+    {
+        $channels = [];
+
+        foreach (ShippingChannel::all() as $key => $channel) {
+            $config = $channel->toArray();
+            $config['id'] = $key;
+            $channels[] = (object) $config;
+        }
+
+        return $this->response($channels);
+    }
+
     public function index(Request $request)
     {
         $queryData = $request->json('items');

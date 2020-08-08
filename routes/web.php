@@ -131,6 +131,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::patch('certificate', 'CertificateController@update');
 
         // 渠道列表
+        Route::get('shipping-channels', 'ShippingChannelsController@all')->name('home.shipping-channels.all');
         Route::post('shipping-channels', 'ShippingChannelsController@index')->name('home.shipping-channels.index');
 
         // 流水
