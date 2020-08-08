@@ -20,7 +20,7 @@ class IndexController extends Controller
         $user = \Auth::user();
 
         if (!$user->can_use_return_plan) {
-            return $this->response([], '未开通退仓服务', 400);
+            return $this->response([], '未开通退仓服务', 422);
         }
 
         //计算用户已清点退仓计划

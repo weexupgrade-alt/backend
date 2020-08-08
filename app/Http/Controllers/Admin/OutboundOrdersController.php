@@ -39,7 +39,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
-            throw new LogicException('用户未开通退件认领功能');
+            return $this->response([], '未开通退件认领功能', 422);
         }
 
         $data = $order->toArray();

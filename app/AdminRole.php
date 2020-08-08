@@ -15,6 +15,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
     protected $casts = [
         'permissions' => 'array',
     ];
+    protected $appends = ['permission_list'];
 
     public function getValidateRules()
     {
@@ -26,6 +27,11 @@ class AdminRole extends AppModel implements RoleContract, Auditable
     public function isSuperAdmin()
     {
         return $this->name == '超级管理';
+    }
+
+    public function getPermissionListAttribute()
+    {
+        return config('admin_permissions');
     }
 
     public function permissions($warehouse)

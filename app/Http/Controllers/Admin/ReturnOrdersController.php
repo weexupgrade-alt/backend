@@ -85,7 +85,7 @@ class ReturnOrdersController extends BaseController
         $order = OutboundOrder::find($id);
 
         if (!$order->user->can_claim) {
-            throw new LogicException('用户未开通退件认领功能');
+            return $this->response([], '未开通退件认领功能', 422);
         }
 
         $res = [];

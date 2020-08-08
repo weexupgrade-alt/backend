@@ -1170,6 +1170,7 @@ class OutboundOrder extends ShippingOrder implements
             if (!$this->isState(static::STATE_DRAFT)) {
                 $this->getLabel();
             }
+
             $this->save();
         });
     }

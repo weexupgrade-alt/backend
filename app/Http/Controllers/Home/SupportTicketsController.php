@@ -20,7 +20,7 @@ class SupportTicketsController extends BaseController
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
-            return $this->response([], '未开通站内信服务', 400);
+            return $this->response([], '未开通站内信服务', 422);
         }
 
         $queryUserId = $request->input('queryUserId');
@@ -82,7 +82,7 @@ class SupportTicketsController extends BaseController
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
-            return $this->response([], '未开通站内信服务', 400);
+            return $this->response([], '未开通站内信服务', 422);
         }
 
         return $this->response();
