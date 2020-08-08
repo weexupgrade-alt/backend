@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class BulkOutboundOrderDeliveryTempBox extends Model
 {
-
     protected $fillable = [
         'delivery_id',
         'packing_material_id',

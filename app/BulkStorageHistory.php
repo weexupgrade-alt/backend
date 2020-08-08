@@ -10,6 +10,10 @@ use Carbon\Carbon;
 
 class BulkStorageHistory extends Model implements Auditable
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    public $cacheFor = 3600 * 24 * 7;
+    protected static $flushCacheOnUpdate = true;
+
     use \OwenIt\Auditing\Auditable;
 
     const FREE_DAYS = 31;
