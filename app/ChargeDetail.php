@@ -9,7 +9,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class ChargeDetail extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = [

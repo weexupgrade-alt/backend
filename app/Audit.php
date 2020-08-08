@@ -6,8 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class Audit extends Model
 {
-
-
     public function getOldValuesAttribute()
     {
         return json_encode(

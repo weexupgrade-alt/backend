@@ -15,7 +15,6 @@ use DB;
 
 class MabangController extends Controller
 {
-
     /**
      * Show the application dashboard.
      *

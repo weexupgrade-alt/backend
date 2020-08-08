@@ -8,7 +8,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkStorageBoxItem extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 

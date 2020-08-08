@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 
 class VoidCarrier extends Carrier
 {
-
     /**
      * get shipping label from api server
      * @return array label image url and tracking number

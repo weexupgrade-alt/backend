@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 abstract class WarehouseStorageArea extends Model
 {
-
     public static $rawConfig;
 
     /**

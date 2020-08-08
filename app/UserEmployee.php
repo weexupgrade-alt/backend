@@ -10,7 +10,6 @@ class UserEmployee extends AuthenticatableUser implements
     RoleUserContract,
     Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
     use RoleUser;
 

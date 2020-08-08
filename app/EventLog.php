@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EventLog extends Model
 {
-
     use SoftDeletes;
 
     /**

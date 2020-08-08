@@ -15,7 +15,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntryError extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 

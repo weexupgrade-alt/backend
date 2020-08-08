@@ -1,4 +1,5 @@
 <?php
+
 /*******************************************************************************
  * Copyright 2009-2017 Amazon Services. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -22,7 +23,6 @@
  */
 abstract class MarketplaceWebServiceProducts_Model
 {
-
     /** @var array */
     protected $_fields = array();
 
@@ -106,7 +106,7 @@ abstract class MarketplaceWebServiceProducts_Model
             if (is_array($fieldType)) {
                 if ($fieldType[0] == "object") {
                     $elements = $dom->childNodes;
-                    for ($i = 0 ; $i < $elements->length; $i++) {
+                    for ($i = 0; $i < $elements->length; $i++) {
                         $this->_fields[$fieldName]['FieldValue'][] = $elements->item($i);
                     }
                 } elseif ($this->_isComplexType($fieldType[0])) {
@@ -232,9 +232,9 @@ abstract class MarketplaceWebServiceProducts_Model
     }
 
     /**
-    * Convert to query parameters suitable for POSTing.
-    * @return array of query parameters
-    */
+     * Convert to query parameters suitable for POSTing.
+     * @return array of query parameters
+     */
     public function toQueryParameterArray()
     {
         return $this->_toQueryParameterArray("");
@@ -284,9 +284,9 @@ abstract class MarketplaceWebServiceProducts_Model
             }
         } else {
             // Primitive
-            if ($fieldValue!==null && $fieldValue!=="") {
-                if ($fieldType=='bool') {
-                    $fieldValue = ($fieldValue)?'true':'false';
+            if ($fieldValue !== null && $fieldValue !== "") {
+                if ($fieldType == 'bool') {
+                    $fieldValue = ($fieldValue) ? 'true' : 'false';
                 }
                 $arr[rtrim($prefix, '.')] = $fieldValue;
             }
@@ -395,8 +395,8 @@ abstract class MarketplaceWebServiceProducts_Model
      */
     private function _escapeXML($str)
     {
-        $from = array( "&", "<", ">", "'", "\"");
-        $to = array( "&amp;", "&lt;", "&gt;", "&#039;", "&quot;");
+        $from = array("&", "<", ">", "'", "\"");
+        $to = array("&amp;", "&lt;", "&gt;", "&#039;", "&quot;");
         return str_replace($from, $to, $str);
     }
 
@@ -444,6 +444,6 @@ abstract class MarketplaceWebServiceProducts_Model
             return false;
         }
         $sz = sizeof($var);
-        return ($sz===0 || array_keys($var) === range(0, sizeof($var) - 1));
+        return ($sz === 0 || array_keys($var) === range(0, sizeof($var) - 1));
     }
 }

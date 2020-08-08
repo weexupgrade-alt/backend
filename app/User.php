@@ -15,7 +15,6 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class User extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {
-
     use \OwenIt\Auditing\Auditable;
     use Notifiable, RoleUser;
 

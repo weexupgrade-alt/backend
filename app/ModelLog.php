@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 class ModelLog extends Model
 {
 
-
     protected $casts = [
         'meta' => 'array',
     ];

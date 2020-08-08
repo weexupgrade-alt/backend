@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\Validator;
 
 abstract class AppModel extends Model
 {
-
-
     public function modelName()
     {
         $modelName = $this->getTable();

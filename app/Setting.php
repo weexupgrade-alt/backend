@@ -7,7 +7,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class Setting extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     protected $casts = [

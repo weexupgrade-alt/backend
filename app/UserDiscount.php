@@ -7,7 +7,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class UserDiscount extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     protected $casts = [

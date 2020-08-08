@@ -9,7 +9,6 @@ class Address extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-
     protected $fillable = [
         'country',
         'contact_name',

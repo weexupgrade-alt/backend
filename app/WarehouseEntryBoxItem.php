@@ -7,7 +7,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntryBoxItem extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = ['commodity_id', 'count'];

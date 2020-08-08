@@ -7,7 +7,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDeliveryBoxItem extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = ['commodity_id', 'box_id', 'count'];

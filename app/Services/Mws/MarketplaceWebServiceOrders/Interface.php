@@ -1,4 +1,5 @@
 <?php
+
 /*******************************************************************************
  * Copyright 2009-2018 Amazon Services. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,7 +20,6 @@
 
 interface MarketplaceWebServiceOrders_Interface
 {
-
     /**
      * Get Order
      * This operation takes up to 50 order ids and returns the corresponding orders.

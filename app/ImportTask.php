@@ -14,7 +14,6 @@ use Illuminate\Support\Str;
 
 class ImportTask extends Model
 {
-
     public $incrementing = false;
 
     protected $casts = [

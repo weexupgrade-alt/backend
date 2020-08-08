@@ -9,7 +9,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class InventoryCheck extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     protected $casts = [

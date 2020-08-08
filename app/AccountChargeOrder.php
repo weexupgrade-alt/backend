@@ -11,7 +11,6 @@ class AccountChargeOrder extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-
     protected $casts = [
         'meta' => 'array',
     ];

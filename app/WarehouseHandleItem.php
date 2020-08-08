@@ -8,7 +8,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseHandleItem extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     private $inventoryManager = null;

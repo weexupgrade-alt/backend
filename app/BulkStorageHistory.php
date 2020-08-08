@@ -10,7 +10,6 @@ use Carbon\Carbon;
 
 class BulkStorageHistory extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     const FREE_DAYS = 31;

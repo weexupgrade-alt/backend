@@ -7,7 +7,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class Warehouse extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     const TYPE_OFFICIAL = "official";

@@ -8,7 +8,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDeliveryItem extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     private $inventoryManager = null;

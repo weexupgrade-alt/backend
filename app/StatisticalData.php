@@ -14,7 +14,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class StatisticalData extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     protected $table = 'statistical_data';

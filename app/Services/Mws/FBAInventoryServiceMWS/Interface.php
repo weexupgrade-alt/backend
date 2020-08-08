@@ -1,4 +1,5 @@
 <?php
+
 /*******************************************************************************
  * Copyright 2009-2016 Amazon Services. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,7 +20,6 @@
 
 interface FBAInventoryServiceMWS_Interface
 {
-
     /**
      * Get Service Status
      * Gets the status of the service.

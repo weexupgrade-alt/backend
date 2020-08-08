@@ -10,7 +10,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class Manifest extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
     use WordToPdf;
 

@@ -14,7 +14,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class UserManagerProfit extends Model implements Auditable
 {
-
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = [
