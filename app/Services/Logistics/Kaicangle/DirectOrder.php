@@ -50,10 +50,6 @@ abstract class DirectOrder extends Carrier
     {
         $base64PdfContent = $response->label_data;
 
-        if (empty($base64PdfContent)) {
-            return null;
-        }
-
         $image = base64_decode($base64PdfContent);
         $im = new \Imagick();
         $im->setResolution(530, 532);

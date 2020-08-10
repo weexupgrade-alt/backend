@@ -26,6 +26,7 @@
   - 进入 /home/personal-tokens（账号管理）菜单下的 API Tokens 页面生成用于发送需要鉴权 API 请求的 Token。
   - 点击创建新 Tokens，并为该 Token 命名。
   - 新生成的 API Token 为“阅后即焚”模式，所以请在复制粘贴后妥善保管。当然，即使遗失了某一个 Token 也可以在该页面将遗忘的 Token 删除并重新创建一个。
+  - 每个Token的访问频率限制为150次/分钟，超过频率限制返回`Too many attempt`，15分钟后自动解除限制。
 
   ## 2. Endpoints
   请求地址：

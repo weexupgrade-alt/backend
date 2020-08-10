@@ -32,14 +32,13 @@ class ScatteredPutAwayController extends BaseController
                 ->whereHas('warehouses', function ($q) use ($warehouseId) {
                     $q->where('warehouse_id', $warehouseId);
                 })
-                ->first()->makeVisible(['racks', 'stacks']);
+                ->first();
 
             if (!$commodity) {
-                $flushMessage = [
-                    'content' => '条码对应商品不存在',
-                    'type' => 'danger'
-                ];
+                return $this->response([], '条码对应商品不存在', 422);
             }
+
+            $commodity = $commodity->makeVisible(['racks', 'stacks']);
         }
 
         return $this->response(compact(

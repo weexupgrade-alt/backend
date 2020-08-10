@@ -28,6 +28,8 @@ return [
             ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
+        'zone_table' => 'usps_zone',
+        'use_warehouse_zone' => 'true',
         'price_table' => 'usps_fc_pkg',
         'price_table_weight_unit' => 'oz',
         'outbound_channel' => true,
