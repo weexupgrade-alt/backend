@@ -15,10 +15,6 @@ use App\Services\ERP\MaBangService;
 
 class Commodity extends AppModel implements PrintAble, Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 24 * 7;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes, CurrentWarehouse;
 

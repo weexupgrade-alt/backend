@@ -20,7 +20,6 @@
         "guzzlehttp/guzzle": "^6.2",
         "hashids/hashids": "^3.0",
         "imangazaliev/didom": "^1.14",
-        "itsgoingd/clockwork": "^4.1",
         "laravel/framework": "^7.0",
         "laravel/helpers": "^1.2",
         "laravel/horizon": "^4.0",

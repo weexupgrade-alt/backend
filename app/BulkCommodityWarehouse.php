@@ -7,10 +7,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkCommodityWarehouse extends AppModel implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 24 * 7;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 

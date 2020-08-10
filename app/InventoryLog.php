@@ -4,10 +4,6 @@ namespace App;
 
 class InventoryLog extends AppModel
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 24 * 7;
-    protected static $flushCacheOnUpdate = true;
-
     // 小包头程上架
     const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
     // 小包出库

@@ -8,10 +8,6 @@ use App\Services\Charge\Manager\SupportTicketManager;
 
 class SupportTicket extends AppModel implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 24 * 7;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
 
     private $chargeManager = null;
