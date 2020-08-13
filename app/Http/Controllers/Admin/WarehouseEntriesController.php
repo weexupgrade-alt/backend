@@ -73,7 +73,9 @@ class WarehouseEntriesController extends BaseController
         $res = [];
 
         foreach ($commodities as $commodityData) {
-            $commodity = Commodity::query()->find($commodityData['id']);
+            $commodity = Commodity::query()->withoutGlobalScope(
+                \App\Scopes\DataAccessScope::class
+            )->find($commodityData['id']);
             $commodity->transferCount = $commodityData['count'];
 
             // 库存变更
