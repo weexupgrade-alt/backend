@@ -41,7 +41,7 @@ class AdminRolesController extends BaseController
     public function update(Request $request, $id)
     {
         $this->validate($request, [
-            'name' => 'required|unique:admin_roles',
+            'name' => 'required',
             'permissions' => 'required'
         ]);
 
