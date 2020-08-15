@@ -20,6 +20,11 @@ class AdminRolesController extends BaseController
         return $this->response($role);
     }
 
+    public function create()
+    {
+        return $this->response(['permission_list' => config('admin_permissions')]);
+    }
+
     public function store(Request $request)
     {
         $this->validate($request, [

@@ -48,6 +48,11 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         return Warehouse::find($this->default_warehouse)->code;
     }
 
+    public function getAssignedUsersAttribute()
+    {
+        return self::ownUsers($this);
+    }
+
     public function getRoleNameAttribute()
     {
         return $this->role->name;
