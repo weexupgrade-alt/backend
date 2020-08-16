@@ -57,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         \Horizon::auth(function ($request) {
-            return $request->input('token', null) == '0rSMGYrweNsIiCjp0';
+            return true;
         });
     }
 }
