@@ -73,7 +73,9 @@ class SupportTicket extends AppModel implements Auditable
 
     public function setImagesAttribute($value)
     {
-        $this->attributes['images'] = json_encode($value);
+        if ($value) {
+            $this->attributes['images'] = json_encode($value);
+        }
     }
 
     public function getHumanStatusAttribute()
