@@ -1,31 +1,35 @@
 <?php
+
 namespace App\Http\Controllers\Traits;
 
 trait ChainQuerySearch
 {
     public function chainQueryFromSearch($query, $search)
     {
-        /**
-         * @var  $query \Illuminate\Database\Eloquent\Builder
-         */
-        foreach ($search['like'] ?? [] as $key => $value) {
-            if (isset($value)) {
-                $query->where($key, 'like', '%' . $value .'%');
+        // search-equals-user_id=
+        // search-$op-$k=$v
+        foreach ($search ?? [] as $key => $v) {
+            if (!str_contains($key, "-")) {
+                continue;
             }
-        }
 
-        foreach ($search['equals'] ?? [] as $key => $value) {
-            if (isset($value)) {
-                $query->where($key, $value);
-            }
-        }
+            list($temp, $op, $k) = explode('-', $key);
 
-        foreach ($search['relates'] ?? [] as $key => $value) {
-            if (isset($key) && isset($value)) {
-                list($relate, $field) = explode('|', $key);
-                $query->whereHas($relate, function ($subQuery) use ($field, $value) {
-                    $subQuery->where($field, $value);
-                });
+            if (isset($temp) && $temp == 'search') {
+                if ($op == 'like' && isset($v)) {
+                    $query->where($k, 'like', '%' . $v . '%');
+                }
+
+                if ($op == 'equals' && isset($v)) {
+                    $query->where($k, $v);
+                }
+
+                if ($op == 'relates' && isset($k) && isset($v)) {
+                    list($relate, $field) = explode('|', $k);
+                    $query->whereHas($relate, function ($subQuery) use ($field, $v) {
+                        $subQuery->where($field, $v);
+                    });
+                }
             }
         }
 

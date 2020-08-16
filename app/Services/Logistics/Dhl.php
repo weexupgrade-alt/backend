@@ -7,10 +7,6 @@ use App\Exceptions\LogicException;
 use App\Incrementer;
 use App\WeightConverter;
 use Cache;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ClientException;
-use GuzzleHttp\Psr7\Request;
-use Psr\Http\Message\ResponseInterface;
 
 class Dhl extends Carrier
 {
@@ -274,9 +270,10 @@ class Dhl extends Carrier
         $tokenResponse = static::getAccessTokenFromApiServer();
 
         $token = $tokenResponse['data']['access_token'];
-        $expires_in = $tokenResponse['data']['expires_in'];
+        $expiresIn = $tokenResponse['data']['expires_in'];
 
-        Cache::put($tokenCacheKey, $token, $expires_in);
+        // DHL返回的过期时间不准确，折半缓存
+        Cache::put($tokenCacheKey, $token, $expiresIn / 2);
 
         return $token;
     }

@@ -36,14 +36,14 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $search = $request->input('search');
+        $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $orders = $this->chainQueryFromSearch($this->orderQuery(), $search)
             ->where('is_mws', false)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('created_at', 'desc')
-            ->paginate(20)->append(['trackings', 'skus']);
+            ->paginate(20);
 
         return $this->response($orders);
     }

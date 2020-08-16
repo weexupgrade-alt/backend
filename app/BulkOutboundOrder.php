@@ -35,6 +35,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         'deliveries.shipTo'
     ];
 
+    protected $appends = [
+        'trackings',
+        'skus'
+    ];
+
     const TYPE_VE = 've';
     const TYPE_VC = 'vc';
     const TYPE_FBA = 'fba';

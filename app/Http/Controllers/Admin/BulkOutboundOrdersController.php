@@ -21,7 +21,7 @@ class BulkOutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $search = $request->input('search');
+        $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $query = $this->chainQueryFromSearch(BulkOutboundOrder::with(['boxes', 'deliveries'])->query(), $search)
@@ -36,7 +36,7 @@ class BulkOutboundOrdersController extends BaseController
                 WHEN 'uncharged' THEN 4
                 ELSE 5
             END, created_at desc")
-            ->paginate(20)->append(['trackings', 'skus']);
+            ->paginate(20);
 
         return $this->response($orders);
     }
