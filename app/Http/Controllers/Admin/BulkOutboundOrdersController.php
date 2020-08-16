@@ -24,7 +24,7 @@ class BulkOutboundOrdersController extends BaseController
         $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = $this->chainQueryFromSearch(BulkOutboundOrder::with(['boxes', 'deliveries'])->query(), $search)
+        $query = $this->chainQueryFromSearch(BulkOutboundOrder::with(['boxes', 'deliveries']), $search)
             ->where('warehouse_id', $warehouseId)
             ->where('is_mws', false);
 
