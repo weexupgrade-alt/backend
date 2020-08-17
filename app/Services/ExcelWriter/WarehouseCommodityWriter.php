@@ -25,9 +25,9 @@ class WarehouseCommodityWriter extends DefaultWriter
         ];
     }
 
-    private function getStockOutCount($item, $warehouseId)
+    private function getStockOutCount($item)
     {
-        $remainCount = $item->totalCountByWarehouse($warehouseId) - $item->need_count;
+        $remainCount = $item->in_stock_count - $item->need_count;
         if ($remainCount < 0) {
             return -$remainCount;
         }
@@ -46,13 +46,13 @@ class WarehouseCommodityWriter extends DefaultWriter
                 $item->user_id,
                 $item->declareChineseName,
                 $item->declareEnglishName,
-                $item->totalCountByWarehouse($warehouseId),
+                $item->in_stock_count,
                 $item->sortingCountByWarehouse($warehouseId),
-                $this->getStockOutCount($item, $warehouseId),
-                $item->rackCountByWarehouse($warehouseId),
-                ($item->rackContainerIdByWarehouse($warehouseId) ?? '无'),
-                $item->stackCountByWarehouse($warehouseId),
-                $item->stackContainerIdByWarehouse($warehouseId),
+                $this->getStockOutCount($item),
+                $item->rack_count,
+                ($item->rack_container_id ?? '无'),
+                $item->stack_count,
+                $item->stack_container_id,
             ];
         }
 

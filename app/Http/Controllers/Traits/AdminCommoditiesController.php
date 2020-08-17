@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Traits;
 use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\ReturnPlanEntryBoxItem;
 use Illuminate\Http\Request;
 use App\Services\ExcelWriter\CommodityWriter;
-use Excel;
 use Auth;
+use DB;
 use Illuminate\Validation\Rule;
 
 trait AdminCommoditiesController
@@ -43,7 +42,17 @@ trait AdminCommoditiesController
         $q = $request->input('q');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $commoditiesQuery = $this->getResourceQuery()->orderBy('id');
+        $commoditiesQuery = $this->getResourceQuery()->withoutDisabled()->orderBy('id');
+
+        if ($this->getResourceModelName() == BulkCommodity::class) {
+            $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
+        (
+            select COALESCE(SUM(storage_count), 0) from bulk_commodity_warehouses
+            where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
+            and bulk_commodity_warehouses.warehouse_id = " . $warehouseId . "
+            and bulk_commodity_warehouses.deleted_at IS NULL
+        ) as storage_count"));
+        }
 
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);

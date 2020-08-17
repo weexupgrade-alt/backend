@@ -377,6 +377,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         foreach ($deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
 
+            if (!$channel) {
+                return null;
+            }
+
             foreach ($delivery->boxes as $box) {
                 try {
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);

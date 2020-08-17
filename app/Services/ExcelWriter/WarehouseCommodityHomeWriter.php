@@ -21,19 +21,9 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
         ];
     }
 
-    private function getInStockCount($item, $warehouseId)
+    private function getStockOutCount($item)
     {
-        return $item->totalCountByWarehouse($warehouseId);
-    }
-
-    private function getShippingCount($item, $warehouseId)
-    {
-        return $item->shippingCount($warehouseId);
-    }
-
-    private function getStockOutCount($item, $warehouseId)
-    {
-        $remainCount = $item->totalCountByWarehouse($warehouseId) - $item->need_count;
+        $remainCount = $item->in_stock_count - $item->need_count;
         if ($remainCount < 0) {
             return -$remainCount;
         }
@@ -52,9 +42,9 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                 $item->declareChineseName,
                 $item->declareEnglishName,
                 $item->weight,
-                $this->getInStockCount($item, $warehouseId),
-                $this->getShippingCount($item, $warehouseId),
-                $this->getStockOutCount($item, $warehouseId),
+                $item->in_stock_count,
+                $item->shipping_count,
+                $this->getStockOutCount($item),
             ];
         }
 

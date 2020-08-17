@@ -21,6 +21,12 @@ class ShippingChannelsController extends Controller
         return $this->response($channels);
     }
 
+    // 不走权限的渠道列表页
+    public function all()
+    {
+        return $this->index();
+    }
+
     public function edit($key)
     {
         $channel = ShippingChannel::get($key)->toArray();

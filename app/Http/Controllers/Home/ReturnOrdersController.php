@@ -50,7 +50,7 @@ class ReturnOrdersController extends BaseController
         $draftCount = $draftCountQuery->where('state', ReturnOrder::STATE_DRAFT)->count();
 
         $confirmCountQuery = clone $countQuery;
-        $confirmCount = $confirmCountQuery->confirmed()->count();
+        $confirmedCount = $confirmCountQuery->confirmed()->count();
 
         $finishedCountQuery = clone $countQuery;
         $finishedCount = $finishedCountQuery->where('state', ReturnOrder::STATE_FINISHED)->count();
@@ -73,7 +73,7 @@ class ReturnOrdersController extends BaseController
             'meta' => compact(
                 'finishedCount',
                 'draftCount',
-                'confirmCount',
+                'confirmedCount',
                 'deletedCount',
             )
         ]);

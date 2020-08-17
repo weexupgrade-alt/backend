@@ -299,6 +299,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 渠道设置
     Route::resource('shipping-channels', 'ShippingChannelsController', ['as' => 'admin']);
+    Route::get('shipping-channels', 'ShippingChannelsController@all')->name('admin.shipping-channels.all');
 
     // 出口易授权
     Route::get('chukouyi-oauth2', 'ChukouyiOAuth2Controller@index', ['as' => 'admin'])->name('admin.chukouyi.oauth2');

@@ -41,6 +41,7 @@ trait RoleUser
             "admin.dashboard",
             "admin.login",
             "admin.logout",
+            "admin.shipping-channels.all",
             "admin.account.change-password"
         ];
 

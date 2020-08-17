@@ -60,7 +60,6 @@ class WarehouseCommoditiesController extends BaseController
         $englishName = $request->input('englishName');
         $SKU = $request->input('SKU');
         $exportExcel = $request->input('exportExcel', false);
-        $storageArea = $request->input('storageArea');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $search = $request->input('search');
@@ -72,10 +71,10 @@ class WarehouseCommoditiesController extends BaseController
                 select COALESCE(SUM(count), 0) from order_items
                 left join outbound_orders on order_items.orderable_id = outbound_orders.id and order_items.orderable_type = 'App\OutboundOrder'
                 where order_items.commodity_id = commodities.id
-                and outbound_orders.warehouse_id = " . $warehouseId . "
+                and order_items.orderable_type = 'App\OutboundOrder'
                 and outbound_orders.state = 'waiting_for_sort'
                 and outbound_orders.deleted_at IS NULL
-                and order_items.orderable_type = 'App\OutboundOrder'
+                and outbound_orders.warehouse_id = " . $warehouseId . "
             ) as need_count,
                 (
             select COALESCE(SUM(count), 0) from warehouse_entry_box_items

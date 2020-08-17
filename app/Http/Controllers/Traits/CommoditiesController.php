@@ -38,9 +38,19 @@ trait CommoditiesController
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
-        $commoditiesQuery = $this->getResourceQuery()
-            ->where('user_id', Auth::user()->id)
-            ->orderBy('id');
+        $query = $this->getResourceQuery()->withoutDisabled();
+
+        if ($this->getResourceModelName() == BulkCommodity::class) {
+            $query = $query->select(DB::raw("*,
+        (
+            select COALESCE(SUM(storage_count), 0) from bulk_commodity_warehouses
+            where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
+            and bulk_commodity_warehouses.warehouse_id = " . $warehouseId . "
+            and bulk_commodity_warehouses.deleted_at IS NULL
+        ) as storage_count"));
+        }
+
+        $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');
 
         if ($barCode) {
             $commoditiesQuery = $commoditiesQuery->bySKU($barCode);
