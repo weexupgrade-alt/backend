@@ -11,4 +11,5 @@
 <script src="/js/rails.js"></script>
 <script src="/js/moment.min.js"></script>
 <script src="/js/daterangepicker.js"></script>
+<script src="/js/bootbox/bootbox.min.js"></script>
 @yield('js')

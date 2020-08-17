@@ -37,7 +37,7 @@ class WarehouseCommoditiesController extends BaseController
             left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
             where warehouse_entry_box_items.commodity_id = commodities.id
             and warehouse_entries.state = 'shipping'
-            and warehouse_entries.user_id = " . Auth::user()->id . "
+            and warehouse_entries.deleted_at IS NULL
             and warehouse_entries.warehouse_id = " . $warehouseId . "
         ) as shipping_count,
         (COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_count,
@@ -45,7 +45,7 @@ class WarehouseCommoditiesController extends BaseController
         warehouse_storage_rakes.count as rack_count,
         warehouse_storage_stacks.container_id as stack_container_id,
         warehouse_storage_stacks.count as stack_count"))
-            ->where('user_id', Auth::user()->id)
+            ->where('commodities.user_id', Auth::user()->id)
             ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
                 $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
                     ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);

@@ -30,6 +30,7 @@ trait CommoditiesController
     public function index(Request $request)
     {
         $barCode = $request->input('barCode');
+        $full = $request->input('full');
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
@@ -64,7 +65,11 @@ trait CommoditiesController
             ))->download();
         }
 
-        $commodities = $commoditiesQuery->paginate(50);
+        if ($full) {
+            $commodities = $commoditiesQuery->get();
+        } else {
+            $commodities = $commoditiesQuery->paginate(50);
+        }
 
         return $this->response($commodities);
     }
