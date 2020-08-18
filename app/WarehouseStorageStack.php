@@ -38,7 +38,9 @@ class WarehouseStorageStack extends WarehouseStorageArea implements Auditable
 
     public static function assignBox($commodityId, $warehouseId)
     {
-        $commodity = Commodity::find($commodityId);
+        $commodity = Commodity::query()->withoutGlobalScope(
+            \App\Scopes\DataAccessScope::class
+        )->find($commodityId);
         $stackBox = self::where('commodity_id', $commodity->id)
             ->where('warehouse_id', $warehouseId)
             ->first();

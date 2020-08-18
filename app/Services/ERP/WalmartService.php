@@ -29,7 +29,7 @@ class WalmartService
         return [
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
-            'WM_SVC.NAME' => 'Drop Ship Vendor Services',
+            'WM_SVC.NAME' => 'Drop Ship Vendor Service',
             'WM_CONSUMER.ID' => static::CONSUMER_ID,
             'WM_SEC.TIMESTAMP' => $timestamp,
             'WM_SEC.AUTH_SIGNATURE' => $this->getAuthSignature($url, $method, $timestamp),
@@ -69,9 +69,14 @@ class WalmartService
         try {
             $url = 'https://api-gateway.walmart.com/v3/orders/released';
             $method = 'GET';
-
+            // shipNode = 4504107
             $response = $this->client->request($method, $url, [
-                'headers' => $this->getHeader($url, $method)
+                'headers' => $this->getHeader($url, $method),
+                'query' => [
+                    'shipNode' => '4504107',
+                    'limit' => 1000,
+                    'createdStartDate' => date('Y-m-d', time() - 86400 * 4)
+                ]
             ]);
         } catch (ClientException $exception) {
             $message = $exception->getMessage();

@@ -27,10 +27,17 @@ abstract class WarehouseStorageArea extends Model
         return config('warehouse.storage_areas.' . self::$rawConfig);
     }
 
+    public function getCommodity()
+    {
+        return Commodity::query()->withoutGlobalScope(
+            \App\Scopes\DataAccessScope::class
+        )->find($this->commodity_id);
+    }
+
     // 库存增减后，WarehouseStorageArea对象里的commodity没有更新，因此要重新查询
     public function totalQuantity()
     {
-        return Commodity::find($this->commodity_id)->totalCountByWarehouse($this->warehouse_id);
+        return $this->getCommodity()->totalCountByWarehouse($this->warehouse_id);
     }
 
     public function addCount($count, $changeMethod, $remark = null)
@@ -56,7 +63,7 @@ abstract class WarehouseStorageArea extends Model
                 'deduceQuantity' => 0,
                 'containerId' => $this->container_id,
                 'commodityId' => $this->commodity_id,
-                'user_id' => $this->commodity->user_id,
+                'user_id' => $this->getCommodity()->user_id,
                 'warehouse_id' => $this->warehouse_id,
                 'remark' => $remark,
                 'total_quantity' => $totalQuantity

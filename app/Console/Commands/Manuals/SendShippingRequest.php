@@ -43,6 +43,15 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = OutboundOrder::where('shipping_channel_key', 'ZIPTO_EXP')->where('warehouse_id', 1)->where('created_at', '>=', '2019-10-01 00:00:00')->where('created_at', '<=', '2019-10-18 23:59:59')->get();
+        foreach ($orders as $order) {
+            $contact = str_replace(',', ' ', trim($order->shipTo->contact_name));
+            $sku = str_replace(["\r\n", "\r", "\n"], '', trim($order->itemsToDescription('SKU')));
+            $city = trim($order->shipTo->state);
+            $this->line("{$order->id},{$order->user_id},{$order->orderId},{$order->tracking_no},{$contact},{$sku},{$order->weight}{$order->ref_no},{$order->shipping_channel_key},{$city},{$order->created_at},{$order->state},{$order->delivery_info},{$order->delivered_time}");
+        }
+        exit();
+
         $service = new WayfairService();
         // $this->line(json_encode($service->getOrders()));
         $this->line(json_encode($service->acceptOrder("CS256754024", "GROUND")));

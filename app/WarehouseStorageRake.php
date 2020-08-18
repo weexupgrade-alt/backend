@@ -27,7 +27,9 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
      */
     public static function maxContainerHoldCount($commodityId)
     {
-        $commodity = Commodity::find($commodityId);
+        $commodity = Commodity::query()->withoutGlobalScope(
+            \App\Scopes\DataAccessScope::class
+        )->find($commodityId);
         $volumeOfCommodity = $commodity->volume();
         $volumeOfContainer = static::volumeOfContainer();
         return intval(floor($volumeOfContainer / $volumeOfCommodity));
