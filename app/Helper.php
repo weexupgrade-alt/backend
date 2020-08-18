@@ -73,6 +73,10 @@ class Helper
             $content = json_decode($content, true);
         }
 
+        if (is_object($content)) {
+            $content = json_decode(json_encode($content), true);
+        }
+
         $messageTemplateName = $content['template'];
         $messageParams = $content['params'] ?? [];
 
