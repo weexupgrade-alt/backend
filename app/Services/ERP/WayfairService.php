@@ -13,10 +13,16 @@ class WayfairService
 {
     protected static $accessTokenKey = 'wayfair_access_token';
 
-    const CLIENT_ID = 'MH1hqnFPpDz12lxub91-_Q';
-    const CLIENT_SECRET = 'l8nHMwt9Hwy3yNGKn_JoKN7xoY80-piXHd1XCJeCj_fYQg7Sx-2c-SehvSfIC571DXPO8-BG1QzGXnxqncXVpA';
+    // const CLIENT_ID = 'MH1hqnFPpDz12lxub91-_Q';
+    // const CLIENT_SECRET = 'l8nHMwt9Hwy3yNGKn_JoKN7xoY80-piXHd1XCJeCj_fYQg7Sx-2c-SehvSfIC571DXPO8-BG1QzGXnxqncXVpA';
 
-    const API_URL = 'https://sandbox.api.wayfair.com/v1/graphql';
+    // const API_URL = 'https://sandbox.api.wayfair.com/v1/graphql';
+    // const AUTH_URL = 'https://sso.auth.wayfair.com/oauth/token';
+
+    const CLIENT_ID = 't4exJvVaWCss1lJyRQF-vQ';
+    const CLIENT_SECRET = 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA';
+
+    const API_URL = 'https://api.wayfair.com/v1/graphql';
     const AUTH_URL = 'https://sso.auth.wayfair.com/oauth/token';
 
     protected $client;
@@ -120,64 +126,7 @@ class WayfairService
 
     public function getOrders()
     {
-        $query = 'query getDropshipPurchaseOrders {'
-            . '	getDropshipPurchaseOrders('
-            . '		limit: 10,'
-            . '		hasResponse: false'
-            . '	) {'
-            . '		poNumber,'
-            . '		poDate,'
-            . '		estimatedShipDate,'
-            . '		customerName,'
-            . '		customerAddress1,'
-            . '		customerAddress2,'
-            . '		customerCity,'
-            . '		customerState,'
-            . '		customerPostalCode,'
-            . '		orderType,'
-            . '		shippingInfo {'
-            . '			shipSpeed,'
-            . '			carrierCode'
-            . '		},'
-            . '		packingSlipUrl,'
-            . '		warehouse {'
-            . '			id,'
-            . '			name,'
-            . '			address {'
-            . '				name,'
-            . '				address1,'
-            . '				address2,'
-            . '				address3,'
-            . '				city,'
-            . '				state,'
-            . '				country,'
-            . '				postalCode'
-            . '			}'
-            . '		},'
-            . '		products {'
-            . '			partNumber,'
-            . '			quantity,'
-            . '			price,'
-            . '			event {'
-            . '				id,'
-            . '				type,'
-            . '				name,'
-            . '				startDate,'
-            . '				endDate'
-            . '			}'
-            . '		},'
-            . '		shipTo {'
-            . '			name,'
-            . '			address1,'
-            . '			address2,'
-            . '			address3,'
-            . '			city,'
-            . '			state,'
-            . '			country,'
-            . '			postalCode,'
-            . '			phoneNumber'
-            . '		}'
-            . '	}';
+        $query = 'query getDropshipPurchaseOrders {getDropshipPurchaseOrders(limit: 10,hasResponse: false) {poNumber,poDate,estimatedShipDate,customerName,customerAddress1,customerAddress2,customerCity,customerState,customerPostalCode,orderType,shippingInfo {shipSpeed,carrierCode},packingSlipUrl,warehouse {id,name,address {name,address1,address2,address3,city,state,country,postalCode}},products {partNumber,quantity,price,event {id,type,name,startDate,endDate}},shipTo {name,address1,address2,address3,city,state,country,postalCode,phoneNumber}}}';
         $variables = null;
 
         return $this->sendRequest($query, $variables, true);

@@ -43,18 +43,11 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $orders = OutboundOrder::where('shipping_channel_key', 'ZIPTO_EXP')->where('warehouse_id', 1)->where('created_at', '>=', '2019-10-01 00:00:00')->where('created_at', '<=', '2019-10-18 23:59:59')->get();
-        foreach ($orders as $order) {
-            $contact = str_replace(',', ' ', trim($order->shipTo->contact_name));
-            $sku = str_replace(["\r\n", "\r", "\n"], '', trim($order->itemsToDescription('SKU')));
-            $city = trim($order->shipTo->state);
-            $this->line("{$order->id},{$order->user_id},{$order->orderId},{$order->tracking_no},{$contact},{$sku},{$order->weight}{$order->ref_no},{$order->shipping_channel_key},{$city},{$order->created_at},{$order->state},{$order->delivery_info},{$order->delivered_time}");
-        }
-        exit();
-
-        $service = new WayfairService();
+        $service = new WalmartService();
+        $this->line(json_encode($service->getReleasedOrders()));
+        // $service = new WayfairService();
         // $this->line(json_encode($service->getOrders()));
-        $this->line(json_encode($service->acceptOrder("CS256754024", "GROUND")));
+        // $this->line(json_encode($service->acceptOrder("CS256754024", "GROUND")));
         // [2020-08-07 17:12:19] develop.INFO: [Wayfair] Request: {"query":"mutation acceptOrder($poNumber: String!, $shipSpeed: ShipSpeed!, $lineItems: [AcceptedLineItemInput!]!) {    purchaseOrders {        accept(          poNumber: $poNumber,          shipSpeed: $shipSpeed,          lineItems: $lineItems        ) {        id,        handle,        status,        submittedAt,        completedAt        }    }}","variables":{"poNumber":"CS256754024","shipSpeed":"GROUND","lineItems":[{"partNumber":"EISWAU1003AA2","quantity":"1","unitPrice":"27","estimatedShipDate":"2020-08-08 10:16:44.000000 -04:00"}]}}
         // [2020-08-07 17:13:05] develop.INFO: [Wayfair] Response: {"data":{"purchaseOrders":{"accept":{"id":"116058","handle":"BB29B36C-CD84-4284-8B2C-944E4583A175","status":"NEW","submittedAt":"2020-08-07 09:13:02.7900 +00:00","completedAt":null}}}}
 

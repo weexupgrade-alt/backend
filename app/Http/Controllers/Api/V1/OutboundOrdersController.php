@@ -105,6 +105,22 @@ class OutboundOrdersController extends ApiController
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
     }
 
+    public function erpShow($erpOrderId)
+    {
+        $erpOrderId = request('erp_order_id');
+
+        if (!$erpOrderId) {
+            return response()->json(['message' => 'ERP订单号必须填写'], 400);
+        }
+
+        // 只支持店小秘的订单查询
+        $order = $this->baseQuery->where('erp_order_id', $erpOrderId)->where('erp_name', User::ERP_DIANXIAOMI)->first();
+        if (!$order) {
+            return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
+        }
+        return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
+    }
+
     public function cancel(Request $request)
     {
         $items = $request->json('orderIds');
