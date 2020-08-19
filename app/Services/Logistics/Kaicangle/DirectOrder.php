@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use App\Services\Logistics\Carrier;
+use LogicException;
 
 abstract class DirectOrder extends Carrier
 {
@@ -48,6 +49,10 @@ abstract class DirectOrder extends Carrier
 
     public function resolveResponse($response)
     {
+        if (!isset($response->label_data)) {
+            throw new LogicException("Can't get label from service.");
+        }
+
         $base64PdfContent = $response->label_data;
 
         $image = base64_decode($base64PdfContent);
