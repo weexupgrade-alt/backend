@@ -37,7 +37,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     protected $appends = [
         'trackings',
-        'skus'
+        'skus',
+        'actions'
     ];
 
     const TYPE_VE = 've';
@@ -333,6 +334,79 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function getSkusAttribute()
     {
         return $this->skus(true);
+    }
+
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // edit 修改
+        // delete 删除
+        // confirm 确认订单
+        // edit-tracking 发货
+        // charging 扣费
+        // sub-box 分箱
+        // show-box 查看分箱结果
+        // confirm-box 确认分箱结果
+        // revert-box 申请重新分箱
+        // export-box 导出分箱
+        // upload-packing-slip 上传箱唛
+        // edit-mark 添加备注
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    protected function getUserActions()
+    {
+        $actions = ['view', 'edit-mark'];
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['edit', 'confirm']);
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
+            $actions = array_merge($actions, ['show-box', 'confirm-box', 'revert-box']);
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_PACKING_SLIP) {
+            $actions[] = 'upload-packing-slip';
+        }
+
+        if ($this->canExportSubox()) {
+            $actions[] = 'export-box';
+        }
+
+        if ($this->canDelete()) {
+            $actions[] = 'delete';
+        }
+
+        return $actions;
+    }
+
+    protected function getAdminActions()
+    {
+        $actions = ['view'];
+
+        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
+            $actions[] = 'sub-box';
+        }
+
+        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
+            $actions[] = 'edit-tracking';
+        }
+
+        if ($this->isState(static::STATE_UNCHARGED)) {
+            $actions[] = 'charging';
+        }
+
+        if (!$this->isState(static::STATE_FINISHED)) {
+            $actions[] = 'delete';
+        }
+
+        return $actions;
     }
 
     public function calUsed($packages, $volume)
