@@ -47,6 +47,11 @@ class WarehouseEntry extends AppModel implements Auditable
         );
     }
 
+    public function orders()
+    {
+        return $this->hasMany(OutboundOrder::class, 'entry_id');
+    }
+
     public function getTotalItemsCountAttribute()
     {
         return $this->items->sum("count");
