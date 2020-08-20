@@ -56,6 +56,9 @@ class BatchOutboundOrdersController extends BaseController
                 and outbound_orders.deleted_at IS NULL
                 and outbound_orders.warehouse_id = " . $warehouseId . "
             ) as order_count"))
+            ->whereHas('orders', function ($query) use ($warehouseId) {
+                return $query->where('outbound_orders.warehouse_id', $warehouseId);
+            })
             ->orderBy('id', 'desc');
 
         if ($queryState) {
