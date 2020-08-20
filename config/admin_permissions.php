@@ -86,7 +86,8 @@ return [
             [
                 'name' => '客户列表',
                 'values' => [
-                    'admin.users.index'
+                    'admin.users.index',
+                    'admin.users.show'
                 ],
             ],
             [

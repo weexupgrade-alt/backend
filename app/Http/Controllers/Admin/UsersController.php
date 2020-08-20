@@ -117,7 +117,7 @@ class UsersController extends BaseController
         $credit = $request->input('credit');
         $state = $request->input('state');
 
-        if (AdminUser::isSpecialAdmin()) {
+        if (AdminUser::isSpecialAdmin() && $credit) {
             $user->credit = $credit;
         }
 
