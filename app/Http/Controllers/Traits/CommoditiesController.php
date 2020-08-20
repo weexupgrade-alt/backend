@@ -38,7 +38,11 @@ trait CommoditiesController
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
-        $query = $this->getResourceQuery()->withoutDisabled();
+        $query = $this->getResourceQuery();
+
+        if ($full) {
+            $query = $query->withoutDisabled();
+        }
 
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $query = $query->select(DB::raw("*,

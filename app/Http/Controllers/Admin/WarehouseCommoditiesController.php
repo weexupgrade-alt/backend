@@ -69,7 +69,7 @@ class WarehouseCommoditiesController extends BaseController
             ->select(DB::raw("*,
             (
                 select COALESCE(SUM(count), 0) from order_items
-                left join outbound_orders on order_items.orderable_id = outbound_orders.id and order_items.orderable_type = 'App\OutboundOrder'
+                left join outbound_orders on order_items.orderable_id = outbound_orders.id
                 where order_items.commodity_id = commodities.id
                 and order_items.orderable_type = 'App\OutboundOrder'
                 and outbound_orders.state = 'waiting_for_sort'

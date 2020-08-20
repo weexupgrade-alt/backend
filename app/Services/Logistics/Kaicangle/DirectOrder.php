@@ -8,7 +8,7 @@ use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use App\Services\Logistics\Carrier;
-use LogicException;
+use App\Exceptions\LogicException;
 
 abstract class DirectOrder extends Carrier
 {

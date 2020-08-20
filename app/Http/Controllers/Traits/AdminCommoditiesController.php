@@ -42,7 +42,7 @@ trait AdminCommoditiesController
         $q = $request->input('q');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $commoditiesQuery = $this->getResourceQuery()->withoutDisabled()->orderBy('id');
+        $commoditiesQuery = $this->getResourceQuery()->orderBy('id');
 
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
