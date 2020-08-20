@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Inventory\AssignWarehouse;
+use DB;
 
 class WarehouseEntry extends AppModel implements Auditable
 {
@@ -27,11 +28,6 @@ class WarehouseEntry extends AppModel implements Auditable
         'user_id',
     ];
 
-    protected $appends = [
-        'total_items_count',
-        'total_items_real_count',
-    ];
-
     public function boxes()
     {
         return $this->hasMany(WarehouseEntryBox::class, 'entry_id');
@@ -39,17 +35,22 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public function items()
     {
-        return $this->hasManyThrough(
-            WarehouseEntryBoxItem::class,
-            WarehouseEntryBox::class,
-            'entry_id',
-            'box_id'
-        );
+        return $this->hasManyThrough(WarehouseEntryBoxItem::class, WarehouseEntryBox::class, 'entry_id', 'box_id');
     }
 
     public function orders()
     {
         return $this->hasMany(OutboundOrder::class, 'entry_id');
+    }
+
+    public static function selectQuery()
+    {
+        return DB::raw("*,
+            (
+                select COALESCE(SUM(count), 0) from warehouse_entry_box_items
+                left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
+                left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
+            ) as total_items_count");
     }
 
     public function getTotalItemsCountAttribute()

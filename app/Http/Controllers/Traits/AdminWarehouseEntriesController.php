@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
@@ -40,7 +41,14 @@ trait AdminWarehouseEntriesController
         $userId = $request->input('userId', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        $select = WarehouseEntry::selectQuery();
+
+        if ($this->getResourceModelName() == BulkWarehouseEntry::class) {
+            $select = BulkWarehouseEntry::selectQuery();
+        }
+
         $resourcesQuery = $this->getResourceQuery()
+            ->select($select)
             ->where('id', '>', 0)
             ->where('warehouse_id', $warehouseId);
 
@@ -52,27 +60,14 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('user_id', $userId);
         }
 
-        // $countQuery = clone $resourcesQuery;
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
         } else {
             $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
         }
 
-        // $onShippingCountQuery = clone $countQuery;
-        // $shippingCount = $onShippingCountQuery->where('state', 'shipping')->count();
-        // $onShelvesCountQuery = clone $countQuery;
-        // $onShelvesCount = $onShelvesCountQuery->where('state', 'on_shelves')->count();
-        // $deletedCountQuery = clone $countQuery;
-        // $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
-
         return $this->response([
             'data' => $resources,
-            // 'meta' => compact(
-            //     'shippingCount',
-            //     'onShelvesCount',
-            //     'deletedCount'
-            // )
         ]);
     }
 
