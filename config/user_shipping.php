@@ -80,6 +80,11 @@ return [
     ],
   ],
   "outbound_order" => [
+    "80000" => [
+      "allow" => ["*"],
+      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "operate" => "and",
+    ],
     "81412" => [
       "allow" => ["*"], // 允许所有渠道
       "deny" => ["FedEx"], // 禁止FedEx渠道
