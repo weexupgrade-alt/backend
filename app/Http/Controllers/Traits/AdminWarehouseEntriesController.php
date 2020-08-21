@@ -41,7 +41,13 @@ trait AdminWarehouseEntriesController
         $userId = $request->input('userId', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        // $select = WarehouseEntry::selectQuery();
+        // if ($this->getResourceModelName() == BulkWarehouseEntry::class) {
+        //     $select = BulkWarehouseEntry::selectQuery();
+        // }
+
         $resourcesQuery = $this->getResourceQuery()
+            // ->select($select)
             ->where('id', '>', 0)
             ->where('warehouse_id', $warehouseId);
 
@@ -68,12 +74,16 @@ trait AdminWarehouseEntriesController
     {
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
-            ->with(['boxes.items.commodity' => function ($query) {
-                $query->withoutGlobalScope(
-                    \App\Scopes\DataAccessScope::class
-                );
-            }])
-            ->with('orders')
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items.commodity' => function ($query) {
+                    $query->withoutGlobalScope(
+                        \App\Scopes\DataAccessScope::class
+                    );
+                }
+            ])
             ->where(['id' => $id])
             ->first();
 
@@ -84,7 +94,6 @@ trait AdminWarehouseEntriesController
     {
         $warehouseEntry = $this->getResourceQuery()
             ->with('boxes.items')
-            ->with('orders')
             ->where(['id' => $id])
             ->first();
 

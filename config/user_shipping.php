@@ -102,7 +102,7 @@ return [
     ],
     "default" => [
       "allow" => ["*"],
-      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS"],
       "operate" => "and",
     ],
   ],

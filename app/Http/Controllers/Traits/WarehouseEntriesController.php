@@ -42,7 +42,13 @@ trait WarehouseEntriesController
         $entryId = $request->input('entryId', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        // $select = WarehouseEntry::selectQuery();
+        // if ($this->getResourceModelName() == BulkWarehouseEntry::class) {
+        //     $select = BulkWarehouseEntry::selectQuery();
+        // }
+
         $resourcesQuery = $this->getResourceQuery()
+            // ->select($select)
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id);
 
@@ -169,8 +175,12 @@ trait WarehouseEntriesController
     {
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
-            ->with('boxes.items')
-            ->with('orders')
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items'
+            ])
             ->where(['id' => $id])
             ->first();
 

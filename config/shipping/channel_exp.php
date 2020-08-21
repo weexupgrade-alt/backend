@@ -104,10 +104,11 @@ return [
         'api' => 'zipto_usps',
         'api_params' => [
             'Service' => [
-                'Code' => [
-                    ['USPS PriorityMail'], // >=455g
-                    ['USPS FirstClass'] // <455g
-                ]
+                'Code' => 'ULU' // 出口易
+                // 'Code' => [ // 开仓了
+                //     ['USPS PriorityMail'], // >=455g
+                //     ['USPS FirstClass'] // <455g
+                // ]
             ],
         ],
         'weight_limit' => '0-80',
