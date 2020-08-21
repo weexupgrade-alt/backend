@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\Logistics;
+namespace App\Services\Logistics\Chukouyi;
 
 use App\Helper;
 use App\WeightConverter;
 use App\DimensionWithUnit;
 
-class FedEx extends Chukouyi\DirectOrder
+class FedEx extends DirectOrder
 {
     protected static $accessTokenKey = 'fedex_access_token';
     protected static $refreshTokenKey = 'fedex_refresh_token';

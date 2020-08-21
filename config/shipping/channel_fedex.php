@@ -11,7 +11,7 @@ return [
         'name' => 'FedEx',
         'chinese_name' => 'FedEx',
         'english_name' => 'FedEx',
-        'api' => 'fedex',
+        'api' => 'ck1_fedex',
         'api_params' => [
             'Service' => [
                 'Code' => 'ULC'

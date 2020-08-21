@@ -50,7 +50,7 @@ return [
         'redirect_uri' => '/admin/fedex-oauth2/token', // 出口易应用申请时，回调地址需要和此地址完全一样
     ],
 
-    'zipto_usps' => [
+    'usps' => [
         'client_id' => env('ZIPTO_USPS_CLIENT_ID'),
         'secret_id' => env('ZIPTO_USPS_SECRET_ID'),
         'scope' => 'OpenApi',

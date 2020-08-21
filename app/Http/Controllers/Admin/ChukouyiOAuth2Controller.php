@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
-use App\Services\Logistics\FedEx;
+use App\Services\Logistics\Chukouyi\FedEx;
 
 class ChukouyiOAuth2Controller extends BaseController
 {

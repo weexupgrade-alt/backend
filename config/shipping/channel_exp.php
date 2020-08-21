@@ -101,11 +101,10 @@ return [
         'name' => 'ZIPTO USPS',
         'chinese_name' => '至美通邮政专线',
         'english_name' => 'ZIPTO Post Special Service',
-        'api' => 'zipto_usps',
+        'api' => 'kcl_usps',
         'api_params' => [
             'Service' => [
-                // 'Code' => 'ULU' // 出口易
-                'Code' => [ // 开仓了
+                'Code' => [
                     ['USPS PriorityMail'], // >=455g
                     ['USPS FirstClass'] // <455g
                 ]
