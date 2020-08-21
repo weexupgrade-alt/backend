@@ -18,14 +18,17 @@ return [
         'length_limit' => '<34',
         'width_limit' => '<17',
         'height_limit' => '<17',
-        'api' => 'zipto_usps',
+        // 'api' => 'zipto_usps', // 开仓了
+        'api' => 'endicia',
         'api_params' => [
-            'Service' => [
-                'Code' => [
-                    ['USPS PriorityMail'], // >=455g
-                    ['USPS FirstClass'] // <455g
-                ]
-            ],
+            'MailClass' => 'First', // endicia
+            'MailpieceShape' => 'Parcel'
+            // 'Service' => [ // 开仓了
+            //     'Code' => [
+            //         ['USPS PriorityMail'], // >=455g
+            //         ['USPS FirstClass'] // <455g
+            //     ]
+            // ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
         'zone_table' => 'usps_zone',
@@ -67,14 +70,17 @@ return [
         'english_name' => 'USPS Priority Mail',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
-        'api' => 'zipto_usps',
+        // 'api' => 'zipto_usps',
+        'api' => 'endicia',
         'api_params' => [
-            'Service' => [
-                'Code' => [
-                    ['USPS PriorityMail'], // >=455g
-                    ['USPS FirstClass'] // <455g
-                ]
-            ],
+            'MailClass' => 'Priority', // endicia
+            'MailpieceShape' => 'Parcel'
+            // 'Service' => [ // 开仓了
+            //     'Code' => [
+            //         ['USPS PriorityMail'], // >=455g
+            //         ['USPS FirstClass'] // <455g
+            //     ]
+            // ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
         'zone_table' => 'usps_zone',
