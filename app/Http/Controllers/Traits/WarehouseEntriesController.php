@@ -30,7 +30,14 @@ trait WarehouseEntriesController
 
     public function print($id)
     {
-        $warehouse_entry = $this->getResourceQuery()->with('boxes.items.commodity')->find($id);
+        $warehouse_entry = $this->getResourceQuery()
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items.commodity'
+            ])
+            ->find($id);
         $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
 
         return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));

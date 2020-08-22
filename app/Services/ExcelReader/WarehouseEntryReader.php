@@ -87,6 +87,7 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
             ->withoutDisabled()
             ->where('SKU', $row['SKU'])
             ->where('user_id', \Auth::user()->id)
+            ->orderBy('id', 'asc')
             ->first();
 
         if (!$commodity) {

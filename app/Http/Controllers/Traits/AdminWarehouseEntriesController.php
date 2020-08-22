@@ -93,7 +93,12 @@ trait AdminWarehouseEntriesController
     public function showOneBox($id, $boxId)
     {
         $warehouseEntry = $this->getResourceQuery()
-            ->with('boxes.items')
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items'
+            ])
             ->where(['id' => $id])
             ->first();
 
@@ -140,7 +145,15 @@ trait AdminWarehouseEntriesController
 
     public function print($id)
     {
-        $warehouseEntry = $this->getResourceQuery()->with('boxes.items')->where(['id' => $id])->first();
+        $warehouseEntry = $this->getResourceQuery()
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items'
+            ])
+            ->where(['id' => $id])
+            ->first();
         return view('admin.warehouse-entries.print', compact('warehouseEntry'));
     }
 
