@@ -160,6 +160,7 @@ abstract class DirectOrder extends Carrier
             $length = $length ?: 0.01;
             $width = $width ?: 0.01;
             $height = $height ?: 0.01;
+            $weight = $weight ?: 0.01;
         }
 
         return [
