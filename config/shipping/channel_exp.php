@@ -105,8 +105,8 @@ return [
         'api_params' => [
             'Service' => [
                 'Code' => [
-                    ['USPS PriorityMail'], // >=455g
-                    ['USPS FirstClass'] // <455g
+                    ['eVS PriorityMail'], // >=455g
+                    ['eVS FirstClass'] // <455g
                 ]
             ],
         ],

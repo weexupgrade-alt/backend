@@ -27,8 +27,8 @@ return [
 
             // 'Service' => [ // 开仓了
             //     'Code' => [
-            //         ['USPS PriorityMail'], // >=455g
-            //         ['USPS FirstClass'] // <455g
+            //         ['eVS PriorityMail'], // >=455g
+            //         ['eVS FirstClass'] // <455g
             //     ]
             // ],
 
@@ -83,8 +83,8 @@ return [
 
             // 'Service' => [ // 开仓了
             //     'Code' => [
-            //         ['USPS PriorityMail'], // >=455g
-            //         ['USPS FirstClass'] // <455g
+            //         ['eVS PriorityMail'], // >=455g
+            //         ['eVS FirstClass'] // <455g
             //     ]
             // ],
 
