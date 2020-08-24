@@ -2,8 +2,9 @@
 
 namespace App\Http\Middleware;
 
-use App\Exceptions\LogicException;
 use Closure;
+use App\Helper;
+use App\Exceptions\LogicException;
 
 class ApiTokenMiddleware
 {
@@ -28,6 +29,13 @@ class ApiTokenMiddleware
         if (!$user) {
             throw new LogicException('Token 无效');
         }
+
+        $request->setUserResolver(function () use ($user) {
+            return $user;
+        });
+
+        $ip = Helper::getIp();
+        Helper::custom_logs('zipto_api', "[API Token]" . $token . " " . $user->id . " " . $request->fullUrl() . " " . $ip);
 
         return $next($request);
     }

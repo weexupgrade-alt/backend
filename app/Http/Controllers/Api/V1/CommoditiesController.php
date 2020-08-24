@@ -74,10 +74,10 @@ class CommoditiesController extends ApiController
             ->where(function ($query) use ($key) {
                 $query->where('barCode', $key)
                     ->orWhere('SKU', $key);
-            })->first()->makeHidden(['warehouse_id']);
+            })->first();
 
         if ($commodity) {
-            return response()->json($commodity);
+            return response()->json($commodity->makeHidden(['warehouse_id']));
         } else {
             return response()->json(['message' => 'data not found.'], 404);
         }

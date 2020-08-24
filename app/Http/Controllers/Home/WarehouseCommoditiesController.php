@@ -26,10 +26,10 @@ class WarehouseCommoditiesController extends BaseController
             select COALESCE(SUM(count), 0) from order_items
             left join outbound_orders on order_items.orderable_id = outbound_orders.id
             where order_items.commodity_id = commodities.id
-            and outbound_orders.warehouse_id = " . $warehouseId . "
             and outbound_orders.state = 'waiting_for_sort'
             and outbound_orders.deleted_at IS NULL
             and order_items.orderable_type = 'App\OutboundOrder'
+            and outbound_orders.warehouse_id = " . $warehouseId . "
         ) as need_count,
         (
             select COALESCE(SUM(count), 0) from warehouse_entry_box_items
