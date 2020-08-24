@@ -14,7 +14,16 @@ return [
         "ZIPTO_USPS" => [
           "price_table" => "81260/zipto_usps",
           "price_table_weight_unit" => "oz"
-        ]
+        ],
+        'ZIPTO_PS' => [
+          'price_table' => '81260/zipto_ps',
+          'price_table_weight_unit' => 'lb',
+        ],
+        'ZIPTO_LTWT' => [
+          'zone_table' => 'osm_zone',
+          'price_table' => '81260/zipto_ltwt',
+          'price_table_weight_unit' => 'oz',
+        ],
       ]
     ],
     "80000" => [

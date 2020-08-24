@@ -18,19 +18,19 @@ return [
         'length_limit' => '<34',
         'width_limit' => '<17',
         'height_limit' => '<17',
-        // 'api' => 'kcl_usps',
+        'api' => 'kcl_usps',
         // 'api' => 'endicia',
-        'api' => 'ck1_usps',
+        // 'api' => 'ck1_usps',
         'api_params' => [
             // 'MailClass' => 'First', // endicia
             // 'MailpieceShape' => 'Parcel'
 
-            // 'Service' => [ // 开仓了
-            //     'Code' => [
-            //         ['eVS PriorityMail'], // >=455g
-            //         ['eVS FirstClass'] // <455g
-            //     ]
-            // ],
+            'Service' => [ // 开仓了
+                'Code' => [
+                    ['eVS PriorityMail'], // >=455g
+                    ['eVS FirstClass'] // <455g
+                ]
+            ],
 
             'Service' => [
                 'Code' => 'ULU' // 出口易
@@ -74,30 +74,29 @@ return [
         'english_name' => 'USPS Priority Mail',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
-        // 'api' => 'kcl_usps',
+        'api' => 'kcl_usps',
         // 'api' => 'endicia',
-        'api' => 'ck1_usps',
+        // 'api' => 'ck1_usps',
         'api_params' => [
             // 'MailClass' => 'Priority', // endicia
             // 'MailpieceShape' => 'Parcel'
 
-            // 'Service' => [ // 开仓了
-            //     'Code' => [
-            //         ['eVS PriorityMail'], // >=455g
-            //         ['eVS FirstClass'] // <455g
-            //     ]
-            // ],
-
-            'Service' => [
-                'Code' => 'ULU' // 出口易
+            'Service' => [ // 开仓了
+                'Code' => [
+                    ['eVS PriorityMail'], // >=455g
+                    ['eVS FirstClass'] // <455g
+                ]
             ],
+
+            // 'Service' => [
+            //     'Code' => 'ULU' // 出口易
+            // ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
         'zone_table' => 'usps_zone',
         'use_warehouse_zone' => 'true',
         'price_table' => 'usps_pm',
         'price_table_weight_unit' => 'lb',
-        'vol_weight' => true,
         'vol_weight_parameter' => 5000,
         //燃油附加费比例
         'fule_rate' => 0.21,

@@ -300,11 +300,10 @@ class Exp extends Carrier
      */
     public function extraPrice(): int
     {
+        $channel = $this->order->getShippingChannel();
+        $volumeParam = $channel->getAttribute('vol_weight_parameter', 7000);
+
         $price = 0;
-        //$weight = intval($this->order->weightLBS());
-        // $length = floatval($this->order->length);
-        // $width = floatval($this->order->width);
-        // $height = floatval($this->order->height);
         $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit('lb');
 
         $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
@@ -315,7 +314,7 @@ class Exp extends Carrier
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
         $overlengthWeight = $overlength ? 90 : 0;
-        $volumeWeight = $length * $width * $height / 7000;
+        $volumeWeight = $length * $width * $height / $volumeParam;
         $calcWeight = max($weight, $volumeWeight, $overlengthWeight);
 
         $lengthArr = [$length, $width, $height];
