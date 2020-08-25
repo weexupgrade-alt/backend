@@ -59,14 +59,28 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('user_id', $userId);
         }
 
+        $countQuery = clone $resourcesQuery;
+
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
         } else {
             $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
         }
 
+        $onShippingCountQuery = clone $countQuery;
+        $shippingCount = $onShippingCountQuery->where('state', 'shipping')->count();
+        $onShelvesCountQuery = clone $countQuery;
+        $onShelvesCount = $onShelvesCountQuery->where('state', 'on_shelves')->count();
+        $deletedCountQuery = clone $countQuery;
+        $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
+
         return $this->response([
             'data' => $resources,
+            'meta' => compact(
+                'shippingCount',
+                'onShelvesCount',
+                'deletedCount'
+            )
         ]);
     }
 

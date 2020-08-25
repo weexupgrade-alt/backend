@@ -281,7 +281,15 @@ class OutboundOrdersController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $order = $this->baseQuery->where('state', OutboundOrder::STATE_DRAFT)->find($id);
+        $order = $this->baseQuery->find($id);
+
+        if (!$order) {
+            throw new LogicException('订单不存在，请核对');
+        }
+
+        if ($order->state != OutboundOrder::STATE_DRAFT) {
+            throw new LogicException('订单非草稿状态，请核对');
+        }
 
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
