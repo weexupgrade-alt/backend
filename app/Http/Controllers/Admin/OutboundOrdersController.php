@@ -210,10 +210,7 @@ class OutboundOrdersController extends BaseController
                 ->first();
 
             if (!$order) {
-                $flushMessage = [
-                    'content' => '未查找到相应订单 请核对订单号',
-                    'type' => 'danger'
-                ];
+                return $this->response([], '未查找到相应订单, 请核对订单号', 404);
             }
         }
 

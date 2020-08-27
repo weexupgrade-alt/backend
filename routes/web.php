@@ -5,14 +5,14 @@ Route::get('/', function () {
 });
 
 Route::get('/docs.html', function () {
-    return view('docs.index');
+    $html = view('docs.index')->render();
+    return response($html);
 })->name('api-doc');
 
-
 Route::get('/chukouyi-docs.html', function () {
-    return view('docs.chukouyi');
+    $html = view('docs.chukouyi')->render();
+    return response($html);
 })->name('chukouyi-api-doc');
-
 
 Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
@@ -21,7 +21,7 @@ Route::get('/set-lang/{lang}', function ($lang) {
 Route::any('mabang/mabang-call-back', 'MabangController@mabangAuthorizeCallBack')->name('mabang-authorize-call-back');
 Route::get('mabang/get-order-info', 'MabangController@getOrderInfo')->name('home.mabang.get-order-info');
 
-Route::get('sms/send-sms/{phone}/{country}', 'SmsController@sendSms');
+Route::post('sms/send-sms', 'SmsController@sendSms');
 Route::get('sms/checkcode/{phone}/{code}', 'SmsController@checkCode');
 
 Auth::routes();

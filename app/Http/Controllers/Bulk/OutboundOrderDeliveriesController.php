@@ -80,17 +80,12 @@ class OutboundOrderDeliveriesController extends BaseController
     public function addressSave(Request $request, $id)
     {
         $delivery = $this->findResource($id);
-        $address = $request->all();
-        $addressData['company_name'] = $address['company_name'];
-        $addressData['state'] = $address['state'];
-        $addressData['city'] = $address['city'];
-        $addressData['street1'] = $address['street1'];
-        $addressData['postal_code'] = $address['postal_code'];
+        $address = $request->only(['company_name', 'state', 'city', 'street1', 'postal_code']);
 
         if ($delivery->shipTo) {
-            $delivery->shipTo->update($addressData);
+            $delivery->shipTo->update($address);
         } else {
-            $deliveryAddress = new OrderAddress($addressData);
+            $deliveryAddress = new OrderAddress($address);
             $delivery->shipTo()->save($deliveryAddress);
         }
 

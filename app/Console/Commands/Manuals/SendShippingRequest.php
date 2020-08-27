@@ -43,38 +43,6 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $users = User::all();
-
-        foreach ($users as $user) {
-            $orders = OutboundOrder::where('user_id', $user->id)
-                ->where('shipping_channel_key', 'UPS_Grd')
-                ->where('state', OutboundOrder::STATE_FINISHED)
-                ->where('created_at', '>=', '2020-05-01 00:00:00')
-                ->where('created_at', '<', '2020-09-01 00:00:00')
-                ->get();
-
-            $count = count($orders);
-
-            if ($count == 0) continue;
-
-            $noPrice = 0;
-            $charge = 0;
-
-            foreach ($orders as $order) {
-                if (!isset($order->priceTable) || !isset($order->priceTable['sum'])) {
-                    $this->error("No PriceTable " . $order->orderId);
-                    $noPrice++;
-                    continue;
-                }
-
-                $charge += $order->priceTable['sum'];
-            }
-
-            $this->line($user->id . ", " . $count . ", " . $noPrice . ", " . $charge);
-        }
-
-        exit();
-
         $service = new WalmartService();
         $this->line(json_encode($service->getReleasedOrders()));
         // $service = new WayfairService();

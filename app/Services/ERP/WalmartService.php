@@ -50,9 +50,11 @@ class WalmartService
         $privateKey = openssl_pkey_get_private($pem);
         $hash = defined("OPENSSL_ALGO_SHA256") ? OPENSSL_ALGO_SHA256 : "sha256";
 
-        if (!openssl_sign($authData, $signature, $privateKey, $hash)) {
+        if (openssl_sign($authData, $signature, $privateKey, $hash)) {
             return base64_encode($signature);
         }
+
+        return null;
     }
 
     function convertPkcs8ToPem($der)

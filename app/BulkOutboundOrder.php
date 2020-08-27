@@ -433,18 +433,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return true;
     }
 
-    public function deliveryBoxes()
-    {
-        $boxes = collect([]);
-        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
-
-        foreach ($deliveries as $delivery) {
-            $boxes = $boxes->merge($delivery->boxes);
-        }
-
-        return $boxes;
-    }
-
     public function calcBaseShippingCharge()
     {
         $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
@@ -573,8 +561,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 foreach ($boxes as $box) {
                     $meta = json_decode($box->meta);
 
-                    $boxItems = [];
-                    $weight   = 0;
+                    $weight = 0;
                     foreach ($meta as $val) {
                         $weight = $weight + $val->weight;
                     }
@@ -1286,6 +1273,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         return $s;
+    }
+
+    public function deliveryBoxes()
+    {
+        $boxes = collect([]);
+        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
+
+        foreach ($deliveries as $delivery) {
+            $boxes = $boxes->merge($delivery->boxes);
+        }
+
+        return $boxes;
     }
 
     public function countItems()

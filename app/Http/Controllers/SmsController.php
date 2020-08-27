@@ -15,6 +15,7 @@ use AlibabaCloud\Client\Exception\ServerException;
 use App\Http\Controllers\Traits\ResponseJSON;
 use App\Helper;
 use App\SmsCode;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class SmsController
@@ -30,8 +31,11 @@ class SmsController
             ->asGlobalClient();
     }
 
-    public function sendSms($phone, $country)
+    public function sendSms(Request $request)
     {
+        $phone = $request->input('phone');
+        $country = $request->input('country');
+
         try {
             $code = rand(100000, 999999);
 

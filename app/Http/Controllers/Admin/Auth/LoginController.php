@@ -16,7 +16,7 @@ class LoginController extends Controller
         $credentials = request(['username', 'password']);
 
         if (!$token = auth('admin')->attempt($credentials)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
+            return response()->json(['errors' => 'Unauthorized'], 401);
         }
 
         return $this->respondWithToken($token);
@@ -27,7 +27,7 @@ class LoginController extends Controller
         $user = User::find($id);
 
         if (!$token = auth()->login($user)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
+            return response()->json(['errors' => 'Unauthorized'], 401);
         }
 
         return $this->respondWithToken($token, $user);
