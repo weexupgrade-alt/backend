@@ -3,7 +3,8 @@
 namespace App\Services\ERP;
 
 use App\Helper;
-use Hashids\Hashids;
+use zgldh\QiniuStorage\QiniuStorage;
+use Qiniu\Storage\UploadManager;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\Cache;
@@ -30,6 +31,23 @@ class WayfairService
     public function __construct()
     {
         $this->client = new Client();
+    }
+
+    public function uploadBase64Image($b64Content, $poNumber)
+    {
+        $disk = QiniuStorage::disk('qiniu');
+        $token = $disk->uploadToken();
+        $uploadMgr = new UploadManager();
+        $key = 'label-image-of-' . rand(1000, 9999) . '-Wayfair-' . $poNumber;
+        $fileContent = "data:image/jpeg;base64,{$b64Content}";
+
+        list($ret, $err) = $uploadMgr->putFile($token, $key, $fileContent);
+
+        if ($err !== null) {
+            throw new LogicException('Label上传失败');
+        } else {
+            return $ret['key'];
+        }
     }
 
     public function getHeader($force = false)
@@ -77,7 +95,7 @@ class WayfairService
         return $json['access_token'];
     }
 
-    public function download(string $fileUrl): array
+    public function download(string $fileUrl)
     {
         try {
             $response = $this->client->get($fileUrl, ['headers' => $this->getHeader()]);
@@ -88,14 +106,8 @@ class WayfairService
             \Log::error("[Wayfair] Download error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
-        //WF API returns this header in this format: attachment; filename="DE123456789.pdf"
-        preg_match_all("/\w+\.\w+/", $response->getHeader('Content-Disposition')[0], $output);
-        $fileName = $output[0][0];
 
-        return [
-            'fileName'    => $fileName,
-            'fileContent' => $response->getBody()->getContents()
-        ];
+        return $response->getBody()->getContents();
     }
 
     public function sendRequest(string $query, $variables = [], $json = false)
@@ -208,14 +220,24 @@ class WayfairService
             . '} ';
         $params = [['field' => 'poNumber', 'equals' => $poNumber]];
 
-        return $this->sendRequest($query, ['params' => $params]);
+        return $this->sendRequest($query, ['params' => $params], true);
     }
 
     public function getLabel(string $poNumber, int $warehouseId = null, string $requestForPickupDate = null)
     {
         $response = $this->registerOrders($poNumber, $warehouseId, $requestForPickupDate);
+
+        if (!isset($response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'])) {
+            throw new LogicException("Register orders failed...");
+        }
+
         $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
-        $fileResponse = $this->download($labelUrl);
+        \Log::info($labelUrl);
+
+        $fileContent = $this->download($labelUrl);
+
+        $base64ImageContent = base64_encode($fileContent);
+        $base64ImageUrl = $this->uploadBase64Image($base64ImageContent, $poNumber);
 
         if (!preg_match("/(\d+)/", $poNumber, $matches)) {
             throw new LogicException("Invalid poNumber {$poNumber}");
@@ -223,6 +245,6 @@ class WayfairService
 
         $shippingInfo = $this->getShippingInfo($matches[1]);
 
-        return array_merge($fileResponse, $shippingInfo);
+        return array_merge(['labelUrl' => $base64ImageUrl], $shippingInfo);
     }
 }

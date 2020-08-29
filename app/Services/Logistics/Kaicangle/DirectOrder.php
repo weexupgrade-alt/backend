@@ -42,6 +42,9 @@ abstract class DirectOrder extends Carrier
     protected function getLabelData()
     {
         $response = $this->sendCreateOrderRequest();
+        if (!$response) {
+            throw new LogicException("Can't get oid from service.");
+        }
         $labelResponse = $this->sendGetLabelRequest($response);
 
         return $labelResponse;

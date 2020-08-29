@@ -349,13 +349,19 @@ class OutboundOrdersController extends BaseController
                 $order = new OutboundOrder($orderData);
             }
 
-            $order->user_id = Auth::user()->id;
+            $userId = Auth::user()->id;
+            $order->user_id = $userId;
             $order->save();
 
             $address = new OrderAddress($addressData);
             $order->shipTo()->save($address);
 
             foreach ($items as $item) {
+                $commodity = Commodity::where('id', $item['key'])->where('user_id', $userId)->first();
+                if (!$commodity) {
+                    throw new LogicException('产品ID不存在');
+                }
+
                 $orderItem = new OrderItem();
                 $orderItem->commodity_id = $item['key'];
                 $orderItem->count = $item['count'];

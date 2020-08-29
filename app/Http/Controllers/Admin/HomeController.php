@@ -182,6 +182,6 @@ class HomeController extends BaseController
 
     public static function readCsv($fileName)
     {
-        Helper::readCsv($fileName);
+        return Helper::readCsv($fileName);
     }
 }

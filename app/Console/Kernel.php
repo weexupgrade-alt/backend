@@ -12,6 +12,7 @@ use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\InitWarehouse;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\EmptyUserData;
+use App\Console\Commands\Manuals\ImportOSMOrder;
 use App\Console\Commands\SyncCommodityStockCount;
 use App\Console\Commands\SyncProductsMabang;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
@@ -39,6 +40,7 @@ class Kernel extends ConsoleKernel
         // 手动执行
         EmptyUserData::class,
         EmptyCommodityStorage::class,
+        ImportOSMOrder::class,
         MatchCommoditySortingCount::class,
         MatchOutboundOrderWarehouseID::class,
         MatchWarehouseEntryWarehouseID::class,
