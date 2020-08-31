@@ -36,8 +36,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     ];
 
     protected $appends = [
-        'trackings',
-        'skus',
         'actions'
     ];
 
@@ -324,16 +322,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             ['type' => static::TYPE_WAYFAIR, 'name' => 'Wayfair'],
             ['type' => static::TYPE_OTHER, 'name' => '其它']
         ];
-    }
-
-    public function getTrackingsAttribute()
-    {
-        return $this->trackings(true);
-    }
-
-    public function getSkusAttribute()
-    {
-        return $this->skus(true);
     }
 
     public function getActionsAttribute()
@@ -1189,35 +1177,40 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return false;
     }
 
-    public function trackings($insertBr = false, $brCount = 2)
+    public function trackings($insertBr = false, $brCount = 2, $force = [])
     {
         $s = [];
 
-        foreach ($this->deliveryBoxes() as $key => $box) {
-            $tracking = $box->tracking_no;
-            $br = "";
-            if ($tracking && $insertBr && ($key + 1) % $brCount == 0) {
-                $br = "<br>";
-            }
-            $s[] = $tracking . "; " . $br;
+        if ($force) {
+            $boxes = explode(",", $force);
+        } else {
+            $boxes = $this->deliveryBoxes();
+        }
+
+        foreach ($boxes as $key => $box) {
+            $tracking = is_object($box) ? $box->tracking_no : $box;
+            $s = Helper::appendStr($s, $key, $tracking, $insertBr, $brCount);
         }
 
         return implode('', $s);
     }
 
-    public function skus($insertBr = false, $brCount = 2)
+    public function skus($insertBr = false, $brCount = 2, $force = [])
     {
         $s = [];
 
-        foreach ($this->deliveries as $delivery) {
-            $items = $delivery->items;
-            foreach ($items as $key => $item) {
-                $sku = $item->commodity->SKU;
-                $br = "";
-                if ($sku && $insertBr && ($key + 1) % $brCount == 0) {
-                    $br = "<br>";
+        if ($force) {
+            $deliveries = explode(",", $force);
+            foreach ($deliveries as $key => $sku) {
+                $s = Helper::appendStr($s, $key, $sku, $insertBr, $brCount);
+            }
+        } else {
+            foreach ($this->deliveries as $delivery) {
+                $items = $delivery->items;
+                foreach ($items as $key => $item) {
+                    $sku = $item->commodity->SKU;
+                    $s = Helper::appendStr($s, $key, $sku, $insertBr, $brCount);
                 }
-                $s[] = $sku . "; " . $br;
             }
         }
 

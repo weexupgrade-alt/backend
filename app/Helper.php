@@ -25,6 +25,17 @@ class Helper
         return (ceil($pow * $value) + ceil($pow * $value - ceil($pow * $value))) / $pow;
     }
 
+    public static function appendStr($s, $key, $value, $insertBr, $brCount)
+    {
+        $br = "";
+        if ($value && $insertBr && ($key + 1) % $brCount == 0) {
+            $br = "<br>";
+        }
+        $s[] = $value . "; " . $br;
+
+        return $s;
+    }
+
     public static function flashMessage($message, $class = 'success')
     {
         request()->session()->flash('message', $message);

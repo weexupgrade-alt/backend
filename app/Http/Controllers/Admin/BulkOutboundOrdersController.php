@@ -12,8 +12,9 @@ use App\Exceptions\UserStatementException;
 use App\Services\WeChatService;
 use App\Traits\ImagesToPdf;
 use Carbon\Carbon;
-use Exception;
 use Illuminate\Http\Request;
+use Exception;
+use DB;
 
 class BulkOutboundOrdersController extends BaseController
 {
@@ -24,7 +25,21 @@ class BulkOutboundOrdersController extends BaseController
         $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = $this->chainQueryFromSearch(BulkOutboundOrder::with(['boxes', 'deliveries']), $search)
+        $query = $this->chainQueryFromSearch(BulkOutboundOrder::with(['boxes', 'deliveries.items.commodity']), $search)
+            ->select(DB::raw("*,
+            (select string_agg(tracking_no, ',') from bulk_outbound_order_delivery_boxes
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL
+            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as trackings,
+            (select string_agg(\"SKU\", ',') from bulk_commodities
+            left join bulk_outbound_order_delivery_items on bulk_commodities.id = bulk_outbound_order_delivery_items.commodity_id
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_delivery_items.delivery_id = bulk_outbound_order_deliveries.id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL
+            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as skus"))
             ->where('warehouse_id', $warehouseId)
             ->where('is_mws', false);
 
@@ -36,6 +51,7 @@ class BulkOutboundOrdersController extends BaseController
         //         WHEN 'uncharged' THEN 4
         //         ELSE 5
         //     END, created_at desc")
+
         $orders = $query->paginate(20);
 
         return $this->response($orders);
