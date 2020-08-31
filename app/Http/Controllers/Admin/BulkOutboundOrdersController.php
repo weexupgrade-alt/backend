@@ -54,6 +54,12 @@ class BulkOutboundOrdersController extends BaseController
 
         $orders = $query->paginate(20);
 
+        $orders = $orders->map(function ($order, $key) {
+            $order->trackings = $order->trackings(true, 2, $order->trackings);
+            $order->skus = $order->trackings(true, 2, $order->skus);
+            return $order;
+        });
+
         return $this->response($orders);
     }
 
