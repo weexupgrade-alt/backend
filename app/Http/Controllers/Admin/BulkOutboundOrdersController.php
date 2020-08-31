@@ -82,7 +82,7 @@ class BulkOutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = BulkOutboundOrder::find($id);
-        $packingMaterials = PackingMaterial::query()->paginate(50);
+        $packingMaterials = PackingMaterial::all();
         return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
     }
 

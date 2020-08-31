@@ -69,7 +69,7 @@ class OutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = $this->orderQuery()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($id);
-        $packingMaterials = PackingMaterial::query()->paginate(50);
+        $packingMaterials = PackingMaterial::all();
         return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }
 
