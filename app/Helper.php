@@ -27,6 +27,10 @@ class Helper
 
     public static function appendStr($s, $key, $value, $insertBr, $brCount)
     {
+        if (!$value) {
+            return $s;
+        }
+
         $br = "";
         if ($value && $insertBr && ($key + 1) % $brCount == 0) {
             $br = "<br>";

@@ -25,7 +25,7 @@ class BulkOutboundOrdersController extends BaseController
         $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = $this->chainQueryFromSearch(BulkOutboundOrder::with(['boxes', 'deliveries.items.commodity']), $search)
+        $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
             ->select(DB::raw("*,
             (select string_agg(tracking_no, ',') from bulk_outbound_order_delivery_boxes
             left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
