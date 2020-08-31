@@ -46,11 +46,10 @@ trait AdminCommoditiesController
 
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
-        (select COALESCE(SUM(storage_count), 0) from bulk_commodity_warehouses
+            (select COALESCE(SUM(storage_count), 0) from bulk_commodity_warehouses
             where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
             and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}
-        ) as storage_count"));
+            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as storage_count"));
         }
 
         $exportExcel = $request->input('exportExcel', false);

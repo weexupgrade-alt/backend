@@ -8,6 +8,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
+use App\PackingMaterial;
 use App\Exceptions\UserStatementException;
 use App\Exceptions\LogicException;
 use Exception;
@@ -68,7 +69,8 @@ class OutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = $this->orderQuery()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($id);
-        return $this->response(['order' => $order]);
+        $packingMaterials = PackingMaterial::query()->paginate(50);
+        return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }
 
     public function edit($id)

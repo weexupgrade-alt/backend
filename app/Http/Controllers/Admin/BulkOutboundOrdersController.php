@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
-use App\UserBill;
+use App\PackingMaterial;
 use App\Helper;
 use App\WxUser;
 use App\Exceptions\LogicException;
@@ -82,7 +82,8 @@ class BulkOutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = BulkOutboundOrder::find($id);
-        return $this->response(['data' => $order]);
+        $packingMaterials = PackingMaterial::query()->paginate(50);
+        return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
     }
 
     public function getLabels($id)
