@@ -78,8 +78,8 @@ class WalmartService
             $r = [
                 'headers' => $this->getHeader($url, $method),
                 'query' => [
-                    'shipNode' => '4504107',
-                    'limit' => 1000,
+                    'shipNode' => '4504106',
+                    'limit' => 200,
                     'createdStartDate' => date('Y-m-d', time() - 86400 * 4)
                 ]
             ];
