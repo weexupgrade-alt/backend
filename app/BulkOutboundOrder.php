@@ -29,10 +29,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     ];
 
     protected $with = [
-        'deliveries.items.commodity',
-        'deliveries.boxes.items.commodity',
-        'deliveries.boxes.packingMaterial',
-        'deliveries.shipTo'
+        // 'deliveries.items.commodity',
+        // 'deliveries.boxes.items.commodity',
+        // 'deliveries.boxes.packingMaterial',
+        // 'deliveries.shipTo'
     ];
 
     protected $appends = [
@@ -1177,12 +1177,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return false;
     }
 
-    public function trackings($insertBr = false, $brCount = 2, $force = [])
+    public function trackings($insertBr = false, $brCount = 2, $force = false, $forceInput = [])
     {
         $s = [];
 
         if ($force) {
-            $boxes = explode(",", $force);
+            $boxes = explode(",", $forceInput);
         } else {
             $boxes = $this->deliveryBoxes();
         }
@@ -1195,12 +1195,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
-    public function skus($insertBr = false, $brCount = 2, $force = [])
+    public function skus($insertBr = false, $brCount = 2, $force = false, $forceInput = [])
     {
         $s = [];
 
         if ($force) {
-            $deliveries = explode(",", $force);
+            $deliveries = explode(",", $forceInput);
             foreach ($deliveries as $key => $sku) {
                 $s = Helper::appendStr($s, $key, $sku, $insertBr, $brCount);
             }

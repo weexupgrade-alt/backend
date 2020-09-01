@@ -4,8 +4,7 @@ namespace App;
 
 use OwenIt\Auditing\Contracts\Auditable;
 
-class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements
-    Auditable
+class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 

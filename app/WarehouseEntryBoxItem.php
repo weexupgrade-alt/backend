@@ -15,12 +15,12 @@ class WarehouseEntryBoxItem extends Model implements Auditable
 
     protected $fillable = ['commodity_id', 'count'];
     protected $appends = [
-        'declareEnglishName',
-        'declareChineseName',
-        'SKU',
-        'declareValue',
-        'weight',
-        'barCode',
+        // 'declareEnglishName',
+        // 'declareChineseName',
+        // 'SKU',
+        // 'declareValue',
+        // 'weight',
+        // 'barCode',
     ];
 
     public function commodity()

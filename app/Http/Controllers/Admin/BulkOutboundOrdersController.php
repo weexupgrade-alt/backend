@@ -54,9 +54,13 @@ class BulkOutboundOrdersController extends BaseController
 
         $orders = $query->paginate(20);
 
+        if ($orders->isNotEmpty()) {
+            $orders = $orders->makeHidden(['price_table', 'state_table', 'addtion_price_table', 'user']);
+        }
+
         $orders = $orders->map(function ($order, $key) {
-            $order->trackings = $order->trackings(true, 2, $order->trackings);
-            $order->skus = $order->trackings(true, 2, $order->skus);
+            $order->trackings = $order->trackings(true, 2, true, $order->trackings);
+            $order->skus = $order->trackings(true, 2, true, $order->skus);
             return $order;
         });
 

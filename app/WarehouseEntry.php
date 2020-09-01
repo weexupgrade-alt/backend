@@ -48,21 +48,6 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->hasMany(OutboundOrder::class, 'entry_id');
     }
 
-    public static function selectQuery()
-    {
-        return DB::raw("*,
-            (
-                select COALESCE(SUM(count), 0) from warehouse_entry_box_items
-                left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
-                where warehouse_entries.id = warehouse_entry_boxes.entry_id
-            ) as total_items_count,
-            (
-                select COALESCE(SUM(real_count), 0) from warehouse_entry_box_items
-                left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
-                where warehouse_entries.id = warehouse_entry_boxes.entry_id
-            ) as total_items_real_count");
-    }
-
     public function getTotalItemsCountAttribute()
     {
         return $this->items->sum("count");

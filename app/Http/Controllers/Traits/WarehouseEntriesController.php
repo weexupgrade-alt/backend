@@ -49,13 +49,7 @@ trait WarehouseEntriesController
         $entryId = $request->input('entryId', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
-        // $select = WarehouseEntry::selectQuery();
-        // if ($this->getResourceModelName() == BulkWarehouseEntry::class) {
-        //     $select = BulkWarehouseEntry::selectQuery();
-        // }
-
         $resourcesQuery = $this->getResourceQuery()
-            // ->select($select)
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id);
 
