@@ -43,16 +43,15 @@ class BulkOutboundOrdersController extends BaseController
             ->where('warehouse_id', $warehouseId)
             ->where('is_mws', false);
 
-        // $orders = $query->orderByRaw("
-        //      CASE state
-        //         WHEN 'waiting_for_sub_box' THEN 1
-        //         WHEN 'waiting_for_tracking' THEN 2
-        //         WHEN 'waiting_for_ship' THEN 3
-        //         WHEN 'uncharged' THEN 4
-        //         ELSE 5
-        //     END, created_at desc")
-
-        $orders = $query->paginate(20);
+        $orders = $query->orderByRaw("
+             CASE state
+                WHEN 'waiting_for_sub_box' THEN 1
+                WHEN 'waiting_for_tracking' THEN 2
+                WHEN 'waiting_for_ship' THEN 3
+                WHEN 'uncharged' THEN 4
+                ELSE 5
+            END, created_at desc")
+            ->paginate(20);
 
         if ($orders->isNotEmpty()) {
             $orders = $orders->makeHidden(['price_table', 'state_table', 'addtion_price_table', 'user']);
