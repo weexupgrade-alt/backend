@@ -141,4 +141,8 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
     {
         return OutboundOrder::class;
     }
+
+    public function getOrderId()
+    {
+    }
 }
