@@ -29,10 +29,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     ];
 
     protected $with = [
-        // 'deliveries.items.commodity',
-        // 'deliveries.boxes.items.commodity',
-        // 'deliveries.boxes.packingMaterial',
-        // 'deliveries.shipTo'
+        'deliveries.items.commodity',
+        'deliveries.boxes.items.commodity',
+        'deliveries.boxes.packingMaterial',
+        'deliveries.shipTo'
     ];
 
     protected $appends = [
