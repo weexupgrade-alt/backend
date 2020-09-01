@@ -166,6 +166,10 @@ class ShippingChannel
 
         $address = $order->shipToAddress();
 
+        if (!$address) {
+            throw new LogicException('Cant find order address...', 100);
+        }
+
         // 退件订单，运费邮编以发件人为准
         if (get_class($order) == ReturnOrder::class) {
             $address = $order->shipFromAddress();
@@ -188,7 +192,7 @@ class ShippingChannel
         }
 
         // 价格表
-        $warehouseId = ($order && !empty($order->warehouse_id)) ? $order->warehouse_id : null;
+        $warehouseId = ($order && !empty($order->getWarehouseId())) ? $order->getWarehouseId() : null;
         $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
 
         $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');

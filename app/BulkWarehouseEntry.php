@@ -45,21 +45,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return $this->hasManyThrough(BulkWarehouseEntryBoxItem::class, BulkWarehouseEntryBox::class, 'entry_id', 'box_id');
     }
 
-    public static function selectQuery()
-    {
-        return DB::raw("*,
-            (
-                select COALESCE(SUM(count), 0) from bulk_warehouse_entry_box_items
-                left join bulk_warehouse_entry_boxes on bulk_warehouse_entry_boxes.id = bulk_warehouse_entry_box_items.box_id
-                where bulk_warehouse_entries.id = bulk_warehouse_entry_boxes.entry_id
-            ) as total_items_count,
-            (
-                select COALESCE(SUM(real_count), 0) from bulk_warehouse_entry_box_items
-                left join bulk_warehouse_entry_boxes on bulk_warehouse_entry_boxes.id = bulk_warehouse_entry_box_items.box_id
-                where bulk_warehouse_entries.id = bulk_warehouse_entry_boxes.entry_id
-            ) as total_items_real_count");
-    }
-
     public function saveStateTable()
     {
         $this->state_table = array_merge($this->state_table, [

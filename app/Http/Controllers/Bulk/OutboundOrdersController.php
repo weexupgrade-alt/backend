@@ -20,6 +20,7 @@ use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Excel;
+use DB;
 
 class OutboundOrdersController extends BaseController
 {
@@ -41,10 +42,30 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $orders = $this->chainQueryFromSearch($this->orderQuery(), $search)
+            ->select(DB::raw("*,
+            (select string_agg(tracking_no, ',') from bulk_outbound_order_delivery_boxes
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL
+            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as trackings,
+            (select string_agg(\"SKU\", ',') from bulk_commodities
+            left join bulk_outbound_order_delivery_items on bulk_commodities.id = bulk_outbound_order_delivery_items.commodity_id
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_delivery_items.delivery_id = bulk_outbound_order_deliveries.id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL
+            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as skus"))
             ->where('is_mws', false)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('created_at', 'desc')
             ->paginate(20);
+
+        $orders = $orders->map(function ($order, $key) {
+            $order->trackings = $order->trackings(true, 2, $order->trackings);
+            $order->skus = $order->trackings(true, 2, $order->skus);
+            return $order;
+        });
 
         return $this->response($orders);
     }

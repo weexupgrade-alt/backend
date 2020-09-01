@@ -19,27 +19,19 @@ class BulkOutboundOrdersController extends ApiController
     {
         $this->validate($request, [
             'tracking' => 'required',
-            'shipping_label' => 'required',
-            'packing_slip' => 'required',
+            'shipping_label' => 'required|mimes:jpeg,bmp,png',
+            'packing_slip' => 'required|mimes:jpeg,bmp,png',
             'barCode' => 'required',
             'number' => 'integer',
         ]);
 
-        $type = $request->input('type', 'wayfair');
-        $tracking = $request->input('tracking', '');
+        $type = $request->get('type', 'wayfair');
+        $tracking = $request->get('tracking', '');
 
-        $shippingLabel = $request->input('shipping_label');
-        $packingSlip = $request->input('packing_slip');
-        $barCode = $request->input('barCode', '');
-        $number = $request->input('number', 1);
-
-        if ($shippingLabel && !starts_with($shippingLabel, 'label/')) {
-            return $this->response([], 'ShippingLabel url start with label/', 422);
-        }
-
-        if ($packingSlip && !starts_with($packingSlip, 'slip/')) {
-            return $this->response([], 'PackingSlip url start with slip/', 422);
-        }
+        $shipping_label = $request->shipping_label->store('label', 'qiniu');
+        $packing_slip = $request->packing_slip->store('slip', 'qiniu');
+        $barCode = $request->get('barCode', '');
+        $number = $request->get('number', 1);
 
         $commodity = BulkCommodity::where('barCode', $barCode)->where('user_id', Auth::user()->id)->first();
         if (!$commodity) {
@@ -49,8 +41,8 @@ class BulkOutboundOrdersController extends ApiController
         $data['item']['commodity_id'] = $commodity->id;
         $data['item']['count'] = $number;
         $data['box']['tracking_no'] = $tracking;
-        $data['box']['label_url'] = $shippingLabel;
-        $data['delivery']['packing_slip_url'] = $packingSlip;
+        $data['box']['label_url'] = $shipping_label;
+        $data['delivery']['packing_slip_url'] = $packing_slip;
 
         \DB::transaction(function () use ($data, $type) {
             try {

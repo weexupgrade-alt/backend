@@ -407,7 +407,7 @@ class OutboundOrdersController extends ApiController
                     'tracking_no' => $order->tracking_no
                 ];
             } catch (\Exception $ex) {
-                Helper::custom_logs('direct_order', $ex->getLine() . ' :' . $ex->getMessage());
+                Helper::custom_logs('direct_order_error', $ex->getLine() . ' :' . $ex->getTraceAsString());
                 throw new LogicException('创建失败:' . $ex->getMessage(), 400);
             }
         });

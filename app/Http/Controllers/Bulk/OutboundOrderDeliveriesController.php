@@ -97,7 +97,7 @@ class OutboundOrderDeliveriesController extends BaseController
         $isPartnered  = $request->input('is_partnered', false);
         $shipmentType = $request->input('shipment_type', null);
         $shippingChannelKey = $request->input('shipping_channel_key', null);
-        $packingSlip = $request->input('packing_slip', null);
+        $packingSlip = $request->input('packing_slip_url', null);
         $billOfLanding = $request->input('bill_of_landing', null);
 
         $delivery = $this->findResource($id);
