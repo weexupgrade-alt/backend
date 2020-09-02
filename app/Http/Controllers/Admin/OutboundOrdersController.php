@@ -187,7 +187,7 @@ class OutboundOrdersController extends BaseController
         $orders = $ordersQuery->paginate(50);
 
         if ($orders->isNotEmpty()) {
-            $orders = $orders->makeHidden([
+            $collect = $orders->getCollection()->makeHidden([
                 'shipping_charge_discount',
                 'processing_charge_discount',
                 'fule_rate',
@@ -196,6 +196,7 @@ class OutboundOrdersController extends BaseController
                 'prices_table',
                 'has_volume_weight',
             ]);
+            $orders = $orders->setCollection($collect);
         }
 
         return $this->response($orders);

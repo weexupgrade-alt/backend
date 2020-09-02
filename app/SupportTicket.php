@@ -58,7 +58,7 @@ class SupportTicket extends AppModel implements Auditable
 
     public function getImagesAttribute($value)
     {
-        if (is_null($value)) {
+        if (is_null($value) || !json_decode($value)) {
             return [];
         }
 

@@ -62,14 +62,20 @@ class OutboundOrdersController extends BaseController
             ->paginate(20);
 
         if ($orders->isNotEmpty()) {
-            $orders = $orders->makeHidden(['price_table', 'state_table', 'addtion_price_table', 'deliveries', 'user']);
+            $collect = $orders->getCollection()->map(function ($order, $key) {
+                $order = $order->makeHidden([
+                    'price_table',
+                    'state_table',
+                    'addtion_price_table',
+                    'deliveries',
+                    'user'
+                ]);
+                $order->trackings = $order->trackings(true, 2, true, $order->trackings);
+                $order->skus = $order->trackings(true, 2, true, $order->skus);
+                return $order;
+            });
+            $orders->setCollection($collect);
         }
-
-        $orders = $orders->map(function ($order, $key) {
-            $order->trackings = $order->trackings(true, 2, true, $order->trackings);
-            $order->skus = $order->trackings(true, 2, true, $order->skus);
-            return $order;
-        });
 
         return $this->response($orders);
     }
