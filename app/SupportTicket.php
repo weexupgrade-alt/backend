@@ -64,7 +64,8 @@ class SupportTicket extends AppModel implements Auditable
 
         $images = [];
 
-        foreach (json_decode($value) as $item) {
+        foreach (json_decode($value, true) as $item) {
+            if (!$item || is_array($item)) continue;
             $images[] = QiniuStorage::disk('qiniu')->downloadUrl($item);
         }
 

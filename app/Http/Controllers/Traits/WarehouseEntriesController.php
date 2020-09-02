@@ -194,6 +194,19 @@ trait WarehouseEntriesController
             ->where(['id' => $id])
             ->first();
 
+        if ($warehouseEntry) {
+            $warehouseEntry->boxes->each(function ($box) {
+                $box->items->each->setAppends([
+                    'declareEnglishName',
+                    'declareChineseName',
+                    'SKU',
+                    'declareValue',
+                    'weight',
+                    'barCode',
+                ]);
+            });
+        }
+
         return $this->response($warehouseEntry);
     }
 
