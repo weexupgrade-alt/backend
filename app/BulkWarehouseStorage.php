@@ -192,8 +192,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 ->where('warehouse_id', $warehouseId)
                 ->where('container_id', 'not like', 'TRK%')
                 ->where(function ($query) {
-                    return $query
-                        ->where('type', self::TYPE_BOX)
+                    return $query->where('type', self::TYPE_BOX)
                         ->orWhereNull('type');
                 })
                 ->orderBy('numeric_container_id', 'asc');
@@ -216,26 +215,17 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $commodityId = $box->getMeta('commodity_id');
                 // 小包产品转大宗上架 以原小包的体积每个储位最多放2立方米
                 $userContainer = $userContainerQuery
-                    ->whereHas('storageBoxes.items', function ($query) use (
-                        $commodityId
-                    ) {
+                    ->whereHas('storageBoxes.items', function ($query) use ($commodityId) {
                         return $query->where('commodity_id', $commodityId);
                     })
                     ->get()
                     ->filter(function ($container) {
-                        return $container->storageBoxes->reduce(
-                            function (
-                                $carry,
-                                $box
-                            ) {
-                                return $carry +
-                                    $box->items->sum(function ($item) {
-                                        return $item->mounted_count *
-                                            $item->commodity->volume('m');
-                                    });
-                            },
-                            0
-                        ) < 2;
+                        return $container->storageBoxes->reduce(function ($carry, $box) {
+                            return $carry + $box->items->sum(function ($item) {
+                                return $item->mounted_count *
+                                    $item->commodity->volume('m');
+                            });
+                        }, 0) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
@@ -255,9 +245,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->first();
             }
 
-            $container =
-                $userContainer ??
-                $containerQuery->whereNull('user_id')->first();
+            $container = $userContainer ?? $containerQuery->whereNull('user_id')->first();
 
             Redis::set('new_container_' . $userId, 0);
         }

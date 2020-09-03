@@ -91,6 +91,12 @@ abstract class DirectOrder extends Carrier
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
+
+            $decode = json_decode($responseBody);
+            if ($decode && isset($decode->error)) {
+                throw new LogicException($decode->error);
+            }
+
             \Log::info("Create order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }

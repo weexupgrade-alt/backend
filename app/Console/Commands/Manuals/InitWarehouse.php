@@ -45,24 +45,25 @@ class InitWarehouse extends Command
     public function handle()
     {
         if ($this->option('step') == 99) {
-            Warehouse::create([
-                'phone' => '7739402691',
-                'postal_code' => '11933',
-                'state' => 'NY',
-                'city' => 'Calverton',
-                'street1' => '350 Burman Blvd',
-                'street2' => '',
-                'contact_name' => 'PAC_NY',
-                'country' => 'US',
-                'code' => 'NY1',
-                'type' => Warehouse::TYPE_OFFICIAL,
-                'gmt_offset' => 'gmt-6',
-            ]);
+            // Warehouse::create([
+            //     'phone' => '7739402691',
+            //     'postal_code' => '11933',
+            //     'state' => 'NY',
+            //     'city' => 'Calverton',
+            //     'street1' => '350 Burman Blvd',
+            //     'street2' => '',
+            //     'contact_name' => 'PAC_NY',
+            //     'country' => 'US',
+            //     'code' => 'NY1',
+            //     'type' => Warehouse::TYPE_OFFICIAL,
+            //     'gmt_offset' => 'gmt-6',
+            // ]);
             return;
         }
 
         $warehouseId = $this->option('warehouseid');
         $warehouse = Warehouse::find($warehouseId);
+
         if (!$warehouse) {
             return;
         }
@@ -95,6 +96,12 @@ class InitWarehouse extends Command
                 $this->line("Create Warehouse Storage {$containerId}");
 
                 if ($this->option('save') == 1) {
+                    $exists = WarehouseStorageRake::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
+                    if ($exists) {
+                        $this->line("Warehouse Storage {$containerId} Exists");
+                        continue;
+                    }
+
                     $rake = new WarehouseStorageRake();
                     $rake->container_id = $containerId;
                     $rake->warehouse_id = $warehouseId;
@@ -141,6 +148,12 @@ class InitWarehouse extends Command
                 $this->line("Create Bulk Warehouse Storage Truck {$containerId}");
 
                 if ($this->option('save') == 1) {
+                    $exists = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
+                    if ($exists) {
+                        $this->line("Bulk Warehouse Storage Truck {$containerId} Exists");
+                        continue;
+                    }
+
                     $container = new BulkWarehouseStorage();
                     $container->container_id = $containerId;
                     $container->warehouse_id = $warehouseId;
@@ -164,6 +177,12 @@ class InitWarehouse extends Command
                     }
 
                     if ($this->option('save') == 1) {
+                        $exists = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
+                        if ($exists) {
+                            $this->line("Bulk Warehouse Storage Normal {$containerId} Exists");
+                            continue;
+                        }
+
                         $container = new BulkWarehouseStorage();
                         $container->container_id = $containerId;
                         $container->warehouse_id = $warehouseId;

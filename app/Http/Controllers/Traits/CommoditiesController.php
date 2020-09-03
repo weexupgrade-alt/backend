@@ -138,8 +138,13 @@ trait CommoditiesController
 
         $modelName = $this->getResourceModelName();
         $rules = $modelName::$rules;
-        $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
-        $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+
+        if ($modelName == Commodity::class) {
+            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+        }
+        if ($modelName == BulkCommodity::class) {
+            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+        }
 
         $this->validate($request, $rules);
 

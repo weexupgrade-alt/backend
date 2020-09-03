@@ -45,6 +45,7 @@ class SendShippingRequest extends Command
     {
         $service = new WalmartService();
         $this->line(json_encode($service->getReleasedOrders()));
+
         // $service = new WayfairService();
         // $this->line(json_encode($service->getOrders()));
         // $this->line(json_encode($service->acceptOrder("CS256754024", "GROUND")));
