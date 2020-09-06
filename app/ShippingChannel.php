@@ -162,28 +162,31 @@ class ShippingChannel
      */
     public function getShippingPrice(ShippingOrderInterface $order)
     {
+        $class = get_class($order);
+        $key = $class . "-" . $order->id;
         $res = null;
 
-        $address = $order->shipToAddress();
+        // 固定价格
+        $res = $this->getAttribute('price');
+        if ($res) {
+            Helper::custom_logs('zipto_charging', "[".$key."] fixed_price: " . $res);
+            return $res;
+        }
 
+        $address = $order->shipToAddress();
         if (!$address) {
             throw new LogicException('Cant find order address...', 100);
         }
 
         // 退件订单，运费邮编以发件人为准
-        if (get_class($order) == ReturnOrder::class) {
+        if ($class == ReturnOrder::class) {
             $address = $order->shipFromAddress();
         }
 
         $customPostalCode = $address->postal_code;
         $customCountryCode = $address->country ?? 'US';
-
-        // 固定价格
-        $res = $this->getAttribute('price');
-
-        if ($res) {
-            return $res;
-        }
+        $warehouseId = ($order && !empty($order->getWarehouseId())) ? $order->getWarehouseId() : null;
+        Helper::custom_logs('zipto_charging', "[".$key."] warehouse_id: " . $warehouseId . ", postal_code: " . $customPostalCode. ", country_code: " . $customCountryCode);
 
         // 偏远地区
         $fireRemoteZone = $this->isRemoteZone($customPostalCode);
@@ -192,12 +195,11 @@ class ShippingChannel
         }
 
         // 价格表
-        $warehouseId = ($order && !empty($order->getWarehouseId())) ? $order->getWarehouseId() : null;
         $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
-
         $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
         $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);
         $shippingWeight = $this->shippingWeight($order, $priceTableUnit);
+        Helper::custom_logs('zipto_charging', "[".$key."] zone: " . $zone. ", shipping_weight: " . $shippingWeight . ", price_table_weight_unit: " . $priceTableUnit. ", price_without_zone: " . $calPriceWithoutZone);
 
         // 没有找到zone且价格查询与zone无关
         if (is_null($zone) && $calPriceWithoutZone) {
@@ -207,7 +209,10 @@ class ShippingChannel
         if (is_null($zone) || $calPriceWithoutZone) {
             // 设置了价格表 没设置分区表 表明渠道是不分区计价的
             if ($this->isSetPriceTable() && (!$this->isSetZoneTable() || $calPriceWithoutZone)) {
-                return $this->getNoZoneShippingPrice($shippingWeight);
+                $res = $this->getNoZoneShippingPrice($shippingWeight);
+                Helper::custom_logs('zipto_charging', "[".$key."] shipping_price: " . $res);
+
+                return $res;
             } else {
                 throw new LogicException('Cant find shipping zone of order', 100);
             }
@@ -216,13 +221,21 @@ class ShippingChannel
         $this->setAttribute('zone', $zone);
 
         $res = $this->getZoneShippingPrice($zone, $shippingWeight);
-        $res += $this->getExtraPrice($order);
-        $res += $this->getRemoteExtraPrice($customPostalCode);
+        Helper::custom_logs('zipto_charging', "[".$key."] base_shipping_price: " . $res);
+
+        $extra = $this->getExtraPrice($order);
+        Helper::custom_logs('zipto_charging', "[".$key."] +extra_price: " . $extra);
+        $res += $extra;
+
+        $remoteExtra = $this->getRemoteExtraPrice($customPostalCode);
+        Helper::custom_logs('zipto_charging', "[".$key."] +remote_extra_price: " . $remoteExtra);
+        $res += $remoteExtra;
 
         if (is_null($res)) {
             throw new LogicException('Cant calc shipping price of order', 200);
         }
 
+        Helper::custom_logs('zipto_charging', "[".$key."] shipping_price: " . $res);
         return $res;
     }
 
