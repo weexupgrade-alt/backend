@@ -9,8 +9,10 @@ use App\Traits\RoleUser;
 use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
+use PHPUnit\TextUI\Help;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class User extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
@@ -65,6 +67,16 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     ];
 
     protected $appends = ['name_to_string'];
+
+    // 自定义重置密码URL
+    public static function createUrlCallback($notifiable, $token)
+    {
+        $url = Helper::frontendUrl();
+        return $url . route('password.reset', [
+            'token' => $token,
+            'email' => $notifiable->getEmailForPasswordReset(),
+        ], false);
+    }
 
     public function scopeCanAssignUser($query, $admin_id)
     {

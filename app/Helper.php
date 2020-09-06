@@ -8,6 +8,11 @@ use Qiniu\Auth;
 
 class Helper
 {
+    public static function frontendUrl()
+    {
+        return trim(env('FRONTEND_URL', config('app.url')), "\\") . "\\";
+    }
+
     public static function getRouteOfAction($action)
     {
         $currentRouteName = \Route::getCurrentRoute()->getName();
@@ -36,9 +41,7 @@ class Helper
         $auth = new Auth(config('filesystems.disks.qiniu.access_key'), config('filesystems.disks.qiniu.secret_key'));
 
         $policy = [
-            'returnBody' => '{"key": $(key), "hash": $(key), "link": "' .
-                config('filesystems.disks.qiniu.domains.default') .
-                '/${key}"}'
+            'returnBody' => '{"key": $(key), "hash": $(key), "link": "' . config('filesystems.disks.qiniu.domains.default') . '/${key}"}'
         ];
 
         $expire = 3600 * 24 * 7;
