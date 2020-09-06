@@ -105,6 +105,22 @@ class OutboundOrdersController extends ApiController
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
     }
 
+    public function erpShow($erpOrderId)
+    {
+        $erpOrderId = request('erp_order_id');
+
+        if (!$erpOrderId) {
+            return response()->json(['message' => 'ERP订单号必须填写'], 400);
+        }
+
+        // 只支持店小秘的订单查询
+        $order = $this->baseQuery->where('erp_order_id', $erpOrderId)->where('erp_name', User::ERP_DIANXIAOMI)->first();
+        if (!$order) {
+            return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
+        }
+        return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
+    }
+
     public function cancel(Request $request)
     {
         $items = $request->json('orderIds');
@@ -152,12 +168,13 @@ class OutboundOrdersController extends ApiController
         $items = $request->json('items');
 
         $shippingChannel = ShippingChannel::get($request->json('shipping_channel_key'));
+        $shippingChannel->mergeUserConfigChannels('outbound_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }
 
-        if (!$shippingChannel->canUseChannel("outbound_order", \Auth::user()->id)) {
+        if (!$shippingChannel->canUseChannel("outbound_order", Auth::user()->id)) {
             throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
 
@@ -312,9 +329,14 @@ class OutboundOrdersController extends ApiController
         }
 
         $shippingChannel = ShippingChannel::get($shippingChannelkey);
+        $shippingChannel->mergeUserConfigChannels('direct_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true' || $status == 0) {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
+        }
+
+        if (!$shippingChannel->canUseChannel("direct_order", Auth::user()->id)) {
+            throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
 
         $skuInfo = $request->json('sku_info');
@@ -391,7 +413,7 @@ class OutboundOrdersController extends ApiController
                     'tracking_no' => $order->tracking_no
                 ];
             } catch (\Exception $ex) {
-                Helper::custom_logs('direct_order', $ex->getLine() . ' :' . $ex->getMessage());
+                Helper::custom_logs('direct_order_error', $ex->getLine() . ' :' . $ex->getTraceAsString());
                 throw new LogicException('创建失败:' . $ex->getMessage(), 400);
             }
         });

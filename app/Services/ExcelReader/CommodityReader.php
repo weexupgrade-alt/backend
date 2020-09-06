@@ -24,6 +24,7 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
         HeadingRowFormatter::extend('custom', function ($value) {
             $map = [
                 'SKU' => 'SKU',
+                '条码' => 'barCode',
                 '申报中文名称' => 'declareChineseName',
                 '申报英文名称' => 'declareEnglishName',
                 '描述' => 'description',
@@ -52,8 +53,13 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        // 必须填SKU
         if (!isset($row['SKU'])) {
-            return;
+            throw new LogicException("Line: $rowIndex 产品SKU必填");
+        }
+        // 必须不填条码
+        if (isset($row['barCode'])) {
+            throw new LogicException("Line: $rowIndex 产品条码不可用，请检查是否使用了错误的模板");
         }
 
         $row['hasBattery'] = ($row['hasBattery'] == '是') ? true : false;

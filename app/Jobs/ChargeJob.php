@@ -38,8 +38,11 @@ class ChargeJob implements ShouldQueue
         $this->chargeable->runCharge();
     }
 
-    public function failed(\Exception $exception)
+    public function failed($exception)
     {
+        if (!($exception instanceof \Exception)) {
+            Helper::custom_logs('charging_queue_errors', "[Not Exception]" . get_class($exception));
+        }
         Helper::custom_logs('charging_queue_errors', $exception->getMessage());
         $this->chargeable->revertCharge();
     }

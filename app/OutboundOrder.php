@@ -46,8 +46,8 @@ class OutboundOrder extends ShippingOrder implements
     protected $with = [
         'items.commodity',
         'shipTo',
-        'items.commodity.racks',
-        'items.commodity.stacks',
+        // 'items.commodity.racks',
+        // 'items.commodity.stacks',
     ];
 
     protected $table = 'outbound_orders';
@@ -867,6 +867,7 @@ class OutboundOrder extends ShippingOrder implements
         $api = $this->getChannelApi();
         $api->voidShipping();
         $this->tracking_no = null;
+        $this->label_image_url = null;
         $this->save();
     }
 

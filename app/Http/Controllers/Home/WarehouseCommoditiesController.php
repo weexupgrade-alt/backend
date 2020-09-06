@@ -22,29 +22,26 @@ class WarehouseCommoditiesController extends BaseController
         $commodityQuery = Commodity::query()
             ->orderBy('commodities.id')
             ->select(DB::raw("*,
-        (
-            select COALESCE(SUM(count), 0) from order_items
-            left join outbound_orders on order_items.orderable_id = outbound_orders.id and order_items.orderable_type = 'App\OutboundOrder'
+            (select COALESCE(SUM(count), 0) from order_items
+            left join outbound_orders on order_items.orderable_id = outbound_orders.id
             where order_items.commodity_id = commodities.id
-            and outbound_orders.warehouse_id = " . $warehouseId . "
             and outbound_orders.state = 'waiting_for_sort'
             and outbound_orders.deleted_at IS NULL
             and order_items.orderable_type = 'App\OutboundOrder'
-        ) as need_count,
-        (
-            select COALESCE(SUM(count), 0) from warehouse_entry_box_items
+            and outbound_orders.warehouse_id = {$warehouseId}) as need_count,
+            (select COALESCE(SUM(count), 0) from warehouse_entry_box_items
             left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
             left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
             where warehouse_entry_box_items.commodity_id = commodities.id
             and warehouse_entries.state = 'shipping'
-            and warehouse_entries.warehouse_id = " . $warehouseId . "
-        ) as shipping_count,
-        (COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_count,
-        warehouse_storage_rakes.container_id as rack_container_id,
-        warehouse_storage_rakes.count as rack_count,
-        warehouse_storage_stacks.container_id as stack_container_id,
-        warehouse_storage_stacks.count as stack_count"))
-            ->where('user_id', Auth::user()->id)
+            and warehouse_entries.deleted_at IS NULL
+            and warehouse_entries.warehouse_id = {$warehouseId}) as shipping_count,
+            (COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_count,
+            warehouse_storage_rakes.container_id as rack_container_id,
+            warehouse_storage_rakes.count as rack_count,
+            warehouse_storage_stacks.container_id as stack_container_id,
+            warehouse_storage_stacks.count as stack_count"))
+            ->where('commodities.user_id', Auth::user()->id)
             ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
                 $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
                     ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);

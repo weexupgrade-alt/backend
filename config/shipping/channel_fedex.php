@@ -11,7 +11,7 @@ return [
         'name' => 'FedEx',
         'chinese_name' => 'FedEx',
         'english_name' => 'FedEx',
-        'api' => 'fedex',
+        'api' => 'ck1_fedex',
         'api_params' => [
             'Service' => [
                 'Code' => 'ULC'
@@ -25,6 +25,7 @@ return [
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<419',
         'dimension_limit_unit' => 'in',
+        'vol_weight_parameter' => 7000,
         'zone_table' => 'fedex_zone',
         'use_warehouse_zone' => 'true',
         'remote_extra_table' => 'fedex_zone',

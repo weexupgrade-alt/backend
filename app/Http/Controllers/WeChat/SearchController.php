@@ -44,7 +44,7 @@ class SearchController extends Controller
 
         $commodityQuery = Commodity::orderBy('id')->select(DB::raw("*,
             ( select sum(count) from order_items
-              left join outbound_orders on order_items.orderable_id = outbound_orders.id and order_items.orderable_type = 'App\OutboundOrder'
+              left join outbound_orders on order_items.orderable_id = outbound_orders.id
               where order_items.commodity_id = commodities.id
               and outbound_orders.state = 'waiting_for_sort'
               and outbound_orders.deleted_at IS NULL

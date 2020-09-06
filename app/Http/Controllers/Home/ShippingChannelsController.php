@@ -75,7 +75,13 @@ class ShippingChannelsController extends BaseController
         //筛选退件渠道
         if ($request->json('isReturnForm', false)) {
             $channels = $channels->filter(function (ShippingChannel $channel) {
-                return $channel->getAttribute('return_channel', false);
+                $return = $channel->getAttribute('return_channel', false);
+
+                if ($return != false && is_array($return)) {
+                    $return = in_array(\Auth::user()->default_warehouse, $return);
+                }
+
+                return $return;
             });
         } else {
             $channels = $channels->filter(function (ShippingChannel $channel) {

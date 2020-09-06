@@ -59,6 +59,11 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
             'as' => 'api.v1.outboundOrders.show',
             'uses' => 'OutboundOrdersController@show'
         ]);
+        // 根据erp单号查询出库单
+        Route::get('outbound-orders/erp/{erpOrderId}', [
+            'as' => 'api.v1.outboundOrders.erpShow',
+            'uses' => 'OutboundOrdersController@erpShow'
+        ]);
 
         // 创建出库单
         Route::post('outbound-orders', [

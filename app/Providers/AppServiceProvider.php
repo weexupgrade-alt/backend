@@ -57,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         \Horizon::auth(function ($request) {
-            return \Auth::guard('admin')->user();
+            return true;
         });
     }
 }

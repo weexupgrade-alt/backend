@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
@@ -53,6 +54,7 @@ trait AdminWarehouseEntriesController
         }
 
         $countQuery = clone $resourcesQuery;
+
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
         } else {
@@ -80,14 +82,31 @@ trait AdminWarehouseEntriesController
     {
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
-            ->with(['boxes.items.commodity' => function ($query) {
-                $query->withoutGlobalScope(
-                    \App\Scopes\DataAccessScope::class
-                );
-            }])
-            ->with('orders')
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items.commodity' => function ($query) {
+                    $query->withoutGlobalScope(
+                        \App\Scopes\DataAccessScope::class
+                    );
+                }
+            ])
             ->where(['id' => $id])
             ->first();
+
+        if ($warehouseEntry) {
+            $warehouseEntry->boxes->each(function ($box) {
+                $box->items->each->setAppends([
+                    'declareEnglishName',
+                    'declareChineseName',
+                    'SKU',
+                    'declareValue',
+                    'weight',
+                    'barCode',
+                ]);
+            });
+        }
 
         return $this->response($warehouseEntry);
     }
@@ -95,8 +114,12 @@ trait AdminWarehouseEntriesController
     public function showOneBox($id, $boxId)
     {
         $warehouseEntry = $this->getResourceQuery()
-            ->with('boxes.items')
-            ->with('orders')
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items'
+            ])
             ->where(['id' => $id])
             ->first();
 
@@ -143,7 +166,15 @@ trait AdminWarehouseEntriesController
 
     public function print($id)
     {
-        $warehouseEntry = $this->getResourceQuery()->with('boxes.items')->where(['id' => $id])->first();
+        $warehouseEntry = $this->getResourceQuery()
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items'
+            ])
+            ->where(['id' => $id])
+            ->first();
         return view('admin.warehouse-entries.print', compact('warehouseEntry'));
     }
 

@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\Logistics;
+namespace App\Services\Logistics\Chukouyi;
 
 use App\Helper;
 use App\WeightConverter;
 use App\DimensionWithUnit;
 
-class FedEx extends Chukouyi\DirectOrder
+class FedEx extends DirectOrder
 {
     protected static $accessTokenKey = 'fedex_access_token';
     protected static $refreshTokenKey = 'fedex_refresh_token';
@@ -29,8 +29,10 @@ class FedEx extends Chukouyi\DirectOrder
      */
     public function extraPrice()
     {
-        $price = 0;
+        $channel = $this->order->getShippingChannel();
+        $volumeParam = $channel->getAttribute('vol_weight_parameter', 7000);
 
+        $price = 0;
         $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit('lb');
 
         $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
@@ -42,7 +44,7 @@ class FedEx extends Chukouyi\DirectOrder
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
         $overlengthWeight = $overlength ? 90 : 0;
-        $volumeWeight = $length * $width * $height / 7000;
+        $volumeWeight = $length * $width * $height / $volumeParam;
         $calcWeight = max($weight, $volumeWeight, $overlengthWeight);
         Helper::custom_logs('order', "Calc extraPrice weight => " . json_encode([$this->order->orderId, $weight, $volumeWeight, $overlengthWeight]));
 

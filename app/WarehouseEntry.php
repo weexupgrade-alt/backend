@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Inventory\AssignWarehouse;
+use DB;
 
 class WarehouseEntry extends AppModel implements Auditable
 {
@@ -39,12 +40,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public function items()
     {
-        return $this->hasManyThrough(
-            WarehouseEntryBoxItem::class,
-            WarehouseEntryBox::class,
-            'entry_id',
-            'box_id'
-        );
+        return $this->hasManyThrough(WarehouseEntryBoxItem::class, WarehouseEntryBox::class, 'entry_id', 'box_id');
     }
 
     public function orders()

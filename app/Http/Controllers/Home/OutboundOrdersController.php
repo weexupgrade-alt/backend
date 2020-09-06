@@ -281,7 +281,15 @@ class OutboundOrdersController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $order = $this->baseQuery->where('state', OutboundOrder::STATE_DRAFT)->find($id);
+        $order = $this->baseQuery->find($id);
+
+        if (!$order) {
+            throw new LogicException('订单不存在，请核对');
+        }
+
+        if ($order->state != OutboundOrder::STATE_DRAFT) {
+            throw new LogicException('订单非草稿状态，请核对');
+        }
 
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
@@ -341,13 +349,19 @@ class OutboundOrdersController extends BaseController
                 $order = new OutboundOrder($orderData);
             }
 
-            $order->user_id = Auth::user()->id;
+            $userId = Auth::user()->id;
+            $order->user_id = $userId;
             $order->save();
 
             $address = new OrderAddress($addressData);
             $order->shipTo()->save($address);
 
             foreach ($items as $item) {
+                $commodity = Commodity::where('id', $item['key'])->where('user_id', $userId)->first();
+                if (!$commodity) {
+                    throw new LogicException('产品ID不存在');
+                }
+
                 $orderItem = new OrderItem();
                 $orderItem->commodity_id = $item['key'];
                 $orderItem->count = $item['count'];

@@ -31,7 +31,7 @@ trait RoleUser
         if (is_numeric($currentWarehouse)) {
             $currentWarehouse = Warehouse::find($currentWarehouse);
         }
-        
+
         return $this->hasPermission($ability, $currentWarehouse);
     }
 
@@ -41,6 +41,8 @@ trait RoleUser
             "admin.dashboard",
             "admin.login",
             "admin.logout",
+            "admin.qiniu-token",
+            "admin.shipping-channels.all",
             "admin.account.change-password"
         ];
 

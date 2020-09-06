@@ -18,16 +18,27 @@ return [
         'length_limit' => '<34',
         'width_limit' => '<17',
         'height_limit' => '<17',
-        'api' => 'zipto_usps',
+        'api' => 'kcl_usps',
+        // 'api' => 'endicia',
+        // 'api' => 'ck1_usps',
         'api_params' => [
-            'Service' => [
+            // 'MailClass' => 'First', // endicia
+            // 'MailpieceShape' => 'Parcel'
+
+            'Service' => [ // 开仓了
                 'Code' => [
-                    ['USPS PriorityMail'], // >=455g
-                    ['USPS FirstClass'] // <455g
+                    ['eVS PriorityMail'], // >=455g
+                    ['eVS FirstClass'] // <455g
                 ]
+            ],
+
+            'Service' => [
+                'Code' => 'ULU' // 出口易
             ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
+        'zone_table' => 'usps_zone',
+        'use_warehouse_zone' => 'true',
         'price_table' => 'usps_fc_pkg',
         'price_table_weight_unit' => 'oz',
         'outbound_channel' => true,
@@ -40,19 +51,17 @@ return [
         'english_name' => 'USPS First Class Letter',
         'weight_limit' => '0-3.5',
         'weight_limit_unit' => 'oz',
+        'api' => 'endicia',
         'api_params' => [
             'MailClass' => 'First',
             'MailpieceShape' => 'Flat'
         ],
-
         'label_watermark_params' => [
             'gravity' => 'NorthWest',
             'dx' => '50',
             'dy' => '50',
             'barCode' => true
         ],
-
-        'api' => 'endicia',
         'price_table' => 'usps_fc_lt',
         'price_table_weight_unit' => 'g',
         'length_limit' => '<11.5',
@@ -65,21 +74,29 @@ return [
         'english_name' => 'USPS Priority Mail',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
-        'api' => 'zipto_usps',
+        'api' => 'kcl_usps',
+        // 'api' => 'endicia',
+        // 'api' => 'ck1_usps',
         'api_params' => [
-            'Service' => [
+            // 'MailClass' => 'Priority', // endicia
+            // 'MailpieceShape' => 'Parcel'
+
+            'Service' => [ // 开仓了
                 'Code' => [
-                    ['USPS PriorityMail'], // >=455g
-                    ['USPS FirstClass'] // <455g
+                    ['eVS PriorityMail'], // >=455g
+                    ['eVS FirstClass'] // <455g
                 ]
             ],
+
+            // 'Service' => [
+            //     'Code' => 'ULU' // 出口易
+            // ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
         'zone_table' => 'usps_zone',
         'use_warehouse_zone' => 'true',
         'price_table' => 'usps_pm',
         'price_table_weight_unit' => 'lb',
-        'vol_weight' => true,
         'vol_weight_parameter' => 5000,
         //燃油附加费比例
         'fule_rate' => 0.21,
@@ -98,11 +115,11 @@ return [
         'english_name' => 'USPS Priority Mail Flat Rate Envelope',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
+        'api' => 'endicia',
         'api_params' => [
             'MailClass' => 'Priority',
             'MailpieceShape' => 'FlatRateEnvelope'
         ],
-        'api' => 'endicia',
         'label_watermark_params' => $uspsWatermarkParams,
         'price' => 5.95,
         'length_limit' => '<12.5',
@@ -115,11 +132,11 @@ return [
         'english_name' => 'USPS Priority Mail Flat Rate Medium Box 1',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
+        'api' => 'endicia',
         'api_params' => [
             'MailClass' => 'Priority',
             'MailpieceShape' => 'MediumFlatRateBox'
         ],
-        'api' => 'endicia',
         'label_watermark_params' => $uspsWatermarkParams,
         'zone_table' => 'usps_zone',
         'use_warehouse_zone' => 'true',
@@ -140,11 +157,11 @@ return [
         'english_name' => 'USPS Priority Mail Flat Rate Medium Box 2',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
+        'api' => 'endicia',
         'api_params' => [
             'MailClass' => 'Priority',
             'MailpieceShape' => 'MediumFlatRateBox'
         ],
-        'api' => 'endicia',
         'label_watermark_params' => $uspsWatermarkParams,
         'zone_table' => 'usps_zone',
         'use_warehouse_zone' => 'true',
@@ -162,11 +179,11 @@ return [
         'english_name' => 'USPS Priority Mail Flat Rate Large Box',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
+        'api' => 'endicia',
         'api_params' => [
             'MailClass' => 'Priority',
             'MailpieceShape' => 'LargeFlatRateBox'
         ],
-        'api' => 'endicia',
         'label_watermark_params' => $uspsWatermarkParams,
         'zone_table' => 'usps_zone',
         'use_warehouse_zone' => 'true',
@@ -178,6 +195,7 @@ return [
         'name' => 'USPS First Class International',
         'chinese_name' => 'USPS First Class International',
         'english_name' => 'USPS First Class International',
+        'api' => 'endicia',
         'api_params' => [
             'MailClass' => 'FirstClassMailInternational',
             'MailpieceShape' => 'Flat'
@@ -189,7 +207,6 @@ return [
             'gravity' => 'SouthWest',
             'dx' => 100,
         ],
-        'api' => 'endicia',
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
         'length_limit' => '<34',
@@ -202,6 +219,7 @@ return [
         'name' => 'USPS Priority Mail International',
         'chinese_name' => 'USPS Priority Mail International',
         'english_name' => 'USPS Priority Mail International',
+        'api' => 'endicia',
         'api_params' => [
             'MailClass' => 'PriorityMailInternational',
             'MailpieceShape' => 'LargeFlatRateBox'
@@ -214,7 +232,6 @@ return [
             'dx' => 50,
             'dy' => 920,
         ],
-        'api' => 'endicia',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
         'dimension_equation' => 'L+2(W+H)',
@@ -229,6 +246,7 @@ return [
         'name' => 'USPS Priority Express Mail International',
         'chinese_name' => 'USPS Priority Express Mail International',
         'english_name' => 'USPS Priority Express Mail International',
+        'api' => 'endicia',
         'api_params' => [
             'MailClass' => 'PriorityMailExpressInternational',
             'MailpieceShape' => 'Parcel'
@@ -241,7 +259,6 @@ return [
             'dx' => 50,
             'dy' => 920,
         ],
-        'api' => 'endicia',
         'weight_limit' => '0-70',
         'weight_limit_unit' => 'lb',
         'dimension_equation' => 'L+2(W+H)',

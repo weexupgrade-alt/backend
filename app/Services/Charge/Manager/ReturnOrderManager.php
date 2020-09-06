@@ -53,6 +53,11 @@ class ReturnOrderManager extends ChargeManager
     {
         $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
 
+        // TODO 使用UPS Ground渠道退件 价格固定加1.5
+        if ($this->chargeable->shipping_channel_key === 'UPS_Grd') {
+            $shippingChargeBaseOnChannel += 1.5;
+        }
+
         return new ChargeItem(static::CHARGE_NAME_SHIPPING, $shippingChargeBaseOnChannel, [
             'discount' => [
                 'value' => $this->chargeable->getShippingChargeDiscount(),

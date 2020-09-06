@@ -30,6 +30,21 @@ class Helper
         return (ceil($pow * $value) + ceil($pow * $value - ceil($pow * $value))) / $pow;
     }
 
+    public static function appendStr($s, $key, $value, $insertBr, $brCount)
+    {
+        if (!$value) {
+            return $s;
+        }
+
+        $br = "";
+        if ($value && $insertBr && ($key + 1) % $brCount == 0) {
+            $br = "<br>";
+        }
+        $s[] = $value . "; " . $br;
+
+        return $s;
+    }
+
     public static function flashMessage($message, $class = 'success')
     {
         request()->session()->flash('message', $message);
@@ -46,6 +61,20 @@ class Helper
 
         $expire = 3600 * 24 * 7;
         return $auth->uploadToken(config('filesystems.disks.qiniu.bucket'), null, $expire, $policy);
+    }
+
+    public static function getIp()
+    {
+        foreach (['HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED', 'HTTP_X_CLUSTER_CLIENT_IP', 'HTTP_FORWARDED_FOR', 'HTTP_FORWARDED', 'REMOTE_ADDR'] as $key) {
+            if (array_key_exists($key, $_SERVER) === true) {
+                foreach (explode(',', $_SERVER[$key]) as $ip) {
+                    $ip = trim($ip);
+                    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+                        return $ip;
+                    }
+                }
+            }
+        }
     }
 
     public static function divideMonths($start, $end)
@@ -74,6 +103,10 @@ class Helper
     {
         if (is_string($content)) {
             $content = json_decode($content, true);
+        }
+
+        if (is_object($content)) {
+            $content = json_decode(json_encode($content), true);
         }
 
         $messageTemplateName = $content['template'];

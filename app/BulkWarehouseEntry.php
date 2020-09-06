@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use App\Traits\HasStateTable;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
+use DB;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
@@ -41,12 +42,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
     public function items()
     {
-        return $this->hasManyThrough(
-            BulkWarehouseEntryBoxItem::class,
-            BulkWarehouseEntryBox::class,
-            'entry_id',
-            'box_id'
-        );
+        return $this->hasManyThrough(BulkWarehouseEntryBoxItem::class, BulkWarehouseEntryBox::class, 'entry_id', 'box_id');
     }
 
     public function saveStateTable()

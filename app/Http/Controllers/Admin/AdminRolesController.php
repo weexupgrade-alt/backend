@@ -20,6 +20,11 @@ class AdminRolesController extends BaseController
         return $this->response($role);
     }
 
+    public function create()
+    {
+        return $this->response(['permission_list' => config('admin_permissions')]);
+    }
+
     public function store(Request $request)
     {
         $this->validate($request, [
@@ -36,7 +41,7 @@ class AdminRolesController extends BaseController
     public function update(Request $request, $id)
     {
         $this->validate($request, [
-            'name' => 'required|unique:admin_roles',
+            'name' => 'required',
             'permissions' => 'required'
         ]);
 

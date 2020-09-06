@@ -186,6 +186,19 @@ class OutboundOrdersController extends BaseController
 
         $orders = $ordersQuery->paginate(50);
 
+        if ($orders->isNotEmpty()) {
+            $collect = $orders->getCollection()->makeHidden([
+                'shipping_charge_discount',
+                'processing_charge_discount',
+                'fule_rate',
+                'service_charge_rate',
+                'price_table',
+                'prices_table',
+                'has_volume_weight',
+            ]);
+            $orders = $orders->setCollection($collect);
+        }
+
         return $this->response($orders);
     }
 
@@ -210,10 +223,7 @@ class OutboundOrdersController extends BaseController
                 ->first();
 
             if (!$order) {
-                $flushMessage = [
-                    'content' => '未查找到相应订单 请核对订单号',
-                    'type' => 'danger'
-                ];
+                return $this->response([], '未查找到相应订单, 请核对订单号', 404);
             }
         }
 

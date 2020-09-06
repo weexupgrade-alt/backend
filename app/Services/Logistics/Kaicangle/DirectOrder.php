@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use App\Services\Logistics\Carrier;
+use App\Exceptions\LogicException;
 
 abstract class DirectOrder extends Carrier
 {
@@ -41,6 +42,9 @@ abstract class DirectOrder extends Carrier
     protected function getLabelData()
     {
         $response = $this->sendCreateOrderRequest();
+        if (!$response) {
+            throw new LogicException("Can't get oid from service.");
+        }
         $labelResponse = $this->sendGetLabelRequest($response);
 
         return $labelResponse;
@@ -48,11 +52,11 @@ abstract class DirectOrder extends Carrier
 
     public function resolveResponse($response)
     {
-        $base64PdfContent = $response->label_data;
-
-        if (empty($base64PdfContent)) {
-            return null;
+        if (!isset($response->label_data)) {
+            throw new LogicException("Can't get label from service.");
         }
+
+        $base64PdfContent = $response->label_data;
 
         $image = base64_decode($base64PdfContent);
         $im = new \Imagick();
@@ -87,6 +91,12 @@ abstract class DirectOrder extends Carrier
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
+
+            $decode = json_decode($responseBody);
+            if ($decode && isset($decode->error)) {
+                throw new LogicException($decode->error);
+            }
+
             \Log::info("Create order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
@@ -159,6 +169,7 @@ abstract class DirectOrder extends Carrier
             $length = $length ?: 0.01;
             $width = $width ?: 0.01;
             $height = $height ?: 0.01;
+            $weight = $weight ?: 0.01;
         }
 
         return [

@@ -15,7 +15,7 @@ class LoginController extends Controller
         $credentials = $request->only(['username', 'password']);
 
         if (!$token = auth()->attempt($credentials)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
+            return response()->json(['errors' => 'Unauthorized'], 401);
         }
 
         return $this->respondWithToken($token);

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e9618f3075c207bc3ab88405530c17d4",
+    "content-hash": "40e83faf11ac171757c04a98379fe979",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -5426,6 +5426,70 @@
             "time": "2020-07-28T16:51:01+00:00"
         },
         {
+            "name": "rennokki/laravel-eloquent-query-cache",
+            "version": "2.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/renoki-co/laravel-eloquent-query-cache.git",
+                "reference": "69c562a37721a66597c7a04a212180b7a24f8aec"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/renoki-co/laravel-eloquent-query-cache/zipball/69c562a37721a66597c7a04a212180b7a24f8aec",
+                "reference": "69c562a37721a66597c7a04a212180b7a24f8aec",
+                "shasum": "",
+                "mirrors": [
+                    {
+                        "url": "https://mirrors.aliyun.com/composer/dists/%package%/%reference%.%type%",
+                        "preferred": true
+                    }
+                ]
+            },
+            "require": {
+                "illuminate/database": "^6.0|^7.0",
+                "illuminate/support": "^6.0|^7.0"
+            },
+            "require-dev": {
+                "orchestra/database": "^5.0",
+                "orchestra/testbench": "^5.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Rennokki\\QueryCache\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Alex Renoki",
+                    "email": "alex@renoki.org",
+                    "homepage": "https://github.com/rennokki",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Adding cache on your Laravel Eloquent queries' results is now a breeze.",
+            "homepage": "https://github.com/renoki-co/laravel-eloquent-query-cache",
+            "keywords": [
+                "caching",
+                "eloquent",
+                "laravel",
+                "query",
+                "remember",
+                "sql"
+            ],
+            "funding": [
+                {
+                    "url": "https://github.com/renoki-co",
+                    "type": "github"
+                }
+            ],
+            "time": "2020-07-04T12:44:13+00:00"
+        },
+        {
             "name": "rmccue/requests",
             "version": "v1.7.0",
             "source": {
@@ -5479,77 +5543,6 @@
                 "sockets"
             ],
             "time": "2016-10-13T00:11:37+00:00"
-        },
-        {
-            "name": "spiritix/lada-cache",
-            "version": "v5.0.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/spiritix/lada-cache.git",
-                "reference": "f875c3cf34ca97e2a1cb5352fe66b06a6f7b0796"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/spiritix/lada-cache/zipball/f875c3cf34ca97e2a1cb5352fe66b06a6f7b0796",
-                "reference": "f875c3cf34ca97e2a1cb5352fe66b06a6f7b0796",
-                "shasum": "",
-                "mirrors": [
-                    {
-                        "url": "https://mirrors.aliyun.com/composer/dists/%package%/%reference%.%type%",
-                        "preferred": true
-                    }
-                ]
-            },
-            "require": {
-                "illuminate/database": "^7.0",
-                "illuminate/redis": "^7.0",
-                "illuminate/support": "^7.0",
-                "php": ">=7.2"
-            },
-            "require-dev": {
-                "barryvdh/laravel-debugbar": "^3.2",
-                "mockery/mockery": "^1.3",
-                "orchestra/testbench": "^5.1",
-                "phpunit/phpunit": "^8.0"
-            },
-            "suggest": {
-                "barryvdh/laravel-debugbar": "Provides debug information about the cache"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Spiritix\\LadaCache\\LadaCacheServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Spiritix\\LadaCache\\": "src/Spiritix/LadaCache/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Matthias Isler",
-                    "email": "mi@matthias-isler.ch"
-                }
-            ],
-            "description": "A Redis based, automated and scalable database caching layer for Laravel",
-            "keywords": [
-                "cache",
-                "caching",
-                "database",
-                "eloquent",
-                "laravel",
-                "model",
-                "php",
-                "redis"
-            ],
-            "time": "2020-06-02T09:36:06+00:00"
         },
         {
             "name": "swiftmailer/swiftmailer",

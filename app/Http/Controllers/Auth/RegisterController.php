@@ -65,12 +65,16 @@ class RegisterController extends Controller
 
     public function register(Request $request)
     {
-        $this->validator($request->all())->validate();
+        $validator = $this->validator($request->all())->errors();
+
+        if ($validator->isNotEmpty()) {
+            return response()->json(['errors' => json_encode($validator)], 400);
+        }
 
         event(new Registered($user = $this->create($request->all())));
 
-        if (!$token = auth()->attempt($user)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
+        if (!$token = auth()->login($user)) {
+            return response()->json(['errors' => 'Unauthorized'], 401);
         }
 
         return $this->respondWithToken($token);
@@ -85,7 +89,7 @@ class RegisterController extends Controller
      */
     protected function create(array $data)
     {
-        if (!$data['recommend_user_id']) {
+        if (!isset($data['recommend_user_id'])) {
             $data['recommend_user_id'] = 0;
         }
 
@@ -99,7 +103,7 @@ class RegisterController extends Controller
             'mobile' => $data['mobile'],
             'phone' => $data['phone'],
             'email_verify_token' => md5(uniqid()),
-            'recommend_user_id' =>   $data['recommend_user_id']
+            'recommend_user_id' => $data['recommend_user_id']
         ]);
 
         if ($user) {

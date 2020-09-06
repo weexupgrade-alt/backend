@@ -20,8 +20,9 @@ class AdminMiddleware
         $currentAdmin = Auth::guard('admin')->user();
 
         // 没有切换仓库的权限，则不接受修改仓库的传参
-        if (!$currentAdmin->can("admin.warehouse-address.set-default", $request->input("warehouseId"))) {
-            $request->merge(['warehouseId' => $currentAdmin->default_warehouse]);
+        $warehouseId = $request->input("warehouseId");
+        if ($warehouseId && !$currentAdmin->can("admin.warehouse-address.set-default", $warehouseId)) {
+            return $this->response(['redirect' => 'admin.dashboard'], '无权限，操作被拒绝，请联系管理员。', 422);
         }
 
         $route = $request->route()->getName();

@@ -16,6 +16,7 @@ return [
         'weight_limit' => '1-4.8',
         'weight_limit_unit' => 'lb',
         'length_limit' => '<60',
+        'vol_weight_parameter' => 7000,
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<210',
         'dimension_limit_unit' => 'in',
@@ -36,6 +37,7 @@ return [
         'weight_limit' => '900-3150',
         'weight_limit_unit' => 'g',
         'length_limit' => '<60',
+        'vol_weight_parameter' => 7000,
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<210',
         'dimension_limit_unit' => 'in',
@@ -56,6 +58,7 @@ return [
         'weight_limit' => '0-1',
         'weight_limit_unit' => 'lb',
         'length_limit' => '<60',
+        'vol_weight_parameter' => 7000,
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<210',
         'dimension_limit_unit' => 'in',
@@ -71,6 +74,7 @@ return [
         'english_name' => 'ZIPTO LTL Delivery',
         'api' => 'void',
         'api_params' => [],
+        'vol_weight_parameter' => 6700, // 体积重=长*宽*高/6700，实重与体积重取大值
         'price_table' => 'zipto_ltl',
         'price_table_weight_unit' => 'lb',
         'zone_table' => 'zipto_ltl_zone',
@@ -84,7 +88,6 @@ return [
             'z5' => 131.56,
             'z6' => 132.76
         ], // 价格表每个区间计算出的价格小于最低价，则使用最低价
-        'vol_weight_parameter' => 6700, // 体积重=长*宽*高/6700，实重与体积重取大值
         'charge_packing' => 15, // 包材费固定 $15
         'charge_service' => [
             'postal_code' => [
@@ -101,12 +104,12 @@ return [
         'name' => 'ZIPTO USPS',
         'chinese_name' => '至美通邮政专线',
         'english_name' => 'ZIPTO Post Special Service',
-        'api' => 'zipto_usps',
+        'api' => 'kcl_usps',
         'api_params' => [
             'Service' => [
                 'Code' => [
-                    ['USPS PriorityMail'], // >=455g
-                    ['USPS FirstClass'] // <455g
+                    ['eVS PriorityMail'], // >=455g
+                    ['eVS FirstClass'] // <455g
                 ]
             ],
         ],

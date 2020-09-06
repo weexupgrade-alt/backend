@@ -21,4 +21,6 @@ interface ShippingOrderInterface
     public function getWarehouseId();
 
     public function getOrderType();
+
+    public function getOrderId();
 }

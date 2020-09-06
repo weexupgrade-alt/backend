@@ -35,6 +35,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         'deliveries.shipTo'
     ];
 
+    protected $appends = [
+        'actions'
+    ];
+
     const TYPE_VE = 've';
     const TYPE_VC = 'vc';
     const TYPE_FBA = 'fba';
@@ -320,14 +324,77 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ];
     }
 
-    public function getTrackingsAttribute()
+    public function getActionsAttribute()
     {
-        return $this->trackings(true);
+        // view 查看
+        // edit 修改
+        // deleted 删除
+        // confirm 确认订单
+        // edit-tracking 发货
+        // charging 扣费
+        // sub-box 分箱
+        // show-box 查看分箱结果
+        // confirm-box 确认分箱结果
+        // revert-box 申请重新分箱
+        // export-box 导出分箱
+        // upload-packing-slip 上传箱唛
+        // edit-mark 添加备注
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
     }
 
-    public function getSkusAttribute()
+    protected function getUserActions()
     {
-        return $this->skus(true);
+        $actions = ['view', 'edit-mark'];
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['edit', 'confirm']);
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
+            $actions = array_merge($actions, ['show-box', 'confirm-box', 'revert-box']);
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_PACKING_SLIP) {
+            $actions[] = 'upload-packing-slip';
+        }
+
+        if ($this->canExportSubox()) {
+            $actions[] = 'export-box';
+        }
+
+        if ($this->canDelete()) {
+            $actions[] = 'delete';
+        }
+
+        return $actions;
+    }
+
+    protected function getAdminActions()
+    {
+        $actions = ['view'];
+
+        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
+            $actions[] = 'sub-box';
+        }
+
+        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
+            $actions[] = 'edit-tracking';
+        }
+
+        if ($this->isState(static::STATE_UNCHARGED)) {
+            $actions[] = 'charging';
+        }
+
+        if (!$this->isState(static::STATE_FINISHED)) {
+            $actions[] = 'delete';
+        }
+
+        return $actions;
     }
 
     public function calUsed($packages, $volume)
@@ -354,23 +421,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return true;
     }
 
-    public function deliveryBoxes()
-    {
-        $boxes = collect([]);
-        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
-
-        foreach ($deliveries as $delivery) {
-            $boxes = $boxes->merge($delivery->boxes);
-        }
-
-        return $boxes;
-    }
-
     public function calcBaseShippingCharge()
     {
         $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
         foreach ($deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
+
+            if (!$channel) {
+                return null;
+            }
 
             foreach ($delivery->boxes as $box) {
                 try {
@@ -490,8 +549,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 foreach ($boxes as $box) {
                     $meta = json_decode($box->meta);
 
-                    $boxItems = [];
-                    $weight   = 0;
+                    $weight = 0;
                     foreach ($meta as $val) {
                         $weight = $weight + $val->weight;
                     }
@@ -1119,35 +1177,40 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return false;
     }
 
-    public function trackings($insertBr = false, $brCount = 2)
+    public function trackings($insertBr = false, $brCount = 2, $force = false, $forceInput = [])
     {
         $s = [];
 
-        foreach ($this->deliveryBoxes() as $key => $box) {
-            $tracking = $box->tracking_no;
-            $br = "";
-            if ($tracking && $insertBr && ($key + 1) % $brCount == 0) {
-                $br = "<br>";
-            }
-            $s[] = $tracking . "; " . $br;
+        if ($force) {
+            $boxes = explode(",", $forceInput);
+        } else {
+            $boxes = $this->deliveryBoxes();
+        }
+
+        foreach ($boxes as $key => $box) {
+            $tracking = is_object($box) ? $box->tracking_no : $box;
+            $s = Helper::appendStr($s, $key, $tracking, $insertBr, $brCount);
         }
 
         return implode('', $s);
     }
 
-    public function skus($insertBr = false, $brCount = 2)
+    public function skus($insertBr = false, $brCount = 2, $force = false, $forceInput = [])
     {
         $s = [];
 
-        foreach ($this->deliveries as $delivery) {
-            $items = $delivery->items;
-            foreach ($items as $key => $item) {
-                $sku = $item->commodity->SKU;
-                $br = "";
-                if ($sku && $insertBr && ($key + 1) % $brCount == 0) {
-                    $br = "<br>";
+        if ($force) {
+            $deliveries = explode(",", $forceInput);
+            foreach ($deliveries as $key => $sku) {
+                $s = Helper::appendStr($s, $key, $sku, $insertBr, $brCount);
+            }
+        } else {
+            foreach ($this->deliveries as $delivery) {
+                $items = $delivery->items;
+                foreach ($items as $key => $item) {
+                    $sku = $item->commodity->SKU;
+                    $s = Helper::appendStr($s, $key, $sku, $insertBr, $brCount);
                 }
-                $s[] = $sku . "; " . $br;
             }
         }
 
@@ -1203,6 +1266,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         return $s;
+    }
+
+    public function deliveryBoxes()
+    {
+        $boxes = collect([]);
+        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
+
+        foreach ($deliveries as $delivery) {
+            $boxes = $boxes->merge($delivery->boxes);
+        }
+
+        return $boxes;
     }
 
     public function countItems()

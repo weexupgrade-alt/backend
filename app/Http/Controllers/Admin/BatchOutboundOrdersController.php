@@ -31,10 +31,33 @@ class BatchOutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
+        $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
-        $batchQuery = BatchOutboundOrder::with('orders.items.commodity')
-            ->whereHas('orders', function ($query) {
-                return $query->where('outbound_orders.warehouse_id', Commodity::currentWarehouse());
+        $batchQuery = BatchOutboundOrder::select(DB::raw("*,
+            (
+                select COALESCE(COUNT(*), 0) from order_items
+                left join outbound_orders on order_items.orderable_id = outbound_orders.id
+                where order_items.orderable_type = 'App\OutboundOrder'
+                and outbound_orders.batch_id = batch_outbound_orders.id
+                and outbound_orders.deleted_at IS NULL
+                and outbound_orders.warehouse_id = " . $warehouseId . "
+            ) as sku_count,
+            (
+                select COALESCE(SUM(count), 0) from order_items
+                left join outbound_orders on order_items.orderable_id = outbound_orders.id
+                where order_items.orderable_type = 'App\OutboundOrder'
+                and outbound_orders.batch_id = batch_outbound_orders.id
+                and outbound_orders.deleted_at IS NULL
+                and outbound_orders.warehouse_id = " . $warehouseId . "
+            ) as commodity_count,
+            (
+                select COALESCE(COUNT(*), 0) from outbound_orders
+                where outbound_orders.batch_id = batch_outbound_orders.id
+                and outbound_orders.deleted_at IS NULL
+                and outbound_orders.warehouse_id = " . $warehouseId . "
+            ) as order_count"))
+            ->whereHas('orders', function ($query) use ($warehouseId) {
+                return $query->where('outbound_orders.warehouse_id', $warehouseId);
             })
             ->orderBy('id', 'desc');
 
@@ -42,8 +65,7 @@ class BatchOutboundOrdersController extends BaseController
             $batchQuery = $batchQuery->where('state', $queryState);
         }
 
-        $batchOrders = $batchQuery->paginate(100);
-
+        $batchOrders = $batchQuery->paginate(50);
         return $this->response($batchOrders);
     }
 
@@ -55,7 +77,7 @@ class BatchOutboundOrdersController extends BaseController
         $queryHasPackage = $request->input('queryHasPackage');
         $queryShippingChannel = $request->input('queryShippingChannel');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $pageCount = $request->input('pageCount', 100);
+        $pageCount = $request->input('pageCount', 50);
 
         $baseQuery = OutboundOrder::select(
             'outbound_orders.orderId',
@@ -110,6 +132,11 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         $confirmedOrders = $baseQuery->paginate($pageCount);
+        $collect = $confirmedOrders->getCollection()->transform(function ($value) {
+            $value->setAppends([]);
+            return $value;
+        });
+        $confirmedOrders->setCollection($collect);
 
         return $this->response($confirmedOrders);
     }

@@ -125,7 +125,8 @@ class SyncOrdersMaBang extends Command
 
                         // 如果订单不存在并且订单内的sku与系统完全匹配则开始创建订单
                         $uniqSKUCount = count(array_unique($uniqSKUs));
-                        if (count($items) != $uniqSKUCount) {
+                        $itemsCount = count($items);
+                        if ($itemsCount != $uniqSKUCount || $itemsCount == 0 || $uniqSKUCount == 0) {
                             Helper::custom_logs('mabang_get_order_info_error', $val->orderId . "Mabang items count " . $uniqSKUCount . " Not equal to Zipto items count" . count($items));
                             continue;
                         }
@@ -156,6 +157,11 @@ class SyncOrdersMaBang extends Command
                         $order->user_id = $user->id;
                         $order->save();
 
+                        if (!$val->postCode || !$val->countryCode) {
+                            Helper::custom_logs('mabang_get_order_info_error', $val->orderId . "Mabang postal_code or country is null." . json_encode($val));
+                            continue;
+                        }
+
                         $address = new OrderAddress([
                             'contact_name' => $val->buyerName,
                             'country' => $val->countryCode,
@@ -182,7 +188,7 @@ class SyncOrdersMaBang extends Command
                             $order->runEvent('confirm');
                         }
                     } catch (\Exception $e) {
-                        Helper::custom_logs('mabang_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage());
+                        Helper::custom_logs('mabang_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage() . " " . json_encode($val));
                     }
                 }
                 Helper::custom_logs('mabang_get_order_info', 'errocode:' . $res->code . ", message:" . $res->msg);

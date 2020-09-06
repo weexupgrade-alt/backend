@@ -56,7 +56,7 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
         $row = $row->toArray();
 
         if (!isset($row['barCode'])) {
-            return;
+            throw new LogicException("Line: $rowIndex 产品条码必填");
         }
 
         $row['hasBattery'] = ($row['hasBattery'] == '是') ? true : false;

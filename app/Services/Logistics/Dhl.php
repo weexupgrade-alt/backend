@@ -6,11 +6,8 @@ use App\DimensionConverter;
 use App\Exceptions\LogicException;
 use App\Incrementer;
 use App\WeightConverter;
+use App\Helper;
 use Cache;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ClientException;
-use GuzzleHttp\Psr7\Request;
-use Psr\Http\Message\ResponseInterface;
 
 class Dhl extends Carrier
 {
@@ -39,6 +36,11 @@ class Dhl extends Carrier
     public function resolveResponse($response)
     {
         $responseArray = json_decode($response, true);
+
+        if (empty($responseArray)) {
+            throw new LogicException("服务不可用，请联系物流渠道");
+        }
+
         if (isset($responseArray['meta']['error'])) {
             $errorMessage = $responseArray['meta']['error'][0]['error_message'];
             throw new LogicException($errorMessage);
@@ -274,9 +276,11 @@ class Dhl extends Carrier
         $tokenResponse = static::getAccessTokenFromApiServer();
 
         $token = $tokenResponse['data']['access_token'];
-        $expires_in = $tokenResponse['data']['expires_in'];
+        $expiresIn = $tokenResponse['data']['expires_in'];
 
-        Cache::put($tokenCacheKey, $token, $expires_in);
+        // DHL返回的过期时间不准确，折半缓存
+        Cache::put($tokenCacheKey, $token, $expiresIn / 2);
+        Helper::custom_logs('zipto_api', "[DHL Token]" . $token . ", " . $expiresIn);
 
         return $token;
     }

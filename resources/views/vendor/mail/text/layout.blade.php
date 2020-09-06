@@ -1,9 +1,9 @@
 {!! strip_tags($header) !!}
 
 {!! strip_tags($slot) !!}
+@isset($subcopy)
 
-@if (isset($subcopy))
 {!! strip_tags($subcopy) !!}
-@endif
+@endisset
 
 {!! strip_tags($footer) !!}

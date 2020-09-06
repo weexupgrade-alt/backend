@@ -96,4 +96,9 @@ class BulkOutboundOrderDeliveryShippingAdapter implements ShippingOrderInterface
     {
         return BulkOutboundOrder::class;
     }
+
+    public function getOrderId()
+    {
+        return $this->delivery->order->orderId;
+    }
 }

@@ -16,6 +16,7 @@ return [
                 'Code' => '02'
             ]
         ],
+        'vol_weight_parameter' => 7000,
         'zone_table' => 'ups_ground',
         'remote_zone_table' => 'ups_ground',
         'use_warehouse_zone' => 'true',
@@ -36,6 +37,7 @@ return [
             'gravity' => 'SouthWest'
         ],
         'tracking_url' => $trackingUrl,
+        'outbound_channel' => true,
         'return_channel' => true,
     ],
     // 'UPS_Express' => [
@@ -51,6 +53,7 @@ return [
     //             'Code' => '63'
     //         ]
     //     ],
+    //     'vol_weight_parameter' => 7000,
     //     'label_image_params' => [
     //         'rotate' => '90'
     //     ],
@@ -72,6 +75,7 @@ return [
     //             'Code' => '63'
     //         ]
     //     ],
+    //     'vol_weight_parameter' => 7000,
     //     'weight_limit' => '0-70',
     //     'weight_limit_unit' => 'lb',
     //     'label_image_params' => [
@@ -99,6 +103,7 @@ return [
     //             'Code' => '63'
     //         ]
     //     ],
+    //     'vol_weight_parameter' => 7000,
     //     'weight_limit' => '0-70',
     //     'weight_limit_unit' => 'lb',
     //     'label_image_params' => [
@@ -126,6 +131,7 @@ return [
     //             'Code' => '57'
     //         ]
     //     ],
+    //     'vol_weight_parameter' => 7000,
     //     'weight_limit' => '0-4.4',
     //     'weight_limit_unit' => 'lb',
     //     'length_limit' => '<24',
@@ -152,6 +158,7 @@ return [
     //             'Code' => '57'
     //         ]
     //     ],
+    //     'vol_weight_parameter' => 7000,
     //     'weight_limit' => '0-4.4',
     //     'weight_limit_unit' => 'lb',
     //     'length_limit' => '<24',
@@ -178,6 +185,7 @@ return [
     //             'Code' => '57'
     //         ]
     //     ],
+    //     'vol_weight_parameter' => 7000,
     //     'weight_limit' => '0-4.4',
     //     'weight_limit_unit' => 'lb',
     //     'length_limit' => '<24',

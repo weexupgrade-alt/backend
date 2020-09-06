@@ -7,16 +7,20 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntryBoxItem extends Model implements Auditable
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    public $cacheFor = 3600 * 24 * 7;
+    protected static $flushCacheOnUpdate = true;
+
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = ['commodity_id', 'count'];
     protected $appends = [
-        'declareEnglishName',
-        'declareChineseName',
-        'SKU',
-        'declareValue',
-        'weight',
-        'barCode',
+        // 'declareEnglishName',
+        // 'declareChineseName',
+        // 'SKU',
+        // 'declareValue',
+        // 'weight',
+        // 'barCode',
     ];
 
     public function commodity()

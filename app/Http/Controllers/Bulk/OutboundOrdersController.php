@@ -8,6 +8,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
+use App\PackingMaterial;
 use App\Exceptions\UserStatementException;
 use App\Exceptions\LogicException;
 use Exception;
@@ -19,6 +20,7 @@ use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Excel;
+use DB;
 
 class OutboundOrdersController extends BaseController
 {
@@ -36,14 +38,44 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $search = $request->input('search');
+        $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $orders = $this->chainQueryFromSearch($this->orderQuery(), $search)
+            ->select(DB::raw("*,
+            (select string_agg(tracking_no, ',') from bulk_outbound_order_delivery_boxes
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL
+            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as trackings,
+            (select string_agg(\"SKU\", ',') from bulk_commodities
+            left join bulk_outbound_order_delivery_items on bulk_commodities.id = bulk_outbound_order_delivery_items.commodity_id
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_delivery_items.delivery_id = bulk_outbound_order_deliveries.id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL
+            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as skus"))
             ->where('is_mws', false)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('created_at', 'desc')
-            ->paginate(20)->append(['trackings', 'skus']);
+            ->paginate(20);
+
+        if ($orders->isNotEmpty()) {
+            $collect = $orders->getCollection()->map(function ($order, $key) {
+                $order = $order->makeHidden([
+                    'price_table',
+                    'state_table',
+                    'addtion_price_table',
+                    'deliveries',
+                    'user'
+                ]);
+                $order->trackings = $order->trackings(true, 2, true, $order->trackings);
+                $order->skus = $order->trackings(true, 2, true, $order->skus);
+                return $order;
+            });
+            $orders->setCollection($collect);
+        }
 
         return $this->response($orders);
     }
@@ -68,7 +100,8 @@ class OutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = $this->orderQuery()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($id);
-        return $this->response(['order' => $order]);
+        $packingMaterials = PackingMaterial::all();
+        return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }
 
     public function edit($id)

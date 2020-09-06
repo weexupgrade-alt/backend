@@ -30,6 +30,7 @@ trait CommoditiesController
     public function index(Request $request)
     {
         $barCode = $request->input('barCode');
+        $full = $request->input('full');
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
@@ -37,9 +38,22 @@ trait CommoditiesController
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
-        $commoditiesQuery = $this->getResourceQuery()
-            ->where('user_id', Auth::user()->id)
-            ->orderBy('id');
+        $query = $this->getResourceQuery();
+
+        if ($full) {
+            $query = $query->withoutDisabled();
+        }
+
+        if ($this->getResourceModelName() == BulkCommodity::class) {
+            $query = $query->select(DB::raw("*,
+        (
+            select COALESCE(SUM(storage_count), 0) from bulk_commodity_warehouses
+            where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
+            and bulk_commodity_warehouses.deleted_at IS NULL
+            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as storage_count"));
+        }
+
+        $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');
 
         if ($barCode) {
             $commoditiesQuery = $commoditiesQuery->bySKU($barCode);
@@ -64,7 +78,11 @@ trait CommoditiesController
             ))->download();
         }
 
-        $commodities = $commoditiesQuery->paginate(50);
+        if ($full) {
+            $commodities = $commoditiesQuery->get();
+        } else {
+            $commodities = $commoditiesQuery->paginate(50);
+        }
 
         return $this->response($commodities);
     }
@@ -120,8 +138,13 @@ trait CommoditiesController
 
         $modelName = $this->getResourceModelName();
         $rules = $modelName::$rules;
-        $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
-        $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+
+        if ($modelName == Commodity::class) {
+            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+        }
+        if ($modelName == BulkCommodity::class) {
+            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+        }
 
         $this->validate($request, $rules);
 

@@ -27,6 +27,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
         'price_table' => 'json',
     ];
 
+    protected $appends = [
+        'actions'
+    ];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -92,6 +96,58 @@ class ReturnOrder extends ShippingOrder implements Auditable
     public function shipFrom()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');
+    }
+
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // edit 修改
+        // confirm 确认
+        // delete 删除
+        // edit-tracking 补充物流信息
+        // download-label 下载Label（label_image_url）
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    protected function getUserActions()
+    {
+        $actions = [];
+
+        if ($this->deleted_at) {
+            return ['view'];
+        }
+
+        if ($this->isState(static::STATE_DRAFT)) {
+            $actions = array_merge($actions, ['edit', 'confirm', 'delete']);
+        } else if ($this->isState(static::STATE_CONFIRMED)) {
+            if (!$this->isUserDefinedChannelOrder()) {
+                $actions = array_merge($actions, ['view', 'download-label']);
+            }
+        } else if ($this->isState(static::STATE_FINISHED)) {
+            return ['view'];
+        }
+
+        if ($this->isUserDefinedChannelOrder()) {
+            $actions = array_merge($actions, ['edit-tracking']);
+        }
+
+        return $actions;
+    }
+
+    protected function getAdminActions()
+    {
+        $actions = ['view'];
+
+        if (!$this->allMounted() && $this->isState(static::STATE_CONFIRMED)) {
+            $actions = array_merge($actions, ['put-away']);
+        }
+
+        return $actions;
     }
 
     public function shipFromAddress()

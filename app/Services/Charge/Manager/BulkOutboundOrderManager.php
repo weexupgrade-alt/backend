@@ -121,7 +121,7 @@ class BulkOutboundOrderManager extends ChargeManager
         $deliveries = BulkOutboundOrderDelivery::where("order_id", $id)->get();
         foreach ($deliveries as $delivery) {
             foreach ($delivery->boxes as $box) {
-                $charge += $box->getBaseShippingCharge();
+                $charge += $box->base_shipping_charge;
             }
         }
 

@@ -50,7 +50,7 @@ return [
         'redirect_uri' => '/admin/fedex-oauth2/token', // 出口易应用申请时，回调地址需要和此地址完全一样
     ],
 
-    'zipto_usps' => [
+    'usps' => [
         'client_id' => env('ZIPTO_USPS_CLIENT_ID'),
         'secret_id' => env('ZIPTO_USPS_SECRET_ID'),
         'scope' => 'OpenApi',
@@ -63,21 +63,24 @@ return [
             'accessKey' => '8f5f5048-ef73-1e9d',
             'mid' => 902407897,
             'osmdestination' => 1,
-            'zone_table' => 'osm_zone_gh',
         ],
         2 => [
             'clientId' => 1108,
             'accessKey' => '8f5f5048-ef73-1e9d',
             'mid' => 902407888,
             'osmdestination' => 3,
-            'zone_table' => 'osm_zone_vegas',
         ],
         3 => [
             'clientId' => 1108,
             'accessKey' => '8f5f5048-ef73-1e9d',
             'mid' => 902337849,
             'osmdestination' => 3,
-            'zone_table' => 'osm_zone_york',
+        ],
+        8 => [
+            'clientId' => 1108,
+            'accessKey' => '8f5f5048-ef73-1e9d',
+            'mid' => 902337849,
+            'osmdestination' => 3,
         ]
     ],
 ];

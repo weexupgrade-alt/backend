@@ -43,6 +43,7 @@ $(function() {
   var url = "{{ route($routeNameSpace . '.print') }}";
   var ids = {!! json_encode($ids) !!};
   var nums = {{ $nums }};
+  var token = "{{ request('token', '') }}";
 
   $('#selectStyle').change(function(e) {
     var style = e.target.value;
@@ -51,6 +52,7 @@ $(function() {
       ids: ids,
       nums: nums,
       style: style,
+      token: token
     };
 
     window.location.href = url + '?' + $.param(params);
@@ -68,12 +70,13 @@ $(function() {
           <option value="ProductHL" @if($style == 'ProductHL') selected @endif>热敏产品标签40 * 30</option>
           <option value="ProductHM" @if($style == 'ProductHM') selected @endif>热敏产品标签30 * 20</option>
           <option value="ProductHS" @if($style == 'ProductHS') selected @endif>热敏产品标签25 * 15</option>
-        <option value="custom" @if($style == 'custom') selected @endif>自定义</option>
+          <option value="custom" @if($style == 'custom') selected @endif>自定义</option>
       </select>
 
       @foreach($ids as $id)
         <input type="hidden" name="ids[]" value="{{$id}}"/>
       @endforeach
+
       <input type="hidden" name="nums" value="{{$nums}}"/>
       <input type="hidden" name="style" value="{{$style}}"/>
 

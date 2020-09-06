@@ -14,7 +14,16 @@ return [
         "ZIPTO_USPS" => [
           "price_table" => "81260/zipto_usps",
           "price_table_weight_unit" => "oz"
-        ]
+        ],
+        'ZIPTO_PS' => [
+          'price_table' => '81260/zipto_ps',
+          'price_table_weight_unit' => 'lb',
+        ],
+        'ZIPTO_LTWT' => [
+          'zone_table' => 'osm_zone',
+          'price_table' => '81260/zipto_ltwt',
+          'price_table_weight_unit' => 'oz',
+        ],
       ]
     ],
     "80000" => [
@@ -80,6 +89,11 @@ return [
     ],
   ],
   "outbound_order" => [
+    "80000" => [
+      "allow" => ["*"],
+      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "operate" => "and",
+    ],
     "81412" => [
       "allow" => ["*"], // 允许所有渠道
       "deny" => ["FedEx"], // 禁止FedEx渠道

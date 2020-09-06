@@ -7,6 +7,7 @@ use Auth;
 use Excel;
 use App\Commodity;
 use App\ReturnPlanEntryBoxItem;
+use App\BulkWarehouseEntry;
 use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseEntryBox;
@@ -29,7 +30,14 @@ trait WarehouseEntriesController
 
     public function print($id)
     {
-        $warehouse_entry = $this->getResourceQuery()->with('boxes.items.commodity')->find($id);
+        $warehouse_entry = $this->getResourceQuery()
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items.commodity'
+            ])
+            ->find($id);
         $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
 
         return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
@@ -39,7 +47,6 @@ trait WarehouseEntriesController
     {
         $state   = $request->input('state', 'shipping');
         $entryId = $request->input('entryId', null);
-        $type = $request->input('type', '');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $resourcesQuery = $this->getResourceQuery()
@@ -59,6 +66,7 @@ trait WarehouseEntriesController
         }
 
         $countQuery = clone $resourcesQuery;
+
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
         } else {
@@ -177,10 +185,27 @@ trait WarehouseEntriesController
     {
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
-            ->with('boxes.items')
-            ->with('orders')
+            ->with([
+                'boxes' => function ($q) {
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items'
+            ])
             ->where(['id' => $id])
             ->first();
+
+        if ($warehouseEntry) {
+            $warehouseEntry->boxes->each(function ($box) {
+                $box->items->each->setAppends([
+                    'declareEnglishName',
+                    'declareChineseName',
+                    'SKU',
+                    'declareValue',
+                    'weight',
+                    'barCode',
+                ]);
+            });
+        }
 
         return $this->response($warehouseEntry);
     }

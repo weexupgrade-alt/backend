@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EventLog extends Model
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    public $cacheFor = 3600 * 24 * 7;
+    protected static $flushCacheOnUpdate = true;
+
     use SoftDeletes;
 
     /**

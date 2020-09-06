@@ -58,13 +58,14 @@ class SupportTicket extends AppModel implements Auditable
 
     public function getImagesAttribute($value)
     {
-        if (is_null($value)) {
+        if (is_null($value) || !json_decode($value)) {
             return [];
         }
 
         $images = [];
 
-        foreach (json_decode($value) as $item) {
+        foreach (json_decode($value, true) as $item) {
+            if (!$item || is_array($item)) continue;
             $images[] = QiniuStorage::disk('qiniu')->downloadUrl($item);
         }
 
@@ -73,7 +74,13 @@ class SupportTicket extends AppModel implements Auditable
 
     public function setImagesAttribute($value)
     {
-        $this->attributes['images'] = json_encode($value);
+        if (!is_array($value)) {
+            $value = [$value];
+        }
+
+        if ($value) {
+            $this->attributes['images'] = json_encode($value);
+        }
     }
 
     public function getHumanStatusAttribute()
