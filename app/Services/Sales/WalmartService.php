@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\ERP;
+namespace App\Services\Sales;
 
 use App\Helper;
 use Carbon\Carbon;

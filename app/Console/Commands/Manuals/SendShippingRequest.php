@@ -4,8 +4,8 @@ namespace App\Console\Commands\Manuals;
 
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Services\ERP\WalmartService;
-use App\Services\ERP\WayfairService;
+use App\Services\Sales\WalmartService;
+use App\Services\Sales\WayfairService;
 use App\User;
 use App\Services\Logistics\Ups;
 use Illuminate\Console\Command;

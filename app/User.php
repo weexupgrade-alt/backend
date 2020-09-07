@@ -29,6 +29,9 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     const ERP_YICANG = 'ECang';
     const ERP_SDGJ = 'SDGJ';
 
+    const SALES_WAYFAIR = 'wayfair';
+    const SALES_WALMART = 'walmart';
+
     /**
      * The attributes that are mass assignable.
      *

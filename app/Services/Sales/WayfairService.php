@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\ERP;
+namespace App\Services\Sales;
 
 use App\Helper;
 use zgldh\QiniuStorage\QiniuStorage;
@@ -20,17 +20,22 @@ class WayfairService
     // const API_URL = 'https://sandbox.api.wayfair.com/v1/graphql';
     // const AUTH_URL = 'https://sso.auth.wayfair.com/oauth/token';
 
-    const CLIENT_ID = 't4exJvVaWCss1lJyRQF-vQ';
-    const CLIENT_SECRET = 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA';
+    // const CLIENT_ID = 't4exJvVaWCss1lJyRQF-vQ';
+    // const CLIENT_SECRET = 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA';
 
     const API_URL = 'https://api.wayfair.com/v1/graphql';
     const AUTH_URL = 'https://sso.auth.wayfair.com/oauth/token';
 
     protected $client;
+    protected $clientId;
+    protected $clientSecret;
 
-    public function __construct()
+    public function __construct($clientId, $clientSecret)
     {
         $this->client = new Client();
+
+        $this->clientId = $clientId;
+        $this->clientSecret = $clientSecret;
     }
 
     public function uploadBase64Image($b64Content, $poNumber)
@@ -74,8 +79,8 @@ class WayfairService
                 [
                     'headers' => ['Content-Type' => 'application/json'],
                     'body' => json_encode([
-                        'client_id' => static::CLIENT_ID,
-                        'client_secret' => static::CLIENT_SECRET,
+                        'client_id' => $this->clientId,
+                        'client_secret' => $this->clientSecret,
                         'audience' => 'https://sandbox.api.wayfair.com/',
                         'grant_type' => 'client_credentials'
                     ])

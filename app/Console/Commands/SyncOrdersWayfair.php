@@ -4,13 +4,17 @@ namespace App\Console\Commands;
 
 use App\Helper;
 use App\User;
-use App\Commodity;
-use App\OutboundOrder;
-use App\OrderAddress;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkOutboundOrderDeliveryBoxItem;
 use App\OrderItem;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
-use App\Services\ERP\WayfairService;
+use App\Services\Sales\WayfairService;
+use LogicException;
 
 class SyncOrdersWayfair extends Command
 {
@@ -47,129 +51,151 @@ class SyncOrdersWayfair extends Command
      */
     public function handle()
     {
-        Helper::custom_logs('wayfair_get_order_info', 'Wayfair Service...');
+        Helper::custom_logs('zipto_sales', '[Wayfair] Sync Orders Service Start...');
 
-        $wayfairService = new WayfairService();
-        $res = $wayfairService->getOrders();
+        $users = [
+            '80000' => [
+                'client_id' => 't4exJvVaWCss1lJyRQF-vQ',
+                'client_secret' => 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA',
+            ],
+        ];
 
-        if (!$res || !isset($res['data']['getDropshipPurchaseOrders'])) {
-            break;
-        }
+        foreach ($users as $userId => $accessData) {
+            $service = new WayfairService($accessData['client_id'], $accessData['client_secret']);
 
-        $orders = $res['data']['getDropshipPurchaseOrders'];
+            $res = $service->getOrders();
 
-        foreach ($orders as $val) {
-            try {
-                // 是否已经存在order
-                $outboundOrder = OutboundOrder::where('erp_name', User::ERP_MABANG)
-                    ->where('erp_order_id', $val->orderId)
-                    ->where('user_id', $user->id)
-                    ->first();
+            if (!$res || !isset($res['data']['getDropshipPurchaseOrders'])) {
+                break;
+            }
 
-                if ($outboundOrder) {
-                    if ($outboundOrder->state == OutboundOrder::STATE_DRAFT) {
-                        Helper::custom_logs('wayfair_get_order_info', $val->orderId . " confirm...");
-                        $outboundOrder->runEvent('confirm');
-                    } else {
-                        Helper::custom_logs('wayfair_get_order_info_error', $val->orderId . " exists...");
-                    }
-                    continue;
-                }
+            $orders = $res['data']['getDropshipPurchaseOrders'];
 
-                // 判断sku是否存在
-                $orderItems = $val->orderItem;
-                $items = [];
-                $uniqSKUs = [];
-                foreach ($orderItems as $item) {
-                    $uniqSKUs[] = $item->stockSku;
-
-                    $commodity = Commodity::where('SKU', $item->stockSku)
-                        ->where('user_id', $user->id)
+            foreach ($orders as $val) {
+                try {
+                    $bulkOrder = BulkOutboundOrder::where('sales_name', User::SALES_WAYFAIR)
+                        ->where('sales_order_id', $val['poNumber'])
+                        ->where('user_id', $userId)
                         ->first();
 
-                    if (!$commodity) {
-                        $commodity = Commodity::where('platformSKU', 'like', '%' . $item->stockSku . '%')
-                            ->where('user_id', $user->id)
-                            ->first();
-                    }
-
-                    if ($commodity) {
-                        if (!isset($items[$commodity->id])) {
-                            $items[$commodity->id] = ['count' => 0];
+                    // 是否已经存在order
+                    if ($bulkOrder) {
+                        if ($bulkOrder->state == BulkOutboundOrder::STATE_DRAFT) {
+                            Helper::custom_logs('zipto_sales', $val['poNumber'] . " confirm...");
+                            $bulkOrder->runEvent('confirm_order');
                         }
-                        $items[$commodity->id]['commodity_id'] = $commodity->id;
-                        $items[$commodity->id]['count'] += $item->quantity;
+                        continue;
                     }
+
+                    $shippingChannelKey = $val['shippingInfo']['carrierCode'];
+
+                    if ($shippingChannelKey == 'FDEG') {
+                        $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_FEDEX;
+                    } else {
+                        throw new LogicException($val['poNumber'] . " unknown shipping carrier code...");
+                    }
+
+                    $accept = $service->acceptOrder($val['poNumber'], $val['shippingInfo']['shipSpeed']);
+                    if (!isset($accept['data']['purchaseOrders']['accept']['id'])) {
+                        throw new LogicException($val['poNumber'] . " accept failed..." . json_encode($accept));
+                    }
+
+                    $labelInfo = $service->getLabel($val['poNumber']);
+                    if (!isset($labelInfo['labelUrl']) || !isset($labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
+                        throw new LogicException($val['poNumber'] . " get label failed..." . json_encode($labelInfo));
+                    }
+
+                    $labelUrl = $labelInfo['labelUrl'];
+                    $trackingNumber = $labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'];
+
+                    // 判断sku是否存在
+                    $orderItems = $val['products'];
+                    $items = [];
+                    $uniqSKUs = [];
+                    foreach ($orderItems as $item) {
+                        $uniqSKUs[] = $item['partNumber'];
+
+                        $commodity = BulkCommodity::where('SKU', $item['partNumber'])
+                            ->where('user_id', $userId)
+                            ->first();
+
+                        if (!$commodity) {
+                            $commodity = BulkCommodity::where('platformSKU', 'like', '%' . $item['partNumber'] . '%')
+                                ->where('user_id', $userId)
+                                ->first();
+                        }
+
+                        if ($commodity) {
+                            if (!isset($items[$commodity->id])) {
+                                $items[$commodity->id] = ['count' => 0];
+                            }
+                            $items[$commodity->id]['commodity_id'] = $commodity->id;
+                            $items[$commodity->id]['count'] += $item->quantity;
+                        }
+                    }
+
+                    // 如果订单不存在并且订单内的sku与系统完全匹配则开始创建订单
+                    $uniqSKUCount = count(array_unique($uniqSKUs));
+                    $itemsCount = count($items);
+                    if ($itemsCount != $uniqSKUCount || $itemsCount == 0 || $uniqSKUCount == 0) {
+                        throw new LogicException($val['poNumber'] . "Wayfair items count " . $uniqSKUCount . " Not equal to Zipto items count" . count($items));
+                    }
+
+                    $order = new BulkOutboundOrder();
+                    $order->user_id = \Auth::user()->id;
+                    $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
+                    $order->sales_name = User::SALES_WAYFAIR;
+                    $order->sales_order_id = $val['poNumber'];
+                    $order->save();
+
+                    if (empty($val['shipTo']['postalCode']) || empty($val['shipTo']['country'])) {
+                        throw new LogicException($val['poNumber'] . "Wayfair postal_code or country is null.");
+                    }
+
+                    // 发货信息
+                    $delivery = new BulkOutboundOrderDelivery();
+                    $order->deliveries()->save($delivery);
+
+                    // TODO 20200907 假设只有一个箱子
+                    // 每个货物的数量都必须大于0
+                    $itemsCount = collect($items)->every(function ($value, $key) {
+                        return is_numeric($value['count']) && $value['count'] > 0;
+                    });
+
+                    if (count($items) == 0 || !$itemsCount) {
+                        continue;
+                    }
+
+                    // 发货信息中包含的货物
+                    foreach ($items as $item) {
+                        $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                            'commodity_id' => $item['id'],
+                            'count' => $item['count']
+                        ]);
+                        $delivery->items()->save($deliveryItem);
+                    }
+
+                    // 发货信息分箱
+                    $newBox = new BulkOutboundOrderDeliveryBox();
+                    $newBox->type = 'box';
+                    $newBox->tracking_no = $trackingNumber;
+                    $newBox->label_image_url = $labelUrl;
+
+                    $delivery->boxes()->save($newBox);
+
+                    // 发货信息分箱包含的货物
+                    foreach ($items as $item) {
+                        $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+                        $boxItem->commodity_id = $item['id'];
+                        $boxItem->count = $item['count'];
+                        $newBox->items()->save($boxItem);
+                    }
+                } catch (\Exception $e) {
+                    Helper::custom_logs('zipto_sales', "message:" . $val['poNumber'] . " " . $e->getMessage() . " " . json_encode($val));
                 }
-
-                // 如果订单不存在并且订单内的sku与系统完全匹配则开始创建订单
-                $uniqSKUCount = count(array_unique($uniqSKUs));
-                $itemsCount = count($items);
-                if ($itemsCount != $uniqSKUCount || $itemsCount == 0 || $uniqSKUCount == 0) {
-                    Helper::custom_logs('wayfair_get_order_info_error', $val->orderId . "Mabang items count " . $uniqSKUCount . " Not equal to Zipto items count" . count($items));
-                    continue;
-                }
-
-                $shippingChannelKey = $val->tWarehourseCode;
-
-                if ($shippingChannelKey == 'UPS_Exp_Mail_Innovation_Exp+') {
-                    $shippingChannelKey = 'UPS_Expedited_Mail_Innovation_Exp+';
-                } else if ($shippingChannelKey == 'UPS_Exp_Mail_Innovation_Exp') {
-                    $shippingChannelKey = 'UPS_Expedited_Mail_Innovation_Exp';
-                } else if ($shippingChannelKey == 'DHL eCommerce Ground') {
-                    $shippingChannelKey = 'DHL_EC_Ground';
-                } else if ($shippingChannelKey == 'HL_GM_Packet_Priority') {
-                    $shippingChannelKey = 'DHL_GM_Packet_Priority';
-                }
-
-                $order = new OutboundOrder([
-                    'erp_name' => User::ERP_MABANG,
-                    'erp_order_id' => $val->orderId,
-                    'ref_no' => '',
-                    'shop_name' => '',
-                    'package_type' => 'package',
-                    'shipping_channel_key' => $shippingChannelKey,
-                    'remark' => '',
-                    'sku_info' => '',
-                    'is_package' => false
-                ]);
-                $order->user_id = $user->id;
-                $order->save();
-
-                if (!$val->postCode || !$val->countryCode) {
-                    Helper::custom_logs('wayfair_get_order_info_error', $val->orderId . "Mabang postal_code or country is null." . json_encode($val));
-                    continue;
-                }
-
-                $address = new OrderAddress([
-                    'contact_name' => $val->buyerName,
-                    'country' => $val->countryCode,
-                    'state' => $val->province,
-                    'city' => $val->city,
-                    'street1' => $val->street1,
-                    'street2' => $val->street2,
-                    'postal_code' => $val->postCode,
-                    'phone' => $val->phone1,
-                    'email' => $val->email,
-                ]);
-                $order->shipTo()->save($address);
-
-                foreach ($items as $v) {
-                    $id = $v['commodity_id'];
-                    $count = $v['count'];
-                    $orderItem = new OrderItem();
-                    $orderItem->commodity_id = $id;
-                    $orderItem->count = $count;
-                    $order->items()->save($orderItem);
-                }
-
-                if ($order->items->count() == count($items)) {
-                    $order->runEvent('confirm');
-                }
-            } catch (\Exception $e) {
-                Helper::custom_logs('wayfair_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage() . " " . json_encode($val));
             }
         }
-        Helper::custom_logs('wayfair_get_order_info', 'errocode:' . $res->code . ", message:" . $res->msg);
+
+        Helper::custom_logs('zipto_sales', '[Wayfair] Sync Orders Service End...');
     }
 }
