@@ -24,6 +24,7 @@ class StatisticsService
             $response = $client->request('GET', $this->statusURL);
 
             $body = (string) $response->getBody();
+            \Log::info('Status: ' . $body);
             $jo = json_decode($body, true);
 
             return $jo;
@@ -47,6 +48,9 @@ class StatisticsService
             ]);
 
             $body = (string) $response->getBody();
+            \Log::info("Path: " . json_encode($path) . " Params: " . json_encode($params));
+            \Log::info('Data: ' . $body);
+
             $jo = json_decode($body);
 
             if ($all) {

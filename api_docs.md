@@ -87,6 +87,854 @@
       3. 该箱子改状态为`checked`；如果是该退仓计划的第一个箱子，则该退仓计划状态改为`checking`；
       4. 执行扣费；
 
+## 数据统计
+
+### 1 小包发货
+
+#### 1.1 产品
+
+`GET` http://{内网IP}/api/v1/commodities
+
+| 参数        | 是否必填 | 备注   |
+| ----------- | -------- | ------ |
+| userId      | 否       | 客户ID |
+| warehouseId | 否       | 仓库ID |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": {
+            "ServicedDays": 1212,
+            "SKUCount": 18170,
+            "DisabledSKUCount": 325,
+            "EnabledSKUCount": 17845,
+            "StorageCount": 188627,
+            "VolumeSum": 306683.1167855115,
+            "WeightSum": 222191.58586999928,
+            "LastShippedCountIn30Days": 5658,
+            "LastShippedCountOut180Days": 9105,
+            "LastShippedCountOut365Days": 3407
+        },
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+#### 1.2 头程
+
+`GET` http://{内网IP}/api/v1/warehouse_entries
+
+| 参数        | 是否必填 | 备注   |
+| ----------- | -------- | ------ |
+| userId      | 否       | 客户ID |
+| warehouseId | 否       | 仓库ID |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": {
+            "EntryCount": 4065,
+            "EntryOnShelvesCount": 1970,
+            "SKUCount": 84087,
+            "SKUOnShelvesCount": 58082,
+            "CommodityCount": 41648,
+            "CommodityOnShelvesCount": 37930,
+            "SKUAverage": 29.483248730964466,
+            "CommodityAverage": 19.253807106598984
+        },
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+
+
+#### 1.3 订单
+
+`GET` http://{内网IP}/api/v1/outbound_orders
+
+| 参数        | 是否必填 | 备注   |
+| ----------- | -------- | ------ |
+| userId      | 否       | 客户ID |
+| warehouseId | 否       | 仓库ID |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": {
+            "OrderCount": 512538,
+            "OrderCountThisYear": 36060,
+            "OrderCountEveryYearMonth": {
+                "2017年": {
+                    "10月": 6841,
+                    "11月": 8432,
+                    "12月": 9212,
+                    "5月": 2812,
+                    "6月": 5389,
+                    "7月": 6006,
+                    "8月": 6198,
+                    "9月": 5878
+                },
+                "2018年": {
+                    "10月": 13588,
+                    "11月": 21985,
+                    "12月": 36509,
+                    "1月": 9222,
+                    "2月": 9753,
+                    "3月": 11413,
+                    "4月": 10054,
+                    "5月": 9853,
+                    "6月": 11441,
+                    "7月": 10687,
+                    "8月": 10691,
+                    "9月": 12007
+                },
+                "2019年": {
+                    "10月": 18907,
+                    "11月": 19936,
+                    "12月": 25686,
+                    "1月": 28605,
+                    "2月": 20012,
+                    "3月": 23576,
+                    "4月": 23575,
+                    "5月": 21612,
+                    "6月": 24514,
+                    "7月": 22067,
+                    "8月": 12567,
+                    "9月": 17450
+                },
+                "2020年": {
+                    "1月": 23438,
+                    "2月": 12622
+                }
+            },
+            "OrderCountEveryMonthAverage": {
+                "10月": 13112,
+                "11月": 16784.333333333332,
+                "12月": 23802.333333333332,
+                "1月": 20421.666666666668,
+                "2月": 14129,
+                "3月": 17494.5,
+                "4月": 16814.5,
+                "5月": 11425.666666666666,
+                "6月": 13781.333333333334,
+                "7月": 12920,
+                "8月": 9818.666666666666,
+                "9月": 11778.333333333334
+            },
+            "OrderCountThisYearEveryMonth": {
+                "1月": 23438,
+                "2月": 12622
+            },
+            "WeightSum": 479067.3680000228,
+            "WeightSumThisYear": 37133.72080000044,
+            "WeightEveryYearMonth": {
+                "2017年": {
+                    "10月": 1735.5040000000033,
+                    "11月": 2732.1770000000097,
+                    "12月": 3237.4520000000143,
+                    "5月": 500.99000000000046,
+                    "6月": 1071.6499999999955,
+                    "7月": 1305.814999999992,
+                    "8月": 66168.12599999997,
+                    "9月": 26073.242999999915
+                },
+                "2018年": {
+                    "10月": 4727.911000000018,
+                    "11月": 8006.659000000064,
+                    "12月": 16439.121999999843,
+                    "1月": 2925.3240000000055,
+                    "2月": 2304.7039999999924,
+                    "3月": 6752.830999999979,
+                    "4月": 7666.9509999999955,
+                    "5月": 7322.915000000025,
+                    "6月": 8620.571999999996,
+                    "7月": 4948.1300000000365,
+                    "8月": 3490.7779999999866,
+                    "9月": 4810.819999999976
+                },
+                "2019年": {
+                    "10月": 25637.633000000627,
+                    "11月": 23287.801300000403,
+                    "12月": 28773.190400000163,
+                    "1月": 18837.244999999897,
+                    "2月": 13848.484999999786,
+                    "3月": 13252.644999999959,
+                    "4月": 18267.12799999991,
+                    "5月": 20782.741999999926,
+                    "6月": 33786.26599999988,
+                    "7月": 20395.89799999974,
+                    "8月": 19391.488999999852,
+                    "9月": 24831.45050000032
+                },
+                "2020年": {
+                    "1月": 25422.300800000572,
+                    "2月": 11711.420000000107
+                }
+            },
+            "WeightEveryMonthAverage": {
+                "10月": 10700.34933333355,
+                "11月": 11342.212433333492,
+                "12月": 16149.921466666674,
+                "1月": 15728.289933333494,
+                "2月": 9288.202999999963,
+                "3月": 10002.737999999968,
+                "4月": 12967.039499999952,
+                "5月": 9535.548999999985,
+                "6月": 14492.82933333329,
+                "7月": 8883.280999999923,
+                "8月": 29683.464333333275,
+                "9月": 18571.837833333404
+            },
+            "WeightThisYearEveryMonth": {
+                "1月": 25422.300800000572,
+                "2月": 11711.420000000107
+            },
+            "OrderCountUnder1Pound": 420172,
+            "OrderCountThisYearUnder1Pound": 30897,
+            "PackingCount": 21466,
+            "PackingCountThisYear": 3849,
+            "ShippingChargeSum": 2175652.981000072,
+            "ShippingChargeSumThisYear": 179218.52000000278,
+            "PackingChargeSum": 13524.050000004592,
+            "PackingChargeSumThisYear": 1943.849999999865,
+            "HandlerChargeSum": 289624.5499992527,
+            "HandlerChargeSumThisYear": 25285.349999985585,
+            "TagChargeSum": 0,
+            "TagChargeSumThisYear": 0,
+            "TotalChargeSum": 2485721.8309989474,
+            "TotalChargeSumThisYear": 206452.72000000274,
+            "OrderServicedDays": 1212,
+            "OrderSKUCount": 274327,
+            "WeightAverage": 0.9346962917871899,
+            "OrderAverageEveryDay": 422.88613861386136,
+            "SKUAverageEveryDay": 226.3424092409241
+        },
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+### 2 大宗发货
+
+#### 2.1 产品
+
+`GET` http://{内网IP}/api/v1/bulk_commodities
+
+| 参数        | 是否必填 | 备注   |
+| ----------- | -------- | ------ |
+| userId      | 否       | 客户ID |
+| warehouseId | 否       | 仓库ID |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": {
+            "ServicedDays": 1093,
+            "SKUCount": 10906,
+            "DisabledSKUCount": 290,
+            "EnabledSKUCount": 10616,
+            "StorageCount": 233788,
+            "StoragePerUserAvearge": 1082.351851851852
+        },
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+#### 2.2 订单
+
+`GET` http://{内网IP}/api/v1/bulk_outbound_orders
+
+| 参数        | 是否必填 | 备注   |
+| ----------- | -------- | ------ |
+| userId      | 否       | 客户ID |
+| warehouseId | 否       | 仓库ID |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": {
+            "OrderCount": 9161,
+            "OrderCountThisYear": 785,
+            "PickedSelfCount": 545,
+            "PickedSelfCountThisYear": 37,
+            "ExpressCount": 917,
+            "ExpressCountThisYear": 13,
+            "TruckCount": 101,
+            "TruckCountThisYear": 4,
+            "TrayCount": 370,
+            "TrayCountThisYear": 12,
+            "PackingCount": 20633,
+            "PackingCountThisYear": 0,
+            "SKUCount": 13053,
+            "SKUCountThisYear": 900,
+            "CommodityCount": 393043,
+            "CommodityCountThisYear": 11792,
+            "ShippingChargeSum": 147519.71000000002,
+            "ShippingChargeSumThisYear": 1907.53,
+            "PackingChargeSum": 49055.85000000004,
+            "PackingChargeSumThisYear": 1609.5,
+            "HandlerChargeSum": 62850.869999999995,
+            "HandlerChargeSumThisYear": 4126,
+            "TagChargeSum": 41052.00000000001,
+            "TagChargeSumThisYear": 0,
+            "TotalChargeSum": 327328.92999999947,
+            "TotalChargeSumThisYear": 11166.23,
+            "TotalChargeAverage": 35.7306986136884,
+            "TotalChargeAverageThisYear": 14.224496815286624,
+            "SKUAverage": 1.4248444492959285,
+            "SKUAverageThisYear": 1.1464968152866242,
+            "CommodityAverage": 42.90394061783648,
+            "CommodityAverageThisYear": 15.021656050955414,
+            "ShippedHoursAverage": 156.4445399828031,
+            "ShippedHoursAverageThisYear": 119.17774936061382
+        },
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+### 3 退仓仓储
+
+#### 3.1 订单
+
+`GET` http://{内网IP}/api/v1/return_plan_entries
+
+| 参数        | 是否必填 | 备注   |
+| ----------- | -------- | ------ |
+| userId      | 否       | 客户ID |
+| warehouseId | 否       | 仓库ID |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": {
+            "ServicedDays": 1084,
+            "ContainerHoldCount": 1094,
+            "ContainerHoldFreeCount": 0,
+            "ContainerHoldChargeCount": 1094,
+            "ContainerOweFeeCount": 1015,
+            "ContainerHoldDaysAverage": 6120.451171875,
+            "ContainerHoldDaysAverageThisYear": 3277.014492753623
+        },
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+#### 3.2 仓储
+
+`GET` http://{内网IP}/api/v1/bulk_warehouse_storages
+
+| 参数        | 是否必填 | 备注   |
+| ----------- | -------- | ------ |
+| userId      | 否       | 客户ID |
+| warehouseId | 否       | 仓库ID |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": {
+            "ContainerCount": 3538,
+            "ContainerEmptyCount": 1320,
+            "ContainerHoldCount": 2218,
+            "ContainerValidOrderCount": 223
+        },
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+### 4 客户欠费账单
+
+#### 4.1 账单
+
+`GET` http://{内网IP}/api/v1/user_bills
+
+| 参数   | 是否必填 | 备注                                                         |
+| ------ | -------- | ------------------------------------------------------------ |
+| userId | 否       | 客户ID                                                       |
+| type   | 否       | 账单类型（欠费账单数TOP：count_top、欠费账单时长TOP：duration_top） |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": [
+            {
+                "UserID": 81172,
+                "BillCount": 11721,
+                "OweFeeSum": 35554.63000000029,
+                "OweFeeDaysMax": 662,
+                "ContainerHoldCount": 0
+            },
+            {
+                "UserID": 81132,
+                "BillCount": 4961,
+                "OweFeeSum": 4205.5,
+                "OweFeeDaysMax": 371,
+                "ContainerHoldCount": 0
+            },
+            {
+                "UserID": 80096,
+                "BillCount": 4117,
+                "OweFeeSum": 3824.9000000000024,
+                "OweFeeDaysMax": 465,
+                "ContainerHoldCount": 0
+            },
+            {
+                "UserID": 81297,
+                "BillCount": 3865,
+                "OweFeeSum": 2334,
+                "OweFeeDaysMax": 630,
+                "ContainerHoldCount": 0
+            }
+        ],
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+### 5 客户经理业绩
+
+#### 5.1 业绩
+
+`GET` http://{内网IP}/api/v1/sales_performances
+
+| 参数     | 是否必填 | 备注                                                       |
+| -------- | -------- | ---------------------------------------------------------- |
+| duration | 是       | 统计周期，默认日（年：year、月：month、周：week、日：day） |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": [
+            {
+                "total_charge": 161481.589999988,
+                "total_commodity_count": 41526,
+                "started_at": "2020-01-01T00:37:32.972633Z",
+                "ended_at": "2020-01-31T23:46:24.51054Z"
+            },
+            {
+                "total_charge": 166422.55000000133,
+                "total_commodity_count": 43418,
+                "started_at": "2019-12-02T15:25:46.322957Z",
+                "ended_at": "2019-12-31T23:30:01Z"
+            },
+            {
+                "total_charge": 86614.82999999648,
+                "total_commodity_count": 23656,
+                "started_at": "2020-02-01T04:01:43Z",
+                "ended_at": "2020-02-21T07:05:38Z"
+            },
+            {
+                "total_charge": 140585.21199999723,
+                "total_commodity_count": 44756,
+                "started_at": "2019-11-01T00:18:42.340413Z",
+                "ended_at": "2019-11-30T22:56:18.977272Z"
+            },
+            {
+                "total_charge": 104064.47399999545,
+                "total_commodity_count": 28991,
+                "started_at": "2019-09-02T14:23:38Z",
+                "ended_at": "2019-09-30T23:59:50Z"
+            },
+            {
+                "total_charge": 124617.53499999561,
+                "total_commodity_count": 39806,
+                "started_at": "2019-10-01T00:00:07Z",
+                "ended_at": "2019-10-31T22:59:16.363814Z"
+            }
+        ],
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+### 6 客户经理提成
+
+#### 6.1 业务流水
+
+`GET` http://{内网IP}/api/v1/profit_statements
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": [
+            {
+                "id": 16,
+                "admin_user_id": 28,
+                "user_id": 81521,
+                "in_amount": 206.29600000000488,
+                "out_amount": 0,
+                "before_amount": 89.125,
+                "after_amount": 295.4210000000049,
+                "created_at": "2020-02-16T03:18:13.696309Z",
+                "updated_at": "2020-02-16T03:18:13.696309Z"
+            },
+            {
+                "id": 15,
+                "admin_user_id": 28,
+                "user_id": 81294,
+                "in_amount": 6,
+                "out_amount": 0,
+                "before_amount": 83.125,
+                "after_amount": 89.125,
+                "created_at": "2020-02-16T03:18:13.692609Z",
+                "updated_at": "2020-02-16T03:18:13.69261Z"
+            },
+            {
+                "id": 14,
+                "admin_user_id": 28,
+                "user_id": 81390,
+                "in_amount": 83.125,
+                "out_amount": 0,
+                "before_amount": 0,
+                "after_amount": 83.125,
+                "created_at": "2020-02-16T03:18:13.689528Z",
+                "updated_at": "2020-02-16T03:18:13.689529Z"
+            },
+            {
+                "id": 13,
+                "admin_user_id": 26,
+                "user_id": 81599,
+                "in_amount": 4.9965,
+                "out_amount": 0,
+                "before_amount": 0,
+                "after_amount": 4.9965,
+                "created_at": "2020-02-16T03:18:12.541515Z",
+                "updated_at": "2020-02-16T03:18:12.541516Z"
+            },
+            {
+                "id": 12,
+                "admin_user_id": 15,
+                "user_id": 80050,
+                "in_amount": 562.880000000013,
+                "out_amount": 0,
+                "before_amount": 0,
+                "after_amount": 562.880000000013,
+                "created_at": "2020-02-16T03:18:08.947746Z",
+                "updated_at": "2020-02-16T03:18:08.947747Z"
+            },
+            {
+                "id": 11,
+                "admin_user_id": 6,
+                "user_id": 81210,
+                "in_amount": 20.09599999999995,
+                "out_amount": 0,
+                "before_amount": 220.316,
+                "after_amount": 240.41199999999995,
+                "created_at": "2020-02-16T03:18:06.922865Z",
+                "updated_at": "2020-02-16T03:18:06.922865Z"
+            },
+            {
+                "id": 10,
+                "admin_user_id": 6,
+                "user_id": 80013,
+                "in_amount": 6,
+                "out_amount": 0,
+                "before_amount": 214.316,
+                "after_amount": 220.316,
+                "created_at": "2020-02-16T03:18:06.920256Z",
+                "updated_at": "2020-02-16T03:18:06.920256Z"
+            },
+            {
+                "id": 9,
+                "admin_user_id": 6,
+                "user_id": 81192,
+                "in_amount": 26.602999999999998,
+                "out_amount": 0,
+                "before_amount": 187.713,
+                "after_amount": 214.316,
+                "created_at": "2020-02-16T03:18:06.917855Z",
+                "updated_at": "2020-02-16T03:18:06.917855Z"
+            },
+            {
+                "id": 8,
+                "admin_user_id": 6,
+                "user_id": 81138,
+                "in_amount": 0.256,
+                "out_amount": 0,
+                "before_amount": 187.457,
+                "after_amount": 187.713,
+                "created_at": "2020-02-16T03:18:06.915569Z",
+                "updated_at": "2020-02-16T03:18:06.91557Z"
+            },
+            {
+                "id": 7,
+                "admin_user_id": 6,
+                "user_id": 81054,
+                "in_amount": 0.8959999999999999,
+                "out_amount": 0,
+                "before_amount": 186.561,
+                "after_amount": 187.457,
+                "created_at": "2020-02-16T03:18:06.911513Z",
+                "updated_at": "2020-02-16T03:18:06.911513Z"
+            },
+            {
+                "id": 6,
+                "admin_user_id": 6,
+                "user_id": 81220,
+                "in_amount": 0.512,
+                "out_amount": 0,
+                "before_amount": 186.049,
+                "after_amount": 186.561,
+                "created_at": "2020-02-16T03:18:06.908722Z",
+                "updated_at": "2020-02-16T03:18:06.908723Z"
+            },
+            {
+                "id": 5,
+                "admin_user_id": 6,
+                "user_id": 81163,
+                "in_amount": 0.7680000000000001,
+                "out_amount": 0,
+                "before_amount": 185.281,
+                "after_amount": 186.049,
+                "created_at": "2020-02-16T03:18:06.906194Z",
+                "updated_at": "2020-02-16T03:18:06.906195Z"
+            },
+            {
+                "id": 4,
+                "admin_user_id": 6,
+                "user_id": 81197,
+                "in_amount": 179.76,
+                "out_amount": 0,
+                "before_amount": 5.521000000000003,
+                "after_amount": 185.281,
+                "created_at": "2020-02-16T03:18:06.903715Z",
+                "updated_at": "2020-02-16T03:18:06.903716Z"
+            },
+            {
+                "id": 3,
+                "admin_user_id": 6,
+                "user_id": 81190,
+                "in_amount": 1.2970000000000002,
+                "out_amount": 0,
+                "before_amount": 4.224000000000002,
+                "after_amount": 5.521000000000003,
+                "created_at": "2020-02-16T03:18:06.900116Z",
+                "updated_at": "2020-02-16T03:18:06.900116Z"
+            },
+            {
+                "id": 2,
+                "admin_user_id": 6,
+                "user_id": 81152,
+                "in_amount": 0.512,
+                "out_amount": 0,
+                "before_amount": 3.7120000000000015,
+                "after_amount": 4.224000000000002,
+                "created_at": "2020-02-16T03:18:06.891489Z",
+                "updated_at": "2020-02-16T03:18:06.89149Z"
+            },
+            {
+                "id": 1,
+                "admin_user_id": 6,
+                "user_id": 81205,
+                "in_amount": 3.7120000000000015,
+                "out_amount": 0,
+                "before_amount": 0,
+                "after_amount": 3.7120000000000015,
+                "created_at": "2020-02-16T03:18:06.887458Z",
+                "updated_at": "2020-02-16T03:18:06.887459Z"
+            }
+        ],
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+#### 6.2 流水明细
+
+`GET` http://{内网IP}/api/v1/profit-details
+
+| 参数          | 是否必填 | 备注                                               |
+| ------------- | -------- | -------------------------------------------------- |
+| admin_user_id | 是       | 客户经理账号ID                                     |
+| user_id       | 是       | 统计周期（年：year、月：month、周：week、日：day） |
+| created_at    | 是       | 结算日期                                           |
+| export        | 否       | 是否导出，留空显示详情，非空导出csv                |
+
+```json
+{
+    "code": 0,
+    "message": "success",
+    "data": {
+        "result": [
+            {
+                "id": 16,
+                "admin_user_id": 28,
+                "user_id": 81521,
+                "profit_amount": 206.29600000000488,
+                "detail_table": {
+                    "OutboundOrderCount": 1701,
+                    "BulkOutboundOrderCount": 0,
+                    "OutboundOrderProfitAmount": 183.7080000000049,
+                    "BulkOutboundOrderTagCharge": 0,
+                    "BulkWarehouseStorageCharge": 0,
+                    "OutboundOrderHandlerCharge": 1020.6000000000272,
+                    "BulkOutboundOrderProfitAmount": 22.588,
+                    "BulkOutboundOrderHandlerCharge": 32,
+                    "BulkOutboundOrderPackingCharge": 32,
+                    "BulkOutboundOrderCommodityCount": 1045,
+                    "BulkOutboundOrderShippingCharge": 259.76,
+                    "BulkWarehouseStorageProfitAmount": 0,
+                    "BulkOutboundOrderPickUpSelfCharge": 0,
+                    "BulkOutboundOrderTagProfitPercent": 0.26,
+                    "BulkWarehouseStorageProfitPercent": 0,
+                    "OutboundOrderHandlerProfitPercent": 0.18,
+                    "BulkOutboundOrderHandlerProfitPercent": 0.25,
+                    "BulkOutboundOrderPackingProfitPercent": 0.05,
+                    "BulkOutboundOrderShippingProfitPercent": 0.05,
+                    "BulkOutboundOrderPickUpSelfProfitPercent": 0.25
+                },
+                "planed_at": "2020-02-16T03:18:13.695051Z",
+                "created_at": "2020-02-16T03:18:13.695089Z",
+                "updated_at": "2020-02-16T03:18:13.69509Z"
+            }
+        ],
+        "paginator": {
+            "page": 0,
+            "per_page": 0,
+            "offset": 0,
+            "total_entries_size": 0,
+            "current_entries_size": 0,
+            "total_pages": 0
+        }
+    }
+}
+```
+
+### 7 待统计数据状态
+
+`GET` http://{内网IP}/status
+
+```json
+{
+    "bulk-commodity": {
+        "high": 0,
+        "normal": 160
+    },
+    "bulk-outbound-order": {
+        "high": 0,
+        "normal": 126
+    },
+    "commodity": {
+        "high": 0,
+        "normal": 147
+    },
+    "outbound-order": {
+        "high": 0,
+        "normal": 552
+    },
+    "return-plan-entry": {
+        "high": 0,
+        "normal": 172
+    },
+    "user-bill": {
+        "high": 0,
+        "normal": 198
+    },
+    "user-statement": {
+        "high": 0,
+        "normal": 590
+    },
+    "warehouse-entry": {
+        "high": 0,
+        "normal": 96
+    }
+}
+```
+
 ## Host
 
 ### 1 默认首页

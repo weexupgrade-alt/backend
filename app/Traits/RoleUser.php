@@ -39,6 +39,7 @@ trait RoleUser
     {
         $available = [
             "admin.dashboard",
+            "admin.me",
             "admin.login",
             "admin.logout",
             "admin.qiniu-token",
