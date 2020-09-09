@@ -22,7 +22,9 @@ class MabangController extends Controller
      */
     public function mabangAuthorizeCallBack(Request $request)
     {
+        $url = Helper::frontendUrl();
         $res = $request->get('data', '');
+
         if ($res) {
             $data = json_decode($res);
             $user = User::where('erp_name', User::ERP_MABANG)->where('erp_account_id', $data->tCompanyId)->first();
@@ -33,6 +35,6 @@ class MabangController extends Controller
             $message = '授权失败';
         }
 
-        return $this->response(['redirect' => url('home.mabang.mabang-account')], $message);
+        return redirect()->to($url . route('home.account.personal-tokens', ['message' => $message], false));
     }
 }

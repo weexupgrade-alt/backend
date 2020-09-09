@@ -42,7 +42,7 @@ class SettingsController extends BaseController
     public function editMwsAccounts($id)
     {
         $account = MwsAccount::find($id);
-        
+
         if (!$account) {
             return $this->response([], '请选择正确的账号', 404);
         }
@@ -117,7 +117,7 @@ class SettingsController extends BaseController
         if ($account) {
             $account->delete();
         }
-        
+
         return $this->response();
     }
 

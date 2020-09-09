@@ -112,7 +112,8 @@ class OnlineChargeController extends Controller
 
         if ($request->method() == 'GET') {
             if (\Auth::user()) {
-                return redirect()->to('https://portal.zipto.cn/home/online-charge');
+                $url = Helper::frontendUrl();
+                return redirect()->to($url . route('home.online-charge.index', [], false));
             } else {
                 return 'charge success';
             }
@@ -123,6 +124,8 @@ class OnlineChargeController extends Controller
 
     public function paypalCallback(Request $request)
     {
+        $url = Helper::frontendUrl();
+
         $paymentId = $request->input('paymentId');
         $payerId = $request->input('PayerID');
         $userId = $request->input('u');
@@ -152,20 +155,16 @@ class OnlineChargeController extends Controller
 
                     $accountChargeOrder->save();
                     $accountChargeOrder->pay();
-
-                    Helper::flashMessage('充值成功');
-                } else {
                 }
             });
 
-            return redirect()->to('https://portal.zipto.cn/home/online-charge');
+            return redirect()->to($url . route('home.online-charge.index', ['message' => '充值成功'], false));
         } catch (PayPalConnectionException $exception) {
             $message = $exception->getMessage();
             $data = $exception->getData();
             \Log::error('paypal exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
-            Helper::flashMessage($message, 'danger');
 
-            return redirect()->to('https://portal.zipto.cn/home/online-charge');
+            return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
     }
 

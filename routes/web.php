@@ -158,14 +158,14 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         Route::post('api-token', 'AccountController@createApiToken')->name('home.account.create-token');
 
-        Route::get('mws-accounts', 'SettingsController@mwsAccounts')->name('home.settings.mws—accounts');
-        Route::get('mws-accounts/create', 'SettingsController@createMwsAccounts')->name('home.settings.mws—accounts.create');
-        Route::get('mws-accounts/{id}/edit', 'SettingsController@editMwsAccounts')->name('home.settings.mws—accounts.edit');
-        Route::get('mws-accounts/{id}/change-status', 'SettingsController@changeMwsAccountStatus')->name('home.settings.mws—accounts.change-status');
-        Route::post('mws-accounts/store', 'SettingsController@storeMwsAccounts')->name('home.settings.mws—accounts.store');
-        Route::post('mws-accounts/{id}/update', 'SettingsController@updateMwsAccount')->name('home.settings.mws—accounts.update');
-        Route::delete('mws-accounts/{id}/delete', 'SettingsController@deleteMwsAccount')->name('home.settings.mws—accounts.delete');
-        Route::post('mws-accounts/select-account', 'SettingsController@selectMwsAccount')->name('home.settings.mws—accounts.select');
+        // Route::get('mws-accounts', 'SettingsController@mwsAccounts')->name('home.settings.mws—accounts');
+        // Route::get('mws-accounts/create', 'SettingsController@createMwsAccounts')->name('home.settings.mws—accounts.create');
+        // Route::get('mws-accounts/{id}/edit', 'SettingsController@editMwsAccounts')->name('home.settings.mws—accounts.edit');
+        // Route::get('mws-accounts/{id}/change-status', 'SettingsController@changeMwsAccountStatus')->name('home.settings.mws—accounts.change-status');
+        // Route::post('mws-accounts/store', 'SettingsController@storeMwsAccounts')->name('home.settings.mws—accounts.store');
+        // Route::post('mws-accounts/{id}/update', 'SettingsController@updateMwsAccount')->name('home.settings.mws—accounts.update');
+        // Route::delete('mws-accounts/{id}/delete', 'SettingsController@deleteMwsAccount')->name('home.settings.mws—accounts.delete');
+        // Route::post('mws-accounts/select-account', 'SettingsController@selectMwsAccount')->name('home.settings.mws—accounts.select');
 
         Route::post('messages/read-all', 'MessagesController@readall')->name('home.messages.read-all');
         Route::resource('messages', 'MessagesController', ['as' => 'home']);

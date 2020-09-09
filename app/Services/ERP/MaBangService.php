@@ -95,7 +95,7 @@ class MaBangService
                 'data' => [
                     'page' => $page, //100481
                     'startTime' => '2015-08-06',
-                    'endTime' => date('Y-m-d', time)
+                    'endTime' => date('Y-m-d', time())
                 ]
             ],
             $this->getCommonData('get_product_info', $user->erp_access_token)
