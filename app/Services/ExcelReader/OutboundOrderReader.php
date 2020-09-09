@@ -81,7 +81,7 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
             if (!empty($row['shipping_channel_key'])) {
                 $shippingChannel = ShippingChannel::get($row['shipping_channel_key'], true);
                 if (!$shippingChannel) {
-                    throw new LogicException("Line: $rowIndex 物流渠道未找到");
+                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $$rowIndex]));
                 }
             }
 

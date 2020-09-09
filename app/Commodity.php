@@ -304,7 +304,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->first();
 
         if (!$warehouse) {
-            throw new LogicException("仓库{$warehouseId}未找到产品{$this->id}");
+            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                'warehouseId' => $warehouseId,
+                'commodityId' => $this->id
+            ]));
         }
 
         return $warehouse->sorting_count ?? 0;
@@ -449,7 +452,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->first();
 
         if (!$warehouse) {
-            throw new LogicException("仓库{$warehouseId}未找到产品{$this->id}");
+            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                'warehouseId' => $warehouseId,
+                'commodityId' => $this->id
+            ]));
         }
 
         $warehouse->sorting_count += $count;
@@ -463,7 +469,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->first();
 
         if (!$warehouse) {
-            throw new LogicException("仓库{$warehouseId}未找到产品{$this->id}");
+            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                'warehouseId' => $warehouseId,
+                'commodityId' => $this->id
+            ]));
         }
 
         $warehouse->sorting_count -= $count;

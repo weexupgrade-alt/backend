@@ -1019,7 +1019,9 @@ class ShippingChannel
             if ($noException) {
                 return null;
             } else {
-                throw new LogicException('渠道' . $key . '不存在 请核对');
+                throw new LogicException(__("exceptions.invalid-shipping-channel", [
+                    'key' => $key
+                ]));
             }
         }
 

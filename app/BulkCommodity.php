@@ -157,7 +157,10 @@ class BulkCommodity extends Commodity implements Auditable
             ->first();
 
         if (!$warehouse) {
-            throw new LogicException("仓库{$warehouseId}未找到产品{$this->id}");
+            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                'warehouseId' => $warehouseId,
+                'commodityId' => $this->id
+            ]));
         }
 
         $beforeCount = $warehouse->storage_count ?? 0;
@@ -185,7 +188,10 @@ class BulkCommodity extends Commodity implements Auditable
             ->first();
 
         if (!$warehouse) {
-            throw new LogicException("仓库{$warehouseId}未找到产品{$this->id}");
+            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                'warehouseId' => $warehouseId,
+                'commodityId' => $this->id
+            ]));
         }
 
         $beforeCount = $warehouse->storage_count ?? 0;
@@ -271,7 +277,10 @@ class BulkCommodity extends Commodity implements Auditable
             ->first();
 
         if (!$warehouse) {
-            throw new LogicException("仓库{$warehouseId}未找到产品{$this->id}");
+            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                'warehouseId' => $warehouseId,
+                'commodityId' => $this->id
+            ]));
         }
 
         return $warehouse;
@@ -440,7 +449,7 @@ class BulkCommodity extends Commodity implements Auditable
     {
         $commodity = BulkCommodity::find($commodityId);
         if (!$commodity) {
-            throw new LogicException("不存在的产品[{$commodityId}]");
+            throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $commodityId]));
         }
 
         $items = $commodity->storagesWithOrderBy($warehouseId);

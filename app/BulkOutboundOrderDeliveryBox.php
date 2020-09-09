@@ -135,7 +135,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
         foreach ($this->items as $item) {
             if (!$item->commodity) {
-                throw new LogicException("大宗货物所属产品不存在");
+                throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $weight += $item->commodity->weight * $item->count;
         }

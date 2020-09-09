@@ -254,7 +254,7 @@ class OutboundOrdersController extends BaseController
 
         try {
             if (!$order->shipping_channel_key) {
-                throw new LogicException('物流渠道不存在，请核对');
+                throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => '']));
             }
 
             $order->runEvent('confirm');
@@ -333,10 +333,11 @@ class OutboundOrdersController extends BaseController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
+
             if (!empty($shippingChannelKey)) {
                 $shippingChannel = ShippingChannel::get($shippingChannelKey, true);
                 if (!$shippingChannel) {
-                    throw new LogicException('物流渠道未找到');
+                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $shippingChannelKey]));
                 }
             }
 

@@ -140,9 +140,11 @@ class BulkWarehouseEntriesController extends BaseController
                 'count' => $count
             ];
         }
+
         if (!$barcodes) {
-            throw new LogicException("条码不能为空, BulkWarehouseBox构造失败");
+            throw new LogicException(__("exceptions.barcode-required"));
         }
+
         $box = BulkWarehouseBox::putAwayBuild(
             $barcodes,
             $entry->warehouse_id,

@@ -329,7 +329,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         $commodity = BulkCommodity::find($commodityId);
         if (!$commodity) {
-            throw new InventoryException("不存在的产品[{$commodityId}]");
+            throw new InventoryException(__("exceptions.commodity-not-found", ['commodityId' => $commodityId]));
         }
 
         $items = $commodity->storagesWithOrderBy($warehouseId);
@@ -341,9 +341,10 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         if ($needCount > $totalCount) {
-            throw new InventoryException(
-                "库存数量不足[{$needCount}, {$totalCount}]"
-            );
+            throw new InventoryException(__("exceptions.out-of-stock", [
+                'needCount' => $needCount,
+                'totalCount' => $totalCount
+            ]));
         }
 
         $remainNeedCount = $needCount;

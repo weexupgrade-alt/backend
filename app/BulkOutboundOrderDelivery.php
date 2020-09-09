@@ -123,7 +123,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     {
         if (!$this->is_partnered) {
             if (is_null($this->shipping_channel_key)) {
-                throw new LogicException('未选择物流渠道');
+                throw new LogicException(__("exceptions.shipping-channel-required"));
             }
         }
 
@@ -131,9 +131,9 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         if ($this->isCustomChannel()) {
             foreach ($this->boxes as $index => $box) {
                 if (is_null($box->tracking_no)) {
-                    throw new LogicException(
-                        " 箱" . ($index + 1) . "未填写Tracking"
-                    );
+                    throw new LogicException(__("exceptions.tracking-required-for", [
+                        'key' => 'Box' . ($index + 1)
+                    ]));
                 }
             }
         }
@@ -142,25 +142,29 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     public function checkShip()
     {
         $ship = $this->shipTo()->first();
+
         if (is_null($ship)) {
-            throw new LogicException("未填写地址信息");
+            throw new LogicException(__("exceptions.address-required"));
         }
 
         if (is_null($ship->company_name)) {
-            throw new LogicException("未填写名称");
+            throw new LogicException(__("exceptions.name-required"));
         }
 
         if (is_null($ship->state)) {
-            throw new LogicException("未填写州");
+            throw new LogicException(__("exceptions.state-required"));
         }
+
         if (is_null($ship->city)) {
-            throw new LogicException("未填写城市");
+            throw new LogicException(__("exceptions.city-required"));
         }
+
         if (is_null($ship->street1)) {
-            throw new LogicException("未填写地址");
+            throw new LogicException(__("exceptions.address-required"));
         }
+
         if (is_null($ship->postal_code)) {
-            throw new LogicException("未填写邮编");
+            throw new LogicException(__("exceptions.zipcode-required"));
         }
     }
 

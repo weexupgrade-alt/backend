@@ -157,7 +157,7 @@ class BulkOutboundOrdersController extends BaseController
         $order = BulkOutboundOrder::find($id);
 
         if (!$order->canPrintSubBox()) {
-            throw new \Exception("订单状态错误{$order->state}, 无法查看分箱单.");
+            throw new \Exception(__("invalid-order-state", ['state' => $order->state]));
         }
 
         $boxes = $order->boxCommodityStorages();

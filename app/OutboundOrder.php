@@ -584,7 +584,7 @@ class OutboundOrder extends ShippingOrder implements
             : $this->weight;
 
         if (is_null($this->shipping_channel_key)) {
-            throw new LogicException('请填写订单物流渠道');
+            throw new LogicException(__("exceptions.shipping-channel-required"));
         }
 
         $shippingChannel = $this->getShippingChannel();
@@ -620,10 +620,9 @@ class OutboundOrder extends ShippingOrder implements
         Helper::custom_logs('order', "validateShippingChannel => " . json_encode([$this->state, $this->orderId, $errors]));
 
         if ($throw && count($errors) > 0) {
-            throw new LogicException(
-                "物流渠道限制：\n" .
-                    $this->shippingChannelErrorsToString($errors)
-            );
+            throw new LogicException(__("exceptions.shipping-channel-errors", [
+                'shipping-channel-errors' => $this->shippingChannelErrorsToString($errors)
+            ]));
         } else {
             Log::info(json_encode($errors));
             return count($errors) > 0;
@@ -1138,9 +1137,9 @@ class OutboundOrder extends ShippingOrder implements
             if ($this->isState(static::STATE_FINISHED)) {
                 $newPrice = $this->getPriceTable();
                 if (isset($newPrice['error'])) {
-                    throw new LogicException(
-                        '无法计算新渠道价格：' . $newPrice['error']
-                    );
+                    throw new LogicException(__("exceptions.invalid-shipping-price", [
+                        'price' => $newPrice['error']
+                    ]));
                 }
 
                 $priceDifference = $newPrice['sum'] - $beforePrice['sum'];

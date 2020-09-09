@@ -287,15 +287,21 @@ class OutboundOrdersController extends BaseController
             });
 
             if (count($items) == 0 || !$itemsCount) {
-                throw new LogicException('箱子' . ($index + 1) . '货物信息不完整');
+                throw new LogicException(__("exceptions.item-required-for", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
             }
 
             if (!isset($boxData['tracking_no'])) {
-                throw new LogicException('箱子' . ($index + 1) . 'Tracking未填写');
+                throw new LogicException(__("exceptions.tracking-required-for", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
             }
 
             if (!isset($boxData['label_image_url'])) {
-                throw new LogicException('箱子' . ($index + 1) . 'Label未上传');
+                throw new LogicException(__("exceptions.label-required", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
             }
 
             // 发货信息中包含的货物
@@ -329,7 +335,9 @@ class OutboundOrdersController extends BaseController
     {
         foreach ($data as $index => $deliveryData) {
             if (!isset($deliveryData['formData'])) {
-                throw new LogicException('发货信息' . ($index + 1) . '未填写表单信息');
+                throw new LogicException(__("exceptions.delivery-shipto-error", [
+                    'index' => ($index + 1)
+                ]));
             }
 
             $formData = $deliveryData['formData'];
@@ -414,7 +422,9 @@ class OutboundOrdersController extends BaseController
                 }
 
                 if (count($items) == 0) {
-                    throw new LogicException('发货信息' . ($index + 1) . '未填写货物信息');
+                    throw new LogicException(__("exceptions.delivery-items-error", [
+                        'index' => ($index + 1)
+                    ]));
                 }
 
                 // 需求货物信息

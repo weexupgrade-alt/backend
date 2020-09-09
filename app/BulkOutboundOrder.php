@@ -414,7 +414,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         foreach ($this->deliveries as $delivery) {
             // 存在缺货的delivery 校验失败
             if ($delivery->stockOut()) {
-                throw new LogicException('库存不足，请检查货物库存后重试');
+                throw new LogicException(__("exceptions.not-enough-inventory"));
             }
         }
 
@@ -999,7 +999,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function charge()
     {
         if (!isset($this->priceTable['sum'])) {
-            throw new LogicException('订单无法计算价格');
+            throw new LogicException(__("exceptions.invalid-order-price"));
         }
 
         if ($this->state == static::STATE_CHARGING) {
@@ -1143,7 +1143,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             try {
                 $delivery->getLabel();
             } catch (LogicException $exception) {
-                throw new LogicException('发货信息' . ($deliveryIndex + 1) . '中的' . $exception->getMessage());
+                throw new LogicException(__("exceptions.delivery-error", [
+                    'deliveryIndex' => ($deliveryIndex + 1),
+                    'message' => $exception->getMessage()
+                ]));
             }
         }
     }
@@ -1166,7 +1169,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     }
                 }
             } catch (LogicException $exception) {
-                throw new LogicException('发货信息' . ($deliveryIndex + 1) . '中的' . $exception->getMessage());
+                throw new LogicException(__("exceptions.delivery-error", [
+                    'deliveryIndex' => ($deliveryIndex + 1),
+                    'message' => $exception->getMessage()
+                ]));
             }
         }
 

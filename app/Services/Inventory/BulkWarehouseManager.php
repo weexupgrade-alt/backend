@@ -46,7 +46,10 @@ class BulkWarehouseManager
                 $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
 
                 if (!$warehouse) {
-                    throw new InventoryException("仓库{$warehouseId}未找到产品{$commodity->id}");
+                    throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
+                        'warehouseId' => $warehouseId,
+                        'commodityId' => $commodity->id
+                    ]));
                 }
 
                 $beforeCount = $warehouse->storage_count ?? 0;

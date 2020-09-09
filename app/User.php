@@ -314,9 +314,12 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
                     return false;
                 }
 
-                throw new UserStatementException(
-                    "客户余额和信用额度不足，无法扣减余额，客户余额为：{$beforeAmount} ，信用额度：{$this->credit}，尝试扣款金额：{$amount}，扣费原因：{$remark} "
-                );
+                throw new UserStatementException(__("exceptions.deduce-balance-failed", [
+                    'beforeAmount' => $beforeAmount,
+                    'credit' => $this->credit,
+                    'amount' => $amount,
+                    'remark' => $remark
+                ]));
             }
 
             // 保存新余额

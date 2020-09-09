@@ -119,7 +119,7 @@ class UserStatementsController extends BaseController
         $user = User::find($userId);
 
         if (is_null($user)) {
-            throw new LogicException('无效的客户ID 请核对');
+            throw new LogicException(__("exceptions.invalid-user-id"));
         }
 
         if ($amount == 0) {

@@ -213,7 +213,7 @@ class ReturnPlanEntriesController extends BaseController
                 $tracking = $box->trackingNumber;
 
                 if (!$tracking) {
-                    throw new LogicException('所有箱子的Tracking都必须填写');
+                    throw new LogicException(__("exceptions.tracking-required"));
                 }
 
                 $existCheck = ReturnPlanEntryBox::query()

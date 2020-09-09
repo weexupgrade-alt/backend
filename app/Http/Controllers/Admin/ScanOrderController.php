@@ -148,7 +148,7 @@ class ScanOrderController extends BaseController
         $material   = PackingMaterial::find($materialId);
 
         if (!$material) {
-            throw new LogicException('包材不存在 请重新选择包材');
+            throw new LogicException(__("exceptions.package-not-found"));
         }
 
         $order = OutboundOrder::decideTrashed()->find($id);

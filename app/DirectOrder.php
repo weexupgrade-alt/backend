@@ -26,7 +26,7 @@ class DirectOrder extends OutboundOrder implements Auditable
     public function validateShippingChannel($throw = true, $scanParams = null)
     {
         if (is_null($this->shipping_channel_key)) {
-            throw new LogicException('请填写订单物流渠道');
+            throw new LogicException(__("exceptions.shipping-channel-required"));
         }
 
         $shippingChannel = $this->getShippingChannel();
@@ -34,25 +34,19 @@ class DirectOrder extends OutboundOrder implements Auditable
         if (
             !$shippingChannel->canUseChannel($this->order_type, $this->user_id)
         ) {
-            throw new LogicException(
-                $this->shipping_channel_key . '渠道不可用 请选择其他渠道'
-            );
+            throw new LogicException(__('invalid-shipping-channel', [
+                'key' => $this->shipping_channel_key
+            ]));
         }
 
         if ($shippingChannel->getAttribute('use_remote_zone') == 'true') {
             $codeList = config('shipping.remote_area_zone');
-            $zipCode = substr($this->getCustomPostalCode(), 0, 5);
-            if (in_array($zipCode, $codeList)) {
-                throw new LogicException(
-                    '邮编' . $this->getCustomPostalCode() . '不在服务区域内'
-                );
-            }
-
-            $zipCode = substr($this->getCustomPostalCode(), 0, 3);
-            if (in_array($zipCode, $codeList)) {
-                throw new LogicException(
-                    '邮编' . $this->getCustomPostalCode() . '不在服务区域内'
-                );
+            $zipCode5 = substr($this->getCustomPostalCode(), 0, 5);
+            $zipCode3 = substr($this->getCustomPostalCode(), 0, 3);
+            if (in_array($zipCode5, $codeList) || in_array($zipCode3, $codeList)) {
+                throw new LogicException(__('invalid-zipcode', [
+                    'zipcode' => $this->getCustomPostalCode()
+                ]));
             }
         }
 

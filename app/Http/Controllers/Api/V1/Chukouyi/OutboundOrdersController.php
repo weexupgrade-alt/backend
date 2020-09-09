@@ -61,7 +61,7 @@ class OutboundOrdersController extends ApiController
 
         $countries = config('countries');
         if (!isset($countries[$shipTo['Address']['Country']['Code']])) {
-            throw new LogicException('国家代码不正确，请输入两位国家代码');
+            throw new LogicException(__("exceptions.country-code-error"));
         }
 
         if (!isset($shipTo['Address']['City'])) {

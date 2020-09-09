@@ -32,9 +32,9 @@ return [
                 ]
             ],
 
-            'Service' => [
-                'Code' => 'ULU' // 出口易
-            ],
+            // 'Service' => [
+            //     'Code' => 'ULU' // 出口易
+            // ],
         ],
         'label_watermark_params' => $uspsWatermarkParams,
         'zone_table' => 'usps_zone',

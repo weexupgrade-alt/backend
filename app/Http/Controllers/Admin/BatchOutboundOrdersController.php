@@ -188,7 +188,9 @@ class BatchOutboundOrdersController extends BaseController
 
             foreach ($orders as $order) {
                 if ($order->stockOut()) {
-                    throw new LogicException('订单' . $order->orderId . '库存不足');
+                    throw new LogicException(__("exceptions.not-enough-inventory-for", [
+                        'key' => $order->orderId
+                    ]));
                 }
                 $order->runEvent('sort');
             }

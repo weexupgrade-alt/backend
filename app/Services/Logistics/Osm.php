@@ -50,9 +50,11 @@ class Osm extends Carrier
     public function resolveResponse($response)
     {
         $base64PdfContent = $response['LabelBase64'];
+
         if (empty($base64PdfContent)) {
-            throw new \Exception('订单创建失败');
+            throw new \Exception(__("exceptions.create-order-failed"));
         }
+
         $image = base64_decode($base64PdfContent);
         $im = new \Imagick();
         $im->setResolution(530, 532);

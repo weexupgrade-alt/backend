@@ -129,11 +129,11 @@ trait WarehouseEntriesController
 
         if ($type == 'direct_order') {
             if (count($directOrderIds) < 1) {
-                throw new LogicException('没有选择虚拟仓订单');
+                throw new LogicException(__("exceptions.direct-order-required"));
             }
         } else {
             if (count($boxes) < 1) {
-                throw new LogicException('没有设置箱子');
+                throw new LogicException(__("exceptions.box-required"));
             }
         }
 
