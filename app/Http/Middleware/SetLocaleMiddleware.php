@@ -15,7 +15,8 @@ class SetLocaleMiddleware
      */
     public function handle($request, Closure $next)
     {
-        $lang = $request->headers->get('language');
+        $requestLang = $request->input('language');
+        $lang = $requestLang ?: $request->headers->get('language');
 
         if ($lang == 'en_US') {
             \App::setLocale('en');
