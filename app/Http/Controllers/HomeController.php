@@ -26,6 +26,32 @@ class HomeController extends BaseController
         return $this->response(compact('unreadMessageCount', 'amount', 'balance', 'credit'));
     }
 
+    public function personalTokens()
+    {
+        $erpAccounts = [
+            [
+                'name' => '至美通',
+                'token' => Auth::user()->api_token
+            ],
+        ];
+
+        if (Auth::user()->erp_name) {
+            $account = [
+                'name' => Auth::user()->erp_name,
+                'client_id' => Auth::user()->erp_account_id,
+                'token' => Auth::user()->erp_access_token,
+            ];
+
+            if (Auth::user()->erp_name == User::ERP_MABANG) {
+                $account['name'] = '马帮';
+            }
+
+            $erpAccounts[] = $account;
+        }
+
+        return $this->response($erpAccounts);
+    }
+
     public function warehouses()
     {
         $warehouses = Warehouse::all();

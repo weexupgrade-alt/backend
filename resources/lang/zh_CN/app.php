@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: huhet
@@ -55,8 +56,8 @@ return [
     'submit' => '提交',
     'save' => '保存',
 
-    'created-at'=>'创建时间',
-    'updated-at' =>'修改时间',
+    'created-at' => '创建时间',
+    'updated-at' => '修改时间',
     'password' => '密码',
     'mobile-phone' => '手机号',
 
@@ -90,7 +91,12 @@ return [
     'sum-of-money' => '金额',
 
     'charge' => '充值',
+    'charge-deposit' => '余额',
     'charge-amount' => '充值金额（美元）',
+    'charge-tip' => 'Paypal 在线充值收取5%的手续费',
+    'paypal' => 'PayPal',
+    'online-transfer' => '网银支付',
+    'wechat-pay' => '微信支付',
     'payment' => '支付方式',
     'charge-success' => '充值成功',
 

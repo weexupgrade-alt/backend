@@ -10,7 +10,7 @@
                 <div class="ant-row ant-form-item" style="margin-top: 20px;">
                     <div class="ant-col ant-form-item-label ant-col-xs-24 ant-col-sm-7">
                         <label for="balance" class="ant-form-item-required" title="">
-                            <span>余额</span>
+                            <span>{{ __('app.charge-deposit') }}</span>
                         </label>
                     </div>
                     <div class="ant-col ant-form-item-control-wrapper ant-col-xs-24 ant-col-sm-12 ant-col-md-10">
@@ -25,19 +25,19 @@
                 @include('components.form-item', [
                     'name' => 'amount',
                     'id' => 'amount',
-                    'field' => '充值金额（美元）',
-                    'tips' => 'Paypal 在线充值收取5%的手续费'
+                    'field' => {{ __('app.charge-amount') }},
+                    'tips' => {{ __('app.charge-tip') }}
                 ])
 
                 @include('components.form-item', [
                     'name' => 'payment',
                     'id' => 'payment',
-                    'field' => '支付方式',
+                    'field' => {{ __('app.payment') }},
                     'value' => 'paypal',
                     'radios' => [
-                        ['paypal', 'PayPal'],
-                        ['joinpay-union', '网银支付'],
-                        ['joinpay-wechat', '微信支付'],
+                        ['paypal', {{ __('app.paypal') }}],
+                        ['joinpay-union', {{ __('app.online-transfer') }}],
+                        ['joinpay-wechat', {{ __('app.wechat-pay') }}],
                     ],
                 ])
 
@@ -47,7 +47,7 @@
                             <div class="ant-form-item-children">
                                 <span id="pay-result" data-result="" style="display:none;"></span>
                                 <button type="button" id="charge-submit" class="ant-btn ant-btn-primary ant-btn-two-chinese-chars">
-                                    <span>充值</span>
+                                    <span>{{ __('app.submit') }}</span>
                                 </button>
                             </div>
                         </div>

@@ -67,13 +67,9 @@ Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.ver
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
-    // 个人 API TOKEN
-    Route::get('personal-tokens', function () {
-        return view('home.account.personal_access_token');
-    })->name('home.account.personal-tokens');
-
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
 
+    Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
     Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('home.qiniu-token');
     Route::get('/', 'HomeController@index')->name('user.dashboard');
 

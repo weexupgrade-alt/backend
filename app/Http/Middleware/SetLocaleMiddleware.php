@@ -15,21 +15,13 @@ class SetLocaleMiddleware
      */
     public function handle($request, Closure $next)
     {
-        $langHeader = $request->headers->get('accept-language');
-        $browserLang = substr($langHeader, 0, 2);
-        $cookieLang = \Cookie::get('language');
+        $lang = $request->headers->get('language');
 
-        $lang = $browserLang;
-
-        if ($cookieLang) {
-            $lang = \Crypt::decryptString($cookieLang);
-        }
-
-        if ($lang == 'en') {
+        if ($lang == 'en_US') {
             \App::setLocale('en');
         }
 
-        if (env('DUSK')) {
+        if ($lang == 'zh_CN') {
             \App::setLocale('zh_CN');
         }
 

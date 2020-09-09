@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: huhet
@@ -50,8 +51,8 @@ return [
     'submit' => 'Submit',
     'save' => 'Save',
 
-    'created-at'=>'Created At',
-    'updated-at' =>'Updated At',
+    'created-at' => 'Created At',
+    'updated-at' => 'Updated At',
     'password' => 'Password',
     'mobile-phone' => 'Mobile Phone',
 
@@ -85,7 +86,12 @@ return [
     'sum-of-money' => 'Sum Of Money',
 
     'charge' => 'Charge',
+    'charge-deposit' => 'Deposit Amount',
     'charge-amount' => 'Recharge Amount(USD)',
+    'charge-tip' => 'A 5% transaction fee will be applied for PayPal.',
+    'paypal' => 'PayPal',
+    'online-transfer' => 'Online Transfer',
+    'wechat-pay' => 'Wechat Pay',
     'payment' => 'Payment Method',
     'charge-success' => 'Charge Successful',
 
