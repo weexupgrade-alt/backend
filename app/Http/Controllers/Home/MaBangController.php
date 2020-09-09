@@ -41,7 +41,7 @@ class MaBangController extends BaseController
         $res = json_decode($res);
 
         if ($res->code == 10001) {
-            return $this->response(['location' => $res->data->url]);
+            return $this->response(['location' => urlencode($res->data->url)]);
         } else {
             return $this->response([], '授权失败', 401);
         }
