@@ -86,6 +86,7 @@ return [
     'no-charges-information' => '暂无价格信息',
     'item-name' => '项目名称',
     'base-price' => 'Base Price',
+    'additional-charge' => '附加费',
     'discount' => '折扣',
     'rate' => '费率',
     'sum-of-money' => '金额',

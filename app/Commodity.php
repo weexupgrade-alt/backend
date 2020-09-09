@@ -166,12 +166,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
     }
 
-    public function setdeclareEnglishNameAttribute($value)
+    public function getDeclareNameAttribute()
+    {
+        return \App::getLocale() == 'zh_CN' ? $this->declareChineseName : $this->declareEnglishName;
+    }
+
+    public function setDeclareEnglishNameAttribute($value)
     {
         $this->attributes['declareEnglishName'] = str_replace("'", "’", trim($value));
     }
 
-    public function setdeclareChineseNameAttribute($value)
+    public function setDeclareChineseNameAttribute($value)
     {
         $this->attributes['declareChineseName'] = str_replace("'", "’", trim($value));
     }

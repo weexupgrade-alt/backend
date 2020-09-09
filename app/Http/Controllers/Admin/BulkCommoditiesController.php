@@ -42,6 +42,8 @@ class BulkCommoditiesController extends BaseController
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(50);
+        // TODO 20200910 中英文临时处理
+        $isChinese = \App::getLocale() == 'zh_CN';
 
         foreach ($logs as $key => $log) {
             //获取商品信息
@@ -49,29 +51,29 @@ class BulkCommoditiesController extends BaseController
 
             if (isset($commodity)) {
                 $logs[$key]['user_id'] = $commodity->user_id;
-                $logs[$key]['name'] = $commodity->declareChineseName;
+                $logs[$key]['name'] = $commodity->declareName;
                 $logs[$key]['bar_code'] = $commodity->barCode;
 
                 if (isset($log->meta['entry_id'])) {
-                    $logs[$key]['type'] = '头程入库';
+                    $logs[$key]['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
                     $logs[$key]['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 } elseif (isset($log->meta['order_id'])) {
                     $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
                     $logs[$key]['type'] = empty($order) ? "" : $order->type;
                     $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
-                    $logs[$key]['type'] = '弃置';
+                    $logs[$key]['type'] = $isChinese ? '弃置' : 'Dispose';
                     $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
-                    $logs[$key]['type'] = '大转小';
+                    $logs[$key]['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
                     $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } else {
-                    $logs[$key]['type'] = '退仓入库';
+                    $logs[$key]['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
                     $logs[$key]['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 }
 
                 if (isset($log->meta['change-type']) && $log->meta['change-type'] == 'delete-plan') {
-                    $logs[$key]['type'] = '储位清空';
+                    $logs[$key]['type'] = $isChinese ? '储位清空' : 'Storage Unit Clear';
                     $logs[$key]['count'] = $log->meta['count'];
                 }
             }

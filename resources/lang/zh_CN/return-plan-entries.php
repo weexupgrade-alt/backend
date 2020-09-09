@@ -95,7 +95,7 @@ return [
     'print' => '打印',
     'delete' => '删除',
     'basic-info' => '基本信息',
-    'state' => '所有状态',
+    'state' => '状态',
     'tracking-number' => '跟踪号',
     'created-at' => '创建时间',
 ];

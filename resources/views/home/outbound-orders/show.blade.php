@@ -6,7 +6,7 @@
                 <th>{{trans('app.user-id')}}</th>
                 <th>{{trans('outbound-orders.order-id')}}</th>
                 <th>{{trans('outbound-orders.shipping-method')}}</th>
-                <th>订单重量(g)</th>
+                <th>{{trans('outbound-orders.weight')}}</th>
                 <th>{{trans('outbound-orders.tracking-number')}}</th>
                 <th>{{trans('outbound-orders.status')}}</th>
                 @if($order->hasScanOrderAt())
@@ -52,7 +52,6 @@
     </table>
 </div>
 @endcomponent
-
 
 @component('components.panel', ['title' => trans('outbound-orders.receiver-information')])
     <table style="word-break:break-word;width:100%;">

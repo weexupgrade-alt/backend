@@ -48,7 +48,7 @@ if (isset($sub)) {
             @endforeach
             <tr>
                 <!-- 附加费从各个费用中扣除，单独放一行显示 -->
-                <td>附加费</td>
+                <td>{{trans('app.additional-charge')}}</td>
                 <td>{{$totalAddtion}}</td>
                 <td>--</td>
                 <td>{{$totalAddtion}}</td>

@@ -81,6 +81,7 @@ return [
     'no-charges-information' => 'No Charges Information',
     'item-name' => 'Item Name',
     'base-price' => 'Base Price',
+    'additional-charge' => 'Additional Charge',
     'discount' => 'Discount',
     'rate' => 'Rate',
     'sum-of-money' => 'Sum Of Money',

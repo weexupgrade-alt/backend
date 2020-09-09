@@ -1,11 +1,11 @@
-@component('components.panel', ['title' => '订单信息'])
+@component('components.panel', ['title' => trans('return-orders.shipping-order-information')])
     <table style="word-break:break-word;width:100%;">
         <thead class="ant-table-thead wrapline">
-            <th>客户ID</th>
-            <th>订单号</th>
-            <th>运输方式</th>
-            <th>跟踪号</th>
-            <th>订单状态</th>
+            <th>{{trans('app.user-id')}}</th>
+            <th>{{trans('return-orders.order-id')}}</th>
+            <th>{{trans('return-orders.shipping-method')}}</th>
+            <th>{{trans('return-orders.tracking-number')}}</th>
+            <th>{{trans('return-orders.status')}}</th>
         </thead>
         <tbody class="ant-table-tbody wrapline">
             <td>{{ $order->user_id }}</td>
@@ -17,15 +17,15 @@
     </table>
 @endcomponent
 
-@component('components.panel', ['title' => '发件人信息'])
+@component('components.panel', ['title' => trans('return-orders.sender-information')])
     <table style="word-break:break-word;width:100%;">
         <thead class="ant-table-thead wrapline">
-            <th>姓名</th>
-            <th>电话</th>
-            <th>邮编</th>
-            <th>州</th>
-            <th>城市</th>
-            <th>地址1</th>
+            <th>{{trans('return-orders.name')}}</th>
+            <th>{{trans('return-orders.contact-info')}}</th>
+            <th>{{trans('return-orders.postal-code')}}</th>
+            <th>{{trans('return-orders.state')}}</th>
+            <th>{{trans('return-orders.city')}}</th>
+            <th>{{trans('return-orders.address1')}}</th>
         </thead>
         <tbody class="ant-table-tbody wrapline">
             <td>{{ $order->shipFrom->contact_name }}</td>
@@ -38,15 +38,15 @@
     </table>
 @endcomponent
 
-@component('components.panel', ['title' => '退货货物信息'])
+@component('components.panel', ['title' => trans('return-orders.return-order-commodities')])
     <table style="word-break:break-word;width:100%;">
         <thead class="ant-table-thead wrapline">
         <tr>
-            <th>条码</th>
+            <th>{{trans('return-orders.barcode')}}</th>
             <th>SKU</th>
-            <th>申报中文名称</th>
-            <th>申报英文名称</th>
-            <th>数量</th>
+            <th>{{trans('return-orders.chinese-name')}}</th>
+            <th>{{trans('return-orders.english-name')}}</th>
+            <th>{{trans('return-orders.amount')}}</th>
         </tr>
         </thead>
         <tbody class="ant-table-tbody wrapline">

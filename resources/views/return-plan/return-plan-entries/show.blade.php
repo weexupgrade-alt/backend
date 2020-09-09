@@ -1,12 +1,12 @@
-@component('components.panel', ['title' => __('基本信息')])
+@component('components.panel', ['title' => __('return-plan-entries.basic-info')])
     <div class="table-responsive">
         <table style="word-break:break-word;width:100%;">
             <thead class="ant-table-thead">
                 <tr>
-                    <th>卡车发货</th>
-                    <th>箱数</th>
-                    <th>发件人</th>
-                    <th>备注</th>
+                    <th>{{trans('return-plan-entries.truck-delivery')}}</th>
+                    <th>{{trans('return-plan-entries.boxes_count')}}</th>
+                    <th>{{trans('return-plan-entries.sender')}}</th>
+                    <th>{{trans('return-plan-entries.note')}}</th>
                 </tr>
             </thead>
             <tbody class="ant-table-tbody">
@@ -22,7 +22,7 @@
 @endcomponent
 
 @foreach($entry->boxes as $index => $box)
-    @component('components.panel', ['title' => __('箱子') . ($index + 1) . " Tracking: {$box->trackingNumber} 状态：" . __($box->state) ])
+    @component('components.panel', ['title' => __('return-plan-entries.box') . ($index + 1) . " Tracking: {$box->trackingNumber} " . __('return-plan-entries.state') . "：" . __($box->state) ])
         @include('admin.return-plan-entries.box', ['box' => $box])
     @endcomponent
 @endforeach

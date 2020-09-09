@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: huhet
@@ -64,6 +65,7 @@ return [
      * */
 
     'return-order-list' => 'Return Order List',
+    'return-order-commodities' => 'Return Order Commodities',
     'order-id' => 'Order Id',
     'search' => 'Search',
     'draft' => 'Draft',
@@ -72,5 +74,8 @@ return [
     'deleted' => 'Deleted',
     'reference-number' => 'Reference Number',
     'shipping-method' => 'Shippint Method',
+    'tracking-number' => 'Tracking Number',
+    'barcode' => 'Barcode',
+    'status' => 'Status',
     'operation' => 'Operation',
 ];

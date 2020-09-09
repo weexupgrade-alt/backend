@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: huhet
@@ -63,6 +64,7 @@ return [
      * */
 
     'return-order-list' => '退件订单列表',
+    'return-order-commodities' => '退货货物信息',
     'order-id' => '订单号',
     'search' => '查询',
     'draft' => '草稿',
@@ -71,5 +73,8 @@ return [
     'deleted' => '已删除',
     'reference-number' => '参考号',
     'shipping-method' => '物流渠道',
+    'tracking-number' => '跟踪号',
+    'barcode' => '条码',
+    'status' => '状态',
     'operation' => '操作',
 ];

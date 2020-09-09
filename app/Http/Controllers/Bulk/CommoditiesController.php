@@ -132,6 +132,8 @@ class CommoditiesController extends BaseController
         }
 
         $logs = $query->orderBy('id', 'desc')->get();
+        // TODO 20200910 中英文临时处理
+        $isChinese = \App::getLocale() == 'zh_CN';
         $result = [];
 
         foreach ($logs as $log) {
@@ -139,24 +141,24 @@ class CommoditiesController extends BaseController
             $commodity = BulkCommodity::withTrashed()->where('user_id', \Auth::user()->id)->find($log->meta['commodity_id']);
 
             if (isset($commodity->barCode)) {
-                $item['name'] = $commodity->declareChineseName;
+                $item['name'] = $commodity->declareName;
                 $item['bar_code'] = $commodity->barCode;
 
                 if (isset($log->meta['entry_id'])) {
-                    $item['type'] = '头程入库';
+                    $item['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
                     $item['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 } elseif (isset($log->meta['order_id'])) {
                     $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
                     $item['type'] = empty($order) ? "" : $order->type;
                     $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
-                    $item['type'] = '弃置';
+                    $item['type'] = $isChinese ? '弃置' : 'Dispose';
                     $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
-                    $item['type'] = '大转小';
+                    $item['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
                     $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } else {
-                    $item['type'] = '退仓入库';
+                    $item['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
                     $item['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 }
                 $result[] = $item;
