@@ -25,19 +25,19 @@
                 @include('components.form-item', [
                     'name' => 'amount',
                     'id' => 'amount',
-                    'field' => {{ __('app.charge-amount') }},
-                    'tips' => {{ __('app.charge-tip') }}
+                    'field' => __('app.charge-amount'),
+                    'tips' => __('app.charge-tip')
                 ])
 
                 @include('components.form-item', [
                     'name' => 'payment',
                     'id' => 'payment',
-                    'field' => {{ __('app.payment') }},
+                    'field' => __('app.payment'),
                     'value' => 'paypal',
                     'radios' => [
-                        ['paypal', {{ __('app.paypal') }}],
-                        ['joinpay-union', {{ __('app.online-transfer') }}],
-                        ['joinpay-wechat', {{ __('app.wechat-pay') }}],
+                        ['paypal', __('app.paypal')],
+                        ['joinpay-union', __('app.online-transfer')],
+                        ['joinpay-wechat', __('app.wechat-pay')],
                     ],
                 ])
 
