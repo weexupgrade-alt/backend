@@ -12,7 +12,7 @@ class IndexController extends Controller
         $user = \Auth::user();
 
         if (!$user->can_use_bulk_service) {
-            return $this->response([], '未开通大宗服务', 422);
+            return $this->response([], __("exceptions.unactivated-bulk-service"), 422);
         }
 
         return $this->response([

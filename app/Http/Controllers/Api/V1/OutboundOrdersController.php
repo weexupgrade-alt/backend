@@ -287,7 +287,7 @@ class OutboundOrdersController extends ApiController
     public function dierctOrder(Request $request)
     {
         if (!Auth::user()->can_use_direct_order) {
-            throw new LogicException('未开通虚拟仓业务');
+            throw new LogicException(__("exceptions.unactivated-direct-order-service"));
         }
 
         $warehouseId = $request->json('warehouse_id');

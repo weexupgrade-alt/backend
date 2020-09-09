@@ -39,7 +39,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
-            return $this->response([], '未开通退件认领功能', 422);
+            return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
         }
 
         $data = $order->toArray();

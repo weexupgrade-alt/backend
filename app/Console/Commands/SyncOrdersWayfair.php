@@ -10,7 +10,6 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkOutboundOrderDeliveryBoxItem;
-use App\OrderItem;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
 use App\Services\Sales\WayfairService;

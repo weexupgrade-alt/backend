@@ -1,6 +1,13 @@
 <?php
 
 return [
+    // 未开通服务
+    'unactivated-inventory-transfer-service' => 'Inventory Transfer Service is not Activated',
+    'unactivated-bulk-service' => 'Bulk Service is not Activated',
+    'unactivated-support-ticket-service' => 'Message Center is not Activated',
+    'unactivated-direct-order-service' => 'ZIPTO Direct Order Service is not Activated',
+    'unactivated-return-order-service' => 'Return Claim Service is not Activated',
+
     // 客户
     'invalid-user-id' => 'Invalid User ID',
 

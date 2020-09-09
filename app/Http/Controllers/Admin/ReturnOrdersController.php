@@ -85,7 +85,7 @@ class ReturnOrdersController extends BaseController
         $order = OutboundOrder::find($id);
 
         if (!$order->user->can_claim) {
-            return $this->response([], '未开通退件认领功能', 422);
+            return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
         }
 
         $res = [];
