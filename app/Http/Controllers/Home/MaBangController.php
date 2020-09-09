@@ -14,10 +14,6 @@ use App\Services\ERP\MaBangService;
 use Illuminate\Http\Request;
 use App\Commodity;
 use App\OutboundOrder;
-use App\OrderAddress;
-use App\OrderItem;
-use App\Helper;
-use DB;
 
 class MaBangController extends BaseController
 {
