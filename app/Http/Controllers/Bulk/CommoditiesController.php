@@ -134,44 +134,45 @@ class CommoditiesController extends BaseController
         $logs = $query->orderBy('id', 'desc')->get();
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
-        $result = [];
 
-        foreach ($logs as $log) {
-            $item = $log->toArray();
+        $collect = $logs->getCollection()->transform(function ($log) use ($isChinese) {
             $commodity = BulkCommodity::withTrashed()->where('user_id', \Auth::user()->id)->find($log->meta['commodity_id']);
 
             if (isset($commodity->barCode)) {
-                $item['name'] = $commodity->declareName;
-                $item['bar_code'] = $commodity->barCode;
+                $log['name'] = $commodity->declareName;
+                $log['bar_code'] = $commodity->barCode;
 
                 if (isset($log->meta['entry_id'])) {
-                    $item['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
-                    $item['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                    $log['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
+                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 } elseif (isset($log->meta['order_id'])) {
                     $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
-                    $item['type'] = empty($order) ? "" : $order->type;
-                    $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $log['type'] = empty($order) ? "" : $order->type;
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
-                    $item['type'] = $isChinese ? '弃置' : 'Dispose';
-                    $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $log['type'] = $isChinese ? '弃置' : 'Dispose';
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
-                    $item['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
-                    $item['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $log['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } else {
-                    $item['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
-                    $item['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                    $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
+                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 }
-                $result[] = $item;
             }
-        }
+
+            return $log;
+        });
 
         if ($queryType) {
-            $result = collect($result)->filter(function ($log) use ($queryType) {
+            $collect = $collect->filter(function ($log) use ($queryType) {
                 return $log['type'] == $queryType;
             });
         }
 
-        return $this->response($result);
+        $logs->setCollection($collect->values());
+
+        return $this->response($logs);
     }
 
     public function discard(Request $request, $id)

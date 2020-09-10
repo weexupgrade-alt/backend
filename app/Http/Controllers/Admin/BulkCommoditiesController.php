@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
-use App\Commodity;
+use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\ModelLog;
 use Illuminate\Http\Request;
@@ -45,51 +45,56 @@ class BulkCommoditiesController extends BaseController
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
 
-        foreach ($logs as $key => $log) {
+        $collect = $logs->getCollection()->transform(function ($log) use ($isChinese) {
             //获取商品信息
             $commodity = BulkCommodity::withTrashed()->find($log->meta['commodity_id']);
 
             if (isset($commodity)) {
-                $logs[$key]['user_id'] = $commodity->user_id;
-                $logs[$key]['name'] = $commodity->declareName;
-                $logs[$key]['bar_code'] = $commodity->barCode;
+                $log['user_id'] = $commodity->user_id;
+                $log['name'] = $commodity->declareName;
+                $log['bar_code'] = $commodity->barCode;
 
                 if (isset($log->meta['entry_id'])) {
-                    $logs[$key]['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
-                    $logs[$key]['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                    $log['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
+                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 } elseif (isset($log->meta['order_id'])) {
                     $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
-                    $logs[$key]['type'] = empty($order) ? "" : $order->type;
-                    $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $log['type'] = empty($order) ? "" : $order->type;
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
-                    $logs[$key]['type'] = $isChinese ? '弃置' : 'Dispose';
-                    $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $log['type'] = $isChinese ? '弃置' : 'Dispose';
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
-                    $logs[$key]['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
-                    $logs[$key]['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    $log['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                 } else {
-                    $logs[$key]['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
-                    $logs[$key]['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                    $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
+                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 }
 
                 if (isset($log->meta['change-type']) && $log->meta['change-type'] == 'delete-plan') {
-                    $logs[$key]['type'] = $isChinese ? '储位清空' : 'Storage Unit Clear';
-                    $logs[$key]['count'] = $log->meta['count'];
+                    $log['type'] = $isChinese ? '储位清空' : 'Storage Unit Clear';
+                    $log['count'] = $log->meta['count'];
                 }
             }
-        }
+
+            return $log;
+        });
 
         if ($queryType) {
-            $logs = $logs->filter(function ($log) use ($queryType) {
+            $collect = $collect->filter(function ($log) use ($queryType) {
                 return $log['type'] == strtolower($queryType);
             });
         }
 
         if ($queryUserId) {
-            $logs = $logs->filter(function ($log) use ($queryUserId) {
+            $collect = $collect->filter(function ($log) use ($queryUserId) {
                 return $log['user_id'] == $queryUserId;
             });
         }
+
+        $logs->setCollection($collect->values());
+        // $logs = new LengthAwarePaginator($collect, $collect->count(), 50);
 
         return $this->response($logs);
     }

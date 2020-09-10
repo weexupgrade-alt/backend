@@ -20,7 +20,7 @@ class SupportTicketsController extends BaseController
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
-            return $this->response([], __("exceptions.unactivated-support-ticket-service"), 422);
+            return $this->response(['redirect' => 'user.dashboard'], __("exceptions.unactivated-support-ticket-service"), 422);
         }
 
         $queryUserId = $request->input('queryUserId');
@@ -82,7 +82,7 @@ class SupportTicketsController extends BaseController
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
-            return $this->response([], __("exceptions.unactivated-support-ticket-service"), 422);
+            return $this->response(['redirect' => 'user.dashboard'], __("exceptions.unactivated-support-ticket-service"), 422);
         }
 
         return $this->response();

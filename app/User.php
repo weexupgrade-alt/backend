@@ -28,6 +28,7 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     const ERP_ECPP = 'ECPP';
     const ERP_YICANG = 'ECang';
     const ERP_SDGJ = 'SDGJ';
+    const ERP_IOTEASY = 'IOTEASY';
 
     const SALES_WAYFAIR = 'wayfair';
     const SALES_WALMART = 'walmart';
@@ -173,6 +174,7 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
             static::ERP_ECPP,
             static::ERP_YICANG,
             static::ERP_SDGJ,
+            static::ERP_IOTEASY,
         ];
 
         // 用户自建ERP

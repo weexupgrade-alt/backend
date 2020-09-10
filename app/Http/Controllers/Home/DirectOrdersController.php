@@ -22,7 +22,7 @@ class DirectOrdersController extends BaseController
     public function index(Request $request)
     {
         if (!\Auth::user()->can_use_direct_order) {
-            return $this->response([], __("exceptions.unactivated-direct-order-service"), 422);
+            return $this->response(['redirect' => 'user.dashboard'], __("exceptions.unactivated-direct-order-service"), 422);
         }
 
         $queryPerPage = $request->input('perPage');
@@ -41,7 +41,7 @@ class DirectOrdersController extends BaseController
     public function create()
     {
         if (!\Auth::user()->can_use_direct_order) {
-            return $this->response([], __("exceptions.unactivated-direct-order-service"), 422);
+            return $this->response(['redirect' => 'user.dashboard'], __("exceptions.unactivated-direct-order-service"), 422);
         }
 
         return $this->response();
