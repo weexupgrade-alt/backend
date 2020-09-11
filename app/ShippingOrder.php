@@ -376,7 +376,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     {
         $volume = $this->calcVolume(); // 体积 立方厘米
         // 处以体积参数后 单位为kg 转换为g
-        return round($volume / $volWeightParameter, 1) * 1000;
+        return round($volume / $volWeightParameter, 2) * 1000;
     }
 
     /**

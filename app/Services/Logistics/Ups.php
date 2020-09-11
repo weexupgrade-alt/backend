@@ -511,7 +511,11 @@ class Ups extends Carrier
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
         $overlengthWeight = $overlength ? 90 : 0;
-        $volumeWeight = $length * $width * $height / $volumeParam;
+
+        // 长*宽*高/体积重系数 单位为kg；乘以1000转化为g；再转化为磅
+        $volumeWeight = round(($length * $width * $height / $volumeParam), 2) * 1000;
+        $volumeWeight = (new WeightConverter($volumeWeight, 'g'))->getWeightInUnit('lb');
+
         $calcWeight = max($weight, $volumeWeight, $overlengthWeight);
 
         $lengthArr = [$length, $width, $height];

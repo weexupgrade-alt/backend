@@ -40,13 +40,15 @@ class FedEx extends DirectOrder
         $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
         $calcLength = $length + ($width + $height) * 2;
-        Helper::custom_logs('order', "Calc extraPrice dimensions => " . json_encode([$this->order->orderId, $length, $width, $height]));
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
         $overlengthWeight = $overlength ? 90 : 0;
-        $volumeWeight = $length * $width * $height / $volumeParam;
+
+        // 长*宽*高/体积重系数 单位为kg；乘以1000转化为g；再转化为磅
+        $volumeWeight = round(($length * $width * $height / $volumeParam), 2) * 1000;
+        $volumeWeight = (new WeightConverter($volumeWeight, 'g'))->getWeightInUnit('lb');
+
         $calcWeight = max($weight, $volumeWeight, $overlengthWeight);
-        Helper::custom_logs('order', "Calc extraPrice weight => " . json_encode([$this->order->orderId, $weight, $volumeWeight, $overlengthWeight]));
 
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);

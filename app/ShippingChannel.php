@@ -569,7 +569,7 @@ class ShippingChannel
             return null;
         }
 
-        return round($volume / $volumeWeightParameter, 1) * 1000;
+        return round($volume / $volumeWeightParameter, 2) * 1000;
     }
 
     public function weightConvert($weight, $unit = 'g')
