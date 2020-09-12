@@ -99,6 +99,16 @@ return [
       "deny" => ["FedEx"], // 禁止FedEx渠道
       "operate" => "and",
     ],
+    "81941" => [
+      "allow" => ["*"],
+      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "operate" => "and",
+      "settings" => [
+        "UPS_Grd" => [
+          "vol_weight_parameter" => 5000
+        ]
+      ]
+    ],
     "81413" => [
       "allow" => ["ZIPTO_EXP_PLUS_SP", "ZIPTO_EXP", "PAC_SS"], // 允许ZIPTO_EXP_PLUS_SP渠道
       "deny" => ["*"], // 禁止所有渠道
