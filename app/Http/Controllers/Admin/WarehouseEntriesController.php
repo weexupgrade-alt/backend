@@ -106,7 +106,7 @@ class WarehouseEntriesController extends BaseController
                 $wechatService->sendTpl($templateId, $params, $wxUser->openid);
             }
         } catch (\Exception $exception) {
-            Helper::custom_logs('send_error', "Common:" . $exception->getMessage());
+            Helper::WriteLog('send_error', "Common:" . $exception->getMessage());
         }
         return $this->response($res);
     }

@@ -47,7 +47,7 @@ class SyncOrdersMaBang extends Command
      */
     public function handle()
     {
-        Helper::custom_logs('mabang_get_order_info', 'MaBang Service...');
+        Helper::WriteLog('mabang_get_order_info', 'MaBang Service...');
 
         $maxPage = 100;
 
@@ -58,7 +58,7 @@ class SyncOrdersMaBang extends Command
             $page = 1;
 
             while ($page <= $maxPage) {
-                Helper::custom_logs('mabang_get_order_info', $user->id . ", AccessToken: " . $user->erp_access_token . ", Page: " . $page);
+                Helper::WriteLog('mabang_get_order_info', $user->id . ", AccessToken: " . $user->erp_access_token . ", Page: " . $page);
 
                 $res = $mabangService->getOrderInfo($user, $page);
 
@@ -77,7 +77,7 @@ class SyncOrdersMaBang extends Command
                 foreach ($orders as $val) {
                     try {
                         if (isset($val->msg)) {
-                            Helper::custom_logs('mabang_get_order_info_error', $val->msg);
+                            Helper::WriteLog('mabang_get_order_info_error', $val->msg);
                             continue;
                         }
 
@@ -89,10 +89,10 @@ class SyncOrdersMaBang extends Command
 
                         if ($outboundOrder) {
                             if ($outboundOrder->state == OutboundOrder::STATE_DRAFT) {
-                                Helper::custom_logs('mabang_get_order_info', $val->orderId . " confirm...");
+                                Helper::WriteLog('mabang_get_order_info', $val->orderId . " confirm...");
                                 $outboundOrder->runEvent('confirm');
                             } else {
-                                Helper::custom_logs('mabang_get_order_info_error', $val->orderId . " exists...");
+                                Helper::WriteLog('mabang_get_order_info_error', $val->orderId . " exists...");
                             }
                             continue;
                         }
@@ -127,7 +127,7 @@ class SyncOrdersMaBang extends Command
                         $uniqSKUCount = count(array_unique($uniqSKUs));
                         $itemsCount = count($items);
                         if ($itemsCount != $uniqSKUCount || $itemsCount == 0 || $uniqSKUCount == 0) {
-                            Helper::custom_logs('mabang_get_order_info_error', $val->orderId . "Mabang items count " . $uniqSKUCount . " Not equal to Zipto items count" . count($items));
+                            Helper::WriteLog('mabang_get_order_info_error', $val->orderId . "Mabang items count " . $uniqSKUCount . " Not equal to Zipto items count" . count($items));
                             continue;
                         }
 
@@ -158,7 +158,7 @@ class SyncOrdersMaBang extends Command
                         $order->save();
 
                         if (!$val->postCode || !$val->countryCode) {
-                            Helper::custom_logs('mabang_get_order_info_error', $val->orderId . "Mabang postal_code or country is null." . json_encode($val));
+                            Helper::WriteLog('mabang_get_order_info_error', $val->orderId . "Mabang postal_code or country is null." . json_encode($val));
                             continue;
                         }
 
@@ -188,10 +188,10 @@ class SyncOrdersMaBang extends Command
                             $order->runEvent('confirm');
                         }
                     } catch (\Exception $e) {
-                        Helper::custom_logs('mabang_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage() . " " . json_encode($val));
+                        Helper::WriteLog('mabang_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage() . " " . json_encode($val));
                     }
                 }
-                Helper::custom_logs('mabang_get_order_info', 'errocode:' . $res->code . ", message:" . $res->msg);
+                Helper::WriteLog('mabang_get_order_info', 'errocode:' . $res->code . ", message:" . $res->msg);
             }
         }
     }

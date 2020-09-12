@@ -46,6 +46,6 @@ class SyncExchangeRate extends Command
             $exchange = $res->result[0]->exchange;
             \Redis::set('exchange', $exchange);
         }
-        Helper::custom_logs('get_exchange_rate', 'time:' . Carbon::now());
+        Helper::WriteLog('get_exchange_rate', 'time:' . Carbon::now());
     }
 }

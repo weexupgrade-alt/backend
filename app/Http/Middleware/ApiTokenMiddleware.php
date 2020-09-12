@@ -35,7 +35,7 @@ class ApiTokenMiddleware
         });
 
         $ip = Helper::getIp();
-        Helper::custom_logs('zipto_api', "[API Token]" . $token . ", " . $user->id . ", " . $request->fullUrl() . ", " . $ip);
+        Helper::WriteLog('zipto_api', "[API Token]" . $token . ", " . $user->id . ", " . $request->fullUrl() . ", " . $ip);
 
         return $next($request);
     }

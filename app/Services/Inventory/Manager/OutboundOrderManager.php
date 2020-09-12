@@ -30,7 +30,7 @@ class OutboundOrderManager extends InventoryManager
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             $this->meta,
-            true
+            false
         );
 
         return $res1;

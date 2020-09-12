@@ -79,12 +79,12 @@ class MaBangService
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            Helper::custom_logs('mabang_authorize', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('mabang_authorize', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
         $json = json_encode($params);
-        Helper::custom_logs('mabang_authorize', "Request: {$json}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
+        Helper::WriteLog('mabang_authorize', "Request: {$json}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
         return (string) $response->getBody();
     }
 
@@ -104,9 +104,9 @@ class MaBangService
         $params = json_encode($params);
         $params = '?reqData=' . $params;
 
-        Helper::custom_logs('mabang_get_product_info', $params);
+        Helper::WriteLog('mabang_get_product_info', $params);
         $res = Helper::curl(static::URL . $params);
-        Helper::custom_logs('mabang_get_product_info', $res);
+        Helper::WriteLog('mabang_get_product_info', $res);
 
         return $res;
     }
@@ -139,11 +139,11 @@ class MaBangService
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            Helper::custom_logs('mabang_send_product_info', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('mabang_send_product_info', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        Helper::custom_logs('mabang_send_product_info', "Request: {$params}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
+        Helper::WriteLog('mabang_send_product_info', "Request: {$params}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
         return (string) $response->getBody();
     }
 
@@ -154,7 +154,7 @@ class MaBangService
             $this->getCommonData('translation_order_info', $user->erp_access_token)
         );
         $params = json_encode($params);
-        Helper::custom_logs('mabang_translation_order_info', "Request: {$params}");
+        Helper::WriteLog('mabang_translation_order_info', "Request: {$params}");
 
         try {
             $response = $this->client->request('POST', static::URL, [
@@ -165,11 +165,11 @@ class MaBangService
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            Helper::custom_logs('mabang_translation_order_info', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('mabang_translation_order_info', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        Helper::custom_logs('mabang_translation_order_info', "Request: {$params}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
+        Helper::WriteLog('mabang_translation_order_info', "Request: {$params}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
         return (string) $response->getBody();
     }
 
@@ -190,11 +190,11 @@ class MaBangService
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            Helper::custom_logs('mabang_changed_error_order', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('mabang_changed_error_order', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        Helper::custom_logs('mabang_changed_error_order', "Request: {$params}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
+        Helper::WriteLog('mabang_changed_error_order', "Request: {$params}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
         return (string) $response->getBody();
     }
 
@@ -221,11 +221,11 @@ class MaBangService
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            Helper::custom_logs('mabang_get_order_info', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('mabang_get_order_info', "Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        Helper::custom_logs('mabang_get_order_info', "Request: {$params}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
+        Helper::WriteLog('mabang_get_order_info', "Request: {$params}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
         return json_decode((string) $response->getBody());
     }
 }

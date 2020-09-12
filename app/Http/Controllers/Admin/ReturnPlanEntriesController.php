@@ -222,7 +222,7 @@ class ReturnPlanEntriesController extends BaseController
                         $templateId = config('weixin.template.warehousing_notice');
                         $wechatService->sendTpl($templateId, $params, $wxUser->openid);
                     } catch (\Exception $exception) {
-                        Helper::custom_logs('send_error', "rp:" . $exception->getMessage());
+                        Helper::WriteLog('send_error', "rp:" . $exception->getMessage());
                     }
                 }
 
@@ -240,7 +240,7 @@ class ReturnPlanEntriesController extends BaseController
                         $templateId = config('weixin.template.store_expire_notice');
                         $wechatService->sendTpl($templateId, $params, $wxUser->openid);
                     } catch (\Exception $exception) {
-                        Helper::custom_logs('send_error', "rp:" . $exception->getMessage());
+                        Helper::WriteLog('send_error', "rp:" . $exception->getMessage());
                     }
                 }
             }

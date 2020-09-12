@@ -96,7 +96,7 @@ class Exp extends Carrier
 
             $xml_parser = xml_parser_create();
             if (!xml_parse($xml_parser, $res, true)) {
-                Helper::custom_logs('direct_order_error', $res . "-------" . $str);
+                Helper::WriteLog('direct_order_error', $res . "-------" . $str);
                 throw new LogicException($res);
             }
 
@@ -111,7 +111,7 @@ class Exp extends Carrier
                 $requestBody = $exception->getRequest()->getBody();
                 $responseBody = $exception->getResponse()->getBody();
                 \Log::error("Get label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-                Helper::custom_logs('direct_order_error', $message);
+                Helper::WriteLog('direct_order_error', $message);
             }
             throw new \Exception($message);
         }

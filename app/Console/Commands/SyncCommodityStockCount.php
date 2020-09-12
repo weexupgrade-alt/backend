@@ -75,7 +75,7 @@ class SyncCommodityStockCount extends Command
             $stockCount = $commodity->commodity->totalCountByWarehouse($commodity->warehouse_id) - $usageCount;
             Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $commodity->warehouse_id, $commodity->commodity_id, $stockCount);
 
-            Helper::custom_logs('cache_commodity_stock_count', CommodityWarehouse::CACHE_STOCK_COUNT_NAME . "-{$commodity->warehouse_id}, {$commodity->commodity_id}, {$stockCount}, {$usageCount}");
+            Helper::WriteLog('cache_commodity_stock_count', CommodityWarehouse::CACHE_STOCK_COUNT_NAME . "-{$commodity->warehouse_id}, {$commodity->commodity_id}, {$stockCount}, {$usageCount}");
         }
 
         \Redis::set(CommodityWarehouse::CACHE_STOCK_COUNT_SKIP_NAME, ($currentSkipPos + $cacheTake));

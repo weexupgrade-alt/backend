@@ -130,7 +130,7 @@ class Helper
     {
     }
 
-    public static function custom_logs($fileName, $message, $level = 200)
+    public static function writeLog($fileName, $message, $level = 200)
     {
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));

@@ -34,7 +34,7 @@ class CommoditiesController extends ApiController
                 DB::table('commodities')->insert($data);
             }, 1);
         } catch (\Exception $exception) {
-            Helper::custom_logs('chukouyi_error', "SKU推送失败:" . $exception->getMessage());
+            Helper::WriteLog('chukouyi_error', "SKU推送失败:" . $exception->getMessage());
             throw new LogicException('创建失败');
         }
 

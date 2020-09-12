@@ -140,7 +140,7 @@ class OutboundOrdersController extends ApiController
                 $order->runEvent('confirm');
                 $res = ["orderId" => $order->orderId, 'lable_image_url' => $order->label_image_url];
             } catch (\Exception $ex) {
-                Helper::custom_logs('chukouyi_error', "出库请求失败:" . $ex->getMessage());
+                Helper::WriteLog('chukouyi_error', "出库请求失败:" . $ex->getMessage());
                 throw new LogicException("操作失败");
             }
         });
@@ -169,7 +169,7 @@ class OutboundOrdersController extends ApiController
             $order->delete();
             return response()->json(['message' => '订单已取消'], 200);
         } catch (\Exception $exception) {
-            Helper::custom_logs('chukouyi_error', "取消订单:" . $exception->getMessage());
+            Helper::WriteLog('chukouyi_error', "取消订单:" . $exception->getMessage());
             throw new LogicException("操作失败");
         }
     }

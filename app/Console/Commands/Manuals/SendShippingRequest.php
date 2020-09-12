@@ -8,6 +8,7 @@ use App\Services\Sales\WalmartService;
 use App\Services\Sales\WayfairService;
 use App\User;
 use App\Services\Logistics\Ups;
+use App\UserStatement;
 use Illuminate\Console\Command;
 
 class SendShippingRequest extends Command
@@ -43,6 +44,29 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = ['O814732007290104', 'O814732007300127'];
+        $user = \App\User::find(81473);
+
+        foreach ($orders as $id) {
+            $order = \App\OutboundOrder::where('orderId', $id)->first();
+            $order->state = \App\OutboundOrder::STATE_SORTED;
+            $order->save();
+
+            foreach ($order->items as $item) {
+                $warehouseCommodity = \App\CommodityWarehouse::where('commodity_id', $item->commodity_id)->where('warehouse_id', $order->warehouse_id)->first();
+                $warehouseCommodity->sorting_count += $item->count;
+                $warehouseCommodity->save();
+            }
+
+            $statement = \App\UserStatement::where('order_id', $id)->first();
+            $price = $statement->out;
+            $statement->delete();
+
+            $user->balance += $price;
+            $user->save();
+        }
+
+        exit();
         $service = new WalmartService();
         $this->line(json_encode($service->getReleasedOrders()));
 

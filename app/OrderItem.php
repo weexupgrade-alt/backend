@@ -31,10 +31,8 @@ class OrderItem extends Model implements Auditable
         return $this->belongsTo(Commodity::class);
     }
 
-    public static function getOnlyOneSKUSmallOutBoundOrders(
-        $fromTimeStr,
-        $commodityIds
-    ) {
+    public static function getOnlyOneSKUSmallOutBoundOrders($fromTimeStr, $commodityIds)
+    {
         return self::query()
             ->where("orderable_type", "=", "App\OutboundOrder")
             ->where('count', 1)
@@ -78,33 +76,33 @@ class OrderItem extends Model implements Auditable
         $order = $this->orderable;
 
         // 总占用数量
-        $totalSortingCount = $this->commodity->sortingCountByWarehouse(
-            $order->warehouse_id
-        );
+        $totalSortingCount = $this->commodity->sortingCountByWarehouse($order->warehouse_id);
 
         // 其它订单占用数 = 总占用数 - 本订单占用数
         return $totalSortingCount - $this->orderSortingCount();
     }
 
+    // 库存充足
     public function isSufficiency()
     {
         $order = $this->orderable;
 
         // 商品库存数量
-        $totalCount = $this->commodity->totalCountByWarehouse(
-            $order->warehouse_id
-        );
+        $totalCount = $this->commodity->totalCountByWarehouse($order->warehouse_id);
         $otherSortingCount = $this->otherSortingCount();
 
         $availableCount = $totalCount - $otherSortingCount;
 
+        Helper::WriteLog('zipto_charging', "[" . static::class . $this->id . "] " . json_encode(['totalCount' => $totalCount, 'otherSortingCount' => $otherSortingCount, 'needCount' => $this->count]));
         if ($this->count <= $availableCount) {
+            Helper::WriteLog('zipto_charging', "[" . static::class . $this->id . "] isSufficiency...");
             return true;
         }
 
         return false;
     }
 
+    // 库存缺少
     public function insufficiency()
     {
         return !$this->isSufficiency();
@@ -121,9 +119,7 @@ class OrderItem extends Model implements Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager(
-                $this
-            ),
+            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
         ];
     }
 }

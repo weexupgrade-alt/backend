@@ -7,6 +7,7 @@ use App\WarehouseStorageRake;
 use App\WarehouseStorageStack;
 use App\Commodity;
 use App\MessageHelper;
+use App\Helper;
 use App\Exceptions\InventoryException;
 
 class WarehouseManager
@@ -17,7 +18,8 @@ class WarehouseManager
     }
 
     public function init()
-    { }
+    {
+    }
 
     // 设置库存
     public function setCount($commodityId, $warehouseId, $count, $changeMethod)
@@ -38,7 +40,9 @@ class WarehouseManager
 
             $remainCount = $count - $maxCountRackCanHold;
         } else {
-            $rackContainer->setCount($count, $changeMethod);
+            if ($rackContainer) {
+                $rackContainer->setCount($count, $changeMethod);
+            }
             $remainCount = 0;
         }
 
@@ -88,8 +92,8 @@ class WarehouseManager
         $totalCount = 0;
 
         if ($rackContainer) {
-            $totalCount += $rackContainer->count;
             $rackCount = $rackContainer->count;
+            $totalCount += $rackContainer->count;
         }
 
         if ($stackContainer) {
@@ -132,6 +136,8 @@ class WarehouseManager
         if ($remainCount < $commodity->lower_than) {
             MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than);
         }
+
+        return true;
     }
 
     public function transferFromStackToRack($commodityId, $warehouseId)

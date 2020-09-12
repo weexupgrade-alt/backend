@@ -97,7 +97,7 @@ class Osm extends Carrier
         try {
             $res = Helper::curl('https://OSMART.OSMWORLDWIDE.US/OSMApi/api/GetLabel', $getLabelRequest, 1, 1);
 
-            // Helper::custom_logs('osm', $res . "-------" . $str);
+            // Helper::WriteLog('osm', $res . "-------" . $str);
             $xml_parser = xml_parser_create();
             if (!xml_parse($xml_parser, $res, true)) {
                 throw new LogicException($res);
@@ -113,7 +113,7 @@ class Osm extends Carrier
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
             \Log::error("Get label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            Helper::custom_logs('direct_order_error', $message);
+            Helper::WriteLog('direct_order_error', $message);
             throw new \Exception($message);
         }
     }

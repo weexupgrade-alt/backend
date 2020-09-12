@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\User;
 use App\ShippingOrder;
 use App\ChargeDetail;
+use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
 use malkusch\lock\mutex\PredisMutex;
@@ -130,16 +131,20 @@ class ChargeManager
     }
 
     public function doChargeBefore()
-    { }
+    {
+    }
 
     public function doChargeAfter()
-    { }
+    {
+    }
 
     public function doChargeSuccess()
-    { }
+    {
+    }
 
     public function doChargeFailed()
-    { }
+    {
+    }
 
     // 执行完整的计扣费操作
     public function doCharge($chargeType = null, $hasBill = false, $paidNow = true)

@@ -583,14 +583,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
             }
         } catch (Exception $exception) {
-            Helper::custom_logs('sub_boxes_erro', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
+            Helper::WriteLog('sub_boxes_erro', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
 
             foreach ($deliveries as $delivery) {
                 BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
                 BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
             }
         } catch (\Error $error) {
-            Helper::custom_logs('sub_boxes_erro', "orderId:" . $this->getOrderId() . ", Message:" . $error->getMessage());
+            Helper::WriteLog('sub_boxes_erro', "orderId:" . $this->getOrderId() . ", Message:" . $error->getMessage());
 
             foreach ($deliveries as $delivery) {
                 BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();

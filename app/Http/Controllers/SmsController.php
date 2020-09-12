@@ -34,14 +34,14 @@ class SmsController
     public function sendSms(Request $request)
     {
         $phone = $request->input('phone');
-        $country = $request->input('country');
+        $country = $request->input('countryCode');
 
         try {
             $code = rand(100000, 999999);
 
             SmsCode::where('phone', $phone)->update(['status' => 1]);
 
-            DB::table('sms_codes')->insert([
+            SmsCode::create([
                 'code' => $code,
                 'phone' => $phone,
                 'status' => 0,
@@ -75,10 +75,10 @@ class SmsController
 
             return $this->response(['status' => 1]);
         } catch (ClientException $e) {
-            Helper::custom_logs('send_sms', $e->getErrorMessage());
+            Helper::WriteLog('send_sms', $e->getErrorMessage());
             return $this->response(['status' => 0], $e->getErrorMessage());
         } catch (ServerException $e) {
-            Helper::custom_logs('send_sms', $e->getErrorMessage());
+            Helper::WriteLog('send_sms', $e->getErrorMessage());
             return $this->response(['status' => 0], $e->getErrorMessage());
         }
     }
@@ -87,6 +87,7 @@ class SmsController
     {
         //验证码短信验证码
         $res = SmsCode::where(['phone' => $phone, 'code' => $code])->first();
+
         if (!$res) {
             return $this->response(['status' => 0], '验证码错误');
         }

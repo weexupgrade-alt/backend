@@ -69,9 +69,9 @@ class SyncOrdersLogisticsStatus extends Command
         try {
             $this->dhl();
             $this->usps();
-            Helper::custom_logs('track_status', 'success');
+            Helper::WriteLog('track_status', 'success');
         } catch (\Exception $exception) {
-            Helper::custom_logs('track_status', $exception->getLine() . "----" . $exception->getMessage());
+            Helper::WriteLog('track_status', $exception->getLine() . "----" . $exception->getMessage());
         }
     }
 

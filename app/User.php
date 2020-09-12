@@ -397,7 +397,7 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
                 $wechatService->sendTpl($templateId, $params, $wxUser->openid);
             }
         } catch (\Exception $exception) {
-            Helper::custom_logs('send_error', "rp:" . $exception->getMessage());
+            Helper::WriteLog('send_error', "rp:" . $exception->getMessage());
         }
     }
 

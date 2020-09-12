@@ -50,7 +50,7 @@ class SyncOrdersWayfair extends Command
      */
     public function handle()
     {
-        Helper::custom_logs('zipto_sales', '[Wayfair] Sync Orders Service Start...');
+        Helper::WriteLog('zipto_sales', '[Wayfair] Sync Orders Service Start...');
 
         $users = [
             '81909' => [
@@ -80,7 +80,7 @@ class SyncOrdersWayfair extends Command
                     // 是否已经存在order
                     if ($bulkOrder) {
                         if ($bulkOrder->state == BulkOutboundOrder::STATE_DRAFT) {
-                            Helper::custom_logs('zipto_sales', $val['poNumber'] . " confirm...");
+                            Helper::WriteLog('zipto_sales', $val['poNumber'] . " confirm...");
                             $bulkOrder->runEvent('confirm_order');
                         }
                         continue;
@@ -190,11 +190,11 @@ class SyncOrdersWayfair extends Command
                         $newBox->items()->save($boxItem);
                     }
                 } catch (\Exception $e) {
-                    Helper::custom_logs('zipto_sales', "message:" . $val['poNumber'] . " " . $e->getMessage() . " " . json_encode($val));
+                    Helper::WriteLog('zipto_sales', "message:" . $val['poNumber'] . " " . $e->getMessage() . " " . json_encode($val));
                 }
             }
         }
 
-        Helper::custom_logs('zipto_sales', '[Wayfair] Sync Orders Service End...');
+        Helper::WriteLog('zipto_sales', '[Wayfair] Sync Orders Service End...');
     }
 }

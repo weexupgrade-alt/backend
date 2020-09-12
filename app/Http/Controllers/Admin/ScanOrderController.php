@@ -227,7 +227,7 @@ class ScanOrderController extends BaseController
                 $wechatService->sendTpl($templateId, $params, $wxUser->openid);
             }
         } catch (\Exception $exception) {
-            Helper::custom_logs('send_error', "Bulk:" . $exception->getMessage());
+            Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
         }
     }
 }

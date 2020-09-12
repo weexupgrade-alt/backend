@@ -610,14 +610,9 @@ class OutboundOrder extends ShippingOrder implements
             );
         }
 
-        Helper::custom_logs('order', "validateShippingChannel => " . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
-        $errors = $shippingChannel->available(
-            $weight,
-            $length,
-            $width,
-            $height
-        );
-        Helper::custom_logs('order', "validateShippingChannel => " . json_encode([$this->state, $this->orderId, $errors]));
+        Helper::WriteLog('zipto_charging', "[" . $this->id . "] " . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
+        $errors = $shippingChannel->available($weight, $length, $width, $height);
+        Helper::WriteLog('zipto_charging', "[" . $this->id . "] " . json_encode([$this->state, $this->orderId, $errors]));
 
         if ($throw && count($errors) > 0) {
             throw new LogicException(__("exceptions.shipping-channel-errors", [
@@ -1110,7 +1105,7 @@ class OutboundOrder extends ShippingOrder implements
     public function stockOut(): bool
     {
         foreach ($this->items as $item) {
-            if ($item->commodity && !$item->isSufficiency()) {
+            if (!$item->commodity || !$item->isSufficiency()) {
                 return true;
             }
         }

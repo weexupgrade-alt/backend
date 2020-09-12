@@ -93,7 +93,7 @@ class BulkStorageHistoryManager extends ChargeManager
             return null;
         }
 
-        Helper::custom_logs('bulk-storage-charge-15days', Carbon::now() . " -> " . $containerId);
+        Helper::WriteLog('bulk-storage-charge-15days', Carbon::now() . " -> " . $containerId);
 
         $discountPerItem = $this->getStorageChargeDiscount();
         $operator = $discountPerItem > 0 ? "+"  : "-";

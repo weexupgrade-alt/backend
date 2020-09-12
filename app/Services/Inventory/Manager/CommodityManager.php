@@ -36,7 +36,7 @@ class CommodityManager extends InventoryManager
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
             null,
-            true
+            false
         );
 
         // 增加大宗产品库存

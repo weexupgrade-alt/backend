@@ -63,7 +63,7 @@ class HomeMiddleware
             Helper::flashMessage('您有未付欠费账单，请及时续费！', 'danger');
             $flag = true;
         }
-        Helper::custom_logs('check_bill', 'user_id:' . $userId);
+        Helper::WriteLog('check_bill', 'user_id:' . $userId);
 
         $message = '';
         //是否有欠费无法发货的大宗订单

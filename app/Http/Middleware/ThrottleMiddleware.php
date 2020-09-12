@@ -12,13 +12,13 @@ class ThrottleMiddleware extends \Illuminate\Routing\Middleware\ThrottleRequests
     protected function resolveRequestSignature($request)
     {
         if ($user = $request->user()) {
-            Helper::custom_logs('zipto_api', "[API Token] User " . $user->id . " resolved.");
+            Helper::WriteLog('zipto_api', "[API Token] User " . $user->id . " resolved.");
             return sha1($user->getAuthIdentifier());
         }
 
         if ($route = $request->route()) {
             $ip = Helper::getIp();
-            Helper::custom_logs('zipto_api', "[API Token] Route resolved.");
+            Helper::WriteLog('zipto_api', "[API Token] Route resolved.");
             return sha1($route->getDomain() . '|' . $ip());
         }
 
