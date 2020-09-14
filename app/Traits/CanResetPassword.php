@@ -27,7 +27,6 @@ trait CanResetPassword
     {
         ResetPasswordNotification::$createUrlCallback = function ($notifiable, $token) {
             $url = Helper::frontendUrl();
-            \Log::info('sendPasswordResetNotification: ' . $url);
             return $url . route('password.reset', [
                 'token' => $token,
                 'email' => $notifiable->getEmailForPasswordReset(),
