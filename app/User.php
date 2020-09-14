@@ -2,17 +2,10 @@
 
 namespace App;
 
-use Illuminate\Auth\Authenticatable;
-use Illuminate\Auth\MustVerifyEmail;
-use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
-use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
-use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Foundation\Auth\Access\Authorizable;
+
 use App\Exceptions\UserStatementException;
 use App\Interfaces\RoleUserContract;
 use App\Services\WeChatService;
-use App\Traits\CanResetPassword;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
@@ -506,12 +499,4 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
     }
-}
-
-class AuthenticatableUser extends Model implements
-    AuthenticatableContract,
-    AuthorizableContract,
-    CanResetPasswordContract
-{
-    use Authenticatable, Authorizable, CanResetPassword, MustVerifyEmail;
 }
