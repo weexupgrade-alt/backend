@@ -90,7 +90,7 @@ class WayfairService
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("[Wayfair] Get token error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[Wayfair] Get token error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
@@ -108,7 +108,7 @@ class WayfairService
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("[Wayfair] Download error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[Wayfair] Download error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
@@ -119,7 +119,7 @@ class WayfairService
     {
         try {
             $requestJSON = ['query' => $query, 'variables' => $variables];
-            \Log::info("[Wayfair] Request: " . json_encode($requestJSON));
+            Helper::WriteLog('zipto_sales', "[Wayfair] Request: " . json_encode($requestJSON));
             $response = $this->client->post(
                 static::API_URL,
                 [
@@ -131,12 +131,12 @@ class WayfairService
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("[Wayfair] Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[Wayfair] Request error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
         $body = (string) $response->getBody();
-        \Log::info("[Wayfair] Response: " . $body);
+        Helper::WriteLog('zipto_sales', "[Wayfair] Response: " . $body);
 
         return $json ? json_decode($body, true) : $body;
     }
@@ -230,7 +230,7 @@ class WayfairService
         }
 
         $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
-        \Log::info($labelUrl);
+        Helper::WriteLog('zipto_sales', "[Wayfair] Label Url: " . $labelUrl);
 
         $fileContent = $this->download($labelUrl);
 
