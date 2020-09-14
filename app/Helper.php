@@ -10,7 +10,7 @@ class Helper
 {
     public static function frontendUrl()
     {
-        return trim(env('FRONTEND_URL', config('app.url')), "\\") . "\\";
+        return trim(env('FRONTEND_URL', config('app.url')), "\\");
     }
 
     public static function getRouteOfAction($action)
