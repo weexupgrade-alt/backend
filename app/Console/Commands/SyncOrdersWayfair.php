@@ -94,7 +94,8 @@ class SyncOrdersWayfair extends Command
                         throw new LogicException($val['poNumber'] . " unknown shipping carrier code...");
                     }
 
-                    $accept = $service->acceptOrder($val['poNumber'], $val['shippingInfo']['shipSpeed']);
+                    // $accept = $service->acceptOrder($val['poNumber'], $val['shippingInfo']['shipSpeed']);
+                    $accept = $service->acceptOrder($val['poNumber'], 'GROUND');
                     if (!isset($accept['data']['purchaseOrders']['accept']['id'])) {
                         throw new LogicException($val['poNumber'] . " accept failed..." . json_encode($accept));
                     }

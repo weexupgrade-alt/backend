@@ -2,20 +2,25 @@
 
 namespace App;
 
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\Access\Authorizable;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\RoleUserContract;
 use App\Services\WeChatService;
+use App\Traits\CanResetPassword;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
-use PHPUnit\TextUI\Help;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
-class User extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
+class User extends AuthenticatableUser implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
     use Notifiable, RoleUser;
@@ -71,16 +76,6 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
     ];
 
     protected $appends = ['name_to_string'];
-
-    // 自定义重置密码URL
-    public static function createUrlCallback($notifiable, $token)
-    {
-        $url = Helper::frontendUrl();
-        return $url . route('password.reset', [
-            'token' => $token,
-            'email' => $notifiable->getEmailForPasswordReset(),
-        ], false);
-    }
 
     public function scopeCanAssignUser($query, $admin_id)
     {
@@ -511,4 +506,12 @@ class User extends Authenticatable implements RoleUserContract, Auditable, JWTSu
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
     }
+}
+
+class AuthenticatableUser extends Model implements
+    AuthenticatableContract,
+    AuthorizableContract,
+    CanResetPasswordContract
+{
+    use Authenticatable, Authorizable, CanResetPassword, MustVerifyEmail;
 }

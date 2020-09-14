@@ -132,6 +132,11 @@ class CommoditiesController extends BaseController
         }
 
         $logs = $query->orderBy('id', 'desc')->get();
+
+        if (!$logs) {
+            return $this->response();
+        }
+
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
 

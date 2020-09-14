@@ -120,8 +120,8 @@ return [
       "operate" => "or",
     ],
     "81569" => [
-      "allow" => ["PAC_SS"], // 允许ZIPTO_EXP_PLUS_SP渠道
-      "deny" => ["*"], // 禁止所有渠道
+      "allow" => ["PAC_SS"],
+      "deny" => ["*"],
       "operate" => "or",
     ],
     "default" => [

@@ -278,7 +278,6 @@ class Dhl extends Carrier
         $token = $tokenResponse['data']['access_token'];
         $expiresIn = $tokenResponse['data']['expires_in'];
 
-        // DHL返回的过期时间不准确，折半缓存
         Cache::put($tokenCacheKey, $token, $expiresIn / 60);
         Helper::WriteLog('zipto_api', "[DHL Token]" . $token . ", " . $expiresIn);
 
