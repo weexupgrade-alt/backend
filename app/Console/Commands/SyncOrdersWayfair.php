@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Helper;
 use App\User;
+use App\Warehouse;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -1009,8 +1010,8 @@ class SyncOrdersWayfair extends Command
                     $orderItems = $val['products'];
                     $items = [];
                     $uniqSKUs = [];
-                    foreach ($orderItems as $item) {
-                        $sku = $item['partNumber'];
+                    foreach ($orderItems as $orderItem) {
+                        $sku = $orderItem['partNumber'];
 
                         $commodity = BulkCommodity::where('SKU', $sku)
                             ->where('user_id', $userId)
@@ -1037,13 +1038,22 @@ class SyncOrdersWayfair extends Command
                                 $items[$commodity->id] = ['count' => 0];
                             }
                             $items[$commodity->id]['commodity_id'] = $commodity->id;
-                            $items[$commodity->id]['count'] += $item->quantity;
+                            $items[$commodity->id]['count'] += $orderItem['quantity'];
                         }
 
                         $uniqSKUs[] = $sku;
                     }
 
-                    // 如果订单不存在并且订单内的sku与系统完全匹配则开始创建订单
+                    // 订单所属仓库
+                    $warehouse = Warehouse::where('postal_code', $val['warehouse']['address']['postalCode'])
+                        ->where('address1', $val['warehouse']['address']['address1'])
+                        ->first();
+
+                    if (!$warehouse) {
+                        throw new LogicException($val['poNumber'] . " unknown warehouse...");
+                    }
+
+                    // 订单内的sku与系统完全匹配
                     $uniqSKUCount = count(array_unique($uniqSKUs));
                     $itemsCount = count($items);
                     if ($itemsCount != $uniqSKUCount || $itemsCount == 0 || $uniqSKUCount == 0) {
@@ -1052,9 +1062,12 @@ class SyncOrdersWayfair extends Command
 
                     $acceptItems = [];
                     foreach ($orderItems as $item) {
-                        $item['unitPrice'] = $item['price'];
-                        $item['estimatedShipDate'] = Carbon::now();
-                        $acceptItems[] = $item;
+                        $acceptItem = [];
+                        $acceptItem['partNumber'] = $item['partNumber'];
+                        $acceptItem['quantity'] = $item['quantity'];
+                        $acceptItem['unitPrice'] = $item['price'];
+                        $acceptItem['estimatedShipDate'] = Carbon::now();
+                        $acceptItems[] = $acceptItem;
                     }
 
                     // $accept = $service->acceptOrder($val['poNumber'], $val['shippingInfo']['shipSpeed'], $acceptItems);
@@ -1063,7 +1076,8 @@ class SyncOrdersWayfair extends Command
                         throw new LogicException($val['poNumber'] . " accept failed..." . json_encode($accept));
                     }
 
-                    $labelInfo = $service->getLabel($val['poNumber']);
+                    // 获取Label
+                    $labelInfo = $service->getLabel($val['poNumber'], $val['warehouse']['id']);
                     if (!isset($labelInfo['labelUrl']) || !isset($labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
                         throw new LogicException($val['poNumber'] . " get label failed..." . json_encode($labelInfo));
                     }
@@ -1071,8 +1085,10 @@ class SyncOrdersWayfair extends Command
                     $labelUrl = $labelInfo['labelUrl'];
                     $trackingNumber = $labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'];
 
+                    // 开始创建订单
                     $order = new BulkOutboundOrder();
                     $order->user_id = \Auth::user()->id;
+                    $order->warehouse_id = $warehouse->id;
                     $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
                     $order->sales_name = User::SALES_WAYFAIR;
                     $order->sales_order_id = $val['poNumber'];

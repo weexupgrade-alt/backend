@@ -44,31 +44,27 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $orders = ['O814732007290104', 'O814732007300127'];
-        $user = \App\User::find(81473);
+        $orders = OutboundOrder::where('user_id', 81672)
+            ->whereIn('shipping_channel_key', ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP'])
+            ->where('state', 'uncharged')
+            ->get();
 
-        foreach ($orders as $id) {
-            $order = \App\OutboundOrder::where('orderId', $id)->first();
-            $order->state = \App\OutboundOrder::STATE_SORTED;
-            $order->save();
-
-            foreach ($order->items as $item) {
-                $warehouseCommodity = \App\CommodityWarehouse::where('commodity_id', $item->commodity_id)->where('warehouse_id', $order->warehouse_id)->first();
-                $warehouseCommodity->sorting_count += $item->count;
-                $warehouseCommodity->save();
+        foreach ($orders as $order) {
+            if (!isset($order->price_table['sum'])) {
+                if ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
+                    $order->shipping_channel_key = 'ZIPTO_EXP';
+                    $order->save();
+                } else if ($order->shipping_channel_key == 'ZIPTO_EXP') {
+                    $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
+                    $order->save();
+                }
             }
-
-            $statement = \App\UserStatement::where('order_id', $id)->first();
-            $price = $statement->out;
-            $statement->delete();
-
-            $user->balance += $price;
-            $user->save();
+            $order->charge();
         }
 
         exit();
-        $service = new WalmartService();
-        $this->line(json_encode($service->getReleasedOrders()));
+        // $service = new WalmartService();
+        // $this->line(json_encode($service->getReleasedOrders()));
 
         // $service = new WayfairService();
         // $this->line(json_encode($service->getOrders()));
@@ -80,28 +76,6 @@ class SendShippingRequest extends Command
 
         // $service = new WalmartService();
         // $this->line($service->getReleasedOrders());
-
-        // try {
-        //     $order = ReturnOrder::find(18);
-
-        //     // $order->warehouse_id = 2;
-        //     // $order->warehouse_id = 3;
-        //     $order->warehouse_id = 7;
-        //     $order->save();
-
-        //     $channel = new Ups($order, [
-        //         'Service' => [
-        //             'Code' => '03'
-        //         ],
-        //         'Packing' => [
-        //             'Code' => '02'
-        //         ]
-        //     ]);
-        //     $result = $channel->getLabel();
-        //     $this->line(json_encode($result));
-        // } catch (\Exception $e) {
-        //     $this->error($e->getMessage());
-        // }
     }
 }
 
