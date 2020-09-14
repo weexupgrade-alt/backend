@@ -1005,20 +1005,6 @@ class SyncOrdersWayfair extends Command
                         throw new LogicException($val['poNumber'] . " unknown shipping carrier code...");
                     }
 
-                    // $accept = $service->acceptOrder($val['poNumber'], $val['shippingInfo']['shipSpeed']);
-                    $accept = $service->acceptOrder($val['poNumber'], 'GROUND');
-                    if (!isset($accept['data']['purchaseOrders']['accept']['id'])) {
-                        throw new LogicException($val['poNumber'] . " accept failed..." . json_encode($accept));
-                    }
-
-                    $labelInfo = $service->getLabel($val['poNumber']);
-                    if (!isset($labelInfo['labelUrl']) || !isset($labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
-                        throw new LogicException($val['poNumber'] . " get label failed..." . json_encode($labelInfo));
-                    }
-
-                    $labelUrl = $labelInfo['labelUrl'];
-                    $trackingNumber = $labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'];
-
                     // 判断sku是否存在
                     $orderItems = $val['products'];
                     $items = [];
@@ -1063,6 +1049,27 @@ class SyncOrdersWayfair extends Command
                     if ($itemsCount != $uniqSKUCount || $itemsCount == 0 || $uniqSKUCount == 0) {
                         throw new LogicException($val['poNumber'] . "Wayfair items count " . $uniqSKUCount . " Not equal to Zipto items count" . count($items));
                     }
+
+                    $acceptItems = [];
+                    foreach ($orderItems as $item) {
+                        $item['unitPrice'] = $item['price'];
+                        $item['estimatedShipDate'] = Carbon::now();
+                        $acceptItems[] = $item;
+                    }
+
+                    // $accept = $service->acceptOrder($val['poNumber'], $val['shippingInfo']['shipSpeed'], $acceptItems);
+                    $accept = $service->acceptOrder($val['poNumber'], 'GROUND', $acceptItems);
+                    if (!isset($accept['data']['purchaseOrders']['accept']['id'])) {
+                        throw new LogicException($val['poNumber'] . " accept failed..." . json_encode($accept));
+                    }
+
+                    $labelInfo = $service->getLabel($val['poNumber']);
+                    if (!isset($labelInfo['labelUrl']) || !isset($labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
+                        throw new LogicException($val['poNumber'] . " get label failed..." . json_encode($labelInfo));
+                    }
+
+                    $labelUrl = $labelInfo['labelUrl'];
+                    $trackingNumber = $labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'];
 
                     $order = new BulkOutboundOrder();
                     $order->user_id = \Auth::user()->id;
@@ -1116,9 +1123,8 @@ class SyncOrdersWayfair extends Command
                 } catch (\Exception $e) {
                     Helper::WriteLog('zipto_sales', "message:" . $val['poNumber'] . " " . $e->getMessage() . " " . json_encode($val));
                 }
+                // break;
             }
-
-            // break;
         }
 
         Helper::WriteLog('zipto_sales', '[Wayfair] Sync Orders Service End...');

@@ -149,7 +149,7 @@ class WayfairService
         return $this->sendRequest($query, $variables, true);
     }
 
-    public function acceptOrder(string $poNumber, string $shipSpeed)
+    public function acceptOrder(string $poNumber, string $shipSpeed, array $items)
     {
         $query = 'mutation acceptOrder($poNumber: String!, $shipSpeed: ShipSpeed!, $lineItems: [AcceptedLineItemInput!]!) {'
             . '    purchaseOrders {'
@@ -169,14 +169,7 @@ class WayfairService
         $variables = [
             'poNumber' => $poNumber,
             'shipSpeed' => $shipSpeed,
-            'lineItems' => [
-                [
-                    'partNumber' => 'EISWAU1003AA2',
-                    'quantity' => '1',
-                    'unitPrice' => '27',
-                    'estimatedShipDate' => '2020-08-08 10:16:44.000000 -04:00',
-                ]
-            ]
+            'lineItems' => $items,
         ];
 
         return $this->sendRequest($query, $variables, true);
