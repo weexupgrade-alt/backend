@@ -17,6 +17,8 @@ class Dhl extends Carrier
     const PICKUP_ACCOUNT = '5329356';
     const DISTRIBUTION_CENTER = 'USORD1';
 
+    const TOKEN_CACHE_KEY = 'dhl_access_token';
+
     const ENDPOINTS = [
         'get_token' => 'https://api.dhlglobalmail.com/v2/auth/access_token',
         'get_label' => 'https://api.dhlglobalmail.com/v2/label/multi/image.json'
@@ -42,6 +44,11 @@ class Dhl extends Carrier
         }
 
         if (isset($responseArray['meta']['error'])) {
+            if ($responseArray['meta']['error'][0]['error_type'] == 'INVALID_TOKEN') {
+                Cache::forget(static::TOKEN_CACHE_KEY);
+                return $this->getLabel();
+            }
+
             $errorMessage = $responseArray['meta']['error'][0]['error_message'];
             throw new LogicException($errorMessage);
         }
@@ -267,10 +274,8 @@ class Dhl extends Carrier
 
     public static function getAccessToken()
     {
-        $tokenCacheKey = 'dhl_access_token';
-
-        if (Cache::has($tokenCacheKey)) {
-            return Cache::get($tokenCacheKey);
+        if (Cache::has(static::TOKEN_CACHE_KEY)) {
+            return Cache::get(static::TOKEN_CACHE_KEY);
         }
 
         $tokenResponse = static::getAccessTokenFromApiServer();
@@ -278,7 +283,7 @@ class Dhl extends Carrier
         $token = $tokenResponse['data']['access_token'];
         $expiresIn = $tokenResponse['data']['expires_in'];
 
-        Cache::put($tokenCacheKey, $token, $expiresIn / 60);
+        Cache::put(static::TOKEN_CACHE_KEY, $token, $expiresIn / 60);
         Helper::WriteLog('zipto_api', "[DHL Token]" . $token . ", " . $expiresIn);
 
         return $token;

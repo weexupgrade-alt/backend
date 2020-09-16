@@ -143,7 +143,7 @@ class WayfairService
 
     public function getOrders()
     {
-        $query = 'query getDropshipPurchaseOrders {getDropshipPurchaseOrders(limit: 10,hasResponse: false) {poNumber,poDate,estimatedShipDate,customerName,customerAddress1,customerAddress2,customerCity,customerState,customerPostalCode,orderType,shippingInfo {shipSpeed,carrierCode},packingSlipUrl,warehouse {id,name,address {name,address1,address2,address3,city,state,country,postalCode}},products {partNumber,quantity,price,event {id,type,name,startDate,endDate}},shipTo {name,address1,address2,address3,city,state,country,postalCode,phoneNumber}}}';
+        $query = 'query getDropshipPurchaseOrders {getDropshipPurchaseOrders(limit: 100,hasResponse: true) {poNumber,poDate,estimatedShipDate,customerName,customerAddress1,customerAddress2,customerCity,customerState,customerPostalCode,orderType,shippingInfo {shipSpeed,carrierCode},packingSlipUrl,warehouse {id,name,address {name,address1,address2,address3,city,state,country,postalCode}},products {partNumber,quantity,price,event {id,type,name,startDate,endDate}},shipTo {name,address1,address2,address3,city,state,country,postalCode,phoneNumber}}}';
         $variables = null;
 
         return $this->sendRequest($query, $variables, true);

@@ -1046,7 +1046,7 @@ class SyncOrdersWayfair extends Command
 
                     // 订单所属仓库
                     $warehouse = Warehouse::where('postal_code', $val['warehouse']['address']['postalCode'])
-                        ->where('address1', $val['warehouse']['address']['address1'])
+                        ->where('street1', $val['warehouse']['address']['address1'])
                         ->first();
 
                     if (!$warehouse) {
@@ -1137,7 +1137,7 @@ class SyncOrdersWayfair extends Command
                         $newBox->items()->save($boxItem);
                     }
                 } catch (\Exception $e) {
-                    Helper::WriteLog('zipto_sales', "message:" . $val['poNumber'] . " " . $e->getMessage() . " " . json_encode($val));
+                    Helper::WriteLog('zipto_sales', "[Wayfair] " . $val['poNumber'] . " " . $e->getMessage() . " " . json_encode($val));
                 }
                 // break;
             }

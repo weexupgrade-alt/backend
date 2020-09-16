@@ -19,7 +19,7 @@ class BulkWarehouseEntryBoxItemsController extends BaseController
         $data = [
             'item' => $item->toArray(),
         ];
-        
+
         return $this->response($data);
     }
 

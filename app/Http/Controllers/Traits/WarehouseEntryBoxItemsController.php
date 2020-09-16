@@ -35,12 +35,11 @@ trait WarehouseEntryBoxItemsController
     public function putAway($id, Request $request)
     {
         $count = $request->input('mount_count');
-        $containerId = $request->input('container_id');
         $adjustParams = $request->input('adjustParams');
 
         $result = null;
 
-        DB::transaction(function () use ($id, $count, $containerId, $adjustParams, &$result) {
+        DB::transaction(function () use ($id, $count, $adjustParams, &$result) {
             $item = $this->findResourceById($id);
             $item->mounted_count = $count + $item->mounted_count;
             $item->save();

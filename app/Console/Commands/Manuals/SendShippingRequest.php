@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseEntry;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\Sales\WalmartService;
@@ -44,23 +46,58 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $orders = OutboundOrder::where('user_id', 81672)
-            ->whereIn('shipping_channel_key', ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP'])
-            ->where('state', 'uncharged')
-            ->get();
+        $entryIds = ['BA819342007280001', 'BA819342008040003'];
 
-        foreach ($orders as $order) {
-            if (!isset($order->price_table['sum'])) {
-                if ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
-                    $order->shipping_channel_key = 'ZIPTO_EXP';
-                    $order->save();
-                } else if ($order->shipping_channel_key == 'ZIPTO_EXP') {
-                    $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
-                    $order->save();
+        foreach ($entryIds as $entryId) {
+            $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
+
+            $items = [];
+            foreach ($entry->items as $item) {
+                if (!isset($items[$item->commodity_id])) {
+                    $this->line('Found CommodityId: ' . $item->commodity_id . ', BarCode: ' . $item->commodity->barCode);
+                    $items[$item->commodity_id] = 0;
+                }
+                $items[$item->commodity_id] += $item->count;
+            }
+
+            foreach ($items as $commodityId => $count) {
+                $storageItems = BulkStorageBoxItem::where('commodity_id', $commodityId)->orderBy('id', 'asc')->get();
+                $this->line('Handle CommodityId: ' . $commodityId . ', Count: ' . $count);
+
+                foreach ($storageItems as $item) {
+                    $commodityStorageSum = BulkStorageBoxItem::where('commodity_id', $commodityId)->sum('count');
+                    $this->line('commodityStorageSum: ' . $commodityStorageSum);
+
+                    if ($commodityStorageSum > $count) {
+                        $box = $item->box;
+                        $container = $item->box->container;
+
+                        $item->delete();
+                        $box->tryRelease();
+                        $container->tryRelease();
+                    }
                 }
             }
-            $order->charge();
         }
+
+        // OSM导入无法扣费的订单
+        // $orders = OutboundOrder::where('user_id', 81672)
+        //     ->whereIn('shipping_channel_key', ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP'])
+        //     ->where('state', 'uncharged')
+        //     ->get();
+
+        // foreach ($orders as $order) {
+        //     if (!isset($order->price_table['sum'])) {
+        //         if ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
+        //             $order->shipping_channel_key = 'ZIPTO_EXP';
+        //             $order->save();
+        //         } else if ($order->shipping_channel_key == 'ZIPTO_EXP') {
+        //             $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
+        //             $order->save();
+        //         }
+        //     }
+        //     $order->charge();
+        // }
 
         exit();
         // $service = new WalmartService();
