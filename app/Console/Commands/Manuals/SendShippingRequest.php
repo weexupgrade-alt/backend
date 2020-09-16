@@ -46,39 +46,39 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $entryIds = ['BA819342007280001', 'BA819342008040003'];
+        // $entryIds = ['BA819342007280001', 'BA819342008040003'];
 
-        foreach ($entryIds as $entryId) {
-            $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
+        // foreach ($entryIds as $entryId) {
+        //     $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
 
-            $items = [];
-            foreach ($entry->items as $item) {
-                if (!isset($items[$item->commodity_id])) {
-                    $this->line('Found CommodityId: ' . $item->commodity_id . ', BarCode: ' . $item->commodity->barCode);
-                    $items[$item->commodity_id] = 0;
-                }
-                $items[$item->commodity_id] += $item->count;
-            }
+        //     $items = [];
+        //     foreach ($entry->items as $item) {
+        //         if (!isset($items[$item->commodity_id])) {
+        //             $this->line('Found CommodityId: ' . $item->commodity_id . ', BarCode: ' . $item->commodity->barCode);
+        //             $items[$item->commodity_id] = 0;
+        //         }
+        //         $items[$item->commodity_id] += $item->count;
+        //     }
 
-            foreach ($items as $commodityId => $count) {
-                $storageItems = BulkStorageBoxItem::where('commodity_id', $commodityId)->orderBy('id', 'asc')->get();
-                $this->line('Handle CommodityId: ' . $commodityId . ', Count: ' . $count);
+        //     foreach ($items as $commodityId => $count) {
+        //         $storageItems = BulkStorageBoxItem::where('commodity_id', $commodityId)->orderBy('id', 'asc')->get();
+        //         $this->line('Handle CommodityId: ' . $commodityId . ', Count: ' . $count);
 
-                foreach ($storageItems as $item) {
-                    $commodityStorageSum = BulkStorageBoxItem::where('commodity_id', $commodityId)->sum('count');
-                    $this->line('commodityStorageSum: ' . $commodityStorageSum);
+        //         foreach ($storageItems as $item) {
+        //             $commodityStorageSum = BulkStorageBoxItem::where('commodity_id', $commodityId)->sum('count');
+        //             $this->line('commodityStorageSum: ' . $commodityStorageSum);
 
-                    if ($commodityStorageSum > $count) {
-                        $box = $item->box;
-                        $container = $item->box->container;
+        //             if ($commodityStorageSum > $count) {
+        //                 $box = $item->box;
+        //                 $container = $item->box->container;
 
-                        $item->delete();
-                        $box->tryRelease();
-                        $container->tryRelease();
-                    }
-                }
-            }
-        }
+        //                 $item->delete();
+        //                 $box->tryRelease();
+        //                 $container->tryRelease();
+        //             }
+        //         }
+        //     }
+        // }
 
         // OSM导入无法扣费的订单
         // $orders = OutboundOrder::where('user_id', 81672)
@@ -99,12 +99,16 @@ class SendShippingRequest extends Command
         //     $order->charge();
         // }
 
-        exit();
+        // exit();
         // $service = new WalmartService();
         // $this->line(json_encode($service->getReleasedOrders()));
 
-        // $service = new WayfairService();
-        // $this->line(json_encode($service->getOrders()));
+        $authData = [
+            'client_id' => 't4exJvVaWCss1lJyRQF-vQ',
+            'client_secret' => 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA',
+        ];
+        $service = new WayfairService($authData['client_id'], $authData['client_secret']);
+        $this->line(json_encode($service->getOrders()));
         // $this->line(json_encode($service->acceptOrder("CS256754024", "GROUND")));
         // $this->line(json_encode($service->getLabel("CS256754024")));
 

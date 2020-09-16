@@ -975,6 +975,8 @@ class SyncOrdersWayfair extends Command
 
             foreach ($orders as $val) {
                 try {
+                    // if ($val['poNumber'] != 'CS270672667') continue;
+
                     $bulkOrder = BulkOutboundOrder::where('sales_name', User::SALES_WAYFAIR)
                         ->where('sales_order_id', $val['poNumber'])
                         ->where('user_id', $userId)
@@ -1088,7 +1090,7 @@ class SyncOrdersWayfair extends Command
                     // 开始创建订单
                     $order = new BulkOutboundOrder();
                     $order->user_id = \Auth::user()->id;
-                    $order->warehouse_id = $warehouse->id;
+                    $order->warehouse_id = isset($warehouse->id) ? $warehouse->id : 1;
                     $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
                     $order->sales_name = User::SALES_WAYFAIR;
                     $order->sales_order_id = $val['poNumber'];
