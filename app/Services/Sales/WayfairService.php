@@ -221,15 +221,24 @@ class WayfairService
         return $this->sendRequest($query, ['params' => $params], true);
     }
 
-    public function getLabel(string $poNumber, int $warehouseId = null, string $requestForPickupDate = null)
+    public function getLabel(string $poNumber, int $warehouseId = null, string $requestForPickupDate = null, string $billOfLanding = false)
     {
         $response = $this->registerOrders($poNumber, $warehouseId, $requestForPickupDate);
 
-        if (!isset($response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'])) {
-            throw new LogicException("Register orders failed...");
+        if ($billOfLanding) {
+            if (!isset($response['data']['purchaseOrders']['register']['billOfLading']['url'])) {
+                throw new LogicException("Register orders failed...BillOfLanding not found...");
+            }
+
+            $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
+        } else {
+            if (!isset($response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'])) {
+                throw new LogicException("Register orders failed...ShippingLabel not found...");
+            }
+
+            $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
         }
 
-        $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
         Helper::WriteLog('zipto_sales', "[Wayfair] Label Url: " . $labelUrl);
 
         $fileContent = $this->download($labelUrl);

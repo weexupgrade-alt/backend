@@ -11,6 +11,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkOutboundOrderDeliveryBoxItem;
+use App\OrderAddress;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
 use App\Services\Sales\WayfairService;
@@ -975,7 +976,7 @@ class SyncOrdersWayfair extends Command
 
             foreach ($orders as $val) {
                 try {
-                    // if ($val['poNumber'] != 'CS270672667') continue;
+                    // if ($val['poNumber'] != 'CS270646350') continue;
 
                     $bulkOrder = BulkOutboundOrder::where('sales_name', User::SALES_WAYFAIR)
                         ->where('sales_order_id', $val['poNumber'])
@@ -1079,7 +1080,7 @@ class SyncOrdersWayfair extends Command
                     }
 
                     // 获取Label
-                    $labelInfo = $service->getLabel($val['poNumber'], $val['warehouse']['id']);
+                    $labelInfo = $service->getLabel($val['poNumber'], $val['warehouse']['id'], $carrierCode['isFreight']);
                     if (!isset($labelInfo['labelUrl']) || !isset($labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
                         throw new LogicException($val['poNumber'] . " get label failed..." . json_encode($labelInfo));
                     }
@@ -1089,7 +1090,7 @@ class SyncOrdersWayfair extends Command
 
                     // 开始创建订单
                     $order = new BulkOutboundOrder();
-                    $order->user_id = \Auth::user()->id;
+                    $order->user_id = $userId;
                     $order->warehouse_id = isset($warehouse->id) ? $warehouse->id : 1;
                     $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
                     $order->sales_name = User::SALES_WAYFAIR;
@@ -1104,6 +1105,20 @@ class SyncOrdersWayfair extends Command
                     $delivery = new BulkOutboundOrderDelivery(['shipping_channel_key' => $shippingChannelKey]);
                     $order->deliveries()->save($delivery);
 
+                    $deliveryAddress = new OrderAddress([
+                        'contact_name' => $val['shipTo']['name'],
+                        'company_name' => $val['shipTo']['name'],
+                        'phone' => $val['shipTo']['phoneNumber'],
+                        'country' => $val['shipTo']['country'],
+                        'state' => $val['shipTo']['state'],
+                        'city' => $val['shipTo']['city'],
+                        'street1' => $val['shipTo']['address1'],
+                        'street2' => $val['shipTo']['address2'],
+                        'street3' => $val['shipTo']['address3'],
+                        'postal_code' => $val['shipTo']['postalCode'],
+                    ]);
+                    $delivery->shipTo()->save($deliveryAddress);
+
                     // TODO 20200907 假设只有一个箱子
                     // 每个货物的数量都必须大于0
                     $itemsCount = collect($items)->every(function ($value, $key) {
@@ -1117,7 +1132,7 @@ class SyncOrdersWayfair extends Command
                     // 发货信息中包含的货物
                     foreach ($items as $item) {
                         $deliveryItem = new BulkOutboundOrderDeliveryItem([
-                            'commodity_id' => $item['id'],
+                            'commodity_id' => $item['commodity_id'],
                             'count' => $item['count']
                         ]);
                         $delivery->items()->save($deliveryItem);
@@ -1134,7 +1149,7 @@ class SyncOrdersWayfair extends Command
                     // 发货信息分箱包含的货物
                     foreach ($items as $item) {
                         $boxItem = new BulkOutboundOrderDeliveryBoxItem();
-                        $boxItem->commodity_id = $item['id'];
+                        $boxItem->commodity_id = $item['commodity_id'];
                         $boxItem->count = $item['count'];
                         $newBox->items()->save($boxItem);
                     }
