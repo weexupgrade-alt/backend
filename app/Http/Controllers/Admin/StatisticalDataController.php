@@ -145,7 +145,12 @@ class StatisticalDataController extends BaseController
         $startedAt = $day->startOfMonth()->toDateString();
         $endedAt = $day->endOfMonth()->toDateString();
 
-        $profits = $this->service->getData("profit_details", ['user_id' => $userId, 'admin_user_id' => $adminUserId, 'started_at' => $startedAt, 'ended_at' => $endedAt]);
+        $profits = $this->service->getData("profit_details", [
+            'user_id' => $userId,
+            'admin_user_id' => $adminUserId,
+            'started_at' => $startedAt,
+            'ended_at' => $endedAt
+        ]);
 
         if ($export) {
             return (new ProfitStatementWriter($profits, $createdAt . '提成流水明细.csv'))->download();

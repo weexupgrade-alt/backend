@@ -95,10 +95,10 @@
 
 `GET` http://{内网IP}/api/v1/commodities
 
-| 参数        | 是否必填 | 备注   |
-| ----------- | -------- | ------ |
-| userId      | 否       | 客户ID |
-| warehouseId | 否       | 仓库ID |
+| 参数         | 是否必填 | 备注   |
+| ------------ | -------- | ------ |
+| user_id      | 否       | 客户ID |
+| warehouse_id | 否       | 仓库ID |
 
 ```json
 {
@@ -133,10 +133,10 @@
 
 `GET` http://{内网IP}/api/v1/warehouse_entries
 
-| 参数        | 是否必填 | 备注   |
-| ----------- | -------- | ------ |
-| userId      | 否       | 客户ID |
-| warehouseId | 否       | 仓库ID |
+| 参数         | 是否必填 | 备注   |
+| ------------ | -------- | ------ |
+| user_id      | 否       | 客户ID |
+| warehouse_id | 否       | 仓库ID |
 
 ```json
 {
@@ -171,10 +171,10 @@
 
 `GET` http://{内网IP}/api/v1/outbound_orders
 
-| 参数        | 是否必填 | 备注   |
-| ----------- | -------- | ------ |
-| userId      | 否       | 客户ID |
-| warehouseId | 否       | 仓库ID |
+| 参数         | 是否必填 | 备注   |
+| ------------ | -------- | ------ |
+| user_id      | 否       | 客户ID |
+| warehouse_id | 否       | 仓库ID |
 
 ```json
 {
@@ -348,10 +348,10 @@
 
 `GET` http://{内网IP}/api/v1/bulk_commodities
 
-| 参数        | 是否必填 | 备注   |
-| ----------- | -------- | ------ |
-| userId      | 否       | 客户ID |
-| warehouseId | 否       | 仓库ID |
+| 参数         | 是否必填 | 备注   |
+| ------------ | -------- | ------ |
+| user_id      | 否       | 客户ID |
+| warehouse_id | 否       | 仓库ID |
 
 ```json
 {
@@ -382,10 +382,10 @@
 
 `GET` http://{内网IP}/api/v1/bulk_outbound_orders
 
-| 参数        | 是否必填 | 备注   |
-| ----------- | -------- | ------ |
-| userId      | 否       | 客户ID |
-| warehouseId | 否       | 仓库ID |
+| 参数         | 是否必填 | 备注   |
+| ------------ | -------- | ------ |
+| user_id      | 否       | 客户ID |
+| warehouse_id | 否       | 仓库ID |
 
 ```json
 {
@@ -446,10 +446,10 @@
 
 `GET` http://{内网IP}/api/v1/return_plan_entries
 
-| 参数        | 是否必填 | 备注   |
-| ----------- | -------- | ------ |
-| userId      | 否       | 客户ID |
-| warehouseId | 否       | 仓库ID |
+| 参数         | 是否必填 | 备注   |
+| ------------ | -------- | ------ |
+| user_id      | 否       | 客户ID |
+| warehouse_id | 否       | 仓库ID |
 
 ```json
 {
@@ -481,10 +481,10 @@
 
 `GET` http://{内网IP}/api/v1/bulk_warehouse_storages
 
-| 参数        | 是否必填 | 备注   |
-| ----------- | -------- | ------ |
-| userId      | 否       | 客户ID |
-| warehouseId | 否       | 仓库ID |
+| 参数         | 是否必填 | 备注   |
+| ------------ | -------- | ------ |
+| user_id      | 否       | 客户ID |
+| warehouse_id | 否       | 仓库ID |
 
 ```json
 {
@@ -515,10 +515,10 @@
 
 `GET` http://{内网IP}/api/v1/user_bills
 
-| 参数   | 是否必填 | 备注                                                         |
-| ------ | -------- | ------------------------------------------------------------ |
-| userId | 否       | 客户ID                                                       |
-| type   | 否       | 账单类型（欠费账单数TOP：count_top、欠费账单时长TOP：duration_top） |
+| 参数    | 是否必填 | 备注                                                         |
+| ------- | -------- | ------------------------------------------------------------ |
+| user_id | 否       | 客户ID                                                       |
+| type    | 否       | 账单类型（欠费账单数TOP：count_top、欠费账单时长TOP：duration_top） |
 
 ```json
 {
@@ -835,14 +835,15 @@
 
 #### 6.2 流水明细
 
-`GET` http://{内网IP}/api/v1/profit-details
+`GET` http://{内网IP}/api/v1/profit_details
 
-| 参数          | 是否必填 | 备注                                               |
-| ------------- | -------- | -------------------------------------------------- |
-| admin_user_id | 是       | 客户经理账号ID                                     |
-| user_id       | 是       | 统计周期（年：year、月：month、周：week、日：day） |
-| created_at    | 是       | 结算日期                                           |
-| export        | 否       | 是否导出，留空显示详情，非空导出csv                |
+| 参数          | 是否必填 | 备注                                   |
+| ------------- | -------- | -------------------------------------- |
+| admin_user_id | 是       | 客户经理账号ID                         |
+| user_id       | 是       | 客户ID                                 |
+| started_at    | 是       | 流水创建日期created_at所在当月第一天   |
+| ended_at      | 是       | 流水创建日期created_at所在当月最后一天 |
+| export        | 否       | 是否导出，留空显示详情，非空导出csv    |
 
 ```json
 {
