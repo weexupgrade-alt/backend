@@ -940,7 +940,7 @@ class SyncOrdersWayfair extends Command
                 'code' => $carrier[0],
                 'name' => $carrier[1],
                 'method' => $carrier[2],
-                'isFreight' => ($carrier[2] == 'Freight')
+                'isTruck' => ($carrier[2] == 'Freight')
             ];
         }
 
@@ -1003,7 +1003,7 @@ class SyncOrdersWayfair extends Command
                         $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_FEDEX;
                     } elseif ($carrierCode['code'] == 'UPSN') {
                         $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_UPS;
-                    } elseif ($carrierCode['isFreight']) {
+                    } elseif ($carrierCode['isTruck']) {
                         $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_TRUCK;
                     } else {
                         throw new LogicException($val['poNumber'] . " unknown shipping carrier code...");
@@ -1080,12 +1080,15 @@ class SyncOrdersWayfair extends Command
                     }
 
                     // 获取Label
-                    $labelInfo = $service->getLabel($val['poNumber'], $val['warehouse']['id'], $carrierCode['isFreight']);
-                    if (!isset($labelInfo['labelUrl']) || !isset($labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
+                    $labelInfo = $service->getLabel($val['poNumber'], $val['warehouse']['id'], $carrierCode['isTruck']);
+                    Helper::WriteLog('zipto_sales', "[Wayfair] Get Label: " . $val['poNumber'] . " " . json_encode($labelInfo));
+                    if (empty($labelInfo['labelUrl']) || empty($labelInfo['packingSlipUrl']) || !isset($labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
                         throw new LogicException($val['poNumber'] . " get label failed..." . json_encode($labelInfo));
                     }
 
                     $labelUrl = $labelInfo['labelUrl'];
+                    $packingSlipUrl = $labelInfo['packingSlipUrl'];
+
                     $trackingNumber = $labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'];
 
                     // 开始创建订单
@@ -1102,7 +1105,10 @@ class SyncOrdersWayfair extends Command
                     }
 
                     // 发货信息
-                    $delivery = new BulkOutboundOrderDelivery(['shipping_channel_key' => $shippingChannelKey]);
+                    $delivery = new BulkOutboundOrderDelivery([
+                        'shipping_channel_key' => $shippingChannelKey,
+                        'packing_slip_url' => $packingSlipUrl,
+                    ]);
                     $order->deliveries()->save($delivery);
 
                     $deliveryAddress = new OrderAddress([
@@ -1119,7 +1125,6 @@ class SyncOrdersWayfair extends Command
                     ]);
                     $delivery->shipTo()->save($deliveryAddress);
 
-                    // TODO 20200907 假设只有一个箱子
                     // 每个货物的数量都必须大于0
                     $itemsCount = collect($items)->every(function ($value, $key) {
                         return is_numeric($value['count']) && $value['count'] > 0;
@@ -1139,6 +1144,12 @@ class SyncOrdersWayfair extends Command
                     }
 
                     // 发货信息分箱
+                    if ($carrierCode['isTruck']) {
+                        // 卡车发货 只有一个箱子
+                    } else {
+                        // 非卡车发货 有多少个label就有多少个箱子
+                    }
+
                     $newBox = new BulkOutboundOrderDeliveryBox();
                     $newBox->type = 'box';
                     $newBox->tracking_no = $trackingNumber;
