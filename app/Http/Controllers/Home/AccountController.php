@@ -47,7 +47,6 @@ class AccountController extends BaseController
 
         $token = md5($now . $user_id);
 
-
         $user->api_token = $token;
         $user->save();
 

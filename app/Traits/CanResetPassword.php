@@ -26,11 +26,11 @@ trait CanResetPassword
     public function sendPasswordResetNotification($token)
     {
         ResetPasswordNotification::$createUrlCallback = function ($notifiable, $token) {
-            $url = Helper::frontendUrl();
-            return $url . route('password.reset', [
+            $params = [
                 'token' => $token,
                 'email' => $notifiable->getEmailForPasswordReset(),
-            ], false);
+            ];
+            return Helper::frontendUrl() . '/password/confirm?' . http_build_query($params);
         };
         $this->notify(new ResetPasswordNotification($token));
     }

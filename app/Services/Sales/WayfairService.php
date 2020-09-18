@@ -221,7 +221,7 @@ class WayfairService
         return $this->sendRequest($query, ['params' => $params], true);
     }
 
-    public function getLabel(string $poNumber, int $warehouseId = null, string $requestForPickupDate = null, string $billOfLanding = false)
+    public function getLabel(string $poNumber, int $warehouseId = null, string $requestForPickupDate = null, bool $billOfLanding = false)
     {
         $response = $this->registerOrders($poNumber, $warehouseId, $requestForPickupDate);
 
