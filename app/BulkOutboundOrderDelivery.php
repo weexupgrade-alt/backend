@@ -21,6 +21,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'warehouse_code',
         'reference_1',
         'reference_2',
+        'packing_slip_url',
+        'bill_of_landing',
         'third_part_order_id',
         'order_id',
         'is_partnered',

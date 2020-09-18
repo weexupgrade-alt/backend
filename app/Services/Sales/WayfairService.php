@@ -81,7 +81,7 @@ class WayfairService
                     'body' => json_encode([
                         'client_id' => $this->clientId,
                         'client_secret' => $this->clientSecret,
-                        'audience' => 'https://sandbox.api.wayfair.com/',
+                        'audience' => 'https://api.wayfair.com/',
                         'grant_type' => 'client_credentials'
                     ])
                 ]
@@ -239,12 +239,16 @@ class WayfairService
             $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
         }
 
+        $packingSlipUrl = "https://api.wayfair.com/v1/packing_slip/" . $poNumber;
+        Helper::WriteLog('zipto_sales', "[Wayfair] PackingSlip Url: " . $packingSlipUrl);
+        $packingSlipContent = $this->download($packingSlipUrl);
+        $packingSlipImageContent = base64_encode($packingSlipContent);
+        $packingSlipImageUrl = $this->uploadBase64Image($packingSlipImageContent, $poNumber);
+
         Helper::WriteLog('zipto_sales', "[Wayfair] Label Url: " . $labelUrl);
-
-        $fileContent = $this->download($labelUrl);
-
-        $base64ImageContent = base64_encode($fileContent);
-        $base64ImageUrl = $this->uploadBase64Image($base64ImageContent, $poNumber);
+        $labelContent = $this->download($labelUrl);
+        $labelImageContent = base64_encode($labelContent);
+        $labelImageUrl = $this->uploadBase64Image($labelImageContent, $poNumber);
 
         if (!preg_match("/(\d+)/", $poNumber, $matches)) {
             throw new LogicException("Invalid poNumber {$poNumber}");
@@ -252,6 +256,9 @@ class WayfairService
 
         $shippingInfo = $this->getShippingInfo($matches[1]);
 
-        return array_merge(['labelUrl' => $base64ImageUrl], $shippingInfo);
+        return array_merge([
+            'labelUrl' => $labelImageUrl,
+            'packingSlipUrl' => $packingSlipImageUrl
+        ], $shippingInfo);
     }
 }
