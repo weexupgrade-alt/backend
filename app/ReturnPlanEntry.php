@@ -45,7 +45,9 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     ];
 
     protected $appends = [
-        'tracking_urls'
+        'tracking_urls',
+        'total_items_count',
+        'total_items_real_count',
     ];
 
     public function __construct(array $attributes = [])
