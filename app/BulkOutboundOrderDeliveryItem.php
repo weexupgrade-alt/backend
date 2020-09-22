@@ -9,7 +9,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class BulkOutboundOrderDeliveryItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 24 * 7;
+    public $cacheFor = 3600 * 24 * 1;
     protected static $flushCacheOnUpdate = true;
 
     use \OwenIt\Auditing\Auditable;

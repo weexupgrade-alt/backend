@@ -11,7 +11,7 @@ use DB;
 class BatchOutboundOrder extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 24 * 7;
+    public $cacheFor = 3600 * 24 * 1;
     protected static $flushCacheOnUpdate = true;
 
     use \OwenIt\Auditing\Auditable;
@@ -48,6 +48,6 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public function orders()
     {
-        return $this->hasMany(OutboundOrder::class, 'batch_id');
+        return $this->hasMany(OutboundOrder::class, 'batch_id')->withTrashed();
     }
 }

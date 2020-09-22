@@ -59,7 +59,7 @@ class Helper
             'returnBody' => '{"key": $(key), "hash": $(key), "link": "' . config('filesystems.disks.qiniu.domains.default') . '/${key}"}'
         ];
 
-        $expire = 3600 * 24 * 7;
+        $expire = 3600 * 24 * 1;
         return $auth->uploadToken(config('filesystems.disks.qiniu.bucket'), null, $expire, $policy);
     }
 
