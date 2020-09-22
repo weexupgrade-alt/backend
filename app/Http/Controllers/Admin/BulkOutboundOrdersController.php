@@ -149,7 +149,7 @@ class BulkOutboundOrdersController extends BaseController
 
         $commodities = $order->commodityStorages();
 
-        return $this->response(compact('order', 'commodities'));
+        return view('admin.bulk.outbound-orders.pick-list', ['order' => $order, 'commodities' => $commodities]);
     }
 
     public function printSubBoxList($id)
@@ -162,7 +162,7 @@ class BulkOutboundOrdersController extends BaseController
 
         $boxes = $order->boxCommodityStorages();
 
-        return $this->response(['order' => $order, 'boxes' => $boxes]);
+        return view('admin.bulk.outbound-orders.subbox-list', ['order' => $order, 'boxes' => $boxes]);
     }
 
     public function update($id, Request $request)

@@ -126,6 +126,14 @@ trait AdminWarehouseEntriesController
         $oneBox = [];
         foreach ($warehouseEntry->boxes as $box) {
             if ($box->boxId == $boxId) {
+                $box->items->each->setAppends([
+                    'declareEnglishName',
+                    'declareChineseName',
+                    'SKU',
+                    'declareValue',
+                    'weight',
+                    'barCode',
+                ]);
                 array_push($oneBox, $box);
             }
         }
@@ -139,8 +147,8 @@ trait AdminWarehouseEntriesController
     public function search(Request $request)
     {
         $entryId = $request->input('id');
-        $entry   = null;
-        $boxId   = null;
+        $entry = null;
+        $boxId = null;
 
         //entryId 传入值可能为 entyId 或者 entryId.boxId
         $entryIdBoxId = explode(".", $entryId);
