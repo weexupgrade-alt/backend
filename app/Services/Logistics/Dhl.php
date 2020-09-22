@@ -336,6 +336,17 @@ class Dhl extends Carrier
         );
 
         $responseJson = json_decode($response, true);
+
+        if (isset($responseJson['meta']['error'])) {
+            if ($responseJson['meta']['error'][0]['error_type'] == 'INVALID_TOKEN') {
+                Cache::forget(static::TOKEN_CACHE_KEY);
+                return static::getManifests($orderIds);
+            }
+
+            $errorMessage = $responseJson['meta']['error'][0]['error_message'];
+            throw new LogicException($errorMessage);
+        }
+
         return $responseJson['data']['closeouts'][0]['manifests'][0]['url'];
     }
 

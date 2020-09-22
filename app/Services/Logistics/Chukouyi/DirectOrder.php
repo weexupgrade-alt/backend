@@ -153,8 +153,15 @@ abstract class DirectOrder extends Carrier
                 break;
             }
 
-            if (!empty($statusData['CreateFailedReason']) && isset($statusData['HandleStatus']) && $statusData['HandleStatus'] == 'Submitted') {
-                $this->sendCancelOrderRequest();
+            if (!empty($statusData['CreateFailedReason'])) {
+                if (isset($statusData['HandleStatus']) && $statusData['HandleStatus'] == 'Submitted') {
+                    $this->sendCancelOrderRequest();
+                }
+
+                if (isset($statusData['CreateFailedReason']['ExtendMessage'])) {
+                    throw new LogicException($statusData['CreateFailedReason']['ExtendMessage'], 400);
+                }
+
                 throw new LogicException("提交数据有误，创建失败", 400);
             }
 
