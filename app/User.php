@@ -168,7 +168,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         // 用户自建ERP
         $users = [
             81712,
-            81672
+            81672,
+            81848
         ];
 
         return array_merge($erpNames, $users);

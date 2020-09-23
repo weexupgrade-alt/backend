@@ -131,16 +131,12 @@ class CommoditiesController extends BaseController
             }
         }
 
-        $logs = $query->orderBy('id', 'desc')->get();
-
-        if (!$logs) {
-            return $this->response();
-        }
+        $logs = $query->orderBy('id', 'desc')->paginate(50);
 
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
 
-        $collect = $logs->getCollection()->transform(function ($log) use ($isChinese) {
+        $collect = $logs->getCollection()->filter(function ($log) use ($isChinese) {
             $commodity = BulkCommodity::withTrashed()->where('user_id', \Auth::user()->id)->find($log->meta['commodity_id']);
 
             if (isset($commodity->barCode)) {
@@ -164,9 +160,9 @@ class CommoditiesController extends BaseController
                     $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
                     $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                 }
-            }
 
-            return $log;
+                return $log;
+            }
         });
 
         if ($queryType) {

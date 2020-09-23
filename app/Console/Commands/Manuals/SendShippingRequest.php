@@ -11,6 +11,7 @@ use App\Services\Sales\WayfairService;
 use App\User;
 use App\Services\Logistics\Ups;
 use App\UserStatement;
+use Carbon\CarbonPeriod;
 use Illuminate\Console\Command;
 
 class SendShippingRequest extends Command
@@ -46,39 +47,14 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        // $entryIds = ['BA819342007280001', 'BA819342008040003'];
+        $period = CarbonPeriod::create('2017-05-16', '1 month', '2020-10-01');
 
-        // foreach ($entryIds as $entryId) {
-        //     $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
+        foreach ($period as $dt) {
+            $out = UserStatement::where('created_at', '>=', $dt->firstOfMonth()->format('Y-m-d H:i:s'))->where('created_at', '<', $dt->lastOfMonth()->addDay()->format('Y-m-d H:i:s'))->sum("out");
+            $this->line($dt->firstOfMonth() . '-' . $dt->lastOfMonth()->addDay() . ": " . $out);
+        }
 
-        //     $items = [];
-        //     foreach ($entry->items as $item) {
-        //         if (!isset($items[$item->commodity_id])) {
-        //             $this->line('Found CommodityId: ' . $item->commodity_id . ', BarCode: ' . $item->commodity->barCode);
-        //             $items[$item->commodity_id] = 0;
-        //         }
-        //         $items[$item->commodity_id] += $item->count;
-        //     }
-
-        //     foreach ($items as $commodityId => $count) {
-        //         $storageItems = BulkStorageBoxItem::where('commodity_id', $commodityId)->orderBy('id', 'asc')->get();
-        //         $this->line('Handle CommodityId: ' . $commodityId . ', Count: ' . $count);
-
-        //         foreach ($storageItems as $item) {
-        //             $commodityStorageSum = BulkStorageBoxItem::where('commodity_id', $commodityId)->sum('count');
-        //             $this->line('commodityStorageSum: ' . $commodityStorageSum);
-
-        //             if ($commodityStorageSum > $count) {
-        //                 $box = $item->box;
-        //                 $container = $item->box->container;
-
-        //                 $item->delete();
-        //                 $box->tryRelease();
-        //                 $container->tryRelease();
-        //             }
-        //         }
-        //     }
-        // }
+        exit();
 
         // OSM导入无法扣费的订单
         // $orders = OutboundOrder::where('user_id', 81672)
