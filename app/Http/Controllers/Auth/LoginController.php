@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use Auth;
 use JWTAuth;
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Tymon\JWTAuth\Exceptions\JWTException;
 
@@ -39,9 +40,13 @@ class LoginController extends Controller
 
     protected function respondWithToken($token)
     {
+        $user = Auth::guard('web')->user();
+        $user->last_logged_at = Carbon::now();
+        $user->save();
+
         return response()->json([
             'access_token' => $token,
-            'user' => Auth::guard('web')->user(),
+            'user' => $user,
             'token_type' => 'bearer',
             'expires_in' => auth()->factory()->getTTL() * 60
         ]);

@@ -330,7 +330,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         // view 查看
         // edit 修改
-        // deleted 删除
+        // delete 删除
         // confirm 确认订单
         // edit-tracking 发货
         // charging 扣费

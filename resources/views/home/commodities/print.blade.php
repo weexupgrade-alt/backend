@@ -78,6 +78,7 @@ $(function() {
       @endforeach
 
       <input type="hidden" name="nums" value="{{$nums}}"/>
+      <input type="hidden" name="token" value="{{request('token', '')}}"/>
       <input type="hidden" name="style" value="{{$style}}"/>
 
       @if ($style == 'custom')
