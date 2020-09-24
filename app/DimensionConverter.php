@@ -1,4 +1,5 @@
 <?php
+
 namespace App;
 
 class DimensionConverter
@@ -22,7 +23,6 @@ class DimensionConverter
         $this->originUnit = $unit;
     }
 
-
     public function getDimensionInUnit($unit)
     {
         if ($this->originUnit == $unit) {
@@ -35,5 +35,10 @@ class DimensionConverter
         }
 
         return round($this->originDimension * $factor, 1);
+    }
+
+    public function __toString()
+    {
+        return json_encode([$this->originDimension, $this->originUnit]);
     }
 }

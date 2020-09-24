@@ -113,6 +113,23 @@ class BulkOutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = BulkOutboundOrder::find($id);
+
+        if ($order) {
+            $warehouseId = $order->warehouse_id;
+            $order->deliveries->each(function ($delivery) use ($warehouseId) {
+                $delivery->items->each(function ($item) use ($warehouseId) {
+                    $item->storage_count = $item->commodity->storageCountByWarehouseId($warehouseId);
+
+                    $storageItems = "";
+                    foreach ($item->commodity->storageItems as $storageItem) {
+                        if ($storageItem->count <= 0) continue;
+                        $storageItems .= $storageItem->box->tracking_no . ':' . $storageItem->box->container->container_id . ':' . $storageItem->count . '; ';
+                    }
+                    $item->storage_items = $storageItems;
+                });
+            });
+        }
+
         $packingMaterials = PackingMaterial::all();
         return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
     }
