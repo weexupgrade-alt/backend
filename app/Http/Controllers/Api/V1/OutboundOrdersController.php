@@ -277,7 +277,7 @@ class OutboundOrdersController extends ApiController
                     $res = ["orderId" => $order->orderId];
                 }
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败');
+                throw new LogicException('创建失败: ' . $ex->getMessage());
             }
         });
 
@@ -414,7 +414,7 @@ class OutboundOrdersController extends ApiController
                 ];
             } catch (\Exception $ex) {
                 Helper::WriteLog('direct_order_error', $ex->getLine() . ' :' . $ex->getTraceAsString());
-                throw new LogicException('创建失败:' . $ex->getMessage(), 400);
+                throw new LogicException('创建失败: ' . $ex->getMessage(), 400);
             }
         });
 
