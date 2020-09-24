@@ -118,6 +118,10 @@ trait CommoditiesController
         $this->validate($request, $rules);
 
         $data = $request->all();
+        $image = $request->input('image');
+        if ($image && !starts_with($image, '/images/')) {
+            return $this->response([], 'Image url must starts with /images/', 422);
+        }
 
         $data['user_id'] = Auth::user()->id;
         $commodity = $this->createCommodity($data);
@@ -133,6 +137,10 @@ trait CommoditiesController
     public function update(Request $request, $id)
     {
         $data = $request->all();
+        $image = $request->input('image');
+        if ($image && !starts_with($image, '/images/')) {
+            return $this->response([], 'Image url must starts with /images/', 422);
+        }
 
         $commodity = $this->findCommodity($id);
 
