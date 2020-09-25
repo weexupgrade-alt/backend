@@ -60,7 +60,7 @@ class InventoryLogsController extends BaseController
             return (new InventoryLogWriter($logsQuery->get(), Auth::user()->id . '出入库记录.csv'))->download();
         }
 
-        $logs = $logsQuery->paginate(50);
+        $logs = $logsQuery->paginate(request('perPage', 20));
         return $this->response($logs);
     }
 }

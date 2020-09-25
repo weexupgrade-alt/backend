@@ -65,7 +65,7 @@ class BatchOutboundOrdersController extends BaseController
             $batchQuery = $batchQuery->where('state', $queryState);
         }
 
-        $batchOrders = $batchQuery->paginate(50);
+        $batchOrders = $batchQuery->paginate(request('perPage', 20));
         return $this->response($batchOrders);
     }
 
@@ -77,7 +77,7 @@ class BatchOutboundOrdersController extends BaseController
         $queryHasPackage = $request->input('queryHasPackage');
         $queryShippingChannel = $request->input('queryShippingChannel');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $pageCount = $request->input('pageCount', 50);
+        $pageCount = $request->input('perPage', 50);
 
         $baseQuery = OutboundOrder::select(
             'outbound_orders.orderId',

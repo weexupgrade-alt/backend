@@ -70,7 +70,7 @@ class HomeController extends BaseController
             $revisionQuery->whereBetween('created_at', [$from, $to]);
         }
 
-        $revisions = $revisionQuery->paginate(50);
+        $revisions = $revisionQuery->paginate(request('perPage', 20));
 
         return $this->response($revisions);
     }

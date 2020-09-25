@@ -17,13 +17,13 @@ class AdminUsersController extends BaseController
 {
     public function index()
     {
-        $users = AdminUser::orderBy('id')->paginate(50);
+        $users = AdminUser::orderBy('id')->paginate(request('perPage', 20));
         return $this->response($users);
     }
 
     public function userManager()
     {
-        $users = AdminUser::orderBy('id')->paginate(50);
+        $users = AdminUser::orderBy('id')->paginate(request('perPage', 20));
         return $this->response($users);
     }
 
@@ -31,7 +31,7 @@ class AdminUsersController extends BaseController
     public function assignedUsers($id)
     {
         $adminUser = AdminUser::find($id);
-        $assignedUsers = User::where('admin_user_id', $adminUser->id)->paginate(50);
+        $assignedUsers = User::where('admin_user_id', $adminUser->id)->paginate(request('perPage', 20));
 
         return $this->response(compact('assignedUsers', 'adminUser'));
     }

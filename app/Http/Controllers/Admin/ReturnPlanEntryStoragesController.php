@@ -55,7 +55,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 });
             }
 
-            $items = $query->paginate(20);
+            $items = $query->paginate(request('perPage', 20));
         }
 
         foreach ($items as $k => $item) {
@@ -88,7 +88,7 @@ class ReturnPlanEntryStoragesController extends BaseController
             });
             $trackings = $query->get();
         } else {
-            $trackings = $query->paginate(50);
+            $trackings = $query->paginate(request('perPage', 20));
         }
 
         return $this->response($trackings);

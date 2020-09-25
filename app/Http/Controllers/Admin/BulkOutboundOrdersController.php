@@ -51,7 +51,7 @@ class BulkOutboundOrdersController extends BaseController
                 WHEN 'uncharged' THEN 4
                 ELSE 5
             END, created_at desc")
-            ->paginate(50);
+            ->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
             $collect = $orders->getCollection()->map(function ($order, $key) {

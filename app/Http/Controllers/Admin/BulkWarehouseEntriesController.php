@@ -53,6 +53,10 @@ class BulkWarehouseEntriesController extends BaseController
             return $this->response([], '实到箱数为空或未找到对应的入库单，请核对', 404);
         }
 
+        if ($warehouseEntry->state == 'on_shelves') {
+            return $this->response([], '该入库单已上架，请核对', 404);
+        }
+
         \DB::transaction(function ()  use ($warehouseEntry, $arrivedCount, $isTruck) {
             $warehouseBoxCollect = $this->splitApartItemsToBoxes($warehouseEntry, $arrivedCount, $isTruck);
             foreach ($warehouseBoxCollect as $warehouseBox) {

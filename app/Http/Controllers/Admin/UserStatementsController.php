@@ -72,7 +72,7 @@ class UserStatementsController extends BaseController
             return (new UserStatementWriter($statementsQuery->get(), '金额流水.csv'))->download();
         }
 
-        $statements = $statementsQuery->paginate(50);
+        $statements = $statementsQuery->paginate(request('perPage', 20));
 
         return $this->response($statements);
     }
@@ -147,7 +147,7 @@ class UserStatementsController extends BaseController
         if ($userId) {
             $query->where('user_id', $userId);
         }
-        $bills = $query->paginate(50);
+        $bills = $query->paginate(request('perPage', 20));
 
         return $this->response($bills);
     }

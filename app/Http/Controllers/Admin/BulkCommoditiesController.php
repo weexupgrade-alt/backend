@@ -41,7 +41,7 @@ class BulkCommoditiesController extends BaseController
             }
         }
 
-        $logs = $query->orderBy('id', 'desc')->paginate(50);
+        $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
 
@@ -124,7 +124,7 @@ class BulkCommoditiesController extends BaseController
         if ($tracking) {
             $query->where('tracking', $tracking);
         }
-        $records = $query->orderBy('id', 'desc')->paginate(50);
+        $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
 
         return $this->response($records);
     }

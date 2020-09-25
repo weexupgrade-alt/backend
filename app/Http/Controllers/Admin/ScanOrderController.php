@@ -36,7 +36,7 @@ class ScanOrderController extends BaseController
             $ordersQuery->where('user_id', $queryUserId);
         }
 
-        $orders = $ordersQuery->paginate(50);
+        $orders = $ordersQuery->paginate(request('perPage', 20));
         return $this->response($orders);
     }
 

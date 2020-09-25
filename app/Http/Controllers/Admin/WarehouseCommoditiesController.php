@@ -130,7 +130,7 @@ class WarehouseCommoditiesController extends BaseController
             ))->download();
         }
 
-        $resources = $commodityQuery->paginate(50);
+        $resources = $commodityQuery->paginate(request('perPage', 20));
 
         return $this->response($resources);
     }

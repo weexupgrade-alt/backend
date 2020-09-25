@@ -34,7 +34,7 @@ class UsersController extends BaseController
             $usersQuery = $usersQuery->where('state', $state);
         }
 
-        $users = $usersQuery->paginate(50);
+        $users = $usersQuery->paginate(request('perPage', 20));
 
         return $this->response($users);
     }

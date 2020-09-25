@@ -87,14 +87,14 @@ class UserStatementsController extends BaseController
         }
 
 
-        $statements = $statementsQuery->paginate(50);
+        $statements = $statementsQuery->paginate(request('perPage', 20));
 
         return $this->response($statements);
     }
 
     public function bill()
     {
-        $bills = UserBill::where('user_id', Auth::user()->id)->orderBy('id', 'desc')->paginate(50);
+        $bills = UserBill::where('user_id', Auth::user()->id)->orderBy('id', 'desc')->paginate(request('perPage', 20));
 
         return $this->response($bills);
     }

@@ -21,7 +21,7 @@ class InventoryChecksController extends BaseController
 
     public function index()
     {
-        $checks = InventoryCheck::orderBy('id', 'desc')->with('adminUser')->paginate('15');
+        $checks = InventoryCheck::orderBy('id', 'desc')->with('adminUser')->paginate(request('perPage', 20));
 
         return $this->response($checks);
     }

@@ -12,6 +12,7 @@ use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\InitWarehouse;
 use App\Console\Commands\Manuals\SendShippingRequest;
+use App\Console\Commands\Manuals\SendZFilesRequest;
 use App\Console\Commands\Manuals\EmptyUserData;
 use App\Console\Commands\Manuals\ImportOSMOrder;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -51,6 +52,7 @@ class Kernel extends ConsoleKernel
         ScanOutboundOrder::class,
         InitWarehouse::class,
         SendShippingRequest::class,
+        SendZFilesRequest::class,
 
         // 单次执行数据修复
         Commands\Fixtures\FindStorageCountLessThanMounted::class,

@@ -55,7 +55,7 @@ class InventoryLogsController extends BaseController
             $logsQuery->where('deduceQuantity', '>', 0);
         }
 
-        $logs = $logsQuery->paginate(50);
+        $logs = $logsQuery->paginate(request('perPage', 20));
         return $this->response($logs);
     }
 }

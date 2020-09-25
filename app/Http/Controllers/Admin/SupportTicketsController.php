@@ -59,7 +59,7 @@ class SupportTicketsController extends BaseController
             });
         }
 
-        $tickets = $query->orderBy('ticket_id', 'desc')->paginate(20);
+        $tickets = $query->orderBy('ticket_id', 'desc')->paginate(request('perPage', 20));
         return $this->response($tickets);
     }
 

@@ -66,7 +66,7 @@ class ReturnOrdersController extends BaseController
             $ordersQuery->where('state', $currentState);
         }
 
-        $orders = $ordersQuery->orderBy('id', 'desc')->paginate(50);
+        $orders = $ordersQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
 
         return $this->response([
             'data' => $orders,

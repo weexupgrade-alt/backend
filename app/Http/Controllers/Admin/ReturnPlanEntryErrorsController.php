@@ -27,7 +27,9 @@ class ReturnPlanEntryErrorsController extends BaseController
             $errorsQuery->where('user_id', $queryUserId);
         }
 
-        $errors = $errorsQuery->with('entry.boxes')->orderBy('created_at', 'desc')->paginate();
+        $errors = $errorsQuery->with('entry.boxes')
+            ->orderBy('created_at', 'desc')
+            ->paginate(request('perPage', 20));
 
         return $this->response($errors);
     }

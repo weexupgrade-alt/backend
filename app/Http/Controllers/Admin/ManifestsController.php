@@ -13,7 +13,7 @@ class ManifestsController extends Controller
 {
     public function index()
     {
-        $resources = Manifest::orderBy('created_at', 'desc')->paginate(50);
+        $resources = Manifest::orderBy('created_at', 'desc')->paginate(request('perPage', 20));
         return $this->response($resources);
     }
 

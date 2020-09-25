@@ -184,7 +184,7 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
 
-        $orders = $ordersQuery->paginate(50);
+        $orders = $ordersQuery->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
             $collect = $orders->getCollection()->makeHidden([

@@ -477,7 +477,7 @@ class OutboundOrder extends ShippingOrder implements
             $actions[] = 'edit-tracking';
         }
 
-        if ($this->type == static::TYPE_DIRECT_ORDER) {
+        if ($this->order_type == static::TYPE_DIRECT_ORDER) {
             $actions[] = 'print';
         }
 

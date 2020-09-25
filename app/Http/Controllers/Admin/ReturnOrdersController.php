@@ -65,7 +65,7 @@ class ReturnOrdersController extends BaseController
             }
         }
 
-        $orders = $orders_query->paginate(50);
+        $orders = $orders_query->paginate(request('perPage', 20));
 
         return $this->response($orders);
     }
