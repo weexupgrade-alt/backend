@@ -22,7 +22,7 @@ abstract class DirectOrder extends Carrier
         parent::__construct($order, $params);
 
         $this->client = new Client([
-            'base_uri' => 'https://opene.com',
+            'base_uri' => 'https://salezoom.cn',
             'auth' => [static::USERNAME, static::PASSWORD],
         ]);
     }

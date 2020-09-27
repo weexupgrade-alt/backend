@@ -107,7 +107,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         return $path;
     }
 
-    public function upsLabelUrl()
+    public function getLabelUrls()
     {
         $url = QiniuStorage::disk('qiniu')->downloadUrl(
             $this->attributes['label_image_url']
