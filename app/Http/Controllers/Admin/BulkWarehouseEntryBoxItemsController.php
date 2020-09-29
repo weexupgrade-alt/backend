@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBoxItem;
 
 class BulkWarehouseEntryBoxItemsController extends BaseController
@@ -33,7 +34,7 @@ class BulkWarehouseEntryBoxItemsController extends BaseController
         ]);
 
         if ($order->allMounted()) {
-            $order->state = 'on_shelves';
+            $order->state = BulkWarehouseEntry::STATE_ON_SHELVES;
             $order->save();
         }
 

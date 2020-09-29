@@ -9,6 +9,7 @@ use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\Services\WeChatService;
+use App\WarehouseEntry;
 use App\WxUser;
 use Carbon\Carbon;
 
@@ -87,7 +88,7 @@ class WarehouseEntriesController extends BaseController
             $res[$commodity->id] = $manager->result;
         }
 
-        $entry->state = 'on_shelves';
+        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
         $entry->save();
 
         MessageHelper::createEntryReceivedMessages($entry->user_id, $entry->entryId);

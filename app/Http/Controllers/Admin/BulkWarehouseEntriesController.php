@@ -53,7 +53,7 @@ class BulkWarehouseEntriesController extends BaseController
             return $this->response([], '实到箱数为空或未找到对应的入库单，请核对', 404);
         }
 
-        if ($warehouseEntry->state == 'on_shelves') {
+        if ($warehouseEntry->state == BulkWarehouseEntry::STATE_ON_SHELVES) {
             return $this->response([], '该入库单已上架，请核对', 404);
         }
 
@@ -71,7 +71,7 @@ class BulkWarehouseEntriesController extends BaseController
                 $item->save();
             }
 
-            $warehouseEntry->state = 'on_shelves';
+            $warehouseEntry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
             $warehouseEntry->save();
             $warehouseEntry->saveStateTable();
         });

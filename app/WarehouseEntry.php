@@ -14,6 +14,9 @@ class WarehouseEntry extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes, AssignWarehouse;
 
+    const STATE_SHIPPING = 'shipping';
+    const STATE_ON_SHELVES = 'on_shelves';
+
     protected $fillable = [
         'trackingNumber',
         'delivery',

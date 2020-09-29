@@ -74,9 +74,9 @@ trait WarehouseEntriesController
         }
 
         $onShippingCountQuery = clone $countQuery;
-        $shippingCount = $onShippingCountQuery->where('state', 'shipping')->count();
+        $shippingCount = $onShippingCountQuery->where('state', WarehouseEntry::STATE_SHIPPING)->count();
         $onShelvesCountQuery = clone $countQuery;
-        $onShelvesCount = $onShelvesCountQuery->where('state', 'on_shelves')->count();
+        $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
