@@ -144,10 +144,10 @@ class BulkOutboundOrdersController extends BaseController
         $labelUrls = [];
         $fileKey = "";
 
-        array_walk($orders, function (&$value, $key) use ($ids, &$printOrders) {
-            $key = array_search($value->id, $ids);
-            $printOrders[$key] = $value;
-        });
+        foreach ($orders as $order) {
+            $key = array_search($order->id, $ids);
+            $printOrders[$key] = $order;
+        }
 
         foreach ($printOrders as $order) {
             foreach ($order->boxes as $box) {
@@ -163,14 +163,12 @@ class BulkOutboundOrdersController extends BaseController
         $fileName = md5($fileKey);
         $localFilePath = storage_path('labels') . '/' . $fileName . '.pdf';
 
-        if (file_exists($localFilePath)) {
-            return redirect('/labels-dir/' . basename($localFilePath));
+        if (!file_exists($localFilePath)) {
+            $service = new ZFilesService();
+            $markedUrl = $service->generatePDF($labelUrls, $fileName);
+
+            file_put_contents($localFilePath, file_get_contents($markedUrl));
         }
-
-        $service = new ZFilesService();
-        $markedUrl = $service->generatePDF($labelUrls, $fileName);
-
-        file_put_contents($localFilePath, file_get_contents($markedUrl));
 
         return redirect('/labels-dir/' . basename($localFilePath));
     }
