@@ -138,20 +138,41 @@ class BulkOutboundOrdersController extends BaseController
     public function printLabels(Request $request)
     {
         $ids = $request->input('ids');
+        $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
 
         $labelUrls = [];
+        $fileKey = "";
 
-        foreach ($orders as $order) {
+        array_walk($orders, function (&$value, $key) use ($ids, &$printOrders) {
+            $key = array_search($value->id, $ids);
+            $printOrders[$key] = $value;
+        });
+
+        foreach ($printOrders as $order) {
             foreach ($order->boxes as $box) {
                 $labelUrls[] = $box->label_image_url;
+                $fileKey .= $box->label_image_url;
             }
         }
 
-        $service = new ZFilesService();
-        $markedUrl = $service->generatePDF($labelUrls);
+        if (!$fileKey) {
+            throw new LogicException("No labels found");
+        }
 
-        return redirect($markedUrl);
+        $fileName = md5($fileKey);
+        $localFilePath = storage_path('labels') . '/' . $fileName . '.pdf';
+
+        if (file_exists($localFilePath)) {
+            return redirect('/labels-dir/' . basename($localFilePath));
+        }
+
+        $service = new ZFilesService();
+        $markedUrl = $service->generatePDF($labelUrls, $fileName);
+
+        file_put_contents($localFilePath, file_get_contents($markedUrl));
+
+        return redirect('/labels-dir/' . basename($localFilePath));
     }
 
     public function getLabels($id)
