@@ -10,6 +10,7 @@ use App\WxUser;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Services\WeChatService;
+use App\Services\ZFilesService;
 use App\Traits\ImagesToPdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -132,6 +133,25 @@ class BulkOutboundOrdersController extends BaseController
 
         $packingMaterials = PackingMaterial::all();
         return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
+    }
+
+    public function printLabels(Request $request)
+    {
+        $ids = $request->input('ids');
+        $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
+
+        $labelUrls = [];
+
+        foreach ($orders as $order) {
+            foreach ($order->boxes as $box) {
+                $labelUrls[] = $box->label_image_url;
+            }
+        }
+
+        $service = new ZFilesService();
+        $markedUrl = $service->generatePDF($labelUrls);
+
+        return redirect($markedUrl);
     }
 
     public function getLabels($id)

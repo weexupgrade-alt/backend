@@ -41,6 +41,17 @@ class HomeMiddleware
             return $this->response([], 'Unauthenticated', 401);
         }
 
+        // TODO 20201001 测试2.0版本后端用户
+        $backend2Users = [
+            '80001',
+            '80002',
+            '80003',
+            '80029',
+            '81041',
+            '81197',
+            '81365',
+        ];
+
         $route = $request->route()->getName();
 
         if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {

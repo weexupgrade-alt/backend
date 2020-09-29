@@ -585,14 +585,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
             }
         } catch (Exception $exception) {
-            Helper::WriteLog('sub_boxes_erro', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
+            Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
 
             foreach ($deliveries as $delivery) {
                 BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
                 BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
             }
         } catch (\Error $error) {
-            Helper::WriteLog('sub_boxes_erro', "orderId:" . $this->getOrderId() . ", Message:" . $error->getMessage());
+            Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $error->getMessage());
 
             foreach ($deliveries as $delivery) {
                 BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
@@ -986,8 +986,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (!$box->label_image_url) {
                 continue;
             }
-            $mark = $box->barcodesImage();
-            $markedUrl = $service->markPDF($mark, "", "", $box->label_image_url);
+
+            $watermarkImage = $box->barcodesImage();
+            $markedUrl = $service->watermarkPDF($watermarkImage, $box->label_image_url);
 
             if ($markedUrl) {
                 $box->label_image_url = $markedUrl;

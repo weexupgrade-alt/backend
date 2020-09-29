@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\Audit;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
 use App\OutboundOrder;
@@ -47,12 +48,6 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $orders = OutboundOrder::whereIn('shipping_channel_key', ['UPS_Grd', 'FedEx'])->where('order_type', 'outbound_order')->where('state', OutboundOrder::STATE_FINISHED)->orderBy('id', 'desc')->take(10000)->get();
-        foreach ($orders as $order) {
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->tracking_no . ',' . $order->shipTo->postal_code . ',' . $order->weight . ',' . $order->length . ',' . $order->width . ',' . $order->height . ',' . $order->created_at);
-        }
-        exit();
-
         // OSM导入无法扣费的订单
         // $orders = OutboundOrder::where('user_id', 81672)
         //     ->whereIn('shipping_channel_key', ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP'])
