@@ -49,12 +49,12 @@ class BulkWarehouseEntriesController extends BaseController
 
         $warehouseEntry = $this->findResourceById($id);
 
-        if (!$warehouseEntry || !$arrivedCount) {
+        if (!$warehouseEntry || !$arrivedCount || $arrivedCount < 0) {
             return $this->response([], '实到箱数为空或未找到对应的入库单，请核对', 404);
         }
 
         if ($warehouseEntry->state == BulkWarehouseEntry::STATE_ON_SHELVES) {
-            return $this->response([], '该入库单已上架，请核对', 404);
+            return $this->response([], '该入库单已上架，请核对', 400);
         }
 
         \DB::transaction(function ()  use ($warehouseEntry, $arrivedCount, $isTruck) {

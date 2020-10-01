@@ -48,30 +48,6 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $storages = \App\BulkWarehouseStorage::where('warehouse_id', 2)->where('user_id', 81678)->where('container_id', 'like', '%TRK%')->get();
-
-        foreach ($storages as $storage) {
-            foreach ($storage->storageBoxes as $box) {
-                foreach ($box->items as $item) {
-                    $item->forceDelete();
-                }
-                $box->forceDelete();
-            }
-            $storage->user_id = null;
-            $storage->type = null;
-            $storage->source = null;
-            $storage->save();
-        }
-
-        $entry = \App\BulkWarehouseEntry::where('entryId', 'BA816782008270003')->first();
-        foreach ($entry->items as $item) {
-            $item->mounted_count -= $item->count;
-            $item->save();
-        }
-        $entry->state = 'shipping';
-        $entry->save();
-
-        exit();
         // OSM导入无法扣费的订单
         // $orders = OutboundOrder::where('user_id', 81672)
         //     ->whereIn('shipping_channel_key', ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP'])

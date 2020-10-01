@@ -23,7 +23,18 @@ class HomeController extends BaseController
         $unreadMessageCount = app('message_server')->getUnreadMessageCount(Auth::user()->id)['data'];
         $amount = UserBill::where('user_id', Auth::user()->id)->where('status', 0)->sum('amount');
 
-        return $this->response(compact('unreadMessageCount', 'amount', 'balance', 'credit'));
+        $notifications = [
+            [
+                'title' => '至美通海外仓与Wayfair完成系统直连',
+                'content' => '系统直连后，至美通海外仓WMS系统可自动拉取Wayfair订单信息，免去卖家手动创建出库订单的人工成本、提高工作效率、提升订单准确率。',
+            ],
+            [
+                'title' => '至美通国庆/中秋放假通知',
+                'content' => "至美通中国公司将于10月1日至10月8日放假八天，10月9日（星期五）起正常上班。<br><br> 放假期间：<br> 至美通各海外仓不放假、正常发货 <br> 至美通客服采取值班制、销售正常上班 <br>客服值班电话：400-998-2682",
+            ]
+        ];
+
+        return $this->response(compact('unreadMessageCount', 'amount', 'balance', 'credit', 'notifications'));
     }
 
     public function personalTokens()

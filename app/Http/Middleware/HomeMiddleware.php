@@ -41,18 +41,29 @@ class HomeMiddleware
             return $this->response([], 'Unauthenticated', 401);
         }
 
-        // TODO 20201001 测试2.0版本后端用户
-        $backend2Users = [
-            '80001',
-            '80002',
-            '80003',
-            '80029',
-            '81041',
-            '81197',
-            '81365',
-        ];
-
         $route = $request->route()->getName();
+
+        // $userId = \Auth::user()->id;
+        // $startedAt = Carbon::create(2020, 10, 1, 0, 0, 0);
+        // $now = Carbon::now();
+
+        // $blockUsers = [
+        //     '80001',
+        //     '80002',
+        //     '80003',
+        //     '80029',
+        //     '81041',
+        //     '81197',
+        //     '81365',
+        // ];
+        // $safeUsers = [];
+
+        // if (!in_array($route, $this->except) && $now->greaterThan($startedAt)) {
+        //     if (in_array($userId, $blockUsers) || (\Auth::user()->created_at->greaterThan($startedAt) && !is_array($userId, $safeUsers))) {
+        //         Helper::flashMessage("尊敬的客户您好：WMS系统已完成升级，请前往 <a href='https://portal.zipto.cn/login'>https://portal.zipto.cn/login</a> 进行登录；如有其他问题，请联系我们的客服。谢谢您的配合。", 'danger');
+        //         return redirect()->route('user.dashboard');
+        //     }
+        // }
 
         if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {
             $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
