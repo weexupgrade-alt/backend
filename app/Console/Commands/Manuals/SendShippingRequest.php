@@ -48,28 +48,88 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        // OSM导入无法扣费的订单
-        // $orders = OutboundOrder::where('user_id', 81672)
-        //     ->whereIn('shipping_channel_key', ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP'])
-        //     ->where('state', 'uncharged')
-        //     ->get();
+        // 2 * $entry = \App\BulkWarehouseEntry::where('entryId', 'BA819092008220001')->first();
+        // 2 * $cc = [];
 
-        // foreach ($orders as $order) {
-        //     if (!isset($order->price_table['sum'])) {
-        //         if ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
-        //             $order->shipping_channel_key = 'ZIPTO_EXP';
-        //             $order->save();
-        //         } else if ($order->shipping_channel_key == 'ZIPTO_EXP') {
-        //             $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
-        //             $order->save();
-        //         }
-        //     }
-        //     $order->charge();
-        // }
+        // 2 * foreach ($entry->boxes as $box) {
+        // 2 *     foreach ($box->items as $item) {
+        // 2 *         if (!isset($cc[$item->commodity_id])) {
+        // 2 *             $cc[$item->commodity_id] = 0;
+        // 2 *         }
+        // 2 *         $cc[$item->commodity_id] += $item->count;
+        // 2 *     }
+        // 2 * }
 
-        // exit();
-        // $service = new WalmartService();
-        // $this->line(json_encode($service->getReleasedOrders()));
+        // 2 * $this->line(json_encode($cc));
+
+        // 2 * 87798
+        // 2 * {"87809":500,"87802":200,"87801":250,"87800":300,"87796":250,"87795":250,"87794":400,"87793":350,"87792":300,"87791":300,"87799":350,"87798":300,"87797":300,"87790":360,"87789":210,"87788":210,"87787":360,"87786":282}
+
+        // 2 * $commodities = json_decode('{"87809":500,"87802":200,"87801":250,"87800":300,"87796":250,"87795":250,"87794":400,"87793":350,"87792":300,"87791":300,"87799":350,"87798":300,"87797":300,"87790":360,"87789":210,"87788":210,"87787":360,"87786":282}');
+        $commodities = [
+            '87802' => 562 - 2 * 200,
+            '87800' => 867 - 2 * 300,
+            '87796' => 729 - 2 * 250,
+            '87795' => 736 - 2 * 250,
+            '87793' => 1021 - 2 * 350,
+            '87792' => 853 - 2 * 300,
+            '87791' => 868 - 2 * 300,
+            '87799' => 1021 - 2 * 350,
+            '87797' => 843 - 2 * 300,
+            '87789' => 574 - 2 * 210,
+            '87788' => 595 - 2 * 210,
+            '87787' => 991 - 2 * 360,
+        ];
+        foreach ($commodities as $commodityId => $count) {
+            $storageItems = \App\BulkStorageBoxItem::where('commodity_id', $commodityId)->orderBy('created_at', 'desc')->get();
+            $mountedSum = \App\BulkStorageBoxItem::where('commodity_id', $commodityId)->sum("mounted_count");
+
+            foreach ($storageItems as $storageItem) {
+                $this->line('storage item commodity id ' . $storageItem->commodity_id);
+                $currentCount = $storageItem->mounted_count;
+                $storageItem->mounted_count = 0;
+                $storageItem->save();
+
+                $mountedSum -= $currentCount;
+                $warehouseCommodity = $storageItem->commodity->warehouses()
+                    ->where('warehouse_id', 2)
+                    ->first();
+                $warehouseCommodity->storage_count -= $currentCount;
+                $warehouseCommodity->save();
+
+                $this->line($storageItem->commodity_id . ' left: ' . $mountedSum . ' / ' . $count);
+                if ($count >= $mountedSum) {
+                    $storageItem->box->tryRelease();
+                    $storageItem->box->container->tryRelease();
+                    if ($storageItem->mounted_count == 0) $storageItem->delete();
+                    break;
+                }
+            }
+        }
+
+        exit();
+        // 2 * OSM导入无法扣费的订单
+        // 2 * $orders = OutboundOrder::where('user_id', 81672)
+        // 2 *     ->whereIn('shipping_channel_key', ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP'])
+        // 2 *     ->where('state', 'uncharged')
+        // 2 *     ->get();
+
+        // 2 * foreach ($orders as $order) {
+        // 2 *     if (!isset($order->price_table['sum'])) {
+        // 2 *         if ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
+        // 2 *             $order->shipping_channel_key = 'ZIPTO_EXP';
+        // 2 *             $order->save();
+        // 2 *         } else if ($order->shipping_channel_key == 'ZIPTO_EXP') {
+        // 2 *             $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
+        // 2 *             $order->save();
+        // 2 *         }
+        // 2 *     }
+        // 2 *     $order->charge();
+        // 2 * }
+
+        // 2 * exit();
+        // 2 * $service = new WalmartService();
+        // 2 * $this->line(json_encode($service->getReleasedOrders()));
 
         $authData = [
             'client_id' => 't4exJvVaWCss1lJyRQF-vQ',
@@ -77,14 +137,14 @@ class SendShippingRequest extends Command
         ];
         $service = new WayfairService($authData['client_id'], $authData['client_secret']);
         $this->line(json_encode($service->getOrders()));
-        // $this->line(json_encode($service->acceptOrder("CA270532548", "GROUND")));
-        // $this->line(json_encode($service->getLabel("CA270532548")));
+        // 2 * $this->line(json_encode($service->acceptOrder("CA270532548", "GROUND")));
+        // 2 * $this->line(json_encode($service->getLabel("CA270532548")));
 
-        // [2020-08-07 17:12:19] develop.INFO: [Wayfair] Request: {"query":"mutation acceptOrder($poNumber: String!, $shipSpeed: ShipSpeed!, $lineItems: [AcceptedLineItemInput!]!) {    purchaseOrders {        accept(          poNumber: $poNumber,          shipSpeed: $shipSpeed,          lineItems: $lineItems        ) {        id,        handle,        status,        submittedAt,        completedAt        }    }}","variables":{"poNumber":"CS256754024","shipSpeed":"GROUND","lineItems":[{"partNumber":"EISWAU1003AA2","quantity":"1","unitPrice":"27","estimatedShipDate":"2020-08-08 10:16:44.000000 -04:00"}]}}
-        // [2020-08-07 17:13:05] develop.INFO: [Wayfair] Response: {"data":{"purchaseOrders":{"accept":{"id":"116058","handle":"BB29B36C-CD84-4284-8B2C-944E4583A175","status":"NEW","submittedAt":"2020-08-07 09:13:02.7900 +00:00","completedAt":null}}}}
+        // 2 * [2020-08-07 17:12:19] develop.INFO: [Wayfair] Request: {"query":"mutation acceptOrder($poNumber: String!, $shipSpeed: ShipSpeed!, $lineItems: [AcceptedLineItemInput!]!) {    purchaseOrders {        accept(          poNumber: $poNumber,          shipSpeed: $shipSpeed,          lineItems: $lineItems        ) {        id,        handle,        status,        submittedAt,        completedAt        }    }}","variables":{"poNumber":"CS256754024","shipSpeed":"GROUND","lineItems":[{"partNumber":"EISWAU1003AA2","quantity":"1","unitPrice":"27","estimatedShipDate":"2020-08-08 10:16:44.000000 -04:00"}]}}
+        // 2 * [2020-08-07 17:13:05] develop.INFO: [Wayfair] Response: {"data":{"purchaseOrders":{"accept":{"id":"116058","handle":"BB29B36C-CD84-4284-8B2C-944E4583A175","status":"NEW","submittedAt":"2020-08-07 09:13:02.7900 +00:00","completedAt":null}}}}
 
-        // $service = new WalmartService();
-        // $this->line($service->getReleasedOrders());
+        // 2 * $service = new WalmartService();
+        // 2 * $this->line($service->getReleasedOrders());
     }
 }
 

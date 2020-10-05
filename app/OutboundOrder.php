@@ -819,9 +819,7 @@ class OutboundOrder extends ShippingOrder implements
                 $orderItems = isset($order->items) ? $order->items : [];
                 if (count($orderItems) == 1) {
                     //计算商品的裸重 如果订单有包材则减去包材重量
-
                     if ($order->packing_id) {
-                        //查找包材并获取重量
                         $package = PackingMaterial::find($order->package_id);
                         $weight[] = $order->actual_weight - $package->weight;
                     } else {
