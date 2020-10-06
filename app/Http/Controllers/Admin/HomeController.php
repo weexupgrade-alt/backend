@@ -79,105 +79,101 @@ class HomeController extends BaseController
     {
         set_time_limit(0);
 
-        if ($request->isMethod('post')) {
-            $orderIds = $request->input('orderIds');
-            $orderIds = preg_split('/[;\r\n]+/s', $orderIds);
+        $orderIds = $request->input('orderIds');
+        $orderIds = preg_split('/[;\r\n]+/s', $orderIds);
 
-            $errors = [];
-            $orders = [];
+        $errors = [];
+        $orders = [];
 
-            foreach ($orderIds as $orderId) {
-                $order = OutboundOrder::with('shipTo')
-                    ->where('orderId', trim($orderId))
-                    ->first();
-                if (!$order) {
-                    $errors[] = "$orderId 订单不存在";
-                    continue;
-                }
-                $orders[] = $order;
+        foreach ($orderIds as $orderId) {
+            $order = OutboundOrder::with('shipTo')
+                ->where('orderId', trim($orderId))
+                ->first();
+            if (!$order) {
+                $errors[] = "$orderId 订单不存在";
+                continue;
             }
-
-            if (count($orders) > 0) {
-                $manifest = new Manifest();
-                $manifest->getDHLWithOrders(collect($orders));
-            }
-
-            if (count($errors) > 0) {
-                $msg = implode(', ', $errors);
-                return $this->response([], '提交完成. ' . $msg, 400);
-            }
-
-            return $this->response();
+            $orders[] = $order;
         }
+
+        if (count($orders) > 0) {
+            $manifest = new Manifest();
+            $manifest->getDHLWithOrders(collect($orders));
+        }
+
+        if (count($errors) > 0) {
+            $msg = implode(', ', $errors);
+            return $this->response([], '提交完成. ' . $msg, 400);
+        }
+
+        return $this->response();
     }
 
     public function importOsmTracking(Request $request)
     {
         set_time_limit(0);
 
-        if ($request->isMethod('post')) {
-            $file = $request->file('trackings');
-            if (!$file) {
-                return $this->response([], '请选择文件', 400);
-            }
+        $file = $request->file('trackings');
+        if (!$file) {
+            return $this->response([], '请选择文件', 400);
+        }
 
-            $warehouse = $request->get('warehouse', '');
-            if (!$warehouse) {
-                return $this->response([], '请选择仓库', 400);
-            }
+        $warehouse = $request->get('warehouse', '');
+        if (!$warehouse) {
+            return $this->response([], '请选择仓库', 400);
+        }
 
-            $clientName = $file->getClientOriginalName();
-            $path = $file->storeAs('csv', $clientName);
-            $file = storage_path("/app/$path");
-            $data = static::readCsv($file);
+        $clientName = $file->getClientOriginalName();
+        $path = $file->storeAs('csv', $clientName);
+        $file = storage_path("/app/$path");
+        $data = static::readCsv($file);
 
-            foreach ($data as $key => $val) {
-                $row = array_values($val);
-                $order = OutboundOrder::decideTrashed()->where('tracking_no', $row[0])
-                    ->where('state', 'sorted')
-                    ->first();
-                if ($order) {
-                    if ($row[0] !== $row[1]) {
-                        if ($order->shipping_channel_key == 'ZIPTO_PS') {
-                            $order->shipping_channel_key = 'ZIPTO_LTWT';
-                        } elseif (
-                            $order->shipping_channel_key == 'ZIPTO_LTWT'
-                        ) {
-                            $order->shipping_channel_key = 'ZIPTO_PS';
-                        } elseif (
-                            $order->shipping_channel_key == 'ZIPTO_EXP_PLUS'
-                        ) {
-                            $order->shipping_channel_key = 'ZIPTO_EXP';
-                        } elseif ($order->shipping_channel_key == 'ZIPTO_EXP') {
-                            $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
-                        }
-                    }
-
-                    echo $row[0] . "<br />";
-                    //检查商品重量是否匹配渠道要求
-                    $actual_weight = $row[12];
-
-                    $order->actual_weight = ceil($actual_weight / 0.0022);
-                    $order->dimension_unit = 'cm';
-
-                    // 保存扫码出库完成时间
-                    $order->scan_order_at = Carbon::now();
-
-                    // 标记数据来源是导入，以区分完全由系统扫描出库的订单
-                    $order->is_imported = true;
-
-                    $order->warehouse_id = $warehouse;
-                    $order->state = 'sorted';
-                    $order->save();
-
-                    if ($order->canRunEvent('check_finish')) {
-                        $order->runEvent('check_finish');
+        foreach ($data as $key => $val) {
+            $row = array_values($val);
+            $order = OutboundOrder::decideTrashed()->where('tracking_no', $row[0])
+                ->where('state', 'sorted')
+                ->first();
+            if ($order) {
+                if ($row[0] !== $row[1]) {
+                    if ($order->shipping_channel_key == 'ZIPTO_PS') {
+                        $order->shipping_channel_key = 'ZIPTO_LTWT';
+                    } elseif (
+                        $order->shipping_channel_key == 'ZIPTO_LTWT'
+                    ) {
+                        $order->shipping_channel_key = 'ZIPTO_PS';
+                    } elseif (
+                        $order->shipping_channel_key == 'ZIPTO_EXP_PLUS'
+                    ) {
+                        $order->shipping_channel_key = 'ZIPTO_EXP';
+                    } elseif ($order->shipping_channel_key == 'ZIPTO_EXP') {
+                        $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
                     }
                 }
-            }
 
-            return $this->response();
+                echo $row[0] . "<br />";
+                //检查商品重量是否匹配渠道要求
+                $actual_weight = $row[12];
+
+                $order->actual_weight = ceil($actual_weight / 0.0022);
+                $order->dimension_unit = 'cm';
+
+                // 保存扫码出库完成时间
+                $order->scan_order_at = Carbon::now();
+
+                // 标记数据来源是导入，以区分完全由系统扫描出库的订单
+                $order->is_imported = true;
+
+                $order->warehouse_id = $warehouse;
+                $order->state = 'sorted';
+                $order->save();
+
+                if ($order->canRunEvent('check_finish')) {
+                    $order->runEvent('check_finish');
+                }
+            }
         }
+
+        return $this->response();
     }
 
     public static function readCsv($fileName)
