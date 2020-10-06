@@ -151,6 +151,7 @@ class BulkOutboundOrdersController extends BaseController
         foreach($orders as $order) {
             $orderInventoryChecks = [];
 
+            // 构造订单所有产品的库存
             foreach($order->items as $item) {
                 $commodityId = $item->commodity_id;
                 $warehouseId = $order->warehouse_id;
@@ -160,22 +161,25 @@ class BulkOutboundOrdersController extends BaseController
                     $tempStoragesCount[$commodityId] = $item->commodity->storageCountByWarehouseId($warehouseId);
                 }
 
-                // 产品库存不够减，清空该订单所有产品待扣减的库存数，都不扣减
-                if ($tempStoragesCount[$commodityId] < $item->count) {
-                    $orderInventoryChecks = [];
-                    break;
-                }
-
                 if (!isset($orderInventoryChecks[$commodityId])){
                     $orderInventoryChecks[$commodityId] = 0;
                 }
                 $orderInventoryChecks[$commodityId] += $item->count;
             }
 
-            // 该订单所有产品的库存都充足，待扣减库存数不为空
-            if (!empty($orderInventoryChecks)){
+            // 订单有一个产品的剩余库存不够，清空该订单所有产品待扣减的库存数
+            foreach($orderInventoryChecks as $commodityId => $count) {
+                if ($tempStoragesCount[$commodityId] < $count) {
+                    $orderInventoryChecks = [];
+                    break;
+                }
+            }
+
+            // 订单所有产品的库存都充足，待扣减库存数不为空
+            if (!empty($orderInventoryChecks)) {
                 $availableOrderIds[] = $order->id;
-                foreach($orderInventoryChecks as $commodityId => $count) {
+
+                foreach ($orderInventoryChecks as $commodityId => $count) {
                     $tempStoragesCount[$commodityId] -= $count;
                 }
             }
