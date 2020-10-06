@@ -298,9 +298,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('shipping-channels', 'ShippingChannelsController@all')->name('admin.shipping-channels.all');
 
     // 出口易授权
-    Route::get('chukouyi-oauth2', 'ChukouyiOAuth2Controller@index', ['as' => 'admin'])->name('admin.chukouyi.oauth2');
-    Route::get('fedex-oauth2/start', 'ChukouyiOAuth2Controller@fedexStart', ['as' => 'admin'])->name('admin.fedex.oauth2.start');
-    Route::get('fedex-oauth2/token', 'ChukouyiOAuth2Controller@fedexToken', ['as' => 'admin'])->name('admin.fedex.oauth2.token');
+    Route::get('chukouyi-oauth2', 'ChukouyiOAuth2Controller@index')->name('admin.chukouyi.oauth2');
+    Route::get('fedex-oauth2/start', 'ChukouyiOAuth2Controller@fedexStart')->name('admin.fedex.oauth2.start');
+    Route::get('fedex-oauth2/token', 'ChukouyiOAuth2Controller@fedexToken')->name('admin.fedex.oauth2.token');
 
     // 包材管理
     Route::resource('packing-materials', 'PackingMaterialsController', ['as' => 'admin']);
@@ -335,6 +335,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('bulk-outbound-orders/{id}/store-addtion-price', 'BulkOutboundOrdersController@storeAddtionPrice')->name('admin.bulk-outbound-orders.store-addtion-price');
     Route::patch('bulk-outbound-orders/{id}/destroy-addtion-price', 'BulkOutboundOrdersController@destroyAddtionPrice')->name('admin.bulk-outbound-orders.destroy-addtion-price');
 
+    Route::get('bulk-outbound-orders/check-inventories', 'BulkOutboundOrdersController@checkInventories')->name('admin.bulk-outbound-orders.check-inventories');
     Route::get('bulk-outbound-orders/print-labels', 'BulkOutboundOrdersController@printLabels')->name('admin.bulk-outbound-orders.print-labels');
     Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
 

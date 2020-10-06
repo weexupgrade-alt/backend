@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\PackingMaterial;
 use App\Helper;
@@ -135,11 +136,62 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
     }
 
+    public function checkInventories(Request $request)
+    {
+        $ids = $request->input('ids');
+
+        $availableOrderIds = [];
+        $tempStoragesCount = [];
+
+        $orders = BulkOutboundOrder::whereIn('id', $ids)
+            ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        foreach($orders as $order) {
+            $orderInventoryChecks = [];
+
+            foreach($order->items as $item) {
+                $commodityId = $item->commodity_id;
+                $warehouseId = $order->warehouse_id;
+
+                // 首次计算的产品先获取当前库存
+                if (!isset($tempStoragesCount[$commodityId])){
+                    $tempStoragesCount[$commodityId] = $item->commodity->storageCountByWarehouseId($warehouseId);
+                }
+
+                // 产品库存不够减，清空该订单所有产品待扣减的库存数，都不扣减
+                if ($tempStoragesCount[$commodityId] < $item->count) {
+                    $orderInventoryChecks = [];
+                    break;
+                }
+
+                if (!isset($orderInventoryChecks[$commodityId])){
+                    $orderInventoryChecks[$commodityId] = 0;
+                }
+                $orderInventoryChecks[$commodityId] += $item->count;
+            }
+
+            // 该订单所有产品的库存都充足，待扣减库存数不为空
+            if (!empty($orderInventoryChecks)){
+                $availableOrderIds[] = $order->id;
+                foreach($orderInventoryChecks as $commodityId => $count) {
+                    $tempStoragesCount[$commodityId] -= $count;
+                }
+            }
+        }
+
+        $this->response($availableOrderIds);
+    }
+
     public function printLabels(Request $request)
     {
         $ids = $request->input('ids');
         $printOrders = [];
-        $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
+        $orders = BulkOutboundOrder::whereIn('id', $ids)
+            ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
+            ->orderBy('created_at', 'asc')
+            ->get();
 
         $labelUrls = [];
         $fileKey = "";

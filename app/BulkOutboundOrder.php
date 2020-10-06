@@ -210,6 +210,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return $this->hasManyThrough(BulkOutboundOrderDeliveryBox::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
     }
 
+    public function items()
+    {
+        return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
