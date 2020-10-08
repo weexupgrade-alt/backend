@@ -24,7 +24,7 @@ class SyncOrdersWayfair extends Command
      *
      * @var string
      */
-    protected $signature = 'sync:orders-wayfair';
+    protected $signature = 'sync:orders-wayfair {--limit=100} {--once=0}';
 
     /**
      * The console command description.
@@ -947,6 +947,143 @@ class SyncOrdersWayfair extends Command
         return null;
     }
 
+    private function getShippingChannel($carrierCode)
+    {
+        if ($carrierCode['code'] == 'FDEG') {
+            $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_FEDEX;
+        } elseif ($carrierCode['code'] == 'UPSN') {
+            $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_UPS;
+        } elseif ($carrierCode['isTruck']) {
+            $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_TRUCK;
+        } else {
+            throw new LogicException("unknown shipping carrier code...");
+        }
+
+        return $shippingChannelKey;
+    }
+
+    private function getCommodity($sku, $userId)
+    {
+        $commodity = BulkCommodity::where('SKU', $sku)
+            ->where('user_id', $userId)
+            ->first();
+
+        if (!$commodity && str_contains($sku, '-')) {
+            $skuList = explode('-', $sku);
+            foreach ($skuList as $skuPart) {
+                $commodity = BulkCommodity::where('SKU', $skuPart)
+                    ->where('user_id', $userId)
+                    ->first();
+                if ($commodity) break;
+            }
+        }
+
+        if (!$commodity) {
+            $commodity = BulkCommodity::where('platformSKU', 'like', '%' . $sku . '%')
+                ->where('user_id', $userId)
+                ->first();
+        }
+
+        return $commodity;
+    }
+
+    private function createDeliveryBox($delivery, $tracking, $labelUrl)
+    {
+        $newBox = new BulkOutboundOrderDeliveryBox();
+        $newBox->type = 'box';
+        $newBox->tracking_no = $tracking;
+        $newBox->label_image_url = $labelUrl;
+
+        $delivery->boxes()->save($newBox);
+
+        return $newBox;
+    }
+
+    private function createDeliveryBoxItem($box, $commodityId, $count)
+    {
+        $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+        $boxItem->commodity_id = $commodityId;
+        $boxItem->count = $count;
+        $box->items()->save($boxItem);
+
+        return $boxItem;
+    }
+
+    private function splitDeliveryBoxItemsIntoBox($boxMap, $items)
+    {
+        $boxItemMap = [];
+
+        foreach ($items as $item) {
+            $commodityId = $item['commodity_id'];
+            $count = $item['count'];
+
+            // 产品个数整除箱数，放round轮
+            $round = floor($count / count($boxMap));
+            // 产品个数整除箱数，余left个产品
+            $left = $count % count($boxMap);
+            $start = 0;
+            foreach ($boxMap as $tracking => $box) {
+                if (!isset($boxItemMap[$tracking][$commodityId])) {
+                    $boxItemMap[$tracking][$commodityId] = 0;
+                }
+
+                $boxItemMap[$tracking][$commodityId] += $round;
+
+                if ($start < $left) {
+                    $boxItemMap[$tracking][$commodityId] += 1;
+                    $start++;
+                }
+            }
+        }
+
+        return $$boxItemMap;
+    }
+
+    private function createOrderMeta($order, $val, $boxMap, $accessData, $labelInfos, $carrierCode)
+    {
+        $parcels = [];
+
+        foreach ($boxMap as $tracking => $box) {
+            $parcel = [
+                'package' => [
+                    'code' => [
+                        'type' => 'TRACKING_NUMBER',
+                        'value' => $tracking,
+                    ],
+                    'weight' => $box->calculateBoxTotalWeight(),
+                ],
+                'items' => [],
+            ];
+
+            foreach ($box->items() as $item) {
+                $parcel['items'][] = [
+                    'partNumber' => $item->commodity->SKU,
+                    'quantity' => $item->count,
+                ];
+            }
+
+            $parcels[] = $parcel;
+        }
+
+
+        $orderMeta = [
+            'poNumber' => $val['poNumber'],
+            'supplierId' => $accessData['supplier_id'],
+            'packageCount' => count($labelInfos),
+            'weight' => $order->calculateTotalWeight(),
+            'volume' => $order->calculateTotalVolume(),
+            'carrierCode' => $carrierCode['code'],
+            'shipSpeed' => $val['shippingInfo']['shipSpeed'],
+            'trackingNumber' => $labelInfos[0]['trackingNumber'],
+            'shipDate' => Carbon::now(),
+            'sourceAddress' => $val['warehouse'],
+            'destinationAddress' => $val['shipTo'],
+            'smallParcelShipments' => $parcels,
+        ];
+        $order->sales_order_meta = json_encode($orderMeta);
+        $order->save();
+    }
+
     /**
      * Execute the console command.
      *
@@ -956,17 +1093,11 @@ class SyncOrdersWayfair extends Command
     {
         Helper::WriteLog('zipto_sales', '[Wayfair] Sync Orders Service Start...');
 
-        $users = [
-            '81909' => [
-                'client_id' => 't4exJvVaWCss1lJyRQF-vQ',
-                'client_secret' => 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA',
-            ],
-        ];
+        $users = config('services.wayfair');
 
         foreach ($users as $userId => $accessData) {
             $service = new WayfairService($accessData['client_id'], $accessData['client_secret']);
-
-            $res = $service->getOrders();
+            $res = $service->getOrders($this->option('limit'));
 
             if (!$res || !isset($res['data']['getDropshipPurchaseOrders'])) {
                 break;
@@ -976,8 +1107,6 @@ class SyncOrdersWayfair extends Command
 
             foreach ($orders as $val) {
                 try {
-                    // if ($val['poNumber'] != 'CS270646350') continue;
-
                     $bulkOrder = BulkOutboundOrder::where('sales_name', User::SALES_WAYFAIR)
                         ->where('sales_order_id', $val['poNumber'])
                         ->where('user_id', $userId)
@@ -999,14 +1128,14 @@ class SyncOrdersWayfair extends Command
                         throw new LogicException($val['poNumber'] . " unknown shipping carrier code...");
                     }
 
-                    if ($carrierCode['code'] == 'FDEG') {
-                        $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_FEDEX;
-                    } elseif ($carrierCode['code'] == 'UPSN') {
-                        $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_UPS;
-                    } elseif ($carrierCode['isTruck']) {
-                        $shippingChannelKey = BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_TRUCK;
-                    } else {
-                        throw new LogicException($val['poNumber'] . " unknown shipping carrier code...");
+                    // 订单所属仓库
+                    $warehouse = Warehouse::query()
+                        ->where('postal_code', $val['warehouse']['address']['postalCode'])
+                        ->where('street1', $val['warehouse']['address']['address1'])
+                        ->first();
+
+                    if (!$warehouse) {
+                        throw new LogicException($val['poNumber'] . " unknown warehouse...");
                     }
 
                     // 判断sku是否存在
@@ -1015,26 +1144,7 @@ class SyncOrdersWayfair extends Command
                     $uniqSKUs = [];
                     foreach ($orderItems as $orderItem) {
                         $sku = $orderItem['partNumber'];
-
-                        $commodity = BulkCommodity::where('SKU', $sku)
-                            ->where('user_id', $userId)
-                            ->first();
-
-                        if (!$commodity && str_contains($sku, '-')) {
-                            $skuList = explode('-', $sku);
-                            foreach ($skuList as $skuPart) {
-                                $commodity = BulkCommodity::where('SKU', $skuPart)
-                                    ->where('user_id', $userId)
-                                    ->first();
-                                if ($commodity) break;
-                            }
-                        }
-
-                        if (!$commodity) {
-                            $commodity = BulkCommodity::where('platformSKU', 'like', '%' . $sku . '%')
-                                ->where('user_id', $userId)
-                                ->first();
-                        }
+                        $commodity = $this->getCommodity($sku, $userId);
 
                         if ($commodity) {
                             if (!isset($items[$commodity->id])) {
@@ -1045,15 +1155,6 @@ class SyncOrdersWayfair extends Command
                         }
 
                         $uniqSKUs[] = $sku;
-                    }
-
-                    // 订单所属仓库
-                    $warehouse = Warehouse::where('postal_code', $val['warehouse']['address']['postalCode'])
-                        ->where('street1', $val['warehouse']['address']['address1'])
-                        ->first();
-
-                    if (!$warehouse) {
-                        throw new LogicException($val['poNumber'] . " unknown warehouse...");
                     }
 
                     // 订单内的sku与系统完全匹配
@@ -1073,57 +1174,17 @@ class SyncOrdersWayfair extends Command
                         $acceptItems[] = $acceptItem;
                     }
 
-                    // $accept = $service->acceptOrder($val['poNumber'], $val['shippingInfo']['shipSpeed'], $acceptItems);
-                    $accept = $service->acceptOrder($val['poNumber'], 'GROUND', $acceptItems);
+                    $accept = $service->acceptOrder($val['poNumber'], $val['shippingInfo']['shipSpeed'], $acceptItems);
                     if (!isset($accept['data']['purchaseOrders']['accept']['id'])) {
                         throw new LogicException($val['poNumber'] . " accept failed..." . json_encode($accept));
                     }
 
                     // 获取Label
-                    $labelInfo = $service->getLabel($val['poNumber'], $val['warehouse']['id'], $carrierCode['isTruck']);
-                    Helper::WriteLog('zipto_sales', "[Wayfair] Get Label: " . $val['poNumber'] . " " . json_encode($labelInfo));
-                    if (empty($labelInfo['labelUrl']) || empty($labelInfo['packingSlipUrl']) || !isset($labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
-                        throw new LogicException($val['poNumber'] . " get label failed..." . json_encode($labelInfo));
+                    $labelResponse = $service->getLabel($val['poNumber'], $val['warehouse']['id'], $carrierCode['isTruck']);
+                    Helper::WriteLog('zipto_sales', "[Wayfair] Get Label: " . $val['poNumber'] . " " . json_encode($labelResponse));
+                    if (empty($labelResponse['labelUrl']) || empty($labelResponse['packingSlipUrl']) || !isset($labelResponse['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'])) {
+                        throw new LogicException($val['poNumber'] . " get label failed..." . json_encode($labelResponse));
                     }
-
-                    $labelUrl = $labelInfo['labelUrl'];
-                    $packingSlipUrl = $labelInfo['packingSlipUrl'];
-
-                    $trackingNumber = $labelInfo['data']['labelGenerationEvents'][0]['generatedShippingLabels'][0]['trackingNumber'];
-
-                    // 开始创建订单
-                    $order = new BulkOutboundOrder();
-                    $order->user_id = $userId;
-                    $order->warehouse_id = isset($warehouse->id) ? $warehouse->id : 1;
-                    $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
-                    $order->sales_name = User::SALES_WAYFAIR;
-                    $order->sales_order_id = $val['poNumber'];
-                    $order->save();
-
-                    if (empty($val['shipTo']['postalCode']) || empty($val['shipTo']['country'])) {
-                        throw new LogicException($val['poNumber'] . "Wayfair postal_code or country is null.");
-                    }
-
-                    // 发货信息
-                    $delivery = new BulkOutboundOrderDelivery([
-                        'shipping_channel_key' => $shippingChannelKey,
-                        'packing_slip_url' => $packingSlipUrl,
-                    ]);
-                    $order->deliveries()->save($delivery);
-
-                    $deliveryAddress = new OrderAddress([
-                        'contact_name' => $val['shipTo']['name'],
-                        'company_name' => $val['shipTo']['name'],
-                        'phone' => $val['shipTo']['phoneNumber'],
-                        'country' => $val['shipTo']['country'],
-                        'state' => $val['shipTo']['state'],
-                        'city' => $val['shipTo']['city'],
-                        'street1' => $val['shipTo']['address1'],
-                        'street2' => $val['shipTo']['address2'],
-                        'street3' => $val['shipTo']['address3'],
-                        'postal_code' => $val['shipTo']['postalCode'],
-                    ]);
-                    $delivery->shipTo()->save($deliveryAddress);
 
                     // 每个货物的数量都必须大于0
                     $itemsCount = collect($items)->every(function ($value, $key) {
@@ -1134,40 +1195,97 @@ class SyncOrdersWayfair extends Command
                         continue;
                     }
 
-                    // 发货信息中包含的货物
-                    foreach ($items as $item) {
-                        $deliveryItem = new BulkOutboundOrderDeliveryItem([
-                            'commodity_id' => $item['commodity_id'],
-                            'count' => $item['count']
+                    \DB::transaction(function () use ($userId, $accessData, $carrierCode, $items, $warehouse, $val, $labelResponse) {
+                        $labelUrl = $labelResponse['labelUrl'];
+                        $packingSlipUrl = $labelResponse['packingSlipUrl'];
+                        $labelInfos = $labelResponse['data']['labelGenerationEvents'][0]['generatedShippingLabels'];
+
+                        // 开始创建订单
+                        $order = new BulkOutboundOrder();
+                        $order->user_id = $userId;
+                        $order->warehouse_id = isset($warehouse->id) ? $warehouse->id : 1;
+                        $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
+                        $order->sales_name = User::SALES_WAYFAIR;
+                        $order->sales_order_id = $val['poNumber'];
+                        $order->save();
+
+                        if (empty($val['shipTo']['postalCode']) || empty($val['shipTo']['country'])) {
+                            throw new LogicException($val['poNumber'] . "Wayfair postal_code or country is null.");
+                        }
+
+                        // 发货信息
+                        $delivery = new BulkOutboundOrderDelivery([
+                            'shipping_channel_key' => $this->getShippingChannel($carrierCode),
+                            'packing_slip_url' => $packingSlipUrl,
                         ]);
-                        $delivery->items()->save($deliveryItem);
-                    }
+                        $order->deliveries()->save($delivery);
 
-                    // 发货信息分箱
-                    if ($carrierCode['isTruck']) {
-                        // 卡车发货 只有一个箱子
-                    } else {
-                        // 非卡车发货 有多少个label就有多少个箱子
-                    }
+                        $deliveryAddress = new OrderAddress([
+                            'contact_name' => $val['shipTo']['name'],
+                            'company_name' => $val['shipTo']['name'],
+                            'phone' => $val['shipTo']['phoneNumber'],
+                            'country' => $val['shipTo']['country'],
+                            'state' => $val['shipTo']['state'],
+                            'city' => $val['shipTo']['city'],
+                            'street1' => $val['shipTo']['address1'],
+                            'street2' => $val['shipTo']['address2'],
+                            'street3' => $val['shipTo']['address3'],
+                            'postal_code' => $val['shipTo']['postalCode'],
+                        ]);
+                        $delivery->shipTo()->save($deliveryAddress);
 
-                    $newBox = new BulkOutboundOrderDeliveryBox();
-                    $newBox->type = 'box';
-                    $newBox->tracking_no = $trackingNumber;
-                    $newBox->label_image_url = $labelUrl;
+                        // 发货信息中包含的货物
+                        foreach ($items as $item) {
+                            $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                                'commodity_id' => $item['commodity_id'],
+                                'count' => $item['count']
+                            ]);
+                            $delivery->items()->save($deliveryItem);
+                        }
 
-                    $delivery->boxes()->save($newBox);
+                        $boxMap = [];
+                        $boxItemMap = [];
 
-                    // 发货信息分箱包含的货物
-                    foreach ($items as $item) {
-                        $boxItem = new BulkOutboundOrderDeliveryBoxItem();
-                        $boxItem->commodity_id = $item['commodity_id'];
-                        $boxItem->count = $item['count'];
-                        $newBox->items()->save($boxItem);
-                    }
+                        // 发货信息分箱
+                        if ($carrierCode['isTruck']) {
+                            // 卡车发货 只有一个箱子
+                            if (count($labelInfos) != 1) {
+                                throw new LogicException($val['poNumber'] . "numberOfLabels greater than 1 and shipping channel is Truck.");
+                            }
+
+                            $newBox = $this->createDeliveryBox($delivery, $labelInfos[0]['trackingNumber'], $labelUrl);
+                            $boxMap[$labelInfos[0]['trackingNumber']] = $newBox;
+
+                            foreach ($items as $item) {
+                                $this->createDeliveryBoxItem($newBox, $item['commodity_id'], $item['count']);
+                            }
+                        } else {
+                            // 非卡车发货 有多少个label就有多少个箱子
+                            // 每个产品每箱挨个放1个，循环放，直到放完
+                            foreach ($labelInfos as $label) {
+                                $newBox = $this->createDeliveryBox($delivery, $label['trackingNumber'], $labelUrl);
+                                $boxMap[$label['trackingNumber']] = $newBox;
+                                $boxItemMap[$label['trackingNumber']] = [];
+                            }
+
+                            $boxItemMap = $this->splitDeliveryBoxItemsIntoBox($boxMap, $items);
+
+                            foreach ($boxItemMap as $tracking => $itemInfo) {
+                                foreach ($itemInfo as $commodityId => $count) {
+                                    $this->createDeliveryBoxItem($boxMap[$tracking], $commodityId, $count);
+                                }
+                            }
+                        }
+
+                        $this->createOrderMeta($order, $val, $boxMap, $accessData, $labelInfos, $carrierCode);
+                    });
                 } catch (\Exception $e) {
                     Helper::WriteLog('zipto_sales', "[Wayfair] " . $val['poNumber'] . " " . $e->getMessage() . " " . json_encode($val));
                 }
-                // break;
+
+                if ($this->option('once') != 0) {
+                    break;
+                }
             }
         }
 

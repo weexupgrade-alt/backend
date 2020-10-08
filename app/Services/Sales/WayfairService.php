@@ -141,9 +141,9 @@ class WayfairService
         return $json ? json_decode($body, true) : $body;
     }
 
-    public function getOrders()
+    public function getOrders($limit = 100)
     {
-        $query = 'query getDropshipPurchaseOrders {getDropshipPurchaseOrders(limit: 100,hasResponse: false,sortOrder: DESC) {poNumber,poDate,estimatedShipDate,customerName,customerAddress1,customerAddress2,customerCity,customerState,customerPostalCode,orderType,shippingInfo {shipSpeed,carrierCode},packingSlipUrl,warehouse {id,name,address {name,address1,address2,address3,city,state,country,postalCode}},products {partNumber,quantity,price,event {id,type,name,startDate,endDate}},shipTo {name,address1,address2,address3,city,state,country,postalCode,phoneNumber}}}';
+        $query = 'query getDropshipPurchaseOrders {getDropshipPurchaseOrders(limit: ' . $limit . ',hasResponse: false,sortOrder: DESC) {poNumber,poDate,estimatedShipDate,customerName,customerAddress1,customerAddress2,customerCity,customerState,customerPostalCode,orderType,shippingInfo {shipSpeed,carrierCode},packingSlipUrl,warehouse {id,name,address {name,address1,address2,address3,city,state,country,postalCode}},products {partNumber,quantity,price,event {id,type,name,startDate,endDate}},shipTo {name,address1,address2,address3,city,state,country,postalCode,phoneNumber}}}';
         $variables = null;
 
         return $this->sendRequest($query, $variables, true);
@@ -260,5 +260,48 @@ class WayfairService
             'labelUrl' => $labelImageUrl,
             'packingSlipUrl' => $packingSlipImageUrl
         ], $shippingInfo);
+    }
+
+    public function sendShipNotification($orderMeta)
+    {
+        $query = 'mutation shipment($notice: ShipNoticeInput!) { '
+            . '  purchaseOrders {'
+            . '    shipment(notice: $notice) { '
+            . '      id,'
+            . '      handle,'
+            . '      status,'
+            . '      submittedAt,'
+            . '      completedAt'
+            . '  }'
+            . '}';
+        $params = [
+            'poNumber' => $orderMeta['poNumber'],
+            "supplierId" => $orderMeta['supplierId'],
+            "packageCount" => $orderMeta['packageCount'],
+            "weight" => $orderMeta['weight'],
+            "volume" => $orderMeta['volume'],
+            "carrierCode" => $orderMeta['carrierCode'],
+            "shipSpeed" => $orderMeta['shipSpeed'],
+            "trackingNumber" => $orderMeta['trackingNumber'],
+            "shipDate" => $orderMeta['shipDate'],
+            "sourceAddress" => [
+                "name" => $orderMeta['warehouse']['name'],
+                "streetAddress1" => $orderMeta['warehouse']['address']['address1'],
+                "city" => $orderMeta['warehouse']['address']['city'],
+                "state" => $orderMeta['warehouse']['address']['state'],
+                "postalCode" => $orderMeta['warehouse']['address']['postalCode'],
+                "country" => $orderMeta['warehouse']['address']['country']
+            ],
+            "destinationAddress" => [
+                "name" => $orderMeta['warehouse']['name'],
+                "streetAddress1" => $orderMeta['warehouse']['address1'],
+                "city" => $orderMeta['warehouse']['city'],
+                "state" => $orderMeta['warehouse']['state'],
+                "postalCode" => $orderMeta['warehouse']['postalCode'],
+                "country" => $orderMeta['warehouse']['country']
+            ],
+        ];
+
+        return $this->sendRequest($query, ['notice' => $params], true);
     }
 }

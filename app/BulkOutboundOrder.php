@@ -11,6 +11,7 @@ use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Sales\WayfairService;
 use App\Services\ZFilesService;
 use Carbon\Carbon;
 
@@ -811,123 +812,123 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         //6种方式试装 计算出最大装箱数
-        $boxWidth  = $package['width'];
+        $boxWidth = $package['width'];
         $boxHeight = $package['height'];
         $boxLength = $package['length'];
 
-        $numbers   = [];
+        $numbers = [];
         $numberArr = [];
         $heightArr = [];
 
         //方案1
-        $widthNumber  = intval($boxWidth / $item['width']);
+        $widthNumber = intval($boxWidth / $item['width']);
         $heightNumber = intval($boxHeight / $item['height']);
         $lengthNumber = intval($boxLength / $item['length']);
 
-        $leftHeight   = $boxHeight - $item['height'] * $heightNumber;
+        $leftHeight = $boxHeight - $item['height'] * $heightNumber;
 
         if ($leftHeight >= 0) {
-            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
-            $heightArr[]         = $leftHeight;
-            $numberArr[]         = $totalNumer;
+            $totalNumer = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[] = $leftHeight;
+            $numberArr[] = $totalNumer;
             $row['total_number'] = $totalNumer;
-            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
-            $row['left_height']  = $leftHeight;
+            $total = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['left_height'] = $leftHeight;
 
             $row['volume'] = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
-            $row['type']   = 1;
-            $numbers[]     = $row;
+            $row['type'] = 1;
+            $numbers[] = $row;
         }
 
 
         //方案2
-        $widthNumber  = intval($boxWidth / $item['width']);
+        $widthNumber = intval($boxWidth / $item['width']);
         $heightNumber = intval($boxHeight / $item['length']);
         $lengthNumber = intval($boxLength / $item['height']);
-        $leftHeight   = $boxHeight - $item['length'] * $heightNumber;
+        $leftHeight = $boxHeight - $item['length'] * $heightNumber;
         if ($leftHeight >= 0) {
-            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
-            $heightArr[]         = $leftHeight;
-            $numberArr[]         = $totalNumer;
-            $row['left_height']  = $leftHeight;
+            $totalNumer = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[] = $leftHeight;
+            $numberArr[] = $totalNumer;
+            $row['left_height'] = $leftHeight;
             $row['total_number'] = $totalNumer;
-            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
-            $row['volume']       = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
-            $row['type']         = 2;
-            $numbers[]           = $row;
+            $total = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['volume'] = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type'] = 2;
+            $numbers[] = $row;
         }
 
         //方案3
-        $widthNumber  = intval($boxWidth / $item['height']);
+        $widthNumber = intval($boxWidth / $item['height']);
         $heightNumber = intval($boxHeight / $item['width']);
         $lengthNumber = intval($boxLength / $item['length']);
-        $leftHeight   = $boxHeight - $item['width'] * $heightNumber;
+        $leftHeight = $boxHeight - $item['width'] * $heightNumber;
 
         if ($leftHeight >= 0) {
-            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
-            $heightArr[]         = $leftHeight;
-            $numberArr[]         = $totalNumer;
-            $row['left_height']  = $leftHeight;
+            $totalNumer = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[] = $leftHeight;
+            $numberArr[] = $totalNumer;
+            $row['left_height'] = $leftHeight;
             $row['total_number'] = $totalNumer;
-            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
-            $row['volume']       = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
-            $row['type']         = 3;
-            $numbers[]           = $row;
+            $total = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['volume'] = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type'] = 3;
+            $numbers[] = $row;
         }
 
         //方案4
-        $widthNumber  = intval($boxWidth / $item['height']);
+        $widthNumber = intval($boxWidth / $item['height']);
         $heightNumber = intval($boxHeight / $item['length']);
         $lengthNumber = intval($boxLength / $item['width']);
-        $leftHeight   = $boxHeight - $item['length'] * $heightNumber;
+        $leftHeight = $boxHeight - $item['length'] * $heightNumber;
 
         if ($leftHeight >= 0) {
-            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
-            $heightArr[]         = $leftHeight;
-            $numberArr[]         = $totalNumer;
-            $row['left_height']  = $leftHeight;
+            $totalNumer = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[] = $leftHeight;
+            $numberArr[] = $totalNumer;
+            $row['left_height'] = $leftHeight;
             $row['total_number'] = $totalNumer;
-            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $total = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
 
             $row['volume'] = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
-            $row['type']   = 4;
-            $numbers[]     = $row;
+            $row['type'] = 4;
+            $numbers[] = $row;
         }
+
         //方案5
-        $widthNumber  = intval($boxWidth / $item['length']);
+        $widthNumber = intval($boxWidth / $item['length']);
         $heightNumber = intval($boxHeight / $item['height']);
         $lengthNumber = intval($boxLength / $item['width']);
-        $leftHeight   = $boxHeight - $item['height'] * $heightNumber;
+        $leftHeight = $boxHeight - $item['height'] * $heightNumber;
 
         if ($leftHeight >= 0) {
-            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
-            $heightArr[]         = $leftHeight;
-            $numberArr[]         = $totalNumer;
-            $row['left_height']  = $leftHeight;
+            $totalNumer = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[] = $leftHeight;
+            $numberArr[] = $totalNumer;
+            $row['left_height'] = $leftHeight;
             $row['total_number'] = $totalNumer;
-            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
-            $row['volume']       = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
-            $row['type']         = 5;
-            $numbers[]           = $row;
+            $total = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['volume'] = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type'] = 5;
+            $numbers[] = $row;
         }
 
-
         //方案6
-        $widthNumber  = intval($boxWidth / $item['length']);
+        $widthNumber = intval($boxWidth / $item['length']);
         $heightNumber = intval($boxHeight / $item['width']);
         $lengthNumber = intval($boxLength / $item['height']);
-        $leftHeight   = $boxHeight - $item['width'] * $heightNumber;
+        $leftHeight = $boxHeight - $item['width'] * $heightNumber;
 
         if ($leftHeight >= 0) {
-            $totalNumer          = $widthNumber * $heightNumber * $lengthNumber;
-            $heightArr[]         = $leftHeight;
-            $numberArr[]         = $totalNumer;
-            $row['left_height']  = $leftHeight;
+            $totalNumer = $widthNumber * $heightNumber * $lengthNumber;
+            $heightArr[] = $leftHeight;
+            $numberArr[] = $totalNumer;
+            $row['left_height'] = $leftHeight;
             $row['total_number'] = $totalNumer;
-            $total               = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
-            $row['volume']       = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
-            $row['type']         = 6;
-            $numbers[]           = $row;
+            $total = $totalNumer >= $item['count'] ? $item['count'] : $totalNumer;
+            $row['volume'] = sprintf("%.2f", $item['width'] * $item['height'] * $item['length'] * $total);
+            $row['type'] = 6;
+            $numbers[] = $row;
         }
 
         array_multisort($numberArr, SORT_DESC, $heightArr, SORT_DESC, $numbers);
@@ -938,16 +939,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         if ($type == 'medium' && !isset($numbers[0])) {
-            $arr['left_height']  = 0;
+            $arr['left_height'] = 0;
             $arr['total_number'] = 0;
-            $arr['volume']       = 0;
-            $arr['type']         = 0;
+            $arr['volume'] = 0;
+            $arr['type'] = 0;
             return $arr;
         }
 
-
-        $used                     = sprintf("%.2f", $vol / $package['volume']) * 100;
-        $numbers[0]['used']       = $used;
+        $used = sprintf("%.2f", $vol / $package['volume']) * 100;
+        $numbers[0]['used'] = $used;
         $numbers[0]['package_id'] = $package['id'];
 
         // 如果只有一个商品并占用率不足80 则换中箱子
@@ -959,6 +959,31 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         } else {
             return $numbers[0]; //最大装箱数
         }
+    }
+
+    public function calculateTotalWeight()
+    {
+        $weight = 0;
+
+        foreach ($this->deliveryBoxes() as $box) {
+            $w = $box->calculateBoxTotalWeight();
+            $w = (new WeightConverter($w, 'g'))->getWeightInUnit('lb');
+
+            $weight += $w;
+        }
+
+        return $weight;
+    }
+
+    public function calculateTotalVolume()
+    {
+        $volume = 0;
+
+        foreach ($this->deliveryBoxes() as $box) {
+            $volume += $box->calculateTotalVolume();
+        }
+
+        return $volume;
     }
 
     public function findPackage($packages, $volume, $items)
@@ -998,7 +1023,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if ($markedUrl) {
                 $box->label_image_url = $markedUrl;
                 $box->save();
-                @unlink($mark);
+                @unlink($watermarkImage);
             }
         }
     }
@@ -1066,6 +1091,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $manager->setExternalData($deliveryIndex);
                 $manager->doInventory();
             }
+        }
+
+        if ($this->type == static::TYPE_WAYFAIR) {
+            $accessData = config('services.wayfair');
+
+            if (!isset($accessData[$this->user_id])) {
+                return;
+            }
+
+            $wayfairService = new WayfairService($accessData['client_id'], $accessData['client_secret']);
         }
     }
 

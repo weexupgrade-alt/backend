@@ -83,4 +83,12 @@ return [
             'osmdestination' => 3,
         ]
     ],
+
+    'wayfair' => [
+        '81909' => [
+            'supplier_id' => '46219',
+            'client_id' => 't4exJvVaWCss1lJyRQF-vQ',
+            'client_secret' => 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA',
+        ],
+    ]
 ];
