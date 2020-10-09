@@ -414,11 +414,13 @@ class OutboundOrdersController extends BaseController
                 $delivery->save();
             } else {
                 // 地址信息
-                if ($delivery->shipTo) {
-                    $delivery->shipTo->update($addressData);
-                } else {
-                    $deliveryAddress = new OrderAddress($addressData);
-                    $delivery->shipTo()->save($deliveryAddress);
+                if ($addressData) {
+                    if ($delivery->shipTo) {
+                        $delivery->shipTo->update($addressData);
+                    } else {
+                        $deliveryAddress = new OrderAddress($addressData);
+                        $delivery->shipTo()->save($deliveryAddress);
+                    }
                 }
 
                 if (count($items) == 0) {
