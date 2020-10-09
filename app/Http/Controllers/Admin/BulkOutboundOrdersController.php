@@ -148,27 +148,27 @@ class BulkOutboundOrdersController extends BaseController
             ->orderBy('created_at', 'asc')
             ->get();
 
-        foreach($orders as $order) {
+        foreach ($orders as $order) {
             $orderInventoryChecks = [];
 
             // 构造订单所有产品的库存
-            foreach($order->items as $item) {
+            foreach ($order->items as $item) {
                 $commodityId = $item->commodity_id;
                 $warehouseId = $order->warehouse_id;
 
                 // 首次计算的产品先获取当前库存
-                if (!isset($tempStoragesCount[$commodityId])){
+                if (!isset($tempStoragesCount[$commodityId])) {
                     $tempStoragesCount[$commodityId] = $item->commodity->storageCountByWarehouseId($warehouseId);
                 }
 
-                if (!isset($orderInventoryChecks[$commodityId])){
+                if (!isset($orderInventoryChecks[$commodityId])) {
                     $orderInventoryChecks[$commodityId] = 0;
                 }
                 $orderInventoryChecks[$commodityId] += $item->count;
             }
 
             // 订单有一个产品的剩余库存不够，清空该订单所有产品待扣减的库存数
-            foreach($orderInventoryChecks as $commodityId => $count) {
+            foreach ($orderInventoryChecks as $commodityId => $count) {
                 if ($tempStoragesCount[$commodityId] < $count) {
                     $orderInventoryChecks = [];
                     break;
@@ -236,9 +236,9 @@ class BulkOutboundOrdersController extends BaseController
 
         foreach ($order->deliveries as $delivery) {
             foreach ($delivery->boxes as $box) {
-                // if ($box->isAutoUpsLabel()) {
-                $imageUrls[] = $box->getLabelUrls();
-                // }
+                if ($box->isAutoUpsLabel()) {
+                    $imageUrls[] = $box->getLabelUrls();
+                }
             }
         }
 

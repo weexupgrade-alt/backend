@@ -1100,7 +1100,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 return;
             }
 
+            if (!$this->sales_order_meta) {
+                return;
+            }
+
             $wayfairService = new WayfairService($accessData['client_id'], $accessData['client_secret']);
+            $wayfairService->sendShipNotification(json_decode($this->sales_order_meta, true));
         }
     }
 

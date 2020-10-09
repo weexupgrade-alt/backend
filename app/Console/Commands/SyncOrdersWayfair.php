@@ -1036,7 +1036,7 @@ class SyncOrdersWayfair extends Command
             }
         }
 
-        return $$boxItemMap;
+        return $boxItemMap;
     }
 
     private function createOrderMeta($order, $val, $boxMap, $accessData, $labelInfos, $carrierCode)
@@ -1069,7 +1069,7 @@ class SyncOrdersWayfair extends Command
         $orderMeta = [
             'poNumber' => $val['poNumber'],
             'supplierId' => $accessData['supplier_id'],
-            'packageCount' => count($labelInfos),
+            'packageCount' => $labelInfos[0]['numberOfLabels'],
             'weight' => $order->calculateTotalWeight(),
             'volume' => $order->calculateTotalVolume(),
             'carrierCode' => $carrierCode['code'],
@@ -1249,7 +1249,7 @@ class SyncOrdersWayfair extends Command
                         // 发货信息分箱
                         if ($carrierCode['isTruck']) {
                             // 卡车发货 只有一个箱子
-                            if (count($labelInfos) != 1) {
+                            if ($labelInfos[0]['numberOfLabels'] != 1) {
                                 throw new LogicException($val['poNumber'] . "numberOfLabels greater than 1 and shipping channel is Truck.");
                             }
 
@@ -1262,10 +1262,11 @@ class SyncOrdersWayfair extends Command
                         } else {
                             // 非卡车发货 有多少个label就有多少个箱子
                             // 每个产品每箱挨个放1个，循环放，直到放完
-                            foreach ($labelInfos as $label) {
-                                $newBox = $this->createDeliveryBox($delivery, $label['trackingNumber'], $labelUrl);
-                                $boxMap[$label['trackingNumber']] = $newBox;
-                                $boxItemMap[$label['trackingNumber']] = [];
+                            $trackings = explode(',', $labelInfos[0]['trackingNumber']);
+                            foreach ($trackings as $tracking) {
+                                $newBox = $this->createDeliveryBox($delivery, $tracking, $labelUrl);
+                                $boxMap[$tracking] = $newBox;
+                                $boxItemMap[$tracking] = [];
                             }
 
                             $boxItemMap = $this->splitDeliveryBoxItemsIntoBox($boxMap, $items);
@@ -1280,7 +1281,7 @@ class SyncOrdersWayfair extends Command
                         $this->createOrderMeta($order, $val, $boxMap, $accessData, $labelInfos, $carrierCode);
                     });
                 } catch (\Exception $e) {
-                    Helper::WriteLog('zipto_sales', "[Wayfair] " . $val['poNumber'] . " " . $e->getMessage() . " " . json_encode($val));
+                    Helper::WriteLog('zipto_sales', "[Wayfair] " . $val['poNumber'] . " " . $e->getMessage() . " " . $e->getTraceAsString() . " " . json_encode($val));
                 }
 
                 if ($this->option('once') != 0) {
