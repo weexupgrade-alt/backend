@@ -1279,6 +1279,8 @@ class SyncOrdersWayfair extends Command
                         }
 
                         $this->createOrderMeta($order, $val, $boxMap, $accessData, $labelInfos, $carrierCode);
+
+                        $order->runEvent('confirm_order');
                     });
                 } catch (\Exception $e) {
                     Helper::WriteLog('zipto_sales', "[Wayfair] " . $val['poNumber'] . " " . $e->getMessage() . " " . $e->getTraceAsString() . " " . json_encode($val));
