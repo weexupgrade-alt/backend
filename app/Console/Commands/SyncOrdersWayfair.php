@@ -1039,11 +1039,13 @@ class SyncOrdersWayfair extends Command
         return $boxItemMap;
     }
 
-    private function createOrderMeta($order, $val, $boxMap, $accessData, $labelInfos, $carrierCode)
+    private function createOrderMeta($order, $val, $boxMap, $boxItemMap, $accessData, $labelInfos, $carrierCode)
     {
         $parcels = [];
 
         foreach ($boxMap as $tracking => $box) {
+            $items = $boxItemMap[$tracking];
+
             $parcel = [
                 'package' => [
                     'code' => [
@@ -1055,10 +1057,11 @@ class SyncOrdersWayfair extends Command
                 'items' => [],
             ];
 
-            foreach ($box->items() as $item) {
+            foreach ($items as $commodityId => $count) {
+                $commodity = BulkCommodity::find($commodityId);
                 $parcel['items'][] = [
-                    'partNumber' => $item->commodity->SKU,
-                    'quantity' => $item->count,
+                    'partNumber' => $commodity->SKU,
+                    'quantity' => $count,
                 ];
             }
 
@@ -1278,7 +1281,7 @@ class SyncOrdersWayfair extends Command
                             }
                         }
 
-                        $this->createOrderMeta($order, $val, $boxMap, $accessData, $labelInfos, $carrierCode);
+                        $this->createOrderMeta($order, $val, $boxMap, $boxItemMap, $accessData, $labelInfos, $carrierCode);
 
                         $order->runEvent('confirm_order');
                     });

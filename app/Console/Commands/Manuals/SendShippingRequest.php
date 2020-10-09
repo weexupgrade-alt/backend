@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals;
 
 use App\Audit;
+use App\BulkOutboundOrder;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
 use App\OutboundOrder;
@@ -48,6 +49,27 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = BulkOutboundOrder::whereNotNull('sales_order_meta')->get();
+        foreach ($orders as $order) {
+            $orderMeta = json_decode($order->sales_order_meta, true);
+
+            foreach ($orderMeta['smallParcelShipments'] as $key => $pracel) {
+                foreach ($order->boxes as $box) {
+                    $items = [];
+                    foreach ($box->items as $item) {
+                        $items[] = [
+                            'partNumber' => $item->commodity->SKU,
+                            'quantity' => $item->count,
+                        ];
+                    }
+                    $orderMeta['smallParcelShipments'][$key]['items'] = $items;
+                }
+            }
+
+            $order->sales_order_meta = json_encode($orderMeta);
+            $order->save();
+        }
+        exit();
         $authData = [
             'client_id' => 't4exJvVaWCss1lJyRQF-vQ',
             'client_secret' => 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA',
