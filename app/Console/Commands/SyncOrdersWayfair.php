@@ -965,6 +965,7 @@ class SyncOrdersWayfair extends Command
     private function getCommodity($sku, $userId)
     {
         $commodity = BulkCommodity::where('SKU', $sku)
+            ->withoutDisabled()
             ->where('user_id', $userId)
             ->first();
 
@@ -972,6 +973,7 @@ class SyncOrdersWayfair extends Command
             $skuList = explode('-', $sku);
             foreach ($skuList as $skuPart) {
                 $commodity = BulkCommodity::where('SKU', $skuPart)
+                    ->withoutDisabled()
                     ->where('user_id', $userId)
                     ->first();
                 if ($commodity) break;
@@ -980,6 +982,7 @@ class SyncOrdersWayfair extends Command
 
         if (!$commodity) {
             $commodity = BulkCommodity::where('platformSKU', 'like', '%' . $sku . '%')
+                ->withoutDisabled()
                 ->where('user_id', $userId)
                 ->first();
         }

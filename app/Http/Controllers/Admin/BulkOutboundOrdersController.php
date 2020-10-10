@@ -139,6 +139,7 @@ class BulkOutboundOrdersController extends BaseController
     public function checkInventories(Request $request)
     {
         $ids = $request->input('ids');
+        $ids = explode(',', $ids);
 
         $availableOrderIds = [];
         $tempStoragesCount = [];
@@ -185,12 +186,13 @@ class BulkOutboundOrdersController extends BaseController
             }
         }
 
-        $this->response($availableOrderIds);
+        return $this->response($availableOrderIds);
     }
 
     public function printLabels(Request $request)
     {
         $ids = $request->input('ids');
+        $ids = explode(',', $ids);
         $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('id', $ids)
             ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
