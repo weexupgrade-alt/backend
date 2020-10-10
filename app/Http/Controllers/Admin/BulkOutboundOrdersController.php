@@ -193,6 +193,7 @@ class BulkOutboundOrdersController extends BaseController
     {
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
+
         $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('id', $ids)
             ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
