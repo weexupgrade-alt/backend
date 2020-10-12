@@ -27,6 +27,7 @@ class OutboundOrder extends ShippingOrder implements
     private $chargeManager = null;
     public $chargeOrderType = null;
     public $transferCount = 0;
+    public $disablePriceTableExists = false;
 
     const STATE_DRAFT = 'draft';
     const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
@@ -788,15 +789,9 @@ class OutboundOrder extends ShippingOrder implements
     protected function chargeItemsMap()
     {
         return [
-            static::TYPE_DIRECT_ORDER => new Services\Charge\Manager\DirectOrderManager(
-                $this
-            ),
-            static::TYPE_OUTBOUND_ORDER => new Services\Charge\Manager\OutboundOrderManager(
-                $this
-            ),
-            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager(
-                $this
-            ),
+            static::TYPE_DIRECT_ORDER => new Services\Charge\Manager\DirectOrderManager($this),
+            static::TYPE_OUTBOUND_ORDER => new Services\Charge\Manager\OutboundOrderManager($this),
+            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
         ];
     }
 

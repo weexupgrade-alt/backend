@@ -29,7 +29,9 @@ class OutboundOrderManager extends ChargeManager
     // 从价格表取价格，「拦截」ChargeService计算价格，用于计费前手动写入价格到价格表
     private function priceTableExists()
     {
-        return $this->chargeable->getRawOriginal('price_table');
+        return $this->chargeable->getRawOriginal('price_table') &&
+            isset($this->chargeable->disablePriceTableExists) &&
+            $this->chargeable->disablePriceTableExists == false;
     }
 
     public function executeChargeAtOnce()
