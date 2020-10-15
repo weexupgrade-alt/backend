@@ -1321,6 +1321,59 @@ class OutboundOrder extends ShippingOrder implements
         }
     }
 
+    public static function getDHLOrdersWithoutManifests()
+    {
+        $orders = OutboundOrder::with('shipTo')
+            ->whereNotNull('dhl_packing_id')
+            ->where('is_imported', false)
+            ->where('dhl_packing_is_closeout', false)
+            ->get();
+
+        foreach ($orders as $key => $order) {
+            if ($order->order_type == 'outbound_order' && $order->state !== OutboundOrder::STATE_FINISHED) {
+                unset($orders[$key]);
+            }
+        }
+
+        $domesticOrders = $orders->filter(function ($order) {
+            return $order->shipTo->country == 'US';
+        });
+
+        $internationalOrders = $orders->filter(function ($order) {
+            return $order->shipTo->country != 'US';
+        });
+
+        return [
+            'domesticOrders' => $domesticOrders,
+            'internationalOrders' => $internationalOrders,
+            'totalCount' => $orders->count()
+        ];
+    }
+
+    public static function getOSMOrdersWithoutManifests()
+    {
+        $osmChannels =  array_merge(
+            array_keys(config('shipping.channel_osm')),
+            array_keys(config('shipping.channel_exp'))
+        );
+        $states = [
+            OutboundOrder::STATE_UNCHARGED,
+            OutboundOrder::STATE_FINISHED
+        ];
+
+        $orders = OutboundOrder::with('warehouse')
+            ->where('is_imported', false)
+            ->where('osm_packing_is_closeout', false)
+            ->whereIn('state', $states)
+            ->whereIn('shipping_channel_key', $osmChannels)
+            ->get();
+
+        return [
+            'osmOrders' => $orders,
+            'totalCount' => $orders->count()
+        ];
+    }
+
     public static function boot()
     {
         parent::boot();

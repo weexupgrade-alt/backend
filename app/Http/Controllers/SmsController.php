@@ -16,7 +16,6 @@ use App\Http\Controllers\Traits\ResponseJSON;
 use App\Helper;
 use App\SmsCode;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class SmsController
 {
@@ -27,8 +26,8 @@ class SmsController
         $accessKeyId = config('sms.accesskey_id');
         $accessSecret = config('sms.access_key_secret');
         AlibabaCloud::accessKeyClient($accessKeyId, $accessSecret)
-            ->regionId('cn-hangzhou') // replace regionId as you need
-            ->asGlobalClient();
+            ->regionId('cn-hangzhou')
+            ->asDefaultClient();
     }
 
     public function sendSms(Request $request)
@@ -58,13 +57,15 @@ class SmsController
                 $templateCode = config('sms.international_template_code');
             }
 
-            $result = AlibabaCloud::rpcRequest()
+            $result = AlibabaCloud::rpc()
                 ->product('Dysmsapi')
                 ->version('2017-05-25')
                 ->action('SendSms')
                 ->method('POST')
+                ->host('dysmsapi.aliyuncs.com')
                 ->options([
                     'query' => [
+                        'RegionId' => "cn-hangzhou",
                         'PhoneNumbers' => $phone,
                         'SignName' => config('sms.sign_name'),
                         'TemplateCode' => $templateCode,
