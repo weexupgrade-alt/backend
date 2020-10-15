@@ -349,6 +349,10 @@ class Dhl extends Carrier
             throw new LogicException($errorMessage);
         }
 
+        if (isset($responseJson['data']['closeouts']['errors'][0]['errorMessage'])) {
+            throw new LogicException($responseJson['data']['closeouts']['errors'][0]['errorMessage']);
+        }
+
         return $responseJson['data']['closeouts'][0]['manifests'][0]['url'];
     }
 

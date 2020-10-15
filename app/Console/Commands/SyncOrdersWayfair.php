@@ -1076,7 +1076,6 @@ class SyncOrdersWayfair extends Command
             $parcels[] = $parcel;
         }
 
-
         $orderMeta = [
             'poNumber' => $val['poNumber'],
             'supplierId' => $accessData['supplier_id'],

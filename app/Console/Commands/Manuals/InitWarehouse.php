@@ -45,19 +45,19 @@ class InitWarehouse extends Command
     public function handle()
     {
         if ($this->option('step') == 99) {
-            // Warehouse::create([
-            //     'phone' => '7739402691',
-            //     'postal_code' => '11933',
-            //     'state' => 'NY',
-            //     'city' => 'Calverton',
-            //     'street1' => '350 Burman Blvd',
-            //     'street2' => '',
-            //     'contact_name' => 'PAC_NY',
-            //     'country' => 'US',
-            //     'code' => 'NY1',
-            //     'type' => Warehouse::TYPE_OFFICIAL,
-            //     'gmt_offset' => 'gmt-6',
-            // ]);
+            Warehouse::create([
+                'code' => 'AB1',
+                'country' => 'CA',
+                'contact_name' => 'PAC_AB',
+                'phone' => '5875166666',
+                'postal_code' => 'T1Y 5W4',
+                'state' => 'AB',
+                'city' => 'Calgary',
+                'street1' => '3510 29 St Northeast',
+                'street2' => 'Bay 115',
+                'type' => Warehouse::TYPE_JOINED,
+                'gmt_offset' => 'gmt-6',
+            ]);
             return;
         }
 
@@ -133,7 +133,7 @@ class InitWarehouse extends Command
 
         // 大宗储位（每个仓库预设100个TRK卡车储位，预设普通储位AA1-AZ15）
         if ($this->option('step') == 4) {
-            $maxContainers = 100;
+            $maxContainers = 500;
             $truckCount = BulkWarehouseStorage::query()
                 ->where('container_id', 'like', '%TRK%')
                 ->where('warehouse_id', $warehouseId)
