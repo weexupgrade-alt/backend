@@ -1097,13 +1097,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $accessData = config('services.wayfair');
 
             if (!isset($accessData[$this->user_id])) {
+                Helper::WriteLog('zipto_sales', "[Wayfair] " . $this->user_id . " not found");
                 return;
             }
 
             if (!$this->sales_order_meta) {
+                Helper::WriteLog('zipto_sales', "[Wayfair] " . $this->sales_order_meta . " not found");
                 return;
             }
 
+            Helper::WriteLog('zipto_sales', "[Wayfair] " . json_encode($accessData) . " send notification");
             $wayfairService = new WayfairService($accessData[$this->user_id]['client_id'], $accessData[$this->user_id]['client_secret']);
             $wayfairService->sendShipNotification(json_decode($this->sales_order_meta, true));
         }

@@ -174,6 +174,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             81848
         ];
 
+        if (Helper::isStaging()) {
+            $erpNames[] = 'Other';
+        }
+
         return array_merge($erpNames, $users);
     }
 

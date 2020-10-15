@@ -13,6 +13,11 @@ class Helper
         return trim(env('FRONTEND_URL', config('app.url')), "\\");
     }
 
+    public static function isStaging()
+    {
+        return env('FRONTEND_URL') == 'https://staging.zipto.cn';
+    }
+
     public static function getRouteOfAction($action)
     {
         $currentRouteName = \Route::getCurrentRoute()->getName();

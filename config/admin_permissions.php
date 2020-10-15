@@ -620,7 +620,8 @@ return [
             [
                 'name' => '大宗订单批量打印',
                 'values' => [
-                    'admin.bulk-outbound-orders.print-labels'
+                    'admin.bulk-outbound-orders.print-labels',
+                    'admin.bulk-outbound-orders.check-inventories'
                 ],
             ],
             [

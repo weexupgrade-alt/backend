@@ -141,7 +141,7 @@ return [
         "warehouse_code" => "LAX9",
         "address1" => "11263 Oleander Ave",
         "address2" => "Building 1",
-        "city" => "Fortana",
+        "city" => "Fontana",
         "state" => "CA",
         "zipcode" => "92337"
     ],

@@ -109,10 +109,14 @@ trait AdminCommoditiesController
     public function update($id, Request $request)
     {
         $commodity = $this->findResourceById($id);
-
+        $modelName = $this->getResourceModelName();
         $rules = $this->getResourceModel()::$rules;
-        $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
-        $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+        if ($modelName == Commodity::class) {
+            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+        }
+        if ($modelName == BulkCommodity::class) {
+            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+        }
 
         $this->validate($request, $rules);
 
@@ -126,8 +130,9 @@ trait AdminCommoditiesController
 
         try {
             $newStorageCount = $request->input('storage_count');
+
             if (!is_null($newStorageCount)) {
-                $warehouseId = Commodity::currentWarehouse();
+                $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
                 $mountedCount = $commodity->storageItems()->whereHas('box.container', function ($q) use ($warehouseId) {
                     $q->where('warehouse_id', $warehouseId);
                 })->sum('mounted_count');
