@@ -102,6 +102,7 @@ class WayfairService
 
     public function download(string $fileUrl)
     {
+        Helper::WriteLog('zipto_sales', "[Wayfair] Download " . $fileUrl . " Start...");
         try {
             $response = $this->client->get($fileUrl, ['headers' => $this->getHeader()]);
         } catch (ClientException $exception) {
@@ -111,6 +112,7 @@ class WayfairService
             Helper::WriteLog('zipto_sales', "[Wayfair] Download error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
+        Helper::WriteLog('zipto_sales', "[Wayfair] Download " . $fileUrl . " End...");
 
         return $response->getBody()->getContents();
     }
@@ -285,20 +287,20 @@ class WayfairService
             "trackingNumber" => $orderMeta['trackingNumber'],
             "shipDate" => $orderMeta['shipDate'],
             "sourceAddress" => [
-                "name" => $orderMeta['warehouse']['name'],
-                "streetAddress1" => $orderMeta['warehouse']['address']['address1'],
-                "city" => $orderMeta['warehouse']['address']['city'],
-                "state" => $orderMeta['warehouse']['address']['state'],
-                "postalCode" => $orderMeta['warehouse']['address']['postalCode'],
-                "country" => $orderMeta['warehouse']['address']['country']
+                "name" => $orderMeta['sourceAddress']['name'],
+                "streetAddress1" => $orderMeta['sourceAddress']['address']['address1'],
+                "city" => $orderMeta['sourceAddress']['address']['city'],
+                "state" => $orderMeta['sourceAddress']['address']['state'],
+                "postalCode" => $orderMeta['sourceAddress']['address']['postalCode'],
+                "country" => $orderMeta['sourceAddress']['address']['country']
             ],
             "destinationAddress" => [
-                "name" => $orderMeta['warehouse']['name'],
-                "streetAddress1" => $orderMeta['warehouse']['address1'],
-                "city" => $orderMeta['warehouse']['city'],
-                "state" => $orderMeta['warehouse']['state'],
-                "postalCode" => $orderMeta['warehouse']['postalCode'],
-                "country" => $orderMeta['warehouse']['country']
+                "name" => $orderMeta['destinationAddress']['name'],
+                "streetAddress1" => $orderMeta['destinationAddress']['address1'],
+                "city" => $orderMeta['destinationAddress']['city'],
+                "state" => $orderMeta['destinationAddress']['state'],
+                "postalCode" => $orderMeta['destinationAddress']['postalCode'],
+                "country" => $orderMeta['destinationAddress']['country']
             ],
         ];
 

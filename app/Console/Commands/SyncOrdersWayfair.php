@@ -1102,13 +1102,13 @@ class SyncOrdersWayfair extends Command
      */
     public function handle()
     {
-        $boxMap = ['tracking1' => [], 'tracking2' => []];
-        $items = [
-            ['commodity_id' => 1, 'count' => 1],
-            ['commodity_id' => 2, 'count' => 1],
-        ];
-        $this->splitDeliveryBoxItemsIntoBox($boxMap, $items);
-        exit();
+        // $boxMap = ['SW0011AMGY4Q3-WF' => []];
+        // $items = [
+        //     ['commodity_id' => 1, 'count' => 1],
+        //     ['commodity_id' => 2, 'count' => 1],
+        // ];
+        // $this->splitDeliveryBoxItemsIntoBox($boxMap, $items);
+        // exit();
 
         Helper::WriteLog('zipto_sales', '[Wayfair] Sync Orders Service Start...');
 
@@ -1116,15 +1116,13 @@ class SyncOrdersWayfair extends Command
 
         foreach ($users as $userId => $accessData) {
             $service = new WayfairService($accessData['client_id'], $accessData['client_secret']);
-            // $res = $service->getOrders($this->option('limit'));
+            $res = $service->getOrders($this->option('limit'));
 
-            // if (!$res || !isset($res['data']['getDropshipPurchaseOrders'])) {
-            //     break;
-            // }
+            if (!$res || !isset($res['data']['getDropshipPurchaseOrders'])) {
+                break;
+            }
 
-            // $orders = $res['data']['getDropshipPurchaseOrders'];
-
-            $orders = [json_decode('{"poNumber":"CS277808388","poDate":"2020-10-13 15:49:29.000000 +00:00","estimatedShipDate":"2020-10-15 00:00:00.000000 +00:00","customerName":"Chris Gleason","customerAddress1":"16 Purvis Street","customerAddress2":"","customerCity":"Watertown","customerState":"MA","customerPostalCode":"02472-1758","orderType":null,"shippingInfo":{"shipSpeed":"GROUND","carrierCode":"UPSN"},"packingSlipUrl":"https://api.wayfair.com/v1/packing_slip/CS277808388","warehouse":{"id":"69248","name":"Eisho Co., LTD CA 92337","address":{"name":"Eisho Co., LTD CA 92337","address1":"10727 Commerce Way","address2":"unit a","address3":null,"city":"Fontana","state":"CA","country":"USA","postalCode":"92337"}},"products":[{"partNumber":"EISWAU0007W1","quantity":"1","price":26,"event":null},{"partNumber":"SW0010CMGY4Q3-WF","quantity":"1","price":20,"event":null}],"shipTo":{"name":"Chris Gleason","address1":"16 Purvis Street","address2":"","address3":null,"city":"Watertown","state":"MA","country":"US","postalCode":"02472-1758","phoneNumber":"31525090652"}}')];
+            $orders = $res['data']['getDropshipPurchaseOrders'];
 
             foreach ($orders as $val) {
                 try {

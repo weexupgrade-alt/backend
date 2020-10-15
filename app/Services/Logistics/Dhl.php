@@ -329,11 +329,13 @@ class Dhl extends Carrier
             ]
         ];
 
+        Helper::WriteLog('zipto_sales', "[DHL] Request URL: " . $requestUrl . ", PostData: " . json_encode($postData));
         $response = static::postRequest(
             $requestUrl,
             ['Content-Type: application/json'],
             json_encode($postData)
         );
+        Helper::WriteLog('zipto_sales', "[DHL] Response: " . $response);
 
         $responseJson = json_decode($response, true);
 

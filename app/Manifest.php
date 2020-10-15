@@ -16,9 +16,7 @@ class Manifest extends Model implements Auditable
     public function getDhlUrl($domesticOrders, $internationalOrders)
     {
         $this->domestic_url = $this->getDhlWithOrders($domesticOrders);
-        $this->international_url = $this->getDhlWithOrders(
-            $internationalOrders
-        );
+        $this->international_url = $this->getDhlWithOrders($internationalOrders);
     }
 
     public function getDHLWithOrders($orders)
