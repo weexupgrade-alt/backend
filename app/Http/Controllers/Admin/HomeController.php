@@ -82,6 +82,7 @@ class HomeController extends BaseController
         $orderIds = $request->input('orderIds');
         $orderIds = preg_split('/[;\r\n]+/s', $orderIds);
 
+        $res = null;
         $errors = [];
         $orders = [];
 
@@ -98,7 +99,7 @@ class HomeController extends BaseController
 
         if (count($orders) > 0) {
             $manifest = new Manifest();
-            $manifest->getDHLWithOrders(collect($orders));
+            $res = $manifest->getDHLWithOrders(collect($orders), true);
         }
 
         if (count($errors) > 0) {
@@ -106,7 +107,7 @@ class HomeController extends BaseController
             return $this->response([], '提交完成. ' . $msg, 400);
         }
 
-        return $this->response();
+        return $this->response($res);
     }
 
     public function importOsmTracking(Request $request)

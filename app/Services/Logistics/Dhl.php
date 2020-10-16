@@ -306,7 +306,7 @@ class Dhl extends Carrier
      * @param $orderIds
      * @return string
      */
-    public static function getManifests($orderIds)
+    public static function getManifests($orderIds, $json = false)
     {
         $url = 'https://api.dhlglobalmail.com/v2/locations/' . static::PICKUP_ACCOUNT . '/closeout/multi';
 
@@ -336,6 +336,10 @@ class Dhl extends Carrier
             json_encode($postData)
         );
         Helper::WriteLog('zipto_sales', "[DHL] Response: " . $response);
+
+        if ($json) {
+            return $response;
+        }
 
         $responseJson = json_decode($response, true);
 
