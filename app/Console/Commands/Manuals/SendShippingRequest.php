@@ -4,6 +4,7 @@ namespace App\Console\Commands\Manuals;
 
 use App\Audit;
 use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBoxItem;
@@ -51,6 +52,24 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = BulkOutboundOrder::where('user_id', 81909)
+            ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
+            ->where('warehouse_id', 2)
+            ->where('state', BulkOutboundOrder::STATE_FINISHED)
+            ->where('created_at', '>=', '2020-10-15 21:48:00')
+            ->where('created_at', '<=', '2020-10-15 21:54:00')
+            ->whereNotNull('sales_order_meta')
+            ->get();
+        foreach ($orders as $order) {
+            foreach ($order->items as $item) {
+                $warehouse = BulkCommodityWarehouse::where('warehouse_id', 2)->where('commodity_id', $item->commodity_id)->first();
+                $warehouse->storage_count += $item->count;
+                $warehouse->save();
+            }
+            $order->delete();
+        }
+        exit();
+
         $dhlOrders = OutboundOrder::getDHLOrdersWithoutManifests();
         $manifest = new \App\Manifest();
         try {
@@ -58,7 +77,6 @@ class SendShippingRequest extends Command
         } catch (\Exception $error) {
             $this->line($error->getMessage());
         }
-
         exit();
 
         $authData = [

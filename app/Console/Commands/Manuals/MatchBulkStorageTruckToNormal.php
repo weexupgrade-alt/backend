@@ -53,7 +53,8 @@ class MatchBulkStorageTruckToNormal extends Command
 
         foreach ($boxes as $box) {
             if (!starts_with($box->container->container_id, 'TRK')) {
-                $this->error("Not truck storage.");
+                $this->line("Not truck storage.");
+                return;
             }
         }
 
