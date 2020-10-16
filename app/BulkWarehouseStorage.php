@@ -233,9 +233,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $tracking = $box->trackingNumber();
                 $userContainer = $userContainerQuery
                     ->withCount('storageBoxes')
-                    ->whereHas('storageBoxes', function ($query) use (
-                        $tracking
-                    ) {
+                    ->whereHas('storageBoxes', function ($query) use ($tracking) {
                         return $query->where('tracking_no', $tracking);
                     })
                     ->get()
