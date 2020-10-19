@@ -73,6 +73,7 @@ class SmsController
                     ],
                 ])
                 ->request();
+            \Log::info(json_encode($result));
 
             return $this->response(['status' => 1]);
         } catch (ClientException $e) {
