@@ -113,18 +113,13 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     public function unreadMessageCount()
     {
-        return app('message_server')->getUnreadMessageCount(
-            $this->messageIdentification()
-        )['data'];
+        $messageServer = app('message_server')->getUnreadMessageCount($this->messageIdentification());
+        return $messageServer ? $messageServer['data'] : 0;
     }
 
     public function unreadMessages($limit)
     {
-        return app('message_server')->getUnreadMessage(
-            $this->messageIdentification(),
-            'main',
-            1,
-            $limit
-        )['data'];
+        $messageServer = app('message_server')->getUnreadMessage($this->messageIdentification(),'main',1,$limit);
+        return $messageServer ? $messageServer['data'] : 0;
     }
 }

@@ -20,7 +20,8 @@ class HomeController extends BaseController
             return $this->response([], '余额不足，请充值。 ', 422);
         }
 
-        $unreadMessageCount = app('message_server')->getUnreadMessageCount(Auth::user()->id)['data'];
+        $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id);
+        $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
         $amount = UserBill::where('user_id', Auth::user()->id)->where('status', 0)->sum('amount');
 
         $notifications = [

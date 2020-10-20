@@ -437,12 +437,14 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function unreadMessageCount()
     {
-        return app('message_server')->getUnreadMessageCount($this->id)['data'];
+        $messageServer = app('message_server')->getUnreadMessageCount($this->id);
+        return $messageServer ? $messageServer['data'] : 0;
     }
 
     public function unreadMessages($limit)
     {
-        return app('message_server')->getUnreadMessage($this->id, 'main', 1, $limit)['data'];
+        $messageServer = app('message_server')->getUnreadMessage($this->id, 'main', 1, $limit);
+        return $messageServer ? $messageServer['data'] : 0;
     }
 
     public function messageIdentification()
