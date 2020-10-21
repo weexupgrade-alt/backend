@@ -724,6 +724,12 @@ class OutboundOrder extends ShippingOrder implements
             $chargeManager = $this->getChargeManager();
             $chargeManager->doCharge();
 
+            // 保存计费属性
+            $meta = $chargeManager->meta();
+            if(isset($meta['charged_meta'])) {
+                $this->saveChargedMeta($meta['charged_meta']);
+            }
+
             // 推荐奖励
             $this->user->sendRecommendRewardIfNeeded();
         });
