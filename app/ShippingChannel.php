@@ -226,6 +226,14 @@ class ShippingChannel
             }
         }
 
+        $baseCharge = 0;
+        $extraCharge = [
+            "extra_price" => 0,
+            "over_long" => false,
+            "over_weight" => false,
+        ];
+        $remoteExtraCharge = 0;
+
         if (!$shippingCharge) {
             $this->setAttribute('zone', $zone);
 
@@ -235,8 +243,7 @@ class ShippingChannel
             }
 
             $extraCharge = $this->getExtraPrice($order, true);
-            $extraPrice = $extraCharge['extra_price'];
-            $shippingCharge += $extraPrice;
+            $shippingCharge += $extraCharge['extra_price'];
 
             $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
             $shippingCharge += $remoteExtraCharge;
@@ -262,7 +269,7 @@ class ShippingChannel
             "over_long" => $extraCharge['over_long'],
             "over_weight" => $extraCharge['over_weight'],
             "base_shipping_charge" => $baseCharge,
-            "extra_shipping_charge" => $extraPrice,
+            "extra_shipping_charge" => $extraCharge['extra_price'],
             "remote_extra_shipping_charge" => $remoteExtraCharge,
             "shipping_charge" => $shippingCharge,
             "cal_price_without_zone" => $calPriceWithoutZone,

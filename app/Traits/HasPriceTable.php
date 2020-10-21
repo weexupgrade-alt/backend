@@ -29,6 +29,12 @@ trait HasPriceTable
             ];
         }
 
+        $chargeManager = $this->getChargeManager();
+        $meta = $chargeManager->meta();
+        if(isset($meta['charged_meta'])) {
+            $this->saveChargedMeta($meta['charged_meta']);
+        }
+
         $priceTable = [
             'items' => [],
             'sum' => 0

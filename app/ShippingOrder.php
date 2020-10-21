@@ -569,7 +569,6 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             throw new LogicException('Cant calc shipping price of order', 200);
         }
 
-        $this->saveChargedMeta($chargeable);
         Helper::WriteLog('zipto_charging', $chargeable);
 
         if ($withChannel) {
