@@ -141,6 +141,11 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
         return $this->order["weight"];
     }
 
+    public function itemsWeight()
+    {
+        // TODO: Implement itemsWeight() method.
+    }
+
     public function calcVolume()
     {
     }

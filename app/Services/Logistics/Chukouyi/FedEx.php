@@ -25,9 +25,11 @@ class FedEx extends DirectOrder
 
     /**
      * 计算渠道额外的价格
-     * @return int
+     * @param bool $withOverResults
+     * @return mixed
+     * @throws \App\Exceptions\LogicException
      */
-    public function extraPrice()
+    public function extraPrice($withOverResults=false)
     {
         $channel = $this->order->getShippingChannel();
         $volumeParam = $channel->getAttribute('vol_weight_parameter', 7000);
@@ -49,6 +51,7 @@ class FedEx extends DirectOrder
         $volumeWeight = (new WeightConverter($volumeWeight, 'g'))->getWeightInUnit('lb');
 
         $calcWeight = max($weight, $volumeWeight, $overlengthWeight);
+        $overWeight = $calcWeight > 50;
 
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);
@@ -59,9 +62,17 @@ class FedEx extends DirectOrder
             if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
                 $price += 12;
             }
-            if ($calcWeight > 50) {
+            if ($overWeight) {
                 $price += 12;
             }
+        }
+
+        if ($withOverResults) {
+            return [
+                "extra_price" => $price,
+                "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_weight" => $overWeight,
+            ];
         }
 
         return $price;

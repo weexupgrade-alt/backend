@@ -495,7 +495,13 @@ class Ups extends Carrier
         );
     }
 
-    public function extraPrice()
+    /**
+     * 计算渠道额外的价格
+     * @param bool $withOverResults
+     * @return mixed
+     * @throws LogicException
+     */
+    public function extraPrice($withOverResults=false)
     {
         $channel = $this->order->getShippingChannel();
         $volumeParam = $channel->getAttribute('vol_weight_parameter', 7000);
@@ -517,6 +523,7 @@ class Ups extends Carrier
         $volumeWeight = (new WeightConverter($volumeWeight, 'g'))->getWeightInUnit('lb');
 
         $calcWeight = max($weight, $volumeWeight, $overlengthWeight);
+        $overWeight = $calcWeight > 50;
 
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);
@@ -524,11 +531,19 @@ class Ups extends Carrier
         if ($overlength) {
             $price += 55;
         } else {
-            if ($calcWeight > 50) {
+            if ($overWeight) {
                 $price += 12;
             } else if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
                 $price += 8;
             }
+        }
+
+        if ($withOverResults) {
+            return [
+                "extra_price" => $price,
+                "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_weight" => $overWeight,
+            ];
         }
 
         return $price;

@@ -12,7 +12,11 @@ interface ShippingOrderInterface
 
     public function references();
 
+    // 实重
     public function weightG();
+
+    // 产品重
+    public function itemsWeight();
 
     public function calcVolume();
 

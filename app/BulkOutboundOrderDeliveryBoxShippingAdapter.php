@@ -74,6 +74,11 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         return $this->weight;
     }
 
+    public function itemsWeight()
+    {
+        $this->weightG();
+    }
+
     public function weightLBS()
     {
         $weight = $this->weightG();

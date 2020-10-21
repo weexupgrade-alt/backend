@@ -408,10 +408,19 @@ abstract class DirectOrder extends Carrier
 
     /**
      * 计算渠道额外的价格
-     * @return int
+     * @param bool $withOverResults
+     * @return mixed
      */
-    public function extraPrice()
+    public function extraPrice($withOverResults=false)
     {
+        if ($withOverResults) {
+            return [
+                "extra_price" => 0,
+                "over_long" => false,
+                "over_weight" => false,
+            ];
+        }
+
         return 0;
     }
 

@@ -62,6 +62,11 @@ class BulkOutboundOrderDeliveryShippingAdapter implements ShippingOrderInterface
         return $weight;
     }
 
+    public function itemsWeight()
+    {
+        return $this->weightG();
+    }
+
     // 重量: 磅
     public function weightLBS()
     {

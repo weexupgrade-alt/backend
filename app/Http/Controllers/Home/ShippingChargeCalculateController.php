@@ -188,6 +188,11 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         return $this->weight;
     }
 
+    public function itemsWeight()
+    {
+        // TODO: Implement itemsWeight() method.
+    }
+
     public function calcVolume()
     {
         return 1;

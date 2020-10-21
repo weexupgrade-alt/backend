@@ -297,9 +297,11 @@ class Osm extends Carrier
 
     /**
      * 计算渠道额外的价格
-     * @return int
+     * @param bool $withOverResults
+     * @return mixed
+     * @throws LogicException
      */
-    public function extraPrice(): int
+    public function extraPrice($withOverResults=false)
     {
         $channel = $this->order->getShippingChannel();
         $volumeParam = $channel->getAttribute('vol_weight_parameter', 7000);
@@ -335,6 +337,14 @@ class Osm extends Carrier
 
         if ($overlength) {
             $price += 43.3; // 运费加 43.3 USD
+        }
+
+        if ($withOverResults) {
+            return [
+                "extra_price" => 0,
+                "over_long" => false,
+                "over_weight" => false,
+            ];
         }
 
         return 0;

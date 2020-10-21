@@ -54,11 +54,20 @@ abstract class Carrier
     abstract public function voidShipping();
 
     /**
-     * 渠道特殊规则附加费用，重载此函数
-     * @return int
+     * 计算渠道额外的价格
+     * @param bool $withOverResults
+     * @return mixed
      */
-    public function extraPrice()
+    public function extraPrice($withOverResults=false)
     {
+        if ($withOverResults) {
+            return [
+                "extra_price" => 0,
+                "over_long" => false,
+                "over_weight" => false,
+            ];
+        }
+
         return 0;
     }
 

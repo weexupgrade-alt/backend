@@ -129,10 +129,10 @@ class ShippingChannel
         return null;
     }
 
-    public function getExtraPrice(ShippingOrderInterface $order)
+    public function getExtraPrice(ShippingOrderInterface $order, $withOverResults=false)
     {
         $api = $this->getApiClassInstance($order);
-        return $api->extraPrice();
+        return $api->extraPrice($withOverResults);
     }
 
     public function getRemoteExtraPrice($customPostalCode)
@@ -233,8 +233,9 @@ class ShippingChannel
             throw new LogicException('Cant calc shipping price of order', 200);
         }
 
-        $extraRes = $this->getExtraPrice($order);
-        $res += $extraRes;
+        $extraRes = $this->getExtraPrice($order, true);
+        $extraPrice = $extraRes['extra_price'];
+        $res += $extraPrice;
         $remoteExtraRes = $this->getRemoteExtraPrice($customPostalCode);
         $res += $remoteExtraRes;
 
@@ -243,15 +244,22 @@ class ShippingChannel
             "warehouse" => $warehouseId,
             "address" => $address,
             "zone" => $zone,
-            "order_weight" => $this->orderWeight($order, $priceTableUnit),
-            "volume_weight" => $this->volumeWeight($order, $priceTableUnit),
+            // 扫描实重
+            "actual_weight" => (isset($order->actual_weight) ? $order->actual_weight : 0),
+            // 产品总重
+            "items_weight" => $order->itemsWeight(),
+            // 体积重
+            "volume_weight" => $this->volumeWeight($order, 'g'),
+            // 计费重 = max(扫描实重, 体积重, 产品总重)
             "weight" => $shippingWeight,
             "weight_unit" => $priceTableUnit,
             "length" => (isset($order->length) ? $order->length : 0),
             "width" => (isset($order->width) ? $order->width : 0),
             "height" => (isset($order->height) ? $order->height : 0),
+            "over_long" => $extraRes['over_long'],
+            "over_weight" => $extraRes['over_weight'],
             "base_shipping_charge" => $baseRes,
-            "extra_shipping_charge" => $extraRes,
+            "extra_shipping_charge" => $extraPrice,
             "remote_extra_shipping_charge" => $remoteExtraRes,
             "shipping_charge" => $res,
             "cal_price_without_zone" => $calPriceWithoutZone,
