@@ -745,15 +745,13 @@ class OutboundOrder extends ShippingOrder implements
     //保存价格表
     public function savePriceTable()
     {
-        $chargeManager = $this->getChargeManager();
-        $meta = $chargeManager->meta();
+        $this->price_table = $this->getPriceTable();
 
+        $meta = $this->getChargeManager()->meta();
         if (isset($meta['charged_meta'])) {
             $this->charged_meta = json_encode($meta['charged_meta']);
-            $this->save();
         }
 
-        $this->price_table = $this->getPriceTable();
         $this->save();
     }
 

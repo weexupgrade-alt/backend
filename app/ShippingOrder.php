@@ -563,7 +563,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         }
 
         if ($withChannel) {
-            return ["shipping_price" => $res, "channel" => $channel];
+            return ["shipping_price" => $res, "channel" => $channel, "chargeable" => $chargeable];
         }
 
         Helper::WriteLog('zipto_charging', $chargeable);

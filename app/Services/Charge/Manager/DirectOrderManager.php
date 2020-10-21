@@ -38,6 +38,8 @@ class DirectOrderManager extends ChargeManager
     {
         $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
 
+        $this->meta['charged_meta'] = ['direct_order'];
+
         return new ChargeItem(static::CHARGE_NAME_SHIPPING, $shippingChargeBaseOnChannel, [
             'discount' => [
                 'value' => $this->chargeable->getShippingChargeDiscount(),
