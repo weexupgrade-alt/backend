@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\Exceptions\LogicException;
 use App\User;
 use App\ShippingOrder;
 use App\ChargeDetail;
@@ -14,6 +15,8 @@ use Predis\Client;
 class ChargeManager
 {
     public $chargeable = null;
+    public $callBeforeFn = null;
+    public $callAfterFn = null;
 
     // 默认使用全部收费项
     protected $selectNames = [];
@@ -130,12 +133,28 @@ class ChargeManager
         return $this->chargeTerm == static::CHARGE_TERM_AT_ONCE;
     }
 
-    public function doChargeBefore()
+    public function setCallChargeBefore($callback, $params)
     {
+        if(!isset($this->chargeable) || $this->chargeable == null){
+            throw new ChargeException("Undefined chargeable object.");
+        }
+
+        $this->callBeforeFn = [
+            'func' => [$this->chargeable, $callback],
+            'params' => $params
+        ];
     }
 
-    public function doChargeAfter()
+    public function setCallChargeAfter($callback, $params)
     {
+        if(!isset($this->chargeable) || $this->chargeable == null){
+            throw new ChargeException("Undefined chargeable object.");
+        }
+
+        $this->callAfterFn = [
+            'func' => [$this->chargeable, $callback],
+            'params' => $params
+        ];
     }
 
     public function doChargeSuccess()
@@ -152,7 +171,9 @@ class ChargeManager
         $chargeType = $chargeType ?? static::CHARGE_TERM_AT_ONCE;
 
         // 计扣费前必然执行
-        $this->doChargeBefore();
+        if ($this->callBeforeFn != null) {
+            call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
+        }
 
         \DB::transaction(function () use ($chargeType, $hasBill, $paidNow) {
             // 设置计费类型
@@ -197,7 +218,9 @@ class ChargeManager
         });
 
         // 计扣费后必然执行
-        $this->doChargeAfter();
+        if ($this->callAfterFn != null) {
+            call_user_func($this->callAfterFn['func'], $this->callAfterFn['params']);
+        }
     }
 
     public function getChargeOwner()

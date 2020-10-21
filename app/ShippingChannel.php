@@ -11,6 +11,10 @@ class ShippingChannel
      * @var array raw channel config array
      */
     protected $attributes;
+    /**
+     * @var array charged order array
+     */
+    protected $chargeable;
 
     /**
      * ShippingChannel constructor.
@@ -30,6 +34,16 @@ class ShippingChannel
     public function toArray()
     {
         return $this->attributes;
+    }
+
+    public function getChargeable()
+    {
+        return $this->chargeable;
+    }
+
+    public function setChargeable($chargeable)
+    {
+        $this->chargeable = $chargeable;
     }
 
     /**
@@ -168,7 +182,6 @@ class ShippingChannel
         // 固定价格
         $res = $this->getAttribute('price', null);
         if ($res) {
-            Helper::WriteLog('zipto_charging', "[" . $key . "] fixed_price: " . $res);
             return $res;
         }
 
@@ -185,7 +198,6 @@ class ShippingChannel
         $customPostalCode = $address->postal_code;
         $customCountryCode = $address->country ?? 'US';
         $warehouseId = $order->getWarehouseId() ?: null;
-        Helper::WriteLog('zipto_charging', "[" . $key . "] warehouse_id: " . $warehouseId . ", postal_code: " . $customPostalCode . ", country_code: " . $customCountryCode);
 
         // 偏远地区
         $fireRemoteZone = $this->isRemoteZone($customPostalCode);
@@ -197,14 +209,7 @@ class ShippingChannel
         $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
         $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
         $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);
-
-        $length = isset($order->length) ? $order->length : 0;
-        $width = isset($order->width) ? $order->width : 0;
-        $height = isset($order->height) ? $order->height : 0;
-        Helper::WriteLog('zipto_charging', "[" . $key . "] zone: " . $zone . ", length: " . $length . ", width: " . $width . ", height: " . $height);
-
         $shippingWeight = $this->shippingWeight($order, $priceTableUnit);
-        Helper::WriteLog('zipto_charging', "[" . $key . "] zone: " . $zone . ", shipping_weight: " . $shippingWeight . ", price_table_weight_unit: " . $priceTableUnit . ", price_without_zone: " . $calPriceWithoutZone);
 
         // 没有找到zone且价格查询与zone无关
         if (is_null($zone) && $calPriceWithoutZone) {
@@ -215,8 +220,6 @@ class ShippingChannel
             // 设置了价格表 没设置分区表 表明渠道是不分区计价的
             if ($this->isSetPriceTable() && (!$this->isSetZoneTable() || $calPriceWithoutZone)) {
                 $res = $this->getNoZoneShippingPrice($shippingWeight);
-                Helper::WriteLog('zipto_charging', "[" . $key . "] shipping_price: " . $res);
-
                 return $res;
             } else {
                 throw new LogicException('Cant find shipping zone of order', 100);
@@ -225,22 +228,35 @@ class ShippingChannel
 
         $this->setAttribute('zone', $zone);
 
-        $res = $this->getZoneShippingPrice($zone, $shippingWeight);
-        Helper::WriteLog('zipto_charging', "[" . $key . "] base_shipping_price: " . $res);
-
-        $extra = $this->getExtraPrice($order);
-        Helper::WriteLog('zipto_charging', "[" . $key . "] +extra_price: " . $extra);
-        $res += $extra;
-
-        $remoteExtra = $this->getRemoteExtraPrice($customPostalCode);
-        Helper::WriteLog('zipto_charging', "[" . $key . "] +remote_extra_price: " . $remoteExtra);
-        $res += $remoteExtra;
-
+        $res = $baseRes = $this->getZoneShippingPrice($zone, $shippingWeight);
         if (is_null($res)) {
             throw new LogicException('Cant calc shipping price of order', 200);
         }
 
-        Helper::WriteLog('zipto_charging', "[" . $key . "] shipping_price: " . $res);
+        $extraRes = $this->getExtraPrice($order);
+        $res += $extraRes;
+        $remoteExtraRes = $this->getRemoteExtraPrice($customPostalCode);
+        $res += $remoteExtraRes;
+
+        $this->setChargeable([
+            "key" => $key,
+            "warehouse" => $warehouseId,
+            "address" => $address,
+            "zone" => $zone,
+            "order_weight" => $this->orderWeight($order, $priceTableUnit),
+            "volume_weight" => $this->volumeWeight($order, $priceTableUnit),
+            "weight" => $shippingWeight,
+            "weight_unit" => $priceTableUnit,
+            "length" => (isset($order->length) ? $order->length : 0),
+            "width" => (isset($order->width) ? $order->width : 0),
+            "height" => (isset($order->height) ? $order->height : 0),
+            "base_shipping_charge" => $baseRes,
+            "extra_shipping_charge" => $extraRes,
+            "remote_extra_shipping_charge" => $remoteExtraRes,
+            "shipping_charge" => $res,
+            "cal_price_without_zone" => $calPriceWithoutZone,
+        ]);
+
         return $res;
     }
 
@@ -316,6 +332,14 @@ class ShippingChannel
      */
     public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
+        $orderWeight = $this->orderWeight($order, $unit);
+        $volumeWeight = $this->volumeWeight($order, $unit);
+
+        return  max($volumeWeight, $orderWeight);
+    }
+
+    public function orderWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
         $orderWeight = null;
         $orderWeightInG = $order->weightG();
 
@@ -327,24 +351,28 @@ class ShippingChannel
             $orderWeight = $orderWeightInG;
         }
 
+        return $orderWeight;
+    }
+
+    public function volumeWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
         $volumeWeightParameter = $this->getAttribute('vol_weight_parameter');
 
-        if ($volumeWeightParameter) {
-            $volume = $order->calcVolume();
-
-            $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
-
-            if ($unit == 'lb') {
-                $volumeWeight = $this->gToLb($volumeWeight);
-            } elseif ($unit == 'oz') {
-                $volumeWeight = $this->gToOz($volumeWeight);
-            } elseif ($unit == 'g') {
-                //$orderWeight = $volume;
-            }
-            return  max($volumeWeight, $orderWeight);
-        } else {
-            return $orderWeight;
+        if (!$volumeWeightParameter) {
+            return 0;
         }
+
+        $volume = $order->calcVolume();
+
+        $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+
+        if ($unit == 'lb') {
+            $volumeWeight = $this->gToLb($volumeWeight);
+        } elseif ($unit == 'oz') {
+            $volumeWeight = $this->gToOz($volumeWeight);
+        }
+
+        return $volumeWeight;
     }
 
     /**

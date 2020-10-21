@@ -137,6 +137,10 @@ class Helper
 
     public static function writeLog($fileName, $message, $level = 200)
     {
+        if (!is_string($message)){
+            $message = json_encode($message);
+        }
+
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
         $log->addRecord($level, $message);

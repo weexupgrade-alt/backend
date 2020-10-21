@@ -538,10 +538,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     /**
      * get this order's shipping price
      *
+     * @param bool $withChannel
+     * @return mixed
      * @throws LogicException
-     * @return float
      */
-    public function getShippingPrice()
+    public function getShippingPrice($withChannel=false)
     {
         // 获取Label时同时从接口处获得了运费，则直接使用接口返回的运费
         if ($this->shipping_charge) {
@@ -555,11 +556,17 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         }
 
         $res = $channel->getShippingPrice($this);
+        $chargeable = $channel->getChargeable();
 
         if (is_null($res)) {
             throw new LogicException('Cant calc shipping price of order', 200);
         }
 
+        if ($withChannel) {
+            return ["shipping_price" => $res, "channel" => $channel];
+        }
+
+        Helper::WriteLog('zipto_charging', $chargeable);
         return $res;
     }
 

@@ -44,6 +44,6 @@ class ChargeJob implements ShouldQueue
             Helper::WriteLog('charging_queue', "[Not Exception]" . get_class($exception));
         }
         Helper::WriteLog('charging_queue', $exception->getMessage());
-        $this->chargeable->revertCharge();
+        $this->chargeable->revertCharge($exception->getMessage());
     }
 }

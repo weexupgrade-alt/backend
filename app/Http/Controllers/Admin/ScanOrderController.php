@@ -24,7 +24,9 @@ class ScanOrderController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
-        $ordersQuery = OutboundOrder::orderBy('id', 'desc')
+        $ordersQuery = OutboundOrder::query()
+            ->orderBy('charged_failed_at', 'asc')
+            ->orderBy('id', 'desc')
             ->where('state', OutboundOrder::STATE_UNCHARGED)
             ->where('warehouse_id', $warehouseId);
 

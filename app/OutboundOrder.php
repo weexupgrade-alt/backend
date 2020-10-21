@@ -2,6 +2,7 @@
 
 namespace App;
 
+use Carbon\Carbon;
 use DNS1D;
 use Storage;
 use App\Exceptions\LogicException;
@@ -693,8 +694,12 @@ class OutboundOrder extends ShippingOrder implements
     }
 
     // IChargeable implements
-    public function revertCharge()
+    public function revertCharge($errorMessage)
     {
+        $this->charged_error = $errorMessage;
+        $this->charged_failed_at = Carbon::now();
+        $this->save();
+
         $this->runEvent('revert_charge');
     }
 
@@ -718,6 +723,12 @@ class OutboundOrder extends ShippingOrder implements
             // 计费以及扣费
             $chargeManager = $this->getChargeManager();
             $chargeManager->doCharge();
+
+            $meta = $chargeManager->meta();
+            if (isset($meta['charged_meta'])) {
+                $this->charged_meta = $meta['charged_meta'];
+                $this->save();
+            }
 
             // 推荐奖励
             $this->user->sendRecommendRewardIfNeeded();
@@ -785,7 +796,6 @@ class OutboundOrder extends ShippingOrder implements
 
     // IChargeable implements
     // getOrderId在 ShippingOrder 中继承
-
     protected function chargeItemsMap()
     {
         return [

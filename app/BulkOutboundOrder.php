@@ -443,7 +443,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 try {
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
                     $charge = $channel->getShippingPrice($order);
-
+                    Helper::WriteLog('zipto_charging', $channel->getChargeable());
                     $box->base_shipping_charge = $charge;
                     $box->save();
                 } catch (\Exception $e) {
@@ -1050,8 +1050,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     }
 
     // IChargeable implements
-    public function revertCharge()
+    public function revertCharge($errorMessage)
     {
+        $this->charged_error = $errorMessage;
+        $this->charged_failed_at = Carbon::now();
+        $this->save();
+
         $this->runEvent('revert_charge');
     }
 

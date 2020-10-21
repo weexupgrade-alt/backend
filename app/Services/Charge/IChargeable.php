@@ -17,5 +17,5 @@ interface IChargeable
     public function runCharge();
 
     // 回滚扣费
-    public function revertCharge();
+    public function revertCharge($errorMessage);
 }

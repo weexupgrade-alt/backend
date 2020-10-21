@@ -29,9 +29,12 @@ class OutboundOrderManager extends ChargeManager
     // 从价格表取价格，「拦截」ChargeService计算价格，用于计费前手动写入价格到价格表
     private function priceTableExists()
     {
-        return $this->chargeable->getRawOriginal('price_table') &&
-            isset($this->chargeable->disablePriceTableExists) &&
-            $this->chargeable->disablePriceTableExists == false;
+        // disablePriceTableExists存在且为true，忽略priceTable，永远返回false不存在
+        if (isset($this->chargeable->disablePriceTableExists) && $this->chargeable->disablePriceTableExists) {
+            return false;
+        }
+
+        return $this->chargeable->getRawOriginal('price_table');
     }
 
     public function executeChargeAtOnce()
@@ -52,8 +55,11 @@ class OutboundOrderManager extends ChargeManager
         if ($this->priceTableExists()) {
             $shippingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
-            $shippingCharge = $this->chargeable->getShippingPrice();
-            $channel = $this->chargeable->getShippingChannel();
+            $shippingResult = $this->chargeable->getShippingPrice(true);
+            $shippingCharge = $shippingResult["shipping_price"];
+            $channel = $shippingResult["channel"];
+
+            $this->meta['charged_meta'] = $$channel->getChargeable();
 
             // 基础价格是单价，则基础价格要乘以订单重量
             if ($channel->getAttribute('use_price_unit')) {
