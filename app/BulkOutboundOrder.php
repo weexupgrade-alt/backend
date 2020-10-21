@@ -1088,7 +1088,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     // IChargeable implements
     public function saveChargedMeta($meta)
     {
-        $this->charged_meta = $meta;
+        $this->charged_meta = json_encode($meta);
         $this->save();
     }
 

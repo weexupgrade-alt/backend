@@ -152,9 +152,10 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->userViewPriceTable();
     }
 
+    // IChargeable implements
     public function saveChargedMeta($meta)
     {
-        $this->charged_meta = $meta;
+        $this->charged_meta = json_encode($meta);
         $this->save();
     }
 
@@ -568,11 +569,13 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             throw new LogicException('Cant calc shipping price of order', 200);
         }
 
+        $this->saveChargedMeta($chargeable);
+        Helper::WriteLog('zipto_charging', $chargeable);
+
         if ($withChannel) {
-            return ["shipping_price" => $res, "channel" => $channel, "chargeable" => $chargeable];
+            return ["shipping_price" => $res, "channel" => $channel];
         }
 
-        Helper::WriteLog('zipto_charging', $chargeable);
         return $res;
     }
 

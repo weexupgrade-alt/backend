@@ -176,6 +176,7 @@ class ShippingChannel
      */
     public function getShippingPrice(ShippingOrderInterface $order)
     {
+        $shippingCharge = null;
         $class = get_class($order);
         $key = $class . "-" . ($order->getOrderId() ?: $order->id);
 
@@ -219,25 +220,27 @@ class ShippingChannel
         if (is_null($zone) || $calPriceWithoutZone) {
             // 设置了价格表 没设置分区表 表明渠道是不分区计价的
             if ($this->isSetPriceTable() && (!$this->isSetZoneTable() || $calPriceWithoutZone)) {
-                $res = $this->getNoZoneShippingPrice($shippingWeight);
-                return $res;
+                $shippingCharge = $this->getNoZoneShippingPrice($shippingWeight);
             } else {
                 throw new LogicException('Cant find shipping zone of order', 100);
             }
         }
 
-        $this->setAttribute('zone', $zone);
+        if (!$shippingCharge) {
+            $this->setAttribute('zone', $zone);
 
-        $res = $baseRes = $this->getZoneShippingPrice($zone, $shippingWeight);
-        if (is_null($res)) {
-            throw new LogicException('Cant calc shipping price of order', 200);
+            $shippingCharge = $baseCharge = $this->getZoneShippingPrice($zone, $shippingWeight);
+            if (is_null($shippingCharge)) {
+                throw new LogicException('Cant calc shipping price of order', 200);
+            }
+
+            $extraCharge = $this->getExtraPrice($order, true);
+            $extraPrice = $extraCharge['extra_price'];
+            $shippingCharge += $extraPrice;
+
+            $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
+            $shippingCharge += $remoteExtraCharge;
         }
-
-        $extraRes = $this->getExtraPrice($order, true);
-        $extraPrice = $extraRes['extra_price'];
-        $res += $extraPrice;
-        $remoteExtraRes = $this->getRemoteExtraPrice($customPostalCode);
-        $res += $remoteExtraRes;
 
         $this->setChargeable([
             "key" => $key,
@@ -256,16 +259,16 @@ class ShippingChannel
             "length" => (isset($order->length) ? $order->length : 0),
             "width" => (isset($order->width) ? $order->width : 0),
             "height" => (isset($order->height) ? $order->height : 0),
-            "over_long" => $extraRes['over_long'],
-            "over_weight" => $extraRes['over_weight'],
-            "base_shipping_charge" => $baseRes,
+            "over_long" => $extraCharge['over_long'],
+            "over_weight" => $extraCharge['over_weight'],
+            "base_shipping_charge" => $baseCharge,
             "extra_shipping_charge" => $extraPrice,
-            "remote_extra_shipping_charge" => $remoteExtraRes,
-            "shipping_charge" => $res,
+            "remote_extra_shipping_charge" => $remoteExtraCharge,
+            "shipping_charge" => $shippingCharge,
             "cal_price_without_zone" => $calPriceWithoutZone,
         ]);
 
-        return $res;
+        return $shippingCharge;
     }
 
     /**
