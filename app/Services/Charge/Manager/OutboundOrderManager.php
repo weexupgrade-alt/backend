@@ -59,7 +59,7 @@ class OutboundOrderManager extends ChargeManager
             $shippingCharge = $shippingResult["shipping_price"];
             $channel = $shippingResult["channel"];
 
-            $this->meta['charged_meta'] = $$channel->getChargeable();
+            $this->meta['charged_meta'] = $channel->getChargeable();
 
             // 基础价格是单价，则基础价格要乘以订单重量
             if ($channel->getAttribute('use_price_unit')) {
