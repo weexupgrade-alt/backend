@@ -13,10 +13,6 @@ use Illuminate\Support\Facades\Redis;
 
 class CommoditiesController extends ApiController
 {
-    /*
-     * 获取产品列表
-     * path: /api/v1/commodities
-     */
     public function index()
     {
         $barCode = request('barCode');
@@ -54,10 +50,6 @@ class CommoditiesController extends ApiController
         return response()->json($commodities);
     }
 
-    /*
-     * 根据 ID 获取产品详情
-     * path: /api/v1/commodities/:key
-     */
     public function show($key)
     {
         $erpName = request('erp_name');
@@ -130,10 +122,6 @@ class CommoditiesController extends ApiController
         return response()->json($commodities);
     }
 
-    /*
-     * 根据 barCode或SKU 获取产品库存信息
-     * path: /api/v1/commodities/:key/stockInfo
-     */
     public function stockInfo($key)
     {
         $warehouseId = request('warehouse_id');

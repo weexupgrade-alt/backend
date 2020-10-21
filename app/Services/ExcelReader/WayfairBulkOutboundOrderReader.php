@@ -37,6 +37,7 @@ class WayfairBulkOutboundOrderReader extends DefaultValueBinder implements OnEac
 
         $modelName = $this->newOrder();
         $order = new $modelName();
+        $order->warehouse_id = BulkCommodity::currentWarehouse();
         $order->user_id = \Auth::user()->id;
         $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
         $order->save();

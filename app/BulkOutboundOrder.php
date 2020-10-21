@@ -332,6 +332,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ];
     }
 
+    public function getOrderPriceTableAttribute()
+    {
+        return $this->userViewPriceTable();
+    }
+
     public function getActionsAttribute()
     {
         // view 查看
@@ -451,6 +456,220 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 }
             }
         }
+    }
+
+    public function createWayfairOrderFromData($boxes)
+    {
+        // 发货信息
+        $delivery = new BulkOutboundOrderDelivery();
+        $this->deliveries()->save($delivery);
+
+        foreach ($boxes as $index => $boxData) {
+            $items = $boxData['items'];
+
+            // 每个货物的数量都必须大于0
+            $itemsCount = collect($items)->every(function ($value, $key) {
+                return is_numeric($value['count']) && $value['count'] > 0;
+            });
+
+            if (count($items) == 0 || !$itemsCount) {
+                throw new LogicException(__("exceptions.item-required-for", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            if (!isset($boxData['tracking_no'])) {
+                throw new LogicException(__("exceptions.tracking-required-for", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            if (!isset($boxData['label_image_url'])) {
+                throw new LogicException(__("exceptions.label-required", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            // 发货信息中包含的货物
+            foreach ($items as $item) {
+                $commodity = BulkCommodity::query()
+                    ->withoutDisabled()
+                    ->where('id', $item['id'])
+                    ->where('user_id', \Auth::user()->id)
+                    ->first();
+
+                if (!$commodity) {
+                    throw new LogicException('Box' . ($index + 1) . "产品" . $item['id'] . "不存在, 请检查");
+                }
+
+                $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                    'commodity_id' => $item['id'],
+                    'count' => $item['count']
+                ]);
+                $delivery->items()->save($deliveryItem);
+            }
+
+            // 发货信息分箱
+            $newBox = new BulkOutboundOrderDeliveryBox();
+            $newBox->type = 'box';
+            $newBox->tracking_no = $boxData['tracking_no'];
+            $newBox->label_image_url = $boxData['label_image_url'];
+
+            $delivery->boxes()->save($newBox);
+
+            // 发货信息分箱包含的货物
+            foreach ($items as $item) {
+                $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+                $boxItem->commodity_id = $item['id'];
+                $boxItem->count = $item['count'];
+                $newBox->items()->save($boxItem);
+            }
+        }
+    }
+
+    public function createOrderFromData($data)
+    {
+        foreach ($data as $index => $deliveryData) {
+            if (!isset($deliveryData['formData'])) {
+                throw new LogicException(__("exceptions.delivery-shipto-error", [
+                    'index' => ($index + 1)
+                ]));
+            }
+
+            $formData = $deliveryData['formData'];
+            $addressData = $formData['consigneeAddress'];
+
+            unset($formData['consigneeAddress']);
+            $items = $deliveryData['commodities'];
+
+            // 发货信息
+            $delivery = new BulkOutboundOrderDelivery($formData);
+            $this->deliveries()->save($delivery);
+
+            //检测用户是否有亚马逊账号
+            if (\Auth::user()->isMws() && $this->type == BulkOutboundOrder::TYPE_FBA) {
+                $params = [];
+                require_once(base_path('app/Services/Mws/MarketplaceWebServiceProducts/GetMatchingProductForId.php'));
+                $model = new \GetMatchingProductForId();
+                foreach ($items as $item) {
+                    $bulkCommodity = BulkCommodity::find($item['id']);
+                    //检查sku是否属于亚马逊商店
+                    try {
+                        $getMatchingProductForIdResult =
+                            $model->getMatchingProductForId('SellerSKU', $bulkCommodity->SKU);
+                        if (isset($getMatchingProductForIdResult['Error'])) {
+                            throw new LogicException($getMatchingProductForIdResult['Error']['Message']);
+                        }
+                    } catch (\Exception $ex) {
+                        throw new LogicException($ex->getMessage());
+                    }
+
+                    $row['sku']      = $bulkCommodity->SKU;
+                    $row['quantity'] = $item['count'];
+                    $row['width']    = $bulkCommodity->width;
+                    $row['height']   = $bulkCommodity->height;
+                    $row['length']   = $bulkCommodity->length;
+                    $row['weight']   = $bulkCommodity->weight;
+                    $params[]        = $row;
+                }
+
+                require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/CreateInboundShipmentPlan.php'));
+
+                $model = new \CreateInboundShipmentPlan();
+                try {
+                    $shipmentPlan = $model->createShipmentPlan($params);
+                    $address      = $shipmentPlan['InboundShipmentPlans']['member']['ShipToAddress'];
+
+                    $addressData['company_name'] = $address['Name'];
+                    $addressData['state']        = $address['StateOrProvinceCode'];
+                    $addressData['city']         = $address['City'];
+                    $addressData['street1']      = $address['AddressLine1'];
+                    $addressData['postal_code']  = $address['PostalCode'];
+
+                    // 地址信息
+                    if ($delivery->shipTo) {
+                        $delivery->shipTo->update($addressData);
+                    } else {
+                        $deliveryAddress = new OrderAddress($addressData);
+                        $delivery->shipTo()->save($deliveryAddress);
+                    }
+                } catch (\Exception $ex) {
+                    throw new LogicException($ex->getMessage());
+                }
+
+                //创建shipment
+                require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/CreateInboundShipment.php'));
+
+                $model = new \CreateInboundShipment();
+                try {
+                    $shipment = $model->createInboundShipment($shipmentPlan, $params);
+                } catch (\Exception $ex) {
+                    throw new LogicException($ex->getMessage());
+                }
+                $delivery->third_part_order_id = $shipment['CreateInboundShipmentResult']['ShipmentId'];
+                $delivery->save();
+            } else {
+                // 地址信息
+                if ($addressData) {
+                    if ($delivery->shipTo) {
+                        $delivery->shipTo->update($addressData);
+                    } else {
+                        $deliveryAddress = new OrderAddress($addressData);
+                        $delivery->shipTo()->save($deliveryAddress);
+                    }
+                }
+
+                if (count($items) == 0) {
+                    throw new LogicException(__("exceptions.delivery-items-error", [
+                        'index' => ($index + 1)
+                    ]));
+                }
+
+                // 需求货物信息
+                foreach ($items as $item) {
+                    $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                        'commodity_id' => $item['id'],
+                        'new_barcode' => $item['newBarcode'] ?? null,
+                        'count' => $item['count']
+                    ]);
+
+                    $delivery->items()->save($deliveryItem);
+                }
+            }
+        }
+    }
+
+    public function userViewPriceTable()
+    {
+        $priceTable = $this->price_table;
+
+        if (!isset($priceTable['items'])) {
+            return $priceTable;
+        }
+
+        $baseChargeIndex = null;
+        $serviceChargeIndex = null;
+
+        foreach ($priceTable['items'] as $index => $item) {
+            // TODO 费用名称不标准，执行转换，如已存在订单全部统一费用名称，可删除本段代码
+            if ($item['name'] == '服务费') {
+                $serviceChargeIndex = $index;
+            }
+
+            if ($item['name'] == '基础运费' || $item['name'] == '运费') {
+                $baseChargeIndex = $index;
+            }
+        }
+
+        if ($serviceChargeIndex) {
+            $priceTable['items'][$baseChargeIndex]['price'] += $priceTable['items'][$serviceChargeIndex]['price'];
+            $priceTable['items'][$baseChargeIndex]['base'] += $priceTable['items'][$serviceChargeIndex]['price'];
+            unset($priceTable['items'][$serviceChargeIndex]);
+        }
+
+        $res = $priceTable;
+        $res['items'] = collect($priceTable['items'])->values();
+        return $res;
     }
 
     public function autoSetTray()

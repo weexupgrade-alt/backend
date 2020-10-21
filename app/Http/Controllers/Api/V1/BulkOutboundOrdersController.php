@@ -2,91 +2,160 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
+use App\BulkOutboundOrder;
+use App\Warehouse;
+use App\User;
+use App\Helper;
+use App\Exceptions\LogicException;
+use Carbon\Carbon;
 use Auth;
-use Mockery\Exception;
+use DB;
 
 class BulkOutboundOrdersController extends ApiController
 {
-    public function store(Request $request)
+    protected $baseQuery;
+
+    public function __construct()
     {
-        $this->validate($request, [
-            'tracking' => 'required',
-            'shipping_label' => 'required|mimes:jpeg,bmp,png',
-            'packing_slip' => 'required|mimes:jpeg,bmp,png',
-            'barCode' => 'required',
-            'number' => 'integer',
-        ]);
-
-        $type = $request->get('type', 'wayfair');
-        $tracking = $request->get('tracking', '');
-
-        $shipping_label = $request->shipping_label->store('label', 'qiniu');
-        $packing_slip = $request->packing_slip->store('slip', 'qiniu');
-        $barCode = $request->get('barCode', '');
-        $number = $request->get('number', 1);
-
-        $commodity = BulkCommodity::where('barCode', $barCode)->where('user_id', Auth::user()->id)->first();
-        if (!$commodity) {
-            throw new LogicException('条码为 ' . $barCode . ' 的商品不存在 请核对');
-        }
-
-        $data['item']['commodity_id'] = $commodity->id;
-        $data['item']['count'] = $number;
-        $data['box']['tracking_no'] = $tracking;
-        $data['box']['label_url'] = $shipping_label;
-        $data['delivery']['packing_slip_url'] = $packing_slip;
-
-        \DB::transaction(function () use ($data, $type) {
-            try {
-                $order = new BulkOutboundOrder();
-                $order->user_id = Auth::user()->id;
-                $order->type = $type;
-                $order->save();
-                $this->createOrderFromData($order, $data);
-                $order->runEvent('confirm_order');
-            } catch (Exception $exception) {
-                throw new LogicException('创建失败:' . $exception->getMessage());
-            }
+        $this->middleware(function ($request, $next) {
+            $this->baseQuery = BulkOutboundOrder::where('user_id', Auth::user()->id);
+            return $next($request);
         });
-
-        return response()->json(['message' => '创建成功'], 200);
     }
 
-
-    protected function createOrderFromData($order, $data)
+    public function index(Request $request)
     {
-        $delivery = new BulkOutboundOrderDelivery();
-        $delivery->packing_slip_url = $data['delivery']['packing_slip_url'];
-        $order->deliveries()->save($delivery);
+        $warehouseId = $request->input('warehouse_id');
+        $startDate = $request->input('from');
+        $endDate   = $request->input('to');
+        $orderIds = $request->input('orderIds');
+        $erpName = $request->input('erp_name');
 
-        // 需求货物信息
-        $deliveryItem = new BulkOutboundOrderDeliveryItem([
-            'commodity_id' => $data['item']['commodity_id'],
-            'new_barcode' => $data['item']['newBarcode'] ?? null,
-            'count' => $data['item']['count']
-        ]);
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
 
-        $delivery->items()->save($deliveryItem);
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
 
-        //创建Box
-        $box = new BulkOutboundOrderDeliveryBox();
-        $box->type = 'box';
-        $box->tracking_no = $data['box']['tracking_no'];
-        $box->label_image_url = $data['box']['label_url'];
+        if ($startDate) {
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now();
+            $this->baseQuery->whereBetween('created_at', [$from, $to]);
+        }
 
-        $delivery->boxes()->save($box);
+        if ($warehouseId) {
+            $this->baseQuery->where('warehouse_id', $warehouseId);
+        }
 
-        $boxItem = new BulkOutboundOrderDeliveryBoxItem();
-        $boxItem->commodity_id = $data['item']['commodity_id'];
-        $boxItem->count = $data['item']['count'];
-        $box->items()->save($boxItem);
+        if ($orderIds) {
+            $orderIds = explode(",", $orderIds);
+            if (count($orderIds) > 50) {
+                return response()->json(['message' => '指定订单ID总数不能超过50个'], 400);
+            }
+            $this->baseQuery->whereIn('orderId', collect($orderIds)->filter());
+        }
+
+        $data = $this->baseQuery->paginate($request->get('limit', 15));
+
+        return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
+    }
+
+    public function show($orderId)
+    {
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        $order = $this->baseQuery->where('orderId', $orderId)->first();
+        if (!$order) {
+            return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
+        }
+        return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
+    }
+
+    /*
+    {
+        "boxes": [
+            {
+                "items": [
+                    {
+                        "id": 9,
+                        "count": 1
+                    }
+                ],
+                "label_image_url": "http://cdn-assets.iannil.net/3a37ae11-3df3-40e8-acd5-71fc623049a4",
+                "tracking_no": "20201022005001"
+            },
+            {
+                "items": [
+                    {
+                        "id": 9,
+                        "count": 1
+                    }
+                ],
+                "label_image_url": "http://cdn-assets.iannil.net/656cd1d4-e56c-42e8-a53e-74721ae14309",
+                "tracking_no": "20201022005002"
+            }
+        ],
+        "type": "wayfair"
+    }
+    */
+    public function store(Request $request)
+    {
+        $erpName = $request->input('erp_name');
+        $erpOrderId = $request->input('erp_order_id');
+        $warehouseId = $request->input('warehouse_id');
+        $type = $request->input('type');
+        $deliveries = $request->json('deliveries');
+        $boxes = $request->json('boxes');
+
+        if ($type != BulkOutboundOrder::TYPE_WAYFAIR) {
+            return response()->json(['message' => '不支持的大宗订单类型'], 400);
+        }
+
+        if (!isset($erpName) || !isset($erpOrderId)) {
+            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
+            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+        }
+
+        $res = null;
+
+        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, &$res) {
+            $order = new BulkOutboundOrder();
+            $order->warehouse_id = $warehouseId;
+            $order->user_id = \Auth::user()->id;
+            $order->type = $type;
+            $order->save();
+
+            if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
+                $order->createWayfairOrderFromData($boxes);
+            } else {
+                $order->createOrderFromData($deliveries);
+            }
+
+            if ($order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
+                $order->runEvent('confirm_order');
+            }
+
+            $res = ["orderId" => $order->orderId];
+        });
+
+        return response()->json($res, 200);
     }
 }

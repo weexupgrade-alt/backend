@@ -2,22 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use Illuminate\Http\Request;
 use App\DirectOrder;
-use App\Exceptions\LogicException;
-use App\Helper;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ShippingChannel;
 use App\Warehouse;
 use App\User;
-use App\CommodityWarehouse;
-use DB;
 use App\OutboundOrder;
+use App\CommodityWarehouse;
+use App\Exceptions\LogicException;
+use App\Helper;
+use DB;
 use Auth;
 use Carbon\Carbon;
 use Cache;
-use Illuminate\Http\Request;
-use Excel;
 
 class OutboundOrdersController extends ApiController
 {
@@ -42,10 +41,6 @@ class OutboundOrdersController extends ApiController
         });
     }
 
-    /*
-     * 出库单查询
-     * path: /api/v1/outbound-orders?from=$from&to=$to{?limit=3}
-     */
     public function index(Request $request)
     {
         $warehouseId = $request->input('warehouse_id');
