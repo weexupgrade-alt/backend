@@ -72,13 +72,13 @@
             </tr>
         </thead>
         <tbody class="ant-table-tbody wrapline">
-            <td>{{ $chargedMeta['items_weight'] }}</td>
-            <td>{{ $chargedMeta['volume_weight'] }}</td>
-            <td>{{ $chargedMeta['actual_weight'] }}</td>
-            <td>{{ $chargedMeta['weight'] }}</td>
-            <td>{{ $chargedMeta['length'] }}</td>
-            <td>{{ $chargedMeta['width'] }}</td>
-            <td>{{ $chargedMeta['height'] }}</td>
+            <td>{{ (float)$chargedMeta['items_weight'] }}</td>
+            <td>{{ (float)$chargedMeta['volume_weight'] }}</td>
+            <td>{{ (float)$chargedMeta['actual_weight'] }}</td>
+            <td>{{ (float)$chargedMeta['weight'] }}</td>
+            <td>{{ (float)$chargedMeta['length'] }}</td>
+            <td>{{ (float)$chargedMeta['width'] }}</td>
+            <td>{{ (float)$chargedMeta['height'] }}</td>
             <td>{{ $chargedMeta['over_long'] ? '是' : '否' }}</td>
             <td>{{ $chargedMeta['over_weight'] ? '是' : '否'}}</td>
         </tbody>
