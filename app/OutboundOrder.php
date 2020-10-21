@@ -80,6 +80,7 @@ class OutboundOrder extends ShippingOrder implements
         'meta' => 'json',
         'additional_charges' => 'json',
         'price_table' => 'json',
+        'charged_meta' => 'json',
     ];
 
     protected $appends = [

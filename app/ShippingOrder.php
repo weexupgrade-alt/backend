@@ -155,7 +155,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     // IChargeable implements
     public function saveChargedMeta($meta)
     {
-        $this->charged_meta = json_encode($meta);
+        $this->charged_meta = $meta;
         $this->save();
     }
 

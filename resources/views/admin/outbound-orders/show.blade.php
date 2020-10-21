@@ -55,6 +55,35 @@
             @endif
         </tbody>
     </table>
+    <?php $chargedMeta = json_decode($order->charged_meta, true); ?>
+    @if($chargedMeta)
+    <table style="word-break:break-word;width:100%;">
+        <thead class="ant-table-thead wrapline">
+            <tr>
+            <th>产品重(g)</th>
+            <th>体积重(g)</th>
+            <th>实重(g)</th>
+            <th>计费重({{$chargedMeta['weight_unit']}})</th>
+            <th>计费长(cm)</th>
+            <th>计费宽(cm)</th>
+            <th>计费高(cm)</th>
+            <th>是否过长</th>
+            <th>是否过重</th>
+            </tr>
+        </thead>
+        <tbody class="ant-table-tbody wrapline">
+            <td>{{ $chargedMeta['items_weight'] }}</td>
+            <td>{{ $chargedMeta['volume_weight'] }}</td>
+            <td>{{ $chargedMeta['actual_weight'] }}</td>
+            <td>{{ $chargedMeta['weight'] }}</td>
+            <td>{{ $chargedMeta['length'] }}</td>
+            <td>{{ $chargedMeta['width'] }}</td>
+            <td>{{ $chargedMeta['height'] }}</td>
+            <td>{{ $chargedMeta['over_long'] ? '是' : '否' }}</td>
+            <td>{{ $chargedMeta['over_weight'] ? '是' : '否'}}</td>
+        </tbody>
+    </table>
+    @endif
 @endcomponent
 
 @component('components.panel', ['title' => '收件人信息'])
