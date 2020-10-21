@@ -152,6 +152,12 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->userViewPriceTable();
     }
 
+    public function saveChargedMeta($meta)
+    {
+        $this->charged_meta = $meta;
+        $this->save();
+    }
+
     // IChargeable implements
     public function getChargeManager()
     {

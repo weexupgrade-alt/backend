@@ -16,6 +16,9 @@ interface IChargeable
     // 执行扣费
     public function runCharge();
 
+    // 保存计费属性
+    public function saveChargedMeta($meta);
+
     // 回滚扣费
     public function revertCharge($errorMessage);
 }

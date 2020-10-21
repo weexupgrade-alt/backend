@@ -1085,6 +1085,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         });
     }
 
+    // IChargeable implements
+    public function saveChargedMeta($meta)
+    {
+        $this->charged_meta = $meta;
+        $this->save();
+    }
+
     // 扣减库存
     public function deduceInventory()
     {
