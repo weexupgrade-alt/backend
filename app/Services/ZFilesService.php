@@ -95,6 +95,11 @@ class ZFilesService
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
+
+            if (str_contains($responseBody, 'file exists') && $link) {
+                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $output;
+            }
+
             Helper::WriteLog('zfile-service', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
