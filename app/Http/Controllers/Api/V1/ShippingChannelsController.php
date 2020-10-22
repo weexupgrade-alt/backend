@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\LogicException;
 use App\OrderAddress;
+use App\OutboundOrder;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
 use App\WeightConverter;
@@ -148,9 +149,7 @@ class ShippingChannelsController extends ApiController
 
                 if (is_null($zone)) {
                     if ($channel->isSetPriceTable() && !$channel->isSetZoneTable()) {
-                        $adapter =
-                            new EmptyOrderAdapter($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel);
-
+                        $adapter = new EmptyOrderAdapter($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel);
                         $price = $channel->getShippingPrice($adapter);
                     }
                 } else {
@@ -223,7 +222,6 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         $this->postalCode = $postalCode;
         $this->channel = $channel;
 
-        $this->orderId = 'faker id';
         $this->state = $state;
         $this->countryCode = $countryCode;
     }
@@ -269,7 +267,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
 
     public function calcVolume()
     {
-        return 1;
+        return 0;
     }
 
     public function getWarehouseId()
@@ -279,11 +277,11 @@ class EmptyOrderAdapter implements ShippingOrderInterface
 
     public function getOrderType()
     {
-        return null;
+        return OutboundOrder::TYPE_OUTBOUND_ORDER;
     }
 
     public function getOrderId()
     {
-        return null;
+        return 'fake-id';
     }
 }
