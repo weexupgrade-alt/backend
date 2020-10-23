@@ -99,9 +99,14 @@ trait AdminCommoditiesController
         return $this->response($commodities);
     }
 
-    public function show($id)
+    public function show($id, Request $request)
     {
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+
         $commodity = $this->findResourceById($id);
+        if ($this->getResourceModelName() == BulkCommodity::class) {
+            $commodity->storage_count = $commodity->storageCountByWarehouseId($warehouseId);
+        }
 
         return $this->response($commodity);
     }

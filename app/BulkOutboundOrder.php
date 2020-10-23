@@ -513,7 +513,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
             $newBox->tracking_no = $boxData['tracking_no'];
-            $newBox->label_image_url = $boxData['label_image_url'];
+            $newBox->label_image_url = isset($boxData['label_image_url']) ? $boxData['label_image_url'] : '';
 
             $delivery->boxes()->save($newBox);
 

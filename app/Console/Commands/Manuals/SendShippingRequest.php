@@ -52,30 +52,34 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $orders = BulkOutboundOrder::where('user_id', 81909)
-            ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
-            ->where('warehouse_id', 2)
-            ->where('state', BulkOutboundOrder::STATE_FINISHED)
-            ->where('created_at', '>=', '2020-10-15 21:48:00')
-            ->where('created_at', '<=', '2020-10-15 21:54:00')
-            ->whereNotNull('sales_order_meta')
+        $statements = \App\UserStatement::where('created_at', '>=', '2020-08-28 00:00:00')
+            ->where('created_at', '<', '2020-10-28 00:00:00')
+            ->where('out', '>', 0)
+            ->whereHas('order', function($q){
+                $q->where('shipping_channel_key', 'like', 'UPS%');
+            })
             ->get();
-        foreach ($orders as $order) {
-            foreach ($order->items as $item) {
-                $warehouse = BulkCommodityWarehouse::where('warehouse_id', 2)->where('commodity_id', $item->commodity_id)->first();
-                $warehouse->storage_count += $item->count;
-                $warehouse->save();
+        $res = [];
+        foreach($statements as $statement) {
+            if (!$statement->order_id || !starts_with($statement->order_id, 'O')) {
+                $this->line('skip..1');
+                continue;
             }
-            $order->delete();
-        }
-        exit();
 
-        $dhlOrders = OutboundOrder::getDHLOrdersWithoutManifests();
-        $manifest = new \App\Manifest();
-        try {
-            $manifest->getDhlUrl($dhlOrders['domesticOrders'], $dhlOrders['internationalOrders']);
-        } catch (\Exception $error) {
-            $this->line($error->getMessage());
+            $order = \App\OutboundOrder::where('orderId', $statement->order_id)->first();
+            if (!$order || !starts_with($order->shipping_channel_key, 'UPS')) {
+                $this->line('skip..2');
+                continue;
+            }
+
+            if (!isset($res[$order->user_id])){
+                $res[$order->user_id] = 0;
+            }
+            $res[$order->user_id] += $statement->out;
+        }
+
+        foreach($res as $userId => $out) {
+            $this->line($userId .','. $out);
         }
         exit();
 

@@ -25,18 +25,12 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function items()
     {
-        return $this->hasMany(
-            BulkOutboundOrderDeliveryBoxItem::class,
-            'box_id'
-        );
+        return $this->hasMany(BulkOutboundOrderDeliveryBoxItem::class, 'box_id');
     }
 
     public function delivery()
     {
-        return $this->belongsTo(
-            BulkOutboundOrderDelivery::class,
-            'delivery_id'
-        );
+        return $this->belongsTo(BulkOutboundOrderDelivery::class, 'delivery_id');
     }
 
     public function packingMaterial()

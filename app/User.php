@@ -171,7 +171,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         $users = [
             81712,
             81672,
-            81848
+            81848,
+            81999,
         ];
 
         if (Helper::isStaging()) {

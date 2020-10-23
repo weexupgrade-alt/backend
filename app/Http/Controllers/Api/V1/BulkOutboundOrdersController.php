@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use Illuminate\Http\Request;
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDeliveryBox;
 use App\Warehouse;
 use App\User;
 use App\Helper;
@@ -80,6 +81,29 @@ class BulkOutboundOrdersController extends ApiController
             return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
         }
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
+    }
+
+    public function updateTracking(Request $request)
+    {
+        $tracking = $request->input('tracking_no');
+
+        $box = BulkOutboundOrderDeliveryBox::query()
+            ->whereHas('delivery.order', function($query) {
+                $query->where('user_id', \Auth::user()->id);
+            })
+            ->where('tracking_no', $tracking)
+            ->first();
+
+        if (!$box) {
+            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
+        }
+
+        if ($request->hasFile('label_image')) {
+            $box->label_image_url = $request->image->store('images', 'qiniu');
+            $box->save();
+        }
+
+        return response()->json();
     }
 
     /*
