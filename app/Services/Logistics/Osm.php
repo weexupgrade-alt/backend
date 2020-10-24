@@ -112,8 +112,7 @@ class Osm extends Carrier
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("Get label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            Helper::WriteLog('direct_order_error', $message);
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             throw new \Exception($message);
         }
     }
@@ -134,11 +133,11 @@ class Osm extends Carrier
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("Get order status error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Order Status error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        \Log::info("Get order status succeed: Request: {$this->order->orderId}, Response: code {$orderStatusResult->getStatusCode()}, {$orderStatusResult->getBody()}");
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Order Status succeed: Request: {$this->order->orderId}, Response: code {$orderStatusResult->getStatusCode()}, {$orderStatusResult->getBody()}");
         return json_decode((string) $orderStatusResult->getBody(), true);
     }
 

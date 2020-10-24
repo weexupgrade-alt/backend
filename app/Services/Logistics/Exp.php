@@ -96,7 +96,7 @@ class Exp extends Carrier
 
             $xml_parser = xml_parser_create();
             if (!xml_parse($xml_parser, $res, true)) {
-                Helper::WriteLog('direct_order_error', $res . "-------" . $str);
+                Helper::WriteLog('zipto_sales', "[" . static::class . "] sendGetLabelRequest xml_parse error: " . json_encode([$res, $str]));
                 throw new LogicException($res);
             }
 
@@ -110,8 +110,7 @@ class Exp extends Carrier
             if ($exception instanceof ClientException) {
                 $requestBody = $exception->getRequest()->getBody();
                 $responseBody = $exception->getResponse()->getBody();
-                \Log::error("Get label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-                Helper::WriteLog('direct_order_error', $message);
+                Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             }
             throw new \Exception($message);
         }
@@ -133,11 +132,11 @@ class Exp extends Carrier
             $message = $exception->getMessage();
             $requestBody = $exception->getRequest()->getBody();
             $responseBody = $exception->getResponse()->getBody();
-            \Log::error("Get order status error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Order Status error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        \Log::info("Get order status succeed: Request: {$this->order->orderId}, Response: code {$orderStatusResult->getStatusCode()}, {$orderStatusResult->getBody()}");
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label succeed: Request: {$this->order->orderId}, Response: code {$orderStatusResult->getStatusCode()}, {$orderStatusResult->getBody()}");
         return json_decode((string) $orderStatusResult->getBody(), true);
     }
 

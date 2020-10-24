@@ -8,6 +8,7 @@ use Psr\Http\Message\ResponseInterface;
 use zgldh\QiniuStorage\QiniuStorage;
 use Qiniu\Storage\UploadManager;
 use App\Exceptions\LogicException;
+use App\Helper;
 use DB;
 use Log;
 
@@ -149,7 +150,7 @@ abstract class Carrier
             'content' => $content
         ];
 
-        Log::info('send logistics api request.' . print_r($logArray, true));
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label Request: " . json_encode($logArray));
 
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
@@ -165,7 +166,7 @@ abstract class Carrier
             'result' => $result
         ];
 
-        Log::info('get logistics api response.' . print_r($responseLogArray, true));
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label Request: " . json_encode($responseLogArray));
 
         return $result;
     }

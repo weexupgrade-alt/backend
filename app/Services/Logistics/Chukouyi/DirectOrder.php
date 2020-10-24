@@ -11,6 +11,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\Cache;
 use App\Services\Logistics\Carrier;
+use App\Helper;
 
 abstract class DirectOrder extends Carrier
 {
@@ -50,6 +51,7 @@ abstract class DirectOrder extends Carrier
         if (empty($base64PdfContent)) {
             return null;
         }
+
         $image = base64_decode($base64PdfContent);
         $im = new \Imagick();
         $im->setResolution(530, 532);
@@ -205,7 +207,7 @@ abstract class DirectOrder extends Carrier
     protected function sendCreateOrderRequest()
     {
         $createOrderRequestJson = json_encode($this->createOrderRequest());
-        \Log::info($createOrderRequestJson);
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Create Order request: {$createOrderRequestJson}");
 
         try {
             $response = $this->client->request(
@@ -220,15 +222,16 @@ abstract class DirectOrder extends Carrier
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            \Log::info("Create order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Create order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
-        \Log::info("Create order succeed: Request: {$createOrderRequestJson}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Create order succeed: Request: {$createOrderRequestJson}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
     }
 
     protected function sendGetLabelRequest()
     {
         $getLabelRequestJson = json_encode($this->getLabelRequest());
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label request: {$getLabelRequestJson}");
 
         try {
             $getLabelResult = $this->client->request(
@@ -243,11 +246,11 @@ abstract class DirectOrder extends Carrier
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            \Log::info("Get label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        \Log::info("Get label succeed: Request: {$getLabelRequestJson}, Response: code {$getLabelResult->getStatusCode()}, {$getLabelResult->getBody()}");
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label successed: Request: {$getLabelRequestJson}, Response: code {$getLabelResult->getStatusCode()}, {$getLabelResult->getBody()}");
         return json_decode((string) $getLabelResult->getBody(), true);
     }
 
@@ -267,11 +270,11 @@ abstract class DirectOrder extends Carrier
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            \Log::info("Get order status error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Order Status error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        \Log::info("Get order status succeed: Request: {$this->order->orderId}, Response: code {$orderStatusResult->getStatusCode()}, {$orderStatusResult->getBody()}");
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get order status succeed: Request: {$this->order->orderId}, Response: code {$orderStatusResult->getStatusCode()}, {$orderStatusResult->getBody()}");
         return json_decode((string) $orderStatusResult->getBody(), true);
     }
 

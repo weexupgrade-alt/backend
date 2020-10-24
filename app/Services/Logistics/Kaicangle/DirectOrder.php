@@ -9,6 +9,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use App\Services\Logistics\Carrier;
 use App\Exceptions\LogicException;
+use App\Helper;
 
 abstract class DirectOrder extends Carrier
 {
@@ -77,7 +78,7 @@ abstract class DirectOrder extends Carrier
     protected function sendCreateOrderRequest()
     {
         $createOrderRequestJson = json_encode($this->createOrderRequest());
-        \Log::info($createOrderRequestJson);
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Create order Request: {$createOrderRequestJson}");
 
         try {
             $response = $this->client->request(
@@ -97,10 +98,10 @@ abstract class DirectOrder extends Carrier
                 throw new LogicException($decode->error);
             }
 
-            \Log::info("Create order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Create order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
-        \Log::info("Create order succeed: Request: {$createOrderRequestJson}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Create order succeed: Request: {$createOrderRequestJson}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
         return json_decode((string) $response->getBody());
     }
 
@@ -108,6 +109,7 @@ abstract class DirectOrder extends Carrier
     {
         $shipmentId = $response->oid;
         $getLabelRequestJson = json_encode($this->getLabelRequest());
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label request: {$getLabelRequestJson}");
 
         try {
             $getLabelResult = $this->client->request(
@@ -121,11 +123,11 @@ abstract class DirectOrder extends Carrier
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            \Log::info("Get label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
 
-        \Log::info("Get label succeed: Request: {$getLabelRequestJson}, Response: code {$getLabelResult->getStatusCode()}, {$getLabelResult->getBody()}");
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label successed: Request: {$getLabelRequestJson}, Response: code {$getLabelResult->getStatusCode()}, {$getLabelResult->getBody()}");
         return json_decode((string) $getLabelResult->getBody());
     }
 
