@@ -378,19 +378,19 @@ class OutboundOrder extends ShippingOrder implements
     {
         switch ($this->state) {
             case static::STATE_SORTED:
-                return '等待出库';
+                return trans('outbound-orders.sorted');
             case static::STATE_DRAFT:
-                return '草稿';
+                return trans('outbound-orders.draft');
             case static::STATE_WAITING_FOR_SORT:
-                return '等待分拣';
+                return trans('outbound-orders.waiting-for-sort');
             case static::STATE_SORTING:
-                return '分拣中';
+                return trans('outbound-orders.sorting');
             case static::STATE_UNCHARGED:
-                return '已分拣 未扣费';
+                return trans('outbound-orders.sorted') . ' ' . trans('outbound-orders.uncharged');
             case static::STATE_CHARGING:
-                return '扣费中';
+                return trans('outbound-orders.charging');
             case static::STATE_FINISHED:
-                return '发货完成';
+                return trans('outbound-orders.completed');
         }
     }
 

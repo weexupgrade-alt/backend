@@ -52,6 +52,12 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $audits = \App\Audit::where('old_values', 'like', '%last_logged_at%')->get();
+        foreach ($audits as $audit) {
+            $this->line("{$audit->auditable_id},{$audit->new_values}");
+        }
+        exit();
+
         $statements = \App\UserStatement::where('created_at', '>=', '2020-08-28 00:00:00')
             ->where('created_at', '<', '2020-10-28 00:00:00')
             ->where('out', '>', 0)
