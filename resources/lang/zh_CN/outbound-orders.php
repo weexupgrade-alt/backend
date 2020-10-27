@@ -35,6 +35,7 @@ return [
     /*
      * 物流渠道信息相关
      * */
+
     'store-name' => '店铺名',
     'name' => '姓名',
     'country' => '国家',
