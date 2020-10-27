@@ -50,9 +50,12 @@ trait HasPriceTable
     public function getAddtionPriceTableAttribute()
     {
         if (isset($this->attributes['addtion_price_table']) && $this->attributes['addtion_price_table']) {
-            return collect(json_decode($this->attributes['addtion_price_table'], true))->map(function ($item, $key) {
-                return [$key => array_values($item)];
-            })->values();
+            $table = json_decode($this->attributes['addtion_price_table'], true);
+            $res = [];
+            foreach($table as $key => $item) {
+                $res[$key] = array_values($item);
+            }
+            return $res;
         } else {
             return [];
         }
