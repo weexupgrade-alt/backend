@@ -311,7 +311,7 @@ class BulkOutboundOrdersController extends BaseController
         if ($eventName == 'confirm-tracking') {
             foreach ($order->deliveries as $deliveryIndex => $delivery) {
                 $channel = $delivery->shipping_channel_key;
-                foreach ($delivery->boxes()->orderBy('id', 'asc')->get() as $boxIndex => $box) {
+                foreach ($delivery->boxes()->get() as $boxIndex => $box) {
                     // 没填Tracking
                     if (is_null($box->tracking_no)) {
                         if ($channel == 'truck' && $boxIndex != 0) {

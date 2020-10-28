@@ -5,6 +5,7 @@ namespace App\Console\Commands\Manuals;
 use Illuminate\Console\Command;
 use App\User;
 use App\Warehouse;
+use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 
 class EmptyBulkCommodityStorage extends Command
@@ -14,7 +15,7 @@ class EmptyBulkCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--userid=0} {--save=0}';
+    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--userid=0} {--disableuser=0} {--clearcount=0} {--save=0}';
 
     /**
      * The console command description.
@@ -62,7 +63,7 @@ class EmptyBulkCommodityStorage extends Command
                 $storages = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->get();
 
                 if (count($storages) > 0) {
-                    $this->line("==> " . $userId . " Found bulk storage " . "[" . $warehouseId . "] " . count($storages) . "...");
+                    $this->line("==> " . $userId . " Found bulk storages " . "[" . $warehouseId . "] " . count($storages) . "...");
                 }
 
                 if ($this->option('save') != 0) {
@@ -79,9 +80,25 @@ class EmptyBulkCommodityStorage extends Command
                         $this->line($storage->container_id . "[" . $warehouseId . "]" . " cleared...");
                     }
                 }
+
+                $commodities = BulkCommodity::where('user_id', $userId)->get();
+
+                if (count($commodities) > 0) {
+                    $this->line("==> " . $userId . " Found bulk commodities " . "[" . $warehouseId . "] " . count($commodities) . "...");
+                }
+
+                if ($this->option('save') != 0 && $this->option('clearcount') != 0) {
+                    foreach($commodities as $commodity) {
+                        $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
+                        if (!$w) continue;
+
+                        $w->storage_count = 0;
+                        $w->save();
+                    }
+                }
             }
 
-            if ($this->option('save') != 0) {
+            if ($this->option('save') != 0 && $this->option('disableuser') != 0) {
                 $user = User::find($userId);
                 $user->state = 'disabled';
                 $user->save();

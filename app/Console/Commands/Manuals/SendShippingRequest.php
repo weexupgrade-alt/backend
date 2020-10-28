@@ -9,6 +9,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\Sales\WalmartService;
@@ -52,6 +53,19 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $statements = \App\UserBill::where('status', 0)->get();
+        $res = [];
+        foreach($statements as $statement) {
+            if (!isset($res[$statement->user_id])){
+                $res[$statement->user_id] = 0;
+            }
+            $res[$statement->user_id] += $statement->amount;
+        }
+        foreach($res as $userId=>$amount){
+            $this->line("{$userId},{$amount}");
+        }
+        exit();
+
         $audits = \App\Audit::where('old_values', 'like', '%last_logged_at%')->get();
         foreach ($audits as $audit) {
             $this->line("{$audit->auditable_id},{$audit->new_values}");

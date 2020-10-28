@@ -15,7 +15,7 @@ class EmptyCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:commodity-storage {--warehouseid=0} {--userid=0} {--save=0}';
+    protected $signature = 'empty:commodity-storage {--warehouseid=0} {--userid=0} {--disableuser=0} {--save=0}';
 
     /**
      * The console command description.
@@ -93,7 +93,7 @@ class EmptyCommodityStorage extends Command
                 }
             }
 
-            if ($this->option('save') != 0) {
+            if ($this->option('save') != 0 && $this->option('disableuser') != 0) {
                 $user = User::find($userId);
                 $user->state = 'disabled';
                 $user->save();
