@@ -140,10 +140,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'name' => 'confirm_packing_slip',
                 'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'to' => static::STATE_WAITING_FOR_TRACKING,
+                'before' => function () {
+                    $this->calcBaseShippingCharge();
+                },
                 'after' => function () {
                     $this->saveStateTable();
                     $this->autoSetTray();
-                    $this->calcBaseShippingCharge();
 
                     // 如果发货渠道选择的时UPS或FedEx，客户上传箱唛之后，自动获取tracking并确认
                     if ($this->autoGetLable()) {
@@ -172,7 +174,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'name' => 'deduce_success',
                 'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_UNCHARGED, static::STATE_CHARGING],
                 'to' => static::STATE_FINISHED,
-                'after' => function () {
+                'before' => function () {
                     // 保存时间表
                     $this->saveStateTable();
                     // 保存价格表
@@ -452,7 +454,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $box->base_shipping_charge = $charge;
                     $box->save();
                 } catch (\Exception $e) {
-                    return null;
+                    throw new LogicException($e->getMessage());
                 }
             }
         }
