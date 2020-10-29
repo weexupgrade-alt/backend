@@ -107,7 +107,7 @@
   ]
   ```
 
-  ### 2.3 产品列表查询
+  ### 2.3 小包产品列表查询
 
   #### `Get` /api/v1/commodities (*需鉴权*)
 
@@ -124,9 +124,9 @@
   |  Arguments    |     |
   | ------------- | --- |
   | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
-  | barCode(optional) | 产品条码 |
-  | SKU(optional) | 产品SKU |
-  | name(optional) | 产品中文名或英文名 |
+  | barCode(optional) | 小包产品条码 |
+  | SKU(optional) | 小包产品SKU |
+  | name(optional) | 小包产品中文名或英文名 |
 
   #### 返回示例
 
@@ -162,7 +162,62 @@
   ]
   ```
 
-  ### 2.4 产品详情查询
+  ### 2.4 大宗产品列表查询
+
+  #### `Get` /api/v1/bulk-commodities (*需鉴权*)
+
+  #### 请求示例
+
+  ```bash
+  curl https://portal.zipto.cn/api/v1/bulk-commodities?barCode={barCode} \
+  -H "X-Requested-With: XMLHttpRequest" \
+  -H "Authorization: Bearer {API_TOKEN}"
+  ```
+
+  #### 请求参数
+
+  |  Arguments    |     |
+  | ------------- | --- |
+  | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
+  | barCode(optional) | 大宗产品条码 |
+  | SKU(optional) | 大宗产品SKU |
+  | name(optional) | 大宗产品中文名或英文名 |
+
+  #### 返回示例
+
+  ```json
+  [
+    {
+        "id": 11834,
+        "SKU": "abc222986441",
+        "barCode": "8000000016",
+        "declareEnglishName": "2222",
+        "declareChineseName": "1111",
+        "description": "1111",
+        "declareValue": "111.00",
+        "weight": "11.00",
+        "width": "10.00",
+        "height": "10.00",
+        "length": "10.00",
+        "platformSKU": "2344353455",
+        "hsCode": "1111",
+        "provenance": null,
+        "hasBattery": false,
+        "state": "enabled",
+        "image": null,
+        "url": null,
+        "category_id": null,
+        "user_id": 80000,
+        "created_at": "2018-07-20 21:30:28",
+        "updated_at": "2019-04-04 10:04:24",
+        "deleted_at": null,
+        "lower_than": null,
+        "imageUrl": null
+    }
+  ]
+  ```
+
+  ### 2.5 小包产品详情查询
 
   #### `Get` /api/v1/commodities/:key (*需鉴权*)
 
@@ -178,7 +233,7 @@
 
   |  Arguments    |     |
   | ------------- | --- |
-  | key(required) | **产品条码**或**SKU** |
+  | key(required) | **小包产品条码**或**SKU** |
   | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
 
   #### 返回示例
@@ -213,7 +268,58 @@
   }
   ```
 
-  ### 2.5 产品库存查询
+  ### 2.6 大宗产品详情查询
+
+  #### `Get` /api/v1/bulk-commodities/:key (*需鉴权*)
+
+  #### 请求示例
+
+  ```bash
+  curl https://portal.zipto.cn/api/v1/bulk-commodities/{key} \
+  -H "X-Requested-With: XMLHttpRequest" \
+  -H "Authorization: Bearer {API_TOKEN}"
+  ```
+
+  #### 请求参数
+
+  |  Arguments    |     |
+  | ------------- | --- |
+  | key(required) | **大宗产品条码**或**SKU** |
+  | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
+
+  #### 返回示例
+
+  ```json
+  {
+    "id": 11834,
+    "SKU": "abc222986441",
+    "barCode": "8000000016",
+    "declareEnglishName": "2222",
+    "declareChineseName": "1111",
+    "description": "1111",
+    "declareValue": "111.00",
+    "weight": "11.00",
+    "width": "10.00",
+    "height": "10.00",
+    "length": "10.00",
+    "platformSKU": "2344353455",
+    "hsCode": "1111",
+    "provenance": null,
+    "hasBattery": false,
+    "state": "enabled",
+    "image": null,
+    "url": null,
+    "category_id": null,
+    "user_id": 80000,
+    "created_at": "2018-07-20 21:30:28",
+    "updated_at": "2019-04-04 10:04:24",
+    "deleted_at": null,
+    "lower_than": null,
+    "imageUrl": null
+  }
+  ```
+
+  ### 2.7 小包产品库存查询
 
   #### `Get` /api/v1/commodities/:barCode/stockInfo (*需鉴权*)
 
@@ -231,7 +337,7 @@
   | ------------- | --- |
   | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
   | warehouse_id(optional) | 仓库ID |
-  | key(required) | **产品条码**或**SKU** |
+  | key(required) | **小包产品条码**或**SKU** |
 
   #### 返回示例
 
@@ -252,7 +358,46 @@
   ]
   ```
 
-  ### 2.6 产品库存批量查询
+  ### 2.8 大宗产品库存查询
+
+  #### `Get` /api/v1/bulk-commodities/:barCode/stockInfo (*需鉴权*)
+
+  #### 请求示例
+
+  ```bash
+  curl https://portal.zipto.cn/api/v1/bulk-commodities/{key}/stockInfo?warehouse_id={warehouse_id} \
+  -H "X-Requested-With: XMLHttpRequest" \
+  -H "Authorization: Bearer {API_TOKEN}"
+  ```
+
+  #### 请求参数
+
+  |  Arguments    |     |
+  | ------------- | --- |
+  | erp_name(required) |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
+  | warehouse_id(optional) | 仓库ID |
+  | key(required) | **小包产品条码**或**SKU** |
+
+  #### 返回示例
+
+  ```json
+  [
+      {
+          "id": 21872,
+          "SKU": "abc222986441",
+          "warehouse_id": 3,
+          "totalCount": 0
+      },
+      {
+          "id": 21871,
+          "SKU": "abc222986441",
+          "warehouse_id": 2,
+          "totalCount": 87
+      }
+  ]
+  ```
+
+  ### 2.9 小包产品库存批量查询
 
   #### `Get` /api/v1/commodity-stock-infos (*需鉴权*)
 
@@ -308,7 +453,63 @@
   ]
   ```
 
-  ### 2.7 出库单列表查询
+  ### 2.10 大宗产品库存批量查询
+
+  #### `Get` /api/v1/bulk-commodity-stock-infos (*需鉴权*)
+
+  #### 请求示例
+
+  ```bash
+  curl https://portal.zipto.cn/api/v1/bulk-commodity-stock-infos?warehouse_id={warehouse_id} \
+  -H "X-Requested-With: XMLHttpRequest" \
+  -H "Authorization: Bearer {API_TOKEN}"
+  ```
+
+  #### 请求参数
+
+  |  Arguments    |     |
+  | ------------- | --- |
+  | erp_name(required) | 至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
+  | warehouse_id(optional) | 仓库ID |
+
+  #### 返回示例
+
+  ```json
+  [
+      {
+          "id": 107925,
+          "SKU": "ZIPTO2221111",
+          "warehouse_id": 1,
+          "totalCount": 0
+      },
+      {
+          "id": 107926,
+          "SKU": "ZIPTO1122111322",
+          "warehouse_id": 1,
+          "totalCount": 0
+      },
+      {
+          "id": 105424,
+          "SKU": "ZIPTOtest test",
+          "warehouse_id": 1,
+          "totalCount": 0
+      },
+      {
+          "id": 115125,
+          "SKU": "ZIPTOtest003",
+          "warehouse_id": 1,
+          "totalCount": 0
+      },
+      {
+          "id": 128025,
+          "SKU": "ZIPTOx800000100",
+          "warehouse_id": 1,
+          "totalCount": 0
+      }
+  ]
+  ```
+
+  ### 2.11 小包出库单批量查询
 
   #### `Get` /api/v1/outbound-orders (*需鉴权*)
 
@@ -491,7 +692,43 @@
   ]
   ```
 
-  ### 2.8 根据订单号查询出库单
+  ### 2.12 大宗出库单批量查询
+
+  #### `Get` /api/v1/bulk-outbound-orders (*需鉴权*)
+
+  #### 请求示例
+
+  ```bash
+  curl https://portal.zipto.cn/api/v1/bulk-outbound-orders?from={from}&to={to}&warehouse_id={warehouse_id}&orderIds=V800001910937201,O800001923982001 \
+  -H "X-Requested-With: XMLHttpRequest" \
+  -H "Authorization: Bearer {API_TOKEN}"
+  ```
+
+  #### 请求参数
+
+  |  Arguments    |     |
+  | ------------- | --- |
+  | erp_name(required) | 至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
+  | from(optional) | 查询出库单创建日期起始日期 |
+  | to(optional) | 查询出库单创建日期截止日期，不填则为今天 |
+  | warehouse_id(optional) | 仓库ID |
+  | orderIds(optional) | 指定多个出库单订单号，用半角逗号分隔（即：,），最多50个 |
+
+  #### 订单状态
+  | 状态值(state) | 释义 |
+  | ------------- | --- |
+  | draft | 草稿 |
+  | waiting_for_ship | 等待发货 |
+  | uncharged | 未扣费 |
+  | finished | 订单完成 |
+
+  #### 返回示例
+
+  ```json
+  {}
+  ```
+
+  ### 2.13 小包出库单查询
 
   #### `Get` /api/v1/outbound-orders/:orderId (*需鉴权*)
 
@@ -666,7 +903,39 @@
   }
   ```
 
-  ### 2.9 创建出库单
+  ### 2.14 大宗出库单查询
+
+  #### `Get` /api/v1/bulk-outbound-orders/:orderId (*需鉴权*)
+
+  #### 请求示例
+
+  ```bash
+  curl https://portal.zipto.cn/api/v1/bulk-outbound-orders/B810001705220002 \
+  -H "X-Requested-With: XMLHttpRequest" \
+  -H "Authorization: Bearer {API_TOKEN}"
+  ```
+
+  #### 请求参数
+
+  |  Arguments    |     |
+  | ------------- | --- |
+  | orderId(required) | 出库单订单号 |
+  | erp_name(required) | 至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
+
+
+  #### 返回示例
+
+  ```json
+  // 成功查询到出库单，则返回 status code 200
+  {}
+
+  // 若查询失败，则返回 status code 400
+  {
+    "message": "找不到订单，请重新确认订单号"
+  }
+  ```
+
+  ### 2.15 创建小包出库单
 
   #### `POST` /api/v1/outbound-orders (*需鉴权*)
 
@@ -694,7 +963,7 @@
   | shop_name(optional) |string  |店铺名 |
   | remark(optional) |string  |订单备注 |
   | consigneeAddress(required) |stringified json object  |订单地址信息，json对象的keys为：contact_name(\*), country(\*), phone, state(\*), city(\*), street1(\*), street2, postal_code(\*)。（星号为必填项） |
-  | items(required) |stringified json array object  | 订单产品信息，为一个数组，每个数组对象包含：key(\*) 产品ID，count(\*) 订单中产品数量|
+  | items(required) |stringified json array object  | 订单包含的小包产品信息，为一个数组，每个数组对象包含：key(\*) 产品ID，count(\*) 订单中产品数量|
 
   #### 返回示例
 
@@ -704,13 +973,92 @@
     "orderId": "O810001705220002"
   }
 
-  // 创建失败返回status code 422和错误信息
+  // 创建失败返回status code 400和错误信息
   {
     "message": "创建失败"
   }
   ```
 
-  ### 2.10 创建虚拟仓出库单
+  ### 2.16 创建大宗出库单
+
+  #### `POST` /api/v1/bulk-outbound-orders (*需鉴权*)
+
+  #### 请求示例
+
+  ```bash
+  curl https://portal.zipto.cn/api/v1/bulk-outbound-orders \
+  -H "X-Requested-With: XMLHttpRequest" \
+  -H "Authorization: Bearer {API_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -X POST \
+  -d '{"warehouse_id":1,"erp_name":"ERP-DEMO","boxes":[{"items":[{"id":9,"count":1}],"tracking_no":"20201022005001"},{"items":[{"id":9,"count":1}],"tracking_no":"20201022005002"}],"type":"wayfair"}'
+  ```
+
+  #### 请求参数
+
+  |  Arguments    | 数据格式    |     |
+  | ------------- | --- |--- |
+  | warehouse_id(required) |string  | 仓库ID |
+  | erp_name(required) |string  |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
+  | erp_order_id(required) |string  |ERP内该订单唯一ID |
+  | type(required) |string  |大宗订单类型，只支持wayfair |
+  | boxes(required) |stringified json array object  | 订单包含的分箱信息，为一个数组，每个数组对象包含：items(\*) 大宗产品信息数组，包含的对象见下表，tracking_no(\*) 箱子对应的Tracking|
+
+  |  Arguments    | 数据格式    |     |
+  | ------------- | --- |--- |
+  | id(required) |string  | 大宗产品ID |
+  | count(required) |string  | 大宗产品对应的数量 |
+
+  #### 返回示例
+
+  ```json
+  // 创建成功返回status code 200和true
+  {
+    "orderId": "B810001705220002"
+  }
+
+  // 创建失败返回status code 400和错误信息
+  {
+    "message": "创建失败"
+  }
+  ```
+
+  ### 2.17 确认大宗出库单
+
+  #### `POST` /api/v1/bulk-outbound-orders/confirm (*需鉴权*)
+
+  #### 请求示例
+
+  ```bash
+  curl https://portal.zipto.cn/api/v1/bulk-outbound-orders/confirm \
+  -H "X-Requested-With: XMLHttpRequest" \
+  -H "Authorization: Bearer {API_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -X POST \
+  -F 'tracking_no=1234567890'
+  -F 'label_image=path/to/label/image'
+  -F 'packing_slip=path/to/packing_slip'
+  ```
+
+  #### 请求参数
+
+  |  Arguments    | 数据格式    |     |
+  | ------------- | --- |--- |
+  | tracking_no(required) |string  | Tracking Number，用来明确所上传label的订单归属 |
+  | label_image(required) |file  |label文件 |
+  | packing_slip(optional) |file  |箱唛文件 |
+
+  #### 返回示例
+
+  ```json
+  // 创建成功返回status code 200
+  // 创建失败返回status code 400和错误信息
+  {
+    "message": "确认失败"
+  }
+  ```
+
+  ### 2.18 创建小包虚拟仓出库单
 
   #### `POST` /api/v1/outbound-direct-orders (*需鉴权*)
 
@@ -750,13 +1098,13 @@
   "tracking_no": "1Z14XF860394178417"
   }
 
-  // 创建失败返回status code 422和错误信息
+  // 创建失败返回status code 400和错误信息
   {
   "message": "创建失败"
   }
   ```
 
-  ### 2.11 取消出库单
+  ### 2.19 取消小包出库单
 
   #### `POST` /api/v1/cancel-orders (*需鉴权*)
 
@@ -789,13 +1137,13 @@
     ]
   }
 
-  // 创建失败返回status code 422和错误信息
+  // 创建失败返回status code 400和错误信息
   {
   "message": "取消失败"
   }
   ```
 
-  ### 2.12 运费计算器
+  ### 2.20 运费计算器
 
   #### `POST` /api/v1/shipping-charge-calculate (*需鉴权*)
 
@@ -933,13 +1281,13 @@
     }
   ]
 
-  // 创建失败返回status code 422和错误信息
+  // 创建失败返回status code 400和错误信息
   {
   "message": "请求失败"
   }
   ```
 
-  ### 2.13 获取出库单物流状态
+  ### 2.21 获取出库单物流状态
 
   #### `POST` /api/v1/outbound-orders/get-tracking-status (*需鉴权*)
 
@@ -970,7 +1318,7 @@
   "delivery_status": "途中"
   }
 
-  // 创建失败返回status code 422和错误信息
+  // 创建失败返回status code 400和错误信息
   {
   "message": "失败"
   }

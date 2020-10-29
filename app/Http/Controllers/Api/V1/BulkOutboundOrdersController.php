@@ -83,7 +83,7 @@ class BulkOutboundOrdersController extends ApiController
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
     }
 
-    public function updateTracking(Request $request)
+    public function confirm(Request $request)
     {
         $tracking = $request->input('tracking_no');
 

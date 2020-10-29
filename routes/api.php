@@ -56,6 +56,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
         Route::post('outbound-orders', ['as' => 'api.v1.outboundOrders.store','uses' => 'OutboundOrdersController@store']);
         Route::post('outbound-direct-orders', ['as' => 'api.v1.outboundDirectOrders.store','uses' => 'OutboundOrdersController@dierctOrder']);
         Route::post('bulk-outbound-orders', ['as' => 'api.v1.bulk-OutboundOrders.store','uses' => 'BulkOutboundOrdersController@store']);
+        Route::post('bulk-outbound-orders/confirm', ['as' => 'api.v1.bulk-OutboundOrders.confirm','uses' => 'BulkOutboundOrdersController@confirm']);
 
         // 取消出库单
         Route::post('cancel-orders', ['as' => 'api.v1.outboundDirectOrders.cancel','uses' => 'OutboundOrdersController@cancel']);
