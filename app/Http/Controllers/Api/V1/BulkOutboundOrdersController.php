@@ -95,12 +95,33 @@ class BulkOutboundOrdersController extends ApiController
             ->first();
 
         if (!$box) {
-            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
+            return response()->json(['message' => '找不到订单(Box)，请重新确认Tracking'], 400);
         }
 
         if ($request->hasFile('label_image')) {
             $box->label_image_url = $request->label_image->store('images', 'qiniu');
             $box->save();
+        }
+
+        $delivery = $box->delivery;
+
+        if (!$delivery) {
+            return response()->json(['message' => '找不到订单(Delivery)，请重新确认Tracking'], 400);
+        }
+
+        if ($request->hasFile('packing_slip')) {
+            $delivery->packing_slip = $request->packing_slip->store('images', 'slips');
+            $delivery->save();
+        }
+
+        $order = $delivery->order;
+
+        if (!$order) {
+            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
+        }
+
+        if ($order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
+            $order->runEvent('confirm_order');
         }
 
         return response()->json();
@@ -171,10 +192,6 @@ class BulkOutboundOrdersController extends ApiController
                 $order->createWayfairOrderFromData($boxes);
             } else {
                 $order->createOrderFromData($deliveries);
-            }
-
-            if ($order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->runEvent('confirm_order');
             }
 
             $res = ["orderId" => $order->orderId];

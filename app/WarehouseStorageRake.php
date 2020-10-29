@@ -143,10 +143,14 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
         );
 
         if ($maxContainerCanHold == 0) {
-            throw new InventoryException('容器放不下商品');
+            throw new InventoryException('容器放不下产品');
         }
 
         $commodity = Commodity::find($commodityId);
+        if (!$commodity) {
+            throw new InventoryException('找不到产品' . $commodityId);
+        }
+
         $rakeBox = self::where('commodity_id', $commodity->id)
             ->where('warehouse_id', $warehouseId)
             ->first();

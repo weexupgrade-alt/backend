@@ -253,6 +253,10 @@ class OutboundOrdersController extends BaseController
         $order = $this->findById($id);
 
         try {
+            if (!$order) {
+                throw new LogicException('找不到订单' . $id);
+            }
+
             if (!$order->shipping_channel_key) {
                 throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => '']));
             }
