@@ -226,6 +226,10 @@ class BulkOutboundOrdersController extends BaseController
             $service = new ZFilesService();
             $markedUrl = $service->generatePDF($labelUrls, $fileName);
 
+            if (!$markedUrl) {
+                throw new LogicException(json_encode([$labelUrls, $fileKey, $fileName]));
+            }
+
             file_put_contents($localFilePath, file_get_contents($markedUrl));
         }
 

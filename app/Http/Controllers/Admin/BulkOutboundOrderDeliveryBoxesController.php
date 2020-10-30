@@ -48,7 +48,11 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     public function store(Request $request)
     {
         $deliveryId = $request->input('delivery_id');
+
         $delivery = BulkOutboundOrderDelivery::find($deliveryId);
+        if (!$delivery || !$delivery->order) {
+            return $this->response([], '不存在的大宗订单', 422);
+        }
 
         $bills = UserBill::hasBill($delivery->order->user_id);
         if ($bills) {
