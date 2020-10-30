@@ -40,19 +40,8 @@ class WayfairService
 
     public function uploadBase64Image($b64Content, $poNumber)
     {
-        $disk = QiniuStorage::disk('qiniu');
-        $token = $disk->uploadToken();
-        $uploadMgr = new UploadManager();
         $key = 'label-image-of-' . rand(1000, 9999) . '-Wayfair-' . $poNumber;
-        $fileContent = "data:image/jpeg;base64,{$b64Content}";
-
-        list($ret, $err) = $uploadMgr->putFile($token, $key, $fileContent);
-
-        if ($err !== null) {
-            throw new LogicException('Label上传失败');
-        } else {
-            return $ret['key'];
-        }
+        return Helper::uploadBase64Image($b64Content, $key);
     }
 
     public function getHeader($force = false)

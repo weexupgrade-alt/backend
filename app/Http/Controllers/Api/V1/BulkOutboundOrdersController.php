@@ -83,7 +83,7 @@ class BulkOutboundOrdersController extends ApiController
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
     }
 
-    public function confirm(Request $request)
+    public function updateTracking(Request $request)
     {
         $tracking = $request->input('tracking_no');
 
@@ -110,18 +110,8 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         if ($request->hasFile('packing_slip')) {
-            $delivery->packing_slip = $request->packing_slip->store('images', 'slips');
+            $delivery->packing_slip_url = $request->packing_slip->store('images', 'slips');
             $delivery->save();
-        }
-
-        $order = $delivery->order;
-
-        if (!$order) {
-            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
-        }
-
-        if ($order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-            $order->runEvent('confirm_order');
         }
 
         return response()->json();
@@ -138,6 +128,7 @@ class BulkOutboundOrdersController extends ApiController
                     }
                 ],
                 "label_image_url": "http://cdn-assets.iannil.net/3a37ae11-3df3-40e8-acd5-71fc623049a4",
+                "label_image_base64": "base64encode file",
                 "tracking_no": "20201022005001"
             },
             {
@@ -148,6 +139,7 @@ class BulkOutboundOrdersController extends ApiController
                     }
                 ],
                 "label_image_url": "http://cdn-assets.iannil.net/656cd1d4-e56c-42e8-a53e-74721ae14309",
+                "label_image_base64": "base64encode file",
                 "tracking_no": "20201022005002"
             }
         ],
@@ -160,6 +152,7 @@ class BulkOutboundOrdersController extends ApiController
         $erpOrderId = $request->input('erp_order_id');
         $warehouseId = $request->input('warehouse_id');
         $type = $request->input('type');
+        $packingSlip = $request->input('packing_slip_base64');
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
@@ -181,20 +174,30 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, &$res) {
-            $order = new BulkOutboundOrder();
-            $order->warehouse_id = $warehouseId;
-            $order->user_id = \Auth::user()->id;
-            $order->type = $type;
-            $order->save();
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $deliveries, $boxes, $type, &$res) {
+            try {
+                $order = new BulkOutboundOrder();
+                $order->erp_name = $erpName;
+                $order->erp_order_id = $erpOrderId;
+                $order->warehouse_id = $warehouseId;
+                $order->user_id = \Auth::user()->id;
+                $order->type = $type;
+                $order->save();
 
-            if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->createWayfairOrderFromData($boxes);
-            } else {
-                $order->createOrderFromData($deliveries);
+                if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
+                    $order->createWayfairOrderFromData($boxes, $packingSlip);
+                } else {
+                    $order->createOrderFromData($deliveries);
+                }
+
+                if ($order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
+                    $order->runEvent('confirm_order');
+                }
+
+                $res = ["orderId" => $order->orderId];
+            } catch (\Exception $ex) {
+                throw new LogicException('创建失败: ' . $ex->getMessage());
             }
-
-            $res = ["orderId" => $order->orderId];
         });
 
         return response()->json($res, 200);

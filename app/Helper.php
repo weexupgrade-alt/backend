@@ -3,8 +3,10 @@
 namespace App;
 
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Log;
+use LogicException;
 use Qiniu\Auth;
+use zgldh\QiniuStorage\QiniuStorage;
+use Qiniu\Storage\UploadManager;
 
 class Helper
 {
@@ -54,6 +56,22 @@ class Helper
     {
         request()->session()->flash('message', $message);
         request()->session()->flash('alert-class', $class);
+    }
+
+    public static function uploadBase64Image($b64Content, $key)
+    {
+        $disk = QiniuStorage::disk('qiniu');
+        $token = $disk->uploadToken();
+        $uploadMgr = new UploadManager();
+        $fileContent = "data:image/jpeg;base64,{$b64Content}";
+
+        list($ret, $err) = $uploadMgr->putFile($token, $key, $fileContent);
+
+        if ($err !== null) {
+            throw new LogicException($err);
+        } else {
+            return $ret['key'];
+        }
     }
 
     public static function qiniuToken()

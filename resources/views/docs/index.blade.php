@@ -991,7 +991,7 @@
   -H "Authorization: Bearer {API_TOKEN}" \
   -H "Content-Type: application/json" \
   -X POST \
-  -d '{"warehouse_id":1,"erp_name":"ERP-DEMO","boxes":[{"items":[{"id":9,"count":1}],"tracking_no":"20201022005001"},{"items":[{"id":9,"count":1}],"tracking_no":"20201022005002"}],"type":"wayfair"}'
+  -d '{"warehouse_id":1,"erp_name":"ERP-DEMO","boxes":[{"items":[{"id":9,"count":1}],"tracking_no":"20201022005001","label_image_base64":"base64encode file"},{"items":[{"id":9,"count":1}],"tracking_no":"20201022005002","label_image_base64":"base64encode file"}],"type":"wayfair"}'
   ```
 
   #### 请求参数
@@ -1002,7 +1002,8 @@
   | erp_name(required) |string  |至美通合作ERP名称，支持ShopElf(网店精灵), IRBox(赛盒), MBang(马帮), TTool(通途), ECPP(ECPP), DXM(店小秘), 速递管家(SDGJ), ECang(易仓)，传值忽略括号内内容，如您使用的ERP不在列表中，请联系客服 |
   | erp_order_id(required) |string  |ERP内该订单唯一ID |
   | type(required) |string  |大宗订单类型，只支持wayfair |
-  | boxes(required) |stringified json array object  | 订单包含的分箱信息，为一个数组，每个数组对象包含：items(\*) 大宗产品信息数组，包含的对象见下表，tracking_no(\*) 箱子对应的Tracking|
+  | boxes(required) |stringified json array object  | 订单包含的分箱信息，为一个数组，每个数组对象包含：items(\*) 大宗产品信息数组，包含的对象见下表，tracking_no(\*) 箱子对应的Tracking，label_image_base64(\*) Tracking对应的Label图片，使用base64编码|
+  | packing_slip_base64(optional) |string  |大宗订单的箱唛图片，使用base64编码 |
 
   |  Arguments    | 数据格式    |     |
   | ------------- | --- |--- |
@@ -1025,12 +1026,12 @@
 
   ### 2.17 确认大宗出库单
 
-  #### `POST` /api/v1/bulk-outbound-orders/confirm (*需鉴权*)
+  #### `POST` /api/v1/bulk-outbound-orders/update-tracking (*需鉴权*)
 
   #### 请求示例
 
   ```bash
-  curl https://portal.zipto.cn/api/v1/bulk-outbound-orders/confirm \
+  curl https://portal.zipto.cn/api/v1/bulk-outbound-orders/update-tracking \
   -H "X-Requested-With: XMLHttpRequest" \
   -H "Authorization: Bearer {API_TOKEN}" \
   -H "Content-Type: multipart/form-data; boundary=some-random-strings" \

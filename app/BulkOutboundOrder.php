@@ -460,11 +460,17 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function createWayfairOrderFromData($boxes)
+    public function createWayfairOrderFromData($boxes, $packingSlipB64=null)
     {
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery();
         $this->deliveries()->save($delivery);
+
+        if ($packingSlipB64) {
+            $key = 'packing-slip-image-of-' . rand(1000, 9999) . '-' . $this->getOrderId();
+            $delivery->packing_slip_url = Helper::uploadBase64Image($packingSlipB64, $key);
+            $delivery->save();
+        }
 
         foreach ($boxes as $index => $boxData) {
             $items = $boxData['items'];
@@ -486,7 +492,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if (!isset($boxData['label_image_url'])) {
+            if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
                 throw new LogicException(__("exceptions.label-required", [
                     'key' => 'Box' . ($index + 1)
                 ]));
@@ -515,7 +521,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
             $newBox->tracking_no = $boxData['tracking_no'];
-            $newBox->label_image_url = isset($boxData['label_image_url']) ? $boxData['label_image_url'] : '';
+
+            if (isset($boxData['label_image_base64'])) {
+                $key = 'label-image-of-' . rand(1000, 9999) . '-' . $this->getOrderId();
+                $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
+            }
+
+            $newBox->label_image_url = $boxData['label_image_url'];
 
             $delivery->boxes()->save($newBox);
 
@@ -1612,8 +1624,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope);
 
-        self::creating(function ($model) {
+        self::creating(function (BulkOutboundOrder $model) {
             $model->orderId = self::calcOrderId($model->user_id);
+
+            if ($model->erp_name) {
+                $order = BulkOutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
+                if ($order) {
+                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists.");
+                }
+            }
         });
 
         self::created(function (BulkOutboundOrder $model) {
