@@ -1033,7 +1033,7 @@
   curl https://portal.zipto.cn/api/v1/bulk-outbound-orders/confirm \
   -H "X-Requested-With: XMLHttpRequest" \
   -H "Authorization: Bearer {API_TOKEN}" \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: multipart/form-data; boundary=some-random-strings" \
   -X POST \
   -F 'tracking_no=1234567890'
   -F 'label_image=path/to/label/image'
