@@ -17,6 +17,7 @@ class OutboundOrderManager extends ChargeManager
     {
         return collect([
             $this->getShippingCharge(),
+            $this->getShippingAdditionalCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getServiceCharge(),
@@ -100,6 +101,13 @@ class OutboundOrderManager extends ChargeManager
                 'operator' => '*'
             ]
         ]);
+    }
+
+    public function getShippingAdditionalCharge()
+    {
+        $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
+        $channel = $this->chargeable->getShippingChannel();
+
     }
 
     public function getHandleCharge()

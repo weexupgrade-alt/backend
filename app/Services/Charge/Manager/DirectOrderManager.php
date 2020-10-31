@@ -16,6 +16,7 @@ class DirectOrderManager extends ChargeManager
     {
         return collect([
             $this->getShippingCharge(),
+            $this->getShippingAdditionalCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getServiceCharge(),
@@ -46,6 +47,11 @@ class DirectOrderManager extends ChargeManager
                 'operator' => '*'
             ]
         ]);
+    }
+
+    public function getShippingAdditionalCharge()
+    {
+        return null;
     }
 
     public function getHandleCharge()

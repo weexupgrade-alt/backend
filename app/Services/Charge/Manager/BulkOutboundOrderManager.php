@@ -128,6 +128,11 @@ class BulkOutboundOrderManager extends ChargeManager
         return new ChargeItem(static::CHARGE_NAME_SHIPPING, $charge);
     }
 
+    public function getShippingAdditionalCharge()
+    {
+        return null;
+    }
+
     public function getChangeBarcodeCharge()
     {
         $charge = 0;

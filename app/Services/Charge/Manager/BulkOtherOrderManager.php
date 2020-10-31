@@ -10,6 +10,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
     {
         return collect([
             $this->getShippingCharge(),
+            $this->getShippingAdditionalCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getChangeBarcodeCharge(),

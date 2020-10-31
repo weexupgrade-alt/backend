@@ -53,53 +53,75 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $statements = \App\UserBill::where('status', 0)->get();
-        $res = [];
-        foreach($statements as $statement) {
-            if (!isset($res[$statement->user_id])){
-                $res[$statement->user_id] = 0;
-            }
-            $res[$statement->user_id] += $statement->amount;
-        }
-        foreach($res as $userId=>$amount){
-            $this->line("{$userId},{$amount}");
-        }
-        exit();
+        $entry = \App\BulkWarehouseEntry::where('entryId', 'BA819712008170004')->first();
+        $items = \App\BulkStorageBoxItem::whereHas('box', function($q) {$q->where('tracking_no', 'bulk_warehouse_entry-BA819712008170004');})->orderBy('id', 'desc')->get();
 
-        $audits = \App\Audit::where('old_values', 'like', '%last_logged_at%')->get();
-        foreach ($audits as $audit) {
-            $this->line("{$audit->auditable_id},{$audit->new_values}");
-        }
-        exit();
-
-        $statements = \App\UserStatement::where('created_at', '>=', '2020-08-28 00:00:00')
-            ->where('created_at', '<', '2020-10-28 00:00:00')
-            ->where('out', '>', 0)
-            ->whereHas('order', function($q){
-                $q->where('shipping_channel_key', 'like', 'UPS%');
+        foreach($items as $item) {
+            $maxCount = \App\BulkWarehouseEntryBoxItem::whereHas('box.entry', function($q){
+                $q->where('entryId', 'BA819712008170004');
             })
-            ->get();
-        $res = [];
-        foreach($statements as $statement) {
-            if (!$statement->order_id || !starts_with($statement->order_id, 'O')) {
-                $this->line('skip..1');
+            ->where('commodity_id', $item->commodity_id)
+            ->sum('mounted_count');
+
+            $storageCount = \App\BulkStorageBoxItem::whereHas('box', function($q) {
+                $q->where('tracking_no', 'bulk_warehouse_entry-BA819712008170004');
+            })
+            ->where('commodity_id', $item->commodity_id)
+            ->sum('mounted_count');
+
+            if ($maxCount >= $storageCount) {
                 continue;
             }
 
-            $order = \App\OutboundOrder::where('orderId', $statement->order_id)->first();
-            if (!$order || !starts_with($order->shipping_channel_key, 'UPS')) {
-                $this->line('skip..2');
-                continue;
-            }
+            $this->line($storageCount . '/' . $maxCount);
 
-            if (!isset($res[$order->user_id])){
-                $res[$order->user_id] = 0;
-            }
-            $res[$order->user_id] += $statement->out;
+            $mountedCount = $item->mounted_count;
+            $item->mounted_count = 0;
+            $item->save();
+
+            $item->box->tryRelease();
+            $item->box->container->tryRelease();
+
+            $commodity = \App\BulkCommodityWarehouse::where('commodity_id', $item->commodity_id)
+                ->where('warehouse_id', $entry->warehouse_id)
+                ->first();
+            $commodity->storage_count -= $mountedCount;
+            $commodity->save();
         }
+        exit();
 
-        foreach($res as $userId => $out) {
-            $this->line($userId .','. $out);
+        $entries = \App\BulkWarehouseEntry::where('created_at', '>=', '2020-07-01 00:00:00')->where('state', 'on_shelves')->get();
+        foreach($entries as $entry){
+            $entryId = $entry->entryId;
+            $itemCountMap = [];
+            foreach($entry->items as $item) {
+                if(!isset($itemCountMap[$item->commodity_id])) {
+                    $itemCountMap[$item->commodity_id] = 0;
+                }
+                $itemCountMap[$item->commodity_id] += $item->mounted_count;
+            }
+
+            $items = \App\BulkStorageBoxItem::whereHas('box', function($q) use($entryId) {
+                $q->where('tracking_no', 'bulk_warehouse_entry-'.$entryId);
+            })->get();
+            $itemCountStorageMap = [];
+            foreach($items as $item) {
+                if(!isset($itemCountStorageMap[$item->commodity_id])) {
+                    $itemCountStorageMap[$item->commodity_id] = 0;
+                }
+                $itemCountStorageMap[$item->commodity_id] += $item->mounted_count;
+            }
+
+            foreach($itemCountMap as $commodityId => $count){
+                if (!isset($itemCountStorageMap[$commodityId])){
+                    $this->error("[{$entryId}] not found commodity " . $commodityId);
+                    continue;
+                }
+
+                if ($itemCountStorageMap[$commodityId] > $count) {
+                    $this->line("[{$entryId}]" . $commodityId . " count in storage > plan");
+                }
+            }
         }
         exit();
 
