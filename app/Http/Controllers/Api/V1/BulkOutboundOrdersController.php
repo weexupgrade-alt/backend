@@ -143,6 +143,9 @@ class BulkOutboundOrdersController extends ApiController
                 "tracking_no": "20201022005002"
             }
         ],
+        "order_meta": {
+            "poNumber": "CS123123123"
+        },
         "type": "wayfair"
     }
     */
@@ -153,6 +156,7 @@ class BulkOutboundOrdersController extends ApiController
         $warehouseId = $request->input('warehouse_id');
         $type = $request->input('type');
         $packingSlip = $request->input('packing_slip_base64');
+        $orderMeta = $request->json('order_meta');
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
@@ -174,11 +178,16 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $deliveries, $boxes, $type, &$res) {
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $type, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->erp_name = $erpName;
                 $order->erp_order_id = $erpOrderId;
+
+                if (isset($orderMeta['poNumber'])) {
+                    $order->sales_order_meta = json_encode(['poNumber' => $orderMeta['poNumber']]);
+                }
+
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \Auth::user()->id;
                 $order->type = $type;

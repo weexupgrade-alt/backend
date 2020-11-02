@@ -991,7 +991,7 @@
   -H "Authorization: Bearer {API_TOKEN}" \
   -H "Content-Type: application/json" \
   -X POST \
-  -d '{"warehouse_id":1,"erp_name":"ERP-DEMO","boxes":[{"items":[{"id":9,"count":1}],"tracking_no":"20201022005001","label_image_base64":"base64encode file"},{"items":[{"id":9,"count":1}],"tracking_no":"20201022005002","label_image_base64":"base64encode file"}],"type":"wayfair"}'
+  -d '{"warehouse_id":1,"erp_name":"ERP-DEMO","boxes":[{"items":[{"id":9,"count":1}],"tracking_no":"20201022005001","label_image_base64":"base64encode file"},{"items":[{"id":9,"count":1}],"tracking_no":"20201022005002","label_image_base64":"base64encode file"}],"order_meta":{"poNumber":"CS123123123"},"type":"wayfair"}'
   ```
 
   #### 请求参数
@@ -1004,6 +1004,7 @@
   | type(required) |string  |大宗订单类型，只支持wayfair |
   | boxes(required) |stringified json array object  | 订单包含的分箱信息，为一个数组，每个数组对象包含：items(\*) 大宗产品信息数组，包含的对象见下表，tracking_no(\*) 箱子对应的Tracking，label_image_base64(\*) Tracking对应的Label图片，使用base64编码|
   | packing_slip_base64(optional) |string  |大宗订单的箱唛图片，使用base64编码 |
+  | order_meta(optional) |stringified json object  |wayfair订单号，json对象的key为：poNumber(\*) （星号为必填项） |
 
   |  Arguments    | 数据格式    |     |
   | ------------- | --- |--- |

@@ -54,7 +54,11 @@ class SendShippingRequest extends Command
     public function handle()
     {
         $entry = \App\BulkWarehouseEntry::where('entryId', 'BA819712008170004')->first();
-        $items = \App\BulkStorageBoxItem::whereHas('box', function($q) {$q->where('tracking_no', 'bulk_warehouse_entry-BA819712008170004');})->orderBy('id', 'desc')->get();
+        $items = \App\BulkStorageBoxItem::whereHas('box', function($q) {
+                $q->where('tracking_no', 'bulk_warehouse_entry-BA819712008170004');
+            })
+            ->orderBy('id', 'desc')
+            ->get();
 
         foreach($items as $item) {
             $maxCount = \App\BulkWarehouseEntryBoxItem::whereHas('box.entry', function($q){
