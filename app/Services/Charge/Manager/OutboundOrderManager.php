@@ -108,6 +108,9 @@ class OutboundOrderManager extends ChargeManager
         $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
         $channel = $this->chargeable->getShippingChannel();
 
+        $charge = $channel->getExtraPrice($this->chargeable);
+
+        return new ChargeItem($chargeName, $charge);
     }
 
     public function getHandleCharge()

@@ -71,6 +71,7 @@ class FedEx extends DirectOrder
             return [
                 "extra_price" => $price,
                 "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_long_weight" => $overlengthWeight,
                 "over_weight" => $overWeight,
             ];
         }

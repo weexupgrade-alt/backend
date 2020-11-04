@@ -276,15 +276,13 @@ class BulkWarehouseStorage extends Model implements Auditable
                         'count' => $boxItem['count'],
                     ];
 
-                    $currentItem = $storageBox
-                        ->items()
+                    $currentItem = $storageBox->items()
                         ->where('commodity_id', $boxItem['commodity_id'])
                         ->first();
 
                     // 在新建或已有的 BoxItem 上新增库存数
                     if ($currentItem) {
-                        $newItem['mounted_count'] +=
-                            $currentItem->mounted_count;
+                        $newItem['mounted_count'] += $currentItem->mounted_count;
                         $newItem['count'] += $currentItem->count;
                         $currentItem->update($newItem);
                     } else {

@@ -14,7 +14,7 @@ class ShippingChannel
     /**
      * @var array charged order array
      */
-    protected $chargeable;
+    protected $chargeable = [];
 
     /**
      * ShippingChannel constructor.
@@ -242,14 +242,11 @@ class ShippingChannel
                 throw new LogicException('Cant calc shipping price of order', 200);
             }
 
-            $extraCharge = $this->getExtraPrice($order, true);
-            $shippingCharge += $extraCharge['extra_price'];
-
             $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
             $shippingCharge += $remoteExtraCharge;
         }
 
-        $this->setChargeable([
+        $this->setChargeable(array_merge($this->getChargeable(), [
             "key" => $key,
             "warehouse" => $warehouseId,
             "address" => $address,
@@ -267,13 +264,14 @@ class ShippingChannel
             "width" => (isset($order->width) ? $order->width : 0),
             "height" => (isset($order->height) ? $order->height : 0),
             "over_long" => $extraCharge['over_long'],
+            "over_long_weight" => $extraCharge['over_long_weight'],
             "over_weight" => $extraCharge['over_weight'],
             "base_shipping_charge" => $baseCharge,
             "extra_shipping_charge" => $extraCharge['extra_price'],
             "remote_extra_shipping_charge" => $remoteExtraCharge,
             "shipping_charge" => $shippingCharge,
             "cal_price_without_zone" => $calPriceWithoutZone,
-        ]);
+        ]));
 
         return $shippingCharge;
     }
@@ -350,10 +348,17 @@ class ShippingChannel
      */
     public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
+        $extraCharge = $this->getExtraPrice($order, true);
+        $overLongWeight = 0;
+        if (isset($extraCharge['over_long_weight'])) {
+            $overLongWeight = $extraCharge['over_long_weight'];
+        }
+
         $orderWeight = $this->orderWeight($order, $unit);
         $volumeWeight = $this->volumeWeight($order, $unit);
 
-        return  max($volumeWeight, $orderWeight);
+        // 取体积重、产品重、超长重中的最大值
+        return max($volumeWeight, $orderWeight, $overLongWeight);
     }
 
     public function orderWeight(ShippingOrderInterface $order, $unit = 'lb')

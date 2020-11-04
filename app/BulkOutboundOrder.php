@@ -450,8 +450,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 try {
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
                     $charge = $channel->getShippingPrice($order);
+                    $extraCharge = $channel->getExtraPrice($order);
                     Helper::WriteLog('zipto_charging', $channel->getChargeable());
                     $box->base_shipping_charge = $charge;
+                    $box->base_shipping_additional_charge = $extraCharge;
                     $box->save();
                 } catch (\Exception $e) {
                     throw new LogicException($e->getMessage());

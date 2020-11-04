@@ -419,6 +419,7 @@ abstract class DirectOrder extends Carrier
         if ($withOverResults) {
             return [
                 "extra_price" => 0,
+                "over_long_weight" => 0,
                 "over_long" => false,
                 "over_weight" => false,
             ];

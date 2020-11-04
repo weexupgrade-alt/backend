@@ -133,9 +133,9 @@ class OutboundOrdersController extends BaseController
             $order->deliveries()->delete();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $this->createWayfairOrderFromData($order, $boxes);
+                $order->createWayfairOrderFromData($boxes);
             } else {
-                $this->createOrderFromData($order, $deliveries);
+                $order->createOrderFromData($deliveries);
             }
         });
 
