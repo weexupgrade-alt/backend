@@ -230,6 +230,7 @@ class ShippingChannel
         $extraCharge = [
             "extra_price" => 0,
             "over_long" => false,
+            "over_long_weight" => 0,
             "over_weight" => false,
         ];
         $remoteExtraCharge = 0;
@@ -242,6 +243,7 @@ class ShippingChannel
                 throw new LogicException('Cant calc shipping price of order', 200);
             }
 
+            $extraCharge = $this->getExtraPrice($order, true);
             $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
             $shippingCharge += $remoteExtraCharge;
         }
