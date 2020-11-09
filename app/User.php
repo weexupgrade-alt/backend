@@ -2,7 +2,6 @@
 
 namespace App;
 
-
 use App\Exceptions\UserStatementException;
 use App\Interfaces\RoleUserContract;
 use App\Services\WeChatService;

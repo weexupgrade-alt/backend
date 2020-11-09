@@ -15,6 +15,7 @@ use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
 use App\Console\Commands\Manuals\EmptyUserData;
 use App\Console\Commands\Manuals\ImportOSMOrder;
+use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\MatchBulkStorageTruckToNormal;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -57,6 +58,8 @@ class Kernel extends ConsoleKernel
         InitWarehouse::class,
         SendShippingRequest::class,
         SendZFilesRequest::class,
+
+        FindBulkCommodityLog::class,
 
         // 单次执行数据修复
         Commands\Fixtures\FindStorageCountLessThanMounted::class,

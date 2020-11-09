@@ -65,7 +65,7 @@ class ReturnOrderReader extends DefaultValueBinder implements OnEachRow, WithHea
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
-        $shippingChannelKey = $row['物流渠道'];
+        $shippingChannelKey = $row['shippingChannelKey'];
 
         if (!in_array($shippingChannelKey, ['USPS_PM', 'USPS_FC_PACKAGE', 'PAC_SS'])) {
             throw new LogicException("Line: $rowIndex 不允许的退件物流渠道, 请检查后重新上传");
@@ -77,7 +77,7 @@ class ReturnOrderReader extends DefaultValueBinder implements OnEachRow, WithHea
         $this->order->shipping_channel_key = $shippingChannelKey;
         $this->order->save();
 
-        $this->order->shipTo()->create([
+        $this->order->shipFrom()->create([
             'street1' => $row['street1'],
             'street2' => $row['street2'] ?? null,
             'street3' => $row['street3'] ?? null,
@@ -99,7 +99,7 @@ class ReturnOrderReader extends DefaultValueBinder implements OnEachRow, WithHea
             throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
         }
 
-        $itemCount = intval($row['数量']);
+        $itemCount = intval($row['count']);
         if ($itemCount < 1) {
             throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的数量无效, 请检查后重新上传");
         }
