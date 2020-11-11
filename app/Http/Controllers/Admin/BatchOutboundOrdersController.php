@@ -35,7 +35,7 @@ class BatchOutboundOrdersController extends BaseController
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
         $batchQuery = BatchOutboundOrder::select(DB::raw("*,
             (
-                select COALESCE(COUNT(*), 0) from order_items
+                select COALESCE(COUNT(DISTINCT(order_items.commodity_id)), 0) from order_items
                 left join outbound_orders on order_items.orderable_id = outbound_orders.id
                 where order_items.orderable_type = 'App\OutboundOrder'
                 and outbound_orders.batch_id = batch_outbound_orders.id
