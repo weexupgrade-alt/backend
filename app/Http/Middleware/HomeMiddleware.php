@@ -26,6 +26,7 @@ class HomeMiddleware
 
     protected $except = [
         'user.dashboard',
+        'home.me',
         'home.user-statements.bill',
         'home.online-charge.index',
         'home.online-charge.create',

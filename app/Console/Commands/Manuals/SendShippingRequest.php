@@ -53,6 +53,12 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\BulkOutboundOrder::where('user_id', 81473)->where('created_at', '>=', '2020-10-01 00:00:00')->where('created_at', '<', '2020-11-01 00:00:00')->where('warehouse_id', 1)->get();
+        foreach($orders as $order) {
+            $this->line($order->id . ', ' . $order->warehouse_id . ', ' . $order->orderId . ', ' . $order->type . ', ' . $order->trackings(). ', ' . $order->skus() . ', ' . $order->created_at);
+        }
+        exit();
+
         $entry = \App\BulkWarehouseEntry::where('entryId', 'BA819712008170004')->first();
         $items = \App\BulkStorageBoxItem::whereHas('box', function($q) {
                 $q->where('tracking_no', 'bulk_warehouse_entry-BA819712008170004');

@@ -133,7 +133,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
         }
 
         if ($this->isUserDefinedChannelOrder()) {
-            $actions = array_merge($actions, ['edit-tracking']);
+            $actions = array_merge($actions, ['view', 'edit-tracking']);
         }
 
         return $actions;
