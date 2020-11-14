@@ -26,7 +26,7 @@ class AddBaseShippingAdditionalChargeToBulkOutboundOrderDeliveryBoxes extends Mi
     public function down()
     {
         Schema::table('bulk_outbound_order_delivery_boxes', function (Blueprint $table) {
-            $table->dropColumn('base_shippiadditional_ng_charge');
+            $table->dropColumn('base_shipping_additional_charge');
         });
     }
 }

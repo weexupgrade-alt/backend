@@ -17,55 +17,6 @@ class WarehouseEntriesController extends BaseController
 {
     use AdminWarehouseEntriesController;
 
-    public function putAway(Request $request)
-    {
-        $entryId = $request->input('entryId');
-        $barCode = $request->input('barCode');
-        $boxId = $request->input('boxId');
-        $searched = $request->input('commit');
-
-        $warehouseEntry = null;
-        $items = null;
-
-        if ($searched) {
-            $warehouseEntry = $this->getResourceQuery()->where(['entryId' => $entryId])->first();
-
-            if (!$warehouseEntry) {
-                return $this->response([
-                    'redirect' => url('admin.warehouse-entries.put-away'),
-                    'redirected' => 'redirected',
-                    'entryId' => $entryId,
-                    'barCode' => $barCode,
-                    'boxId' => $boxId
-                ], '未找到对应的入库单，请核对', 400);
-            }
-
-            $items = $warehouseEntry->items()
-                ->with('commodity')
-                ->with('box.entry')
-                ->whereHas('box', function ($query) use ($boxId) {
-                    if ($boxId) {
-                        $query->where('boxId', $boxId - 1);
-                    }
-                })
-                ->whereHas('commodity', function ($query) use ($barCode) {
-                    if ($barCode) {
-                        $query->where('barCode', $barCode);
-                    }
-                })
-                ->orderBy('id')
-                ->get();
-        }
-
-        $putAwayGetUrl = $this->putAwayGetUrl();
-
-        return $this->response(compact(
-            'warehouseEntry',
-            'items',
-            'putAwayGetUrl'
-        ));
-    }
-
     public function doPutAway(Request $request)
     {
         $id = $request->input('id');
@@ -74,9 +25,9 @@ class WarehouseEntriesController extends BaseController
         $res = [];
 
         foreach ($commodities as $commodityData) {
-            $commodity = Commodity::query()->withoutGlobalScope(
-                \App\Scopes\DataAccessScope::class
-            )->find($commodityData['id']);
+            $commodity = Commodity::query()
+                ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
+                ->find($commodityData['id']);
             $commodity->transferCount = $commodityData['count'];
 
             // 库存变更

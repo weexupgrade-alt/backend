@@ -240,7 +240,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 入库单
     Route::get('warehouse-entries/search', 'WarehouseEntriesController@search')->name('admin.warehouse-entries.search');
-    Route::get('warehouse-entries/put-away', 'WarehouseEntriesController@putAway')->name('admin.warehouse-entries.put-away');
     Route::post('warehouse-entries/put-away', 'WarehouseEntriesController@doPutAway')->name('admin.warehouse-entries.do-put-away');;
     Route::get('warehouse-entries/{id}/print', 'WarehouseEntriesController@print')->name('admin.warehouse-entries.print');
     Route::patch('warehouse-entries/{id}/change-to-on-shelves-state', 'WarehouseEntriesController@changeToOnShelvesState')->name('admin.warehouse-entries.change-to-on-shelves-state');
@@ -356,8 +355,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('bulk-warehouse-entries/{id}/print', 'BulkWarehouseEntriesController@print')->name('admin.bulk-warehouse-entries.print');
     Route::patch('bulk-warehouse-entries/{id}/change-to-on-shelves-state', 'BulkWarehouseEntriesController@changeToOnShelvesState')->name('admin.bulk-warehouse-entries.change-to-on-shelves-state');
     Route::resource('bulk-warehouse-entries', 'BulkWarehouseEntriesController', ['as' => 'admin']);
-    Route::get('bulk-warehouse-entries/{id}/put-away', 'BulkWarehouseEntriesController@putAway')->name('admin.bulk-warehouse-entries.put-away');
-    Route::post('bulk-warehouse-entries/{id}/put-away', 'BulkWarehouseEntriesController@doPutAway')->name('admin.bulk-warehouse-entries.do-put-away');
+    Route::post('bulk-warehouse-entries/put-away', 'BulkWarehouseEntriesController@doPutAway')->name('admin.bulk-warehouse-entries.do-put-away');
     Route::any('bulk-warehouse-entries/{id}/items-check', 'BulkWarehouseEntriesController@itemsCheck')->name('admin.bulk-warehouse-entries.items-check');
 
     // 上架

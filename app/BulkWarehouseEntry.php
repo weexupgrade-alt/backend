@@ -46,7 +46,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return $this->hasManyThrough(BulkWarehouseEntryBoxItem::class, BulkWarehouseEntryBox::class, 'entry_id', 'box_id');
     }
 
-    public function splitApartItemsToBoxes($arrivedCount, $isTruck)
+    // 将大宗头程中的货物，根据实到的箱数，平均分配
+    public function averageItemsToBoxes($arrivedCount, $isTruck)
     {
         $planTotalItemsCount = 0;
         $itemCollect = [];
@@ -91,17 +92,44 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
         $warehouseBoxCollect = [];
 
-        foreach ($tempBoxCollect as $box) {
-            $warehouseBoxCollect[] = $this->convertToBulkWarehouseBox($box, $isTruck);
+        foreach ($tempBoxCollect as $boxItems) {
+            $warehouseBoxCollect[] = $this->buildBulkWarehouseBox($boxItems, $isTruck);
         }
 
         return $warehouseBoxCollect;
     }
 
-    private function convertToBulkWarehouseBox($boxCollectItem, $isTruck)
+    // 头程中的分箱转化为放置进储位的分箱
+    public function transformToStorageBoxes($boxItems, $isTruck, $isTransport)
+    {
+        $tempBoxItems = [];
+        foreach($boxItems as $boxItem) {
+            $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
+            if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
+                throw new LogicException("Box item validate error.");
+            }
+
+            if (!isset($tempBoxItems[$boxItem['box_id']])) {
+                $tempBoxItems[$boxItem['box_id']] = [];
+            }
+
+            $tempBoxItems[$boxItem['box_id']][$boxItem['commodity_id']] = $boxItem['count'];
+        }
+
+        $warehouseBoxes = [];
+        foreach ($tempBoxItems as $boxItems) {
+            $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, $isTruck, $isTransport);
+        }
+
+        return $warehouseBoxes;
+    }
+
+    // 使用产品和数量构造储位箱子对象
+    private function buildBulkWarehouseBox($boxItems, $isTruck=false, $isTransport=false)
     {
         $barcodes = [];
-        foreach ($boxCollectItem as $commodityId => $count) {
+
+        foreach ($boxItems as $commodityId => $count) {
             $barcodes[] = [
                 'barcode' => BulkCommodity::find($commodityId)->barCode,
                 'count' => $count
@@ -117,7 +145,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $this->warehouse_id,
             BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             null,
-            $isTruck
+            $isTruck,
+            $isTransport
         );
         $box->setMeta('entryId', $this->entryId);
         return $box;

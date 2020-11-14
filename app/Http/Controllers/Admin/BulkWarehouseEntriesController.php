@@ -26,52 +26,58 @@ class BulkWarehouseEntriesController extends BaseController
         return 'admin.bulk-warehouse-entries';
     }
 
-    protected function putAwayGetUrl()
+    public function doPutAway(Request $request)
     {
-        return route('admin.bulk-warehouse-entry-box-items.put-away', ['id' => 'id']);
-    }
+        $id = $request->input('id');
 
-    public function putAway(Request $request, $id)
-    {
-        $warehouseEntry = $this->findResourceById($id, null, 'boxes');
+        // [{id: 195355,count: 50,commodity_id: 86702,box_id: 191759}]
+        // 实到的箱子以及货物（每20箱占据一个箱子储位）
+        $boxItems = $request->input('boxItems');
 
-        if (is_null($warehouseEntry)) {
-            return $this->response([], '未找到对应的入库单，请核对', 404);
-        }
+        // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
+        $isTruck = $request->input('isTruck', false);
+        $arrivedTruckCount = $request->input('arrivedTruckCount');
 
-        return $this->response($warehouseEntry);
-    }
-
-    public function doPutAway(Request $request, $id)
-    {
-        $arrivedCount = $request->get('arrived_count');
-        $isTruck = $request->get('is_truck');
+        // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
+        $isTransport = $request->input('isTransport', false);
 
         $warehouseEntry = $this->findResourceById($id);
 
-        if (!$warehouseEntry || !$arrivedCount || $arrivedCount < 0) {
-            return $this->response([], '实到箱数为空或未找到对应的入库单，请核对', 404);
+        if (!$warehouseEntry) {
+            return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
-        if ($warehouseEntry->state == BulkWarehouseEntry::STATE_ON_SHELVES) {
-            return $this->response([], '该入库单已上架，请核对', 400);
+        if ($arrivedTruckCount > $warehouseEntry->boxes()->count()) {
+            return $this->response([], '卡车批次的卡板数必须小于或等于入库单所分的箱数', 400);
         }
 
-        \DB::transaction(function ()  use ($warehouseEntry, $arrivedCount, $isTruck) {
-            $warehouseBoxCollect = $warehouseEntry->splitApartItemsToBoxes($arrivedCount, $isTruck);
+        if ($warehouseEntry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $warehouseEntry->is_truck) {
+            return $this->response([], '该入库单已上架且为卡车批次，不可重复上架', 400);
+        }
+
+        if ($warehouseEntry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $warehouseEntry->is_transport != $isTransport) {
+            return $this->response([], '该入库单已上架且为转运，不可修改为非转运', 400);
+        }
+
+        \DB::transaction(function ()  use ($warehouseEntry, $boxItems, $isTruck, $isTransport) {
+            $warehouseBoxCollect = $warehouseEntry->transformToStorageBoxes($boxItems, $isTruck, $isTransport);
+            // TODO arrivedTruckCount怎么处理？旧版平均分了以后，每个卡车储位只包含一个箱子
             foreach ($warehouseBoxCollect as $warehouseBox) {
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
                 $manager->setMeta(["entryId" => $warehouseEntry->entryId]);
                 $manager->doInventory();
             }
 
-            foreach ($warehouseEntry->items as $item) {
-                // 大宗头程单，更新已上架数量
-                $item->mounted_count += $item->count;
+            // 只更新已选择且已上架的箱子中的货物数
+            foreach ($boxItems as $boxItem) {
+                $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
+                $item->mounted_count += $boxItem['count'];
                 $item->save();
             }
 
             $warehouseEntry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
+            $warehouseEntry->is_truck = $isTruck;
+            $warehouseEntry->is_transport = $isTransport;
             $warehouseEntry->save();
             $warehouseEntry->saveStateTable();
         });

@@ -19,7 +19,7 @@ class BulkWarehouseBox
     private $meta = [];
     private $inventoryManager = null;
 
-    public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false)
+    public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false, $isTransport = false)
     {
         $this->tracking = $tracking;
         $this->source = $source;
@@ -28,7 +28,11 @@ class BulkWarehouseBox
         $this->barcodes = collect($barcodes);
         $this->unExistBarcodes = collect($unExistBarcodes);
 
-        $this->storageType = $isTruck ? BulkWarehouseStorage::TYPE_TRUCK : BulkWarehouseStorage::TYPE_BOX;
+        if ($isTruck) {
+            $this->storageType = $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK : BulkWarehouseStorage::TYPE_TRUCK;
+        } else {
+            $this->storageType = $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_BOX : BulkWarehouseStorage::TYPE_BOX;
+        }
 
         $this->buildItems();
     }
@@ -41,16 +45,16 @@ class BulkWarehouseBox
     }
 
     // 上架箱子 只包含一种产品*数量 有来源
-    public static function putAwayBuild($barcode, $warehouseId, $source, $tracking = null, $isTruck = false)
+    public static function putAwayBuild($barcode, $warehouseId, $source, $tracking = null, $isTruck = false, $isTransport = false)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static($tracking, $barcode, $warehouseId, $source, [], $isTruck);
+        return new static($tracking, $barcode, $warehouseId, $source, [], $isTruck, $isTransport);
     }
 
     // 完整构建
-    public static function build($barcodes, $warehouseId, $source, $tracking = null, $unExistBarcodes = [], $isTruck = false)
+    public static function build($barcodes, $warehouseId, $source, $tracking = null, $unExistBarcodes = [], $isTruck = false, $isTransport = false)
     {
-        return new static($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes, $isTruck);
+        return new static($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes, $isTruck, $isTransport);
     }
 
     public static function wrapBarcodes($barcode)
@@ -76,9 +80,7 @@ class BulkWarehouseBox
             // 传barcode则根据当前归属仓库查询产品
             if (!isset($barcode['commodity'])) {
                 $barcode['commodity'] = BulkCommodity::query()
-                    ->withoutGlobalScope(
-                        \App\Scopes\DataAccessScope::class
-                    )
+                    ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                     ->where('barCode', $barcode['barcode'])
                     ->first();
             }

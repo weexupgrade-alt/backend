@@ -29,11 +29,6 @@ trait AdminWarehouseEntriesController
         return 'admin.warehouse-entries';
     }
 
-    protected function putAwayGetUrl()
-    {
-        return route('admin.warehouse-entry-box-items.put-away', ['id' => 'id']);
-    }
-
     public function index(Request $request)
     {
         $state = $request->input('state', 'shipping');
