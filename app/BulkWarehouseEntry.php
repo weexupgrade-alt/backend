@@ -118,6 +118,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
         $warehouseBoxes = [];
         foreach ($tempBoxItemMap as $boxItems) {
+            if ($arrivedTruckCount > count($tempBoxItemMap)) {
+                throw new LogicException("Truck tray count validate error.");
+            }
             $boxCountPerContainer = ceil(count($tempBoxItemMap) / $arrivedTruckCount);
             $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, $isTruck, $boxCountPerContainer, $isTransport);
         }
