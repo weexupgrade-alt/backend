@@ -59,8 +59,8 @@ class BulkWarehouseEntriesController extends BaseController
             return $this->response([], '该入库单已上架且为转运，不可修改为非转运', 400);
         }
 
-        \DB::transaction(function ()  use ($warehouseEntry, $boxItems, $isTruck, $isTransport) {
-            $warehouseBoxCollect = $warehouseEntry->transformToStorageBoxes($boxItems, $isTruck, $isTransport);
+        \DB::transaction(function ()  use ($warehouseEntry, $boxItems, $isTruck, $arrivedTruckCount, $isTransport) {
+            $warehouseBoxCollect = $warehouseEntry->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
             // TODO arrivedTruckCount怎么处理？旧版平均分了以后，每个卡车储位只包含一个箱子
             foreach ($warehouseBoxCollect as $warehouseBox) {
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);

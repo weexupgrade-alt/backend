@@ -139,7 +139,6 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         // 释放储位
         $this->user_id = null;
-        $this->type = null;
         $this->source = null;
         $this->save();
 
@@ -150,7 +149,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     }
 
     // 尝试占用储位
-    public function tryHold($userId, $type, $source)
+    public function tryHold($userId, $source)
     {
         if ($this->user_id) {
             return;
@@ -158,14 +157,13 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         // 保存储位
         $this->user_id = $userId;
-        $this->type = $type;
         $this->source = $source;
         $this->save();
 
         // 保存储位占用历史
         $this->histories()->create([
             'user_id' => $userId,
-            'type' => $type,
+            'type' => $this->type,
             'source' => $source,
             'held_at' => Carbon::now(),
         ]);
@@ -179,83 +177,55 @@ class BulkWarehouseStorage extends Model implements Auditable
         $warehouseId = $box->warehouseId();
 
         $container = null;
+        $existsContainer = null;
+        $boxCountPerContainer = $box->boxCountPerContainer();
 
-        if ($storageType == self::TYPE_TRANSPORT_TRUCK) {
-            // 卡车批次每次都直接分配新储位
-            $container = BulkWarehouseStorage::query()
-                ->where('warehouse_id', $warehouseId)
-                ->where('container_id', 'like', 'TRSTRK%') // TODO 需要区分转运的卡车储位
-                ->whereNull('type')
-                ->whereNull('user_id')
-                ->orderBy('numeric_container_id', 'asc')
-                ->first();
-        }
-
-        if ($storageType == self::TYPE_TRANSPORT_BOX) {
+        if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
+            $tracking = $box->trackingNumber();
             $containerQuery = BulkWarehouseStorage::query()
                 ->where('warehouse_id', $warehouseId)
-                ->where('container_id', 'not like', 'TRK%')
-                ->where('container_id', 'not like', 'TRSTRK%') // TODO 需要区分转运的箱子储位
-                ->where(function ($query) {
-                    return $query->where('type', self::TYPE_TRANSPORT_BOX)
-                        ->orWhereNull('type');
-                })
+                ->where('type', $storageType)
                 ->orderBy('numeric_container_id', 'asc');
 
-            $userContainerQuery = clone $containerQuery;
-            $userContainerQuery = $userContainerQuery
+            $existsContainerQuery = clone $containerQuery;
+            $existsContainerQuery = $existsContainerQuery
                 ->where('user_id', $userId)
-                ->where('source', $source);
+                ->where('source', $source)
+                ->withCount('storageBoxes')
+                ->whereHas('storageBoxes', function ($query) use ($tracking) {
+                    return $query->where('tracking_no', $tracking);
+                });
 
-            if ($source == self::SOURCE_WAREHOUSE_ENTRY) {
-                // 大宗头程上架 每个储位放置的箱子不超过20个
-                $tracking = $box->trackingNumber();
-                $userContainer = $userContainerQuery
-                    ->withCount('storageBoxes')
-                    ->whereHas('storageBoxes', function ($query) use ($tracking) {
-                        return $query->where('tracking_no', $tracking);
-                    })
+            if ($boxCountPerContainer) {
+                $existsContainer = $existsContainerQuery
                     ->get()
-                    ->filter(function ($container) {
-                        return $container->storage_boxes_count < 20;
+                    ->filter(function ($container) use($boxCountPerContainer) {
+                        return $container->storage_boxes_count < $boxCountPerContainer;
                     })
                     ->first();
-            } else {
+            }
+
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->first();
+        }
+
+        if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {
+            if ($storageType == self::TYPE_TRANSPORT_BOX && $source != self::SOURCE_WAREHOUSE_ENTRY) {
                 throw new InventoryException("Invalid transport box source.");
             }
 
-            $container = $userContainer ?? $containerQuery->whereNull('user_id')->first();
-        }
-
-        if ($storageType == self::TYPE_TRUCK) {
-            // 卡车批次每次都直接分配新储位
-            $container = BulkWarehouseStorage::query()
-                ->where('warehouse_id', $warehouseId)
-                ->where('container_id', 'like', 'TRK%')
-                ->whereNull('type')
-                ->whereNull('user_id')
-                ->orderBy('numeric_container_id', 'asc')
-                ->first();
-        }
-
-        if ($storageType == self::TYPE_BOX) {
             $containerQuery = BulkWarehouseStorage::query()
                 ->where('warehouse_id', $warehouseId)
-                ->where('container_id', 'not like', 'TRK%')
-                ->where(function ($query) {
-                    return $query->where('type', self::TYPE_BOX)
-                        ->orWhereNull('type');
-                })
+                ->where('type', $storageType)
                 ->orderBy('numeric_container_id', 'asc');
 
-            $userContainerQuery = clone $containerQuery;
-            $userContainerQuery = $userContainerQuery
+            $existsContainerQuery = clone $containerQuery;
+            $existsContainerQuery = $existsContainerQuery
                 ->where('user_id', $userId)
                 ->where('source', $source);
 
             if ($source == self::SOURCE_RETURN_PLAN_ENTRY) {
                 // 退仓储位占用 每个储位放置的箱子不超过30个
-                $userContainer = $userContainerQuery
+                $existsContainer = $existsContainerQuery
                     ->withCount('storageBoxes')
                     ->get()
                     ->filter(function ($container) {
@@ -265,7 +235,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             } elseif ($source == self::SOURCE_FROM_COMMODITY) {
                 $commodityId = $box->getMeta('commodity_id');
                 // 小包产品转大宗上架 以原小包的体积每个储位最多放2立方米
-                $userContainer = $userContainerQuery
+                $existsContainer = $existsContainerQuery
                     ->whereHas('storageBoxes.items', function ($query) use ($commodityId) {
                         return $query->where('commodity_id', $commodityId);
                     })
@@ -273,8 +243,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->filter(function ($container) {
                         return $container->storageBoxes->reduce(function ($carry, $box) {
                             return $carry + $box->items->sum(function ($item) {
-                                return $item->mounted_count *
-                                    $item->commodity->volume('m');
+                                return $item->mounted_count * $item->commodity->volume('m');
                             });
                         }, 0) < 2;
                     })
@@ -282,7 +251,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
                 // 大宗头程上架 每个储位放置的箱子不超过20个
                 $tracking = $box->trackingNumber();
-                $userContainer = $userContainerQuery
+                $existsContainer = $existsContainerQuery
                     ->withCount('storageBoxes')
                     ->whereHas('storageBoxes', function ($query) use ($tracking) {
                         return $query->where('tracking_no', $tracking);
@@ -294,7 +263,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->first();
             }
 
-            $container = $userContainer ?? $containerQuery->whereNull('user_id')->first();
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->first();
         }
 
         if (is_null($container)) {
@@ -362,11 +331,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         // 尝试占用储位
-        $container->tryHold(
-            $box->userId(),
-            $box->storageType(),
-            $box->sourceFrom()
-        );
+        $container->tryHold($box->userId(), $box->sourceFrom());
 
         // 上架所分配的储位ID
         return $container;

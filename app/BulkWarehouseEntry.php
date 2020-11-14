@@ -100,32 +100,33 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     }
 
     // 头程中的分箱转化为放置进储位的分箱
-    public function transformToStorageBoxes($boxItems, $isTruck, $isTransport)
+    public function transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport)
     {
-        $tempBoxItems = [];
+        $tempBoxItemMap = [];
         foreach($boxItems as $boxItem) {
             $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
             if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
                 throw new LogicException("Box item validate error.");
             }
 
-            if (!isset($tempBoxItems[$boxItem['box_id']])) {
-                $tempBoxItems[$boxItem['box_id']] = [];
+            if (!isset($tempBoxItemMap[$boxItem['box_id']])) {
+                $tempBoxItemMap[$boxItem['box_id']] = [];
             }
 
-            $tempBoxItems[$boxItem['box_id']][$boxItem['commodity_id']] = $boxItem['count'];
+            $tempBoxItemMap[$boxItem['box_id']][$boxItem['commodity_id']] = $boxItem['count'];
         }
 
         $warehouseBoxes = [];
-        foreach ($tempBoxItems as $boxItems) {
-            $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, $isTruck, $isTransport);
+        foreach ($tempBoxItemMap as $boxItems) {
+            $boxCountPerContainer = ceil(count($tempBoxItemMap) / $arrivedTruckCount);
+            $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, $isTruck, $boxCountPerContainer, $isTransport);
         }
 
         return $warehouseBoxes;
     }
 
     // 使用产品和数量构造储位箱子对象
-    private function buildBulkWarehouseBox($boxItems, $isTruck=false, $isTransport=false)
+    private function buildBulkWarehouseBox($boxItems, $isTruck=false, $boxCountPerContainer=null, $isTransport=false)
     {
         $barcodes = [];
 
@@ -146,6 +147,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             null,
             $isTruck,
+            $boxCountPerContainer,
             $isTransport
         );
         $box->setMeta('entryId', $this->entryId);

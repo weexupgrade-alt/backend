@@ -10,6 +10,7 @@ class BulkWarehouseBox
     protected $barcodes;
     protected $unExistBarcodes;
     protected $storageType;
+    protected $boxCountPerContainer;
     protected $source;
 
     protected $userId;
@@ -19,7 +20,7 @@ class BulkWarehouseBox
     private $meta = [];
     private $inventoryManager = null;
 
-    public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false, $isTransport = false)
+    public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false, $boxCountPerContainer = null, $isTransport = false)
     {
         $this->tracking = $tracking;
         $this->source = $source;
@@ -29,6 +30,7 @@ class BulkWarehouseBox
         $this->unExistBarcodes = collect($unExistBarcodes);
 
         if ($isTruck) {
+            $this->boxCountPerContainer = $boxCountPerContainer;
             $this->storageType = $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK : BulkWarehouseStorage::TYPE_TRUCK;
         } else {
             $this->storageType = $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_BOX : BulkWarehouseStorage::TYPE_BOX;
@@ -41,20 +43,20 @@ class BulkWarehouseBox
     public static function outboundBuild($barcode, $warehouseId)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static(null, $barcode, $warehouseId, '', [], false);
+        return new static(null, $barcode, $warehouseId, '', [], false, null, false);
     }
 
     // 上架箱子 只包含一种产品*数量 有来源
-    public static function putAwayBuild($barcode, $warehouseId, $source, $tracking = null, $isTruck = false, $isTransport = false)
+    public static function putAwayBuild($barcode, $warehouseId, $source, $tracking = null, $isTruck = false, $boxCountPerContainer = null, $isTransport = false)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static($tracking, $barcode, $warehouseId, $source, [], $isTruck, $isTransport);
+        return new static($tracking, $barcode, $warehouseId, $source, [], $isTruck, $boxCountPerContainer, $isTransport);
     }
 
     // 完整构建
-    public static function build($barcodes, $warehouseId, $source, $tracking = null, $unExistBarcodes = [], $isTruck = false, $isTransport = false)
+    public static function build($barcodes, $warehouseId, $source, $tracking = null, $unExistBarcodes = [], $isTruck = false, $boxCountPerContainer = null, $isTransport = false)
     {
-        return new static($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes, $isTruck, $isTransport);
+        return new static($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes, $isTruck, $boxCountPerContainer, $isTransport);
     }
 
     public static function wrapBarcodes($barcode)
@@ -135,6 +137,11 @@ class BulkWarehouseBox
     public function items()
     {
         return $this->items;
+    }
+
+    public function boxCountPerContainer()
+    {
+        return $this->boxCountPerContainer;
     }
 
     public function trackingNumber()
