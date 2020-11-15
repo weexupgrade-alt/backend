@@ -121,15 +121,14 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             if ($arrivedTruckCount > count($tempBoxItemMap)) {
                 throw new LogicException("Truck tray count validate error.");
             }
-            $boxCountPerContainer = ceil(count($tempBoxItemMap) / $arrivedTruckCount);
-            $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, $isTruck, $boxCountPerContainer, $isTransport);
+            $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
         }
 
         return $warehouseBoxes;
     }
 
     // 使用产品和数量构造储位箱子对象
-    private function buildBulkWarehouseBox($boxItems, $isTruck=false, $boxCountPerContainer=null, $isTransport=false)
+    private function buildBulkWarehouseBox($boxItems, $isTruck=false, $arrivedTruckCount=null, $isTransport=false)
     {
         $barcodes = [];
 
@@ -150,7 +149,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             null,
             $isTruck,
-            $boxCountPerContainer,
+            $arrivedTruckCount,
             $isTransport
         );
         $box->setMeta('entryId', $this->entryId);

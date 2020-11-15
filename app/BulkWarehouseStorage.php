@@ -180,7 +180,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $existsContainer = null;
 
         if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
-            $boxCountPerContainer = $box->boxCountPerContainer();
+            $forceContainerCount = $box->forceContainerCount();
             $tracking = $box->trackingNumber();
 
             $containerQuery = BulkWarehouseStorage::query()
@@ -192,17 +192,16 @@ class BulkWarehouseStorage extends Model implements Auditable
             $existsContainerQuery = $existsContainerQuery
                 ->where('user_id', $userId)
                 ->where('source', $source)
-                ->withCount('storageBoxes')
                 ->whereHas('storageBoxes', function ($query) use ($tracking) {
                     return $query->where('tracking_no', $tracking);
                 });
 
-            if ($boxCountPerContainer) {
+            $existsContainerCountQuery = clone $existsContainerQuery;
+            if ($existsContainerCountQuery->count() >= $forceContainerCount) {
                 $existsContainer = $existsContainerQuery
+                    ->withCount('storageBoxes')
                     ->get()
-                    ->filter(function ($container) use($boxCountPerContainer) {
-                        return $container->storage_boxes_count < $boxCountPerContainer;
-                    })
+                    ->sortBy('storage_boxes_count')
                     ->first();
             }
 
