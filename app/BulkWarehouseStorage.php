@@ -10,56 +10,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 use Carbon\Carbon;
 use App\BulkCommodity;
 
-class BulkStorageCache
-{
-    private $changedStorages = [];
-
-    public function result()
-    {
-        return $this->changedStorages;
-    }
-
-    public function cacheChangedStorage(
-        $containerID,
-        $warehouseID,
-        $tracking,
-        $count
-    ) {
-        /*
-         * [
-         *   [
-         *     'container_id' => '',
-         *     'tracking' => '',
-         *     'warehouse_id' => '',
-         *     'count' => ''
-         *   ]
-         * ]
-         */
-        $found = null;
-        foreach ($this->changedStorages as $key => $storage) {
-            if (
-                $storage['container_id'] == $containerID &&
-                $storage['warehouse_id'] == $warehouseID &&
-                $storage['tracking'] == $tracking
-            ) {
-                $found = $key;
-            }
-        }
-
-        if (is_null($found)) {
-            $this->changedStorages[] = [
-                'container_id' => $containerID,
-                'warehouse_id' => $warehouseID,
-                'tracking' => $tracking,
-                'count' => $count,
-            ];
-            return;
-        }
-
-        $this->changedStorages[$found]['count'] += $count;
-    }
-}
-
 class BulkWarehouseStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -167,6 +117,55 @@ class BulkWarehouseStorage extends Model implements Auditable
             'source' => $source,
             'held_at' => Carbon::now(),
         ]);
+    }
+
+    public static function getOrderedContainers($commodityId, $warehouseId, $pickBefore = null)
+    {
+        $items = collect([]);
+
+        if (is_null($pickBefore)) {
+            $pickBefore = Carbon::now();
+        }
+
+        $sources = BulkWarehouseStorage::outboundOrderBySource();
+        $query = BulkStorageBoxItem::query()
+            ->join( 'bulk_storage_boxes', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
+            ->join( 'bulk_warehouse_storages', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
+            ->select( 'bulk_storage_box_items.*', 'bulk_warehouse_storages.container_id', 'bulk_warehouse_storages.source')
+            ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
+            ->where('commodity_id', $commodityId)
+            ->where('mounted_count', '>', 0)
+            ->where('bulk_storage_box_items.created_at', '<=', $pickBefore) // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
+            ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
+            ->orderBy('id', 'desc');
+
+        // 小转大，大宗头程，退仓扫描 按顺序提取
+        foreach ($sources as $source) {
+            $sourceQuery = clone $query;
+            $sourceItems = $sourceQuery
+                ->whereHas('box.container', function ($query) use ($source) {
+                    return $query
+                        ->where('source', $source)
+                        ->where('type', BulkWarehouseStorage::TYPE_BOX);
+                })
+                ->get();
+            if ($sourceItems->isNotEmpty()) {
+                $items = $items->merge($sourceItems);
+            }
+        }
+
+        // 卡车批次 提取
+        $truckQuery = clone $query;
+        $truckItems = $truckQuery
+            ->whereHas('box.container', function ($query) {
+                return $query->where('type', BulkWarehouseStorage::TYPE_TRUCK);
+            })
+            ->get();
+        if ($truckItems->isNotEmpty()) {
+            $items = $items->merge($truckItems);
+        }
+
+        return $items;
     }
 
     public static function allocateContainer(BulkWarehouseBox $box)
@@ -344,10 +343,8 @@ class BulkWarehouseStorage extends Model implements Auditable
             throw new InventoryException(__("exceptions.commodity-not-found", ['commodityId' => $commodityId]));
         }
 
-        $items = $commodity->storagesWithOrderBy($warehouseId);
-
         $totalCount = 0;
-
+        $items = self::getOrderedContainers($commodityId, $warehouseId);
         foreach ($items as $item) {
             $totalCount += $item->mounted_count;
         }
@@ -362,12 +359,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $remainNeedCount = $needCount;
         $cache = new BulkStorageCache();
 
-        \DB::transaction(function () use (
-            &$cache,
-            $warehouseId,
-            $items,
-            $remainNeedCount
-        ) {
+        \DB::transaction(function () use ( &$cache, $warehouseId, $items, $remainNeedCount) {
             foreach ($items as $item) {
                 // 该位置扣完之后还缺多少
                 $itemRemainCount = $item->mounted_count - $remainNeedCount;
@@ -452,5 +444,50 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+    }
+}
+
+class BulkStorageCache
+{
+    private $changedStorages = [];
+
+    public function result()
+    {
+        return $this->changedStorages;
+    }
+
+    public function cacheChangedStorage( $containerID, $warehouseID, $tracking, $count) {
+        /*
+         * [
+         *   [
+         *     'container_id' => '',
+         *     'tracking' => '',
+         *     'warehouse_id' => '',
+         *     'count' => ''
+         *   ]
+         * ]
+         */
+        $found = null;
+        foreach ($this->changedStorages as $key => $storage) {
+            if (
+                $storage['container_id'] == $containerID &&
+                $storage['warehouse_id'] == $warehouseID &&
+                $storage['tracking'] == $tracking
+            ) {
+                $found = $key;
+            }
+        }
+
+        if (is_null($found)) {
+            $this->changedStorages[] = [
+                'container_id' => $containerID,
+                'warehouse_id' => $warehouseID,
+                'tracking' => $tracking,
+                'count' => $count,
+            ];
+            return;
+        }
+
+        $this->changedStorages[$found]['count'] += $count;
     }
 }

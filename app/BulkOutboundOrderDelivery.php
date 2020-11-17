@@ -45,7 +45,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function boxes()
     {
-        return $this->hasMany(BulkOutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('created_at');
+        return $this->hasMany(BulkOutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');
     }
 
     public function order()

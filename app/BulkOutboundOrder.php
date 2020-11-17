@@ -205,7 +205,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function deliveries()
     {
-        return $this->hasMany(BulkOutboundOrderDelivery::class, 'order_id')->orderBy('created_at');
+        return $this->hasMany(BulkOutboundOrderDelivery::class, 'order_id')->orderBy('id');
     }
 
     public function boxes()
@@ -1533,7 +1533,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $s[$item->commodity_id] = [
                         "commodity" => $item->commodity,
                         "sum" => $item->count,
-                        "storages" => $item->commodity->storagesWithOrderBy($this->warehouse_id, $this->canPrintBatchAt()),
+                        "storages" => BulkWarehouseStorage::getOrderedContainers($item->commodity_id, $this->warehouse_id, $this->canPrintBatchAt()),
                         "storageSum" => $item->commodity->warehouseStorageCount($this->warehouse_id),
                     ];
                     continue;

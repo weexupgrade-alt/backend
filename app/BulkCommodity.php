@@ -207,69 +207,6 @@ class BulkCommodity extends Commodity implements Auditable
         $this->logStorageChange($meta, $beforeCount, $newCount, $warehouseId);
     }
 
-    public function storagesWithOrderBy($warehouseId, $pickBefore = null)
-    {
-        $items = collect([]);
-
-        if (is_null($pickBefore)) {
-            $pickBefore = Carbon::now();
-        }
-
-        $sources = BulkWarehouseStorage::outboundOrderBySource();
-        $query = BulkStorageBoxItem::query()
-            ->join(
-                'bulk_storage_boxes',
-                'bulk_storage_box_items.box_id',
-                '=',
-                'bulk_storage_boxes.id'
-            )
-            ->join(
-                'bulk_warehouse_storages',
-                'bulk_storage_boxes.container_id',
-                '=',
-                'bulk_warehouse_storages.id'
-            )
-            ->select(
-                'bulk_storage_box_items.*',
-                'bulk_warehouse_storages.container_id',
-                'bulk_warehouse_storages.source'
-            )
-            ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
-            ->where('commodity_id', $this->id)
-            ->where('mounted_count', '>', 0)
-            ->where('bulk_storage_box_items.created_at', '<=', $pickBefore) // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
-            ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
-            ->orderBy('id', 'desc');
-
-        // 小转大，大宗头程，退仓扫描 按顺序提取
-        foreach ($sources as $source) {
-            $sourceQuery = clone $query;
-            $sourceItems = $sourceQuery
-                ->whereHas('box.container', function ($query) use ($source) {
-                    return $query
-                        ->where('source', $source)
-                        ->where('type', BulkWarehouseStorage::TYPE_BOX);
-                })
-                ->get();
-            if ($sourceItems->isNotEmpty()) {
-                $items = $items->merge($sourceItems);
-            }
-        }
-
-        // 卡车批次 提取
-        $truckQuery = clone $query;
-        $truckItems = $truckQuery
-            ->whereHas('box.container', function ($query) {
-                return $query->where('type', BulkWarehouseStorage::TYPE_TRUCK);
-            })
-            ->get();
-        if ($truckItems->isNotEmpty()) {
-            $items = $items->merge($truckItems);
-        }
-
-        return $items;
-    }
-
     public function storageByWarehouseId($warehouseId)
     {
         $warehouse = $this->warehouses()
@@ -452,10 +389,8 @@ class BulkCommodity extends Commodity implements Auditable
             throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $commodityId]));
         }
 
-        $items = $commodity->storagesWithOrderBy($warehouseId);
-
         $totalCount = 0;
-
+        $items = BulkWarehouseStorage::getOrderedContainers($commodityId, $warehouseId);
         foreach ($items as $item) {
             $totalCount += $item->mounted_count;
         }

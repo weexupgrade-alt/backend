@@ -157,11 +157,13 @@ class OutboundOrdersController extends BaseController
     {
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $type = $request->input('type');
+        $isTransport = $request->input('isTransport');
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
-        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type) {
+        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $isTransport) {
             $order = new BulkOutboundOrder();
+            $order->is_transport = $isTransport;
             $order->warehouse_id = $warehouseId;
             $order->user_id = \Auth::user()->id;
             $order->type = $type;

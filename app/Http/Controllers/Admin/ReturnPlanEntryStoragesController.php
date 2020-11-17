@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrderDeliveryItem;
+use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\ModelLog;
@@ -59,7 +60,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         }
 
         foreach ($items as $k => $item) {
-            $storageItems = $item->storagesWithOrderBy($warehouseId);
+            $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId);
             $rows = [];
             foreach ($storageItems as $key => $val) {
                 $rows[$key]['container_id'] = $val->box->container->container_id;
