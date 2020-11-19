@@ -95,6 +95,7 @@ class BulkWarehouseManager
 
                 // 库存数变更
                 $beforeCount = $warehouse->storage_count ?? 0;
+                \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
                 $afterCount = $beforeCount - $count;
 
                 $this->changedCount[] = [
