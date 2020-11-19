@@ -170,6 +170,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
         // 用户自建ERP
         $users = [
+            82115,
             81712,
             81672,
             81848,
