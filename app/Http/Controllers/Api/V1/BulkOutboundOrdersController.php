@@ -200,7 +200,7 @@ class BulkOutboundOrdersController extends ApiController
                 }
 
                 if ($order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                    $order->runEvent('confirm_order');
+                    $order->runEvent('waiting_for_ship_confirm');
                 }
 
                 $res = ["orderId" => $order->orderId];

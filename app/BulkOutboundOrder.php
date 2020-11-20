@@ -87,11 +87,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 }
             ],
             [
-                'name' => 'confirm2',
+                'name' => 'no_sub_box_confirm',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'before' => function () {
-                    // $this->validateOrderItems();
                 },
                 'after' => function () {
                     $this->saveStateTable();
@@ -99,11 +98,21 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 }
             ],
             [
-                'name' => 'confirm_order',
+                'name' => 'waiting_for_packing_slip_confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
+                'before' => function () {
+                },
+                'after' => function () {
+                    $this->saveStateTable();
+                    $this->performWarehouseHandleItems();
+                }
+            ],
+            [
+                'name' => 'waiting_for_ship_confirm',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
-                    // $this->validateOrderItems();
                 },
                 'after' => function () {
                     $this->saveStateTable();
@@ -306,8 +315,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     }
 
     // 判断是否需要自动分箱 （总数量/总sku数<3 不需要分箱）
-    public function canAutoSubBox()
+    public function noAutoSubBox()
     {
+
         $skus = explode(";", $this->skus());
         $itemsTotal = $this->countItems();
 
@@ -543,7 +553,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function createOrderFromData($data)
+    public function createOrderFromData($data, $isTransport = false)
     {
         foreach ($data as $index => $deliveryData) {
             if (!isset($deliveryData['formData'])) {
@@ -556,100 +566,78 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $addressData = $formData['consigneeAddress'];
 
             unset($formData['consigneeAddress']);
-            $items = $deliveryData['commodities'];
+
+            if (!$isTransport) {
+                $items = $deliveryData['commodities'];
+            } else if ($isTransport && isset($deliveryData['boxes'])) {
+                // boxes: [{"items": [{"commodity_id": 1, "count": 1}]}]
+                $boxes = $deliveryData['boxes'];
+                $items = collect([]);
+                foreach($boxes as $box) {
+                    foreach($box['items'] as $item) {
+                        if ($items->contains('id', $item['commodity_id'])) {
+                            $items = $items->map(function ($item, $key) use($item) {
+                                if ($item['id'] == $item['commodity_id']) {
+                                    $item['count'] += $item['count'];
+                                }
+                                return $item;
+                            });
+                        } else {
+                            $items = $items->merge($item);
+                        }
+                    }
+                }
+                $items = $items->all();
+            } else {
+                throw new LogicException("Invalid bulk outbound order transport params.");
+            }
 
             // 发货信息
             $delivery = new BulkOutboundOrderDelivery($formData);
             $this->deliveries()->save($delivery);
 
-            //检测用户是否有亚马逊账号
-            if (\Auth::user()->isMws() && $this->type == BulkOutboundOrder::TYPE_FBA) {
-                $params = [];
-                require_once(base_path('app/Services/Mws/MarketplaceWebServiceProducts/GetMatchingProductForId.php'));
-                $model = new \GetMatchingProductForId();
-                foreach ($items as $item) {
-                    $bulkCommodity = BulkCommodity::find($item['id']);
-                    //检查sku是否属于亚马逊商店
-                    try {
-                        $getMatchingProductForIdResult =
-                            $model->getMatchingProductForId('SellerSKU', $bulkCommodity->SKU);
-                        if (isset($getMatchingProductForIdResult['Error'])) {
-                            throw new LogicException($getMatchingProductForIdResult['Error']['Message']);
-                        }
-                    } catch (\Exception $ex) {
-                        throw new LogicException($ex->getMessage());
+            // 地址信息
+            if ($addressData) {
+                if ($delivery->shipTo) {
+                    $delivery->shipTo->update($addressData);
+                } else {
+                    $deliveryAddress = new OrderAddress($addressData);
+                    $delivery->shipTo()->save($deliveryAddress);
+                }
+            }
+
+            if (count($items) == 0) {
+                throw new LogicException(__("exceptions.delivery-items-error", [
+                    'index' => ($index + 1)
+                ]));
+            }
+
+            // 发货信息中包含的货物
+            foreach ($items as $item) {
+                $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                    'commodity_id' => $item['id'],
+                    'new_barcode' => isset($item['newBarcode']) ? $item['newBarcode'] : null,
+                    'count' => $item['count']
+                ]);
+
+                $delivery->items()->save($deliveryItem);
+            }
+
+            if ($isTransport) {
+                foreach($boxes as $box) {
+                    // 发货信息分箱
+                    $newBox = new BulkOutboundOrderDeliveryBox();
+                    $newBox->type = 'box';
+                    $delivery->boxes()->save($newBox);
+
+                    // 发货信息分箱包含的货物
+                    // boxes: [{"items": [{"commodity_id": 1, "count": 1}]}]
+                    foreach ($box["items"] as $item) {
+                        $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+                        $boxItem->commodity_id = $item['commodity_id'];
+                        $boxItem->count = $item['count'];
+                        $newBox->items()->save($boxItem);
                     }
-
-                    $row['sku']      = $bulkCommodity->SKU;
-                    $row['quantity'] = $item['count'];
-                    $row['width']    = $bulkCommodity->width;
-                    $row['height']   = $bulkCommodity->height;
-                    $row['length']   = $bulkCommodity->length;
-                    $row['weight']   = $bulkCommodity->weight;
-                    $params[]        = $row;
-                }
-
-                require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/CreateInboundShipmentPlan.php'));
-
-                $model = new \CreateInboundShipmentPlan();
-                try {
-                    $shipmentPlan = $model->createShipmentPlan($params);
-                    $address      = $shipmentPlan['InboundShipmentPlans']['member']['ShipToAddress'];
-
-                    $addressData['company_name'] = $address['Name'];
-                    $addressData['state']        = $address['StateOrProvinceCode'];
-                    $addressData['city']         = $address['City'];
-                    $addressData['street1']      = $address['AddressLine1'];
-                    $addressData['postal_code']  = $address['PostalCode'];
-
-                    // 地址信息
-                    if ($delivery->shipTo) {
-                        $delivery->shipTo->update($addressData);
-                    } else {
-                        $deliveryAddress = new OrderAddress($addressData);
-                        $delivery->shipTo()->save($deliveryAddress);
-                    }
-                } catch (\Exception $ex) {
-                    throw new LogicException($ex->getMessage());
-                }
-
-                //创建shipment
-                require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/CreateInboundShipment.php'));
-
-                $model = new \CreateInboundShipment();
-                try {
-                    $shipment = $model->createInboundShipment($shipmentPlan, $params);
-                } catch (\Exception $ex) {
-                    throw new LogicException($ex->getMessage());
-                }
-                $delivery->third_part_order_id = $shipment['CreateInboundShipmentResult']['ShipmentId'];
-                $delivery->save();
-            } else {
-                // 地址信息
-                if ($addressData) {
-                    if ($delivery->shipTo) {
-                        $delivery->shipTo->update($addressData);
-                    } else {
-                        $deliveryAddress = new OrderAddress($addressData);
-                        $delivery->shipTo()->save($deliveryAddress);
-                    }
-                }
-
-                if (count($items) == 0) {
-                    throw new LogicException(__("exceptions.delivery-items-error", [
-                        'index' => ($index + 1)
-                    ]));
-                }
-
-                // 需求货物信息
-                foreach ($items as $item) {
-                    $deliveryItem = new BulkOutboundOrderDeliveryItem([
-                        'commodity_id' => $item['id'],
-                        'new_barcode' => $item['newBarcode'] ?? null,
-                        'count' => $item['count']
-                    ]);
-
-                    $delivery->items()->save($deliveryItem);
                 }
             }
         }

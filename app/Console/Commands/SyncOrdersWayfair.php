@@ -1136,7 +1136,7 @@ class SyncOrdersWayfair extends Command
                     if ($bulkOrder) {
                         if ($bulkOrder->state == BulkOutboundOrder::STATE_DRAFT) {
                             Helper::WriteLog('zipto_sales', $val['poNumber'] . " confirm...");
-                            $bulkOrder->runEvent('confirm_order');
+                            $bulkOrder->runEvent('waiting_for_ship_confirm');
                         }
                         continue;
                     }
@@ -1300,7 +1300,7 @@ class SyncOrdersWayfair extends Command
 
                         $this->createOrderMeta($order, $val, $boxMap, $boxItemMap, $accessData, $labelInfos, $carrierCode);
 
-                        $order->runEvent('confirm_order');
+                        $order->runEvent('waiting_for_ship_confirm');
                     });
                 } catch (\Exception $e) {
                     Helper::WriteLog('zipto_sales', "[Wayfair] " . $val['poNumber'] . " " . $e->getMessage() . " " . $e->getTraceAsString() . " " . json_encode($val));

@@ -158,6 +158,7 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $type = $request->input('type');
         $isTransport = $request->input('isTransport');
+        // $deliveries["boxes"]: [{"items": [{"commodity_id": 1, "count": 1}]}]
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
@@ -172,7 +173,7 @@ class OutboundOrdersController extends BaseController
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
                 $order->createWayfairOrderFromData($boxes);
             } else {
-                $order->createOrderFromData($deliveries);
+                $order->createOrderFromData($deliveries, $isTransport);
             }
         });
 
@@ -203,10 +204,12 @@ class OutboundOrdersController extends BaseController
         try {
             if ($eventName == 'confirm') {
                 if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                    $order->runEvent('confirm_order');
+                    $order->runEvent('waiting_for_ship_confirm');
+                } else if ($order->is_transport) {
+                     $order->runEvent('waiting_for_packing_slip_confirm');
                 } else {
-                    if ($order->canAutoSubBox()) {
-                        $order->runEvent('confirm2');
+                    if ($order->noAutoSubBox()) {
+                        $order->runEvent('no_sub_box_confirm');
                     } else {
                         $order->runEvent('confirm');
                     }
