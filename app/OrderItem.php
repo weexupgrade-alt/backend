@@ -66,14 +66,13 @@ class OrderItem extends Model implements Auditable
 
     public function orderSortingCount()
     {
-        $order = $this->getOrder();
+        $order = $this->orderable;
 
-        if (
-            $order &&
-            ($order->isState(OutboundOrder::STATE_SORTING) ||
-                $order->isState(OutboundOrder::STATE_SORTED) ||
-                $order->isState(OutboundOrder::STATE_UNCHARGED))
-        ) {
+        if ($order && (
+            $order->isState(OutboundOrder::STATE_SORTING) ||
+            $order->isState(OutboundOrder::STATE_SORTED) ||
+            $order->isState(OutboundOrder::STATE_UNCHARGED)
+        )) {
             $orderSortingCount = $this->count;
         } else {
             $orderSortingCount = 0;
