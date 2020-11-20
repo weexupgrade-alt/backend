@@ -31,6 +31,17 @@ class OrderItem extends Model implements Auditable
         return $this->belongsTo(Commodity::class);
     }
 
+    public function getOrder()
+    {
+        $order = $this->orderable;
+
+        if(!$order && $this->orderable_type == OutboundOrder::class) {
+            $order = OutboundOrder::onlyTrashed()->find($this->orderable_id);
+        }
+
+        return $order;
+    }
+
     public static function getOnlyOneSKUSmallOutBoundOrders($fromTimeStr, $commodityIds)
     {
         return self::query()
@@ -55,7 +66,7 @@ class OrderItem extends Model implements Auditable
 
     public function orderSortingCount()
     {
-        $order = $this->orderable;
+        $order = $this->getOrder();
 
         if (
             $order &&
@@ -73,19 +84,24 @@ class OrderItem extends Model implements Auditable
 
     public function otherSortingCount()
     {
-        $order = $this->orderable;
+        $order = $this->getOrder();
 
         // 总占用数量
         $totalSortingCount = $this->commodity->sortingCountByWarehouse($order->warehouse_id);
 
         // 其它订单占用数 = 总占用数 - 本订单占用数
-        return $totalSortingCount - $this->orderSortingCount();
+        $otherSortingCount = $totalSortingCount - $this->orderSortingCount();
+        if ($otherSortingCount < 0) {
+            return 0;
+        }
+
+        return $otherSortingCount;
     }
 
     // 库存充足
     public function isSufficiency()
     {
-        $order = $this->orderable;
+        $order = $this->getOrder();
 
         // 商品库存数量
         $totalCount = $this->commodity->totalCountByWarehouse($order->warehouse_id);
