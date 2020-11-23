@@ -355,6 +355,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('bulk-warehouse-entries/{id}/print', 'BulkWarehouseEntriesController@print')->name('admin.bulk-warehouse-entries.print');
     Route::patch('bulk-warehouse-entries/{id}/change-to-on-shelves-state', 'BulkWarehouseEntriesController@changeToOnShelvesState')->name('admin.bulk-warehouse-entries.change-to-on-shelves-state');
     Route::resource('bulk-warehouse-entries', 'BulkWarehouseEntriesController', ['as' => 'admin']);
+    Route::get('bulk-warehouse-entries/search', 'BulkWarehouseEntriesController@search')->name('admin.bulk-warehouse-entries.search');
     Route::post('bulk-warehouse-entries/put-away', 'BulkWarehouseEntriesController@doPutAway')->name('admin.bulk-warehouse-entries.do-put-away');
     Route::any('bulk-warehouse-entries/{id}/items-check', 'BulkWarehouseEntriesController@itemsCheck')->name('admin.bulk-warehouse-entries.items-check');
 

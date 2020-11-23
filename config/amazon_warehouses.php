@@ -258,7 +258,7 @@ return [
         "warehouse_code" => "ONT6",
         "address1" => "24208 San Michele Rd ",
         "address2" => "",
-        "city" => "MorenoValley",
+        "city" => "Moreno Valley",
         "state" => "CA",
         "zipcode" => "92551"
     ],
@@ -267,7 +267,7 @@ return [
         "warehouse_code" => "ONT8",
         "address1" => "24300 Nandina Ave ",
         "address2" => "",
-        "city" => "MorenoValley",
+        "city" => "Moreno Valley",
         "state" => "CA",
         "zipcode" => "92551"
     ],
