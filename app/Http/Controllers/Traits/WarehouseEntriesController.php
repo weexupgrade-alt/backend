@@ -125,6 +125,7 @@ trait WarehouseEntriesController
     {
         $boxes = $request->input('data.boxes');
         $type = $request->input('data.type');
+        $isTransport = $request->input('data.isTransport');
         $directOrderIds = $request->input('data.directOrderIds');
 
         if ($type == 'direct_order') {
@@ -139,7 +140,7 @@ trait WarehouseEntriesController
 
         $data = $this->beforeStore($request);
 
-        DB::transaction(function () use ($data, $boxes, $type, $directOrderIds) {
+        DB::transaction(function () use ($data, $boxes, $type, $isTransport, $directOrderIds) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
             if ($type == 'direct_order') {
@@ -148,6 +149,11 @@ trait WarehouseEntriesController
 
             $data['user_id'] = Auth::user()->id;
             $warehouseEntry = new $warehouseEntryModelName($data);
+
+            if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
+                $warehouseEntry->is_transport = $isTransport;
+            }
+
             $warehouseEntry->save();
 
             if ($type == 'direct_order') {
