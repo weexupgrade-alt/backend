@@ -47,6 +47,7 @@ trait WarehouseEntriesController
     {
         $state   = $request->input('state', 'shipping');
         $entryId = $request->input('entryId', null);
+        $isTransport = $request->input('isTransport');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $resourcesQuery = $this->getResourceQuery()
@@ -59,6 +60,9 @@ trait WarehouseEntriesController
             $resourcesQuery->where('entryId', 'like', 'A%');
         } else {
             $resourcesQuery->where('entryId', 'like', 'BA%');
+            if ($isTransport) {
+                $resourcesQuery->where('is_transport', $isTransport);
+            }
         }
 
         if (isset($entryId)) {
