@@ -35,8 +35,11 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
             $query = BulkWarehouseEntryBoxItem::query();
 
             if ($shouldChecked) {
-                $query = $query->where('state', static::STATE_CHECKED);
+                $query = $query->whereHas('box', function($q) {
+                    $q->where('state', static::STATE_CHECKED);
+                });
             }
+
             $item = $query->where('box_id', $this->id)
                 ->where('commodity_id', $item['commodity_id'])
                 ->where('mounted_count', $item['count'])
