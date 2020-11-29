@@ -8,6 +8,7 @@ use App\BulkCommodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseBox;
+use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
@@ -75,8 +76,7 @@ class BulkWarehouseEntriesController extends BaseController
             // 只更新已选择且已上架的箱子中的货物数
             foreach ($boxItems as $boxItem) {
                 $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
-                $item->mounted_count += $boxItem['count'];
-                $item->save();
+                $item->check($boxItem['count']);
             }
 
             $warehouseEntry->state = BulkWarehouseEntry::STATE_ON_SHELVES;

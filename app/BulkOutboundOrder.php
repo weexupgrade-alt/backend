@@ -570,17 +570,22 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (!$isTransport) {
                 $items = $deliveryData['commodities'];
             } else if ($isTransport && isset($deliveryData['boxes'])) {
-                // boxes: [{"items": [{"commodity_id": 1, "count": 1}]}]
+                // $deliveries["boxes"]: [{"box_id": 123, "items": [{"commodity_id": 1, "count": 1}]}]
+                $box = BulkWarehouseEntryBox::find($deliveryData['box_id']);
+                if (!$box->validateTransport()) {
+                    throw new LogicException("Invalid bulk outbound order box params.");
+                }
+
                 $boxes = $deliveryData['boxes'];
                 $items = collect([]);
                 foreach($boxes as $box) {
                     foreach($box['items'] as $item) {
                         if ($items->contains('id', $item['commodity_id'])) {
-                            $items = $items->map(function ($item, $key) use($item) {
-                                if ($item['id'] == $item['commodity_id']) {
-                                    $item['count'] += $item['count'];
+                            $items = $items->map(function ($value, $key) use($item) {
+                                if ($value['id'] == $item['commodity_id']) {
+                                    $value['count'] += $item['count'];
                                 }
-                                return $item;
+                                return $value;
                             });
                         } else {
                             $items = $items->merge($item);

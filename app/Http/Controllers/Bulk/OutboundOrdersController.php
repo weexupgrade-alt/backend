@@ -158,7 +158,7 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $type = $request->input('type');
         $isTransport = $request->input('isTransport');
-        // $deliveries["boxes"]: [{"items": [{"commodity_id": 1, "count": 1}]}]
+        // $deliveries["boxes"]: [{"box_id": 123, "items": [{"commodity_id": 1, "count": 1}]}]
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 

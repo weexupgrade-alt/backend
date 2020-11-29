@@ -553,6 +553,11 @@ class ShippingChannel
 
         $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
         $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
+
+        if (!file_exists($zoneTableFilePath)) {
+            return [];
+        }
+
         return static::readCsv($zoneTableFilePath);
     }
 

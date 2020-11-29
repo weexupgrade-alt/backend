@@ -17,4 +17,12 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
     {
         return $this->belongsTo(BulkWarehouseEntryBox::class, 'box_id');
     }
+
+    public function check($count)
+    {
+        $this->mounted_count += $count;
+        $this->save();
+
+        $this->box->check();
+    }
 }

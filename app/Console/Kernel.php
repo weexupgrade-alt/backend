@@ -22,6 +22,7 @@ use App\Console\Commands\SyncCommodityStockCount;
 use App\Console\Commands\SyncProductsMabang;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
 use App\Console\Commands\SyncOrdersMaBang;
+use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\CopyUserStatementRecord;
@@ -40,6 +41,7 @@ class Kernel extends ConsoleKernel
         SyncOrdersWayfair::class,
         SyncOrdersLogisticsStatus::class,
         SyncCommodityStockCount::class,
+        SyncWarehouseHandleItems::class,
 
         CopyUserStatementRecord::class,
         TimingTask::class,
