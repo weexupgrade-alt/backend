@@ -30,7 +30,7 @@ class ChargeManager
     const CHARGE_TERM_AT_ONCE = 'at_once';
 
     const CHARGE_NAME_SHIPPING = '运费';
-    const CHARGE_NAME_SHIPPING_ADDITIONAL = '附加运费';
+    const CHARGE_NAME_SHIPPING_ADDITIONAL = '运费附加费';
     const CHARGE_NAME_HANDLE = '处理费';
     const CHARGE_NAME_PACKING = '包材费';
     const CHARGE_NAME_SERVICE = '服务费';

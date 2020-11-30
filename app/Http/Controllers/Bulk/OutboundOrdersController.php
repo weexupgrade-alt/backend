@@ -126,16 +126,17 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->orderQuery()->find($id);
 
+        $isTransport = $request->input('isTransport');
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
-        \DB::transaction(function () use ($deliveries, $boxes, $order) {
+        \DB::transaction(function () use ($order, $deliveries, $boxes, $isTransport) {
             $order->deliveries()->delete();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
                 $order->createWayfairOrderFromData($boxes);
             } else {
-                $order->createOrderFromData($deliveries);
+                $order->createOrderFromData($deliveries, $isTransport);
             }
         });
 

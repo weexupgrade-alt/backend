@@ -29,10 +29,6 @@ class HomeController extends BaseController
                 [
                     'title' => '卡车/货柜送仓规则',
                     'content' => "卡车/货柜送仓需至少提前2个工作日发送预约邮件至dispatch@zipto.cn并抄送至销售经理。因未预约而导致的无法入仓（或产生其他费用）由客户自行承担。<br><br>邮件必须包含以下内容：<br>1. 仓库代码或者详细地址<br>2. 至美通WMS系统入库单号<br>3. 柜号（若是散板请写明是散板和对应卡板数）<br>4. 预估送货到仓时间<br>5. 特殊操作要求（例如是否为Live Unloading）<br><br>关于卡车派送（FTL, LTL)送仓要求：<br>1.如果托盘只包含一种SKU，请为其贴上“单一SKU”标签<br>2.用一个托盘运输多个 SKU 时，请将不同的SKU进行物理分隔<br>3.堆放货物时应让至美通箱唛朝外并在托盘外侧的四个侧面贴上至美通入库单",
-                ],
-                [
-                    'title' => '感恩节放假通知',
-                    'content' => '尊敬的客户您好，美国时间11月26日（北京时间11月27日）为感恩节，我司美国仓工作人员放假一天，请提前做好发货安排。',
                 ]
             ];
         } else {
@@ -40,10 +36,6 @@ class HomeController extends BaseController
                 [
                     'title' => '卡车/货柜送仓规则',
                     'content' => "卡车/货柜送仓需至少提前2个工作日发送预约邮件至dispatch@zipto.cn并抄送至销售经理。因未预约而导致的无法入仓（或产生其他费用）由客户自行承担。<br><br>邮件必须包含以下内容：<br>1. 仓库代码或者详细地址<br>2. 至美通WMS系统入库单号<br>3. 柜号（若是散板请写明是散板和对应卡板数）<br>4. 预估送货到仓时间<br>5. 特殊操作要求（例如是否为Live Unloading）<br><br>关于卡车派送（FTL, LTL)送仓要求：<br>1.如果托盘只包含一种SKU，请为其贴上“单一SKU”标签<br>2.用一个托盘运输多个 SKU 时，请将不同的SKU进行物理分隔<br>3.堆放货物时应让至美通箱唛朝外并在托盘外侧的四个侧面贴上至美通入库单",
-                ],
-                [
-                    'title' => 'Thanksgiving Hours of Operation',
-                    'content' => 'In observance of Thanksgiving holiday, all ZIPTO US locations will be closed on Nov 26, 2020. Happy holidays.',
                 ]
             ];
         }

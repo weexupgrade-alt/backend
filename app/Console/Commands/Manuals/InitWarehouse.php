@@ -131,11 +131,11 @@ class InitWarehouse extends Command
             }
         }
 
-        // 大宗储位（每个仓库预设100个TRK卡车储位，预设普通储位AA1-AZ15）
+        // 大宗储位（每个仓库预设500个TRK卡车储位，预设普通储位AA1-AZ15）
         if ($this->option('step') == 4) {
             $maxContainers = 500;
             $truckCount = BulkWarehouseStorage::query()
-                ->where('container_id', 'like', '%TRK%')
+                ->where('type', BulkWarehouseStorage::TYPE_TRUCK)
                 ->where('warehouse_id', $warehouseId)
                 ->count();
 
@@ -157,12 +157,44 @@ class InitWarehouse extends Command
                     $container = new BulkWarehouseStorage();
                     $container->container_id = $containerId;
                     $container->warehouse_id = $warehouseId;
+                    $container->type = BulkWarehouseStorage::TYPE_TRUCK;
                     $container->save();
                 }
             }
         }
 
         if ($this->option('step') == 5) {
+            $maxContainers = 500;
+            $truckCount = BulkWarehouseStorage::query()
+                ->where('type', BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK)
+                ->where('warehouse_id', $warehouseId)
+                ->count();
+
+            if ($truckCount >= $maxContainers) {
+                return;
+            }
+
+            for ($i = 1; $i <= $maxContainers; $i++) {
+                $containerId = 'RLTRK' . $i;
+                $this->line("Create Bulk Warehouse Storage Transport Truck {$containerId}");
+
+                if ($this->option('save') == 1) {
+                    $exists = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
+                    if ($exists) {
+                        $this->line("Bulk Warehouse Storage Transport Truck {$containerId} Exists");
+                        continue;
+                    }
+
+                    $container = new BulkWarehouseStorage();
+                    $container->container_id = $containerId;
+                    $container->warehouse_id = $warehouseId;
+                    $container->type = BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK;
+                    $container->save();
+                }
+            }
+        }
+
+        if ($this->option('step') == 6) {
             $stickChar = "A";
             $containerCount = 15;
             for ($loopChar = ord('A'); $loopChar <= ord('Z'); $loopChar++) {
@@ -186,9 +218,41 @@ class InitWarehouse extends Command
                         $container = new BulkWarehouseStorage();
                         $container->container_id = $containerId;
                         $container->warehouse_id = $warehouseId;
+                        $container->type = BulkWarehouseStorage::TYPE_BOX;
                         $container->numeric_container_id = $numericContainerID;
                         $container->save();
                     }
+                }
+            }
+        }
+
+        if ($this->option('step') == 7) {
+            $maxContainers = 500;
+            $truckCount = BulkWarehouseStorage::query()
+                ->where('type', BulkWarehouseStorage::TYPE_TRANSPORT_BOX)
+                ->where('warehouse_id', $warehouseId)
+                ->count();
+
+            if ($truckCount >= $maxContainers) {
+                return;
+            }
+
+            for ($i = 1; $i <= $maxContainers; $i++) {
+                $containerId = 'RL' . $i;
+                $this->line("Create Bulk Warehouse Storage Transport Box {$containerId}");
+
+                if ($this->option('save') == 1) {
+                    $exists = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
+                    if ($exists) {
+                        $this->line("Bulk Warehouse Storage Transport Box {$containerId} Exists");
+                        continue;
+                    }
+
+                    $container = new BulkWarehouseStorage();
+                    $container->container_id = $containerId;
+                    $container->warehouse_id = $warehouseId;
+                    $container->type = BulkWarehouseStorage::TYPE_TRANSPORT_BOX;
+                    $container->save();
                 }
             }
         }

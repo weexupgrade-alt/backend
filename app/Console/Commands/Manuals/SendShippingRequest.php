@@ -9,6 +9,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
+use App\BulkWarehouseStorage;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -53,6 +54,18 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $storages = \App\BulkWarehouseStorage::all();
+        foreach($storages as $storage) {
+            if (str_contains($storage->container_id, 'TRK')) {
+                $storage->type = \App\BulkWarehouseStorage::TYPE_TRUCK;
+            } else {
+                $storage->type = \App\BulkWarehouseStorage::TYPE_BOX;
+            }
+            $this->line($storage->container_id);
+            $storage->save();
+        }
+        exit();
+
         $entries = \App\WarehouseEntry::where('state', 'shipping')->get();
         foreach($entries as $entry) {
             $this->line($entry->id . ',' . $entry->entryId . ',' . $entry->user_id . ',' . $entry->warehouse_id . ',' . $entry->created_at);
