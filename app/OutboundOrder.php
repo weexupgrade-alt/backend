@@ -1175,13 +1175,6 @@ class OutboundOrder extends ShippingOrder implements
         });
     }
 
-    /**
-     * get order's weight
-     *
-     * if this is no actual weight setting, using calc weight
-     *
-     * @return float
-     */
     public function getWeightAttribute()
     {
         $volWeight = 0;

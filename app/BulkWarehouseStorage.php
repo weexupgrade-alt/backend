@@ -178,14 +178,14 @@ class BulkWarehouseStorage extends Model implements Auditable
         $container = null;
         $existsContainer = null;
 
-        if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
-            $forceContainerCount = $box->forceContainerCount();
-            $tracking = $box->trackingNumber();
-
-            $containerQuery = BulkWarehouseStorage::query()
+        $containerQuery = BulkWarehouseStorage::query()
                 ->where('warehouse_id', $warehouseId)
                 ->where('type', $storageType)
                 ->orderBy('numeric_container_id', 'asc');
+
+        if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
+            $forceContainerCount = $box->forceContainerCount();
+            $tracking = $box->trackingNumber();
 
             $existsContainerQuery = clone $containerQuery;
             $existsContainerQuery = $existsContainerQuery
@@ -211,11 +211,6 @@ class BulkWarehouseStorage extends Model implements Auditable
             if ($storageType == self::TYPE_TRANSPORT_BOX && $source != self::SOURCE_WAREHOUSE_ENTRY) {
                 throw new InventoryException("Invalid transport box source.");
             }
-
-            $containerQuery = BulkWarehouseStorage::query()
-                ->where('warehouse_id', $warehouseId)
-                ->where('type', $storageType)
-                ->orderBy('numeric_container_id', 'asc');
 
             $existsContainerQuery = clone $containerQuery;
             $existsContainerQuery = $existsContainerQuery
