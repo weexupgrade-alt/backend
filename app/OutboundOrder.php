@@ -1177,32 +1177,13 @@ class OutboundOrder extends ShippingOrder implements
 
     public function getWeightAttribute()
     {
-        $volWeight = 0;
-        $weight = $this->actual_weight ?? parent::getWeightAttribute();
-
-        $channel = $this->getShippingChannel();
-
-        if (is_null($channel)) {
-            return false;
+        if ($this->actual_weight) {
+            return $this->actual_weight;
         }
 
-        $volWeightParameter = $channel->getAttribute('vol_weight_parameter');
-
-        // 对体积重有要求的渠道，返回体积重与实际重中大的
-        if ($volWeightParameter) {
-            $volWeight = $this->getVolumeWeight($volWeightParameter);
-        }
-
-        return max($weight, $volWeight);
+        return parent::getWeightAttribute();
     }
 
-    /**
-     * get order width
-     *
-     * if not set order actual width
-     * using items max width instead
-     *
-     */
     public function getWidthAttribute()
     {
         if ($this->actual_width) {
@@ -1212,13 +1193,6 @@ class OutboundOrder extends ShippingOrder implements
         return parent::getWidthAttribute();
     }
 
-    /**
-     * get order length
-     *
-     * if not set order actual length
-     * using items max length instead
-     *
-     */
     public function getLengthAttribute()
     {
         if ($this->actual_length) {
@@ -1228,13 +1202,6 @@ class OutboundOrder extends ShippingOrder implements
         return parent::getLengthAttribute();
     }
 
-    /**
-     * get order height
-     *
-     * if not set order actual height
-     * using items sum height instead
-     *
-     */
     public function getHeightAttribute()
     {
         if ($this->actual_height) {

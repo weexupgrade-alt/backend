@@ -572,7 +572,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             } else if ($isTransport && isset($deliveryData['boxes'])) {
                 // $deliveries["boxes"]: [{"box_id": 123, "items": [{"commodity_id": 1, "count": 1}]}]
                 $boxes = $deliveryData['boxes'];
-                $items = collect([]);
+                $items = [];
                 foreach($boxes as $box) {
                     $box = BulkWarehouseEntryBox::find($box['box_id']);
                     if (!$box->validateTransport($box['items'], true)) {
@@ -580,19 +580,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     }
 
                     foreach($box['items'] as $item) {
-                        if ($items->contains('id', $item['commodity_id'])) {
-                            $items = $items->map(function ($value, $key) use($item) {
-                                if ($value['id'] == $item['commodity_id']) {
-                                    $value['count'] += $item['count'];
-                                }
-                                return $value;
-                            });
-                        } else {
-                            $items = $items->merge($item);
+                        if (!isset($items[$item['commodity_id']])) {
+                            $items[$item['commodity_id']] = [
+                                'id' => $item['commodity_id'],
+                                'count' => 0
+                            ];
                         }
+                        $items[$item['commodity_id']]['count'] += $item['count'];
                     }
                 }
-                $items = $items->all();
             } else {
                 throw new LogicException("Invalid bulk outbound order transport params.");
             }
