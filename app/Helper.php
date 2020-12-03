@@ -66,6 +66,7 @@ class Helper
         $fileContent = "data:image/jpeg;base64,{$b64Content}";
 
         list($ret, $err) = $uploadMgr->putFile($token, $key, $fileContent);
+        Helper::writeLog('upload-base64-images', json_encode([$key, $ret, $err]));
 
         if ($err !== null) {
             throw new LogicException($err);

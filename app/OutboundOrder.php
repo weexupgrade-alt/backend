@@ -28,7 +28,6 @@ class OutboundOrder extends ShippingOrder implements
     private $chargeManager = null;
     public $chargeOrderType = null;
     public $transferCount = 0;
-    public $disablePriceTableExists = false;
 
     const STATE_DRAFT = 'draft';
     const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
