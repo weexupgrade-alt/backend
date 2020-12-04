@@ -159,13 +159,18 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $type = $request->input('type');
         $isTransport = $request->input('isTransport');
-        // $deliveries["boxes"]: [{"box_id": 123, "items": [{"commodity_id": 1, "count": 1}]}]
+        // $deliveries["boxes"]: [{"entryId": "头程号ASN", "boxIndex": "箱号", "box_id": 123, "items": [{"commodity_id": 1, "barCode": "条码", "SKU": "SKU", "count": 1}]}]
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
         \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $isTransport) {
             $order = new BulkOutboundOrder();
+
             $order->is_transport = $isTransport;
+            if (isset($deliveries["boxes"])) {
+                $order->transport_meta = $deliveries["boxes"];
+            }
+
             $order->warehouse_id = $warehouseId;
             $order->user_id = \Auth::user()->id;
             $order->type = $type;

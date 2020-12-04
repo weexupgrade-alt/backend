@@ -54,6 +54,54 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $commodities = \App\BulkCommodity::where('user_id', 81909)->get();
+        foreach($commodities as $commodity) {
+            $logs = \App\ModelLog::where('event', 'bulk-commodity-storage-change')
+                ->whereRaw("meta::json->>'commodity_id'=?", $commodity->id)
+                ->orderBy('id', 'desc')
+                ->get();
+            $isChinese = true;
+            $collect = $logs->transform(function ($log) use ($isChinese) {
+                $commodity = BulkCommodity::withTrashed()->find($log->meta['commodity_id']);
+
+                if (isset($commodity)) {
+                    $log['user_id'] = $commodity->user_id;
+                    $log['name'] = $commodity->declareName;
+                    $log['bar_code'] = $commodity->barCode;
+
+                    if (isset($log->meta['entry_id'])) {
+                        $log['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
+                        $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                    } elseif (isset($log->meta['order_id'])) {
+                        $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
+                        $log['type'] = empty($order) ? "" : $order->type;
+                        $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
+                        $log['type'] = $isChinese ? '弃置' : 'Dispose';
+                        $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
+                        $log['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
+                        $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                    } else {
+                        $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
+                        $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                    }
+
+                    if (isset($log->meta['change-type']) && $log->meta['change-type'] == 'delete-plan') {
+                        $log['type'] = $isChinese ? '储位清空' : 'Storage Unit Clear';
+                        $log['count'] = $log->meta['count'];
+                    }
+                }
+
+                return $log;
+            });
+
+            foreach($collect->values() as $log) {
+                $this->line($log->id .','. $log->name .','.$log->bar_code .','.$log->type .','.$log->count .','.$log->created_at);
+            }
+        }
+        exit();
+
         $storages = \App\BulkWarehouseStorage::all();
         foreach($storages as $storage) {
             if (str_contains($storage->container_id, 'TRK')) {

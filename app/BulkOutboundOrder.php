@@ -27,6 +27,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         'price_table' => 'array',
         'addtion_price_table' => 'array',
         'state_table' => 'array',
+        'transport_meta' => 'array',
     ];
 
     protected $with = [
@@ -570,7 +571,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (!$isTransport) {
                 $items = $deliveryData['commodities'];
             } else if ($isTransport && isset($deliveryData['boxes'])) {
-                // $deliveries["boxes"]: [{"box_id": 123, "items": [{"commodity_id": 1, "count": 1}]}]
+                // $deliveries["boxes"]: [{"entryId": "头程号ASN", "boxIndex": "箱号", "box_id": 123, "items": [{"commodity_id": 1, "barCode": "条码", "SKU": "SKU", "count": 1}]}]
                 $boxes = $deliveryData['boxes'];
                 $items = [];
                 foreach($boxes as $box) {

@@ -23,7 +23,7 @@ class EmptyUserData extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:user-data {--userid=0} {--save=0}';
+    protected $signature = 'empty:user-data {--userid=0} {--disableuser=0} {--save=0}';
 
     /**
      * The console command description.
@@ -138,6 +138,13 @@ class EmptyUserData extends Command
                 if ($count > 0)
                     ReturnPlanEntryError::withTrashed()->where('user_id', $userId)->forceDelete();
                 $this->line("==> Empty ReturnPlanEntryError: " . $count);
+
+                if ($this->option('disableuser') != 0) {
+                    $user = \App\User::find($userId);
+                    $user->state = 'disabled';
+                    $user->save();
+                    $this->line("==> Disable user " . $userId);
+                }
             }
         }
     }
