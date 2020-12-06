@@ -14,7 +14,10 @@ class ChangeTransportMetaToBulkOutboundOrders extends Migration
     public function up()
     {
         Schema::table('bulk_outbound_orders', function (Blueprint $table) {
-            $table->jsonb('transport_meta')->nullable()->change();
+            $table->dropColumn('transport_meta');
+        });
+        Schema::table('bulk_outbound_orders', function (Blueprint $table) {
+            $table->jsonb('transport_meta')->nullable();
         });
     }
 
