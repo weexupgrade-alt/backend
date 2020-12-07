@@ -226,12 +226,12 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     public function isBillThirdParty()
     {
         if ($this->isUPSChannel()) {
-            if ($this->type == BulkOutboundOrder::TYPE_VC) {
+            if ($this->order->type == BulkOutboundOrder::TYPE_VC) {
                 return true;
             }
 
             // FBA或Other 且订单来自2号或3号仓库
-            if (($this->type == BulkOutboundOrder::TYPE_FBA || $this->type == BulkOutboundOrder::TYPE_OTHER) && in_array($this->warehouse_id, [2, 3])) {
+            if (($this->order->type == BulkOutboundOrder::TYPE_FBA || $this->order->type == BulkOutboundOrder::TYPE_OTHER) && in_array($this->order->warehouse_id, [2, 3])) {
                 return true;
             }
         }
