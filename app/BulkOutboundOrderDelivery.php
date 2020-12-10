@@ -131,8 +131,13 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
         // 自定义渠道需要上传箱子的 Tracking
         if ($this->isCustomChannel()) {
+            // 有箱唛
+            if ($this->bill_of_landing) {
+                continue;
+            }
+
             foreach ($this->boxes as $index => $box) {
-                if (is_null($box->tracking_no)) {
+                if (!$box->tracking_no || !$box->label_image_url) {
                     throw new LogicException(__("exceptions.tracking-required-for", [
                         'key' => 'Box' . ($index + 1)
                     ]));

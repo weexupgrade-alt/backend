@@ -86,7 +86,11 @@ class ScanOrderController extends BaseController
 
     public function update($id, Request $request)
     {
-        $order = OutboundOrder::decideTrashed()->find($id);
+        $order = OutboundOrder::find($id);
+
+        if (!$order) {
+            throw new LogicException("Order not found.");
+        }
 
         //检查商品重量是否匹配渠道要求
         $actualWeight = $request->json('actual_weight');
@@ -146,9 +150,9 @@ class ScanOrderController extends BaseController
             $order->save();
 
             // 恢复已删除的订单
-            if (!is_null($order->deleted_at)) {
-                $order->restore();
-            }
+            // if (!is_null($order->deleted_at)) {
+            //     $order->restore();
+            // }
 
             if ($order->canRunEvent('check_finish')) {
                 $order->runEvent('check_finish');
