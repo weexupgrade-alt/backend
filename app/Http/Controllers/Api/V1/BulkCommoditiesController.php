@@ -87,7 +87,7 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = BulkCommodityWarehouse::select(['commodity_id', 'warehouse_id'])
+        $query = BulkCommodityWarehouse::select(['commodity_id', 'storage_count', 'warehouse_id'])
             ->whereHas('commodity', function ($q) {
                 $q->where('user_id', Auth::user()->id);
             })
@@ -130,7 +130,7 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = BulkCommodityWarehouse::select(['commodity_id', 'warehouse_id'])
+        $query = BulkCommodityWarehouse::select(['commodity_id', 'storage_count', 'warehouse_id'])
             ->whereHas('commodity', function ($q) use ($key) {
                 $q->where('user_id', Auth::user()->id)
                     ->where(function ($query) use ($key) {

@@ -53,10 +53,10 @@ class FedEx extends DirectOrder
             $price += 85;
         } else {
             if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
-                $price += 12;
+                $price += 15;
             }
             if ($overWeight) {
-                $price += 12;
+                $price += 15;
             }
         }
 

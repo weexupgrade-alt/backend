@@ -525,9 +525,9 @@ class Ups extends Carrier
             $price += 55;
         } else {
             if ($overWeight) {
-                $price += 12;
+                $price += 15;
             } else if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
-                $price += 8;
+                $price += 11;
             }
         }
 

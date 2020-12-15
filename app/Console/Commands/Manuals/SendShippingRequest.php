@@ -54,6 +54,21 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\BulkOutboundOrder::whereIn('warehouse_id', [1, 2])->where('user_id', 81473)->where('created_at', '>=', '2020-11-01 00:00:00')->where('created_at', '<', '2020-12-01 00:00:00')->get();
+        foreach($orders as $order) {
+            $this->line($order->id.','.$order->orderId.','.$order->type.','.$order->trackings().','.$order->skus().','.$order->warehouse_id.','.$order->created_at);
+        }
+        exit();
+
+        $skip = 0;
+        for($i=0;$i<1000;$i++){
+        \App\Audit::where('user_agent', '!=', 'axios/0.19.2')->where('ip_address', '!=', '47.52.106.110')
+            ->skip($skip)
+            ->take(1000)
+            ->get();
+        }
+        exit();
+
         $commodities = \App\BulkCommodity::where('user_id', 81909)->get();
         foreach($commodities as $commodity) {
             $logs = \App\ModelLog::where('event', 'bulk-commodity-storage-change')
