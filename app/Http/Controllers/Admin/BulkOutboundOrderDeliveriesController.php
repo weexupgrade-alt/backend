@@ -59,6 +59,8 @@ class BulkOutboundOrderDeliveriesController extends Controller
         $addressData['state'] = $address['state'];
         $addressData['city'] = $address['city'];
         $addressData['street1'] = $address['street1'];
+        $addressData['street2'] = isset($address['street2']) ? $address['street2'] : null;
+        $addressData['street3'] = isset($address['street3']) ? $address['street3'] : null;
         $addressData['postal_code'] = $address['postal_code'];
 
         if ($delivery->shipTo) {

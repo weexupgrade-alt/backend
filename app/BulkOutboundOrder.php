@@ -473,7 +473,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function createWayfairOrderFromData($boxes, $packingSlipB64=null)
+    public function createWayfairOrderFromData($boxes, $packingSlipB64 = null)
     {
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery();
@@ -574,13 +574,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 // $deliveries["boxes"]: [{"entryId": "头程号ASN", "boxIndex": "箱号", "box_id": 123, "items": [{"commodity_id": 1, "barCode": "条码", "SKU": "SKU", "count": 1}]}]
                 $boxes = $deliveryData['boxes'];
                 $items = [];
-                foreach($boxes as $box) {
+                foreach ($boxes as $box) {
                     $box = BulkWarehouseEntryBox::find($box['box_id']);
                     if (!$box->validateTransport($box['items'], true)) {
                         throw new LogicException("Invalid bulk outbound order box params.");
                     }
 
-                    foreach($box['items'] as $item) {
+                    foreach ($box['items'] as $item) {
                         if (!isset($items[$item['commodity_id']])) {
                             $items[$item['commodity_id']] = [
                                 'id' => $item['commodity_id'],
@@ -626,7 +626,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             if ($isTransport) {
-                foreach($boxes as $box) {
+                foreach ($boxes as $box) {
                     // 发货信息分箱
                     $newBox = new BulkOutboundOrderDeliveryBox();
                     $newBox->type = 'box';

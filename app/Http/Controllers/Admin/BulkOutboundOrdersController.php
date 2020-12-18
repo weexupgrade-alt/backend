@@ -26,6 +26,7 @@ class BulkOutboundOrdersController extends BaseController
     {
         $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
 
         $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
             ->select(DB::raw("*,
@@ -44,6 +45,14 @@ class BulkOutboundOrdersController extends BaseController
             and bulk_outbound_orders.warehouse_id = {$warehouseId}) as skus"))
             ->where('warehouse_id', $warehouseId)
             ->where('is_mws', false);
+
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+
+            $query->whereBetween('created_at', [$from, $to]);
+        }
 
         $orders = $query->orderByRaw("
              CASE state
@@ -333,53 +342,7 @@ class BulkOutboundOrdersController extends BaseController
         if ($eventName == 'confirm-ship') {
             try {
                 if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {
-                    require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/PutTransportContent.php'));
-                    $model = new \PutTransportContent($order->user_id);
-                    $deliveries = $order->deliveries()->get();
-                    $trackingIds = [];
-                    foreach ($deliveries as $key => $delivery) {
-                        //获取trackingIds
-                        $boxes = $delivery->boxes;
-
-                        foreach ($boxes as $box) {
-                            $tracking      = $box->tracking_no;
-                            $trackingIds[] = $tracking;
-                        }
-
-                        switch ($delivery->shipping_channel_key) {
-                            case 'ups':
-                                $carrierName = 'UNITED_PARCEL_SERVICE_INC';
-                                break;
-                            case 'fedex':
-                                $carrierName = 'FEDERAL_EXPRESS_CORP';
-                                break;
-                            default:
-                                $carrierName = 'OTHER';
-                        }
-                        //向亚马逊发送入库货件的运输信息
-                        $model->putTransportContent($delivery->third_part_order_id, $delivery->is_partnered, $delivery->shipment_type, $carrierName, $trackingIds, $delivery);
-
-                        //获取shipment信息
-                        require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/ListInboundShipments.php'));
-                        $model = new \ListInboundShipments($order->user_id);
-                        $shipment = $model->listInboundShipments($delivery->third_part_order_id);
-                        $params['shipmentName'] = $shipment['ShipmentData']['member']['ShipmentName'];
-                        $params['destinationFulfillmentCenterId'] = $shipment['ShipmentData']['member']['DestinationFulfillmentCenterId'];
-
-                        //获取shipmentItems
-                        require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/ListInboundShipmentItems.php'));
-                        $model = new \ListInboundShipmentItems($order->user_id);
-                        $items = $model->listInboundShipmentItems($delivery->third_part_order_id);
-                        $params['shipmentStatus'] = 'SHIPPED';
-                        $params['shipmentId'] = $delivery->third_part_order_id;
-                        $params['SellerSKU'] = $items['ItemData']['member']['SellerSKU'];
-                        $params['QuantityShipped'] = $items['ItemData']['member']['QuantityShipped'];
-
-                        //更新shipment状态
-                        require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/UpdateInboundShipment.php'));
-                        $model = new \UpdateInboundShipment($order->user_id);
-                        $model->updateInboundShipment($params);
-                    }
+                    throw new LogicException("Unsupport MWS FBA");
                 }
 
                 $order->charge();

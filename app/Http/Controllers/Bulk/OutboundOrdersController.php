@@ -18,7 +18,7 @@ use App\OrderAddress;
 use App\Services\ExcelReader\WayfairBulkOutboundOrderReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 use Excel;
 use DB;
 
@@ -40,8 +40,9 @@ class OutboundOrdersController extends BaseController
     {
         $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
 
-        $orders = $this->chainQueryFromSearch($this->orderQuery(), $search)
+        $query = $this->chainQueryFromSearch($this->orderQuery(), $search)
             ->select(DB::raw("*,
             (select string_agg(tracking_no, ',') from bulk_outbound_order_delivery_boxes
             left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
@@ -57,8 +58,18 @@ class OutboundOrdersController extends BaseController
             and bulk_outbound_orders.deleted_at IS NULL
             and bulk_outbound_orders.warehouse_id = {$warehouseId}) as skus"))
             ->where('is_mws', false)
-            ->where('warehouse_id', $warehouseId)
-            ->orderBy('created_at', 'desc')
+            ->where('warehouse_id', $warehouseId);
+
+
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+
+            $query->whereBetween('created_at', [$from, $to]);
+        }
+
+        $orders = $query->orderBy('created_at', 'desc')
             ->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
@@ -211,7 +222,7 @@ class OutboundOrdersController extends BaseController
                 if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
                     $order->runEvent('waiting_for_ship_confirm');
                 } else if ($order->is_transport) {
-                     $order->runEvent('waiting_for_packing_slip_confirm');
+                    $order->runEvent('waiting_for_packing_slip_confirm');
                 } else {
                     if ($order->noAutoSubBox()) {
                         $order->runEvent('no_sub_box_confirm');

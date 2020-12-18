@@ -8,7 +8,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class OrderItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 24 * 1;
+    public $cacheFor = 3600 * 12;
     protected static $flushCacheOnUpdate = true;
 
     use \OwenIt\Auditing\Auditable;
@@ -35,7 +35,7 @@ class OrderItem extends Model implements Auditable
     {
         $order = $this->orderable;
 
-        if(!$order && $this->orderable_type == OutboundOrder::class) {
+        if (!$order && $this->orderable_type == OutboundOrder::class) {
             $order = OutboundOrder::onlyTrashed()->find($this->orderable_id);
         }
 
@@ -68,11 +68,9 @@ class OrderItem extends Model implements Auditable
     {
         $order = $this->orderable;
 
-        if ($order && (
-            $order->isState(OutboundOrder::STATE_SORTING) ||
+        if ($order && ($order->isState(OutboundOrder::STATE_SORTING) ||
             $order->isState(OutboundOrder::STATE_SORTED) ||
-            $order->isState(OutboundOrder::STATE_UNCHARGED)
-        )) {
+            $order->isState(OutboundOrder::STATE_UNCHARGED))) {
             $orderSortingCount = $this->count;
         } else {
             $orderSortingCount = 0;
