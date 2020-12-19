@@ -308,7 +308,7 @@ class OutboundOrder extends ShippingOrder implements
 
     public function scopeDecideTrashed($query)
     {
-        if (AdminUser::isSpecialAdmin()) {
+        if (AdminUser::isSuperAdmin()) {
             return $query->withTrashed();
         } else {
             return $query;
@@ -726,7 +726,7 @@ class OutboundOrder extends ShippingOrder implements
 
             // 保存计费属性
             $meta = $chargeManager->meta();
-            if(isset($meta['charged_meta'])) {
+            if (isset($meta['charged_meta'])) {
                 $this->saveChargedMeta($meta['charged_meta']);
             }
 

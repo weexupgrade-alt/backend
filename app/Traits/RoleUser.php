@@ -17,10 +17,15 @@ trait RoleUser
         return in_array(Auth::guard('admin')->user()->username, ["deepdevelop", "james.xu", "hugh.zhang"]);
     }
 
-    public function isSuperAdmin()
+    public static function isSuperAdmin()
     {
-        if ($this->role) {
-            return $this->role->isSuperAdmin();
+        if (Auth::guard('admin')->guest()) {
+            return false;
+        }
+
+        $role = Auth::guard('admin')->user()->role;
+        if ($role) {
+            return $role->isSuperAdmin();
         }
 
         return false;
@@ -94,7 +99,7 @@ trait RoleUser
             return true;
         }
 
-        if ($this->isSuperAdmin() && env('FREE_SUPER_ADMIN')) {
+        if (static::isSuperAdmin() && env('FREE_SUPER_ADMIN')) {
             return true;
         }
 

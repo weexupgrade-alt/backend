@@ -86,7 +86,7 @@ class ScanOrderController extends BaseController
 
     public function update($id, Request $request)
     {
-        $order = OutboundOrder::find($id);
+        $order = OutboundOrder::decideTrashed()->find($id);
 
         if (!$order) {
             throw new LogicException("Order not found.");
@@ -150,9 +150,9 @@ class ScanOrderController extends BaseController
             $order->save();
 
             // 恢复已删除的订单
-            // if (!is_null($order->deleted_at)) {
-            //     $order->restore();
-            // }
+            if (!is_null($order->deleted_at)) {
+                $order->restore();
+            }
 
             if ($order->canRunEvent('check_finish')) {
                 $order->runEvent('check_finish');

@@ -238,15 +238,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return [];
     }
 
-    /**
-     * 企业主账号 拥有所有权限
-     * @return bool
-     */
-    public function isSuperAdmin()
-    {
-        return true;
-    }
-
     public function hasPermission($permission)
     {
         return true;
