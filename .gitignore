@@ -25,6 +25,7 @@ Homestead.yaml
 /storage/manifests/*
 /storage/clockwork/*
 /storage/*.json
+/storage/*.csv
 !/storage/labels/.gitkeeper
 /.sync
 /public/plugins/*

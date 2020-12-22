@@ -2,24 +2,14 @@
 
 namespace App\Console\Commands\Manuals;
 
-use App\Audit;
 use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseStorage;
-use App\OrderItem;
 use App\OutboundOrder;
-use App\ReturnOrder;
 use App\Services\Sales\WalmartService;
 use App\Services\Sales\WayfairService;
-use App\User;
-use App\Services\Logistics\Ups;
-use App\UserStatement;
-use Carbon\CarbonPeriod;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
+use League\Csv\Reader;
 
 class SendShippingRequest extends Command
 {
@@ -54,9 +44,158 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $json = file_get_contents(storage_path('statements-next2.json'));
+        $statements = json_decode($json, true);
+        $res = [];
+
+        foreach ($statements as $item1) {
+            $userId = $item1[0]['user_id'];
+            $startedAmount = $item1[0]['beforeAmount'];
+            $endedAmount = $item1[count($item1) - 1]['afterAmount'];
+            $diff = 0;
+            foreach ($item1 as $key1 => $v1) {
+                $diff += $v1['in'] - $v1['out'];
+            }
+            $less = $endedAmount - $startedAmount - $diff;
+            // $this->line($item1[0]['id'] . ',' . $less);
+
+            if (!isset($res[$userId])) {
+                $res[$userId] = 0;
+            }
+
+            $res[$userId] += $less;
+        }
+        // $this->line(json_encode($res));
+
+        foreach ($res as $userId => $lessAmount) {
+            $this->line($userId . ',' . round($lessAmount, 2));
+        }
+
+        exit();
+
+        $next2StatementIds = [
+            '1013544', '1060371', '1068284', '1086640', '1091656', '1137914', '1142120', '1154877', '1155131',
+            '1155131', '1156044', '1156044', '1156165', '1167299', '1174744', '1176891', '1179131', '1179131',
+            '1180478', '1180974', '1183935', '1186524', '1186524', '1188232', '1188269', '1191259', '1191259',
+            '1193003', '1193055', '1193055', '1193144', '1197003', '1197003', '1197733', '1198505', '1200148',
+            '1200366', '1202560', '1203994', '1205688', '1209086', '1210176', '1210588', '1211411', '1211411',
+            '1211611', '1215367', '1215367', '1216138', '1217629', '1220038', '1220787', '1225539', '1225595',
+            '1233125', '1234972', '1234972', '1237989', '1238459', '1240096', '1240964', '1241485', '1242419',
+            '1255884', '1255884', '1256077', '1258032', '1258032', '1261954', '1261954', '1262700', '1263019',
+            '1263414', '1266480', '1267307', '1267307', '1267349', '1269978',
+        ];
+        $statements = \App\UserStatement::whereIn('id', $next2StatementIds)->get();
+
+        $res = [];
+        foreach ($statements as $key => $statement) {
+            $nextS = \App\UserStatement::select(['id', 'statementId', 'beforeAmount', 'afterAmount', 'in', 'out', 'order_id', 'created_at'])
+                ->where('id', '>=', $statement->id)
+                ->where('user_id', $statement->user_id)
+                // ->whereNotNull('order_id')
+                // ->where('out', '>', 0)
+                ->where('created_at', '>', '2020-06-01 00:00:00')
+                ->where('created_at', '<', $statement->created_at->addSeconds(10))
+                ->orderBy('id', 'asc')
+                ->take(5)
+                ->get();
+            $arr = $nextS->toArray();
+            $useS = \App\UserStatement::select(['id', 'statementId', 'beforeAmount', 'afterAmount', 'in', 'out', 'order_id', 'created_at'])
+                ->where('id', '>=', $arr[count($arr) - 1]['id'])
+                ->where('user_id', $statement->user_id)
+                ->where('created_at', '>', '2020-06-01 00:00:00')
+                ->orderBy('id', 'asc')
+                ->first();
+            $arr[] = $useS->toArray();
+            if (count($arr) > 1) {
+                $res[] = $arr;
+            }
+        }
+
+        $this->line(json_encode($res));
+        exit();
+
+        $csv = Reader::createFromPath(storage_path('balance-202006.csv'), 'r');
+        $csv->setHeaderOffset(0);
+        $statements = iterator_to_array($csv->getRecords(), true);
+
+        $res = [];
+        foreach ($statements as $key => $statement) {
+            $action = $statement['Action'];
+            $timeMiss = $statement['TimeMiss'];
+            $nextAmount = $statement['NextAmount'];
+            $afterAmount = $statement['AfterAmount'];
+            $userId = $statement['UserID'];
+            $out = $statement['Out'];
+
+            // $createdAt = Carbon::parse($statement['CreatedAt']);
+
+            if (!isset($statements[$key + 1])) continue;
+            if ($statements[$key + 1]['Action'] != 'Next1') continue;
+            if ($action != 'Before') continue;
+            if ($timeMiss == 'Yes' || $timeMiss == 'Dup') continue;
+
+            // $nextCreatedAt = Carbon::parse($statements[$key + 1]['CreatedAt']);
+            // if ($createdAt->equalTo($nextCreatedAt) || $nextCreatedAt->floatDiffInSeconds($createdAt) <= 10) continue;
+            // $this->line($statement['StatementID'] . ', ' . $statement['CreatedAt']);
+
+            $nextAfterAmount = $statements[$key + 1]['AfterAmount'];
+            $nextOut = $statements[$key + 1]['Out'];
+
+            if ($afterAmount == $nextAmount) {
+                // before的扣费后余额 == 下次扣费前余额；说明next的费用少扣了
+                $lessAmount = $nextOut;
+            } else if ($nextAfterAmount == $nextAmount) {
+                // next的扣费后余额 == 下次扣费前余额；说明before的费用少扣了
+                $lessAmount = $out;
+            } else {
+                $lessAmount = 0;
+            }
+
+            if (!isset($res[$userId])) {
+                $res[$userId] = 0;
+            }
+
+            $res[$userId] += $lessAmount;
+        }
+
+        foreach ($res as $userId => $lessAmount) {
+            $this->line($userId . ',' . round($lessAmount, 2));
+        }
+
+        exit();
+
+        $json = file_get_contents(storage_path('audits.json'));
+        $audits = json_decode($json);
+        foreach ($audits as $audit) {
+            foreach ($audit->record as $key => $item) {
+                for ($i = 1; $i < 5; $i++) {
+                    if (!isset($audit->record[$key + $i]) || !isset($audit->record[$key + $i + 1])) continue;
+                    $next = $audit->record[$key + $i];
+                    $useAudit = $audit->record[$key + $i + 1];
+                    if ($next->old->storage_count == $item->old->storage_count && $next->at == $item->at) {
+                        if ($useAudit->old->storage_count == $item->new->storage_count) {
+                            $currentAmount = $item->new->storage_count;
+                        } else if ($useAudit->old->storage_count == $next->new->storage_count) {
+                            $currentAmount = $next->new->storage_count;
+                        } else {
+                            $currentAmount = 0;
+                        }
+
+                        $this->line('Before,' . $audit->id . ',' . $item->old->storage_count . ',' . $item->new->storage_count . ',' . $currentAmount . ',' . $item->at);
+                        $this->line('Next' . $i . ','  . $audit->id . ',' . $next->old->storage_count . ',' . $next->new->storage_count . ',' . $currentAmount . ',' . $next->at);
+                    }
+                }
+            }
+        }
+        exit();
+
+        // $authData = [
+        //     'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
+        //     'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',
+        // ];
         $authData = [
-            'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
-            'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',
+            'client_id' => 'VN3SkrC4cSt0Vhccdr-eGg',
+            'client_secret' => '5noSbvY69LKJt76uVT8jzPc2uEJO4ni3bc3YsWXu9IseY8nZft4QzPftSEsYQy1oVSpzQZAiK3W6o9MVVbH1rQ',
         ];
         $service = new WayfairService($authData['client_id'], $authData['client_secret']);
         $this->line(json_encode($service->getOrders()));
@@ -91,34 +230,15 @@ class SendShippingRequest extends Command
         }
         exit();
 
-        $json = file_get_contents(storage_path('audits.json'));
-        $audits = json_decode($json);
-        $res = [];
-        foreach ($audits as $audit) {
-            foreach ($audit->record as $key => $item) {
-                if ($key == 0) continue;
-                $last = $audit->record[$key - 1];
-                if ($last->old->storage_count == $item->old->storage_count && $last->at == $item->at) {
-                    if (!isset($res[$audit->id])) {
-                        $res[$audit->id] = [];
-                    }
-                    $res[$audit->id][$key - 1] = ['value' => $last->old->storage_count, 'at' => $last->at];
-                    $res[$audit->id][$key] = ['value' => $item->old->storage_count, 'at' => $item->at];
-                }
-            }
-        }
-        $this->line(json_encode($res));
-        exit();
-
         $skip = 0;
         $commodities = \App\BulkCommodityWarehouse::orderBy('id', 'asc')->skip($skip)->take(10000)->get();
         $out = [];
         foreach ($commodities as $commodity) {
             $res = [];
             $audits = $commodity->audits()->where('url', 'console')->where('created_at', '>', '2020-06-01 00:00:00')->orderBy('id', 'asc')->get();
-            foreach ($audits as $audit) {
+            foreach ($audits as $key => $audit) {
                 if (isset($audit->old_values['storage_count'])) {
-                    $res[] = ['old' => $audit->old_values, 'new' => $audit->new_values, 'at' => $audit->created_at];
+                    $res[] = ['id' => $audit->id, 'old' => $audit->old_values, 'new' => $audit->new_values, 'at' => $audit->created_at];
                 }
             }
             if ($res) {
