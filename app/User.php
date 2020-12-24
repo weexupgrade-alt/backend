@@ -175,6 +175,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             81672,
             81848,
             81999,
+            82085,
         ];
 
         if (Helper::isStaging()) {
