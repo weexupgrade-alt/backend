@@ -35,16 +35,21 @@ class BulkOutboundOrderManager extends InventoryManager
         $deliveryIndex = $this->externalData;
         $commodity = $this->inventoryable->commodity;
         $warehouseId = $this->inventoryable->delivery->order->warehouse_id;
+        $isTransport = $this->inventoryable->delivery->order->is_transport;
         $storageCount = $commodity->storageCountByWarehouseId($warehouseId);
         if ($this->inventoryChangeCount > $storageCount) {
             throw new InventoryException('发货信息' . ($deliveryIndex + 1) . '中SKU为 ' . $commodity->SKU . ' 的商品库存不足，现有 ' . $storageCount . ' 需求 ' . $this->inventoryChangeCount);
         }
 
         // 扣减大宗产品库存
-        $box = BulkWarehouseBox::outboundBuild([
-            'commodity' => $commodity,
-            'count' => $this->inventoryChangeCount
-        ], $warehouseId);
+        $box = BulkWarehouseBox::outboundBuild(
+            [
+                'commodity' => $commodity,
+                'count' => $this->inventoryChangeCount
+            ],
+            $warehouseId,
+            $isTransport
+        );
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
         $res1 = $this->bulkWarehouseManager->outbound();
 

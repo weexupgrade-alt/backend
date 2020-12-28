@@ -10,6 +10,7 @@ class BulkWarehouseBox
     protected $barcodes;
     protected $unExistBarcodes;
     protected $storageType;
+    protected $isTransport;
     protected $forceContainerCount; // 强制限制该头程最多可分配的储位数
     protected $source;
 
@@ -25,7 +26,7 @@ class BulkWarehouseBox
         $this->tracking = $tracking;
         $this->source = $source;
         $this->warehouseId = $warehouseId;
-
+        $this->isTransport = $isTransport;
         $this->barcodes = collect($barcodes);
         $this->unExistBarcodes = collect($unExistBarcodes);
 
@@ -40,10 +41,10 @@ class BulkWarehouseBox
     }
 
     // 出库箱子 只包含一种产品*数量 无来源
-    public static function outboundBuild($barcode, $warehouseId)
+    public static function outboundBuild($barcode, $warehouseId, $isTransport = false)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static(null, $barcode, $warehouseId, '', [], false, null, false);
+        return new static(null, $barcode, $warehouseId, '', [], false, null, $isTransport);
     }
 
     // 上架箱子 只包含一种产品*数量 有来源
@@ -142,6 +143,11 @@ class BulkWarehouseBox
     public function forceContainerCount()
     {
         return $this->forceContainerCount;
+    }
+
+    public function isTransport()
+    {
+        return $this->isTransport;
     }
 
     public function trackingNumber()

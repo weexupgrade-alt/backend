@@ -82,6 +82,7 @@ class BulkWarehouseManager
 
         \DB::transaction(function () use (&$saved) {
             $warehouseId = $this->bulkWarehouseBox->warehouseId();
+            $isTransport = $this->bulkWarehouseBox->isTransport();
 
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
                 $count = $boxItem['count'];
@@ -125,7 +126,7 @@ class BulkWarehouseManager
                     $deduceCount = $count;
                 }
 
-                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount);
+                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport);
                 $this->changedStorages = array_merge($this->changedStorages, $changed);
                 $saved = $saved && true;
             }

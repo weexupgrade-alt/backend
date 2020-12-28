@@ -339,7 +339,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         return $container;
     }
 
-    public static function outbound($commodityId, $warehouseId, $needCount)
+    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false)
     {
         $commodity = BulkCommodity::find($commodityId);
         if (!$commodity) {
@@ -347,7 +347,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         $totalCount = 0;
-        $items = self::getOrderedContainers($commodityId, $warehouseId);
+        $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport);
         foreach ($items as $item) {
             $totalCount += $item->mounted_count;
         }
