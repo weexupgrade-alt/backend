@@ -1523,7 +1523,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $s[$item->commodity_id] = [
                         "commodity" => $item->commodity,
                         "sum" => $item->count,
-                        "storages" => BulkWarehouseStorage::getOrderedContainers($item->commodity_id, $this->warehouse_id, $this->canPrintBatchAt()),
+                        "storages" => BulkWarehouseStorage::getOrderedContainers($item->commodity_id, $this->warehouse_id, $this->is_transport, $this->canPrintBatchAt()),
                         "storageSum" => $item->commodity->warehouseStorageCount($this->warehouse_id),
                     ];
                     continue;

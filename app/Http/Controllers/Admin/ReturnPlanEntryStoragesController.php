@@ -17,10 +17,10 @@ class ReturnPlanEntryStoragesController extends BaseController
         $items = [];
         // ‘客户ID’，‘条码/SKU’，‘跟踪号’，‘储位’，来进行查找。
 
-        $userId = $request->get('user_id', '');
-        $entryId = $request->get('entry_id', '');
-        $tracking = $request->get('tracking', '');
-        $containerId = $request->get('container_id', '');
+        $userId = $request->input('user_id', null);
+        $entryId = $request->input('entry_id', null);
+        $tracking = $request->input('tracking', null);
+        $containerId = $request->input('container_id', null);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $commodityTotal = 0;
 
@@ -32,7 +32,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 ->whereHas('storageItems.box.container', function ($query) use ($warehouseId) {
                     return $query->whereNotNull('user_id')
                         ->where('warehouse_id', $warehouseId)
-                        ->orderBy('numeric_container_id', 'ASC');
+                        ->orderBy('numeric_container_id', 'asc');
                 });
 
             if ($userId) {

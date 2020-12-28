@@ -101,10 +101,10 @@ class BulkCommoditiesController extends BaseController
 
     public function discardRecords(Request $request)
     {
-        $barCode = $request->input('barCode', '');
-        $userId = $request->input('user_id', '');
-        $container = $request->input('container', '');
-        $tracking = $request->input('tracking', '');
+        $barCode = $request->input('barCode', null);
+        $userId = $request->input('user_id', null);
+        $container = $request->input('container', null);
+        $tracking = $request->input('tracking', null);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $query = BulkCommodityDiscardRecord::query()->where('warehouse_id', $warehouseId);

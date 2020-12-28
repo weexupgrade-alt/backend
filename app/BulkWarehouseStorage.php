@@ -119,7 +119,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         ]);
     }
 
-    public static function getOrderedContainers($commodityId, $warehouseId, $pickBefore = null)
+    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $pickBefore = null)
     {
         $items = collect([]);
 
@@ -127,11 +127,19 @@ class BulkWarehouseStorage extends Model implements Auditable
             $pickBefore = Carbon::now();
         }
 
+        if ($isTransport === '-') {
+            $boxType = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_BOX];
+            $truckType = [BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK, BulkWarehouseStorage::TYPE_TRUCK];
+        } else {
+            $boxType = [$isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_BOX : BulkWarehouseStorage::TYPE_BOX];
+            $truckType = [$isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK : BulkWarehouseStorage::TYPE_TRUCK];
+        }
+
         $sources = BulkWarehouseStorage::outboundOrderBySource();
         $query = BulkStorageBoxItem::query()
-            ->join( 'bulk_storage_boxes', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
-            ->join( 'bulk_warehouse_storages', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
-            ->select( 'bulk_storage_box_items.*', 'bulk_warehouse_storages.container_id', 'bulk_warehouse_storages.source')
+            ->join('bulk_storage_boxes', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
+            ->join('bulk_warehouse_storages', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
+            ->select('bulk_storage_box_items.*', 'bulk_warehouse_storages.container_id', 'bulk_warehouse_storages.source')
             ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
             ->where('commodity_id', $commodityId)
             ->where('mounted_count', '>', 0)
@@ -143,10 +151,10 @@ class BulkWarehouseStorage extends Model implements Auditable
         foreach ($sources as $source) {
             $sourceQuery = clone $query;
             $sourceItems = $sourceQuery
-                ->whereHas('box.container', function ($query) use ($source) {
+                ->whereHas('box.container', function ($query) use ($source, $boxType) {
                     return $query
                         ->where('source', $source)
-                        ->where('type', BulkWarehouseStorage::TYPE_BOX);
+                        ->whereIn('type', $boxType);
                 })
                 ->get();
             if ($sourceItems->isNotEmpty()) {
@@ -157,8 +165,8 @@ class BulkWarehouseStorage extends Model implements Auditable
         // 卡车批次 提取
         $truckQuery = clone $query;
         $truckItems = $truckQuery
-            ->whereHas('box.container', function ($query) {
-                return $query->where('type', BulkWarehouseStorage::TYPE_TRUCK);
+            ->whereHas('box.container', function ($query) use ($truckType) {
+                return $query->whereIn('type', $truckType);
             })
             ->get();
         if ($truckItems->isNotEmpty()) {
@@ -179,9 +187,9 @@ class BulkWarehouseStorage extends Model implements Auditable
         $existsContainer = null;
 
         $containerQuery = BulkWarehouseStorage::query()
-                ->where('warehouse_id', $warehouseId)
-                ->where('type', $storageType)
-                ->orderBy('numeric_container_id', 'asc');
+            ->where('warehouse_id', $warehouseId)
+            ->where('type', $storageType)
+            ->orderBy('numeric_container_id', 'asc');
 
         if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
             $forceContainerCount = $box->forceContainerCount();
@@ -354,7 +362,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $remainNeedCount = $needCount;
         $cache = new BulkStorageCache();
 
-        \DB::transaction(function () use ( &$cache, $warehouseId, $items, $remainNeedCount) {
+        \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount) {
             foreach ($items as $item) {
                 // 该位置扣完之后还缺多少
                 $itemRemainCount = $item->mounted_count - $remainNeedCount;
@@ -451,7 +459,8 @@ class BulkStorageCache
         return $this->changedStorages;
     }
 
-    public function cacheChangedStorage( $containerID, $warehouseID, $tracking, $count) {
+    public function cacheChangedStorage($containerID, $warehouseID, $tracking, $count)
+    {
         /*
          * [
          *   [
