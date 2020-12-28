@@ -81,7 +81,11 @@ table, th, td
                         @endif
                         @if ($pickTurnsZero <= 2)
                         <td>{{ $storage->container_id }}</td>
+                        @if($storage->box->boxId)
+                        <td>{{ $storage->box->boxId }}</td>
+                        @else
                         <td>{{ $storage->box->tracking_no }}</td>
+                        @endif
                         <td>{{ $scanedAtFormat }}</td>
                         <td>{{ $pick }}/{{ $storage->mounted_count }}</td>
                         @endif

@@ -103,7 +103,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public function transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport)
     {
         $tempBoxItemMap = [];
-        foreach($boxItems as $boxItem) {
+        foreach ($boxItems as $boxItem) {
             $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
             if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
                 throw new LogicException("Box item validate error.");
@@ -113,7 +113,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $tempBoxItemMap[$boxItem['box_id']] = [];
             }
 
-            $tempBoxItemMap[$boxItem['box_id']][$boxItem['commodity_id']] = $boxItem['count'];
+            $tempBoxItemMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = $boxItem['count'];
+            $tempBoxItemMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
         }
 
         $warehouseBoxes = [];
@@ -128,11 +129,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     }
 
     // 使用产品和数量构造储位箱子对象
-    private function buildBulkWarehouseBox($boxItems, $isTruck=false, $arrivedTruckCount=null, $isTransport=false)
+    private function buildBulkWarehouseBox($boxItems, $isTruck = false, $arrivedTruckCount = null, $isTransport = false)
     {
         $barcodes = [];
 
-        foreach ($boxItems as $commodityId => $count) {
+        foreach ($boxItems['items'] as $commodityId => $count) {
             $barcodes[] = [
                 'barcode' => BulkCommodity::find($commodityId)->barCode,
                 'count' => $count
@@ -153,6 +154,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $isTransport
         );
         $box->setMeta('entryId', $this->entryId);
+        // 非BulkWarehouseEntryBox主键，客户自定义的箱子唯一标识名
+        $box->setMeta('boxId', $boxItems['boxId']);
         return $box;
     }
 

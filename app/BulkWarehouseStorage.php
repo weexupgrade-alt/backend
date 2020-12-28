@@ -321,6 +321,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             $container = self::allocateContainer($box);
             $storageBox = $container->storageBoxes()->create([
                 'tracking_no' => $box->trackingNumber(),
+                'boxId' => $box->getMeta('boxId'),
             ]);
             foreach ($box->items() as $boxItem) {
                 $storageBox->items()->create([

@@ -74,6 +74,11 @@ class BulkWarehouseBox
         return $barcode;
     }
 
+    public static function joinKey()
+    {
+        return '-';
+    }
+
     protected function buildItems()
     {
         $res = [];
@@ -157,13 +162,13 @@ class BulkWarehouseBox
         }
 
         if ($this->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY) {
-            return $this->source . '-' . time();
+            return $this->source . static::joinKey() . time();
         } elseif ($this->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) {
             $entryId = $this->getMeta("entryId");
             if (!$entryId) {
                 throw new LogicException("非法的头程ID, BulkWarehouseBox构造失败");
             }
-            return $this->source . '-' . $entryId;
+            return $this->source . static::joinKey() . $entryId;
         }
 
         throw new LogicException("BulkWarehouseBox获取Tracking Number失败");
