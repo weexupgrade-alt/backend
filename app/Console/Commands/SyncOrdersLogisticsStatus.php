@@ -200,7 +200,6 @@ class SyncOrdersLogisticsStatus extends Command
 
         $tokenCacheKey = 'dhl_access_token';
 
-
         if (Cache::has($tokenCacheKey)) {
             $accesstoken =  Cache::get($tokenCacheKey);
         } else {

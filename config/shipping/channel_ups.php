@@ -27,8 +27,8 @@ return [
         'weight_limit_unit' => 'lb',
         'remote_extra_table' => 'ups_zone',
         'remote_extra_price' => [
-            'zonea' => 4,
-            'zoneb' => 5,
+            'zonea' => 4.5,
+            'zoneb' => 5.5,
         ],
         'label_image_params' => [
             'rotate' => '90'

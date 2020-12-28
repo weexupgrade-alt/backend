@@ -129,7 +129,7 @@ class ShippingChannel
         return null;
     }
 
-    public function getExtraPrice(ShippingOrderInterface $order, $withOverResults=false)
+    public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
     {
         $api = $this->getApiClassInstance($order);
         return $api->extraPrice($withOverResults);
@@ -476,7 +476,7 @@ class ShippingChannel
             if ($zoneb) {
                 $matherb = new RangeMatcher($zoneb);
 
-                if ($matherb->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
+                if ($matherb->matching($shipToPostalCode) || $matherb->matching($shortPostalCode)) {
                     return 'zoneb';
                 }
             }
