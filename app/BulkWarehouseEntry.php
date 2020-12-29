@@ -109,6 +109,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 throw new LogicException("Box item validate error.");
             }
 
+            // BulkWarehouseEntryBox 只能上架一次
+            if ($item->box && $item->box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
+                throw new LogicException("Box state validate error.");
+            }
+
             if (!isset($tempBoxItemMap[$boxItem['box_id']])) {
                 $tempBoxItemMap[$boxItem['box_id']] = [];
             }
