@@ -178,6 +178,11 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     // 不符合自提渠道要求的条码
     public function unfitCustomChannelBarcodes()
     {
+        // 转运订单不检查30天无法自提的限制
+        if ($this->order->is_transport) {
+            return [];
+        }
+
         $unfitBarcodes = [];
 
         $items = BulkOutboundOrderDeliveryItem::where('delivery_id', $this->id)->get();
