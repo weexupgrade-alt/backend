@@ -44,62 +44,6 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $file = fopen(storage_path('statements.csv'), "r");
-        $records = [];
-        $i = 0;
-
-        while (!feof($file)) {
-            $records[$i] = fgets($file);
-            $i++;
-        }
-        fclose($file);
-
-        $res = [];
-        foreach ($records as $key => $record) {
-            if (!$record) continue;
-            $list = explode("\"id\"", $record);
-            $value = str_replace('[] []', '', "{\"id\"" . $list[1]);
-
-            $statement = json_decode($value);
-
-            if (!isset($res[$statement->user_id])) {
-                $res[$statement->user_id] = [
-                    'started' => $statement->beforeAmount,
-                    'current' => $statement->beforeAmount,
-                    'in' => 0,
-                    'out' => 0
-                ];
-
-                if ($key != 0) {
-                    $list1 = explode("\"id\"", $records[$key - 1]);
-                    $value1 = str_replace('[] []', '', "{\"id\"" . $list1[1]);
-                    $statement1 = json_decode($value1);
-
-                    $res[$statement1->user_id]['ended'] = $statement1->afterAmount;
-                }
-            }
-
-            if ($key == count($records) - 1) {
-                $res[$statement->user_id]['ended'] = $statement->afterAmount;
-            }
-
-            $res[$statement->user_id]['current'] -= $statement->out;
-            $res[$statement->user_id]['current'] += $statement->in;
-            $res[$statement->user_id]['in'] += $statement->in;
-            $res[$statement->user_id]['out'] += $statement->out;
-        }
-
-        foreach ($res as $userId => $item) {
-            $this->line($userId . ',' . $item['started'] . ',' . $item['ended'] . ',' . $item['in'] . ',' . $item['out'] . ',' . round($item['current'], 2) . ',' . (round(($item['ended'] - $item['current']), 2)));
-        }
-        exit();
-
-        $statements = \App\UserStatement::where('created_at', '>', '2020-06-01 00:00:00')->orderBy('user_id', 'asc')->orderBy('id', 'asc')->get();
-        foreach ($statements as $key => $statement) {
-            \Helper::writeLog("statements.log", json_encode($statement));
-        }
-        exit();
-
         // $authData = [
         //     'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
         //     'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',
