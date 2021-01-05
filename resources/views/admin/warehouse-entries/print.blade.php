@@ -50,7 +50,7 @@ table, th, td
       @foreach ($warehouseEntry->boxes as $box)
         @foreach ($box->items as $index => $item)
           <tr>
-            <td>箱子 {{ $box->boxId }}</td>
+            <td>箱子编号 {{ $box->boxId }}</td>
             <td>{{ $index + 1 }}</td>
             <?php
               $imageUrl = \App\Services\ImageService::square($item->commodity->image);

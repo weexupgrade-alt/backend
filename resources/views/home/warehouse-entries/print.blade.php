@@ -79,7 +79,7 @@ table, th, td
         </div>
     @endif
 
-    @foreach ($warehouse_entry->boxes as $box)
+    @foreach ($warehouse_entry->boxes as $key => $box)
         <div class="page">
             <div>
                 <div class="content">
@@ -104,15 +104,21 @@ table, th, td
                     <div class="header-item">
                         <div>
                             <h4>装箱单 Packing List</h4>
-                            <h5>箱子 {{ $box->boxId }}</h5>
+                            <h5>箱子编号 {{ $box->boxId }}</h5>
+                            @if(isset($is_bulk) && $is_bulk)
+                            <h5>箱子序号 {{ $key + 1 }} / {{ count($warehouse_entry->boxes) }}</h5>
+                            @endif
                         </div>
 
                         <div style="text-align: left; padding-left: 100px; padding-top: 10px;">
                             <p>客户ID：{{ $warehouse_entry->user_id }}</p>
                             <p>时间：{{ \Carbon\Carbon::now() }}</p>
+                            @if(isset($is_bulk) && $is_bulk)
+                            <h5>是否转运 {{ $warehouse_entry->is_transport ? '是' : '否' }}</h5>
+                            @endif
                         </div>
                     </div>
-                    @include('partials.barCode', ['barCode' => isset($is_bulk) && !$is_bulk ?   $warehouse_entry->entryId.".".$box->boxId  : $warehouse_entry->entryId])
+                    @include('partials.barCode', ['barCode' => $warehouse_entry->entryId.".".$box->boxId])
                 </div>
 
                 <table>

@@ -44,6 +44,39 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $order   = BulkOutboundOrder::find(50249);
+
+        foreach ($order->deliveries as $deliveryIndex => $delivery) {
+            $channel = $delivery->shipping_channel_key;
+            foreach ($delivery->boxes()->get() as $boxIndex => $box) {
+                // 没填Tracking
+                if (is_null($box->tracking_no)) {
+                    if ($channel == 'truck' && $boxIndex != 0) {
+                    } else {
+                        $message = '发货信息' . ($deliveryIndex + 1) . '中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
+                        throw new \Exception($message);
+                    }
+                }
+            }
+        }
+        $order->runEvent('confirm_tracking');
+
+        try {
+            if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {
+                throw new \Exception("Unsupport MWS FBA");
+            }
+
+            $order->charge();
+        } catch (\Exception $e) {
+            //余额不足 进入未扣费状态
+            if ($order->canRunEvent('deduce_failed')) {
+                $order->runEvent('deduce_failed');
+            }
+
+            throw new \Exception($e->getMessage());
+        }
+
+        exit();
         // $authData = [
         //     'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
         //     'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',

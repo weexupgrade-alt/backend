@@ -12,6 +12,7 @@ use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
+use stdClass;
 
 class BulkWarehouseEntriesController extends BaseController
 {
@@ -43,6 +44,7 @@ class BulkWarehouseEntriesController extends BaseController
         $isTransport = $request->input('isTransport', false);
 
         $warehouseEntry = $this->findResourceById($id);
+        $labels = [];
 
         if (!$warehouseEntry) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
@@ -64,13 +66,18 @@ class BulkWarehouseEntriesController extends BaseController
             return $this->response([], '该入库单已上架且为转运，不可修改为非转运', 400);
         }
 
-        \DB::transaction(function ()  use ($warehouseEntry, $boxItems, $isTruck, $arrivedTruckCount, $isTransport) {
+        \DB::transaction(function ()  use (&$labels, $warehouseEntry, $boxItems, $isTruck, $arrivedTruckCount, $isTransport) {
             $warehouseBoxCollect = $warehouseEntry->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
-            // TODO arrivedTruckCount怎么处理？旧版平均分了以后，每个卡车储位只包含一个箱子
             foreach ($warehouseBoxCollect as $warehouseBox) {
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
                 $manager->setMeta(["entryId" => $warehouseEntry->entryId]);
                 $manager->doInventory();
+
+                $container = $manager->result;
+                $key = $warehouseBox->getMeta('key');
+                $box = $warehouseBox->getMeta('box');
+                $container->sort_image_url = $warehouseEntry->sortImageUrl($key, $box, $container->container_id);
+                $labels[] = $container;
             }
 
             // 只更新已选择且已上架的箱子中的货物数
@@ -86,7 +93,7 @@ class BulkWarehouseEntriesController extends BaseController
             $warehouseEntry->saveStateTable();
         });
 
-        return $this->response();
+        return $this->response($labels);
     }
 
     // 货物清点

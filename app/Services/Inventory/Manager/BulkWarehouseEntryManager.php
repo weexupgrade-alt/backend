@@ -34,6 +34,8 @@ class BulkWarehouseEntryManager extends InventoryManager
     public function saveInventories()
     {
         $this->bulkWarehouseManager = new BulkWarehouseManager($this->inventoryable);
-        return $this->bulkWarehouseManager->putAway();
+        $res = $this->bulkWarehouseManager->putAway();
+        $this->result = $this->bulkWarehouseManager->changedStorages[0];
+        return $res;
     }
 }
