@@ -4,6 +4,17 @@
 // - 匹配0个
 // * 匹配全部
 
+$defaultVolWeightConf = [
+  "allow" => ["*"],
+  "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+  "operate" => "and",
+  "settings" => [
+    "UPS_Grd" => [
+      "vol_weight_parameter" => 5000
+    ]
+  ]
+];
+
 return [
   "direct_order" => [
     "81260" => [
@@ -99,26 +110,16 @@ return [
       "deny" => ["FedEx"], // 禁止FedEx渠道
       "operate" => "and",
     ],
-    "81941" => [
-      "allow" => ["*"],
-      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
-      "operate" => "and",
-      "settings" => [
-        "UPS_Grd" => [
-          "vol_weight_parameter" => 5000
-        ]
-      ]
-    ],
-    "81961" => [
-      "allow" => ["*"],
-      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
-      "operate" => "and",
-      "settings" => [
-        "UPS_Grd" => [
-          "vol_weight_parameter" => 5000
-        ]
-      ]
-    ],
+    "81941" => $defaultVolWeightConf,
+    "81961" => $defaultVolWeightConf,
+    "81197" => $defaultVolWeightConf,
+    "82114" => $defaultVolWeightConf,
+    "81961" => $defaultVolWeightConf,
+    "81941" => $defaultVolWeightConf,
+    "81593" => $defaultVolWeightConf,
+    "82057" => $defaultVolWeightConf,
+    "82005" => $defaultVolWeightConf,
+    "82052" => $defaultVolWeightConf,
     "81413" => [
       "allow" => ["ZIPTO_EXP_PLUS_SP", "ZIPTO_EXP", "PAC_SS"], // 允许ZIPTO_EXP_PLUS_SP渠道
       "deny" => ["*"], // 禁止所有渠道
