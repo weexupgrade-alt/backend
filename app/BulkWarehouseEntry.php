@@ -172,17 +172,17 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return $box;
     }
 
+    // 居中左间距
+    function writeText($image, $fontColor, $fontSize, $bgWidth, $y, $text)
+    {
+        $textWidth = 53 * mb_strlen($text);
+        $x = ceil(($bgWidth - $textWidth) / 2);
+
+        imagettftext($image, $fontSize, 0, $x, $y, $fontColor, storage_path('/fonts/SourceSansPro-Regular.ttf'), $text);
+    }
+
     public function sortImageUrl($key, $box, $containerId)
     {
-        // 居中左间距
-        function writeText($image, $fontColor, $fontSize, $bgWidth, $y, $text)
-        {
-            $textWidth = 53 * mb_strlen($text);
-            $x = ceil(($bgWidth - $textWidth) / 2);
-
-            imagettftext($image, $fontSize, 0, $x, $y, $fontColor, storage_path('/fonts/SourceSansPro-Regular.ttf'), $text);
-        }
-
         $width = 1800;
         $height = 1200;
         $fontSize = 80;
@@ -191,9 +191,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         imagecolorallocate($image, 255, 255, 255);
         $textColor = imagecolorallocate($image, 0, 0, 0);
 
-        writeText($image, $textColor, $fontSize, $width, 300, $this->entryId . '.' . $box->boxId);
-        writeText($image, $textColor, $fontSize, $width, 600, ($key + 1) . '/' . count($this->boxes));
-        writeText($image, $textColor, $fontSize, $width, 900, $containerId);
+        $this->writeText($image, $textColor, $fontSize, $width, 300, $this->entryId . '.' . $box->boxId);
+        $this->writeText($image, $textColor, $fontSize, $width, 600, ($key + 1) . '/' . count($this->boxes));
+        $this->writeText($image, $textColor, $fontSize, $width, 900, $containerId);
 
         $fileKey = 'sort-image-of-' . time();
         $filePath = public_path($fileKey . '.png');

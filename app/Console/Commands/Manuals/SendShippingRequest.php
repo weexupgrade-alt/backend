@@ -44,6 +44,18 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\BulkOutboundOrder::where('user_id', 81473)->where('created_at', '>=', '2020-12-01 00:00:00')->where('created_at', '<', '2021-01-01 00:00:00')->get();
+        foreach ($orders as $order) {
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->type . ',' . $order->trackings() . ',' . $order->skus() . ',' . $order->warehouse_id . ',' . $order->created_at);
+        }
+        exit();
+
+        $orders = \App\OutboundOrder::where('order_type', 'outbound_order')->where('user_id', 81473)->where('created_at', '>=', '2020-01-01 00:00:00')->where('created_at', '<', '2021-01-01 00:00:00')->get();
+        foreach ($orders as $order) {
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->tracking_no . ',' . trim($order->itemsToDescription('SKU')) . ',' . $order->weight . ',' . $order->shipTo->state . ',' . $order->shipTo->city . ',' . $order->shipTo->postal_code . ',' . $order->warehouse_id . ',' . $order->created_at);
+        }
+        exit();
+
         $order   = BulkOutboundOrder::find(50249);
 
         foreach ($order->deliveries as $deliveryIndex => $delivery) {
@@ -113,12 +125,6 @@ class SendShippingRequest extends Command
             }
         }
         $this->line(json_encode($out));
-        exit();
-
-        $orders = \App\BulkOutboundOrder::whereIn('warehouse_id', [1, 2])->where('user_id', 81473)->where('created_at', '>=', '2020-11-01 00:00:00')->where('created_at', '<', '2020-12-01 00:00:00')->get();
-        foreach ($orders as $order) {
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->type . ',' . $order->trackings() . ',' . $order->skus() . ',' . $order->warehouse_id . ',' . $order->created_at);
-        }
         exit();
 
         $commodities = \App\BulkCommodity::where('user_id', 81909)->get();
