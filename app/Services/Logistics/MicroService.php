@@ -72,7 +72,6 @@ class MicroService extends Carrier
 
         return [
             "name" => $shipFrom->contact_name,
-            "companyName" => "Joe Inc.",
             "address1" => $shipFrom->street1,
             "address2" => $shipFrom->street2,
             "city" => $shipFrom->city,
@@ -113,10 +112,7 @@ class MicroService extends Carrier
             "packageDescription" => mb_substr($this->getPackageDescription(), 0, 50),
             "packageCount" => $this->getPackageCount(),
             "items" => $this->getPackageItems(),
-            "weight" => [
-                "units" => "g",
-                "value" => $this->order->weight
-            ],
+            "weight" => $this->getPackageWeight(),
             "dimensions" => [
                 "length" => $this->order->length,
                 "width" => $this->order->width,
@@ -124,6 +120,14 @@ class MicroService extends Carrier
                 "units" => "cm"
             ],
             "meta" => $this->getMeta()['package'],
+        ];
+    }
+
+    protected function getPackageWeight()
+    {
+        return [
+            "units" => "g",
+            "value" => $this->order->weight
         ];
     }
 

@@ -147,7 +147,7 @@ abstract class Carrier
             'result' => $result
         ];
 
-        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label Request: " . json_encode($responseLogArray));
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label Response: " . json_encode($responseLogArray));
 
         return $result;
     }

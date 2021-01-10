@@ -29,8 +29,20 @@ class Dhl extends MicroService
             'shipFrom' => [],
             'shipTo' => [],
             'package' => [
+                "service" => $this->params['service'],
                 "serviceEndorsement" => "1",
             ],
+        ];
+    }
+
+    protected function getPackageWeight()
+    {
+        $units = 'kg';
+        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($units);
+
+        return [
+            "units" => $units,
+            "value" => $weight;
         ];
     }
 

@@ -21,7 +21,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'GND',
-            'MailClass' => 'DHLeCSMParcelGround',
+            'service' => 'DELCON',
         ],
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
@@ -43,7 +43,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'GND',
-            'MailClass' => 'DHLeCSMParcelPlusGround',
+            'service' => 'DELCON',
         ],
         'weight_limit' => '0-25',
         'weight_limit_unit' => 'lb',
@@ -66,7 +66,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
-            'MailClass' => 'DHLeCSMParcelExpedited',
+            'service' => 'DELCON',
         ],
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
@@ -88,7 +88,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
-            'MailClass' => 'DHLeCSMParcelPlusExpedited',
+            'service' => 'DELCON',
         ],
         'weight_limit' => '1-16',
         'weight_limit_unit' => 'lb',
@@ -111,7 +111,8 @@ return [
         'english_name' => 'DHL eCommerce Expedited Max',
         'api' => 'dhl',
         'api_params' => [
-            'orderedProduct' => 'MAX'
+            'orderedProduct' => 'MAX',
+            'service' => 'DELCON',
         ],
         'weight_limit' => '0.0625-25',
         'weight_limit_unit' => 'lb',
