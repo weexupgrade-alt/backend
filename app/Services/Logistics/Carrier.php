@@ -59,7 +59,7 @@ abstract class Carrier
      * @param bool $withOverResults
      * @return mixed
      */
-    public function extraPrice($withOverResults=false)
+    public function extraPrice($withOverResults = false)
     {
         if ($withOverResults) {
             return [
@@ -171,12 +171,48 @@ abstract class Carrier
         return !$this->isInternationalShipping();
     }
 
+    protected function getMeta()
+    {
+        return [
+            'default' => [],
+            'shipFrom' => [],
+            'shipTo' => [],
+            'package' => [],
+        ];
+    }
+
+    protected function getPackageId()
+    {
+        return null;
+    }
+
+    protected function getPackageCount()
+    {
+        return $this->order->totalCommoditiesCount();
+    }
+
+    protected function getPackageItems()
+    {
+        $items = [];
+        foreach ($this->order->shipItems() as $item) {
+            $items[] = [
+                "sku" => $item->commodity->SKU,
+                "itemDescription" => $item->commodity->declareChineseName,
+                "unitPrice" => $item->commodity->declareValue,
+                "count" => intval($item->count),
+                "unitWeight" => 'g'
+            ];
+        }
+
+        return $items;
+    }
+
     /**
      * 订单描述 返回商品条码
      */
     protected function getPackageDescription()
     {
-        return $this->order->items->map(function ($item) {
+        return $this->order->shipItems()->map(function ($item) {
             return $item->commodity->SKU;
         })->implode(',');
     }

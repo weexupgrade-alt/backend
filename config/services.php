@@ -43,6 +43,10 @@ return [
         'server_uri' => env("FILE_SERVER_URI", "http://127.0.0.1:8080/")
     ],
 
+    'logistics' => [
+        'server_uri' => env("LOGISTICS_URI", "http://127.0.0.1:5000/")
+    ],
+
     'fedex' => [
         'client_id' => env('FEDEX_CLIENT_ID'),
         'secret_id' => env('FEDEX_SECRET_ID'),

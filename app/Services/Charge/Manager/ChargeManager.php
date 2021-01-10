@@ -136,7 +136,7 @@ class ChargeManager
 
     public function setCallChargeBefore($callback, $params)
     {
-        if(!isset($this->chargeable) || $this->chargeable == null){
+        if (!isset($this->chargeable) || $this->chargeable == null) {
             throw new ChargeException("Undefined chargeable object.");
         }
 
@@ -148,7 +148,7 @@ class ChargeManager
 
     public function setCallChargeAfter($callback, $params)
     {
-        if(!isset($this->chargeable) || $this->chargeable == null){
+        if (!isset($this->chargeable) || $this->chargeable == null) {
             throw new ChargeException("Undefined chargeable object.");
         }
 
@@ -376,7 +376,7 @@ class ChargeManager
 
             return $res;
         } catch (ChargeException $e) {
-            \Log::info("生成计费表失败 " . get_class($this) . ": {$e->getMessage()}");
+            \Log::info("生成计费表失败 " . get_class($this) . "," . $this->chargeable->id . ", {$e->getTraceAsString()}");
             return [];
         }
     }

@@ -549,7 +549,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      * @return mixed
      * @throws LogicException
      */
-    public function getShippingPrice($withChannel=false)
+    public function getShippingPrice($withChannel = false)
     {
         // 获取Label时同时从接口处获得了运费，则直接使用接口返回的运费
         if ($this->shipping_charge) {

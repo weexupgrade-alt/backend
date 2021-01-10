@@ -108,12 +108,8 @@ class BulkCommodity extends Commodity implements Auditable
         return true;
     }
 
-    public function fixWidthLengthHeightWeight(
-        $length,
-        $height,
-        $width,
-        $weight
-    ) {
+    public function fixWidthLengthHeightWeight($length, $height, $width, $weight)
+    {
         if ($this->return_scan != 0) {
             return;
         }
@@ -127,12 +123,8 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     // 库存变更记录
-    public function logStorageChange(
-        $meta,
-        $beforeCount,
-        $newCount,
-        $warehouseId
-    ) {
+    public function logStorageChange($meta, $beforeCount, $newCount, $warehouseId)
+    {
         $this->logs()->save(
             ModelLog::build(
                 'bulk-commodity-storage-change',
@@ -348,12 +340,8 @@ class BulkCommodity extends Commodity implements Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY => new Services\Inventory\Manager\BulkCommodityManager(
-                $this
-            ),
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager(
-                $this
-            ),
+            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY => new Services\Inventory\Manager\BulkCommodityManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager($this),
         ];
     }
 
@@ -402,11 +390,7 @@ class BulkCommodity extends Commodity implements Auditable
         $remainNeedCount = $needCount;
 
         // 按tracking items逐订单弃置
-        \DB::transaction(function () use (
-            $items,
-            $remainNeedCount,
-            $warehouseId
-        ) {
+        \DB::transaction(function () use ($items, $remainNeedCount, $warehouseId) {
             try {
                 $containerIds = [];
                 foreach ($items as $item) {

@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Services\Logistics;
+
+use App\Exceptions\LogicException;
+use App\ShippingOrderInterface;
+
+class MicroService extends Carrier
+{
+    const CHANNEL_NAME = null;
+
+    protected $endpoints = [];
+
+    public function __construct(ShippingOrderInterface $order, $params = [])
+    {
+        parent::__construct($order, $params);
+
+        $this->endpoints = [
+            'get_label' => config('services.logistics.server_uri') . '/v1/label/' . static::CHANNEL_NAME
+        ];
+    }
+
+    public function getLabel()
+    {
+        $response = $this->sendGetLabelRequest();
+        return $this->resolveResponse($response);
+    }
+
+    protected function resolveResponse($response)
+    {
+        $responseArray = json_decode($response, true);
+
+        if (empty($responseArray)) {
+            throw new LogicException("服务不可用，请联系物流渠道");
+        }
+
+        if (isset($responseArray['errors'])) {
+            throw new LogicException($responseArray['errors']);
+        }
+
+        return $responseArray;
+    }
+
+    protected function sendGetLabelRequest()
+    {
+        $request = $this->getLabelRequest();
+        $requestJson = json_encode($request);
+
+        $result = $this->sendPostRequest(
+            $this->endpoints['get_label'],
+            ['Content-Type: application/json'],
+            $requestJson
+        );
+
+        return $result;
+    }
+
+    protected function getLabelRequest()
+    {
+        return [
+            'shipFrom' => $this->getShipFrom(),
+            'shipTo' => $this->getShipTo(),
+            'package' => $this->getPackage(),
+            'payment' => $this->getPayment(),
+            'meta' => $this->getMeta()['default'],
+        ];
+    }
+
+    protected function getShipFrom()
+    {
+        $shipFrom = $this->order->shipFromAddress();
+
+        return [
+            "name" => $shipFrom->contact_name,
+            "companyName" => "Joe Inc.",
+            "address1" => $shipFrom->street1,
+            "address2" => $shipFrom->street2,
+            "city" => $shipFrom->city,
+            "state" => $shipFrom->state,
+            "country" => $shipFrom->country ?? 'US',
+            "postalCode" => $shipFrom->postal_code,
+            "meta" => $this->getMeta()['shipFrom'],
+        ];
+    }
+
+    protected function getShipTo()
+    {
+        $shipTo = $this->order->shipToAddress();
+
+        $address = [
+            "name" => $shipTo->contact_name,
+            "companyName" => $shipTo->company_name,
+            "address1" => $shipTo->street1,
+            "address2" => $shipTo->street2,
+            "city" => $shipTo->city,
+            "state" => $shipTo->state,
+            "postalCode" => $shipTo->postal_code,
+            "meta" => $this->getMeta()['shipTo'],
+        ];
+
+        if ($this->isInternationalShipping()) {
+            $address['country'] = $shipTo->country ?? 'US';
+            $address['address3'] = $shipTo->street3;
+        }
+
+        return $address;
+    }
+
+    protected function getPackage()
+    {
+        return [
+            "packageId" => $this->getPackageId(),
+            "packageDescription" => mb_substr($this->getPackageDescription(), 0, 50),
+            "packageCount" => $this->getPackageCount(),
+            "items" => $this->getPackageItems(),
+            "weight" => [
+                "units" => "g",
+                "value" => $this->order->weight
+            ],
+            "dimensions" => [
+                "length" => $this->order->length,
+                "width" => $this->order->width,
+                "height" => $this->order->height,
+                "units" => "cm"
+            ],
+            "meta" => $this->getMeta()['package'],
+        ];
+    }
+
+    protected function getPayment()
+    {
+        return [];
+    }
+
+    public function setBillThirdParty($key = null)
+    {
+    }
+
+    public function getLabelAsync()
+    {
+    }
+
+    public function getChargeAsync()
+    {
+    }
+
+    public function voidShipping()
+    {
+        return false;
+    }
+}
