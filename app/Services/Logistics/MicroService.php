@@ -126,7 +126,7 @@ class MicroService extends Carrier
     protected function getPackageWeight()
     {
         return [
-            "units" => "g",
+            "units" => $this->getPackageItemUnits(),
             "value" => $this->order->weight
         ];
     }
