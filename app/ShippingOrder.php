@@ -472,7 +472,14 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         }
 
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
-            $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($this->attributes['label_image_url']);
+            $qiniuDomains = config('filesystems.disks.qiniu.domains.default');
+            $url = str_replace(['https://', 'http://'], ['', ''], $this->attributes['label_image_url']);
+
+            if (starts_with($url, $qiniuDomains)) {
+                $originUrl = $this->attributes['label_image_url'];
+            } else {
+                $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($this->attributes['label_image_url']);
+            }
 
             if ($this->isUserDefinedChannelOrder()) {
                 return $originUrl->__toString();

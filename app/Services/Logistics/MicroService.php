@@ -91,6 +91,7 @@ class MicroService extends Carrier
             "companyName" => $shipTo->company_name,
             "address1" => $shipTo->street1,
             "address2" => $shipTo->street2,
+            'country' => $shipTo->country ?? 'US',
             "city" => $shipTo->city,
             "state" => $shipTo->state,
             "postalCode" => $shipTo->postal_code,
@@ -98,7 +99,6 @@ class MicroService extends Carrier
         ];
 
         if ($this->isInternationalShipping()) {
-            $address['country'] = $shipTo->country ?? 'US';
             $address['address3'] = $shipTo->street3;
         }
 
