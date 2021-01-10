@@ -24,6 +24,7 @@ class Dhl extends MicroService
             'default' => [
                 "distributionCenter" => "USRDU1",
                 "orderedProductId" => $this->params['orderedProduct'],
+                "orderId" => $this->order->getOrderId(),
             ],
             'shipFrom' => [],
             'shipTo' => [],

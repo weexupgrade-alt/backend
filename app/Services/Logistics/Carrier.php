@@ -15,7 +15,7 @@ use Log;
 abstract class Carrier
 {
     /**
-     * @var \App\OutboundOrder order using to find shipping address and weight
+     * @var \App\ShippingOrderInterface order using to find shipping address and weight
      */
     protected $order;
 
@@ -35,19 +35,10 @@ abstract class Carrier
         $this->params = $params;
     }
 
-    /**
-     * get shipping label from api server
-     * @return array label image url and tracking number
-     * @throws LogicException
-     */
     abstract public function getLabel();
 
     abstract public function setBillThirdParty($key = null);
 
-    /**
-     * get label async
-     * @return mixed
-     */
     abstract public function getLabelAsync();
 
     abstract public function getChargeAsync();
@@ -188,7 +179,9 @@ abstract class Carrier
 
     protected function getPackageCount()
     {
-        return $this->order->totalCommoditiesCount();
+        return $this->order->shipItems()->reduce(function ($carry, $item) {
+            return $item->count + $carry;
+        }, 0);
     }
 
     protected function getPackageItems()
@@ -207,9 +200,6 @@ abstract class Carrier
         return $items;
     }
 
-    /**
-     * 订单描述 返回商品条码
-     */
     protected function getPackageDescription()
     {
         return $this->order->shipItems()->map(function ($item) {
