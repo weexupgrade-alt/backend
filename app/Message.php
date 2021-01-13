@@ -31,6 +31,7 @@ class Message
             'namespace' => $namespace,
             'per_page' => $per_page,
         ]);
+
         return $this->sendGetRequest($url);
     }
 
@@ -78,9 +79,20 @@ class Message
     public function readMessage($userId, $messageId)
     {
         $url = $this->buildRequestBaseUrl('/messages/read');
+
         return $this->sendPostRequest($url, [
             'user_id' => $userId,
             'message_id' => $messageId,
+        ]);
+    }
+
+    //标记所有消息为已读
+    public function readAllMessage($userId)
+    {
+        $url = $this->buildRequestBaseUrl('/messages/read_all');
+
+        return $this->sendPostRequest($url, [
+            'user_id' => $userId,
         ]);
     }
 
@@ -97,6 +109,7 @@ class Message
             'page' => $page,
             'per_page' => $per_page,
         ]);
+
         return $this->sendGetRequest($url);
     }
 
@@ -113,8 +126,9 @@ class Message
             'namespace' => $namespace,
             'page' => $page,
             'per_page' => $per_page,
-            "json_filter_fields" => json_encode($json_filter_fields),
+            'json_filter_fields' => json_encode($json_filter_fields),
         ]);
+
         return $this->sendGetRequest($url);
     }
 
@@ -125,6 +139,7 @@ class Message
             'message_id' => $messageId,
             'user_id' => $userId,
         ]);
+
         return $this->sendGetRequest($url);
     }
 
@@ -134,6 +149,7 @@ class Message
         $url = $this->buildRequestBaseUrl('/messages/{message_id}', [
             'message_id' => $messageId,
         ]);
+
         return $this->sendDeleteRequest($url);
     }
 
@@ -141,6 +157,7 @@ class Message
     public function createMessage($params)
     {
         $url = $this->buildRequestBaseUrl('/messages');
+
         return $this->sendPostRequest($url, $params);
     }
 
@@ -150,6 +167,7 @@ class Message
         $url = $this->buildRequestBaseUrl('/messages/{message_id}', [
             'message_id' => $messageId,
         ]);
+
         return $this->sendPatchRequest($url, $params);
     }
 
@@ -157,16 +175,17 @@ class Message
     public function getReadMessageLogs($params)
     {
         $url = $this->buildRequestBaseUrl('/messages/read_status', $params);
+
         return $this->sendGetRequest($url);
     }
 
     private function buildRequestBaseUrl($url, $params = [])
     {
-        if (!!$params) {
+        if ((bool) $params) {
             $queryString = [];
 
             foreach ($params as $key => $value) {
-                $replace_key = "{" . $key . "}";
+                $replace_key = '{' . $key . '}';
                 if (!$value) {
                     continue;
                 }
@@ -177,10 +196,11 @@ class Message
                 }
             }
 
-            if (!!$queryString) {
+            if ((bool) $queryString) {
                 $url .= '?' . implode('&', $queryString);
             }
         }
+
         return $url;
     }
 
@@ -188,6 +208,7 @@ class Message
     {
         $response = $this->requestClient->delete($url);
         $res = json_decode($response->getBody(), true);
+
         return $res;
     }
 
@@ -195,6 +216,7 @@ class Message
     {
         $response = $this->requestClient->post($url, ['json' => $params]);
         $res = json_decode($response->getBody(), true);
+
         return $res;
     }
 
@@ -202,6 +224,7 @@ class Message
     {
         $response = $this->requestClient->patch($url, ['json' => $params]);
         $res = json_decode($response->getBody(), true);
+
         return $res;
     }
 
@@ -209,6 +232,7 @@ class Message
     {
         $response = $this->requestClient->get($url);
         $res = json_decode($response->getBody(), true);
+
         return $res;
     }
 }

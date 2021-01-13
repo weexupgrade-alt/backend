@@ -11,11 +11,11 @@ class MessageHelper
         $messageServer->createMessage([
             'content' => [
                 'template' => 'insufficient_balance',
-                'params' => ['user_id' => $toUser->id]
+                'params' => ['user_id' => $toUser->id],
             ],
             'target_type' => 'user',
             'targets' => [$toUser->id],
-            'sender_id' => 'system'
+            'sender_id' => 'system',
         ]);
     }
 
@@ -36,7 +36,7 @@ class MessageHelper
             [
                 'amount' => $amount,
                 'orderId' => $orderId,
-                'orderamount' => $orderamount
+                'orderamount' => $orderamount,
             ]
         );
     }
@@ -48,7 +48,7 @@ class MessageHelper
             $userId,
             [
                 'sku' => $sku,
-                'count' => $count
+                'count' => $count,
             ]
         );
     }
@@ -115,7 +115,7 @@ class MessageHelper
             [
                 'orderId' => $orderId,
                 'orderAmount' => $orderAmount,
-                'userAmount' => $userAmount
+                'userAmount' => $userAmount,
             ]
         );
     }
@@ -128,7 +128,7 @@ class MessageHelper
             [
                 'orderId' => $orderId,
                 'orderAmount' => $orderAmount,
-                'day' => $day
+                'day' => $day,
             ]
         );
     }
@@ -150,6 +150,7 @@ class MessageHelper
             []
         );
     }
+
     public static function sendArrearageNotice($userId, $message)
     {
         static::sendMessage(
@@ -158,7 +159,6 @@ class MessageHelper
             ['message' => $message]
         );
     }
-
 
     public static function createReturnPlanProcessedMessage($userId, $entryId)
     {
@@ -188,7 +188,7 @@ class MessageHelper
             [
                 'user_id' => $userId,
                 'tracking' => $tracking,
-                'entry_id' => $entryId
+                'entry_id' => $entryId,
             ]
         );
     }
@@ -211,7 +211,7 @@ class MessageHelper
                 'barcode' => $barCode,
                 'count' => $count,
                 'position' => $position,
-                'source_position' => $sourcePosition
+                'source_position' => $sourcePosition,
             ]
         );
     }
@@ -222,7 +222,7 @@ class MessageHelper
             'user_create_entry',
             [
                 'user_id' => $entry->user_id,
-                'entry_id' => $entry->entryId
+                'entry_id' => $entry->entryId,
             ]
         );
     }
@@ -233,7 +233,7 @@ class MessageHelper
             'user_create_return_plan',
             [
                 'user_id' => $entry->user_id,
-                'plan_id' => $entry->entryId
+                'plan_id' => $entry->entryId,
             ]
         );
     }
@@ -245,7 +245,7 @@ class MessageHelper
             [
                 'user_id' => $userId,
                 'plan_id' => $planId,
-                'index' => $index
+                'index' => $index,
             ]
         );
     }
@@ -257,7 +257,7 @@ class MessageHelper
             [
                 'user_id' => $userId,
                 'bar_code' => $barCode,
-                'count' => $count
+                'count' => $count,
             ]
         );
     }
@@ -270,7 +270,7 @@ class MessageHelper
                 'user_id' => $userId,
                 'plan_id' => $planId,
                 'position' => $position,
-                'index' => $index
+                'index' => $index,
             ]
         );
     }
@@ -284,7 +284,7 @@ class MessageHelper
                 'amount' => $amount,
                 'position' => $position,
                 'date' => $date,
-                'type' => 2
+                'type' => 2,
             ]
         );
     }
@@ -295,7 +295,7 @@ class MessageHelper
             'user_create_count_request',
             [
                 'user_id' => $entry->user_id,
-                'entry_id' => $entry->entryId
+                'entry_id' => $entry->entryId,
             ]
         );
     }
@@ -307,7 +307,7 @@ class MessageHelper
             [
                 'bar_code' => $barCode,
                 'count' => $count,
-                'position' => $position
+                'position' => $position,
             ]
         );
     }
@@ -328,18 +328,18 @@ class MessageHelper
         $messageServer->createMessage([
             'content' => [
                 'template' => $template,
-                'params' => $params
+                'params' => $params,
             ],
             'target_type' => 'user',
             'targets' => $userId,
             'sender_id' => 'system',
-            'namespace' => !empty(config('message_template.' . $template . '.group')) ? config('message_template.' . $template . '.group') : 'main'
+            'namespace' => !empty(config('message_template.' . $template . '.group')) ? config('message_template.' . $template . '.group') : 'main',
         ]);
     }
 
     public static function adminIds()
     {
-        $role    = AdminRole::query()->where('name', '超级管理')->first();
+        $role = AdminRole::query()->where('name', '超级管理')->first();
         $userIds = AdminUser::query()->where('role_id', $role->id)->get()->map(function ($user) {
             return $user->messageIdentification();
         })->values()->toArray();

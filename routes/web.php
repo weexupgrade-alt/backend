@@ -6,11 +6,13 @@ Route::get('/', function () {
 
 Route::get('/docs.html', function () {
     $html = view('docs.index')->render();
+
     return response($html);
 })->name('api-doc');
 
 Route::get('/chukouyi-docs.html', function () {
     $html = view('docs.chukouyi')->render();
+
     return response($html);
 })->name('chukouyi-api-doc');
 
@@ -167,6 +169,8 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         // Route::delete('mws-accounts/{id}/delete', 'SettingsController@deleteMwsAccount')->name('home.settings.mws—accounts.delete');
         // Route::post('mws-accounts/select-account', 'SettingsController@selectMwsAccount')->name('home.settings.mws—accounts.select');
 
+        Route::post('messages/mark-all-as-read', 'MessagesController@markAllAsRead')->name('home.messages.mark-all-as-read');
+        Route::post('messages/mark-as-read-by-ids', 'MessagesController@readall')->name('home.messages.read-all-new');
         Route::post('messages/read-all', 'MessagesController@readall')->name('home.messages.read-all');
         Route::resource('messages', 'MessagesController', ['as' => 'home']);
 
@@ -240,7 +244,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 入库单
     Route::get('warehouse-entries/search', 'WarehouseEntriesController@search')->name('admin.warehouse-entries.search');
-    Route::post('warehouse-entries/put-away', 'WarehouseEntriesController@doPutAway')->name('admin.warehouse-entries.do-put-away');;
+    Route::post('warehouse-entries/put-away', 'WarehouseEntriesController@doPutAway')->name('admin.warehouse-entries.do-put-away');
     Route::get('warehouse-entries/{id}/print', 'WarehouseEntriesController@print')->name('admin.warehouse-entries.print');
     Route::patch('warehouse-entries/{id}/change-to-on-shelves-state', 'WarehouseEntriesController@changeToOnShelvesState')->name('admin.warehouse-entries.change-to-on-shelves-state');
     Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'admin']);
@@ -284,7 +288,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('user-statements/bills/list', 'UserStatementsController@bill')->name('admin.user-statements.bill');
     Route::get('user-statements/bills/{id}/edit', 'UserStatementsController@editBill')->name('admin.user-statements.bill-edit');
     Route::post('user-statements/bill/update/{id}', 'UserStatementsController@updateBill')->name('admin.user-statements.bill-update');
-
 
     Route::get('setting/{key}', 'SettingController@index')->name('admin.setting.index');
     Route::post('setting/{key}', 'SettingController@store')->name('admin.setting.store');

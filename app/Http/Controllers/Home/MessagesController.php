@@ -16,9 +16,9 @@ class MessagesController extends BaseController
             throw new LogicException('选择阅读的站内信为空 无法阅读');
         }
 
-        if (!is_array($ids) && str_contains($ids, ",")) {
-            $ids = str_replace(" ", "", $ids);
-            $ids = explode(",", $ids);
+        if (!is_array($ids) && str_contains($ids, ',')) {
+            $ids = str_replace(' ', '', $ids);
+            $ids = explode(',', $ids);
         }
 
         \DB::transaction(function () use ($ids) {
