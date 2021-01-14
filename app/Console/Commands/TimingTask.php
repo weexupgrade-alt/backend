@@ -6,8 +6,11 @@ use App\BulkWarehouseStorage;
 use App\WarehouseStorageRake;
 use App\ReturnPlanEntryError;
 use App\BulkOutboundOrder;
+use App\Warehouse;
+use App\Commodity;
 use App\Exceptions\ChargeException;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Charge\Manager\FakeBulkStorageHistoryManager;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
 
@@ -62,7 +65,8 @@ class TimingTask extends Command
         foreach ($entryErrors as $entryError) {
             try {
                 $entryError->doCharge([ChargeManager::CHARGE_NAME_HANDLE_TIMEOUT], ChargeManager::CHARGE_TERM_PERIODICALLY, true);
-            } catch (ChargeException $ex) { } catch (\Exception $ex) {
+            } catch (ChargeException $ex) {
+            } catch (\Exception $ex) {
                 \Log::error($ex->getMessage());
             }
         }
@@ -82,6 +86,32 @@ class TimingTask extends Command
                 $chargeManager = $currentStorage->getChargeManager();
                 $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             });
+        }
+    }
+
+    private function checkSpecialBulkStorageCharge()
+    {
+        $user = [
+            'user_id' => 81473,
+            'started_at' => '2021-01-15 00:00:00'
+        ];
+
+        $commodities = Commodity::query()->withoutDisabled()->where('user_id', $user['user_id'])->get();
+        $warehouses = Warehouse::all();
+
+        foreach ($commodities as $commodity) {
+            foreach ($warehouses as $warehouse) {
+                $totalCount = $commodity->totalCountByWarehouse($warehouse->id);
+                $storageCount = ceil($totalCount / 20);
+
+                for ($i = 0; $i < $storageCount; $i++) {
+                    // 只支持81473，多用户下，储位不能从0001开始分配，会重复使用
+                    $fakeBulkStorage = 'TRK' . str_pad(($i + 1), 4, 0, STR_PAD_LEFT);
+
+                    $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
+                    $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+                }
+            }
         }
     }
 
@@ -108,6 +138,8 @@ class TimingTask extends Command
     {
         // 大宗储位 仓储费
         $this->checkBulkStorageCharge();
+        // 特殊用户 以小包库存数/20 收取仓储费
+        $this->checkSpecialBulkStorageCharge();
         // 大宗出库单 滞纳金
         $this->checkBulkLatePaymentCharge();
         // 异常货物 延迟处理费

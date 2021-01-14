@@ -184,7 +184,7 @@ return [
     [
         "name" => "Amazon",
         "warehouse_code" => "LGB8",
-        "address1" => "1568 B Linden Ave",
+        "address1" => "1568 N Linden Ave",
         "address2" => "",
         "city" => "Rialto",
         "state" => "CA",

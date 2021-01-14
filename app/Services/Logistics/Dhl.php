@@ -74,16 +74,9 @@ class Dhl extends MicroService
     public static function getManifests($packageIds, $json = false)
     {
         $postUrl = config('services.logistics.server_uri') . '/v1/dhl/post-manifest';
-
-        $postData = [
-            'manifests' => [
-                [
-                    'packageIds' => $packageIds
-                ]
-            ]
-        ];
-
+        $postData = ['manifests' => [['packageIds' => array_values($packageIds->all())]]];
         Helper::WriteLog('zipto_sales', "[DHL] Request URL: " . $postUrl . ", PostData: " . json_encode($postData));
+
         $response = static::postRequest(
             $postUrl,
             ['Content-Type: application/json'],

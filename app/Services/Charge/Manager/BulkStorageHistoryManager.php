@@ -72,7 +72,7 @@ class BulkStorageHistoryManager extends ChargeManager
             ->orderBy("id", "desc")
             ->first();
 
-        // 储位最后扣费的时间离今天不到15天 应是夏令时导致
+        // 储位最后扣费的时间离今天不到15天（可能是因为夏令时，也可能是未到扣费日期）
         if ($lastCharge && $this->today->diffInDays($lastCharge->created_at) < $this->costTerm) {
             return null;
         }
