@@ -12,7 +12,7 @@ class Helper
 {
     public static function frontendUrl()
     {
-        return trim(env('FRONTEND_URL', config('app.url')), "\\");
+        return trim(env('FRONTEND_URL', config('app.url')), '\\');
     }
 
     public static function isStaging()
@@ -34,6 +34,7 @@ class Helper
     public static function roundUp($value, $precision)
     {
         $pow = pow(10, $precision);
+
         return (ceil($pow * $value) + ceil($pow * $value - ceil($pow * $value))) / $pow;
     }
 
@@ -43,11 +44,11 @@ class Helper
             return $s;
         }
 
-        $br = "";
+        $br = '';
         if ($value && $insertBr && ($key + 1) % $brCount == 0) {
-            $br = "<br>";
+            $br = '<br>';
         }
-        $s[] = $value . "; " . $br;
+        $s[] = $value . '; ' . $br;
 
         return $s;
     }
@@ -82,10 +83,11 @@ class Helper
         $auth = new Auth(config('filesystems.disks.qiniu.access_key'), config('filesystems.disks.qiniu.secret_key'));
 
         $policy = [
-            'returnBody' => '{"key": $(key), "hash": $(key), "link": "' . config('filesystems.disks.qiniu.domains.default') . '/${key}"}'
+            'returnBody' => '{"key": $(key), "hash": $(key), "link": "' . config('filesystems.disks.qiniu.domains.default') . '/${key}"}',
         ];
 
         $expire = 3600 * 24 * 1;
+
         return $auth->uploadToken(config('filesystems.disks.qiniu.bucket'), null, $expire, $policy);
     }
 
@@ -106,10 +108,10 @@ class Helper
     public static function divideMonths($start, $end)
     {
         $startMonth = Carbon::parse($start);
-        $endMonth   = Carbon::parse($end);
+        $endMonth = Carbon::parse($end);
 
         $monthLen = $endMonth->diffInMonths($startMonth->copy());
-        $divides  = [];
+        $divides = [];
         for ($i = 0; $i <= $monthLen; $i++) {
             if ($i != 0) {
                 $currentMonth = $startMonth->copy()->addMonths($i);
@@ -158,7 +160,7 @@ class Helper
 
     public static function writeLog($fileName, $message, $level = 200)
     {
-        if (!is_string($message)){
+        if (!is_string($message)) {
             $message = json_encode($message);
         }
 
@@ -207,6 +209,7 @@ class Helper
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $httpInfo = array_merge($httpInfo, curl_getinfo($ch));
         curl_close($ch);
+
         return $response;
     }
 
@@ -246,7 +249,7 @@ class Helper
 
                 $res[] = $lineItem;
             }
-            $index += 1;
+            $index++;
         }
         fclose($file);
 

@@ -19,15 +19,15 @@ trait MessagesController
     {
         $page = $request->input('page');
         $namespace = $request->input('namespace', 'main');
-        $filterBarcode =  $request->input('filter_barcode');
+        $filterBarcode = $request->input('filter_barcode');
         $filterUserId = $request->input('filter_userid');
-        $filterPosition =  $request->input('filter_position');
+        $filterPosition = $request->input('filter_position');
 
         $jsonFilterFields = [];
         $perPage = 25;
 
         if ($filterUserId) {
-            $jsonFilterFields["json_extract(`messages`.`content`,'$.params.user_id')"] = "=" . (is_numeric($filterUserId) ? $filterUserId : "'$filterUserId'");
+            $jsonFilterFields["json_extract(`messages`.`content`,'$.params.user_id')"] = '=' . (is_numeric($filterUserId) ? $filterUserId : "'$filterUserId'");
         }
 
         if ($filterBarcode) {
@@ -35,11 +35,11 @@ trait MessagesController
                 "json_extract(`messages`.`content`,'$.params.barcode') REGEXP '" . $filterBarcode . "' or " .
                 "json_extract(`messages`.`content`,'$.params.origin_barcode') REGEXP '" . $filterBarcode . "' or " .
                 "json_extract(`messages`.`content`,'$.params.origin_sku') REGEXP '" . $filterBarcode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.sku') REGEXP '" . $filterBarcode . "' )"] = "";
+                "json_extract(`messages`.`content`,'$.params.sku') REGEXP '" . $filterBarcode . "' )"] = '';
         }
 
         if ($filterPosition) {
-            $jsonFilterFields["json_extract(`messages`.`content`,'$.params.position')"] = "=" . (is_numeric($filterPosition) ? $filterPosition : "'$filterPosition'");
+            $jsonFilterFields["json_extract(`messages`.`content`,'$.params.position')"] = '=' . (is_numeric($filterPosition) ? $filterPosition : "'$filterPosition'");
         }
 
         if (count($jsonFilterFields) > 0) {
@@ -67,22 +67,22 @@ trait MessagesController
                 if ($bulkCommodity) {
                     if (!empty($content->params->source_position) && is_array($content->params->source_position)) {
                         // 从源储位:source_position中的:tracking中拿出:count件到储位:position
-                        $c = "";
+                        $c = '';
                         foreach ($content->params->source_position as $p) {
-                            $c .= "从源储位" . $p->container_id . "中的" . $p->tracking . "中拿出" . $p->count . "件到储位" . $content->params->position . "，";
+                            $c .= '从源储位' . $p->container_id . '中的' . $p->tracking . '中拿出' . $p->count . '件到储位' . $content->params->position . '，';
                         }
-                        $content->params->source_position = trim($c, "，");
+                        $content->params->source_position = trim($c, '，');
                     } else {
                         // 数量:count，储位:position。源储存位置:source_position
                         // 有内容，且为字符串，则直接使用source_position
                         // 否则去日志中查询变更的储位
-                        $sourcePosition = "";
+                        $sourcePosition = '';
                         if (is_string($content->params->source_position) && !empty($content->params->source_position)) {
                             $sourcePosition = $content->params->source_position;
                         } else {
                             $sourcePosition = $this->findSourcePosition($bulkCommodity->id);
                         }
-                        $content->params->source_position = "数量" . $content->params->count . "，储位" . $content->params->position . "。源储存位置" . $sourcePosition;
+                        $content->params->source_position = '数量' . $content->params->count . '，储位' . $content->params->position . '。源储存位置' . $sourcePosition;
                     }
                 }
 
@@ -161,9 +161,20 @@ trait MessagesController
         return $message;
     }
 
+    protected function markAllAsRead()
+    {
+        try {
+            app('message_server')->readAllMessage($this->currentUserIdentification());
+        } catch (\Exception $e) {
+        }
+
+        return $this->response([], '全部标记为阅读成功');
+    }
+
     public function show($id)
     {
         $message = $this->read($id);
+
         return $this->response($message);
     }
 
