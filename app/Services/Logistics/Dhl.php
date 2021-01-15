@@ -29,7 +29,7 @@ class Dhl extends MicroService
             'shipFrom' => [],
             'shipTo' => [],
             'package' => [
-                "service" => $this->params['service'],
+                "service" => $this->params['service'], // DELCON, SIGCON
                 "serviceEndorsement" => "1",
             ],
         ];

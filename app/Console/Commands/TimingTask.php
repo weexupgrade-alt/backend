@@ -93,20 +93,27 @@ class TimingTask extends Command
     {
         $user = [
             'user_id' => 81473,
-            'started_at' => '2021-01-15 00:00:00'
+            'started_at' => '2021-01-16 14:00:00'
         ];
 
         $commodities = Commodity::query()->withoutDisabled()->where('user_id', $user['user_id'])->get();
         $warehouses = Warehouse::all();
+        $containerIdMap = [];
 
         foreach ($commodities as $commodity) {
             foreach ($warehouses as $warehouse) {
+                if (!isset($containerIdMap[$warehouse->id])) {
+                    $containerIdMap[$warehouse->id] = 0;
+                }
+
                 $totalCount = $commodity->totalCountByWarehouse($warehouse->id);
                 $storageCount = ceil($totalCount / 20);
 
                 for ($i = 0; $i < $storageCount; $i++) {
                     // 只支持81473，多用户下，储位不能从0001开始分配，会重复使用
-                    $fakeBulkStorage = 'TRK' . str_pad(($i + 1), 4, 0, STR_PAD_LEFT);
+                    $containerIdMap[$warehouse->id] += 1;
+                    $containerId = $containerIdMap[$warehouse->id];
+                    $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
                     $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
                     $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
