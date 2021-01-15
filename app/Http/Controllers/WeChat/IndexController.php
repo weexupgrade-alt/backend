@@ -31,7 +31,7 @@ class IndexController extends Controller
 
     public function serve()
     {
-        $app = \EasyWeChat::officialAccount();
+        $app = EasyWeChat::officialAccount();
 
         $list = $app->menu->list();
 
@@ -211,5 +211,21 @@ class IndexController extends Controller
         }
 
         return $this->response();
+    }
+
+    public function bindQrCode()
+    {
+        $userId = Auth::user()->id;
+
+        $app = EasyWeChat::officialAccount();
+
+        //二维码 24 小时有效期
+        $result = $app->qrcode->temporary('foo', 24 * 3600);
+
+        $url = $app->qrcode->url($result['ticket']);
+
+        return $this->response([
+            'qr_code_url' => $url,
+        ]);
     }
 }
