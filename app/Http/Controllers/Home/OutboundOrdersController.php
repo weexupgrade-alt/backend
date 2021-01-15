@@ -336,7 +336,21 @@ class OutboundOrdersController extends BaseController
 
             DB::transaction(function () use ($originOrder) {
                 $order = $originOrder->replicate();
+
+                //reset
                 $order->state = OutboundOrder::STATE_DRAFT;
+                $order->deleted_at = null;
+                $order->delivery_info = null;
+                $order->delivered_time = null;
+                $order->scan_order_at = null;
+                $order->arrived_shipping_time = null;
+                $order->is_imported = false;
+                $order->charged_meta = null;
+                $order->charged_error = null;
+                $order->charged_failed_at = null;
+                $this->dhl_packing_is_closeout = null;
+                $this->dhl_packing_id = null;
+                $this->dhl_packing_request_id = null;
 
                 $order->save();
 
