@@ -18,6 +18,7 @@ use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use EasyWeChat;
 
 class IndexController extends Controller
 {
@@ -26,6 +27,15 @@ class IndexController extends Controller
     public function __construct()
     {
         $this->wechatService = new WeChatService();
+    }
+
+    public function serve()
+    {
+        $app = \EasyWeChat::officialAccount();
+
+        $list = $app->menu->list();
+
+        return $app->server->serve();
     }
 
     //主入口

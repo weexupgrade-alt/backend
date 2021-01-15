@@ -42,6 +42,9 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
 // 微信相关接口
 Route::namespace('WeChat')->group(function () {
+    //响应微信请求
+    Route::any('/weixin/serve', 'IndexController@serve')->name('weixin.serve');
+
     Route::get('/weixin/index', 'IndexController@index');
     Route::get('/weixin/get-access-token', 'IndexController@getAccessToken');
     Route::get('/weixin/menu', 'IndexController@menu');
@@ -62,6 +65,7 @@ Route::namespace('WeChat')->group(function () {
 
     Route::get('/weixin/send-tpl', 'IndexController@sendTpl')->name('weixin.send-tpl');
     Route::get('/weixin/accounts', 'IndexController@accounts')->name('weixin.accounts');
+    Route::get('/weixin/bind-qr-code', 'IndexController@bindQrCode')->name('weixin.bind-qr-code');
     Route::get('/weixin/account/delete/{id}', 'IndexController@deleteAccounts')->name('weixin.account.delete');
 });
 
