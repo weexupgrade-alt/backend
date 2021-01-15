@@ -21,7 +21,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'GND',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
@@ -35,6 +35,7 @@ return [
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ],
     'DHL_EC_Ground_PLUS' => [
         'name' => 'DHL eCommerce Ground PLUS',
@@ -43,7 +44,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'GND',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0-25',
         'weight_limit_unit' => 'lb',
@@ -58,6 +59,7 @@ return [
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ],
     'DHL_EC_Expedited' => [
         'name' => 'DHL eCommerce Expedited',
@@ -66,7 +68,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
@@ -88,17 +90,17 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
-        'weight_limit' => '1-16',
-        'weight_limit_unit' => 'lb',
+        'weight_limit' => '450-11250',
+        'weight_limit_unit' => 'g',
         'length_limit' => '<27',
         'width_limit' => '<17',
         'height_limit' => '<17',
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<50',
         'dimension_limit_unit' => 'in',
-        'zone_table' => 'default_zone',
+        'zone_table' => 'default_zone', // dhl_exp_plus_zone
         'price_table' => 'dhl_ec_exp_plus',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
@@ -112,10 +114,10 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'MAX',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
-        'weight_limit' => '0.0625-25',
-        'weight_limit_unit' => 'lb',
+        'weight_limit' => '0-11250',
+        'weight_limit_unit' => 'g',
         'length_limit' => '<27',
         'width_limit' => '<17',
         'height_limit' => '<17',

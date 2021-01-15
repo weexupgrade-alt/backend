@@ -126,7 +126,9 @@ class BulkWarehouseManager
                     $deduceCount = $count;
                 }
 
-                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport);
+                // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
+                $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
+                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds);
                 $this->changedStorages = array_merge($this->changedStorages, $changed);
                 $saved = $saved && true;
             }

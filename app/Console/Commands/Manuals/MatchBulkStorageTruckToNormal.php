@@ -72,12 +72,12 @@ class MatchBulkStorageTruckToNormal extends Command
             }
 
             $this->line("Hold normal storage...");
-            $warehouseBoxCollect = $entry->averageItemsToBoxes($entry->boxes->count(), false);
-            foreach ($warehouseBoxCollect as $warehouseBox) {
-                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-                $manager->setMeta(["entryId" => $entry->entryId]);
-                $manager->doInventory();
-            }
+            // $warehouseBoxCollect = $entry->averageItemsToBoxes($entry->boxes->count(), false);
+            // foreach ($warehouseBoxCollect as $warehouseBox) {
+            //     $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
+            //     $manager->setMeta(["entryId" => $entry->entryId]);
+            //     $manager->doInventory();
+            // }
         });
     }
 }

@@ -7,9 +7,10 @@ use App\Exceptions\LogicException;
 use App\Incrementer;
 use App\WeightConverter;
 use App\Helper;
+use App\ShippingChannel;
 use Cache;
 
-class Dhl extends MicroService
+class Dhl extends LogisticsService
 {
     const CHANNEL_NAME = 'dhl';
 
@@ -29,10 +30,22 @@ class Dhl extends MicroService
             'shipFrom' => [],
             'shipTo' => [],
             'package' => [
-                "service" => $this->params['service'], // DELCON, SIGCON
+                "service" => $this->getPackageService(),
                 "serviceEndorsement" => "1",
             ],
         ];
+    }
+
+    private function getPackageService()
+    {
+        $services = ShippingChannel::services();
+        $meta = $this->order->getShippingChannelMeta();
+
+        if (!isset($meta['service']) || !in_array($meta['service'], $services)) {
+            return ShippingChannel::SERVICE_DELCON;
+        }
+
+        return $meta['service'];
     }
 
     protected function getPackageItemUnits()

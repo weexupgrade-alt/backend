@@ -7,6 +7,9 @@ use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel
 {
+    const SERVICE_DELCON = 'DELCON';
+    const SERVICE_SIGCON = 'SIGCON';
+
     /**
      * @var array raw channel config array
      */
@@ -23,6 +26,14 @@ class ShippingChannel
     public function __construct($attributes)
     {
         $this->attributes = $attributes;
+    }
+
+    public static function services()
+    {
+        return [
+            static::SERVICE_DELCON,
+            static::SERVICE_SIGCON,
+        ];
     }
 
     public static function getDatabaseConfig($key)
@@ -762,6 +773,11 @@ class ShippingChannel
         return 0 === strpos($this->getAttribute('key'), 'FedEx');
     }
 
+    public function isOSM()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'ZIPTO_PS') || 0 === strpos($this->getAttribute('key'), 'ZIPTO_LTWT');
+    }
+
     public function isEXP()
     {
         return 0 === strpos($this->getAttribute('key'), 'ZIPTO_EXP_PLUS') || 0 === strpos($this->getAttribute('key'), 'ZIPTO_EXP');
@@ -927,6 +943,25 @@ class ShippingChannel
         return [
             'state' => 'SUCCESS'
         ];
+    }
+
+    public function validateMeta($shippingChannelMeta)
+    {
+        $apiParams = $this->getAttribute('api_params');
+
+        if (!isset($apiParams['requiredMeta'])) {
+            return true;
+        }
+
+        if (!is_array($apiParams['requiredMeta'])) {
+            $apiParams['requiredMeta'] = [$apiParams['requiredMeta']];
+        }
+
+        foreach ($apiParams['requiredMeta'] as $metaItem) {
+            if (!isset($shippingChannelMeta[$metaItem])) {
+                throw new LogicException("Shipping channel {$metaItem} required.");
+            }
+        }
     }
 
     /**

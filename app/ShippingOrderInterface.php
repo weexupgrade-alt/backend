@@ -20,7 +20,11 @@ interface ShippingOrderInterface
 
     public function calcVolume();
 
+    // 渠道
     public function getShippingChannel();
+
+    // 渠道参数
+    public function getShippingChannelMeta();
 
     public function getWarehouseId();
 

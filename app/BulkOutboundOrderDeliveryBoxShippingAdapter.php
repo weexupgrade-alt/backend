@@ -62,6 +62,11 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         return $this->channel;
     }
 
+    public function getShippingChannelMeta()
+    {
+        return [];
+    }
+
     public function references()
     {
         return [

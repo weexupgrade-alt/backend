@@ -1510,6 +1510,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
+    public function transportEntryBoxes()
+    {
+        if (!$this->is_transport || !$this->transport_meta || !is_array($this->transport_meta)) {
+            return [];
+        }
+
+        $boxIds = [];
+        foreach ($this->transport_meta as $meta) {
+            if (!isset($meta['boxes']) || !is_array($meta['boxes'])) continue;
+
+            foreach ($meta['boxes'] as $box) {
+                if (!in_array($box['box_id'], $boxIds)) {
+                    $boxIds[] = $box['box_id'];
+                }
+            }
+        }
+
+        return $boxIds;
+    }
+
     // 订单包含的产品、产品总数
     public function commodityStorages()
     {
@@ -1523,7 +1543,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $s[$item->commodity_id] = [
                         "commodity" => $item->commodity,
                         "sum" => $item->count,
-                        "storages" => BulkWarehouseStorage::getOrderedContainers($item->commodity_id, $this->warehouse_id, $this->is_transport, $this->canPrintBatchAt()),
+                        "storages" => BulkWarehouseStorage::getOrderedContainers(
+                            $item->commodity_id,
+                            $this->warehouse_id,
+                            $this->is_transport,
+                            $this->transportEntryBoxes(),
+                            $this->canPrintBatchAt()
+                        ),
                         "storageSum" => $item->commodity->warehouseStorageCount($this->warehouse_id),
                     ];
                     continue;
@@ -1611,12 +1637,47 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
+    private function releaseEntryBox()
+    {
+        $boxes = BulkWarehouseEntryBox::where('order_id', $this->id)->get();
+        foreach ($boxes as $box) {
+            $box->holdOrder(null);
+        }
+    }
+
+    private function holdEntryBox($dryHold = false)
+    {
+        $boxIds = $this->transportEntryBoxes();
+        if ($boxIds) {
+            if ($dryHold) {
+                // 准备关联到当前订单的头程箱子是否已经关联到其他订单
+                $box = BulkWarehouseEntryBox::whereIn('id', $boxIds)
+                    ->where('order_id', '!=', $this->id)
+                    ->first();
+                if ($box) {
+                    throw new LogicException("Warehouse entry has been used.");
+                }
+                return;
+            }
+
+            // 释放所有已关联当前订单的的头程箱子
+            $this->releaseEntryBox();
+            // 关联指定头程箱子到当前订单
+            $boxes = BulkWarehouseEntryBox::whereIn('id', $boxIds)->get();
+            foreach ($boxes as $box) {
+                $box->holdOrder($this->id);
+            }
+        }
+    }
+
     public static function boot()
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope);
 
         self::creating(function (BulkOutboundOrder $model) {
+            $this->holdEntryBox(true);
+
             $model->orderId = self::calcOrderId($model->user_id);
 
             if ($model->erp_name) {
@@ -1627,7 +1688,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         });
 
-        self::created(function (BulkOutboundOrder $model) {
+        self::updating(function (BulkOutboundOrder $model) {
+            $this->holdEntryBox(true);
         });
 
         self::deleting(function (BulkOutboundOrder $model) {
@@ -1641,6 +1703,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     }
                 }
             }
+        });
+
+        self::created(function (BulkOutboundOrder $model) {
+            $model->holdEntryBox();
+        });
+
+        self::updated(function (BulkOutboundOrder $model) {
+            $model->holdEntryBox();
+        });
+
+        self::deleted(function (BulkOutboundOrder $model) {
+            $model->releaseEntryBox();
         });
     }
 }

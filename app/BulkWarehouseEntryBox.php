@@ -21,6 +21,11 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
         return $this->belongsTo(BulkWarehouseEntry::class, 'entry_id');
     }
 
+    public function order()
+    {
+        return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
+    }
+
     public function check()
     {
         if ($this->state == static::STATE_WAIT) {
@@ -29,13 +34,19 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
         }
     }
 
-    public function validateTransport($boxItems, $shouldChecked=false)
+    public function holdOrder($id = null)
     {
-        foreach($boxItems as $item) {
+        $this->order_id = $id;
+        $this->save();
+    }
+
+    public function validateTransport($boxItems, $shouldChecked = false)
+    {
+        foreach ($boxItems as $item) {
             $query = BulkWarehouseEntryBoxItem::query();
 
             if ($shouldChecked) {
-                $query = $query->whereHas('box', function($q) {
+                $query = $query->whereHas('box', function ($q) {
                     $q->where('state', static::STATE_CHECKED);
                 });
             }

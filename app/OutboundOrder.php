@@ -55,6 +55,7 @@ class OutboundOrder extends ShippingOrder implements
 
     protected $fillable = [
         'shipping_channel_key',
+        'shipping_channel_meta',
         'tracking_no',
         'ref_no',
         'package_type',
@@ -80,6 +81,7 @@ class OutboundOrder extends ShippingOrder implements
         'additional_charges' => 'json',
         'price_table' => 'json',
         'charged_meta' => 'json',
+        'shipping_channel_meta' => 'json',
     ];
 
     protected $appends = [

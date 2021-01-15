@@ -27,8 +27,8 @@ class HomeController extends BaseController
         if (\App::getLocale() == 'zh_CN') {
             $notifications = [
                 [
-                    'title' => '圣诞节&元旦放假通知',
-                    'content' => '美国各海外仓放假时间如下：<br>- 美国时间2020年12月24日、31日（北京时间2020年12月25日、2021年1月1日），各渠道暂停取件、仓库暂停出库；<br>- 美国时间2020年12月25日（北京时间12月26日）、2021年1月1日（北京时间1月2日），仓库工作人员放假两天；<br><br>中国公司放假时间如下：<br>- 北京时间2021年1月1日-1月3日，员工放假三天；<br><br>请您提前做好发货安排。至美通值班电话：400-998-2682',
+                    'title' => '至美通2021报价更新的通知',
+                    'content' => '受渠道方价格调整的影响，即日（2021年1月25日）起，我司将对自营渠道，UPS，FedEx，DHL以及USPS的出库费用进行调整，详情请咨询客户经理。',
                 ],
                 [
                     'title' => 'FEDEX与UPS地面渠道加收旺季附加费的通知',
@@ -42,8 +42,8 @@ class HomeController extends BaseController
         } else {
             $notifications = [
                 [
-                    'title' => 'Christmas & New Year Hours of Operation',
-                    'content' => 'ZIPTO US locations will be closed on Christmas Day (12/25/2020) and New Year’s Day (1/1/2021). Outbound Shipments will be suspended on 12/24/2020 and 12/31/2020.<br><br>ZIPTO China offices will be closed 1/1/2021 - 1/3/2021 (GMT+8) in observance of the New Year.',
+                    'title' => '至美通2021报价更新的通知',
+                    'content' => '受渠道方价格调整的影响，即日（2021年1月25日）起，我司将对自营渠道，UPS，FedEx，DHL以及USPS的出库费用进行调整，详情请咨询客户经理。',
                 ],
                 [
                     'title' => 'FEDEX与UPS地面渠道加收旺季附加费的通知',

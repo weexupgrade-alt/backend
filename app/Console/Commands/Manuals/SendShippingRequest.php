@@ -44,38 +44,17 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $user = [
-            'user_id' => 81473,
-            'started_at' => '2021-01-16 00:00:00'
-        ];
-
-        $commodities = \App\Commodity::query()->withoutDisabled()->where('user_id', $user['user_id'])->get();
-        $warehouses = \App\Warehouse::all();
-        $containerIdMap = [];
-
-        foreach ($commodities as $commodity) {
-            foreach ($warehouses as $warehouse) {
-                if (!isset($containerIdMap[$warehouse->id])) {
-                    $containerIdMap[$warehouse->id] = 0;
-                }
-
-                $totalCount = $commodity->totalCountByWarehouse($warehouse->id);
-                $storageCount = ceil($totalCount / 20);
-                $this->line('--->' . $commodity->SKU . ', ' . $warehouse->id . ', ' . $storageCount);
-
-                for ($i = 0; $i < $storageCount; $i++) {
-                    // 只支持81473，多用户下，储位不能从0001开始分配，会重复使用
-                    $containerIdMap[$warehouse->id] += 1;
-                    $containerId = $containerIdMap[$warehouse->id];
-                    $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
-
-                    $manager = new \App\Services\Charge\Manager\FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
-                    $manager->setChargeTerm(\App\Services\Charge\Manager\ChargeManager::CHARGE_TERM_PERIODICALLY);
-                    $this->line('--->' . $fakeBulkStorage . ', ' . json_encode($manager->priceTable()));
-                }
-            }
-        }
-        exit();
+        // $storages = \App\BulkWarehouseStorage::where('container_id', 'like', '%TRK%')->get();
+        // foreach ($storages as $storage) {
+        //     $storage->type = \App\BulkWarehouseStorage::TYPE_TRUCK;
+        //     $storage->save();
+        // }
+        // $storages = \App\BulkWarehouseStorage::where('container_id', 'not like', '%TRK%')->get();
+        // foreach ($storages as $storage) {
+        //     $storage->type = \App\BulkWarehouseStorage::TYPE_BOX;
+        //     $storage->save();
+        // }
+        // exit();
 
         $orders = \App\BulkOutboundOrder::where('user_id', 81473)->where('created_at', '>=', '2020-12-01 00:00:00')->where('created_at', '<', '2021-01-01 00:00:00')->get();
         foreach ($orders as $order) {
@@ -358,6 +337,10 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
     }
 
     public function getShippingChannel()
+    {
+    }
+
+    public function getShippingChannelMeta()
     {
     }
 

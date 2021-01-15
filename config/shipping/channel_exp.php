@@ -124,5 +124,6 @@ return [
         'price_table' => 'zipto_usps',
         'price_table_weight_unit' => 'oz',
         'label_watermark_params' => $watermarkParams,
+        'disabled' => true,
     ],
 ];

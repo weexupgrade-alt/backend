@@ -543,7 +543,7 @@ return [
             [
                 'name' => '大宗头程单上架',
                 'values' => [
-                    'admin.bulk-warehouse-entries.put-away',
+                    'admin.bulk-warehouse-entries.search',
                     'admin.bulk-warehouse-entries.do-put-away',
                     'admin.bulk-warehouse-entry-box-items.put-away',
                     'admin.bulk-warehouse-entries.change-to-on-shelves-state',

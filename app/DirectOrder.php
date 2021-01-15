@@ -69,6 +69,7 @@ class DirectOrder extends OutboundOrder implements Auditable
     {
         $shippingChannelKey = $this->shipping_channel_key;
 
+        // 重量单位：g
         if (in_array($shippingChannelKey, static::normalChannelKeys())) {
             return 28;
         } elseif (in_array($shippingChannelKey, static::plusChannelKeys())) {

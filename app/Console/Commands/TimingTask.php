@@ -93,7 +93,7 @@ class TimingTask extends Command
     {
         $user = [
             'user_id' => 81473,
-            'started_at' => '2021-01-16 14:00:00'
+            'started_at' => '2021-01-16 00:00:00'
         ];
 
         $commodities = Commodity::query()->withoutDisabled()->where('user_id', $user['user_id'])->get();
