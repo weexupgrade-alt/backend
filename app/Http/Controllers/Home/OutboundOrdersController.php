@@ -336,11 +336,12 @@ class OutboundOrdersController extends BaseController
 
             DB::transaction(function () use ($originOrder) {
                 $order = $originOrder->replicate();
+                $order->state = OutboundOrder::STATE_DRAFT;
 
                 $order->save();
 
                 //地址
-                $newAddress = $originOrder->shipTo()->replicate();
+                $newAddress = $originOrder->shipTo->replicate();
                 $newAddress->orderable_id = $order->id;
                 $newAddress->save();
 
