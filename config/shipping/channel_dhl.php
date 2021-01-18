@@ -20,8 +20,8 @@ return [
         'english_name' => 'DHL eCommerce Ground',
         'api' => 'dhl',
         'api_params' => [
-            'orderedProduct' => 'GND',
-            'requiredMeta' => ['service'],
+            'MailClass' => 'DHLeCSMParcelGround',
+            'orderedProduct' => 82
         ],
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
@@ -42,8 +42,8 @@ return [
         'english_name' => 'DHL eCommerce Ground PLUS',
         'api' => 'dhl',
         'api_params' => [
-            'orderedProduct' => 'GND',
-            'requiredMeta' => ['service'],
+            'orderedProduct' => 83,
+            'MailClass' => 'DHLeCSMParcelPlusGround'
         ],
         'weight_limit' => '0-25',
         'weight_limit_unit' => 'lb',
@@ -65,8 +65,8 @@ return [
         'english_name' => 'DHL eCommerce Expedited',
         'api' => 'dhl',
         'api_params' => [
-            'orderedProduct' => 'EXP',
-            'requiredMeta' => ['service'],
+            'orderedProduct' => 81,
+            'MailClass' => 'DHLeCSMParcelExpedited'
         ],
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
@@ -87,8 +87,8 @@ return [
         'english_name' => 'DHL eCommerce Expedited Plus',
         'api' => 'dhl',
         'api_params' => [
-            'orderedProduct' => 'EXP',
-            'requiredMeta' => ['service'],
+            'orderedProduct' => 36,
+            'MailClass' => 'DHLeCSMParcelPlusExpedited'
         ],
         'weight_limit' => '1-16',
         'weight_limit_unit' => 'lb',
@@ -111,8 +111,7 @@ return [
         'english_name' => 'DHL eCommerce Expedited Max',
         'api' => 'dhl',
         'api_params' => [
-            'orderedProduct' => 'MAX',
-            'requiredMeta' => ['service'],
+            'orderedProduct' => 631
         ],
         'weight_limit' => '0.0625-25',
         'weight_limit_unit' => 'lb',
@@ -135,8 +134,8 @@ return [
         'english_name' => 'DHL GM Packet Plus',
         'api' => 'dhl',
         'api_params' => [
-            // 'orderedProduct' => 29,
-            'MailClass' => 'DHLGMPacketPlus',
+            'orderedProduct' => 29,
+            'MailClass' => 'DHLGMPacketPlus'
         ],
         'international_channel' => true,
         'weight_limit' => '0.0625-4.4',
@@ -157,8 +156,8 @@ return [
         'english_name' => 'DHL GM Parcel Priority',
         'api' => 'dhl',
         'api_params' => [
-            // 'orderedProduct' => 54,
-            'MailClass' => 'DHLGMParcelPriority',
+            'orderedProduct' => 54,
+            'MailClass' => 'DHLGMParcelPriority'
         ],
         'international_channel' => true,
         'weight_limit' => '0-44',
@@ -179,8 +178,8 @@ return [
         'english_name' => 'DHL GM Packet Priority',
         'api' => 'dhl',
         'api_params' => [
-            // 'orderedProduct' => 27,
-            'MailClass' => 'DHLGMPacketPriority',
+            'orderedProduct' => 27,
+            'MailClass' => 'DHLGMPacketPriority'
         ],
         'international_channel' => true,
         'weight_limit' => '0-4.4',
