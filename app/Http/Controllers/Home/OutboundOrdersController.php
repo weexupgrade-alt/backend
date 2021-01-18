@@ -382,8 +382,7 @@ class OutboundOrdersController extends BaseController
             'shop_name',
             'package_type',
             'shipping_channel_key',
-            // TODO dhl: service -> 'DELCON', 'SIGCON'
-            'shipping_channel_meta',
+            'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
             'remark',
             'sku_info',
             'is_package',
@@ -392,13 +391,19 @@ class OutboundOrdersController extends BaseController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
-            $shippingChannelMeta = $orderData['shipping_channel_meta'];
 
             if (!empty($shippingChannelKey)) {
                 $shippingChannel = ShippingChannel::get($shippingChannelKey, true);
 
                 if (!$shippingChannel) {
                     throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
+                }
+
+                if ($shippingChannel->isDHL()) {
+                    $shippingChannelMeta = ['service' => 'DELCON'];
+                    if ($orderData['is_sigcon']) {
+                        $shippingChannelMeta = ['service' => 'SIGCON'];
+                    }
                 }
 
                 $shippingChannel->validateMeta($shippingChannelMeta);
