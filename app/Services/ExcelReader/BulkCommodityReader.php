@@ -91,7 +91,6 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
     {
         return [
             AfterImport::class => function (AfterImport $event) {
-                \Log::info("==> after import " . $this->commodity->SKU);
                 // 异常货物认领
                 $this->commodity->fetchReturnPlanEntryError();
             },
