@@ -361,6 +361,10 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
     {
     }
 
+    public function getShippingChannelMeta()
+    {
+    }
+
     public function getWarehouseId()
     {
     }
