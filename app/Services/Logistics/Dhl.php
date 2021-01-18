@@ -29,10 +29,22 @@ class Dhl extends MicroService
             'shipFrom' => [],
             'shipTo' => [],
             'package' => [
-                "service" => $this->params['service'], // DELCON, SIGCON
+                "service" => $this->getPackageService(),
                 "serviceEndorsement" => "1",
             ],
         ];
+    }
+
+    private function getPackageService()
+    {
+        $services = ['DELCON', 'SIGCON'];
+        $meta = $this->order->getShippingChannelMeta();
+
+        if (!isset($meta['service']) || !in_array($meta['service'], $services)) {
+            throw new LogicException("Unknown service. ['DELCON', 'SIGCON']");
+        }
+
+        return $meta['service'];
     }
 
     protected function getPackageItemUnits()

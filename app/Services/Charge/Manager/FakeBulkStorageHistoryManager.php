@@ -62,8 +62,7 @@ class FakeBulkStorageHistoryManager extends ChargeManager
 
     public function getStorageChargeDiscount()
     {
-        $user = \App\User::find($this->userId);
-        return $user->getDiscount('', 'bulk_storage_charge_discount');
+        return $this->getChargeOwner()->getDiscount('', 'bulk_storage_charge_discount');
     }
 
     public function getStorageCharge()
@@ -79,7 +78,14 @@ class FakeBulkStorageHistoryManager extends ChargeManager
             return null;
         }
 
-        Helper::WriteLog('fake-bulk-storage-charge-15days', $this->containerId);
+        Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([
+            $this->meta,
+            $this->startedAt,
+            $chargeDays,
+            $this->costTerm,
+            $this->userId,
+            $this->containerId
+        ]));
 
         $discountPerItem = $this->getStorageChargeDiscount();
         $operator = $discountPerItem > 0 ? "+"  : "-";
@@ -98,5 +104,10 @@ class FakeBulkStorageHistoryManager extends ChargeManager
 
     public function syncChargeDetails($paidNow = true)
     {
+    }
+
+    public function getChargeOwner()
+    {
+        return \App\User::find($this->userId);
     }
 }

@@ -27,6 +27,7 @@ class BulkOutboundOrdersController extends BaseController
         $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $SKU = $request->input('SKU');
 
         $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
             ->select(DB::raw("*,
@@ -45,6 +46,12 @@ class BulkOutboundOrdersController extends BaseController
             and bulk_outbound_orders.warehouse_id = {$warehouseId}) as skus"))
             ->where('warehouse_id', $warehouseId)
             ->where('is_mws', false);
+
+        if ($SKU) {
+            $query->whereHas('items.commodity', function ($q) use ($SKU) {
+                $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+            });
+        }
 
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);

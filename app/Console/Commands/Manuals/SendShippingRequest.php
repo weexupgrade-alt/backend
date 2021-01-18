@@ -70,7 +70,7 @@ class SendShippingRequest extends Command
                     $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
                     $manager = new \App\Services\Charge\Manager\FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
-                    $manager->setChargeTerm(\App\Services\Charge\Manager\ChargeManager::CHARGE_TERM_PERIODICALLY);
+                    $manager->doCharge(\App\Services\Charge\Manager\ChargeManager::CHARGE_TERM_PERIODICALLY, true);
                     $this->line('--->' . $fakeBulkStorage . ', ' . json_encode($manager->priceTable()));
                 }
             }

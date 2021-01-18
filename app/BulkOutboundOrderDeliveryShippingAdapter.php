@@ -28,6 +28,11 @@ class BulkOutboundOrderDeliveryShippingAdapter implements ShippingOrderInterface
         return $this->channel;
     }
 
+    public function getShippingChannelMeta()
+    {
+        return [];
+    }
+
     public function shipFromAddress()
     {
         return (object)OrderAddress::warehouse($this->delivery->order->user);

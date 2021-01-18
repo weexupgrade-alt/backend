@@ -929,6 +929,25 @@ class ShippingChannel
         ];
     }
 
+    public function validateMeta($shippingChannelMeta)
+    {
+        $apiParams = $this->getAttribute('api_params');
+
+        if (!isset($apiParams['requiredMeta'])) {
+            return true;
+        }
+
+        if (!is_array($apiParams['requiredMeta'])) {
+            $apiParams['requiredMeta'] = [$apiParams['requiredMeta']];
+        }
+
+        foreach ($apiParams['requiredMeta'] as $metaItem) {
+            if (!isset($shippingChannelMeta[$metaItem])) {
+                throw new LogicException("Shipping channel {$metaItem} required.");
+            }
+        }
+    }
+
     /**
      * read csv file to array
      * @param $fileName

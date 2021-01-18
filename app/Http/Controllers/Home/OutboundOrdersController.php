@@ -324,11 +324,13 @@ class OutboundOrdersController extends BaseController
     {
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
-        $orderData   = $request->only([
+        $orderData = $request->only([
             'ref_no',
             'shop_name',
             'package_type',
             'shipping_channel_key',
+            // TODO dhl: service -> 'DELCON', 'SIGCON'
+            'shipping_channel_meta',
             'remark',
             'sku_info',
             'is_package'
@@ -337,12 +339,16 @@ class OutboundOrdersController extends BaseController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
+            $shippingChannelMeta = $orderData['shipping_channel_meta'];
 
             if (!empty($shippingChannelKey)) {
                 $shippingChannel = ShippingChannel::get($shippingChannelKey, true);
+
                 if (!$shippingChannel) {
                     throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $shippingChannelKey]));
                 }
+
+                $shippingChannel->validateMeta($shippingChannelMeta);
             }
 
             if ($orderType == 'direct_order') {

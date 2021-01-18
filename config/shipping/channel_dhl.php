@@ -21,7 +21,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'GND',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
@@ -43,7 +43,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'GND',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0-25',
         'weight_limit_unit' => 'lb',
@@ -66,7 +66,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0-15.99',
         'weight_limit_unit' => 'oz',
@@ -88,7 +88,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
         'weight_limit' => '1-16',
         'weight_limit_unit' => 'lb',
@@ -112,7 +112,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'MAX',
-            'service' => 'DELCON',
+            'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0.0625-25',
         'weight_limit_unit' => 'lb',

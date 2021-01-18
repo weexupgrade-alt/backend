@@ -245,6 +245,11 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         return $this->channel;
     }
 
+    public function getShippingChannelMeta()
+    {
+        return [];
+    }
+
     public function shipItems()
     {
         return [];

@@ -536,6 +536,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->shipping_channel;
     }
 
+    public function getShippingChannelMeta()
+    {
+        return $this->shipping_channel_meta;
+    }
+
     public function getTrackUrl()
     {
         if (is_null($this->getShippingChannel())) {
