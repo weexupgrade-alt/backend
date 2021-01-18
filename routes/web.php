@@ -111,6 +111,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
         Route::patch('outbound-orders/batch-confirm', 'OutboundOrdersController@batchConfirm')->name('home.outbound-orders.batch-confirm');
         Route::delete('outbound-orders/batch-delete', 'OutboundOrdersController@batchDelete')->name('home.outbound-orders.batch-delete');
+        Route::patch('outbound-orders/{id}/duplicate', 'OutboundOrdersController@duplicate')->name('home.outbound-orders.duplicate');
         Route::patch('outbound-orders/{id}/confirm', 'OutboundOrdersController@confirm')->name('home.outbound-orders.confirm');
         Route::patch('outbound-orders/{id}/cancel-confirm', 'OutboundOrdersController@cancelConfirm')->name('home.outbound-orders.cancel-confirm');
         Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);

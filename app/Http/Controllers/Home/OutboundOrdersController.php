@@ -31,6 +31,7 @@ class OutboundOrdersController extends BaseController
         parent::__construct();
         $this->middleware(function ($request, $next) {
             $this->baseQuery = OutboundOrder::query()->where('user_id', $this->user->id);
+
             return $next($request);
         });
 
@@ -45,6 +46,7 @@ class OutboundOrdersController extends BaseController
     public function edit($id)
     {
         $order = $this->baseQuery->with(['items', 'shipTo'])->find($id);
+
         return $this->response($order);
     }
 
@@ -58,7 +60,8 @@ class OutboundOrdersController extends BaseController
             return $this->response($order);
         }
 
-        $html  = view('home.outbound-orders.show', compact('order'))->render();
+        $html = view('home.outbound-orders.show', compact('order'))->render();
+
         return response($html);
     }
 
@@ -69,15 +72,15 @@ class OutboundOrdersController extends BaseController
 
         $res = [
             'success' => 0,
-            'fail' => 0
+            'fail' => 0,
         ];
 
         foreach ($orders as $order) {
             if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT)) {
                 $order->runEvent('cancel_confirm');
-                $res['success'] += 1;
+                $res['success']++;
             } else {
-                $res['fail'] += 1;
+                $res['fail']++;
             }
         }
 
@@ -91,14 +94,14 @@ class OutboundOrdersController extends BaseController
 
         $res = [
             'success' => 0,
-            'fail' => 0
+            'fail' => 0,
         ];
 
         try {
             $order->runEvent('confirm');
-            $res['success'] += 1;
+            $res['success']++;
         } catch (LogicException $e) {
-            $res['fail'] += 1;
+            $res['fail']++;
         }
 
         return $this->response(['meta' => $res]);
@@ -172,7 +175,7 @@ class OutboundOrdersController extends BaseController
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
-            $to   = Carbon::parse($endDate)->endOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
 
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
@@ -204,7 +207,7 @@ class OutboundOrdersController extends BaseController
             return (new OutboundOrderWriter($ordersQuery->get(), Auth::user()->id . '订单列表.csv'))->download();
         }
 
-        if (Route::currentRouteName() == "home.outbound-orders.stock-out-index") {
+        if (Route::currentRouteName() == 'home.outbound-orders.stock-out-index') {
             $ids = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
                 ->leftJoin('order_items', function ($join) {
                     $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
@@ -258,10 +261,11 @@ class OutboundOrdersController extends BaseController
             }
 
             if (!$order->shipping_channel_key) {
-                throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => '']));
+                throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
             }
 
             $order->runEvent('confirm');
+
             return $this->response();
         } catch (LogicException $e) {
             return $this->response([], $e->getMessage(), 400);
@@ -277,6 +281,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
             }
             $order->runEvent('cancel_confirm');
+
             return $this->response();
         } catch (LogicException $e) {
             return $this->response([], $e->getMessage(), 400);
@@ -320,6 +325,54 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
+    public function duplicate(Request $request, $id)
+    {
+        $originOrder = $this->findById($id);
+
+        try {
+            if (!$originOrder) {
+                throw new LogicException('找不到订单' . $id);
+            }
+
+            DB::transaction(function () use ($originOrder) {
+                $order = $originOrder->replicate();
+
+                //reset
+                $order->state = OutboundOrder::STATE_DRAFT;
+                $order->deleted_at = null;
+                $order->delivery_info = null;
+                $order->delivered_time = null;
+                $order->scan_order_at = null;
+                $order->arrived_shipping_time = null;
+                $order->is_imported = false;
+                $order->charged_meta = null;
+                $order->charged_error = null;
+                $order->charged_failed_at = null;
+                $this->dhl_packing_is_closeout = null;
+                $this->dhl_packing_id = null;
+                $this->dhl_packing_request_id = null;
+
+                $order->save();
+
+                //地址
+                $newAddress = $originOrder->shipTo->replicate();
+                $newAddress->orderable_id = $order->id;
+                $newAddress->save();
+
+                //订单明细
+                foreach ($originOrder->items as $origin_item) {
+                    $item = $origin_item->replicate();
+                    $item->orderable_id = $order->id;
+                    $item->save();
+                }
+            });
+
+            return $this->response();
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
+    }
+
     public function store(Request $request)
     {
         $addressData = $request->json('consigneeAddress');
@@ -333,7 +386,7 @@ class OutboundOrdersController extends BaseController
             'shipping_channel_meta',
             'remark',
             'sku_info',
-            'is_package'
+            'is_package',
         ]);
         $orderType = $request->json('orderType');
 
@@ -345,15 +398,15 @@ class OutboundOrdersController extends BaseController
                 $shippingChannel = ShippingChannel::get($shippingChannelKey, true);
 
                 if (!$shippingChannel) {
-                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $shippingChannelKey]));
+                    throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
                 }
 
                 $shippingChannel->validateMeta($shippingChannelMeta);
             }
 
             if ($orderType == 'direct_order') {
-                $orderData =  array_merge($orderData, [
-                    'warehouse_id' =>  Auth::user()->default_warehouse
+                $orderData = array_merge($orderData, [
+                    'warehouse_id' => Auth::user()->default_warehouse,
                 ]);
                 $order = new DirectOrder($orderData);
             } else {
@@ -406,10 +459,10 @@ class OutboundOrdersController extends BaseController
 
     protected function findById($id)
     {
-        $row   = \DB::table('outbound_orders')->where('id', $id)->first();
+        $row = \DB::table('outbound_orders')->where('id', $id)->first();
         $query = clone $this->baseQuery;
         if ($row && $row->order_type == 'direct_order') {
-            $query->setModel((new DirectOrder));
+            $query->setModel((new DirectOrder()));
         }
 
         return $query->find($id);
