@@ -129,7 +129,7 @@ trait WarehouseEntriesController
     {
         $boxes = $request->input('data.boxes');
         $type = $request->input('data.type');
-        $isTransport = $request->input('data.isTransport');
+        $isTransport = $request->input('data.isTransport', false);
         $directOrderIds = $request->input('data.directOrderIds');
 
         if ($type == 'direct_order') {
@@ -155,7 +155,7 @@ trait WarehouseEntriesController
             $warehouseEntry = new $warehouseEntryModelName($data);
 
             if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
-                $warehouseEntry->is_transport = $isTransport;
+                $warehouseEntry->is_transport = !!$isTransport;
             }
 
             $warehouseEntry->save();

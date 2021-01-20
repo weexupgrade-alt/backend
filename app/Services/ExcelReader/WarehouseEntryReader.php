@@ -75,7 +75,8 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
             $this->warehouseEntry = new $modelName($row);
 
             if (static::class == BulkWarehouseEntryReader::class) {
-                $this->warehouseEntry->is_transport = $row['is_transport'];
+                $isTransport = isset($row['is_transport']) ? !!$row['is_transport'] : false;
+                $this->warehouseEntry->is_transport = $isTransport;
             }
 
             $this->warehouseEntry->save();

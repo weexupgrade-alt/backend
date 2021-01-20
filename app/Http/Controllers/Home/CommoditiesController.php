@@ -13,7 +13,7 @@ class CommoditiesController extends BaseController
 {
     use \App\Http\Controllers\Traits\CommoditiesController;
 
-    //小转大
+    // 小转大
     public function changeType($id, Request $request)
     {
         $newBarCode = $request->input('newBarCode');
