@@ -7,6 +7,9 @@ use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel
 {
+    const SERVICE_DELCON = 'DELCON';
+    const SERVICE_SIGCON = 'SIGCON';
+
     /**
      * @var array raw channel config array
      */
@@ -23,6 +26,14 @@ class ShippingChannel
     public function __construct($attributes)
     {
         $this->attributes = $attributes;
+    }
+
+    public static function services()
+    {
+        return [
+            static::SERVICE_DELCON,
+            static::SERVICE_SIGCON,
+        ];
     }
 
     public static function getDatabaseConfig($key)
@@ -760,6 +771,11 @@ class ShippingChannel
     public function isFEDEX()
     {
         return 0 === strpos($this->getAttribute('key'), 'FedEx');
+    }
+
+    public function isOSM()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'ZIPTO_PS') || 0 === strpos($this->getAttribute('key'), 'ZIPTO_LTWT');
     }
 
     public function isEXP()

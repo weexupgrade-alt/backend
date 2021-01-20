@@ -402,9 +402,9 @@ class OutboundOrdersController extends BaseController
                 $shippingChannelMeta = [];
 
                 if ($shippingChannel->isDHL()) {
-                    $shippingChannelMeta = ['service' => 'DELCON'];
+                    $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_DELCON];
                     if (isset($orderData['is_sigcon']) && $orderData['is_sigcon']) {
-                        $shippingChannelMeta = ['service' => 'SIGCON'];
+                        $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_SIGCON];
                     }
                 }
 

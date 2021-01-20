@@ -12,7 +12,9 @@ return [
         'chinese_name' => '至美通自营虚拟仓大包',
         'english_name' => 'ZIPTO Parcel Select',
         'api' => 'osm',
-        'api_params' => [],
+        'api_params' => [
+            'requiredMeta' => ['service'],
+        ],
         'vol_weight_parameter' => 7000,
         'weight_limit' => '1-1000',
         'weight_limit_unit' => 'lb',
@@ -29,7 +31,9 @@ return [
         'chinese_name' => '至美通自营虚拟仓小包',
         'english_name' => 'ZIPTO Lightweight Parcel',
         'api' => 'osm',
-        'api_params' => [],
+        'api_params' => [
+            'requiredMeta' => ['service'],
+        ],
         'vol_weight_parameter' => 7000,
         'weight_limit' => '0-1',
         'weight_limit_unit' => 'lb',

@@ -5,7 +5,7 @@ namespace App\Services\Logistics;
 use App\Exceptions\LogicException;
 use App\ShippingOrderInterface;
 
-class MicroService extends Carrier
+class LogisticsService extends Carrier
 {
     const CHANNEL_NAME = null;
 
