@@ -62,6 +62,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             $url = QiniuStorage::disk('qiniu')->downloadUrl(
                 $this->attributes['label_image_url']
             );
+
             if ($this->delivery->isFedExChannel()) {
                 return route('images-to-pdf') . '?image-urls[]=' . $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
             } elseif ($this->isAutoUpsLabel()) {
