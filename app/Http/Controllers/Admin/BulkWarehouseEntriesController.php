@@ -54,10 +54,6 @@ class BulkWarehouseEntriesController extends BaseController
             return $this->response([], '只有卡车批次才可设置卡车卡板数', 400);
         }
 
-        if ($arrivedTruckCount > $warehouseEntry->boxes()->count()) {
-            return $this->response([], '卡车批次的卡板数必须小于或等于入库单所分的箱数', 400);
-        }
-
         if ($warehouseEntry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $warehouseEntry->is_truck) {
             return $this->response([], '该入库单已上架且为卡车批次，不可重复上架', 400);
         }

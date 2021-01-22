@@ -192,27 +192,8 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->orderBy('numeric_container_id', 'asc');
 
         if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
-            $forceContainerCount = $box->forceContainerCount();
-            $tracking = $box->trackingNumber();
-
-            $existsContainerQuery = clone $containerQuery;
-            $existsContainerQuery = $existsContainerQuery
-                ->where('user_id', $userId)
-                ->where('source', $source)
-                ->whereHas('storageBoxes', function ($query) use ($tracking) {
-                    return $query->where('tracking_no', $tracking);
-                });
-
-            $existsContainerCountQuery = clone $existsContainerQuery;
-            if ($existsContainerCountQuery->count() >= $forceContainerCount) {
-                $existsContainer = $existsContainerQuery
-                    ->withCount('storageBoxes')
-                    ->get()
-                    ->sortBy('storage_boxes_count')
-                    ->first();
-            }
-
-            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->first();
+            // 卡车储位，每个卡板占一个储位，每次都分配一个新的储位
+            $container = $containerQuery->whereNull('user_id')->first();
         }
 
         if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {

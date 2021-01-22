@@ -45,7 +45,7 @@ class Osm extends LogisticsService
                 "orderId" => $this->order->getOrderId(),
             ],
             'shipFrom' => [
-                'company' => 'ZIPTO',
+                'companyName' => 'ZIPTO',
             ],
             'shipTo' => [],
             'package' => [],
