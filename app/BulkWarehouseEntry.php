@@ -48,19 +48,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     }
 
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
-    public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
+    public function averageItemsToBoxes($itemCollect, $planTotalItemsCount, $arrivedTruckCount, $isTransport)
     {
-        $planTotalItemsCount = 0;
-        $itemCollect = [];
-
-        foreach ($boxItems as $item) {
-            if (!isset($itemCollect[$item['commodity_id']])) {
-                $itemCollect[$item['commodity_id']] = 0;
-            }
-            $itemCollect[$item['commodity_id']] += $item['count'];
-            $planTotalItemsCount += $item['count'];
-        }
-
         // 货物按照卡板平均分配
         if ($planTotalItemsCount < $arrivedTruckCount) {
             // 卡车批次货物总数不能比卡板数小，否则不够分
@@ -71,25 +60,34 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $tempBoxItemMap = [];
         $boxId = 0;
 
-        foreach ($itemCollect as $commodityId => $itemTotalCount) {
-            $itemsLeftCount = $itemTotalCount;
+        foreach ($itemCollect as $boxItem) {
+            $items = $boxItem['items'];
+            $boxId = $boxItem['boxId'];
+            $boxKey = $boxItem['box_id'];
 
-            while ($itemsLeftCount > 0) {
-                if (!isset($tempBoxItemMap[$boxId])) {
-                    $tempBoxItemMap[$boxId] = [$commodityId => 0];
-                }
-                // 构造出来被装填的箱子剩余可用空间
-                $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxId])->sum();
+            foreach ($items as $commodityId => $itemTotalCount) {
+                $itemsLeftCount = $itemTotalCount;
 
-                if ($itemsLeftCount >= $boxSpaceLeft) {
-                    // 还未分配的可用货物数 大于等于 箱子剩余可用空间，则将该箱子装满，箱子ID自增
-                    $itemsLeftCount -= $boxSpaceLeft;
-                    $tempBoxItemMap[$boxId][$commodityId] = $boxSpaceLeft;
-                    ++$boxId;
-                } else {
-                    // 还未分配的可用货物数 小于 箱子剩余可用空间，则将剩余货物全部放入该箱
-                    $tempBoxItemMap[$boxId][$commodityId] = $itemsLeftCount;
-                    $itemsLeftCount = 0;
+                while ($itemsLeftCount > 0) {
+                    if (!isset($tempBoxItemMap[$boxId])) {
+                        $tempBoxItemMap[$boxId] = [$commodityId => 0];
+                    }
+                    // 构造出来被装填的箱子剩余可用空间
+                    $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxId])->sum();
+
+                    if ($itemsLeftCount >= $boxSpaceLeft) {
+                        // 还未分配的可用货物数 大于等于 箱子剩余可用空间，则将该箱子装满，箱子ID自增
+                        $itemsLeftCount -= $boxSpaceLeft;
+                        $tempBoxItemMap[$boxId]['items'][$commodityId] = $boxSpaceLeft;
+                        ++$boxId;
+                    } else {
+                        // 还未分配的可用货物数 小于 箱子剩余可用空间，则将剩余货物全部放入该箱
+                        $tempBoxItemMap[$boxId]['items'][$commodityId] = $itemsLeftCount;
+                        $itemsLeftCount = 0;
+                    }
+
+                    $tempBoxItemMap[$boxId]['boxId'] = $boxId;
+                    $tempBoxItemMap[$boxId]['box_id'] = $boxKey;
                 }
             }
         }
@@ -114,7 +112,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     // 大宗头程入库前分箱
     public function transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport)
     {
+        $planTotalItemsCount = 0;
         $tempBoxItemMap = [];
+
         foreach ($boxItems as $boxItem) {
             $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
             if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
@@ -133,11 +133,13 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $tempBoxItemMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = $boxItem['count'];
             $tempBoxItemMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
             $tempBoxItemMap[$boxItem['box_id']]['box_id'] = $boxItem['box_id'];
+
+            $planTotalItemsCount += $boxItem['count'];
         }
 
         // 卡车批次，无论是否转运，都按照头程的货物总数平均分配到批次内，一个批次 = 一个箱子 = 一个储位
         if ($isTruck) {
-            return $this->averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport);
+            return $this->averageItemsToBoxes($tempBoxItemMap, $planTotalItemsCount, $arrivedTruckCount, $isTransport);
         }
 
         // 普通头程，无论是否转运，都以头程中的箱子为储位中的箱子
