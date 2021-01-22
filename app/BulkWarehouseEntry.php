@@ -79,7 +79,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                     $tempBoxItemMap[$boxId]['items'] = [$commodityId => 0];
                 }
                 // 构造出来被装填的箱子剩余可用空间
-                $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxId])->sum();
+                $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxId]['items'])->sum();
 
                 if ($itemsLeftCount >= $boxSpaceLeft) {
                     // 还未分配的可用货物数 大于等于 箱子剩余可用空间，则将该箱子装满，箱子ID自增

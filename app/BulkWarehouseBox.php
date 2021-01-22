@@ -42,7 +42,7 @@ class BulkWarehouseBox
     public static function outboundBuild($barcode, $warehouseId, $isTransport = false)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static(null, $barcode, $warehouseId, '', [], false, null, $isTransport);
+        return new static(null, $barcode, $warehouseId, '', [], false, $isTransport);
     }
 
     // 上架箱子 只包含一种产品*数量 有来源
