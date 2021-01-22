@@ -70,9 +70,13 @@ class BulkWarehouseEntriesController extends BaseController
                 $manager->doInventory();
 
                 $container = $manager->result;
-                $key = $warehouseBox->getMeta('key');
-                $box = $warehouseBox->getMeta('box');
-                $container->sort_image_url = $warehouseEntry->sortImageUrl($key, $box, $container->container_id);
+                // TODO 卡车批次不打印label
+                if (!$isTruck) {
+                    $key = $warehouseBox->getMeta('key');
+                    $box = $warehouseBox->getMeta('box');
+                    $container->sort_image_url = $warehouseEntry->sortImageUrl($key, $box, $container->container_id);
+                }
+
                 $labels[] = $container;
             }
 

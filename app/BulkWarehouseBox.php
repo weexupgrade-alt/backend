@@ -127,7 +127,7 @@ class BulkWarehouseBox
     public function getMeta($key, $value = null)
     {
         if (!isset($this->meta[$key])) {
-            $this->meta[$key] = $value;
+            $this->setMeta($key, $value);
         }
 
         return $this->meta[$key];
