@@ -1645,10 +1645,21 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    private function holdEntryBox()
+    private function holdEntryBox($dryHold = false)
     {
         $boxIds = $this->transportEntryBoxes();
         if ($boxIds) {
+            if ($dryHold) {
+                // 准备关联到当前订单的头程箱子是否已经关联到其他订单
+                $box = BulkWarehouseEntryBox::whereIn('id', $boxIds)
+                    ->where('order_id', '!=', $this->id)
+                    ->first();
+                if ($box) {
+                    throw new LogicException("Warehouse entry has been used.");
+                }
+                return;
+            }
+
             // 释放所有已关联当前订单的的头程箱子
             $this->releaseEntryBox();
             // 关联指定头程箱子到当前订单
@@ -1665,6 +1676,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         static::addGlobalScope(new \App\Scopes\DataAccessScope);
 
         self::creating(function (BulkOutboundOrder $model) {
+            $this->holdEntryBox(true);
+
             $model->orderId = self::calcOrderId($model->user_id);
 
             if ($model->erp_name) {
@@ -1673,6 +1686,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists.");
                 }
             }
+        });
+
+        self::updating(function (BulkOutboundOrder $model) {
+            $this->holdEntryBox(true);
         });
 
         self::deleting(function (BulkOutboundOrder $model) {
