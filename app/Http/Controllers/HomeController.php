@@ -27,10 +27,6 @@ class HomeController extends BaseController
         if (\App::getLocale() == 'zh_CN') {
             $notifications = [
                 [
-                    'title' => '圣诞节&元旦放假通知',
-                    'content' => '美国各海外仓放假时间如下：<br>- 美国时间2020年12月24日、31日（北京时间2020年12月25日、2021年1月1日），各渠道暂停取件、仓库暂停出库；<br>- 美国时间2020年12月25日（北京时间12月26日）、2021年1月1日（北京时间1月2日），仓库工作人员放假两天；<br><br>中国公司放假时间如下：<br>- 北京时间2021年1月1日-1月3日，员工放假三天；<br><br>请您提前做好发货安排。至美通值班电话：400-998-2682',
-                ],
-                [
                     'title' => 'FEDEX与UPS地面渠道加收旺季附加费的通知',
                     'content' => '因旺季运力紧张及受UPS、FEDEX将协助运输新冠疫苗的影响，两快递渠道即日起对我海外仓出库快递加收超规产品的旺季额外附加费，其中：<br>1、包裹最长边超过121cm，或第二长边超过76cm，额外收取旺季附加费3美金；<br>2、包裹实重超过50 LBS，额外收取旺季附加费3美金；<br>3、当330<【长+（宽+高）*2】<=419cm时，额外收取旺季附加费50美金；<br>以上额外旺季附加费不叠加收取，额外附加费收取暂定期为2020年10月4日至2021年1月16日，因我司有豁免权前期未收取，望知悉。',
                 ],
@@ -41,10 +37,6 @@ class HomeController extends BaseController
             ];
         } else {
             $notifications = [
-                [
-                    'title' => 'Christmas & New Year Hours of Operation',
-                    'content' => 'ZIPTO US locations will be closed on Christmas Day (12/25/2020) and New Year’s Day (1/1/2021). Outbound Shipments will be suspended on 12/24/2020 and 12/31/2020.<br><br>ZIPTO China offices will be closed 1/1/2021 - 1/3/2021 (GMT+8) in observance of the New Year.',
-                ],
                 [
                     'title' => 'FEDEX与UPS地面渠道加收旺季附加费的通知',
                     'content' => '因旺季运力紧张及受UPS、FEDEX将协助运输新冠疫苗的影响，两快递渠道即日起对我海外仓出库快递加收超规产品的旺季额外附加费，其中：<br>1、包裹最长边超过121cm，或第二长边超过76cm，额外收取旺季附加费3美金；<br>2、包裹实重超过50 LBS，额外收取旺季附加费3美金；<br>3、当330<【长+（宽+高）*2】<=419cm时，额外收取旺季附加费50美金；<br>以上额外旺季附加费不叠加收取，额外附加费收取暂定期为2020年10月4日至2021年1月16日，因我司有豁免权前期未收取，望知悉。',

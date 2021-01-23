@@ -119,7 +119,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         ]);
     }
 
-    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $pickBefore = null)
+    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null)
     {
         $items = collect([]);
 
@@ -146,6 +146,12 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->where('bulk_storage_box_items.created_at', '<=', $pickBefore) // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
             ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
             ->orderBy('id', 'desc');
+
+        if ($isTransport) {
+            $query = $query->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
+                $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
+            });
+        }
 
         // 小转大，大宗头程，退仓扫描 按顺序提取
         foreach ($sources as $source) {
@@ -304,6 +310,18 @@ class BulkWarehouseStorage extends Model implements Auditable
                 'tracking_no' => $box->trackingNumber(),
                 'boxId' => $box->getMeta('boxId'),
             ]);
+
+            // TODO 卡车批次的转运头程不得不拆箱并平均分配货物到储位箱子中
+            // 因此需要保存 储位箱子 与 头程箱子 的对应关系
+            $boxIds = $box->getMeta('entryBoxIds');
+            if ($boxIds) {
+                foreach ($boxIds as $boxPrimaryId) {
+                    $storageBox->boxMap()->create([
+                        'bulk_warehouse_entry_box_id' => $boxPrimaryId,
+                    ]);
+                }
+            }
+
             foreach ($box->items() as $boxItem) {
                 $storageBox->items()->create([
                     'commodity_id' => $boxItem['commodity_id'],
@@ -321,7 +339,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         return $container;
     }
 
-    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false)
+    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null)
     {
         $commodity = BulkCommodity::find($commodityId);
         if (!$commodity) {
@@ -329,7 +347,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         $totalCount = 0;
-        $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport);
+        $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
         foreach ($items as $item) {
             $totalCount += $item->mounted_count;
         }

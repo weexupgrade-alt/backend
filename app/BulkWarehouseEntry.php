@@ -50,16 +50,10 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
-        $planTotalItemsCount = 0;
-        $itemCollect = [];
+        $tempResult = $this->mapBoxesByPrimaryId($boxItems, true);
 
-        foreach ($boxItems as $item) {
-            if (!isset($itemCollect[$item['commodity_id']])) {
-                $itemCollect[$item['commodity_id']] = 0;
-            }
-            $itemCollect[$item['commodity_id']] += $item['count'];
-            $planTotalItemsCount += $item['count'];
-        }
+        $itemCollect = $tempResult['boxMap'];
+        $planTotalItemsCount = $tempResult['totalCount'];
 
         // 货物按照卡板平均分配
         if ($planTotalItemsCount < $arrivedTruckCount) {
@@ -69,27 +63,34 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
         $arrivedItemsCountPerBox = ceil($planTotalItemsCount / $arrivedTruckCount);
         $tempBoxItemMap = [];
-        $boxId = 0;
+        $boxLoopKey = 0;
 
-        foreach ($itemCollect as $commodityId => $itemTotalCount) {
-            $itemsLeftCount = $itemTotalCount;
+        foreach ($itemCollect as $boxPrimaryId => $box) {
+            foreach ($box['items'] as $commodityId => $commodityCount) {
+                $itemsLeftCount = $commodityCount;
 
-            while ($itemsLeftCount > 0) {
-                if (!isset($tempBoxItemMap[$boxId])) {
-                    $tempBoxItemMap[$boxId]['items'] = [$commodityId => 0];
-                }
-                // 构造出来被装填的箱子剩余可用空间
-                $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxId]['items'])->sum();
+                while ($itemsLeftCount > 0) {
+                    if (!isset($tempBoxItemMap[$boxLoopKey])) {
+                        $tempBoxItemMap[$boxLoopKey]['items'] = [$commodityId => 0];
+                        $tempBoxItemMap[$boxLoopKey]['entryBoxIds'] = [];
+                    }
+                    // 构造出来被装填的箱子剩余可用空间
+                    $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
 
-                if ($itemsLeftCount >= $boxSpaceLeft) {
-                    // 还未分配的可用货物数 大于等于 箱子剩余可用空间，则将该箱子装满，箱子ID自增
-                    $itemsLeftCount -= $boxSpaceLeft;
-                    $tempBoxItemMap[$boxId]['items'][$commodityId] = $boxSpaceLeft;
-                    ++$boxId;
-                } else {
-                    // 还未分配的可用货物数 小于 箱子剩余可用空间，则将剩余货物全部放入该箱
-                    $tempBoxItemMap[$boxId]['items'][$commodityId] = $itemsLeftCount;
-                    $itemsLeftCount = 0;
+                    if (!in_array($boxPrimaryId, $tempBoxItemMap[$boxLoopKey]['entryBoxIds'])) {
+                        $tempBoxItemMap[$boxLoopKey]['entryBoxIds'][] = $boxPrimaryId;
+                    }
+
+                    if ($itemsLeftCount >= $boxSpaceLeft) {
+                        // 还未分配的可用货物数 大于等于 箱子剩余可用空间，则将该箱子装满，箱子ID自增
+                        $itemsLeftCount -= $boxSpaceLeft;
+                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = $boxSpaceLeft;
+                        ++$boxLoopKey;
+                    } else {
+                        // 还未分配的可用货物数 小于 箱子剩余可用空间，则将剩余货物全部放入该箱
+                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = $itemsLeftCount;
+                        $itemsLeftCount = 0;
+                    }
                 }
             }
         }
@@ -104,7 +105,20 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     // 将转运的头程中的分箱转化为放置进储位的分箱
     public function transportItemsToBoxes($boxItems, $isTransport)
     {
-        $tempBoxItemMap = [];
+        $tempBoxes = $this->mapBoxesByPrimaryId($boxItems);
+        $warehouseBoxes = [];
+
+        foreach ($tempBoxes as $box) {
+            $warehouseBoxes[] = $this->buildBulkWarehouseBox($box, false, $isTransport);
+        }
+
+        return $warehouseBoxes;
+    }
+
+    private function mapBoxesByPrimaryId($boxItems, $withTotalCount = false)
+    {
+        $totalCount = 0;
+        $boxMap = [];
 
         foreach ($boxItems as $boxItem) {
             $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
@@ -117,20 +131,25 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 throw new LogicException("Box state validate error.");
             }
 
-            if (!isset($tempBoxItemMap[$boxItem['box_id']])) {
-                $tempBoxItemMap[$boxItem['box_id']] = [];
+            if (!isset($boxMap[$boxItem['box_id']])) {
+                $boxMap[$boxItem['box_id']] = [];
             }
 
-            $tempBoxItemMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = $boxItem['count'];
-            $tempBoxItemMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
-            $tempBoxItemMap[$boxItem['box_id']]['box_id'] = $boxItem['box_id'];
+            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = $boxItem['count'];
+            $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
+            $boxMap[$boxItem['box_id']]['box_id'] = $boxItem['box_id'];
+
+            $totalCount += $boxItem['count'];
         }
 
-        $warehouseBoxes = [];
-        foreach ($tempBoxItemMap as $boxItems) {
-            $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, false, $isTransport);
+        if ($withTotalCount) {
+            return [
+                'boxMap' => $boxMap,
+                'totalCount' => $totalCount,
+            ];
         }
-        return $warehouseBoxes;
+
+        return $boxMap;
     }
 
     // 大宗头程入库前分箱
@@ -146,11 +165,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     }
 
     // 使用产品和数量构造储位箱子对象
-    private function buildBulkWarehouseBox($boxItems, $isTruck, $isTransport): BulkWarehouseBox
+    private function buildBulkWarehouseBox($box, $isTruck, $isTransport): BulkWarehouseBox
     {
         $barcodes = [];
 
-        foreach ($boxItems['items'] as $commodityId => $count) {
+        foreach ($box['items'] as $commodityId => $count) {
             $barcodes[] = [
                 'barcode' => BulkCommodity::find($commodityId)->barCode,
                 'count' => $count
@@ -161,7 +180,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             throw new LogicException(__("exceptions.barcode-required"));
         }
 
-        $box = BulkWarehouseBox::putAwayBuild(
+        $buildBox = BulkWarehouseBox::putAwayBuild(
             $barcodes,
             $this->warehouse_id,
             BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
@@ -170,18 +189,24 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $isTransport
         );
 
-        $box->setMeta('entryId', $this->entryId);
+        $buildBox->setMeta('entryId', $this->entryId);
+
+        // TODO 拆箱并平均分配货物的「转运」头程，需要保存储位下箱子货物原本来自哪个头程的哪个箱子
+        if (isset($box['entryBoxIds'])) {
+            $buildBox->setMeta('entryBoxIds', $box['entryBoxIds']);
+        }
 
         if (!$isTruck) {
+            // TODO 上架后弹出label和打印拣货单时使用
             // 非BulkWarehouseEntryBox主键，客户自定义的箱子唯一标识名
-            $box->setMeta('boxId', $boxItems['boxId']);
-            $box->setMeta('box', BulkWarehouseEntryBox::find($boxItems['box_id']));
-            $box->setMeta('key', $this->boxes->search(function ($item, $key) use ($boxItems) {
-                return $item->boxId == $boxItems['boxId'];
+            $buildBox->setMeta('boxId', $box['boxId']);
+            $buildBox->setMeta('box', BulkWarehouseEntryBox::find($box['box_id']));
+            $buildBox->setMeta('key', $this->boxes->search(function ($item, $key) use ($box) {
+                return $item->boxId == $box['boxId'];
             }));
         }
 
-        return $box;
+        return $buildBox;
     }
 
     // 居中左间距

@@ -126,7 +126,13 @@ class BulkWarehouseManager
                     $deduceCount = $count;
                 }
 
-                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport);
+                $changed = BulkWarehouseStorage::outbound(
+                    $commodity->id,
+                    $warehouseId,
+                    $deduceCount,
+                    $isTransport,
+                    $this->bulkWarehouseBox->getMeta('entryBoxIds')
+                );
                 $this->changedStorages = array_merge($this->changedStorages, $changed);
                 $saved = $saved && true;
             }

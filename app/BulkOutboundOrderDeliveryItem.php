@@ -95,9 +95,7 @@ class BulkOutboundOrderDeliveryItem extends Model implements Auditable
     public function getInventoryManager()
     {
         if (!$this->inventoryManager) {
-            $this->inventoryManager = new Services\Inventory\Manager\BulkOutboundOrderManager(
-                $this
-            );
+            $this->inventoryManager = new Services\Inventory\Manager\BulkOutboundOrderManager($this);
         }
         return $this->inventoryManager;
     }

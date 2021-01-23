@@ -36,6 +36,11 @@ class BulkStorageBox extends Model implements Auditable
         return $this->belongsTo(ReturnPlanEntryBox::class, 'tracking_no', 'trackingNumber');
     }
 
+    public function boxMap()
+    {
+        return $this->hasMany(BulkStorageBoxMap::class, 'bulk_storage_box_id');
+    }
+
     // 根据特殊格式的tracking（bulk_warehouse_entry-BA810842011100001）查找大宗入库单
     public function entry()
     {

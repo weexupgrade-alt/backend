@@ -1510,6 +1510,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
+    public function transportEntryBoxes()
+    {
+        if (!$this->is_transport || !$this->transport_meta || !is_array($this->transport_meta)) {
+            return [];
+        }
+
+        $boxIds = [];
+        foreach ($this->transport_meta as $meta) {
+            if (!isset($meta['boxes']) || !is_array($meta['boxes'])) continue;
+
+            foreach ($meta['boxes'] as $box) {
+                if (!in_array($box['box_id'], $boxIds)) {
+                    $boxIds[] = $box['box_id'];
+                }
+            }
+        }
+
+        return $boxIds;
+    }
+
     // 订单包含的产品、产品总数
     public function commodityStorages()
     {
@@ -1523,7 +1543,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $s[$item->commodity_id] = [
                         "commodity" => $item->commodity,
                         "sum" => $item->count,
-                        "storages" => BulkWarehouseStorage::getOrderedContainers($item->commodity_id, $this->warehouse_id, $this->is_transport, $this->canPrintBatchAt()),
+                        "storages" => BulkWarehouseStorage::getOrderedContainers(
+                            $item->commodity_id,
+                            $this->warehouse_id,
+                            $this->is_transport,
+                            $this->transportEntryBoxes(),
+                            $this->canPrintBatchAt()
+                        ),
                         "storageSum" => $item->commodity->warehouseStorageCount($this->warehouse_id),
                     ];
                     continue;

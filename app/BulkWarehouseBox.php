@@ -39,10 +39,10 @@ class BulkWarehouseBox
     }
 
     // 出库箱子 只包含一种产品*数量 无来源
-    public static function outboundBuild($barcode, $warehouseId, $isTransport = false)
+    public static function outboundBuild($barcode, $warehouseId, $source = '', $isTransport = false)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static(null, $barcode, $warehouseId, '', [], false, $isTransport);
+        return new static(null, $barcode, $warehouseId, $source, [], false, $isTransport);
     }
 
     // 上架箱子 只包含一种产品*数量 有来源
@@ -117,6 +117,20 @@ class BulkWarehouseBox
             InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
             InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\BulkWarehouseEntryManager($this),
         ];
+    }
+
+    public function setSource($source)
+    {
+        $supports = [
+            BulkWarehouseStorage::SOURCE_FROM_COMMODITY,
+            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY
+        ];
+
+        if (!in_array($source, $supports)) {
+            throw new LogicException("Unknown bulk warehouse storage source.");
+        }
+
+        $this->source = $source;
     }
 
     public function setMeta($key, $value)
