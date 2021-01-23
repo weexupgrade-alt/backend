@@ -147,6 +147,8 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
             ->orderBy('id', 'desc');
 
+        // 来自转运头程所占用的储位，要求根据指定的「头程箱子」找到指定的「储位箱子」
+        // 头程箱子与储位箱子的映射关系在BulkStorageBoxMap中，
         if ($isTransport) {
             $query = $query->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
                 $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
@@ -316,9 +318,10 @@ class BulkWarehouseStorage extends Model implements Auditable
             $boxIds = $box->getMeta('entryBoxIds');
             if ($boxIds) {
                 foreach ($boxIds as $boxPrimaryId) {
-                    $storageBox->boxMap()->create([
-                        'bulk_warehouse_entry_box_id' => $boxPrimaryId,
-                    ]);
+                    $storageBox->boxMap()->updateOrCreate(
+                        ['bulk_warehouse_entry_box_id' => $boxPrimaryId],
+                        ['bulk_warehouse_entry_box_id' => $boxPrimaryId]
+                    );
                 }
             }
 
