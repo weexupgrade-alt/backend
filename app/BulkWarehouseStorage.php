@@ -123,10 +123,6 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         $items = collect([]);
 
-        if (is_null($pickBefore)) {
-            $pickBefore = Carbon::now();
-        }
-
         if ($isTransport === '-') {
             $boxType = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_BOX];
             $truckType = [BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK, BulkWarehouseStorage::TYPE_TRUCK];
@@ -143,13 +139,17 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
             ->where('commodity_id', $commodityId)
             ->where('mounted_count', '>', 0)
-            ->where('bulk_storage_box_items.created_at', '<=', $pickBefore) // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
             ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
             ->orderBy('id', 'desc');
 
+        // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
+        if ($pickBefore) {
+            $query = $query->where('bulk_storage_box_items.created_at', '<=', $pickBefore);
+        }
+
         // 来自转运头程所占用的储位，要求根据指定的「头程箱子」找到指定的「储位箱子」
         // 头程箱子与储位箱子的映射关系在BulkStorageBoxMap中，
-        if ($isTransport) {
+        if ($isTransport != '-' && $entryBoxIds) {
             $query = $query->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
                 $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
             });
