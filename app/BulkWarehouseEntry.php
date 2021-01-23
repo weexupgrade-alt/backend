@@ -115,43 +115,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return $warehouseBoxes;
     }
 
-    private function mapBoxesByPrimaryId($boxItems, $withTotalCount = false)
-    {
-        $totalCount = 0;
-        $boxMap = [];
-
-        foreach ($boxItems as $boxItem) {
-            $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
-            if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
-                throw new LogicException("Box item validate error.");
-            }
-
-            // BulkWarehouseEntryBox 只能上架一次
-            if ($item->box && $item->box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
-                throw new LogicException("Box state validate error.");
-            }
-
-            if (!isset($boxMap[$boxItem['box_id']])) {
-                $boxMap[$boxItem['box_id']] = [];
-            }
-
-            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = $boxItem['count'];
-            $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
-            $boxMap[$boxItem['box_id']]['box_id'] = $boxItem['box_id'];
-
-            $totalCount += $boxItem['count'];
-        }
-
-        if ($withTotalCount) {
-            return [
-                'boxMap' => $boxMap,
-                'totalCount' => $totalCount,
-            ];
-        }
-
-        return $boxMap;
-    }
-
     // 大宗头程入库前分箱
     public function transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport)
     {
@@ -190,23 +153,57 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         );
 
         $buildBox->setMeta('entryId', $this->entryId);
-
-        // TODO 拆箱并平均分配货物的「转运」头程，需要保存储位下箱子货物原本来自哪个头程的哪个箱子
-        if (isset($box['entryBoxIds'])) {
-            $buildBox->setMeta('entryBoxIds', $box['entryBoxIds']);
-        }
+        // TODO 保存储位下箱子货物原本来自哪个头程的哪个箱子
+        $buildBox->setMeta('entryBoxIds', $box['entryBoxIds']);
 
         if (!$isTruck) {
             // TODO 上架后弹出label和打印拣货单时使用
             // 非BulkWarehouseEntryBox主键，客户自定义的箱子唯一标识名
             $buildBox->setMeta('boxId', $box['boxId']);
-            $buildBox->setMeta('box', BulkWarehouseEntryBox::find($box['box_id']));
+            $buildBox->setMeta('box', BulkWarehouseEntryBox::find($box['entryBoxIds'][0]));
             $buildBox->setMeta('key', $this->boxes->search(function ($item, $key) use ($box) {
                 return $item->boxId == $box['boxId'];
             }));
         }
 
         return $buildBox;
+    }
+
+    private function mapBoxesByPrimaryId($boxItems, $withTotalCount = false)
+    {
+        $totalCount = 0;
+        $boxMap = [];
+
+        foreach ($boxItems as $boxItem) {
+            $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
+            if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
+                throw new LogicException("Box item validate error.");
+            }
+
+            // BulkWarehouseEntryBox 只能上架一次
+            if ($item->box && $item->box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
+                throw new LogicException("Box state validate error.");
+            }
+
+            if (!isset($boxMap[$boxItem['box_id']])) {
+                $boxMap[$boxItem['box_id']] = [];
+            }
+
+            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = $boxItem['count'];
+            $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
+            $boxMap[$boxItem['box_id']]['entryBoxIds'] = [$boxItem['box_id']];
+
+            $totalCount += $boxItem['count'];
+        }
+
+        if ($withTotalCount) {
+            return [
+                'boxMap' => $boxMap,
+                'totalCount' => $totalCount,
+            ];
+        }
+
+        return $boxMap;
     }
 
     // 居中左间距
