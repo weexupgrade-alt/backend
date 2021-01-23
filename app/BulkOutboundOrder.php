@@ -1637,6 +1637,28 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
+    private function releaseEntryBox()
+    {
+        $boxes = BulkWarehouseEntryBox::where('order_id', $this->id)->get();
+        foreach ($boxes as $box) {
+            $box->holdOrder(null);
+        }
+    }
+
+    private function holdEntryBox()
+    {
+        $boxIds = $this->transportEntryBoxes();
+        if ($boxIds) {
+            // 释放所有已关联当前订单的的头程箱子
+            $this->releaseEntryBox();
+            // 关联指定头程箱子到当前订单
+            $boxes = BulkWarehouseEntryBox::whereIn('id', $boxIds)->get();
+            foreach ($boxes as $box) {
+                $box->holdOrder($this->id);
+            }
+        }
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -1653,9 +1675,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         });
 
-        self::created(function (BulkOutboundOrder $model) {
-        });
-
         self::deleting(function (BulkOutboundOrder $model) {
             foreach ($model->deliveries as $delivery) {
                 $channel = $delivery->getShippingChannel();
@@ -1667,6 +1686,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     }
                 }
             }
+        });
+
+        self::created(function (BulkOutboundOrder $model) {
+            $model->holdEntryBox();
+        });
+
+        self::updated(function (BulkOutboundOrder $model) {
+            $model->holdEntryBox();
+        });
+
+        self::deleted(function (BulkOutboundOrder $model) {
+            $model->releaseEntryBox();
         });
     }
 }

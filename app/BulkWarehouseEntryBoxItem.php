@@ -8,6 +8,10 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
 {
     use \OwenIt\Auditing\Auditable;
 
+    protected $appends = [
+        'is_in_order'
+    ];
+
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
@@ -16,6 +20,11 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
     public function box()
     {
         return $this->belongsTo(BulkWarehouseEntryBox::class, 'box_id');
+    }
+
+    public function getIsInOrderAttribute()
+    {
+        return !!$this->box->order;
     }
 
     public function check($count)

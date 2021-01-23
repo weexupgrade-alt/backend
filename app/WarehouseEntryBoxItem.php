@@ -13,7 +13,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
 
-    protected $fillable = ['commodity_id', 'count'];
+    protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
     protected $appends = [
         // 'declareEnglishName',
         // 'declareChineseName',
