@@ -19,7 +19,6 @@
         "fruitcake/laravel-cors": "^2.0",
         "graham-campbell/markdown": "^12.0",
         "guzzlehttp/guzzle": "^6.2",
-        "hashids/hashids": "^3.0",
         "imangazaliev/didom": "^1.14",
         "laravel/framework": "^7.0",
         "laravel/helpers": "^1.2",
@@ -43,6 +42,7 @@
         "rmccue/requests": "^1.7",
         "symfony/yaml": "^5.0",
         "tymon/jwt-auth": "^1.0",
+        "vinkla/hashids": "8.*",
         "webit/eval-math": "^1.0",
         "zgldh/qiniu-laravel-storage": "0.6.3"
     },
