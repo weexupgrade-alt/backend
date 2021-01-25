@@ -49,15 +49,13 @@ class BulkOutboundOrderManager extends InventoryManager
 
         // 扣减大宗产品库存
         $box = BulkWarehouseBox::outboundBuild(
-            [
-                'commodity' => $commodity,
-                'count' => $this->inventoryChangeCount
-            ],
+            ['commodity' => $commodity, 'count' => $this->inventoryChangeCount],
             $warehouseId,
             '',
             $isTransport
         );
 
+        // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
         if ($isTransport) {
             $box->setMeta('entryBoxIds', $this->order->transportEntryBoxes());
         }
