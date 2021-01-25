@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use EasyWeChat;
+use Vinkla\Hashids\Facades\Hashids;
 
 class IndexController extends Controller
 {
@@ -33,7 +34,16 @@ class IndexController extends Controller
     {
         $app = EasyWeChat::officialAccount();
 
-        $list = $app->menu->list();
+        $app->server->push(function ($message) {
+            if ($message['MsgType'] == 'event'
+                && in_array($message['Event'], ['subscribe', 'SCAN'])
+                && $message['EventKey']
+            ) {
+                //TODO
+                //$wxUser = WxUser::where('openid', $openid)->first();
+                return '微信绑定成功！';
+            }
+        });
 
         return $app->server->serve();
     }
@@ -219,8 +229,13 @@ class IndexController extends Controller
 
         $app = EasyWeChat::officialAccount();
 
+        $params = [
+            'event' => 'bind_account',
+            'user_id' => Hashids::encode($userId),
+        ];
+
         //二维码 24 小时有效期
-        $result = $app->qrcode->temporary('foo', 24 * 3600);
+        $result = $app->qrcode->temporary(http_build_query($params), 24 * 3600);
 
         $url = $app->qrcode->url($result['ticket']);
 
