@@ -35,6 +35,7 @@ return [
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ],
     'DHL_EC_Ground_PLUS' => [
         'name' => 'DHL eCommerce Ground PLUS',
@@ -58,6 +59,7 @@ return [
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ],
     'DHL_EC_Expedited' => [
         'name' => 'DHL eCommerce Expedited',

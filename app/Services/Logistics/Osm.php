@@ -26,6 +26,7 @@ class Osm extends LogisticsService
             $warehouseId = $this->order->getWarehouseId();
         }
         $account = config('services.osm')[$warehouseId];
+        // ZIPTO_EXP_PLUS || ZIPTO_EXP_PLUS_SP || ZIPTO_PS == 1
         $mailClass = $this->order->shipping_channel_key == 'ZIPTO_PS' ? 1 : 2;
 
         return [
