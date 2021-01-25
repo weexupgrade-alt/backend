@@ -27,6 +27,7 @@ use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\ValidateUserStatement;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\CopyUserStatementRecord;
+use App\Console\Commands\UpdateWechatOfficalMenu;
 
 class Kernel extends ConsoleKernel
 {
@@ -47,6 +48,9 @@ class Kernel extends ConsoleKernel
 
         CopyUserStatementRecord::class,
         TimingTask::class,
+
+        //微信
+        UpdateWechatOfficalMenu::class,
 
         // 手动执行
         EmptyUserData::class,
@@ -75,7 +79,6 @@ class Kernel extends ConsoleKernel
     /**
      * Define the application's command schedule.
      *
-     * @param  \Illuminate\Console\Scheduling\Schedule  $schedule
      * @return void
      */
     protected function schedule(Schedule $schedule)
