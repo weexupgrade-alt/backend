@@ -4,7 +4,7 @@
  * Created by PhpStorm.
  * User: lihao
  * Date: 2018/5/14
- * Time: 下午6:12
+ * Time: 下午6:12.
  */
 
 namespace App;
@@ -17,4 +17,9 @@ class WxUser extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = ['user_id', 'openid', 'avatar', 'nickname'];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
 }
