@@ -65,7 +65,7 @@ class UpdateWechatOfficalMenu extends Command
                     [
                         'type' => 'media_id',
                         'name' => '联系我们',
-                        'media_id' => 'YOkMoPLqqRhPuBp3WyXZIO7lXNS8BVXy1GlFGPI1doJDGIFxTHYdzAGf4OlGbyWD',
+                        'media_id' => 'arcfDVrmWgkw4aKJoySQ6o2beXf3wzFRIah4YSJQ00g',
                     ],
                 ],
             ],
@@ -90,5 +90,10 @@ class UpdateWechatOfficalMenu extends Command
                 'url' => 'https://mp.weixin.qq.com/mp/homepage?__biz=MzI2NzQ5MTE4MQ==&hid=4&sn=6b7037f950afaf0d86e570012149b4ed&scene=18',
             ],
         ];
+
+        dump('new menu', $newMenu);
+        $rs = $app->menu->create($newMenu);
+
+        dump($rs);
     }
 }
