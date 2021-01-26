@@ -34,14 +34,50 @@ class IndexController extends Controller
     {
         $app = EasyWeChat::officialAccount();
 
-        $app->server->push(function ($message) {
-            if ($message['MsgType'] == 'event'
-                && in_array($message['Event'], ['subscribe', 'SCAN'])
-                && $message['EventKey']
-            ) {
-                //TODO
-                //$wxUser = WxUser::where('openid', $openid)->first();
-                return '微信绑定成功！';
+        $app->server->push(function ($message) use ($app) {
+            \Log::info($message);
+
+            if ($message['MsgType'] == 'event' && $message['EventKey']) {
+                parse_str($message['EventKey'], $params);
+                if (
+                    (isset($params['event']) && $params['event'] == 'bind_account')
+                    || (isset($params['qrscene_event']) && $params['qrscene_event'] == 'bind_account')
+                ) {
+                    $user_id = Hashids::decode($params['user_id'])[0] ?? null;
+                    \Log::info($params);
+                    \Log::info($user_id);
+                    $openid = $message['FromUserName'];
+
+                    $wxUser = WxUser::where('openid', $openid)->first();
+
+                    if ($wxUser) {
+                        return '已经绑定过了';
+                    } else {
+                        $offical_user_data = $app->user->get($openid);
+                        \Log::info($offical_user_data);
+                        $wxuser = WxUser::firstOrCreate([
+                            'openid' => $openid,
+                            'user_id' => $user_id,
+                        ], [
+                            'avatar' => $offical_user_data['headimgurl'] ?? '',
+                            'nickname' => $offical_user_data['nickname'] ?? '',
+                        ]);
+
+                        \Log::info($wxuser);
+
+                        $rs = $app->template_message->send([
+                            'touser' => $openid,
+                            'template_id' => '-htQHkAppW5vgLJXRwbpDuO43dlUswq1z5lRr920Cz0',
+                            'url' => 'https://www.zipto.cn/',
+                            'data' => [
+                                'first' => ['value' => '[TESTING]你已成功绑定。'],
+                                'keyword1' => ['value' => $wxuser->user->email],
+                                'keyword2' => ['value' => now()->toDateTimeString()],
+                                'keyword3' => ['value' => '如需解绑，请到访问桌面版进行操作'],
+                            ],
+                        ]);
+                    }
+                }
             }
         });
 
