@@ -36,11 +36,10 @@ class IndexController extends Controller
 
         $app->server->push(function ($message) use ($app) {
             if ($message['MsgType'] == 'event'
-                && in_array($message['Event'], ['subscribe', 'SCAN'])
                 && $message['EventKey']
             ) {
                 parse_str($message['EventKey'], $params);
-                if ($params['event'] == 'bind_account') {
+                if (isset($params['event']) && $params['event'] == 'bind_account') {
                     $user_id = Hashids::decode($params['user_id'])[0] ?? null;
                     \Log::info($params);
                     \Log::info($user_id);
@@ -49,7 +48,7 @@ class IndexController extends Controller
                     $wxUser = WxUser::where('openid', $openid)->first();
 
                     if ($wxUser) {
-                        return 'added already';
+                        return '已经绑定过了';
                     } else {
                         $offical_user_data = $app->user->get($openid);
                         \Log::info($offical_user_data);
@@ -74,8 +73,6 @@ class IndexController extends Controller
                                 'keyword3' => ['value' => '如需解绑，请到访问桌面版进行操作'],
                             ],
                         ]);
-
-                        return '已经绑定过了';
                     }
                 }
             }
