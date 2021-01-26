@@ -35,11 +35,14 @@ class IndexController extends Controller
         $app = EasyWeChat::officialAccount();
 
         $app->server->push(function ($message) use ($app) {
-            if ($message['MsgType'] == 'event'
-                && $message['EventKey']
-            ) {
+            \Log::info($message);
+
+            if ($message['MsgType'] == 'event' && $message['EventKey']) {
                 parse_str($message['EventKey'], $params);
-                if (isset($params['event']) && $params['event'] == 'bind_account') {
+                if (
+                    (isset($params['event']) && $params['event'] == 'bind_account')
+                    || (isset($params['qrscene_event']) && $params['qrscene_event'] == 'bind_account')
+                ) {
                     $user_id = Hashids::decode($params['user_id'])[0] ?? null;
                     \Log::info($params);
                     \Log::info($user_id);
