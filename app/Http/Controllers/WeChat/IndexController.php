@@ -75,7 +75,7 @@ class IndexController extends Controller
                             ],
                         ]);
 
-                        return 'add success';
+                        return '已经绑定过了';
                     }
                 }
             }
