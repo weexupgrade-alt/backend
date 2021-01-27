@@ -81,6 +81,7 @@ return [
         'zone_table' => 'dhl_ec_zone',
         'price_table' => 'dhl_ec_exp',
         'price_table_weight_unit' => 'oz',
+        'use_warehouse_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
     ],
@@ -104,9 +105,9 @@ return [
         'zone_table' => 'dhl_ec_zone',
         'price_table' => 'dhl_ec_exp_plus',
         'price_table_weight_unit' => 'g',
+        'use_warehouse_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
-        'disabled' => true,
     ],
     'DHL_EC_Expedited_Max' => [
         'name' => 'DHL eCommerce Expedited Max',
