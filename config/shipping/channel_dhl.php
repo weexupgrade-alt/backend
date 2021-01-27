@@ -100,7 +100,7 @@ return [
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<50',
         'dimension_limit_unit' => 'in',
-        'zone_table' => 'default_zone', // dhl_exp_plus_zone
+        'zone_table' => 'default_zone',
         'price_table' => 'dhl_ec_exp_plus',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,

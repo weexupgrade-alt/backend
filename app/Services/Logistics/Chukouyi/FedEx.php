@@ -29,9 +29,10 @@ class FedEx extends DirectOrder
      * @return mixed
      * @throws \App\Exceptions\LogicException
      */
-    public function extraPrice($withOverResults=false)
+    public function extraPrice($withOverResults = false)
     {
-        $price = 0;
+        $priceList = [0];
+
         $weight = (new WeightConverter($this->order->itemsWeight(), 'g'))->getWeightInUnit('lb');
 
         $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
@@ -50,15 +51,18 @@ class FedEx extends DirectOrder
         rsort($lengthArr);
 
         if ($overlength) {
-            $price += 85;
-        } else {
-            if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
-                $price += 15;
-            }
-            if ($overWeight) {
-                $price += 15;
-            }
+            $priceList[] = 85;
         }
+
+        if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
+            $priceList[] = 15;
+        }
+
+        if ($overWeight) {
+            $priceList[] = 15;
+        }
+
+        $price = max($priceList);
 
         if ($withOverResults) {
             return [
