@@ -169,12 +169,9 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     // 减少库存
-    public function deduceStorage(
-        $count,
-        $warehouseId,
-        $meta = [],
-        $logger = true
-    ) {
+    public function deduceStorage($count, $warehouseId, $meta = [], $logger = true)
+    {
+        $count = $count > 0 ? $count : 0;
         $warehouse = $this->warehouses()
             ->where('warehouse_id', $warehouseId)
             ->first();
