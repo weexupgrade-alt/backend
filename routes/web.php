@@ -53,6 +53,9 @@ Route::namespace('WeChat')->group(function () {
     Route::get('/weixin/bindform', 'IndexController@bindform')->name('weixin.bindform');
     Route::post('/weixin/check', 'IndexController@check');
 
+    Route::any('/weixin/auto-login', 'IndexController@autoLogin');
+    Route::any('/weixin/redirect', 'IndexController@redirect');
+
     Route::get('/weixin/search-index', 'SearchController@index')->name('weixin.search.index');
     Route::get('/weixin/warehouse-commodities', 'SearchController@warehouseCommodities')->name('weixin.warehouse.commodities');
     Route::get('/weixin/warehouse-entries', 'SearchController@warehouseEntries')->name('weixin.warehouse-entries');
