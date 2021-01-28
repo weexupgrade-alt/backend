@@ -133,10 +133,9 @@ class IndexController extends Controller
         $wxUser = WxUser::where('openid', $wechatUser->id)->first();
 
         if ($wxUser) {
-            $user = User::where('id', '>', 0)->first();
-            $token = auth()->login($user);
+            $token = auth()->login($wxUser->user);
             $url = config('app.frontend_url') . '/api/wechat-auth?' . http_build_query([
-                'user_id' => $user->id,
+                'user_id' => $wxUser->user_id,
                 'token' => $token,
             ]);
         } else {
