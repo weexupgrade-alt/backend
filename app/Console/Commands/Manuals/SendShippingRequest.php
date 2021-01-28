@@ -44,6 +44,13 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $users = \App\User::all();
+        foreach ($users as $user) {
+            $bills = \App\UserBill::where('user_id', $user->id)->where('status', 0)->sum('amount');
+            $this->line($user->id . ',' . $user->balance . ',' . $user->credit . ',' . $bills);
+        }
+        exit();
+
         // $storages = \App\BulkWarehouseStorage::where('container_id', 'like', '%TRK%')->get();
         // foreach ($storages as $storage) {
         //     $storage->type = \App\BulkWarehouseStorage::TYPE_TRUCK;
