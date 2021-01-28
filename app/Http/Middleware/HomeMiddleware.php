@@ -44,28 +44,6 @@ class HomeMiddleware
 
         $route = $request->route()->getName();
 
-        // $userId = \Auth::user()->id;
-        // $startedAt = Carbon::create(2020, 10, 1, 0, 0, 0);
-        // $now = Carbon::now();
-
-        // $blockUsers = [
-        //     '80001',
-        //     '80002',
-        //     '80003',
-        //     '80029',
-        //     '81041',
-        //     '81197',
-        //     '81365',
-        // ];
-        // $safeUsers = [];
-
-        // if (!in_array($route, $this->except) && $now->greaterThan($startedAt)) {
-        //     if (in_array($userId, $blockUsers) || (\Auth::user()->created_at->greaterThan($startedAt) && !is_array($userId, $safeUsers))) {
-        //         Helper::flashMessage("尊敬的客户您好：WMS系统已完成升级，请前往 <a href='https://portal.zipto.cn/login'>https://portal.zipto.cn/login</a> 进行登录；如有其他问题，请联系我们的客服。谢谢您的配合。", 'danger');
-        //         return redirect()->route('user.dashboard');
-        //     }
-        // }
-
         if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {
             $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
             return $this->response(['redirect' => 'user.dashboard'], $comment, 422);
@@ -76,60 +54,65 @@ class HomeMiddleware
         }
 
         $userId = Auth::guard('web')->user()->id;
-
         $date = Carbon::now()->subDays(30)->toDateString();
-
-        $flag = false;
-        // 是否用账单
-        $userBill = UserBill::where('created_at', '<', $date)->where('user_id', $userId)->where('status', 0)->count();
-        if ($userBill) {
-            Helper::flashMessage('您有未付欠费账单，请及时续费！', 'danger');
-            $flag = true;
-        }
-        Helper::WriteLog('check_bill', 'user_id:' . $userId);
-
+        $fired = false;
         $message = '';
+
+        // 是否用账单
+        if ($fired == false) {
+            $userBill = UserBill::where('created_at', '<', $date)->where('user_id', $userId)->where('status', 0)->count();
+            if ($userBill) {
+                Helper::flashMessage('您有未付欠费账单，请及时续费！', 'danger');
+                $fired = true;
+            }
+            Helper::WriteLog('check_bill', 'user_id:' . $userId);
+        }
+
         //是否有欠费无法发货的大宗订单
-        $orders = BulkOutboundOrder::where('user_id', $userId)->where('state', 'waiting_for_ship')
-            ->where('updated_at', '<', $date)
-            ->get();
-        foreach ($orders as $order) {
-            if (!isset($order->price_table['sum'])) {
-                continue;
+        if ($fired == false) {
+            $orders = BulkOutboundOrder::where('user_id', $userId)->where('state', 'waiting_for_ship')
+                ->where('updated_at', '<', $date)
+                ->get();
+            foreach ($orders as $order) {
+                if (!isset($order->price_table['sum'])) {
+                    continue;
+                }
+
+                $amount = $order->price_table['sum'];
+
+                if ($order->user->hasEnoughAmount($amount)) {
+                    continue;
+                }
+
+                $message .= '大宗订单:' . $order->orderId . "总金额:" . $amount . ", ";
+                Helper::flashMessage('您已欠费，请及时续费！！', 'danger');
+                $fired = true;
             }
-
-            $amount = $order->price_table['sum'];
-
-            if ($order->user->hasEnoughAmount($amount)) {
-                continue;
-            }
-
-            $message .= '大宗订单:' . $order->orderId . "总金额:" . $amount . ", ";
-            Helper::flashMessage('您已欠费，请及时续费！！', 'danger');
-            $flag = true;
         }
 
         //是否有欠费无法发货的小包订单
-        $orders = OutboundOrder::where('user_id', $userId)->where('state', 'uncharged')
-            ->where('updated_at', '<', $date)
-            ->get();
-        foreach ($orders as $order) {
-            if (!isset($order->price_table['sum'])) {
-                continue;
+        if ($fired == false) {
+            $orders = OutboundOrder::where('user_id', $userId)->where('state', 'uncharged')
+                ->where('updated_at', '<', $date)
+                ->get();
+            foreach ($orders as $order) {
+                if (!isset($order->price_table['sum'])) {
+                    continue;
+                }
+
+                $amount = $order->price_table['sum'];
+
+                if ($order->user->hasEnoughAmount($amount)) {
+                    continue;
+                }
+
+                $message .= '小包订单:' . $order->orderId . "总金额:" . $amount . ", ";
+                Helper::flashMessage('您已欠费，请及时续费！！！', 'danger');
+                $fired = true;
             }
-
-            $amount = $order->price_table['sum'];
-
-            if ($order->user->hasEnoughAmount($amount)) {
-                continue;
-            }
-
-            $message .= '小包订单:' . $order->orderId . "总金额:" . $amount . ", ";
-            Helper::flashMessage('您已欠费，请及时续费！！！', 'danger');
-            $flag = true;
         }
 
-        if ($flag) {
+        if ($fired) {
             if (!$message) {
                 $message = '您有未付欠费账单，请及时续费！';
             } else {

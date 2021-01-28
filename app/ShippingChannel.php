@@ -500,6 +500,7 @@ class ShippingChannel
     {
         $zoneTable = $this->getZoneTable($warehouseId);
         foreach ($zoneTable as $record) {
+            if (!$record) continue;
             $zipCodeRange = $record['zipcode'];
             $zone = $record['zone'];
 
