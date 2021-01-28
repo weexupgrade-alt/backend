@@ -1676,7 +1676,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         static::addGlobalScope(new \App\Scopes\DataAccessScope);
 
         self::creating(function (BulkOutboundOrder $model) {
-            $this->holdEntryBox(true);
+            $model->holdEntryBox(true);
 
             $model->orderId = self::calcOrderId($model->user_id);
 
@@ -1689,7 +1689,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         });
 
         self::updating(function (BulkOutboundOrder $model) {
-            $this->holdEntryBox(true);
+            $model->holdEntryBox(true);
         });
 
         self::deleting(function (BulkOutboundOrder $model) {

@@ -501,9 +501,9 @@ class Ups extends Carrier
      * @return mixed
      * @throws LogicException
      */
-    public function extraPrice($withOverResults=false)
+    public function extraPrice($withOverResults = false)
     {
-        $price = 0;
+        $priceList = [0];
         $weight = (new WeightConverter($this->order->itemsWeight(), 'g'))->getWeightInUnit('lb');
 
         $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
@@ -522,14 +522,18 @@ class Ups extends Carrier
         rsort($lengthArr);
 
         if ($overlength) {
-            $price += 55;
-        } else {
-            if ($overWeight) {
-                $price += 15;
-            } else if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
-                $price += 11;
-            }
+            $priceList[] = 55;
         }
+
+        if ($overWeight) {
+            $priceList[] = 15;
+        }
+
+        if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
+            $priceList[] = 11;
+        }
+
+        $price = max($priceList);
 
         if ($withOverResults) {
             return [

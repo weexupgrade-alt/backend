@@ -30,7 +30,7 @@ return [
         'use_warehouse_zone' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
-            'zonea' => 4.5,
+            'zonea' => 4,
             'zoneb' => 5.5,
         ],
         'price_table' => 'fedex_ground',
