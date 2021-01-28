@@ -9,14 +9,15 @@
 
 namespace App\Http\Controllers\WeChat;
 
+use Auth;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Services\WeChatService;
 use App\WxUser;
+use App\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use EasyWeChat;
 use Vinkla\Hashids\Facades\Hashids;
@@ -44,8 +45,6 @@ class IndexController extends Controller
                     || (isset($params['qrscene_event']) && $params['qrscene_event'] == 'bind_account')
                 ) {
                     $user_id = Hashids::decode($params['user_id'])[0] ?? null;
-                    \Log::info($params);
-                    \Log::info($user_id);
                     $openid = $message['FromUserName'];
 
                     $wxUser = WxUser::where('openid', $openid)->first();
@@ -107,6 +106,43 @@ class IndexController extends Controller
         } else {
             self::responseMsg();
         }
+    }
+
+    public function autoLogin()
+    {
+        $app = EasyWeChat::officialAccount();
+        $auth_url = url('/weixin/redirect');
+        $url = $app->oauth->scopes(['snsapi_userinfo'])->redirect($auth_url);
+
+        return redirect()->to($url);
+    }
+
+    public function redirect()
+    {
+        $app = EasyWeChat::officialAccount();
+        $code = request()->input('code', '');
+        if (!$code) {
+            return $this->response([], 'code 不能为空', 400);
+        }
+
+        $wechatUser = $app->oauth->userFromCode($code);
+        if (!$wechatUser) {
+            return $this->response([], '获取微信认证信息失败', 400);
+        }
+
+        $wxUser = WxUser::where('openid', $wechatUser->id)->first();
+
+        if ($wxUser) {
+            $token = auth()->login($wxUser->user);
+            $url = config('app.frontend_url') . '/api/wechat-auth?' . http_build_query([
+                'user_id' => $wxUser->user_id,
+                'token' => $token,
+            ]);
+        } else {
+            $url = config('app.frontend_url');
+        }
+
+        return redirect($url);
     }
 
     public function menu()
