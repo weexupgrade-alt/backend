@@ -134,7 +134,7 @@ class IndexController extends Controller
 
         if ($wxUser) {
             $token = auth()->login($wxUser->user);
-            $url = config('app.frontend_url') . '/api/wechat-auth?' . http_build_query([
+            $url = config('app.frontend_url') . '/api/client/wechat-auth?' . http_build_query([
                 'user_id' => $wxUser->user_id,
                 'token' => $token,
             ]);
