@@ -54,7 +54,7 @@ class Dhl extends LogisticsService
         foreach ($this->order->shipItems() as $item) {
             $value = [
                 "sku" => $item->commodity->SKU,
-                "itemDescription" => $item->commodity->declareChineseName,
+                "itemDescription" => str_pad($item->commodity->declareEnglishName, 3, '0', STR_PAD_RIGHT),
                 "unitPrice" => $item->commodity->declareValue,
                 "count" => intval($item->count),
                 "unitWeight" => $this->getPackageItemUnits(),
@@ -94,10 +94,9 @@ class Dhl extends LogisticsService
 
         if (is_null($packingId)) {
             $today = date('Ymd');
-            $orderedProduct = $this->params['orderedProduct'];
             $namespace = 'DHL_PACKING' . $today;
             $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
-            $packingId = 'PAGM' . $orderedProduct . $today . $id;
+            $packingId = 'PAGM' . $today . $id;
             $this->order->dhl_packing_id = $packingId;
         }
 
