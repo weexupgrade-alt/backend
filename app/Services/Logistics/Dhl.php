@@ -48,6 +48,27 @@ class Dhl extends LogisticsService
         return $meta['service'];
     }
 
+    protected function getPackageItems()
+    {
+        $items = [];
+        foreach ($this->order->shipItems() as $item) {
+            $value = [
+                "sku" => $item->commodity->SKU,
+                "itemDescription" => $item->commodity->declareChineseName,
+                "unitPrice" => $item->commodity->declareValue,
+                "count" => intval($item->count),
+                "unitWeight" => $this->getPackageItemUnits(),
+            ];
+            if ($this->isInternationalShipping()) {
+                $value['countryOfOrigin'] = 'US';
+                $value['hsCode'] = null; // EU required
+            }
+            $items[] = $value;
+        }
+
+        return $items;
+    }
+
     protected function getPackageItemUnits()
     {
         return 'kg';

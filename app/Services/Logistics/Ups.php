@@ -15,7 +15,7 @@ class Ups extends Carrier
 {
     const USERNAME = 'PacificAsiana';
     const PASSWORD = 'haose2015ABC';
-    const TOKEN = '3D234E7C588A532E';
+    const TOKEN = '3D9313B29DA2C3D5';
 
     const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939'];
     const MAIL_INNOVATION_SERVICE_CODES = ['M4', 'M5'];

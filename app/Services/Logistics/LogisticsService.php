@@ -16,7 +16,8 @@ class LogisticsService extends Carrier
         parent::__construct($order, $params);
 
         $this->endpoints = [
-            'get_label' => config('services.logistics.server_uri') . '/v1/label/' . static::CHANNEL_NAME
+            'get_label' => config('services.logistics.server_uri') . '/v1/label/' . static::CHANNEL_NAME,
+            'get_international_label' => config('services.logistics.server_uri') . '/v1/international_label/' . static::CHANNEL_NAME,
         ];
     }
 
@@ -46,8 +47,14 @@ class LogisticsService extends Carrier
         $request = $this->getLabelRequest();
         $requestJson = json_encode($request);
 
+        $url = $this->endpoints['get_label'];
+
+        if ($this->isInternationalShipping()) {
+            $url = $this->endpoints['get_international_label'];
+        }
+
         $result = $this->sendPostRequest(
-            $this->endpoints['get_label'],
+            $url,
             ['Content-Type: application/json'],
             $requestJson
         );
@@ -76,7 +83,7 @@ class LogisticsService extends Carrier
             "address2" => $shipFrom->street2,
             "city" => $shipFrom->city,
             "state" => $shipFrom->state,
-            "country" => $shipFrom->country ?? 'US',
+            "country" => $shipFrom->country ?: 'US',
             "postalCode" => $shipFrom->postal_code,
             "meta" => $this->getMeta()['shipFrom'],
         ];
@@ -91,7 +98,7 @@ class LogisticsService extends Carrier
             "companyName" => $shipTo->company_name,
             "address1" => $shipTo->street1,
             "address2" => $shipTo->street2,
-            'country' => $shipTo->country ?? 'US',
+            'country' => $shipTo->country ?: 'US',
             "city" => $shipTo->city,
             "state" => $shipTo->state,
             "postalCode" => $shipTo->postal_code,
