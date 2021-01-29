@@ -9,8 +9,8 @@ class Warehouse extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-    const TYPE_OFFICIAL = "official";
-    const TYPE_JOINED = "joined";
+    const TYPE_OFFICIAL = 'official';
+    const TYPE_JOINED = 'joined';
 
     protected $fillable = [
         'phone',
@@ -31,6 +31,7 @@ class Warehouse extends Model implements Auditable
         if (!is_numeric($id)) {
             return false;
         }
+
         return self::find($id);
     }
 
@@ -39,7 +40,7 @@ class Warehouse extends Model implements Auditable
         return self::where('code', $code)->first();
     }
 
-    public static function columnList($column = "id")
+    public static function columnList($column = 'id')
     {
         return self::all()
             ->pluck($column)
@@ -50,14 +51,14 @@ class Warehouse extends Model implements Auditable
     {
         // 夏令时UTC的日期范围
         $dateUTC = \Carbon\Carbon::parse($date)->setTimezone('UTC');
-        $daylight = config('daylight_dates.' . $dateUTC->format("Y"));
+        $daylight = config('daylight_dates.' . $dateUTC->format('Y'));
 
         if (!$daylight) {
             return null;
         }
 
         // 冬令时的偏移量
-        $offset = explode("-", $this->gmt_offset);
+        $offset = explode('-', $this->gmt_offset);
         $offset = -$offset[1];
 
         if ($dateUTC->between($daylight['from'], $daylight['to'])) {
@@ -65,5 +66,10 @@ class Warehouse extends Model implements Auditable
         }
 
         return $offset;
+    }
+
+    public function getAddress()
+    {
+        return $this->state . ' ' . $this->street1;
     }
 }
