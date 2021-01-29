@@ -61,7 +61,10 @@ class Dhl extends LogisticsService
             ];
             if ($this->isInternationalShipping()) {
                 $value['countryOfOrigin'] = 'US';
-                $value['hsCode'] = null; // EU required
+                if (!$item->commodity->hsCode) {
+                    throw new LogicException("DHL国际渠道HsCode必填，请补充产品{$item->commodity->SKU}的HsCode");
+                }
+                $value['hsCode'] = $item->commodity->hsCode;
             }
             $items[] = $value;
         }
