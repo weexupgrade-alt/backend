@@ -80,7 +80,7 @@ class UpdateWechatOfficalMenu extends Command
                     [
                         'type' => 'view',
                         'name' => '货物动态',
-                        'url' => 'https://portal.zipto.cn/',
+                        'url' => 'https://api.zipto.cn/weixin/auto-login',
                     ],
                 ],
             ],
