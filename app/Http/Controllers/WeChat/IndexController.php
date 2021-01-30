@@ -69,7 +69,7 @@ class IndexController extends Controller
                             'template_id' => '-htQHkAppW5vgLJXRwbpDuO43dlUswq1z5lRr920Cz0',
                             'url' => 'https://www.zipto.cn/',
                             'data' => [
-                                'first' => ['value' => '[TESTING]你已成功绑定。'],
+                                'first' => ['value' => '你已成功绑定。'],
                                 'keyword1' => ['value' => $wxuser->user->email],
                                 'keyword2' => ['value' => now()->toDateTimeString()],
                                 'keyword3' => ['value' => '如需解绑，请到访问桌面版进行操作'],
