@@ -522,15 +522,15 @@ class Ups extends Carrier
         rsort($lengthArr);
 
         if ($overlength) {
-            $priceList[] = 55;
-        }
-
-        if ($overWeight) {
-            $priceList[] = 15;
+            $priceList[] = 125;
         }
 
         if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
-            $priceList[] = 11;
+            $priceList[] = 13;
+        }
+
+        if ($overWeight) {
+            $priceList[] = 16.5;
         }
 
         $price = max($priceList);
