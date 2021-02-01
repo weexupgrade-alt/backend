@@ -43,7 +43,9 @@ class ImportOSMOrder extends Command
     {
         $warehouseId = $this->option('warehouseid');
 
-        if ($warehouseId == 0) return;
+        if ($warehouseId == 0) {
+            return;
+        }
 
         $today = Carbon::now()->format('Ymd');
         $files = Storage::disk('local')->files('imports' . $today);
@@ -74,7 +76,7 @@ class ImportOSMOrder extends Command
                         }
                     }
 
-                    echo $row[0] . "<br />";
+                    echo $row[0] . '<br />';
                     //检查商品重量是否匹配渠道要求
                     $actual_weight = $row[12];
 

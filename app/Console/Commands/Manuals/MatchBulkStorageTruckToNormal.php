@@ -46,14 +46,17 @@ class MatchBulkStorageTruckToNormal extends Command
     {
         $entryId = $this->option('entryid');
 
-        if ($entryId == 0) return;
+        if ($entryId == 0) {
+            return;
+        }
 
         $boxes = BulkStorageBox::where('tracking_no', 'bulk_warehouse_entry-' . $entryId)->get();
         $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
 
         foreach ($boxes as $box) {
             if (!starts_with($box->container->container_id, 'TRK')) {
-                $this->line("Not truck storage.");
+                $this->line('Not truck storage.');
+
                 return;
             }
         }
@@ -61,7 +64,7 @@ class MatchBulkStorageTruckToNormal extends Command
         \DB::transaction(function () use ($boxes, $entry) {
             foreach ($boxes as $box) {
                 foreach ($box->items as $item) {
-                    $this->line("Release truck storage..." . $item->id);
+                    $this->line('Release truck storage...' . $item->id);
                     $item->mounted_count = 0;
                     $item->save();
                 }
@@ -71,7 +74,7 @@ class MatchBulkStorageTruckToNormal extends Command
                 $container->tryRelease();
             }
 
-            $this->line("Hold normal storage...");
+            $this->line('Hold normal storage...');
             // $warehouseBoxCollect = $entry->averageItemsToBoxes($entry->boxes->count(), false);
             // foreach ($warehouseBoxCollect as $warehouseBox) {
             //     $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);

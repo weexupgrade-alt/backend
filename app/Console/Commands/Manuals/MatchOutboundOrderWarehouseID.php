@@ -68,9 +68,9 @@ class MatchOutboundOrderWarehouseID extends Command
                     $sku = $item->commodity->SKU;
                     $barCode = $item->commodity->barCode;
 
-                    $commodity = Commodity::where("SKU", $sku)
-                        ->where("barCode", $barCode)
-                        ->where("warehouse_id", $warehouseId)
+                    $commodity = Commodity::where('SKU', $sku)
+                        ->where('barCode', $barCode)
+                        ->where('warehouse_id', $warehouseId)
                         ->first();
 
                     if ($item->commodity->warehouse_id == $warehouseId) {
