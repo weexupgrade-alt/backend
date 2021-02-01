@@ -75,7 +75,7 @@ class ValidateUserStatement extends Command
 
         foreach ($res as $userId => $item) {
             $diff = round(($item['ended'] - $item['current']), 2);
-            if ($diff) {
+            if ($diff && $diff > 0.05) {
                 $echo = [
                     'user_id' => $userId,
                     'started' => $item['started'],
@@ -85,7 +85,6 @@ class ValidateUserStatement extends Command
                     'cal_end' => round($item['current'], 2),
                     'diff' => round(($item['ended'] - $item['current']), 2),
                 ];
-                // $this->line(json_encode($echo));
                 \App\Services\Notify\Feishu::sendNotifyText("ValidateUserStatement: " . json_encode($echo));
             }
         }

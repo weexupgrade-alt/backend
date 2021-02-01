@@ -67,13 +67,22 @@ class BulkStorageHistoryManager extends ChargeManager
         $this->meta["feeStartedAt"] = date('Y-m-d', strtotime($this->today));
         $this->meta["feeEndedAt"] = date('Y-m-d', strtotime("+{$this->costTerm} days"));
 
+        $containerId = $this->chargeable->container_id;
         $lastCharge = $this->chargeable->chargeDetails()
             ->where("name", "仓储费")
             ->orderBy("id", "desc")
             ->first();
 
-        // 储位最后扣费的时间离今天不到15天（可能是因为夏令时，也可能是未到扣费日期）
-        if ($lastCharge && $this->today->diffInDays($lastCharge->created_at) < $this->costTerm) {
+        Helper::writeLog('bulk-storage-charge-15days', json_encode([
+            'container-id' => $containerId,
+            'cost-term' => $this->costTerm,
+            'charge-days' => $chargeDays,
+            'charge-days-diff' => ($chargeDays % $this->costTerm),
+            'last-charge-diff' => $this->today->diffInDays($lastCharge->created_at)
+        ]));
+
+        // 储位最后扣费的时间离今天1天，说明是夏令时调整导致的连续扣费
+        if ($lastCharge && $this->today->diffInDays($lastCharge->created_at) < 2) {
             return null;
         }
 
@@ -83,7 +92,6 @@ class BulkStorageHistoryManager extends ChargeManager
         }
 
         //判断仓库是否存在库存
-        $containerId = $this->chargeable->container_id;
         $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
         $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
             return $item->mounted_count >= 0;
