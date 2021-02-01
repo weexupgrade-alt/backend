@@ -25,14 +25,17 @@ class Ups extends Carrier
 
     protected $billThirdParty = false;
     protected $billThirdPartyAccount = null;
+    protected $billThirdPartyPostalCode = null;
     protected $validationLevel = 'validate';
 
     public function setBillThirdParty($key = null)
     {
         if (strtolower($key) == 'vc') {
             $this->billThirdPartyAccount = '1Y750E';
+            $this->billThirdPartyPostalCode = '98109';
         } else {
             $this->billThirdPartyAccount = '14XF86';
+            $this->billThirdPartyPostalCode = '60632';
         }
 
         $this->billThirdParty = true;
@@ -214,7 +217,7 @@ class Ups extends Carrier
             $paymentInformation['ShipmentCharge']['BillThirdParty'] = [
                 'AccountNumber' => $this->billThirdPartyAccount,
                 'Address' => [
-                    'PostalCode' => '98109',
+                    'PostalCode' => $this->billThirdPartyPostalCode,
                     'CountryCode' => 'US'
                 ]
             ];
