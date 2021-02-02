@@ -134,6 +134,10 @@ class Dhl extends LogisticsService
             throw new LogicException('Manifest pdf url not found.');
         }
 
-        return $responseJson['url'];
+        if (!isset($responseJson['failed'])) {
+            throw new LogicException('failed packages list not found.');
+        }
+
+        return $responseJson;
     }
 }

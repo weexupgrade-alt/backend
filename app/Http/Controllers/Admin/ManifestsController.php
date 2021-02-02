@@ -44,7 +44,7 @@ class ManifestsController extends Controller
         // DHL和OSM有一个成功生成Manifests，保存
         // TODO 涉及分仓 暂停OSM Manifest生成
         // || $osmOrders['totalCount'] > 0
-        if (!$errorMessage) {
+        if (!$errorMessage && $manifest->hasUrl()) {
             $manifest->save();
         }
 
