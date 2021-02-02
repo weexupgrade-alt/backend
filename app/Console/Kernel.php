@@ -28,6 +28,7 @@ use App\Console\Commands\ValidateUserStatement;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\UpdateWechatOfficalMenu;
+use App\Console\Commands\ExportCode;
 
 class Kernel extends ConsoleKernel
 {
@@ -51,6 +52,8 @@ class Kernel extends ConsoleKernel
 
         //微信
         UpdateWechatOfficalMenu::class,
+
+        ExportCode::class,
 
         // 手动执行
         EmptyUserData::class,

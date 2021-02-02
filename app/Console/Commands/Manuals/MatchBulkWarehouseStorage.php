@@ -48,7 +48,9 @@ class MatchBulkWarehouseStorage extends Command
         $isTruck = $this->option('truck') == 1;
 
         $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
-        if (!$entry) return;
+        if (!$entry) {
+            return;
+        }
 
         $entryItems = [];
         foreach ($entry->items as $item) {
@@ -64,7 +66,7 @@ class MatchBulkWarehouseStorage extends Command
                     return $query->where('tracking_no', 'bulk_warehouse_entry-' . $entryId);
                 })
                 ->orderBy('id', 'asc')
-                ->orderBy("mounted_count", "desc");
+                ->orderBy('mounted_count', 'desc');
             $items = $query->get();
             $leftCount = $count;
 

@@ -58,6 +58,7 @@ class InitWarehouse extends Command
                 'type' => Warehouse::TYPE_JOINED,
                 'gmt_offset' => 'gmt-6',
             ]);
+
             return;
         }
 
@@ -71,13 +72,13 @@ class InitWarehouse extends Command
         // 小包库存
         if ($this->option('step') == 1) {
             $commodityWarehouseCount = CommodityWarehouse::where('warehouse_id', $warehouseId)->count();
-            $this->line("Commodity Warehouse " . $warehouseId . " Count: " . $commodityWarehouseCount);
+            $this->line('Commodity Warehouse ' . $warehouseId . ' Count: ' . $commodityWarehouseCount);
 
             $commodities = Commodity::all();
             foreach ($commodities as $commodity) {
-                $item = $commodity->warehouses()->where("warehouse_id", $warehouseId)->first();
+                $item = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
                 if (!$item) {
-                    $this->line("Commodity " . $commodity->id . " Warehouse " . $warehouseId);
+                    $this->line('Commodity ' . $commodity->id . ' Warehouse ' . $warehouseId);
 
                     if ($this->option('save') == 1) {
                         $commodity->warehouses()->create([
@@ -113,13 +114,13 @@ class InitWarehouse extends Command
         // 大宗库存
         if ($this->option('step') == 3) {
             $commodityWarehouseCount = BulkCommodityWarehouse::where('warehouse_id', $warehouseId)->count();
-            $this->line("Bulk Commodity Warehouse " . $warehouseId . " Count: " . $commodityWarehouseCount);
+            $this->line('Bulk Commodity Warehouse ' . $warehouseId . ' Count: ' . $commodityWarehouseCount);
 
             $commodities = BulkCommodity::all();
             foreach ($commodities as $commodity) {
-                $item = $commodity->warehouses()->where("warehouse_id", $warehouseId)->first();
+                $item = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
                 if (!$item) {
-                    $this->line("Bulk Commodity " . $commodity->id . " Warehouse " . $warehouseId);
+                    $this->line('Bulk Commodity ' . $commodity->id . ' Warehouse ' . $warehouseId);
 
                     if ($this->option('save') == 1) {
                         $commodity->warehouses()->create([
@@ -195,7 +196,7 @@ class InitWarehouse extends Command
         }
 
         if ($this->option('step') == 6) {
-            $stickChar = "A";
+            $stickChar = 'A';
             $containerCount = 15;
             for ($loopChar = ord('A'); $loopChar <= ord('Z'); $loopChar++) {
                 $col = $stickChar . chr($loopChar);

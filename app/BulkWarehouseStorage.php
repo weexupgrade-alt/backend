@@ -82,9 +82,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         if ($this->currentHistory->user_id != $this->user_id) {
-            throw new InventoryException(
-                '储位历史记录当前占用用户与储位占用用户不一致'
-            );
+            throw new InventoryException('储位历史记录当前占用用户与储位占用用户不一致');
         }
 
         // 释放储位
@@ -150,7 +148,9 @@ class BulkWarehouseStorage extends Model implements Auditable
         // 来自转运头程所占用的储位，要求根据指定的「头程箱子」找到指定的「储位箱子」
         // 头程箱子与储位箱子的映射关系在BulkStorageBoxMap中，
         if ($isTransport === true) {
-            if (!$entryBoxIds) $entryBoxIds = [];
+            if (!$entryBoxIds) {
+                $entryBoxIds = [];
+            }
             $query = $query->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
                 $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
             });
@@ -207,7 +207,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {
             if ($storageType == self::TYPE_TRANSPORT_BOX && $source != self::SOURCE_WAREHOUSE_ENTRY) {
-                throw new InventoryException("Invalid transport box source.");
+                throw new InventoryException('Invalid transport box source.');
             }
 
             $existsContainerQuery = clone $containerQuery;
@@ -347,7 +347,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         $commodity = BulkCommodity::find($commodityId);
         if (!$commodity) {
-            throw new InventoryException(__("exceptions.commodity-not-found", ['commodityId' => $commodityId]));
+            throw new InventoryException(__('exceptions.commodity-not-found', ['commodityId' => $commodityId]));
         }
 
         $totalCount = 0;
@@ -357,10 +357,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         if ($needCount > $totalCount) {
-            throw new InventoryException(__("exceptions.out-of-stock", [
-                'needCount' => $needCount,
-                'totalCount' => $totalCount
-            ]));
+            throw new InventoryException(__('exceptions.out-of-stock', ['needCount' => $needCount, 'totalCount' => $totalCount]));
         }
 
         $remainNeedCount = $needCount;
@@ -442,7 +439,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
-            "admin.bulk-warehouse-storages.full-access",
+            'admin.bulk-warehouse-storages.full-access',
             $currentWarehouse
         );
     }
@@ -493,6 +490,7 @@ class BulkStorageCache
                 'tracking' => $tracking,
                 'count' => $count,
             ];
+
             return;
         }
 

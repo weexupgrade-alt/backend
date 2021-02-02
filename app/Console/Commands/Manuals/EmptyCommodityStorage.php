@@ -47,14 +47,14 @@ class EmptyCommodityStorage extends Command
             return;
         }
 
-        if (str_contains($userIds, ",")) {
-            $userIds = explode(",", $userIds);
+        if (str_contains($userIds, ',')) {
+            $userIds = explode(',', $userIds);
         } else {
             $userIds = [$userIds];
         }
 
         foreach ($userIds as $userId) {
-            $warehouseIds = Warehouse::columnList("id");
+            $warehouseIds = Warehouse::columnList('id');
             if ($this->option('warehouseid') != 0) {
                 $warehouseIds = [$this->option('warehouseid')];
             }
@@ -65,14 +65,14 @@ class EmptyCommodityStorage extends Command
                 })->get();
 
                 if (count($rakes) > 0) {
-                    $this->line("==> " . $userId . " Found rake storage " . "[" . $warehouseId . "] " . count($rakes) . "...");
+                    $this->line('==> ' . $userId . ' Found rake storage ' . '[' . $warehouseId . '] ' . count($rakes) . '...');
                 }
 
                 if ($this->option('save') != 0) {
                     foreach ($rakes as $rake) {
                         $rake->count = 0;
                         $rake->save();
-                        $this->line($rake->container_id . "[" . $warehouseId . "]" . " cleared...");
+                        $this->line($rake->container_id . '[' . $warehouseId . ']' . ' cleared...');
                     }
                 }
 
@@ -81,14 +81,14 @@ class EmptyCommodityStorage extends Command
                 })->get();
 
                 if (count($stacks) > 0) {
-                    $this->line("==> " . $userId . " Found stack storage " . "[" . $warehouseId . "] " . count($stacks) . "...");
+                    $this->line('==> ' . $userId . ' Found stack storage ' . '[' . $warehouseId . '] ' . count($stacks) . '...');
                 }
 
                 if ($this->option('save') != 0) {
                     foreach ($stacks as $stack) {
                         $stack->count = 0;
                         $stack->save();
-                        $this->line($stack->container_id . "[" . $warehouseId . "]" . " cleared...");
+                        $this->line($stack->container_id . '[' . $warehouseId . ']' . ' cleared...');
                     }
                 }
             }
@@ -97,7 +97,7 @@ class EmptyCommodityStorage extends Command
                 $user = User::find($userId);
                 $user->state = 'disabled';
                 $user->save();
-                $this->line("==> Disable user " . $userId);
+                $this->line('==> Disable user ' . $userId);
             }
         }
     }

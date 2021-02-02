@@ -47,14 +47,14 @@ class EmptyBulkCommodityStorage extends Command
             return;
         }
 
-        if (str_contains($userIds, ",")) {
-            $userIds = explode(",", $userIds);
+        if (str_contains($userIds, ',')) {
+            $userIds = explode(',', $userIds);
         } else {
             $userIds = [$userIds];
         }
 
         foreach ($userIds as $userId) {
-            $warehouseIds = Warehouse::columnList("id");
+            $warehouseIds = Warehouse::columnList('id');
             if ($this->option('warehouseid') != 0) {
                 $warehouseIds = [$this->option('warehouseid')];
             }
@@ -63,7 +63,7 @@ class EmptyBulkCommodityStorage extends Command
                 $storages = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->get();
 
                 if (count($storages) > 0) {
-                    $this->line("==> " . $userId . " Found bulk storages " . "[" . $warehouseId . "] " . count($storages) . "...");
+                    $this->line('==> ' . $userId . ' Found bulk storages ' . '[' . $warehouseId . '] ' . count($storages) . '...');
                 }
 
                 if ($this->option('save') != 0) {
@@ -77,20 +77,22 @@ class EmptyBulkCommodityStorage extends Command
                                 $storage->tryRelease();
                             }
                         }
-                        $this->line($storage->container_id . "[" . $warehouseId . "]" . " cleared...");
+                        $this->line($storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                     }
                 }
 
                 $commodities = BulkCommodity::where('user_id', $userId)->get();
 
                 if (count($commodities) > 0) {
-                    $this->line("==> " . $userId . " Found bulk commodities " . "[" . $warehouseId . "] " . count($commodities) . "...");
+                    $this->line('==> ' . $userId . ' Found bulk commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
                 }
 
                 if ($this->option('save') != 0 && $this->option('clearcount') != 0) {
-                    foreach($commodities as $commodity) {
+                    foreach ($commodities as $commodity) {
                         $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
-                        if (!$w) continue;
+                        if (!$w) {
+                            continue;
+                        }
 
                         $w->storage_count = 0;
                         $w->save();
@@ -102,7 +104,7 @@ class EmptyBulkCommodityStorage extends Command
                 $user = User::find($userId);
                 $user->state = 'disabled';
                 $user->save();
-                $this->line("==> Disable user " . $userId);
+                $this->line('==> Disable user ' . $userId);
             }
         }
     }

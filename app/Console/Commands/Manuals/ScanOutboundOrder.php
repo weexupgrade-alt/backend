@@ -86,6 +86,7 @@ class ScanOutboundOrder extends Command
 
             if ($materialId == 0 && $order->is_package) {
                 $this->error('请选择包材');
+
                 return;
             }
 
@@ -97,22 +98,22 @@ class ScanOutboundOrder extends Command
 
             if ($material) {
                 $order->packing_charge = $material->charge;
-                $order->actual_height  = $material->height;
-                $order->actual_width   = $material->width;
-                $order->actual_length  = $material->length;
-                $order->package_id     = $material->id;
+                $order->actual_height = $material->height;
+                $order->actual_width = $material->width;
+                $order->actual_length = $material->length;
+                $order->package_id = $material->id;
             } else {
                 $order->packing_charge = 0;
-                $order->package_id     = 0;
+                $order->package_id = 0;
             }
 
             $order->actual_weight = $weight;
             $order->actual_length = $length;
-            $order->actual_width  = $width;
+            $order->actual_width = $width;
             $order->actual_height = $height;
 
             // 保存扫码出库完成时间
-            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->scan_order_at = \Carbon\Carbon::now();
             $order->dimension_unit = 'cm';
             $order->save();
 

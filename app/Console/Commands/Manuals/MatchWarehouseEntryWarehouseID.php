@@ -78,9 +78,9 @@ class MatchWarehouseEntryWarehouseID extends Command
                     $barCode = $item->commodity->barCode;
 
                     $oldCommodity = Commodity::find($item->commodity_id);
-                    $commodity = Commodity::where("SKU", $sku)
-                        ->where("barCode", $barCode)
-                        ->where("warehouse_id", $warehouseId)
+                    $commodity = Commodity::where('SKU', $sku)
+                        ->where('barCode', $barCode)
+                        ->where('warehouse_id', $warehouseId)
                         ->first();
 
                     if ($item->commodity->warehouse_id == $warehouseId) {

@@ -106,7 +106,7 @@ class SendShippingRequest extends Command
         }
         exit();
 
-        $order   = BulkOutboundOrder::find(50249);
+        $order = BulkOutboundOrder::find(50249);
 
         foreach ($order->deliveries as $deliveryIndex => $delivery) {
             $channel = $delivery->shipping_channel_key;
@@ -125,7 +125,7 @@ class SendShippingRequest extends Command
 
         try {
             if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {
-                throw new \Exception("Unsupport MWS FBA");
+                throw new \Exception('Unsupport MWS FBA');
             }
 
             $order->charge();
@@ -197,7 +197,7 @@ class SendShippingRequest extends Command
                         $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
                     } elseif (isset($log->meta['order_id'])) {
                         $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
-                        $log['type'] = empty($order) ? "" : $order->type;
+                        $log['type'] = empty($order) ? '' : $order->type;
                         $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
                     } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
                         $log['type'] = $isChinese ? '弃置' : 'Dispose';
@@ -313,7 +313,7 @@ class SendShippingRequest extends Command
                 }
 
                 if ($itemCountStorageMap[$commodityId] > $count) {
-                    $this->line("[{$entryId}]" . $commodityId . " count in storage > plan");
+                    $this->line("[{$entryId}]" . $commodityId . ' count in storage > plan');
                 }
             }
         }
@@ -330,26 +330,26 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
 
     protected $order;
 
-    function __construct($order)
+    public function __construct($order)
     {
         $this->order = $order;
-        $this->orderId = $order["orderId"];
+        $this->orderId = $order['orderId'];
 
-        $this->length = $order["length"];
-        $this->width = $order["width"];
-        $this->height = $order["height"];
+        $this->length = $order['length'];
+        $this->width = $order['width'];
+        $this->height = $order['height'];
 
-        $this->order_type = "direct_order";
+        $this->order_type = 'direct_order';
     }
 
     public function shipFromAddress()
     {
-        return $this->order["shipFrom"];
+        return $this->order['shipFrom'];
     }
 
     public function shipToAddress()
     {
-        return $this->order["shipTo"];
+        return $this->order['shipTo'];
     }
 
     public function shipItems()
@@ -362,7 +362,7 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
 
     public function weightG()
     {
-        return $this->order["weight"];
+        return $this->order['weight'];
     }
 
     public function itemsWeight()
