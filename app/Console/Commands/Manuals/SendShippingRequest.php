@@ -44,6 +44,37 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $storages = \App\BulkWarehouseStorage::query()
+            ->whereNotNull('user_id')
+            ->whereDate('updated_at', '<=', Carbon::now()->subDays(28))
+            ->get();
+        $today = Carbon::now();
+
+        foreach ($storages as $storage) {
+            $currentStorage = $storage->currentHistory;
+            $subDays = $today->diffInDays($currentStorage->held_at);
+            $chargeDays = $subDays - \App\BulkStorageHistory::FREE_DAYS;
+
+            $userId = $storage->user_id;
+            $warehouseId = $storage->warehouse_id;
+            $containerName = $storage->container_id;
+            $containerId = $currentStorage->container_id;
+            $lastCharge = $currentStorage->chargeDetails()
+                ->where("name", "仓储费")
+                ->orderBy("id", "desc")
+                ->first();
+
+            $chargeDiff = $chargeDays % 15;
+
+            if ($lastCharge) {
+                $lastChargeDiff = $today->diffInDays($lastCharge->created_at);
+                if ($chargeDiff != $lastChargeDiff && $lastChargeDiff >= 15) {
+                    $this->line("{$containerId}, {$containerName}, {$warehouseId}, {$userId}, ChargeDiff: {$chargeDiff}, LastChargeDiff: {$lastChargeDiff}");
+                }
+            }
+        }
+        exit();
+
         $users = \App\User::all();
         foreach ($users as $user) {
             $bills = \App\UserBill::where('user_id', $user->id)->where('status', 0)->sum('amount');

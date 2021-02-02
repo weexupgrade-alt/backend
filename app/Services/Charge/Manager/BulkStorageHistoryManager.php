@@ -78,7 +78,7 @@ class BulkStorageHistoryManager extends ChargeManager
             'cost-term' => $this->costTerm,
             'charge-days' => $chargeDays,
             'charge-days-diff' => ($chargeDays % $this->costTerm),
-            'last-charge-diff' => $this->today->diffInDays($lastCharge->created_at)
+            'last-charge-diff' => $lastCharge ? $this->today->diffInDays($lastCharge->created_at) : null
         ]));
 
         // 储位最后扣费的时间离今天1天，说明是夏令时调整导致的连续扣费
