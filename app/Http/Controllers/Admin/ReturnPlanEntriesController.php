@@ -231,7 +231,7 @@ class ReturnPlanEntriesController extends BaseController
                         $wechatService = new WeChatService();
                         $params = [
                             'first' => ['value' => '你好，你的仓位的使用时间还剩15天。'],
-                            'keyword1' => ['value' => '3015 S Archer Ave'],
+                            'keyword1' => ['value' => $box->entry->warehouse->getAddress()],
                             'keyword2' => ['value' => $container],
                             'keyword3' => ['value' => Carbon::now()->toDateString()],
                             'keyword4' => ['value' => Carbon::now()->addDays(15)->toDateString()],
