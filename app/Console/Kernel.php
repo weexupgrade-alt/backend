@@ -73,10 +73,9 @@ class Kernel extends ConsoleKernel
         FindBulkCommodityLog::class,
 
         // 单次执行数据修复
-        Commands\Fixtures\FindStorageCountLessThanMounted::class,
-        Commands\Fixtures\FindWarehouseEntryLogs::class,
         Commands\Fixtures\InitWarehouseHandleItems::class,
-        Commands\Fixtures\FindOutboundOrders::class,
+        Commands\Export\OutboundOrders::class,
+        Commands\Export\BulkStorageRecords::class,
     ];
 
     /**

@@ -18,7 +18,7 @@ class SendShippingRequest extends Command
      *
      * @var string
      */
-    protected $signature = 'send:shipping-request';
+    protected $signature = 'send:shipping-request {--p=0}';
 
     /**
      * The console command description.
@@ -44,6 +44,60 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $all = json_decode(file_get_contents(storage_path('manifests/all-manifest-1.json')), true);
+
+        $failed = json_decode(file_get_contents(storage_path('manifests/failed-manifest-1.json')), true);
+        $exists = json_decode(file_get_contents(storage_path('manifests/manifested.json')), true);
+
+        $allPackageIds = $all['manifests'][0]['packageIds'];
+        $i = 0;
+        foreach ($allPackageIds as $packageId) {
+            $i++;
+            if (preg_match("/(.*?)R(.*?)/", $packageId, $match)) {
+                $packingId = $match[1];
+                $packingRequestId = 'R' . $match[2];
+
+                $order = \App\OutboundOrder::where('dhl_packing_id', $packingId)->where('dhl_packing_request_id', $packingRequestId)->first();
+                if (in_array($packageId, $exists)) {
+                    if ($order->dhl_packing_is_closeout == false) {
+                        $this->line('[' . $i . ']dhl manifest exists and state is false, set to true');
+                        $order->dhl_packing_is_closeout = true;
+                        $order->save();
+                    }
+                } else {
+                    if (in_array($packageId, $failed['failed'])) {
+                        if ($order->dhl_packing_is_closeout == true) {
+                            $this->line('[' . $i . ']dhl manifest failed and state is true, set to false');
+                            $order->dhl_packing_is_closeout = false;
+                            $order->save();
+                        }
+                    } else {
+                        if ($order->dhl_packing_is_closeout == false) {
+                            $this->line('[' . $i . ']dhl manifest submited and state is false, set to true');
+                            $order->dhl_packing_is_closeout = true;
+                            $order->save();
+                        }
+                    }
+                }
+            }
+        }
+
+        $manifestedUrls = [
+            "http://cdn-assets.iannil.net/manifest/5fd1e9c5-c336-42fe-8d8d-0096376e23cf-532935610203232507051.pdf",
+            "http://cdn-assets.iannil.net/manifest/57f75c18-328f-461a-ada8-5fa4c0f892ef-532935610204162207651.pdf",
+            "http://cdn-assets.iannil.net/manifest/5217a224-c7a9-4b84-b877-30b3a8120232-42638596.pdf",
+            "http://cdn-assets.iannil.net/manifest/61cdceb5-5d39-48b8-8271-f33bbd5ac3ca-532935610204231907451.pdf",
+            "http://cdn-assets.iannil.net/manifest/0ee25c27-041a-4b50-b854-4d620129c7d1-45539604.pdf",
+            "http://cdn-assets.iannil.net/manifest/f2a2c8d9-0ca4-429a-a1cd-5b00beb3bf53-532935610204232607651.pdf"
+        ];
+        foreach ($manifestedUrls as $url) {
+            $this->line('save manifest ' . $url);
+            $m = new \App\Manifest();
+            $m->domestic_url = $url;
+            $m->save();
+        }
+        exit();
+
         $order = BulkOutboundOrder::where('order_id', 'B816782101140004')->first();
 
         // $authData = [

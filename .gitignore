@@ -22,7 +22,6 @@ Homestead.yaml
 /public/css/print.*.css
 /storage/barcode*
 /storage/labels/*
-/storage/manifests/*
 /storage/clockwork/*
 /storage/*.json
 /storage/*.csv

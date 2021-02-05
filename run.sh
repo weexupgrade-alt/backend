@@ -1,8 +1,58 @@
 #!/bin/bash
 
-php artisan init:warehouse --warehouseid=1 --step=5 --save=1
-php artisan init:warehouse --warehouseid=1 --step=7 --save=1
-php artisan init:warehouse --warehouseid=2 --step=5 --save=1
-php artisan init:warehouse --warehouseid=2 --step=7 --save=1
-php artisan init:warehouse --warehouseid=3 --step=5 --save=1
-php artisan init:warehouse --warehouseid=3 --step=7 --save=1
+php artisan send:shipping-request --p=0
+php artisan send:shipping-request --p=1
+php artisan send:shipping-request --p=2
+php artisan send:shipping-request --p=3
+php artisan send:shipping-request --p=4
+php artisan send:shipping-request --p=5
+php artisan send:shipping-request --p=6
+php artisan send:shipping-request --p=7
+php artisan send:shipping-request --p=8
+php artisan send:shipping-request --p=9
+php artisan send:shipping-request --p=10
+php artisan send:shipping-request --p=11
+php artisan send:shipping-request --p=12
+php artisan send:shipping-request --p=13
+php artisan send:shipping-request --p=14
+php artisan send:shipping-request --p=15
+php artisan send:shipping-request --p=16
+php artisan send:shipping-request --p=17
+php artisan send:shipping-request --p=18
+php artisan send:shipping-request --p=19
+php artisan send:shipping-request --p=20
+php artisan send:shipping-request --p=21
+php artisan send:shipping-request --p=22
+php artisan send:shipping-request --p=23
+php artisan send:shipping-request --p=24
+php artisan send:shipping-request --p=25
+php artisan send:shipping-request --p=26
+php artisan send:shipping-request --p=27
+php artisan send:shipping-request --p=28
+php artisan send:shipping-request --p=29
+php artisan send:shipping-request --p=30
+php artisan send:shipping-request --p=31
+php artisan send:shipping-request --p=32
+php artisan send:shipping-request --p=33
+php artisan send:shipping-request --p=34
+php artisan send:shipping-request --p=35
+php artisan send:shipping-request --p=36
+php artisan send:shipping-request --p=37
+php artisan send:shipping-request --p=38
+php artisan send:shipping-request --p=39
+php artisan send:shipping-request --p=40
+php artisan send:shipping-request --p=41
+php artisan send:shipping-request --p=42
+php artisan send:shipping-request --p=43
+php artisan send:shipping-request --p=44
+php artisan send:shipping-request --p=45
+php artisan send:shipping-request --p=46
+php artisan send:shipping-request --p=47
+php artisan send:shipping-request --p=48
+php artisan send:shipping-request --p=49
+php artisan send:shipping-request --p=50
+php artisan send:shipping-request --p=51
+php artisan send:shipping-request --p=52
+php artisan send:shipping-request --p=53
+php artisan send:shipping-request --p=54
+php artisan send:shipping-request --p=55
