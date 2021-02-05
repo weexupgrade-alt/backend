@@ -14,7 +14,10 @@ use LogicException;
 class ReturnPlanEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
-    use StateMachine, HasPriceTable, SoftDeletes, AssignWarehouse;
+    use StateMachine;
+    use HasPriceTable;
+    use SoftDeletes;
+    use AssignWarehouse;
 
     const STATE_DRAFT = 'draft';
     const STATE_CONFIRMED = 'confirmed';
@@ -22,7 +25,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     const STATE_CHECKED = 'checked';
 
     protected $casts = [
-        'price_table' => 'array'
+        'price_table' => 'array',
     ];
 
     protected $fillable = [
@@ -41,7 +44,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         'is_inbound_first',
         'cant_sold_barcodes',
         'warehouse_id',
-        'scan_order_at'
+        'scan_order_at',
     ];
 
     protected $appends = [
@@ -58,7 +61,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             static::STATE_DRAFT, //草稿
             static::STATE_CONFIRMED, //已确认
             static::STATE_CHECKING, // 清点中
-            static::STATE_CHECKED //订单完成
+            static::STATE_CHECKED, //订单完成
         ];
 
         $defaultState = static::STATE_DRAFT;
@@ -73,35 +76,35 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 'after' => function () {
                     $this->performWarehouseHandleItems();
                     MessageHelper::notifyReturnEntryCreated($this);
-                }
+                },
             ],
             [
                 'name' => 'checking',
                 'from' => static::STATE_CONFIRMED,
-                'to' => static::STATE_CHECKING
+                'to' => static::STATE_CHECKING,
             ],
             [
                 'name' => 'confirm_revert',
                 'from' => static::STATE_CHECKED,
-                'to' => static::STATE_CONFIRMED
+                'to' => static::STATE_CONFIRMED,
             ],
             [
                 'name' => 'checking_revert',
                 'from' => static::STATE_CHECKED,
-                'to' => static::STATE_CHECKING
+                'to' => static::STATE_CHECKING,
             ],
             [
                 'name' => 'finish',
                 'from' => [
                     static::STATE_DRAFT,
                     static::STATE_CONFIRMED,
-                    static::STATE_CHECKING
+                    static::STATE_CHECKING,
                 ],
                 'to' => static::STATE_CHECKED,
                 'after' => function () {
                     MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId);
                     $this->finished();
-                }
+                },
             ],
         ];
 
@@ -121,6 +124,11 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
     }
 
     public function chargeDetails()
@@ -179,7 +187,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     {
         return in_array($this->state, [
             static::STATE_CHECKING,
-            static::STATE_CONFIRMED
+            static::STATE_CONFIRMED,
         ]);
     }
 
@@ -287,7 +295,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             // $box typeof ReturnPlanEntryBox
             $trackingNo = $box->trackingNumber;
             $container = BulkStorageBox::where('tracking_no', $trackingNo)->first();
-            $containerId = $container ? $container->container->container_id : "";
+            $containerId = $container ? $container->container->container_id : '';
 
             if ($box->entry->scan_order_at) {
                 $scanedAt = \Carbon\Carbon::parse($box->entry->scan_order_at)->format('Y-m-d');
@@ -305,14 +313,14 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function labelParams($val, $trackingNo, $containerId)
     {
-        $desc    = $this->itemsToDescription($val, $trackingNo, $containerId);
+        $desc = $this->itemsToDescription($val, $trackingNo, $containerId);
 
         $descB64 = str_replace('/', '_', str_replace('+', '-', base64_encode($desc)));
 
         $watermarkParams = [
             'gravity' => 'NorthEast',
             'dx' => '0',
-            'dy' => '100'
+            'dy' => '100',
         ];
         $res = '';
         foreach ($watermarkParams as $k => $v) {
@@ -333,7 +341,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 continue;
             }
 
-            $secondLine[]  = trim("{$commodity->barCode} * {$v->count}") . "\r\n";
+            $secondLine[] = trim("{$commodity->barCode} * {$v->count}") . "\r\n";
         }
 
         return join('', $secondLine) . "\r\n";
@@ -366,12 +374,14 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         Storage::disk('qiniu')->put($fileKey, file_get_contents($filePath));
         $this->label_image_url = $fileKey;
         $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($fileKey);
+
         return  $originUrl;
     }
 
     public function trackings()
     {
-        $boxes = $this->boxes()->select(["id as box_id", "trackingNumber as tracking"])->get()->each->setAppends([]);
+        $boxes = $this->boxes()->select(['id as box_id', 'trackingNumber as tracking'])->get()->each->setAppends([]);
+
         return $boxes ? $boxes->toArray() : null;
     }
 
@@ -412,7 +422,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function hasFullDataAccess($currentWarehouse = null)
     {
-        return app('admin_permission_guard')->can("admin.return-plan-entries.full-access", $currentWarehouse);
+        return app('admin_permission_guard')->can('admin.return-plan-entries.full-access', $currentWarehouse);
     }
 
     public function performWarehouseHandleItems()
@@ -421,14 +431,14 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             $this->user_id,
             User::class,
             $this->warehouse_id,
-            "return-plan-entries"
+            'return-plan-entries'
         );
         foreach ($this->items as $item) {
             WarehouseHandleItem::createWarehouseHandleItem(
                 $item->commodity_id,
                 BulkCommodity::class,
                 $this->warehouse_id,
-                "return-plan-entries"
+                'return-plan-entries'
             );
         }
     }
@@ -436,7 +446,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     public static function boot()
     {
         parent::boot();
-        static::addGlobalScope(new \App\Scopes\DataAccessScope);
+        static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         // 订单创建时，保存客户经理与订单初始状态到分成记录
         self::creating(function (ReturnPlanEntry $model) {

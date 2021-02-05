@@ -4,7 +4,7 @@
  * Created by PhpStorm.
  * User: iannil
  * Date: 2017/8/20
- * Time: 上午2:46
+ * Time: 上午2:46.
  */
 
 namespace App\Http\Controllers\Admin;
@@ -124,8 +124,8 @@ class ReturnPlanEntriesController extends BaseController
     }
 
     /**
-     * 退仓计划入库
-     * @param Request $request
+     * 退仓计划入库.
+     *
      * @return \Illuminate\Http\JsonResponse
      */
     public function warehousePlan(Request $request)
@@ -139,7 +139,7 @@ class ReturnPlanEntriesController extends BaseController
         $container = new stdClass();
 
         if (!$tracking) {
-            throw new InventoryException("退仓扫描追踪号tracking不可为空");
+            throw new InventoryException('退仓扫描追踪号tracking不可为空');
         }
 
         //检查tracking是否存在
@@ -185,15 +185,15 @@ class ReturnPlanEntriesController extends BaseController
                     $container = $manager->result;
 
                     $entryAttributes = [
-                        'is_truck' => !!$isTruck,
-                        'is_inbound_first' => !!$isInboundFirst,
+                        'is_truck' => (bool) $isTruck,
+                        'is_inbound_first' => (bool) $isInboundFirst,
                         'user_id' => $warehouseBox->userId(),
                         'boxes_count' => 1,
                     ];
                     $boxAttributes = [
-                        "boxId" => 1,
-                        "trackingNumber" => $tracking,
-                        "container_id" => $container->id,
+                        'boxId' => 1,
+                        'trackingNumber' => $tracking,
+                        'container_id' => $container->id,
                     ];
 
                     $entry = ReturnPlanEntry::build($entryAttributes, $boxAttributes, $barcodes);
@@ -215,14 +215,14 @@ class ReturnPlanEntriesController extends BaseController
                     try {
                         $wechatService = new WeChatService();
                         $params = [
-                            "first" => ["value" => '退仓订单：' . $box->entry->entryId . "已上架"],
-                            "keyword1" => ["value" => Carbon::now()->toDateTimeString()],
-                            "keyword2" => ["value" => '3015 S Archer Ave']
+                            'first' => ['value' => '退仓订单：' . $box->entry->entryId . '已上架'],
+                            'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
+                            'keyword2' => ['value' => $box->entry->warehouse->getAddress()],
                         ];
                         $templateId = config('weixin.template.warehousing_notice');
                         $wechatService->sendTpl($templateId, $params, $wxUser->openid);
                     } catch (\Exception $exception) {
-                        Helper::WriteLog('send_error', "rp:" . $exception->getMessage());
+                        Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
                     }
                 }
 
@@ -230,17 +230,17 @@ class ReturnPlanEntriesController extends BaseController
                     try {
                         $wechatService = new WeChatService();
                         $params = [
-                            "first" => ["value" => '你好，你的仓位的使用时间还剩15天。'],
-                            "keyword1" => ["value" => '3015 S Archer Ave'],
-                            "keyword2" => ["value" =>  $container],
-                            "keyword3" => ["value" => Carbon::now()->toDateString()],
-                            "keyword4" => ["value" => Carbon::now()->addDays(15)->toDateString()],
+                            'first' => ['value' => '你好，你的仓位的使用时间还剩15天。'],
+                            'keyword1' => ['value' => $box->entry->warehouse->getAddress()],
+                            'keyword2' => ['value' => $container],
+                            'keyword3' => ['value' => Carbon::now()->toDateString()],
+                            'keyword4' => ['value' => Carbon::now()->addDays(15)->toDateString()],
                         ];
 
                         $templateId = config('weixin.template.store_expire_notice');
                         $wechatService->sendTpl($templateId, $params, $wxUser->openid);
                     } catch (\Exception $exception) {
-                        Helper::WriteLog('send_error', "rp:" . $exception->getMessage());
+                        Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
                     }
                 }
             }
@@ -255,6 +255,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $box = ReturnPlanEntryBox::query()->find($boxId);
         $html = view('admin.return-plan-entries.box', compact('box'))->render();
+
         return response($html);
     }
 
@@ -270,6 +271,7 @@ class ReturnPlanEntriesController extends BaseController
                 $box->delete();
             }
             $entry->delete();
+
             return $this->response([], '删除成功');
         } else {
             return $this->response([], '已完成清点, 无法删除', 400);
