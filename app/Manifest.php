@@ -13,18 +13,20 @@ class Manifest extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use WordToPdf;
 
-    public function getDhlUrl($domesticOrders, $internationalOrders)
-    {
-        $this->domestic_url = $this->getDhlWithOrders($domesticOrders) ?: null;
-        $this->international_url = $this->getDhlWithOrders($internationalOrders) ?: null;
-    }
-
     public function hasUrl()
     {
         return $this->domestic_url || $this->international_url;
     }
 
-    public function getDHLWithOrders($orders, $json = false)
+    public static function getDhlUrl($domesticOrders, $internationalOrders)
+    {
+        return [
+            'domestic_url' => static::getDhlWithOrders($domesticOrders) ?: null,
+            'international_url' => static::getDhlWithOrders($internationalOrders) ?: null
+        ];
+    }
+
+    public static function getDHLWithOrders($orders, $json = false)
     {
         $orderPackingIds = $orders->map(function ($order) {
             return $order->dhl_packing_id . $order->dhl_packing_request_id;
@@ -94,9 +96,7 @@ class Manifest extends Model implements Auditable
     {
         $this->setTemplate('templates/osm-manifest.docx');
 
-        $filename =
-            'OsmManifest-' .
-            md5(md5(Carbon::now()->timestamp . rand(111111, 9999990)));
+        $filename = 'OsmManifest-' . md5(md5(Carbon::now()->timestamp . rand(111111, 9999990)));
         $replaces = [
             'total' => 0,
             'utc_now' => Carbon::now('UTC'),

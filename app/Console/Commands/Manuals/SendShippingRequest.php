@@ -44,6 +44,8 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $order = BulkOutboundOrder::where('order_id', 'B816782101140004')->first();
+
         // $authData = [
         //     'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
         //     'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',
