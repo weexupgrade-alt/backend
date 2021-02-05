@@ -29,6 +29,7 @@ use App\Console\Commands\TimingTask;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\ExportCode;
+use App\Console\Commands\SystemReconcile;
 
 class Kernel extends ConsoleKernel
 {
@@ -54,6 +55,7 @@ class Kernel extends ConsoleKernel
         UpdateWechatOfficalMenu::class,
 
         ExportCode::class,
+        SystemReconcile::class,
 
         // 手动执行
         EmptyUserData::class,
