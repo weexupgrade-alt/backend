@@ -53,9 +53,11 @@ class SendShippingRequest extends Command
         $i = 0;
         foreach ($allPackageIds as $packageId) {
             $i++;
-            if (preg_match("/(.*?)R(.*?)/", $packageId, $match)) {
+            if (preg_match("/(.*?)R(\d+)/", $packageId, $match)) {
                 $packingId = $match[1];
                 $packingRequestId = 'R' . $match[2];
+
+                $this->line($packingId . ',' . $packingRequestId);
 
                 $order = \App\OutboundOrder::where('dhl_packing_id', $packingId)->where('dhl_packing_request_id', $packingRequestId)->first();
                 if (in_array($packageId, $exists)) {

@@ -21,12 +21,12 @@ class Manifest extends Model implements Auditable
     public static function getDhlUrl($domesticOrders, $internationalOrders)
     {
         return [
-            'domestic_url' => static::getDhlWithOrders($domesticOrders) ?: null,
-            'international_url' => static::getDhlWithOrders($internationalOrders) ?: null
+            'domestic_url' => static::getDhlWithOrders($domesticOrders, false, false) ?: [],
+            'international_url' => static::getDhlWithOrders($internationalOrders, false, true) ?: []
         ];
     }
 
-    public static function getDHLWithOrders($orders, $json = false)
+    public static function getDHLWithOrders($orders, $json = false, $isInternational = false)
     {
         $orderPackingIds = $orders->map(function ($order) {
             return $order->dhl_packing_id . $order->dhl_packing_request_id;
@@ -36,7 +36,7 @@ class Manifest extends Model implements Auditable
             return null;
         }
 
-        $res = Dhl::getManifests($orderPackingIds, $json);
+        $res = Dhl::getManifests($orderPackingIds, $json, $isInternational);
 
         $orders->each(function ($order) use ($res) {
             $packageId = $order->dhl_packing_id . $order->dhl_packing_request_id;
