@@ -6,6 +6,7 @@ use App\BulkWarehouseStorage;
 use App\WarehouseStorageRake;
 use App\ReturnPlanEntryError;
 use App\BulkOutboundOrder;
+use App\BulkStorageHistory;
 use App\Warehouse;
 use App\Commodity;
 use App\Exceptions\ChargeException;
@@ -74,18 +75,17 @@ class TimingTask extends Command
 
     private function checkBulkStorageCharge()
     {
-        $storages = BulkWarehouseStorage::query()
-            ->whereNotNull('user_id')
-            ->whereDate('updated_at', '<=', Carbon::now()->subDays(28))
+        $storages = BulkStorageHistory::query()
+            ->whereNull('released_at')
+            ->where('next_paid_at', '<=', Carbon::now())
             ->get();
 
         foreach ($storages as $storage) {
-            \DB::transaction(function () use ($storage) {
-                $currentStorage = $storage->currentHistory;
-
-                $chargeManager = $currentStorage->getChargeManager();
+            try {
+                $chargeManager = $storage->getChargeManager();
                 $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
-            });
+            } catch (\Exception $ex) {
+            }
         }
     }
 
