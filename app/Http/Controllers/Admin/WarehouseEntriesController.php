@@ -50,16 +50,17 @@ class WarehouseEntriesController extends BaseController
                 $wechatService = new WeChatService();
 
                 $params = [
-                    "first" => ["value" => '头程：' . $entry->entryId . "已上架"],
-                    "keyword1" => ["value" => Carbon::now()->toDateTimeString()],
-                    "keyword2" => ["value" => '3015 S Archer Ave']
+                    'first' => ['value' => '头程：' . $entry->entryId . '已上架'],
+                    'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
+                    'keyword2' => ['value' => $entry->warehouse->getAddress()],
                 ];
                 $templateId = config('weixin.template.warehousing_notice');
                 $wechatService->sendTpl($templateId, $params, $wxUser->openid);
             }
         } catch (\Exception $exception) {
-            Helper::WriteLog('send_error', "Common:" . $exception->getMessage());
+            Helper::WriteLog('send_error', 'Common:' . $exception->getMessage());
         }
+
         return $this->response($res);
     }
 }

@@ -12,7 +12,8 @@ use DB;
 class WarehouseEntry extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
-    use SoftDeletes, AssignWarehouse;
+    use SoftDeletes;
+    use AssignWarehouse;
 
     const STATE_SHIPPING = 'shipping';
     const STATE_ON_SHELVES = 'on_shelves';
@@ -53,12 +54,17 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public function getTotalItemsCountAttribute()
     {
-        return $this->items->sum("count");
+        return $this->items->sum('count');
+    }
+
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
     }
 
     public function getTotalItemsRealCountAttribute()
     {
-        return $this->items->sum("real_count");
+        return $this->items->sum('real_count');
     }
 
     public static function calcEntryId($user_id)
@@ -96,6 +102,7 @@ class WarehouseEntry extends AppModel implements Auditable
     {
         return $this->items->reduce(function ($carry, $item) {
             $mounted = $item->mounted();
+
             return $carry && $mounted;
         }, true);
     }
@@ -103,7 +110,7 @@ class WarehouseEntry extends AppModel implements Auditable
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
-            "admin.warehouse-entries.full-access",
+            'admin.warehouse-entries.full-access',
             $currentWarehouse
         );
     }
@@ -117,14 +124,14 @@ class WarehouseEntry extends AppModel implements Auditable
                 $this->user_id,
                 User::class,
                 $this->warehouse_id,
-                "warehouse-entries"
+                'warehouse-entries'
             );
             foreach ($this->items as $item) {
                 WarehouseHandleItem::createWarehouseHandleItem(
                     $item->commodity_id,
                     Commodity::class,
                     $this->warehouse_id,
-                    "warehouse-entries"
+                    'warehouse-entries'
                 );
             }
         }
@@ -133,14 +140,14 @@ class WarehouseEntry extends AppModel implements Auditable
                 $this->user_id,
                 User::class,
                 $this->warehouse_id,
-                "bulk-warehouse-entries"
+                'bulk-warehouse-entries'
             );
             foreach ($this->items as $item) {
                 WarehouseHandleItem::createWarehouseHandleItem(
                     $item->commodity_id,
                     BulkCommodity::class,
                     $this->warehouse_id,
-                    "bulk-warehouse-entries"
+                    'bulk-warehouse-entries'
                 );
             }
         }
