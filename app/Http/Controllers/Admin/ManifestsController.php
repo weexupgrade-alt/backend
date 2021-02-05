@@ -28,6 +28,7 @@ class ManifestsController extends Controller
         $errorMessage = null;
 
         try {
+            // ['domestic_url' => [1,2,3], 'international_url' => [1,2,3]]
             $urls = Manifest::getDhlUrl($dhlOrders['domesticOrders'], $dhlOrders['internationalOrders']);
         } catch (\Exception $error) {
             $errorMessage = $error->getMessage();
@@ -35,10 +36,23 @@ class ManifestsController extends Controller
 
         if (!$errorMessage) {
             $manifest = new Manifest();
-            foreach ($urls as $key => $url) {
-                $manifest->domestic_url = isset($url['domestic_url'][$key]) ? $url['domestic_url'][$key] : null;
-                $manifest->international_url = isset($url['international_url'][$key]) ? $url['international_url'][$key] : null;
-                $manifest->save();
+            $domesticUrls = $urls['domestic_url'];
+            $internationalUrls = $urls['international_url'];
+
+            if (count($domesticUrls) > 0 || count($internationalUrls) > 0) {
+                if (count($domesticUrls) > count($internationalUrls)) {
+                    foreach ($domesticUrls as $key => $url) {
+                        $manifest->domestic_url = $url;
+                        $manifest->international_url = isset($internationalUrls[$key]) ? $internationalUrls[$key] : null;
+                        $manifest->save();
+                    }
+                } else {
+                    foreach ($internationalUrls as $key => $url) {
+                        $manifest->domestic_url = isset($domesticUrls[$key]) ? $domesticUrls[$key] : null;
+                        $manifest->international_url = $url;
+                        $manifest->save();
+                    }
+                }
             }
         }
 
