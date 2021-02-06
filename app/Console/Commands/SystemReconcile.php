@@ -41,6 +41,7 @@ class SystemReconcile extends Command
     public function handle()
     {
         $this->checkUserStatement();
+        $this->checkUserBalance();
     }
 
     public function checkUserStatement()
@@ -63,6 +64,18 @@ class SystemReconcile extends Command
                         }
                     }
                     $lastStatment = $statment;
+                }
+            }
+        });
+    }
+
+    public function checkUserBalance()
+    {
+        User::chunk(300, function ($users) {
+            foreach ($users as $user) {
+                $lastStatment = UserStatement::getLastByUser($user->id);
+                if ($lastStatment && $user->balance != $lastStatment->afterAmount) {
+                    $this->error('find balance not match, user id: ' . $user->id);
                 }
             }
         });
