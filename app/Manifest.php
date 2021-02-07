@@ -20,10 +20,14 @@ class Manifest extends Model implements Auditable
 
     public static function getDhlUrl($domesticOrders, $internationalOrders)
     {
-        return [
+        $urls = [
             'domestic_url' => static::getDhlWithOrders($domesticOrders, false, false) ?: [],
             'international_url' => static::getDhlWithOrders($internationalOrders, false, true) ?: []
         ];
+
+        Helper::WriteLog('zipto_sales', "[DHL] Manifest Urls: " . json_encode($urls));
+
+        return $urls;
     }
 
     public static function getDHLWithOrders($orders, $json = false, $isInternational = false)
