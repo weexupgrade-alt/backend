@@ -31,4 +31,7 @@ interface ShippingOrderInterface
     public function getOrderType();
 
     public function getOrderId();
+
+    // 需要签名签收，收签名费
+    public function isSigcon();
 }

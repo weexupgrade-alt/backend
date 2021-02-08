@@ -14,53 +14,6 @@ $globalWatermarkParams = [
 $trackingUrl = 'https://webtrack.dhlglobalmail.com/?trackingnumber=';
 
 return [
-    'DHL_EC_Ground' => [
-        'name' => 'DHL eCommerce Ground',
-        'chinese_name' => 'DHL eCommerce Ground',
-        'english_name' => 'DHL eCommerce Ground',
-        'api' => 'dhl',
-        'api_params' => [
-            'orderedProduct' => 'GND',
-            'requiredMeta' => ['service'],
-        ],
-        'weight_limit' => '0-15.99',
-        'weight_limit_unit' => 'oz',
-        'length_limit' => '<27',
-        'width_limit' => '<17',
-        'height_limit' => '<17',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<50',
-        'dimension_limit_unit' => 'in',
-        'price_table' => 'dhl_ec_ground',
-        'price_table_weight_unit' => 'g',
-        'label_watermark_params' => $watermarkParams,
-        'tracking_url' => $trackingUrl,
-        'disabled' => true,
-    ],
-    'DHL_EC_Ground_PLUS' => [
-        'name' => 'DHL eCommerce Ground PLUS',
-        'chinese_name' => 'DHL eCommerce Ground PLUS',
-        'english_name' => 'DHL eCommerce Ground PLUS',
-        'api' => 'dhl',
-        'api_params' => [
-            'orderedProduct' => 'GND',
-            'requiredMeta' => ['service'],
-        ],
-        'weight_limit' => '0-25',
-        'weight_limit_unit' => 'lb',
-        'length_limit' => '<27',
-        'width_limit' => '<17',
-        'height_limit' => '<17',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<50',
-        'dimension_limit_unit' => 'in',
-        'zone_table' => 'default_zone',
-        'price_table' => 'dhl_ec_ground_plus',
-        'price_table_weight_unit' => 'g',
-        'label_watermark_params' => $watermarkParams,
-        'tracking_url' => $trackingUrl,
-        'disabled' => true,
-    ],
     'DHL_EC_Expedited' => [
         'name' => 'DHL eCommerce Expedited',
         'chinese_name' => 'DHL快递小包',
@@ -68,6 +21,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
+            'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0-15.99',
@@ -92,6 +46,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
+            'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
         'weight_limit' => '450-11250',
@@ -116,6 +71,7 @@ return [
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'MAX',
+            'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
         'weight_limit' => '0-11250',

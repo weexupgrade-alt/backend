@@ -250,6 +250,7 @@ class ShippingChannel
             $this->setAttribute('zone', $zone);
 
             $shippingCharge = $baseCharge = $this->getZoneShippingPrice($zone, $shippingWeight);
+
             if (is_null($shippingCharge)) {
                 throw new LogicException('Cant calc shipping price of order', 200);
             }
