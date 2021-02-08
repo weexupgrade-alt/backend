@@ -1300,7 +1300,6 @@ class OutboundOrder extends ShippingOrder implements
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
             ->where('dhl_packing_is_closeout', false)
-            ->take(1000)
             ->get();
 
         foreach ($orders as $key => $order) {
@@ -1308,6 +1307,8 @@ class OutboundOrder extends ShippingOrder implements
                 unset($orders[$key]);
             }
         }
+
+        $orders = $orders->take(1000);
 
         $domesticOrders = $orders->filter(function ($order) {
             return $order->shipTo->country == 'US';
