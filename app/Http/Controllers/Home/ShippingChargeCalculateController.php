@@ -217,4 +217,9 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     {
         return null;
     }
+
+    public function isSigcon()
+    {
+        return false;
+    }
 }

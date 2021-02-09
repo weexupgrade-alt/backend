@@ -18,6 +18,7 @@ class OutboundOrderManager extends ChargeManager
     {
         return collect([
             $this->getShippingCharge(),
+            $this->getSigconCharge(),
             $this->getShippingAdditionalCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
@@ -94,12 +95,12 @@ class OutboundOrderManager extends ChargeManager
                         if (filter_var(
                             (int) $orderWeight,
                             FILTER_VALIDATE_INT,
-                            array(
-                                "options" => array(
+                            [
+                                "options" => [
                                     "min_range" => (int) $arr[0],
                                     "max_range" => (int) $arr[1]
-                                )
-                            )
+                                ]
+                            ]
                         ) == true) {
                             $discount = $item;
                             break;
@@ -127,6 +128,21 @@ class OutboundOrderManager extends ChargeManager
         }
 
         return new ChargeItem($chargeName, $shippingCharge, $options);
+    }
+
+    public function getSigconCharge()
+    {
+        $chargeName = static::CHARGE_NAME_SIGCON;
+
+        $apiParams = $this->chargeable->getShippingChannel()->getAttribute('api_params');
+
+        if ($this->chargeable->isSigcon() && isset($apiParams['sigconPrice'])) {
+            $charge = $apiParams['sigconPrice'];
+        } else {
+            $charge = null;
+        }
+
+        return new ChargeItem($chargeName, $charge);
     }
 
     public function getShippingAdditionalCharge()

@@ -399,10 +399,11 @@ class OutboundOrdersController extends BaseController
                     throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
                 }
 
-                $shippingChannelMeta = [];
+                $shippingChannelMeta = null;
 
                 if ($shippingChannel->isDHL()) {
                     $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_DELCON];
+
                     if (isset($orderData['is_sigcon']) && $orderData['is_sigcon']) {
                         $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_SIGCON];
                     }
@@ -414,6 +415,7 @@ class OutboundOrdersController extends BaseController
             if ($orderType == 'direct_order') {
                 $orderData = array_merge($orderData, [
                     'warehouse_id' => Auth::user()->default_warehouse,
+                    'shipping_channel_meta' => $shippingChannelMeta,
                 ]);
                 $order = new DirectOrder($orderData);
             } else {

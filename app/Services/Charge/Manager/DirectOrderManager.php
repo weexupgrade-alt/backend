@@ -17,6 +17,7 @@ class DirectOrderManager extends ChargeManager
         return collect([
             $this->getShippingCharge(),
             $this->getShippingAdditionalCharge(),
+            $this->getSigconCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getServiceCharge(),
@@ -55,6 +56,21 @@ class DirectOrderManager extends ChargeManager
         $channel = $this->chargeable->getShippingChannel();
 
         $charge = $channel->getExtraPrice($this->chargeable);
+
+        return new ChargeItem($chargeName, $charge);
+    }
+
+    public function getSigconCharge()
+    {
+        $chargeName = static::CHARGE_NAME_SIGCON;
+
+        $apiParams = $this->chargeable->getShippingChannel()->getAttribute('api_params');
+
+        if ($this->chargeable->isSigcon() && isset($apiParams['sigconPrice'])) {
+            $charge = $apiParams['sigconPrice'];
+        } else {
+            $charge = null;
+        }
 
         return new ChargeItem($chargeName, $charge);
     }
