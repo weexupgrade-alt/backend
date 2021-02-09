@@ -139,4 +139,8 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
     public function getOrderId()
     {
     }
+
+    public function isSigcon()
+    {
+    }
 }
