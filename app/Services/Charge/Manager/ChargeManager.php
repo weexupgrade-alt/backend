@@ -31,6 +31,7 @@ class ChargeManager
 
     const CHARGE_NAME_SHIPPING = '运费';
     const CHARGE_NAME_SHIPPING_ADDITIONAL = '运费附加费';
+    const CHARGE_NAME_SIGCON = '签收费';
     const CHARGE_NAME_HANDLE = '处理费';
     const CHARGE_NAME_PACKING = '包材费';
     const CHARGE_NAME_SERVICE = '服务费';
@@ -469,6 +470,12 @@ class ChargeManager
 
     // 处理费
     public function getHandleCharge()
+    {
+        return null;
+    }
+
+    // 签收费
+    public function getSigconCharge()
     {
         return null;
     }
