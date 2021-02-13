@@ -492,7 +492,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             }
 
             if ($this->isUserDefinedChannelOrder()) {
-                return $originUrl->__toString();
+                return $originUrl;
             }
 
             return $originUrl . '?' . $this->labelCropParams();
