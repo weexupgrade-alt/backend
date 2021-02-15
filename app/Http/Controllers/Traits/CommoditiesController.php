@@ -138,6 +138,7 @@ trait CommoditiesController
     {
         $data = $request->all();
         $image = $request->input('image');
+
         if ($image && !starts_with($image, 'images/')) {
             return $this->response([], 'Image url must starts with images/', 422);
         }
@@ -148,7 +149,12 @@ trait CommoditiesController
         $rules = $modelName::$rules;
 
         if ($modelName == Commodity::class) {
-            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['SKU'] = [
+                'required',
+                'letters',
+                'size:20',
+                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
+            ];
         }
         if ($modelName == BulkCommodity::class) {
             $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
