@@ -54,7 +54,7 @@ class ValidateUserStatement extends Command
                     'started' => $statement['beforeAmount'],
                     'current' => $statement['beforeAmount'],
                     'in' => 0,
-                    'out' => 0
+                    'out' => 0,
                 ];
 
                 if ($key != 0) {
@@ -85,7 +85,7 @@ class ValidateUserStatement extends Command
                     'cal_end' => round($item['current'], 2),
                     'diff' => round(($item['ended'] - $item['current']), 2),
                 ];
-                \App\Services\Notify\Feishu::sendNotifyText("ValidateUserStatement: " . json_encode($echo));
+                \App\Services\Notify\Feishu::sendNotifyText('ValidateUserStatement: ' . json_encode($echo));
             }
         }
     }
