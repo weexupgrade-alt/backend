@@ -80,4 +80,8 @@ class SystemReconcile extends Command
             }
         });
     }
+
+    public function checkChargeDetai()
+    {
+    }
 }
