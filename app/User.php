@@ -1,4 +1,4 @@
-<?php
+deduceBalance<?php
 
 namespace App;
 
@@ -15,7 +15,8 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
 class User extends AuthenticatableUser implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
-    use Notifiable, RoleUser;
+    use Notifiable;
+    use RoleUser;
 
     const ERP_MABANG = 'MBang';
     const ERP_DIANXIAOMI = 'DXM';
@@ -134,13 +135,14 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     }
 
     /**
-     * 将名称转为英文
+     * 将名称转为英文.
      */
     public function nameToString()
     {
         if ($this->name) {
             $converter = new Pinyin();
             $charArrays = $converter->convert($this->name);
+
             return collect($charArrays)
                 ->map(function ($char) {
                     return strtoupper(substr($char, 0, 1));
@@ -296,8 +298,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function deduceBalance($amount, $remark, $orderId = null, $meta = null, $noThrow = false)
     {
         return \DB::transaction(function () use ($amount, $remark, $orderId, $meta, $noThrow) {
-            $beforeAmount = $this->balance;
-            $afterAmount = $this->balance - $amount;
+            $user = self::where('id', $this->id)
+                ->lockForUpdate()
+                ->first();
+
+            $beforeAmount = $user->balance;
+            $afterAmount = $user->balance - $amount;
 
             if (!$this->hasEnoughAmount($amount)) {
                 MessageHelper::createInsufficientBalanceDelivery($this->id, $beforeAmount, $orderId, $amount);
@@ -306,17 +312,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                     return false;
                 }
 
-                throw new UserStatementException(__("exceptions.deduce-balance-failed", [
-                    'beforeAmount' => $beforeAmount,
-                    'credit' => $this->credit,
-                    'amount' => $amount,
-                    'remark' => $remark
-                ]));
+                throw new UserStatementException(__('exceptions.deduce-balance-failed', ['beforeAmount' => $beforeAmount, 'credit' => $this->credit, 'amount' => $amount, 'remark' => $remark]));
             }
 
             // 保存新余额
-            $this->balance = $afterAmount;
-            $this->save();
+            $user->balance = $afterAmount;
+            $user->save();
 
             // 余额少于用户设置
             $userSettingLowerThan = $this->balance_lower_than;
@@ -340,6 +341,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             }
 
             $statement->save();
+
             return true;
         });
     }
@@ -375,11 +377,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             if ($wxUser) {
                 $wechatService = new WeChatService();
                 $params = [
-                    "first" => ["value" => '支付成功'],
+                    'first' => ['value' => '支付成功'],
                     'keyword1' => '',
-                    "keyword2" => ["value" => $amount],
-                    "keyword3" => [
-                        "value" => Carbon::now()->toDateTimeString(),
+                    'keyword2' => ['value' => $amount],
+                    'keyword3' => [
+                        'value' => Carbon::now()->toDateTimeString(),
                     ],
                 ];
 
@@ -387,7 +389,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
                 $wechatService->sendTpl($templateId, $params, $wxUser->openid);
             }
         } catch (\Exception $exception) {
-            Helper::WriteLog('send_error', "rp:" . $exception->getMessage());
+            Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
         }
     }
 
@@ -419,7 +421,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $statement->beforeAmount = $beforeAmount;
             $statement->afterAmount = $afterAmount;
             $statement->out = $bill->amount;
-            $statement->remark = $bill->remark . "。欠费账单编号：" . $bill->id;
+            $statement->remark = $bill->remark . '。欠费账单编号：' . $bill->id;
             $statement->user_id = $this->id;
             $statement->save();
         }
@@ -433,12 +435,14 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function unreadMessageCount()
     {
         $messageServer = app('message_server')->getUnreadMessageCount($this->id);
+
         return $messageServer ? $messageServer['data'] : 0;
     }
 
     public function unreadMessages($limit)
     {
         $messageServer = app('message_server')->getUnreadMessage($this->id, 'main', 1, $limit);
+
         return $messageServer ? $messageServer['data'] : 0;
     }
 
@@ -493,7 +497,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
-            "admin.users.full-access",
+            'admin.users.full-access',
             $currentWarehouse
         );
     }
