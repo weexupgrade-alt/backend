@@ -108,16 +108,18 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->source = $source;
         $this->save();
 
+        $now = Carbon::now();
+
         // 保存储位占用历史
         $this->histories()->create([
             'user_id' => $userId,
             'type' => $this->type,
             'source' => $source,
-            'held_at' => Carbon::now(),
+            'held_at' => $now,
             // 最后扣费时间 null
             'last_paid_at' => null,
             // 下次扣费时间 当前时间（精确到小时）加上免租期
-            'next_paid_at' => Carbon::now()->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS)
+            'next_paid_at' => $now->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS)
         ]);
     }
 

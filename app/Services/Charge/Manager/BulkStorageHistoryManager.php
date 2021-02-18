@@ -25,6 +25,11 @@ class BulkStorageHistoryManager extends ChargeManager
         $this->costTerm = 15;
     }
 
+    private function lastPaidAt()
+    {
+        return Carbon::parse($this->chargeable->next_paid_at)->startOfHour();
+    }
+
     public function chargeItemsPeriodically()
     {
         return collect([
@@ -44,9 +49,7 @@ class BulkStorageHistoryManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        $nextPaid = Carbon::parse($this->chargeable->next_paid_at)
-            ->startOfHour()
-            ->addDays($this->costTerm);
+        $nextPaid = $this->lastPaidAt()->addDays($this->costTerm);
         $this->chargeable->last_paid_at = $this->today;
         $this->chargeable->next_paid_at = $nextPaid;
         $this->chargeable->save();
@@ -73,15 +76,15 @@ class BulkStorageHistoryManager extends ChargeManager
     public function getStorageCharge()
     {
         // 开始占用储位的时间 + 免租期 = 开始收费时间，精确到小时
-        $startOfCharge = Carbon::parse($this->chargeable->held_at)
-            ->startOfHour()
-            ->addDays(BulkStorageHistory::FREE_DAYS);
+        $startOfCharge = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
 
-        $currentPaid = Carbon::parse($this->chargeable->next_paid_at)
-            ->startOfHour();
-
-        if ($currentPaid->diffInHours($startOfCharge) % (15 * 24) != 0) {
-            throw new ChargeException("Validate current paid % start paid != 0");
+        if ($this->lastPaidAt()->diffInHours($startOfCharge) % (15 * 24) != 0) {
+            Helper::WriteLog('bulk-storage-charge-15days', '[Error]: ' . json_encode([
+                'last_paid_at' => $this->lastPaidAt(),
+                'start_paid_at' => $startOfCharge,
+                'diff_in_hours' => $this->lastPaidAt()->diffInHours($startOfCharge),
+            ]));
+            // throw new ChargeException("Validate current paid % start paid != 0");
         }
 
         $this->meta["feeStartedAt"] = date('Y-m-d', strtotime($this->today));
@@ -99,7 +102,11 @@ class BulkStorageHistoryManager extends ChargeManager
             return null;
         }
 
-        // Helper::WriteLog('bulk-storage-charge-15days', Carbon::now() . " -> " . $containerId);
+        Helper::WriteLog('bulk-storage-charge-15days', '[Info]: ' . json_encode([
+            'meta' => $this->meta,
+            'container_id' => $containerId,
+            'total_mounted_count' => $totalMountedCount,
+        ]));
 
         $discountPerItem = $this->getStorageChargeDiscount();
         $operator = $discountPerItem > 0 ? "+"  : "-";

@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\BulkWarehouseStorage;
+use App\Helper;
 use App\WarehouseStorageRake;
 use App\ReturnPlanEntryError;
 use App\BulkOutboundOrder;
@@ -85,6 +85,7 @@ class TimingTask extends Command
                 $chargeManager = $storage->getChargeManager();
                 $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             } catch (\Exception $ex) {
+                Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
             }
         }
     }
