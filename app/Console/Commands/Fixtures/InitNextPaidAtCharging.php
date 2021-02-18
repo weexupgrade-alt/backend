@@ -4,6 +4,7 @@ namespace App\Console\Commands\Fixtures;
 
 use Illuminate\Console\Command;
 use App\BulkStorageHistory;
+use App\UserBill;
 use Carbon\Carbon;
 
 class InitNextPaidAtCharging extends Command
@@ -44,21 +45,45 @@ class InitNextPaidAtCharging extends Command
 
         $storages = BulkStorageHistory::whereNull('released_at')->get();
         foreach($storages as $storage) {
-            $detail = $storage->chargeDetails()->where('name', '仓储费')->orderBy('id', 'desc')->first();
-            if ($detail) {
-                $storage->last_paid_at = $detail->created_at;
-                $storage->next_paid_at = Carbon::parse($detail->created_at)->startOfHour()->addDays(15);
-                $this->line(json_encode([
-                    'last_paid_at' => $storage->last_paid_at,
-                    'next_paid_at' => $storage->next_paid_at,
-                ]));
-            }else{
-                $storage->next_paid_at = Carbon::parse($detail->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
-                $this->line(json_encode([
-                    'last_paid_at' => null,
-                    'next_paid_at' => $storage->next_paid_at,
-                ]));
+            $detail = $storage->chargeDetails()
+                ->where('name', '仓储费')
+                ->orderBy('id', 'desc')
+                ->first();
+            if (!$detail) {
+                $detailCreated = Carbon::parse('1999-01-01 00:00:00');
+            } else {
+                $detailCreated = Carbon::parse($detail->created_at);
             }
+
+            $bill = UserBill::where('user_id', $storage->user_id)
+                ->where('remark', 'like', "储位{$storage->container->container_id}%")
+                ->orderBy('id', 'desc')
+                ->first();
+            if (!$bill) {
+                $billCreated = Carbon::parse('1999-01-01 00:00:00');
+            } else {
+                $billCreated = Carbon::parse($bill->created_at);
+            }
+
+            if ($detailCreated->isAfter($billCreated)) {
+                $lastPaidAt = $detailCreated;
+                $nextPaidAt = Carbon::parse($detailCreated)->startOfHour()->addDays(15);
+            } elseif ($detailCreated->isBefore($billCreated)) {
+                $lastPaidAt = $billCreated;
+                $nextPaidAt = Carbon::parse($billCreated)->startOfHour()->addDays(15);
+            } else {
+                $this->line('Detail and bill not found...'.$storage->id);
+                continue;
+            }
+
+            $storage->last_paid_at = $lastPaidAt;
+            $storage->next_paid_at = $nextPaidAt;
+
+            $this->line(json_encode([
+                'user_id' => $storage->user_id,
+                'last_paid_at' => $storage->last_paid_at,
+                'next_paid_at' => $storage->next_paid_at,
+            ]));
 
             if($this->option('save') == 1) {
                 $storage->save();
