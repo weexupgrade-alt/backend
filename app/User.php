@@ -1,4 +1,4 @@
-deduceBalance<?php
+<?php
 
 namespace App;
 
@@ -350,11 +350,15 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function addBalance($amount, $remark, $orderId = null)
     {
         \DB::transaction(function () use ($amount, $remark, $orderId) {
-            $beforeAmount = $this->balance;
-            $afterAmount = $this->balance + $amount;
+            $user = self::where('id', $this->id)
+                ->lockForUpdate()
+                ->first();
 
-            $this->balance = $afterAmount;
-            $this->save();
+            $beforeAmount = $user->balance;
+            $afterAmount = $user->balance + $amount;
+
+            $user->balance = $afterAmount;
+            $user->save();
 
             $statement = new UserStatement();
             $statement->beforeAmount = $beforeAmount;
