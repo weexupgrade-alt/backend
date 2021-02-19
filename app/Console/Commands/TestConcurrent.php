@@ -51,26 +51,28 @@ class TestConcurrent extends Command
 
     public function v2()
     {
-        $max = 2;
+        $max = 10;
         for ($i = 0; $i < $max; $i++) {
             $pid = pcntl_fork();
             if ($pid == 0) {
                 $time = time();
                 $user = \App\User::find(81001);
                 $user->deduceBalance(1, 'v2 balance deduce with db lock' . $time);
+                exit();
             }
         }
     }
 
     public function v1()
     {
-        $max = 2;
+        $max = 10;
         for ($i = 0; $i < $max; $i++) {
             $pid = pcntl_fork();
             if ($pid == 0) {
                 $time = time();
                 $user = \App\User::find(81001);
                 $user->deduceBalanceV1(1, 'v1 balance deduce without db lock' . $time);
+                exit();
             }
         }
     }
