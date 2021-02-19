@@ -343,7 +343,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $statement->save();
 
             return true;
-        });
+        }, 3);
     }
 
     //扣减余额 生成流水记录
