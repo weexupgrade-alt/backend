@@ -346,6 +346,54 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         });
     }
 
+    //扣减余额 生成流水记录
+    public function deduceBalanceV1($amount, $remark, $orderId = null, $meta = null, $noThrow = false)
+    {
+        return \DB::transaction(function () use ($amount, $remark, $orderId, $meta, $noThrow) {
+            $beforeAmount = $this->balance;
+            $afterAmount = $this->balance - $amount;
+
+            if (!$this->hasEnoughAmount($amount)) {
+                MessageHelper::createInsufficientBalanceDelivery($this->id, $beforeAmount, $orderId, $amount);
+
+                if ($noThrow) {
+                    return false;
+                }
+
+                throw new UserStatementException(__('exceptions.deduce-balance-failed', ['beforeAmount' => $beforeAmount, 'credit' => $this->credit, 'amount' => $amount, 'remark' => $remark]));
+            }
+
+            // 保存新余额
+            $this->balance = $afterAmount;
+            $this->save();
+
+            // 余额少于用户设置
+            $userSettingLowerThan = $this->balance_lower_than;
+            if ($userSettingLowerThan && $afterAmount < $userSettingLowerThan) {
+                MessageHelper::createLowerThanBalanceMessage(
+                    $this->id,
+                    $userSettingLowerThan
+                );
+            }
+
+            $statement = new UserStatement();
+            $statement->beforeAmount = $beforeAmount;
+            $statement->afterAmount = $afterAmount;
+            $statement->out = $amount;
+            $statement->remark = $remark;
+            $statement->user_id = $this->id;
+            $statement->meta = $meta;
+
+            if (isset($orderId)) {
+                $statement->order_id = $orderId;
+            }
+
+            $statement->save();
+
+            return true;
+        });
+    }
+
     //增加余额 生成流水记录
     public function addBalance($amount, $remark, $orderId = null)
     {

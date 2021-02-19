@@ -29,6 +29,7 @@ use App\Console\Commands\TimingTask;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\ExportCode;
+use App\Console\Commands\TestConcurrent;
 
 class Kernel extends ConsoleKernel
 {
@@ -71,6 +72,7 @@ class Kernel extends ConsoleKernel
         SendZFilesRequest::class,
 
         FindBulkCommodityLog::class,
+        TestConcurrent::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
