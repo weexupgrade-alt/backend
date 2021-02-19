@@ -78,19 +78,25 @@ class BulkStorageHistoryManager extends ChargeManager
         // 开始占用储位的时间 + 免租期 = 开始收费时间，精确到小时
         $startOfCharge = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
 
-        if ($this->lastPaidAt()->diffInHours($startOfCharge) % (15 * 24) != 0) {
-            Helper::WriteLog('bulk-storage-charge-15days', '[Error]: ' . json_encode([
-                'last_paid_at' => $this->lastPaidAt(),
-                'start_paid_at' => $startOfCharge,
-                'diff_in_hours' => $this->lastPaidAt()->diffInHours($startOfCharge),
-            ]));
-            // throw new ChargeException("Validate current paid % start paid != 0");
-        }
-
         $this->meta["feeStartedAt"] = date('Y-m-d', strtotime($this->today));
         $this->meta["feeEndedAt"] = date('Y-m-d', strtotime("+{$this->costTerm} days"));
 
         $containerId = $this->chargeable->container_id;
+        $divInHours = $this->lastPaidAt()->diffInHours($startOfCharge) % (15 * 24);
+
+        $logMeta = [
+            'last_paid_at' => $this->lastPaidAt(),
+            'next_paid_at' => $this->lastPaidAt()->addDays($this->costTerm),
+            'start_paid_at' => $startOfCharge,
+            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startOfCharge),
+            'div_in_hours' => $divInHours,
+            'meta' => $this->meta,
+            'container_id' => $containerId,
+        ];
+
+        if ($divInHours != 0) {
+            // throw new ChargeException("Validate current paid % start paid != 0");
+        }
 
         //判断仓库是否存在库存
         $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
@@ -102,11 +108,7 @@ class BulkStorageHistoryManager extends ChargeManager
             return null;
         }
 
-        Helper::WriteLog('bulk-storage-charge-15days', '[Info]: ' . json_encode([
-            'meta' => $this->meta,
-            'container_id' => $containerId,
-            'total_mounted_count' => $totalMountedCount,
-        ]));
+        Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
 
         $discountPerItem = $this->getStorageChargeDiscount();
         $operator = $discountPerItem > 0 ? "+"  : "-";
