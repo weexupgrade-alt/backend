@@ -152,7 +152,7 @@ trait CommoditiesController
             $rules['SKU'] = [
                 'required',
                 'letters',
-                'size:20',
+                'max:20',
                 Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
             ];
         }
