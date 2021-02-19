@@ -319,6 +319,11 @@ class MessageHelper
 
     public static function sendMessage($template, $userId, $params)
     {
+        \App\Jobs\SendMessage::dispatch($template, $userId, $params)->onQueue('message');
+    }
+
+    public static function doSendMessage($template, $userId, $params)
+    {
         $messageServer = app('message_server');
 
         if (!is_array($userId)) {
