@@ -6,7 +6,7 @@ use App\UserBill;
 use App\BulkStorageHistory;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\Exceptions\ChargeException;
+use App\Services\Notify\Feishu;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
@@ -92,7 +92,12 @@ class BulkStorageHistoryManager extends ChargeManager
         $lastExecuted = $this->chargeable->last_executed_at;
         $lastExecutedObj = Carbon::parse($lastExecuted);
         if ($lastExecuted && $lastExecutedObj->diffInHours($this->today) < 12) {
-            \App\Services\Notify\Feishu::sendNotifyText("Refresh paid at can executed once every 12 hours. ".json_encode($this->chargeable));
+            Feishu::sendNotifyText("last_paid_at was executed in 12 hours. " . json_encode([$this->chargeable->id, $lastExecuted]));
+        }
+
+        $releasedAt = $this->chargeable->released_at;
+        if ($releasedAt) {
+            Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
