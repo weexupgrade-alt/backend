@@ -37,12 +37,11 @@ class BulkStorageHistoryManager extends ChargeManager
 
     private function refreshPaidAt()
     {
-        if ($this->chargeable->last_executed_at) {
-            $lastExecuted = Carbon::parse($this->chargeable->last_executed_at);
-            if ($lastExecuted->diffInHours($this->today) < 12) {
-                \App\Services\Notify\Feishu::sendNotifyText("Refresh paid at can executed once every 12 hours. ".json_encode($this->chargeable));
-                return;
-            }
+        $lastExecuted = $this->chargeable->last_executed_at;
+        $lastExecutedObj = Carbon::parse($lastExecuted);
+        if ($lastExecuted && $lastExecutedObj->diffInHours($this->today) < 12) {
+            \App\Services\Notify\Feishu::sendNotifyText("Refresh paid at can executed once every 12 hours. ".json_encode($this->chargeable));
+            return;
         }
 
         $this->chargeable->last_executed_at = $this->today;
