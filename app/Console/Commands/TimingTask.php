@@ -12,6 +12,7 @@ use App\Commodity;
 use App\Exceptions\ChargeException;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\FakeBulkStorageHistoryManager;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
 
@@ -75,9 +76,13 @@ class TimingTask extends Command
 
     private function checkBulkStorageCharge()
     {
-        // 释放时间released_at要比最后扣费时间last_paid_at晚不到15天
         $storages = BulkStorageHistory::query()
-            ->whereNull('released_at')
+            ->where(function (Builder $query) {
+                // 已释放；
+                // 释放时间released_at 大于 最后扣费时间last_paid_at+15天；表示释放前少扣费了；
+                return $query->whereNull('released_at')
+                    ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
+            })
             ->where('next_paid_at', '<=', Carbon::now())
             ->get();
 

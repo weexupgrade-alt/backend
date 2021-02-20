@@ -93,7 +93,6 @@ class BulkStorageHistoryManager extends ChargeManager
         $lastExecutedObj = Carbon::parse($lastExecuted);
         if ($lastExecuted && $lastExecutedObj->diffInHours($this->today) < 12) {
             \App\Services\Notify\Feishu::sendNotifyText("Refresh paid at can executed once every 12 hours. ".json_encode($this->chargeable));
-            return null;
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
