@@ -1308,6 +1308,8 @@ class OutboundOrder extends ShippingOrder implements
             }
         }
 
+        $orders = $orders->take(1000);
+
         $domesticOrders = $orders->filter(function ($order) {
             return $order->shipTo->country == 'US';
         });

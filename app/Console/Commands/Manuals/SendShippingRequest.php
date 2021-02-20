@@ -18,7 +18,7 @@ class SendShippingRequest extends Command
      *
      * @var string
      */
-    protected $signature = 'send:shipping-request';
+    protected $signature = 'send:shipping-request {--p=0}';
 
     /**
      * The console command description.
@@ -44,8 +44,9 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $order = BulkOutboundOrder::where('order_id', 'B816782101140004')->first();
-
+        $b=\App\UserBill::find(7016);
+        $b->remark = '储位A7 2021-01-28至2021-02-12存储费用';
+        $b->save();
         // $authData = [
         //     'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
         //     'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',
@@ -139,6 +140,10 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
     }
 
     public function getOrderId()
+    {
+    }
+
+    public function isSigcon()
     {
     }
 }

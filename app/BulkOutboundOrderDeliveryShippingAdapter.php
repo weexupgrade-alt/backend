@@ -111,4 +111,9 @@ class BulkOutboundOrderDeliveryShippingAdapter implements ShippingOrderInterface
     {
         return $this->delivery->order->orderId;
     }
+
+    public function isSigcon()
+    {
+        return false;
+    }
 }

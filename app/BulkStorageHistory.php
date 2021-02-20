@@ -29,6 +29,9 @@ class BulkStorageHistory extends Model implements Auditable
         'source',
         'held_at',
         'released_at',
+        'last_executed_at',
+        'last_paid_at',
+        'next_paid_at',
     ];
 
     public function container()

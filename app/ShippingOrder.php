@@ -171,6 +171,16 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->orderId;
     }
 
+    public function getShippingChannelMeta()
+    {
+        return $this->shipping_channel_meta;
+    }
+
+    public function isSigcon()
+    {
+        return isset($this->shipping_channel_meta['service']) && $this->shipping_channel_meta['service'] == ShippingChannel::SERVICE_SIGCON;
+    }
+
     public function isBillThirdParty()
     {
         return false;
@@ -482,7 +492,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             }
 
             if ($this->isUserDefinedChannelOrder()) {
-                return $originUrl->__toString();
+                return $originUrl;
             }
 
             return $originUrl . '?' . $this->labelCropParams();
@@ -534,11 +544,6 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
         $this->shipping_channel->mergeUserConfigChannels($this->order_type, $this->user_id);
         return $this->shipping_channel;
-    }
-
-    public function getShippingChannelMeta()
-    {
-        return $this->shipping_channel_meta;
     }
 
     public function getTrackUrl()

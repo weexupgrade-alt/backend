@@ -6,6 +6,7 @@ use App\UserBill;
 use App\BulkStorageHistory;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
@@ -24,6 +25,31 @@ class BulkStorageHistoryManager extends ChargeManager
         $this->costTerm = 15;
     }
 
+    private function lastPaidAt()
+    {
+        return Carbon::parse($this->chargeable->next_paid_at)->startOfHour();
+    }
+
+    private function nextPaidAt()
+    {
+        return $this->lastPaidAt()->addDays($this->costTerm);
+    }
+
+    private function refreshPaidAt()
+    {
+        $lastExecuted = $this->chargeable->last_executed_at;
+        $lastExecutedObj = Carbon::parse($lastExecuted);
+        if ($lastExecuted && $lastExecutedObj->diffInHours($this->today) < 12) {
+            \App\Services\Notify\Feishu::sendNotifyText("Refresh paid at can executed once every 12 hours. ".json_encode($this->chargeable));
+            return;
+        }
+
+        $this->chargeable->last_executed_at = $this->today;
+        $this->chargeable->last_paid_at = $this->lastPaidAt();
+        $this->chargeable->next_paid_at = $this->nextPaidAt();
+        $this->chargeable->save();
+    }
+
     public function chargeItemsPeriodically()
     {
         return collect([
@@ -37,13 +63,19 @@ class BulkStorageHistoryManager extends ChargeManager
     {
         $totalPrice = $this->totalPrice();
         $message = '大宗储位仓租扣费' . $this->chargeable->container->container_id;
+
         return $this->executeAtomicCharge($totalPrice, $message);
+    }
+
+    public function doChargeSuccess()
+    {
+        $this->refreshPaidAt();
     }
 
     public function createUserBillPeriodically()
     {
         $totalPrice = $this->totalPrice();
-        $message = '储位' . $this->chargeable->container->container_id . ' ' . $this->meta['feeStartedAt'] . '至' . $this->meta['feeEndedAt'] . '存储费用';
+        $message = '储位' . $this->chargeable->container->container_id . ' ' . $this->meta['nextFeeStartedAt'] . '至' . $this->meta['nextFeeEndedAt'] . '存储费用';
 
         UserBill::create([
             'user_id' => $this->chargeable->user_id,
@@ -51,6 +83,10 @@ class BulkStorageHistoryManager extends ChargeManager
             'remark' => $message,
             'amount' =>  $totalPrice
         ]);
+
+        // 扣费失败，创建账单后更新下次扣费时间
+        // 与 doChargeSuccess 互斥，不会都执行
+        $this->refreshPaidAt();
     }
 
     public function getStorageChargeDiscount()
@@ -60,35 +96,29 @@ class BulkStorageHistoryManager extends ChargeManager
 
     public function getStorageCharge()
     {
-        $pricePerDay = 1;
-        $subDays = $this->today->diffInDays($this->chargeable->held_at);
-        $chargeDays = $subDays - BulkStorageHistory::FREE_DAYS;
+        // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
 
-        $this->meta["feeStartedAt"] = date('Y-m-d', strtotime($this->today));
-        $this->meta["feeEndedAt"] = date('Y-m-d', strtotime("+{$this->costTerm} days"));
+        // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
+        $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
+        $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
 
         $containerId = $this->chargeable->container_id;
-        $lastCharge = $this->chargeable->chargeDetails()
-            ->where("name", "仓储费")
-            ->orderBy("id", "desc")
-            ->first();
+        $divInHours = $this->lastPaidAt()->diffInHours($startPaidAt) % (15 * 24);
 
-        Helper::writeLog('bulk-storage-charge-15days', json_encode([
-            'container-id' => $containerId,
-            'cost-term' => $this->costTerm,
-            'charge-days' => $chargeDays,
-            'charge-days-diff' => ($chargeDays % $this->costTerm),
-            'last-charge-diff' => $lastCharge ? $this->today->diffInDays($lastCharge->created_at) : null
-        ]));
+        $logMeta = [
+            'last_executed_at' => $this->today,
+            'last_paid_at' => $this->lastPaidAt(),
+            'next_paid_at' => $this->nextPaidAt(),
+            'start_paid_at' => $startPaidAt,
+            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
+            'div_in_hours' => $divInHours,
+            'meta' => $this->meta,
+            'container_id' => $containerId,
+        ];
 
-        // 储位最后扣费的时间离今天1天，说明是夏令时调整导致的连续扣费
-        if ($lastCharge && $this->today->diffInDays($lastCharge->created_at) < 2) {
-            return null;
-        }
-
-        // 自占用储位时间开始，去掉免租期，剩余时间每15天扣费一次
-        if ($chargeDays % $this->costTerm != 0) {
-            return null;
+        if ($divInHours != 0) {
+            // throw new ChargeException("Validate current paid % start paid != 0");
         }
 
         //判断仓库是否存在库存
@@ -101,13 +131,13 @@ class BulkStorageHistoryManager extends ChargeManager
             return null;
         }
 
-        Helper::WriteLog('bulk-storage-charge-15days', Carbon::now() . " -> " . $containerId);
+        Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
 
         $discountPerItem = $this->getStorageChargeDiscount();
         $operator = $discountPerItem > 0 ? "+"  : "-";
         $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
 
-        $charge = $pricePerDay * $this->costTerm;
+        $charge = 1 * $this->costTerm;
         $discount = $discountPerItem * $this->costTerm;
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [

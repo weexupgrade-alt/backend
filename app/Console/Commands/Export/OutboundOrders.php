@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands\Fixtures;
+namespace App\Console\Commands\Export;
 
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\OrderAddress;
@@ -8,14 +8,14 @@ use App\OutboundOrder;
 use League\Csv\Writer;
 use Illuminate\Console\Command;
 
-class FindOutboundOrders extends Command
+class OutboundOrders extends Command
 {
 	/**
 	 * The name and signature of the console command.
 	 *
 	 * @var string
 	 */
-	protected $signature = 'find:outbound-orders
+	protected $signature = 'export:outbound-orders
                             {--skip=0} {--limit=0} {--step=0} {--save=0}';
 
 	/**

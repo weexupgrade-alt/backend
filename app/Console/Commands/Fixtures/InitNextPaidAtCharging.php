@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Console\Commands\Fixtures;
+
+use Illuminate\Console\Command;
+use App\BulkStorageHistory;
+use App\UserBill;
+use Carbon\Carbon;
+
+class InitNextPaidAtCharging extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'init:next-paid-at-charging {--save=0}';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '初始化预扣费列表';
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return mixed
+     */
+    public function handle()
+    {
+        // 所有正在占用的储位，获取其最后ChargeDetail扣仓储费的时间
+        // 写入最后扣费时间last_paid_at和下次扣费时间next_paid_at
+
+        $storages = BulkStorageHistory::whereNull('released_at')->get();
+        foreach($storages as $storage) {
+            $detail = $storage->chargeDetails()
+                ->where('name', '仓储费')
+                ->orderBy('id', 'desc')
+                ->first();
+            if (!$detail) {
+                $detailCreated = Carbon::parse('1999-01-01 00:00:00');
+            } else {
+                $detailCreated = Carbon::parse($detail->created_at);
+            }
+
+            $bill = UserBill::where('user_id', $storage->user_id)
+                ->where('remark', 'like', "储位{$storage->container->container_id}%")
+                ->orderBy('id', 'desc')
+                ->first();
+            if (!$bill) {
+                $billCreated = Carbon::parse('1999-01-01 00:00:00');
+            } else {
+                $billCreated = Carbon::parse($bill->created_at);
+            }
+
+            if ($detailCreated->isAfter($billCreated)) {
+                $lastPaidAt = $detailCreated;
+                $nextPaidAt = Carbon::parse($detailCreated)->startOfHour()->addDays(15);
+            } elseif ($detailCreated->isBefore($billCreated)) {
+                $lastPaidAt = $billCreated;
+                $nextPaidAt = Carbon::parse($billCreated)->startOfHour()->addDays(15);
+            } else {
+                $this->line('Detail and bill not found...'.$storage->id);
+                continue;
+            }
+
+            $storage->last_paid_at = $lastPaidAt;
+            $storage->next_paid_at = $nextPaidAt;
+
+            $this->line(json_encode([
+                'user_id' => $storage->user_id,
+                'last_paid_at' => $storage->last_paid_at,
+                'next_paid_at' => $storage->next_paid_at,
+            ]));
+
+            if($this->option('save') == 1) {
+                $storage->save();
+            }
+        }
+    }
+}

@@ -107,11 +107,13 @@ class Dhl extends LogisticsService
         return $packingId . $requestId;
     }
 
-    public static function getManifests($packageIds, $json = false)
+    public static function getManifests($packageIds, $json = false, $isInternational = false)
     {
         $postUrl = config('services.logistics.server_uri') . '/v1/dhl/post-manifest';
         $postData = ['manifests' => [['packageIds' => array_values($packageIds->all())]]];
-        Helper::WriteLog('zipto_sales', "[DHL] Request URL: " . $postUrl . ", PostData: " . json_encode($postData));
+
+        $international = $isInternational ? 'International' : 'Domestic';
+        Helper::WriteLog('zipto_sales', "[DHL] Request URL: " . $postUrl . ", Type: " . $international . ", PostData: " . json_encode($postData));
 
         $response = static::postRequest(
             $postUrl,

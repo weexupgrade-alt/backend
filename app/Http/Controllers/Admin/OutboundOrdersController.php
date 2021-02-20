@@ -168,20 +168,20 @@ class OutboundOrdersController extends BaseController
         $startDate = null;
         $endDate = null;
 
-        if ($exportExcel) {
-            if ($ids) {
-                $ordersQuery->whereIn('id', explode(',', $ids));
-            }
-
-            return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv'))->download();
-        }
-
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
 
             $ordersQuery->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($exportExcel) {
+            if ($ids) {
+                $ordersQuery->whereIn('id', explode(',', $ids));
+            }
+
+            return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv'))->download();
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));

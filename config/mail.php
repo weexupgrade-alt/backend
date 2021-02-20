@@ -40,7 +40,7 @@ return [
             'port' => env('MAIL_PORT', 587),
             'encryption' => env('MAIL_ENCRYPTION', 'tls'),
             'username' => env('MAIL_USERNAME', 'ip.service@zipto.cn'),
-            'password' => env('MAIL_PASSWORD', 'XUyi0701'),
+            'password' => env('MAIL_PASSWORD', 'LEO264c0701#'),
             'timeout' => null,
         ],
 

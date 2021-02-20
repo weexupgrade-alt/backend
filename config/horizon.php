@@ -1,7 +1,6 @@
 <?php
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Horizon Domain
@@ -148,12 +147,26 @@ return [
                 'processes' => 1,
                 'tries' => 1,
             ],
+            'supervisor-2' => [
+                'connection' => 'redis',
+                'queue' => ['message'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
         ],
 
         'develop' => [
             'supervisor-1' => [
                 'connection' => 'redis',
                 'queue' => ['default', 'charge'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
+            'supervisor-2' => [
+                'connection' => 'redis',
+                'queue' => ['message'],
                 'balance' => 'false',
                 'processes' => 1,
                 'tries' => 1,

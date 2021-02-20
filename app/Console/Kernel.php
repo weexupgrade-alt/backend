@@ -30,6 +30,7 @@ use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\SystemReconcile;
+use App\Console\Commands\TestConcurrent;
 
 class Kernel extends ConsoleKernel
 {
@@ -73,12 +74,13 @@ class Kernel extends ConsoleKernel
         SendZFilesRequest::class,
 
         FindBulkCommodityLog::class,
+        TestConcurrent::class,
 
         // 单次执行数据修复
-        Commands\Fixtures\FindStorageCountLessThanMounted::class,
-        Commands\Fixtures\FindWarehouseEntryLogs::class,
         Commands\Fixtures\InitWarehouseHandleItems::class,
-        Commands\Fixtures\FindOutboundOrders::class,
+        Commands\Fixtures\InitNextPaidAtCharging::class,
+        Commands\Export\OutboundOrders::class,
+        Commands\Export\BulkStorageRecords::class,
     ];
 
     /**
