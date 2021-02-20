@@ -75,6 +75,7 @@ class TimingTask extends Command
 
     private function checkBulkStorageCharge()
     {
+        // 释放时间released_at要比最后扣费时间last_paid_at晚不到15天
         $storages = BulkStorageHistory::query()
             ->whereNull('released_at')
             ->where('next_paid_at', '<=', Carbon::now())

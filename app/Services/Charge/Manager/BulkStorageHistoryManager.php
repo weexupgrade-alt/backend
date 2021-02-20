@@ -37,13 +37,6 @@ class BulkStorageHistoryManager extends ChargeManager
 
     private function refreshPaidAt()
     {
-        $lastExecuted = $this->chargeable->last_executed_at;
-        $lastExecutedObj = Carbon::parse($lastExecuted);
-        if ($lastExecuted && $lastExecutedObj->diffInHours($this->today) < 12) {
-            \App\Services\Notify\Feishu::sendNotifyText("Refresh paid at can executed once every 12 hours. ".json_encode($this->chargeable));
-            return;
-        }
-
         $this->chargeable->last_executed_at = $this->today;
         $this->chargeable->last_paid_at = $this->lastPaidAt();
         $this->chargeable->next_paid_at = $this->nextPaidAt();
@@ -96,6 +89,13 @@ class BulkStorageHistoryManager extends ChargeManager
 
     public function getStorageCharge()
     {
+        $lastExecuted = $this->chargeable->last_executed_at;
+        $lastExecutedObj = Carbon::parse($lastExecuted);
+        if ($lastExecuted && $lastExecutedObj->diffInHours($this->today) < 12) {
+            \App\Services\Notify\Feishu::sendNotifyText("Refresh paid at can executed once every 12 hours. ".json_encode($this->chargeable));
+            return null;
+        }
+
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
         $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
 
