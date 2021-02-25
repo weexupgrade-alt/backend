@@ -96,9 +96,9 @@ class ReturnPlanEntriesController extends BaseController
         $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
         } else {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
         }
 
         if ($request->input('exportExcel')) {
@@ -107,6 +107,8 @@ class ReturnPlanEntriesController extends BaseController
                 '我的退仓计划.csv'
             ))->download();
         }
+
+        $resources = $resourcesQuery->paginate(50);
 
         $draftCountQuery = clone $countQuery;
         $draftCount = $draftCountQuery->where('state', 'draft')->count();
