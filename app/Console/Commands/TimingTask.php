@@ -96,7 +96,52 @@ class TimingTask extends Command
         }
     }
 
-    private function checkSpecialBulkStorageCharge()
+    private function check81197BulkStorageCharge()
+    {
+        $user = [
+            'user_id' => 81197,
+            'started_at' => '2021-02-25 00:00:00',
+            'freeTrays' => 42, // 42个卡板以内不收费
+            'volumePerTray' => 2, // 每个卡板放2立方米货物
+        ];
+
+        $commodities = Commodity::query()->withoutDisabled()->where('user_id', $user['user_id'])->get();
+        $warehouses = Warehouse::all();
+        $containerIdMap = [];
+
+        foreach($commodities as $commodity) {
+            foreach ($warehouses as $warehouse) {
+                if (!isset($containerIdMap[$warehouse->id])) {
+                    $containerIdMap[$warehouse->id] = 0;
+                }
+                $containerIdMap[$warehouse->id] += $commodity->volume('m');
+            }
+        }
+
+        $containerIdMap2 = [];
+        foreach($containerIdMap as $warehouseId => $volumes) {
+            $calcTrays = floor($volumes / $user['volumePerTray']) - $user['freeTrays'];
+
+            if ($calcTrays <= 0) {
+                continue;
+            }
+
+            if (!isset($containerIdMap2[$warehouse->id])) {
+                $containerIdMap2[$warehouse->id] = 0;
+            }
+
+            for ($i = 0; $i < $calcTrays; $i++) {
+                $containerIdMap2[$warehouseId] += 1;
+                $containerId = $containerIdMap2[$warehouse->id];
+                $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
+
+                $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
+                $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            }
+        }
+    }
+
+    private function check81473BulkStorageCharge()
     {
         $user = [
             'user_id' => 81473,
@@ -153,7 +198,9 @@ class TimingTask extends Command
         // 大宗储位 仓储费
         $this->checkBulkStorageCharge();
         // 特殊用户 以小包库存数/20 收取仓储费
-        $this->checkSpecialBulkStorageCharge();
+        $this->check81473BulkStorageCharge();
+        // 特殊用户
+        $this->check81197BulkStorageCharge();
         // 大宗出库单 滞纳金
         $this->checkBulkLatePaymentCharge();
         // 异常货物 延迟处理费
