@@ -42,8 +42,11 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
 Route::namespace('Shopify')
     ->prefix('shopify')
+    ->middleware(['auth.guard:web', 'auth', 'home'])
     ->group(function () {
         Route::post('/product/index', 'ProductController@index');
+        Route::post('/auth/bind', 'AuthController@bind');
+        Route::post('/auth/unbind', 'AuthController@unbind');
     });
 
 // 微信相关接口
