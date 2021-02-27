@@ -40,6 +40,12 @@ Route::get('/home/online-charge/join-pay', 'Home\OnlineChargeController@joinpayC
 
 Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
+Route::namespace('Shopify')
+    ->prefix('shopify')
+    ->group(function () {
+        Route::post('/product/index', 'ProductController@index');
+    });
+
 // 微信相关接口
 Route::namespace('WeChat')->group(function () {
     //响应微信请求
