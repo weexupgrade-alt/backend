@@ -225,7 +225,7 @@ abstract class DirectOrder extends Carrier
             Helper::WriteLog('zipto_sales', "[" . static::class . "] Create order error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
-        Helper::WriteLog('zipto_sales', "[" . static::class . "] Create order succeed: Request: {$createOrderRequestJson}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
+        Helper::WriteLog('zipto_sales', "[" . static::class . "] Create order successed: Request: {$createOrderRequestJson}, Response: code {$response->getStatusCode()}, {$response->getBody()}");
     }
 
     protected function sendGetLabelRequest()

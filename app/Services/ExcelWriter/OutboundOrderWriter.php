@@ -96,7 +96,7 @@ class OutboundOrderWriter extends DefaultWriter
         return $item->items->filter(function ($orderItem) {
             return $orderItem->commodity;
         })->map(function ($orderItem) {
-            return "{$orderItem->commodity->declareChineseName} * {$orderItem->count}";
+            return "{$orderItem->commodity->SKU} * {$orderItem->count}";
         })->implode(', ');
     }
 

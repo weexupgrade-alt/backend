@@ -33,6 +33,7 @@ trait CommoditiesController
         $full = $request->input('full');
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
+        $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
@@ -54,6 +55,12 @@ trait CommoditiesController
         }
 
         $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');
+
+        if ($isEnabled == 'true') {
+            $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
+        } else if ($isEnabled == 'false') {
+            $commoditiesQuery = $commoditiesQuery->where('state', 'disabled');
+        }
 
         if ($barCode) {
             $commoditiesQuery = $commoditiesQuery->bySKU($barCode);
