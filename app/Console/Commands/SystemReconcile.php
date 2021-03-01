@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\User;
 use App\UserStatement;
 use App\UserStatementRecord;
+use App\ReconcileLog;
 use Illuminate\Console\Command;
 
 class SystemReconcile extends Command
@@ -60,6 +61,7 @@ class SystemReconcile extends Command
                     if ($lastStatment) {
                         //检查当前记录的初始值和上一条记录的最终值是否相符
                         if ($statment->beforeAmount != $lastStatment->afterAmount) {
+                            ReconcileLog::record($statment, '余额流水异常');
                             $this->error('find error ' . $statment->id);
                         }
                     }
@@ -75,7 +77,8 @@ class SystemReconcile extends Command
             foreach ($users as $user) {
                 $lastStatment = UserStatement::getLastByUser($user->id);
                 if ($lastStatment && $user->balance != $lastStatment->afterAmount) {
-                    $this->error('find balance not match, user id: ' . $user->id);
+                    ReconcileLog::record($user, '余额不匹配');
+                    $this->error('用户余额不匹配');
                 }
             }
         });

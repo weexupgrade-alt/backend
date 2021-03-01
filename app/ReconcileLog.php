@@ -5,7 +5,7 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 use Carbon\Carbon;
 
-class ReconcileLog extends Model implements Auditable
+class ReconcileLog extends Model
 {
     protected $table = 'reconcile_logs';
 
@@ -16,5 +16,14 @@ class ReconcileLog extends Model implements Auditable
     public function logable()
     {
         return $this->morphTo();
+    }
+
+    public static function record($object)
+    {
+        $log = new self();
+
+        $log->logable()->associate($object);
+
+        $log->save();
     }
 }
