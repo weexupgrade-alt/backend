@@ -33,7 +33,7 @@ class CreateCommoditiesTable extends Migration
             $table->string('image')->nullable();
             $table->string('url')->nullable();
             $table->integer('category_id')->unsigned()->nullable();
-//            $table->foreign('category_id')->references('id')->on('commodity_categories');
+            //            $table->foreign('category_id')->references('id')->on('commodity_categories');
 
             $table->integer('sorting_count')->default(0);
             $table->integer('user_id')->unsigned();
