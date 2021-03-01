@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\User;
+use App\UserStatement;
+use App\UserStatementRecord;
+use App\ReconcileLog;
+use App\ChargeDetail;
+use Illuminate\Console\Command;
+
+class SystemReconcile extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'system-reconclie';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '';
+
+    const DAYS = 300;
+
+    protected $start_date = null;
+    protected $end_date = null;
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return int
+     */
+    public function handle()
+    {
+        $this->start_date = now()->subDays(self::DAYS)->startOfDay();
+        $this->end_date = now()->endOfDay();
+
+        $this->checkUserStatement();
+        $this->checkUserBalance();
+        $this->checkChargeDetai();
+    }
+
+    public function checkUserStatement()
+    {
+        User::chunk(300, function ($users) {
+            foreach ($users as $user) {
+                $statments = UserStatement::where('user_id', $user->id)
+                    ->where('created_at', '>=', $this->start_date)
+                    ->orderBy('created_at', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->select(['id', 'beforeAmount', 'afterAmount', 'in', 'out'])
+                    ->get();
+
+                $lastStatment = null;
+                foreach ($statments as $statment) {
+                    if ($lastStatment) {
+                        //检查当前记录的初始值和上一条记录的最终值是否相符
+                        if ($statment->beforeAmount != $lastStatment->afterAmount) {
+                            ReconcileLog::record($statment, '余额流水异常');
+                            // $this->error('find error ' . $statment->id);
+                        }
+                    }
+                    $lastStatment = $statment;
+                }
+            }
+        });
+    }
+
+    public function checkUserBalance()
+    {
+        User::chunk(300, function ($users) {
+            foreach ($users as $user) {
+                //检查 statment 和 user 表记录是否相符
+                $lastStatment = UserStatement::getLastByUser($user->id);
+                if ($lastStatment && $user->balance != $lastStatment->afterAmount) {
+                    ReconcileLog::record($user, '余额不匹配', 'put');
+                    // $this->error('用户余额不匹配');
+                }
+
+                //检查区间余额累计
+            }
+        });
+    }
+
+    public function checkChargeDetai()
+    {
+        $classes = [
+            \App\OutboundOrder::class,
+            \App\ReturnPlanEntryError::class,
+            \App\ReturnOrder::class,
+            \App\BulkOutboundOrder::class,
+            \App\Commodity::class,
+            \App\ReturnPlanEntryBox::class,
+            \App\BulkCommodity::class,
+            \App\BulkWarehouseEntry::class,
+            \App\ReturnPlanEntry::class,
+            \App\BulkStorageHistory::class,
+        ];
+
+        foreach ($classes as $class) {
+            $items = $class::where('created_at', '>=', $this->start_date)->get();
+            foreach ($items as $item) {
+                $record = ChargeDetail::where('chargeable_type', $class)
+                    ->where('chargeable_id', $item->id)
+                    ->first();
+
+                if (!$record) {
+                    ReconcileLog::record($item, 'chargeable 记录不存在');
+                    // $this->error('记录不存在 ' . $class . ':' . $item->id);
+                }
+            }
+        }
+    }
+}

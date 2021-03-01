@@ -74,7 +74,7 @@ class UserStatement extends AppModel implements Auditable
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
-            "admin.user-statements.full-access",
+            'admin.user-statements.full-access',
             $currentWarehouse
         );
     }
@@ -87,5 +87,13 @@ class UserStatement extends AppModel implements Auditable
         self::creating(function ($model) {
             $model->statementId = self::calcstatementId($model->user_id);
         });
+    }
+
+    public static function getLastByUser($user_id)
+    {
+        return self::where('user_id', $user_id)
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->first();
     }
 }
