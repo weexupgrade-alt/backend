@@ -18,11 +18,13 @@ class ReconcileLog extends Model
         return $this->morphTo();
     }
 
-    public static function record($object)
+    public static function record($object, $remark = '')
     {
         $log = new self();
 
         $log->logable()->associate($object);
+
+        $log->remark = now()->format('Y-m-d H:i:s') . ' ' . $remark;
 
         $log->save();
     }
