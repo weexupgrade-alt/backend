@@ -89,9 +89,9 @@ class InitNextPaidAtCharging extends Command
                 'next_paid_at' => $storage->next_paid_at,
             ]));
 
-            Helper::WriteLog('bulk-storage-charge-15days', 'Init Next Paid --> ' . json_encode($storage));
 
             if ($this->option('save') == 1) {
+                Helper::WriteLog('bulk-storage-charge-15days', 'Init Next Paid --> ' . json_encode($storage));
                 $storage->save();
             }
         }
