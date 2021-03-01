@@ -101,19 +101,36 @@ class SystemReconcile extends Command
     {
         $classes = [
             \App\OutboundOrder::class,
-            \App\ReturnPlanEntryError::class,
-            \App\ReturnOrder::class,
             \App\BulkOutboundOrder::class,
-            \App\Commodity::class,
-            \App\ReturnPlanEntryBox::class,
-            \App\BulkCommodity::class,
-            \App\BulkWarehouseEntry::class,
-            \App\ReturnPlanEntry::class,
-            \App\BulkStorageHistory::class,
+            // \App\ReturnPlanEntryError::class,
+            // \App\ReturnOrder::class,
+
+            // \App\Commodity::class,
+            // \App\BulkCommodity::class,
+
+            // \App\ReturnPlanEntryBox::class,
+            // \App\BulkWarehouseEntry::class,
+            // \App\ReturnPlanEntry::class,
+            // \App\BulkStorageHistory::class,
         ];
 
         foreach ($classes as $class) {
-            $items = $class::where('created_at', '>=', $this->start_date)->get();
+            $query = $class::where('created_at', '>=', $this->start_date);
+            if ($class == \App\OutboundOrder::class) {
+                $query->where('state', \App\OutboundOrder::STATE_FINISHED);
+            } elseif ($class == \App\ReturnPlanEntryError::class) {
+            } elseif ($class == \App\ReturnOrder::class) {
+                $query->where('state', \App\ReturnOrder::STATE_FINISHED);
+            } elseif ($class == \App\BulkOutboundOrder::class) {
+                $query->where('state', \App\BulkOutboundOrder::STATE_FINISHED);
+            } elseif ($class == \App\ReturnPlanEntryBox::class) {
+                $query->where('state', \App\ReturnPlanEntryBox::STATE_CHECKED);
+            } elseif ($class == \App\BulkWarehouseEntry::class) {
+            } elseif ($class == \App\ReturnPlanEntry::class) {
+                $query->where('state', \App\ReturnPlanEntry::STATE_CHECKED);
+            } elseif ($class == \App\BulkStorageHistory::class) {
+            }
+            $items = $query->get();
             foreach ($items as $item) {
                 $record = ChargeDetail::where('chargeable_type', $class)
                     ->where('chargeable_id', $item->id)
