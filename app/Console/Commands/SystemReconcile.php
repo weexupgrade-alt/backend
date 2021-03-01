@@ -103,15 +103,15 @@ class SystemReconcile extends Command
             \App\OutboundOrder::class,
             \App\BulkOutboundOrder::class,
             // \App\ReturnPlanEntryError::class,
-            // \App\ReturnOrder::class,
-
-            // \App\Commodity::class,
-            // \App\BulkCommodity::class,
+            \App\ReturnOrder::class,
 
             // \App\ReturnPlanEntryBox::class,
             // \App\BulkWarehouseEntry::class,
             // \App\ReturnPlanEntry::class,
             // \App\BulkStorageHistory::class,
+
+            // \App\Commodity::class,
+            // \App\BulkCommodity::class,
         ];
 
         foreach ($classes as $class) {
