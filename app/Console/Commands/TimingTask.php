@@ -100,7 +100,7 @@ class TimingTask extends Command
     {
         $user = [
             'user_id' => 81197,
-            'started_at' => '2021-02-25 00:00:00',
+            'started_at' => '2021-03-01 00:00:00',
             'freeTrays' => 42, // 42个卡板以内不收费
             'volumePerTray' => 2, // 每个卡板放2立方米货物
         ];
@@ -109,7 +109,7 @@ class TimingTask extends Command
         $warehouses = Warehouse::all();
         $containerIdMap = [];
 
-        foreach($commodities as $commodity) {
+        foreach ($commodities as $commodity) {
             foreach ($warehouses as $warehouse) {
                 if (!isset($containerIdMap[$warehouse->id])) {
                     $containerIdMap[$warehouse->id] = 0;
@@ -119,7 +119,7 @@ class TimingTask extends Command
         }
 
         $containerIdMap2 = [];
-        foreach($containerIdMap as $warehouseId => $volumes) {
+        foreach ($containerIdMap as $warehouseId => $volumes) {
             $calcTrays = floor($volumes / $user['volumePerTray']) - $user['freeTrays'];
 
             if ($calcTrays <= 0) {
