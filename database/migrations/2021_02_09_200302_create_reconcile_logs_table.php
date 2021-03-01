@@ -16,7 +16,7 @@ class CreateReconcileLogsTable extends Migration
         Schema::create('reconcile_logs', function (Blueprint $table) {
             $table->id();
             $table->morphs('logable');
-            $table->string('status')->default('pending 待处理，ignored 忽略， processed 已处理')->comment('状态');
+            $table->string('status')->default('pending')->comment('状态 pending 待处理，ignored 忽略， processed 已处理');
             $table->timestamps();
         });
     }
