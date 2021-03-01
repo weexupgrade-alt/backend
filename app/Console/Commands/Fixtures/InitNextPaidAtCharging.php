@@ -5,6 +5,7 @@ namespace App\Console\Commands\Fixtures;
 use Illuminate\Console\Command;
 use App\BulkStorageHistory;
 use App\UserBill;
+use App\Helper;
 use Carbon\Carbon;
 
 class InitNextPaidAtCharging extends Command
@@ -40,11 +41,12 @@ class InitNextPaidAtCharging extends Command
      */
     public function handle()
     {
-        // 所有正在占用的储位，获取其最后ChargeDetail扣仓储费的时间
+        // 所有正在占用的储位，获取其最后ChargeDetail扣仓储费的时间和最后产生账单的时间；
+        // 两者中较晚的为最后扣费时间last_paid_at；
         // 写入最后扣费时间last_paid_at和下次扣费时间next_paid_at
 
         $storages = BulkStorageHistory::whereNull('released_at')->get();
-        foreach($storages as $storage) {
+        foreach ($storages as $storage) {
             $detail = $storage->chargeDetails()
                 ->where('name', '仓储费')
                 ->orderBy('id', 'desc')
@@ -68,11 +70,13 @@ class InitNextPaidAtCharging extends Command
             if ($detailCreated->isAfter($billCreated)) {
                 $lastPaidAt = $detailCreated;
                 $nextPaidAt = Carbon::parse($detailCreated)->startOfHour()->addDays(15);
+                $this->line('Detail found...' . $storage->id);
             } elseif ($detailCreated->isBefore($billCreated)) {
                 $lastPaidAt = $billCreated;
                 $nextPaidAt = Carbon::parse($billCreated)->startOfHour()->addDays(15);
+                $this->line('Bill found...' . $storage->id);
             } else {
-                $this->line('Detail and bill not found...'.$storage->id);
+                $this->line('Detail and bill not found...' . $storage->id);
                 continue;
             }
 
@@ -85,7 +89,9 @@ class InitNextPaidAtCharging extends Command
                 'next_paid_at' => $storage->next_paid_at,
             ]));
 
-            if($this->option('save') == 1) {
+            Helper::WriteLog('bulk-storage-charge-15days', 'Init Next Paid --> ' . json_encode($storage));
+
+            if ($this->option('save') == 1) {
                 $storage->save();
             }
         }

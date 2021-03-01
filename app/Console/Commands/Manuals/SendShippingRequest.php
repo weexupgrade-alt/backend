@@ -44,6 +44,25 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\OutboundOrder::query()
+            ->orderBy('charged_failed_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->where('state', OutboundOrder::STATE_UNCHARGED)
+            ->whereNotNull('charged_failed_at')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->charged_error . $order->charged_failed_at . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
+        $orders = \App\BulkOutboundOrder::where('user_id', 81473)
+            ->where('type', 'wayfair')
+            ->where('created_at', '>=', '2021-01-01 00:00:00')
+            ->where('created_at', '<', '2021-02-01 00:00:00')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
         // $authData = [
         //     'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
         //     'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',
