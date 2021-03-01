@@ -18,9 +18,26 @@ class ReconcileLog extends Model
         return $this->morphTo();
     }
 
-    public static function record($object, $remark = '')
+    /*
+        mode
+        add: Store If Not Present
+        put: Store
+     */
+    public static function record($object, $remark = '', $mode = 'add')
     {
-        $log = new self();
+        if ($mode == 'put') {
+            $log = new self();
+        } else {
+            $old = self::where('logable_type', get_class($object))
+                ->where('logable_id', $object->id)
+                ->first();
+
+            if ($old) {
+                return;
+            }
+
+            $log = new self();
+        }
 
         $log->logable()->associate($object);
 

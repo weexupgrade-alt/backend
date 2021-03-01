@@ -88,7 +88,7 @@ class SystemReconcile extends Command
                 //检查 statment 和 user 表记录是否相符
                 $lastStatment = UserStatement::getLastByUser($user->id);
                 if ($lastStatment && $user->balance != $lastStatment->afterAmount) {
-                    ReconcileLog::record($user, '余额不匹配');
+                    ReconcileLog::record($user, '余额不匹配', 'put');
                     // $this->error('用户余额不匹配');
                 }
 
@@ -101,15 +101,15 @@ class SystemReconcile extends Command
     {
         $classes = [
             \App\OutboundOrder::class,
-            \App\ReturnPlanEntryError::class,
-            \App\ReturnOrder::class,
-            \App\BulkOutboundOrder::class,
-            \App\Commodity::class,
-            \App\ReturnPlanEntryBox::class,
-            \App\BulkCommodity::class,
-            \App\BulkWarehouseEntry::class,
-            \App\ReturnPlanEntry::class,
-            \App\BulkStorageHistory::class,
+            // \App\ReturnPlanEntryError::class,
+            // \App\ReturnOrder::class,
+            // \App\BulkOutboundOrder::class,
+            // \App\Commodity::class,
+            // \App\ReturnPlanEntryBox::class,
+            // \App\BulkCommodity::class,
+            // \App\BulkWarehouseEntry::class,
+            // \App\ReturnPlanEntry::class,
+            // \App\BulkStorageHistory::class,
         ];
 
         foreach ($classes as $class) {
