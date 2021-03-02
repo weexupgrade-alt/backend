@@ -48,6 +48,8 @@ class InitNextPaidAtCharging extends Command
         $storages = BulkStorageHistory::whereNull('released_at')->get();
         foreach ($storages as $storage) {
             $detail = $storage->chargeDetails()
+                ->where('created_at', '>=', $storage->held_at) // ChargeDetail创建时间要在储位占用时间之后
+                ->where('user_id', $storage->user_id) // ChargeDetail付费用户必须和占用储位的用户相同
                 ->where('name', '仓储费')
                 ->orderBy('id', 'desc')
                 ->first();
@@ -58,6 +60,7 @@ class InitNextPaidAtCharging extends Command
             }
 
             $bill = UserBill::where('user_id', $storage->user_id)
+                ->where('created_at', '>=', $storage->held_at)
                 ->where('remark', 'like', "储位{$storage->container->container_id}%")
                 ->orderBy('id', 'desc')
                 ->first();
@@ -76,8 +79,9 @@ class InitNextPaidAtCharging extends Command
                 $nextPaidAt = Carbon::parse($billCreated)->startOfHour()->addDays(15);
                 $this->line('Bill found...' . $storage->id);
             } else {
+                $lastPaidAt = null;
+                $nextPaidAt = null;
                 $this->line('Detail and bill not found...' . $storage->id);
-                continue;
             }
 
             $storage->last_paid_at = $lastPaidAt;
@@ -88,7 +92,6 @@ class InitNextPaidAtCharging extends Command
                 'last_paid_at' => $storage->last_paid_at,
                 'next_paid_at' => $storage->next_paid_at,
             ]));
-
 
             if ($this->option('save') == 1) {
                 Helper::WriteLog('bulk-storage-charge-15days', 'Init Next Paid --> ' . json_encode($storage));

@@ -100,7 +100,7 @@ class TimingTask extends Command
     {
         $user = [
             'user_id' => 81197,
-            'started_at' => '2021-03-01 00:00:00',
+            'started_at' => '2021-03-03 00:00:00',
             'freeTrays' => 42, // 42个卡板以内不收费
             'volumePerTray' => 2, // 每个卡板放2立方米货物
         ];
