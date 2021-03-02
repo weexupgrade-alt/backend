@@ -115,7 +115,10 @@ class SystemReconcile extends Command
         ];
 
         foreach ($classes as $class) {
-            $query = $class::where('created_at', '>=', $this->start_date);
+            $this->info('start process ' . $class);
+            $query = $class::where('created_at', '>=', $this->start_date)
+            ->select(['id', 'user_id']);
+
             if ($class == \App\OutboundOrder::class) {
                 $query->where('state', \App\OutboundOrder::STATE_FINISHED);
             } elseif ($class == \App\ReturnPlanEntryError::class) {
@@ -130,17 +133,29 @@ class SystemReconcile extends Command
                 $query->where('state', \App\ReturnPlanEntry::STATE_CHECKED);
             } elseif ($class == \App\BulkStorageHistory::class) {
             }
-            $items = $query->get();
-            foreach ($items as $item) {
-                $record = ChargeDetail::where('chargeable_type', $class)
-                    ->where('chargeable_id', $item->id)
-                    ->first();
 
-                if (!$record) {
-                    ReconcileLog::record($item, 'chargeable 记录不存在');
-                    // $this->error('记录不存在 ' . $class . ':' . $item->id);
+            $index = 1;
+            $rs = $query->chunk(5000, function ($items) use ($class, &$index) {
+                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
+                foreach ($items as $item) {
+                    $query = ChargeDetail::where('chargeable_type', $class)
+                            ->where('chargeable_id', $item->id);
+                    if (isset($item->user_id)) {
+                        $query->where('user_id', $item->user_id);
+                    }
+
+                    $count = $query->count();
+
+                    if ($count == 0) {
+                        ReconcileLog::record($item, 'chargeable 记录不存在');
+                        // $this->error('记录不存在 ' . $class . ':' . $item->id);
+                    }
                 }
-            }
+                $index++;
+                unset($items);
+            });
+
+            unset($rs);
         }
     }
 }
