@@ -25,7 +25,12 @@ class Osm extends LogisticsService
         if ($this->order->getWarehouseId()) {
             $warehouseId = $this->order->getWarehouseId();
         }
-        $account = config('services.osm')[$warehouseId];
+
+        $account = config('services.osm');
+        if (!isset($account[$warehouseId])) {
+            throw new LogicException("Unsupport warehouse " . $warehouseId);
+        }
+        $account = $account[$warehouseId];
 
         if (in_array($this->order->shipping_channel_key, ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP_PLUS_SP', 'ZIPTO_PS'])) {
             $mailClass = 1;
