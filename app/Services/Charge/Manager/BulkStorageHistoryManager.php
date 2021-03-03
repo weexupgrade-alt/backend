@@ -124,7 +124,7 @@ class BulkStorageHistoryManager extends ChargeManager
             // throw new ChargeException("Validate current paid % start paid != 0");
         }
 
-        //判断仓库是否存在库存
+        // 判断仓库是否存在库存
         $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
         $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
             return $item->mounted_count >= 0;

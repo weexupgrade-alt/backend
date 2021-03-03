@@ -44,20 +44,106 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $bills = \App\UserBill::where('user_id', 81678)->where('created_at', '>=', '2021-03-03 08:00:00')
+            ->where('created_at', '<=', '2021-03-03 08:00:10')
+            ->get();
+        foreach ($bills as $bill) {
+            $bill->delete();
+        }
+        exit();
+        $miss = [
+            4445,
+            4446,
+            4447,
+            4448,
+            4450,
+            4451,
+            4452,
+            4453,
+            4454,
+            4456,
+            4457,
+            4458,
+            4459,
+            4460,
+            4463,
+            4470,
+            4473,
+            4475,
+            4489,
+            4490,
+            4496,
+            4500,
+            4501,
+            4444,
+            4507,
+            4508,
+            4509,
+            4510,
+            4513,
+            4514,
+            4515,
+            4517,
+            4520,
+            4522,
+            4523,
+            4524,
+            4528,
+            4530,
+            4533,
+            4534,
+            4539,
+            4540,
+            4546,
+            4547,
+            4550,
+            4551,
+            4555,
+            4557,
+            4560,
+            4561,
+            4563,
+            4564,
+            4565,
+            4566,
+            4567,
+            4449,
+            4455,
+            4502,
+            4506,
+            4512,
+            4549,
+            4562,
+            4474,
+            4469,
+            4552,
+        ];
+        foreach ($miss as $id) {
+            $s = \App\BulkStorageHistory::find($id);
+            $s->released_at = Carbon::now();
+            $s->save();
+        }
+        exit();
         $orders = \App\OutboundOrder::query()
             ->orderBy('charged_failed_at', 'desc')
             ->orderBy('id', 'desc')
             ->where('state', OutboundOrder::STATE_UNCHARGED)
-            ->whereNotNull('charged_failed_at')
             ->get();
         foreach ($orders as $order) {
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->charged_error . $order->charged_failed_at . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+            if (!$order->charged_failed_at) {
+                try {
+                    $order->charge();
+                } catch (\Exception $ex) {
+                    $order->charged_error = $ex->getMessage();
+                }
+            }
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
         }
         exit();
         $orders = \App\BulkOutboundOrder::where('user_id', 81473)
             ->where('type', 'wayfair')
-            ->where('created_at', '>=', '2021-01-01 00:00:00')
-            ->where('created_at', '<', '2021-02-01 00:00:00')
+            ->where('created_at', '>=', '2021-02-01 00:00:00')
+            ->where('created_at', '<', '2021-03-01 00:00:00')
             ->get();
         foreach ($orders as $order) {
             $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);

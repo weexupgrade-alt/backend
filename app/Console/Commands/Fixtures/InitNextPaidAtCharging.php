@@ -45,8 +45,13 @@ class InitNextPaidAtCharging extends Command
         // 两者中较晚的为最后扣费时间last_paid_at；
         // 写入最后扣费时间last_paid_at和下次扣费时间next_paid_at
 
-        $storages = BulkStorageHistory::whereNull('released_at')->get();
+        $storages = BulkStorageHistory::whereNull('released_at')->whereNull('next_paid_at')->get();
         foreach ($storages as $storage) {
+            $container = $storage->container;
+            if ($container->storageBoxes->isEmpty()) {
+                $container->tryRelease();
+            }
+
             $detail = $storage->chargeDetails()
                 ->where('created_at', '>=', $storage->held_at) // ChargeDetail创建时间要在储位占用时间之后
                 ->where('user_id', $storage->user_id) // ChargeDetail付费用户必须和占用储位的用户相同
@@ -80,7 +85,7 @@ class InitNextPaidAtCharging extends Command
                 $this->line('Bill found...' . $storage->id);
             } else {
                 $lastPaidAt = null;
-                $nextPaidAt = null;
+                $nextPaidAt = $storage->held_at->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
                 $this->line('Detail and bill not found...' . $storage->id);
             }
 

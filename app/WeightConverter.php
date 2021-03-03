@@ -24,7 +24,7 @@ class WeightConverter
         $this->originUnit = $unit;
     }
 
-    public function getWeightInUnit($unit)
+    public function getWeightInUnit($unit, $miss = false)
     {
         if ($unit == $this->originUnit) {
             return $this->originWeight;
@@ -35,10 +35,14 @@ class WeightConverter
             throw new \Exception("Unsupported unit conversion {$this->originUnit} to {$unit}");
         }
 
-        return $this->ceil_dec($this->originWeight * $factor, 1);
+        if ($miss) {
+            return $this->originWeight * $factor;
+        }
+
+        return $this->ceilDec($this->originWeight * $factor, 1);
     }
 
-    public function ceil_dec($v, $precision)
+    public function ceilDec($v, $precision)
     {
         $c = pow(10, $precision);
         return ceil($v * $c) / $c;

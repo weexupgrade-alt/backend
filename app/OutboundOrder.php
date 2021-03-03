@@ -199,7 +199,7 @@ class OutboundOrder extends ShippingOrder implements
                     // 扣减库存
                     $this->deduceInventory();
                     // 计算是否要覆盖实重
-                    $this->calCommodityWeight();
+                    // $this->calCommodityWeight();
                 },
             ],
             [
