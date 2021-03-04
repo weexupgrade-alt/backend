@@ -51,7 +51,7 @@ class FedEx extends DirectOrder
         rsort($lengthArr);
 
         if ($overlength) {
-            $priceList[] = 125;
+            $priceList[] = 105;
         }
 
         if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
