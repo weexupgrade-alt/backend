@@ -44,6 +44,7 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        exit();
         $storages = [
             1,
             41,
