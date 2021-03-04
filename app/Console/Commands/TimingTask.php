@@ -135,6 +135,7 @@ class TimingTask extends Command
                 $containerId = $containerIdMap2[$warehouse->id];
                 $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
+                Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at']]));
                 $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
                 $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             }
@@ -167,6 +168,7 @@ class TimingTask extends Command
                     $containerId = $containerIdMap[$warehouse->id];
                     $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
+                    Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at']]));
                     $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
                     $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
                 }
