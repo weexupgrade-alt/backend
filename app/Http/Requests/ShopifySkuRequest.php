@@ -15,7 +15,7 @@ class ShopifySkuRequest extends FormRequest
     {
         return [
             '*.shopifyId' => 'required|numeric',
-            '*.SKU' => 'required|letters|max:20|unique:commodities',
+            '*.SKU' => 'required|letters|max:20',
             '*.declareEnglishName' => 'required|string',
             '*.declareChineseName' => 'required|string',
             '*.declareValue' => 'required',
