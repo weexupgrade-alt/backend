@@ -42,11 +42,17 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
 Route::namespace('Shopify')
     ->prefix('shopify')
-    ->middleware(['auth.guard:web', 'auth', 'home'])
     ->group(function () {
-        Route::post('/product/index', 'ProductController@index');
-        Route::post('/auth/bind', 'AuthController@bind');
-        Route::post('/auth/unbind', 'AuthController@unbind');
+        Route::post('/auth/auto-login', 'AuthController@autoLogin');
+
+        Route::middleware(['auth.guard:web', 'auth', 'home'])
+            ->group(function () {
+                Route::post('/auth/bind', 'AuthController@bind');
+                Route::post('/auth/unbind', 'AuthController@unbind');
+
+                Route::post('/product/index', 'ProductController@index');
+                Route::post('/product/sync', 'ProductController@sync');
+            });
     });
 
 // 微信相关接口

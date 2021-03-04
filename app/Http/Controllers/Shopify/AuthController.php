@@ -9,6 +9,24 @@ use App\ShopifyToken;
 
 class AuthController extends Controller
 {
+    public function autoLogin(ShopifyBindRequest $request)
+    {
+        $shopifyToken = ShopifyToken::where('shop_url', $request->shop_url)
+            ->where('access_token', $request->access_token)
+            ->first();
+
+        if ($shopifyToken) {
+            $token = auth()->login($shopifyToken->user);
+
+            return $this->response([
+                'user_id' => $shopifyToken->user_id,
+                'token' => $token,
+            ]);
+        } else {
+            return $this->response([], '请登录', 401);
+        }
+    }
+
     public function bind(ShopifyBindRequest $request)
     {
         $user = \Auth::user();
