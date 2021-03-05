@@ -58,11 +58,16 @@ class BulkStorageBox extends Model implements Auditable
 
     public function tryRelease()
     {
-        $items_count = $this->items()->sum('mounted_count');
-
-        if ($items_count <= 0) {
-            $this->items()->delete();
-            $this->delete();
+        if ($this->items()->sum('mounted_count') > 0) {
+            return;
         }
+
+        $this->dumpOut();
+    }
+
+    public function dumpOut()
+    {
+        $this->items()->delete();
+        $this->delete();
     }
 }

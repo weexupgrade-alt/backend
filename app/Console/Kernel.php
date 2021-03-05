@@ -79,6 +79,7 @@ class Kernel extends ConsoleKernel
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
         Commands\Fixtures\InitNextPaidAtCharging::class,
+        Commands\Fixtures\RevertTransportBulkWarehouseEntry::class,
         Commands\Export\OutboundOrders::class,
         Commands\Export\BulkStorageRecords::class,
     ];
