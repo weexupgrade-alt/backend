@@ -47,4 +47,20 @@ class AuthController extends Controller
 
         return $this->response();
     }
+
+    public function tokenList()
+    {
+        $user = \Auth::user();
+        $tokens = ShopifyToken::where('user_id', $user->id)
+            ->get()
+            ->map(function ($token) {
+                return [
+                    'user_id' => $token->user_id,
+                    'shop_url' => $token->shop_url,
+                    'access_token' => $token->access_token,
+                ];
+            });
+
+        return $this->response($tokens);
+    }
 }
