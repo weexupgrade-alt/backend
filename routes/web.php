@@ -50,6 +50,7 @@ Route::namespace('Shopify')
                 Route::post('/auth/bind', 'AuthController@bind');
                 Route::post('/auth/unbind', 'AuthController@unbind');
 
+                Route::post('/token/index', 'AuthController@tokenList');
                 Route::post('/product/index', 'ProductController@index');
                 Route::post('/product/sync', 'ProductController@sync');
             });
