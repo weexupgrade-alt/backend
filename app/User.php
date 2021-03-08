@@ -454,8 +454,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         $credit = $this->creditPlusAmount();
 
         foreach ($bills as $bill) {
-            $beforeAmount = $this->balance;
-            $afterAmount = $this->balance - $bill->amount;
+            $user = self::where('id', $this->id)
+                ->lockForUpdate()
+                ->first();
+
+            $beforeAmount = $user->balance;
+            $afterAmount = $user->balance - $bill->amount;
 
             if ($credit < $bill->amount) {
                 continue;
@@ -466,15 +470,15 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $bill->status = 1;
             $bill->save();
 
-            $this->balance = $afterAmount;
-            $this->save();
+            $user->balance = $afterAmount;
+            $user->save();
 
             $statement = new UserStatement();
             $statement->beforeAmount = $beforeAmount;
             $statement->afterAmount = $afterAmount;
             $statement->out = $bill->amount;
             $statement->remark = $bill->remark . '。欠费账单编号：' . $bill->id;
-            $statement->user_id = $this->id;
+            $statement->user_id = $user->id;
             $statement->save();
         }
     }
