@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Test\Commands;
+namespace App\Console\Commands\Test;
 
 use Illuminate\Console\Command;
 use EasyWeChat;
