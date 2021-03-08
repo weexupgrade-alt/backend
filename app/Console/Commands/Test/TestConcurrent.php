@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\Test;
 
 use Illuminate\Console\Command;
-use EasyWeChat;
 
 class TestConcurrent extends Command
 {
