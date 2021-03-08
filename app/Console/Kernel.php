@@ -96,6 +96,7 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
+        $schedule->command(SystemReconcile::class)->dailyAt('00:05');
     }
 
     /**

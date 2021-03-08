@@ -25,7 +25,7 @@ class SystemReconcile extends Command
      */
     protected $description = '';
 
-    const DAYS = 30;
+    const DAYS = 7;
 
     protected $start_date = null;
     protected $end_date = null;
@@ -53,6 +53,7 @@ class SystemReconcile extends Command
         $this->checkUserStatement();
         $this->checkUserBalance();
         $this->checkChargeDetai();
+        $this->sendNotification();
     }
 
     public function checkUserStatement()
@@ -63,7 +64,7 @@ class SystemReconcile extends Command
                     ->where('created_at', '>=', $this->start_date)
                     ->orderBy('created_at', 'asc')
                     ->orderBy('id', 'asc')
-                    ->select(['id', 'beforeAmount', 'afterAmount', 'in', 'out'])
+                    ->select(['id', 'beforeAmount', 'afterAmount', 'in', 'out', 'created_at'])
                     ->get();
 
                 $lastStatment = null;
@@ -117,7 +118,7 @@ class SystemReconcile extends Command
         foreach ($classes as $class) {
             $this->info('start process ' . $class);
             $query = $class::where('created_at', '>=', $this->start_date)
-            ->select(['id', 'user_id']);
+            ->select(['id', 'user_id', 'created_at']);
 
             if ($class == \App\OutboundOrder::class) {
                 $query->where('state', \App\OutboundOrder::STATE_FINISHED);
@@ -156,6 +157,19 @@ class SystemReconcile extends Command
             });
 
             unset($rs);
+        }
+    }
+
+    public function sendNotification()
+    {
+        $logs = \App\ReconcileLog::where('created_at', '>=', now()->startOfDay())->get();
+        if ($logs->count() > 0) {
+            $message = '对账发现异常，请及时处理. ' . date('Y-m-d H:i:s') . "\n"
+                . $logs->map(function ($log) {
+                    return $log->id . ' | ' . $log->logable_type . ' | ' . $log->logable_id . ' | ' . $log->remark;
+                })->join("\n");
+
+            \App\Services\Notify\Feishu::sendNotifyText($message);
         }
     }
 }

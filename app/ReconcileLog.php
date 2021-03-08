@@ -41,7 +41,9 @@ class ReconcileLog extends Model
 
         $log->logable()->associate($object);
 
-        $log->remark = now()->format('Y-m-d H:i:s') . ' ' . $remark;
+        $happend_at = $object->created_at ?? '';
+
+        $log->remark = $happend_at . ' ' . $remark;
 
         $log->save();
     }
