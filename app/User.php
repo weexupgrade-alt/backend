@@ -316,7 +316,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             }
 
             // 保存新余额
-            $user->balance = $afterAmount;
+            $this->balance = $user->balance = $afterAmount;
             $user->save();
 
             // 余额少于用户设置
@@ -405,7 +405,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $beforeAmount = $user->balance;
             $afterAmount = $user->balance + $amount;
 
-            $user->balance = $afterAmount;
+            $this->balance = $user->balance = $afterAmount;
             $user->save();
 
             $statement = new UserStatement();

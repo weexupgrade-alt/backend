@@ -25,7 +25,7 @@ class SystemReconcile extends Command
      */
     protected $description = '';
 
-    const DAYS = 300;
+    const DAYS = 30;
 
     protected $start_date = null;
     protected $end_date = null;
@@ -72,7 +72,7 @@ class SystemReconcile extends Command
                         //检查当前记录的初始值和上一条记录的最终值是否相符
                         if ($statment->beforeAmount != $lastStatment->afterAmount) {
                             ReconcileLog::record($statment, '余额流水异常');
-                            // $this->error('find error ' . $statment->id);
+                            $this->error('find error ' . $statment->id);
                         }
                     }
                     $lastStatment = $statment;

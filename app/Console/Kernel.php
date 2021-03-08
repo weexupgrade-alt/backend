@@ -30,7 +30,8 @@ use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\SystemReconcile;
-use App\Console\Commands\TestConcurrent;
+use App\Console\Commands\Test\TestConcurrent;
+use App\Console\Commands\Test\TestBillPayLogic;
 
 class Kernel extends ConsoleKernel
 {
