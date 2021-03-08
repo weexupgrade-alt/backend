@@ -7,11 +7,13 @@ class AddtionChargeItem extends ChargeItem
     protected $base;
     protected $name;
     protected $operation;
+    protected $remark;
 
-    public function __construct($name, $base, $operation = [])
+    public function __construct($name, $base, $remark = null, $operation = [])
     {
         $this->name = $name;
         $this->base = $base;
+        $this->remark = $remark;
         $this->operation = $operation;
     }
 
@@ -20,6 +22,7 @@ class AddtionChargeItem extends ChargeItem
         return [
             'name' => $this->name,
             'base' => $this->base,
+            'remark' => $this->remark,
             'operation' => $this->operation,
             'price' => $this->price()
         ];
