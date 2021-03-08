@@ -48,6 +48,7 @@ class TestPayBills extends Command
             $this->v1();
         } elseif ($version == 'v2') {
             $this->info('execute v2 pay user bill with db lock!');
+            $this->v2();
         }
     }
 
@@ -68,7 +69,8 @@ class TestPayBills extends Command
         ]);
         try {
             UserBill::insert($bills);
-            $this->info("created {$bill_count} bills for user {$user->id}");
+            $this->info("created {$bill_count} bills for user {$user->id}, wait 3 seconds");
+            sleep(3);
         } catch (\Exception $e) {
             dd('create bills fail:' . $e->getMessage());
         }
@@ -78,7 +80,7 @@ class TestPayBills extends Command
     {
         //重置 credit 和 balance
         $user = $this->getUser();
-        $user->credit = 0;
+        $user->credit = 100;
         $user->save();
         $user->addBalance(-$this->getUser()->balance, 'reset balanace');
 
@@ -88,10 +90,11 @@ class TestPayBills extends Command
 
     public function v1()
     {
-        $this->getUser()->addBalanceV1(1000, 'add balance for bill');
+        $this->getUser()->addBalanceV1(1000, 'add balance for bill v1');
     }
 
     public function v2()
     {
+        $this->getUser()->addBalance(1000, 'add balance for bill v2');
     }
 }
