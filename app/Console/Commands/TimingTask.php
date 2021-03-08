@@ -114,7 +114,8 @@ class TimingTask extends Command
                 if (!isset($containerIdMap[$warehouse->id])) {
                     $containerIdMap[$warehouse->id] = 0;
                 }
-                $containerIdMap[$warehouse->id] += $commodity->volume('m');
+                $count = $commodity->totalCountByWarehouse($warehouse->id);
+                $containerIdMap[$warehouse->id] += $commodity->volume('m') * $count;
             }
         }
 
@@ -126,13 +127,13 @@ class TimingTask extends Command
                 continue;
             }
 
-            if (!isset($containerIdMap2[$warehouse->id])) {
-                $containerIdMap2[$warehouse->id] = 0;
+            if (!isset($containerIdMap2[$warehouseId])) {
+                $containerIdMap2[$warehouseId] = 0;
             }
 
             for ($i = 0; $i < $calcTrays; $i++) {
                 $containerIdMap2[$warehouseId] += 1;
-                $containerId = $containerIdMap2[$warehouse->id];
+                $containerId = $containerIdMap2[$warehouseId];
                 $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
                 Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at']]));
