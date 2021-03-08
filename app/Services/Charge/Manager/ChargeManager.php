@@ -98,7 +98,7 @@ class ChargeManager
         ];
     }
 
-    public static function initAddtionChargeItem($addtionName, $addtionPrice)
+    public static function initAddtionChargeItem($addtionName, $addtionPrice, $addtionRemark)
     {
         if (in_array($addtionName, static::supportChargeNames())) {
             throw new ChargeException("保留费用名不能作为附加费用名, 请检查并修改");
@@ -108,7 +108,7 @@ class ChargeManager
             throw new ChargeException("附加费用名称和金额必须填写, 请检查并修改");
         }
 
-        return new AddtionChargeItem($addtionName, $addtionPrice);
+        return new AddtionChargeItem($addtionName, $addtionPrice, $addtionRemark);
     }
 
     public function isSupportTerm($chargeTerm)

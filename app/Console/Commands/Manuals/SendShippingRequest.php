@@ -44,7 +44,6 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        exit();
         $orders = \App\OutboundOrder::query()
             ->orderBy('charged_failed_at', 'desc')
             ->orderBy('id', 'desc')

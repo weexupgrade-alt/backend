@@ -16,7 +16,7 @@ return [
                 'Code' => '02'
             ]
         ],
-        'vol_weight_parameter' => 7000,
+        'vol_weight_parameter' => 6000,
         'zone_table' => 'ups_ground',
         'remote_zone_table' => 'ups_ground',
         'use_warehouse_zone' => 'true',
