@@ -44,48 +44,6 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $user = [
-            'user_id' => 81197,
-            'started_at' => '2021-03-03 00:00:00',
-            'freeTrays' => 42, // 42个卡板以内不收费
-            'volumePerTray' => 2, // 每个卡板放2立方米货物
-        ];
-
-        $commodities = \App\Commodity::query()->withoutDisabled()->where('user_id', $user['user_id'])->get();
-        $warehouses = \App\Warehouse::all();
-        $containerIdMap = [];
-
-        foreach ($commodities as $commodity) {
-            foreach ($warehouses as $warehouse) {
-                if (!isset($containerIdMap[$warehouse->id])) {
-                    $containerIdMap[$warehouse->id] = 0;
-                }
-                $containerIdMap[$warehouse->id] += $commodity->volume('m');
-            }
-        }
-
-        $containerIdMap2 = [];
-        foreach ($containerIdMap as $warehouseId => $volumes) {
-            $calcTrays = floor($volumes / $user['volumePerTray']) - $user['freeTrays'];
-
-            if ($calcTrays <= 0) {
-                continue;
-            }
-
-            if (!isset($containerIdMap2[$warehouseId])) {
-                $containerIdMap2[$warehouseId] = 0;
-            }
-
-            for ($i = 0; $i < $calcTrays; $i++) {
-                $containerIdMap2[$warehouseId] += 1;
-                $containerId = $containerIdMap2[$warehouseId];
-                $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
-
-                $this->line('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at']]));
-                // $manager = new \App\Services\Charge\Manager\FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
-                // $manager->doCharge(\App\Services\Charge\Manager\ChargeManager::CHARGE_TERM_PERIODICALLY, true);
-            }
-        }
         exit();
 
         $orders = \App\OutboundOrder::query()
