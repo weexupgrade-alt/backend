@@ -329,29 +329,29 @@ class OutboundOrdersController extends BaseController
     {
         $originOrder = $this->findById($id);
 
+        if (!$originOrder) {
+            throw new LogicException('找不到订单' . $id);
+        }
+
         try {
-            if (!$originOrder) {
-                throw new LogicException('找不到订单' . $id);
-            }
-
             DB::transaction(function () use ($originOrder) {
-                $order = $originOrder->replicate();
+                $orderData = [
+                    'state' => OutboundOrder::STATE_DRAFT,
+                    'user_id' => $originOrder->user_id,
+                    'order_type' => $originOrder->order_type,
+                    'warehouse_id ' => $originOrder->warehouse_id,
+                    //same as create
+                    'ref_no' => $originOrder->ref_no,
+                    'shop_name' => $originOrder->shop_name,
+                    'package_type' => $originOrder->package_type,
+                    'shipping_channel_key' => $originOrder->shipping_channel_key,
+                    'is_sigcon' => $originOrder->is_sigcon,
+                    'sku_info' => $originOrder->sku_info,
+                    'remark' => $originOrder->remark,
+                    'is_package' => $originOrder->is_package,
+                ];
 
-                //reset
-                $order->state = OutboundOrder::STATE_DRAFT;
-                $order->deleted_at = null;
-                $order->delivery_info = null;
-                $order->delivered_time = null;
-                $order->scan_order_at = null;
-                $order->arrived_shipping_time = null;
-                $order->is_imported = false;
-                $order->charged_meta = null;
-                $order->charged_error = null;
-                $order->charged_failed_at = null;
-                $this->dhl_packing_is_closeout = null;
-                $this->dhl_packing_id = null;
-                $this->dhl_packing_request_id = null;
-
+                $order = new OutboundOrder($orderData);
                 $order->save();
 
                 //地址
