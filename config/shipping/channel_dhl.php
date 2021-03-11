@@ -34,7 +34,7 @@ return [
         'dimension_limit_unit' => 'in',
         'zone_table' => 'dhl_ec_zone',
         'price_table' => 'dhl_ec_exp',
-        'price_table_weight_unit' => 'oz',
+        'price_table_weight_unit' => 'g',
         'use_warehouse_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
@@ -84,7 +84,7 @@ return [
         'dimension_limit_unit' => 'in',
         'zone_table' => 'default_zone',
         'price_table' => 'dhl_ec_exp_max',
-        'price_table_weight_unit' => 'oz',
+        'price_table_weight_unit' => 'g',
         'use_remote_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
@@ -108,7 +108,7 @@ return [
         'label_watermark_params' => $globalWatermarkParams,
         'zone_table' => 'dhl_gm_zone',
         'price_table' => 'dhl_gm_packet_plus',
-        'price_table_weight_unit' => 'lb',
+        'price_table_weight_unit' => 'g',
         'tracking_url' => $trackingUrl,
     ],
     'DHL_GM_Parcel_Priority' => [
@@ -131,7 +131,7 @@ return [
         'tracking_url' => $trackingUrl,
         'zone_table' => 'dhl_gm_zone',
         'price_table' => 'dhl_gm_parcel_priority',
-        'price_table_weight_unit' => 'lb'
+        'price_table_weight_unit' => 'g'
     ],
     'DHL_GM_Packet_Priority' => [
         'name' => 'DHL GM Packet Priority',
@@ -151,7 +151,7 @@ return [
         'dimension_limit_unit' => 'in',
         'zone_table' => 'dhl_gm_zone',
         'price_table' => 'dhl_gm_packet_priority',
-        'price_table_weight_unit' => 'lb',
+        'price_table_weight_unit' => 'g',
         'label_watermark_params' => $globalWatermarkParams,
         'tracking_url' => $trackingUrl,
     ],

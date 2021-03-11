@@ -58,7 +58,7 @@ class MessageHelper
         self::sendMessage(
             'sku_insufficient',
             $userId,
-            ['balance' => $sku]
+            ['sku' => $sku]
         );
     }
 

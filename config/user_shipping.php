@@ -28,12 +28,12 @@ return [
         ],
         'ZIPTO_PS' => [
           'price_table' => '81260/zipto_ps',
-          'price_table_weight_unit' => 'lb',
+          'price_table_weight_unit' => 'g',
         ],
         'ZIPTO_LTWT' => [
           'zone_table' => 'osm_zone',
           'price_table' => '81260/zipto_ltwt',
-          'price_table_weight_unit' => 'oz',
+          'price_table_weight_unit' => 'g',
         ],
       ]
     ],

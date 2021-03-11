@@ -22,7 +22,7 @@ return [
         'use_warehouse_zone' => 'true',
         'use_remote_zone' => 'true',
         'price_table' => 'ups_ground',
-        'price_table_weight_unit' => 'lb',
+        'price_table_weight_unit' => 'g',
         'weight_limit' => '0-150',
         'weight_limit_unit' => 'lb',
         'remote_extra_table' => 'ups_zone',

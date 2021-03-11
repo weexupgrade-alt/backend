@@ -34,7 +34,7 @@ return [
             'zoneb' => 5.5,
         ],
         'price_table' => 'fedex_ground',
-        'price_table_weight_unit' => 'lb',
+        'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'https://www.fedex.com/apps/fedextrack/index.html?tracknumbers=',
     ]

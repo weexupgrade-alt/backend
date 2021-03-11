@@ -64,7 +64,7 @@ return [
         'dimension_limit' => '<210',
         'dimension_limit_unit' => 'in',
         'price_table' => 'zipto_exp',
-        'price_table_weight_unit' => 'oz',
+        'price_table_weight_unit' => 'g',
         'remote_zone_table' => 'osm_default',
         'use_remote_zone' => 'true',
         'label_watermark_params' => $watermarkParams,

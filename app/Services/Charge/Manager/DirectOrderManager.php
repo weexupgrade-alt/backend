@@ -80,7 +80,7 @@ class DirectOrderManager extends ChargeManager
         $discount = $this->chargeable->getDirectOrderProcessingChargeDiscount();
 
         if ($this->chargeable->user_id == 81260) {
-            $fee = 0;
+            $fee = 0.2;
             $discount = null;
         } else {
             $fee = 0.4;
