@@ -53,6 +53,8 @@ Route::namespace('Shopify')
                 Route::post('/token/index', 'AuthController@tokenList');
                 Route::post('/product/index', 'ProductController@index');
                 Route::post('/product/sync', 'ProductController@sync');
+
+                Route::post('/order/index', 'OrderController@index');
             });
     });
 
