@@ -103,6 +103,7 @@ trait ImagesToPdf
         $promise = $pool->promise();
         $promise->wait();
 
+        \App\Helper::writeLog('debug', json_encode($imageUrls));
         $files = collect($imageUrls)->map(function ($res, $index) {
             return $res['pathWithExtension'];
         });

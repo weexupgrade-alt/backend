@@ -45,6 +45,11 @@ class SendShippingRequest extends Command
     public function handle()
     {
         exit();
+        $data = file_get_contents(storage_path('label-image-of-40871-O800502103110173.jpg'));
+        $key = 'label-image-of-' . rand(1000, 9999) . '-O800502103110173';
+        $res = \App\Helper::uploadBase64Image(base64_encode($data), $key);
+        $this->line(json_encode($res));
+        exit();
 
         $orders = \App\OutboundOrder::query()
             ->orderBy('charged_failed_at', 'desc')
