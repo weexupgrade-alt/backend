@@ -7,26 +7,17 @@ use PHPShopify\ShopifySDK;
 use App\ShopifyToken;
 use App\Commodity;
 use App\Http\Requests\ShopifySkuRequest;
+use App\Services\ShopifyService;
 
 class ProductController extends Controller
 {
     public function index()
     {
         $user = \Auth::user();
-        $token = ShopifyToken::where('user_id', $user->id)->first();
 
-        if (!$token) {
-            return $this->response([], '尚未绑定 Shopify', 400);
-        }
+        $shopifyClient = new ShopifyService($user);
 
-        $config = [
-            'ShopUrl' => $token['shop_url'],
-            'AccessToken' => $token['access_token'],
-        ];
-
-        $shopify = ShopifySDK::config($config);
-
-        $products = $shopify->Product->get();
+        $products = $shopifyClient->getProducts();
 
         return $this->response($products);
     }
