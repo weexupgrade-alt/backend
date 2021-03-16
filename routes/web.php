@@ -55,6 +55,7 @@ Route::namespace('Shopify')
                 Route::post('/product/sync', 'ProductController@sync');
 
                 Route::post('/order/index', 'OrderController@index');
+                Route::post('/order/sync', 'OrderController@sync');
             });
     });
 
