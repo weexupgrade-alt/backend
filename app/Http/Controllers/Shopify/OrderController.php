@@ -8,6 +8,10 @@ use App\ShopifyToken;
 use App\Commodity;
 use App\Services\ShopifyService;
 use App\Http\Requests\ShopifyOrderRequest;
+use App\OutboundOrder;
+use App\OrderAddress;
+use App\OrderItem;
+use DB;
 
 class OrderController extends Controller
 {
@@ -37,13 +41,12 @@ class OrderController extends Controller
             }
 
             if ($isAllSkuExist) {
-                $orderData = [
-                    'shipping_channel_key' => 'ZIPTO_LTL_DELIVERY',
-                ];
-
-                DB::transaction(function () {
+                DB::transaction(function () use ($originOrderData, $user) {
+                    $orderData = [
+                        'shipping_channel_key' => 'ZIPTO_LTL_DELIVERY',
+                    ];
                     $order = new OutboundOrder($orderData);
-                    $order->user_id = $userId;
+                    $order->user_id = $user->id;
                     $order->save();
                     $address = new OrderAddress($originOrderData['consigneeAddress']);
                     $order->shipTo()->save($address);
@@ -51,11 +54,11 @@ class OrderController extends Controller
                     foreach ($originOrderData['items'] as $orderItem) {
                         $commodity = Commodity::where('shopify_id', $orderItem['shopifyId'])->where('user_id', $user->id)->first();
 
-                        $orderItem = new OrderItem();
-                        $orderItem->commodity_id = $commodity->id;
-                        $orderItem->count = $orderItem['count'];
+                        $item = new OrderItem();
+                        $item->commodity_id = $commodity->id;
+                        $item->count = $orderItem['count'];
 
-                        $order->items()->save($orderItem);
+                        $order->items()->save($item);
                     }
                 });
             }
