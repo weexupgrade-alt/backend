@@ -546,6 +546,10 @@ class OutboundOrder extends ShippingOrder implements
         $this->validateOrderItems();
         $this->validateShippingChannel();
         $this->getLabel();
+
+        if (!$this->tracking_no || !$this->label_image_url) {
+            throw new LogicException("获取Tracking失败..");
+        }
     }
 
     public function validateOrderItems()

@@ -467,6 +467,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         if ($result) {
             $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
         }
+
         return $this;
     }
 

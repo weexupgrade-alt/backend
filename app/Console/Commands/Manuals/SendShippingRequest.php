@@ -44,6 +44,16 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $storages = \App\BulkStorageHistory::whereNull('released_at')->whereNull('last_paid_at')->get();
+        foreach ($storages as $storage) {
+            if ($storage->created_at != $storage->held_at) {
+                // $this->line($storage->id . ', ' . $storage->created_at . ', ' . $storage->held_at);
+                $storage->held_at = $storage->created_at->startOfHour();
+                $storage->next_paid_at = $storage->held_at->addDays(\App\BulkStorageHistory::FREE_DAYS);
+                $storage->save();
+            }
+        }
+
         exit();
         $data = file_get_contents(storage_path('label-image-of-40871-O800502103110173.jpg'));
         $key = 'label-image-of-' . rand(1000, 9999) . '-O800502103110173';

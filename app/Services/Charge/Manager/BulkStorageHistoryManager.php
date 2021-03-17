@@ -9,6 +9,7 @@ use App\BulkStorageBoxItem;
 use App\Services\Notify\Feishu;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 use Carbon\Carbon;
 
 class BulkStorageHistoryManager extends ChargeManager
@@ -48,6 +49,12 @@ class BulkStorageHistoryManager extends ChargeManager
         $this->chargeable->save();
     }
 
+    private function getWarehouseCode()
+    {
+        $warehouse = Warehouse::find($this->chargeable->container->warehouse_id);
+        return $warehouse->code;
+    }
+
     public function chargeItemsPeriodically()
     {
         return collect([
@@ -60,7 +67,7 @@ class BulkStorageHistoryManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
-        $message = '大宗储位仓租扣费' . $this->chargeable->container->container_id;
+        $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
 
         return $this->executeAtomicCharge($totalPrice, $message);
     }
@@ -73,7 +80,7 @@ class BulkStorageHistoryManager extends ChargeManager
     public function createUserBillPeriodically()
     {
         $totalPrice = $this->totalPrice();
-        $message = '储位' . $this->chargeable->container->container_id . ' ' . $this->meta['nextFeeStartedAt'] . '至' . $this->meta['nextFeeEndedAt'] . '存储费用';
+        $message = '仓库' . $this->getWarehouseCode() . ' 储位' . $this->chargeable->container->container_id . ' ' . $this->meta['nextFeeStartedAt'] . '至' . $this->meta['nextFeeEndedAt'] . '存储费用';
 
         UserBill::create([
             'user_id' => $this->chargeable->user_id,
@@ -124,14 +131,16 @@ class BulkStorageHistoryManager extends ChargeManager
             // throw new ChargeException("Validate current paid % start paid != 0");
         }
 
-        // 判断仓库是否存在库存
-        $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
-        $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
-            return $item->mounted_count >= 0;
-        })->sum("mounted_count");
+        if (!$releasedAt) {
+            // 判断仓库是否存在库存
+            $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
+            $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
+                return $item->mounted_count >= 0;
+            })->sum("mounted_count");
 
-        if ($totalMountedCount <= 0) {
-            return null;
+            if ($totalMountedCount <= 0) {
+                return null;
+            }
         }
 
         Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));

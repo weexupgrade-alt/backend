@@ -163,6 +163,7 @@ trait CommoditiesController
                 Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
             ];
         }
+
         if ($modelName == BulkCommodity::class) {
             $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
         }

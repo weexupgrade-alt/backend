@@ -78,8 +78,8 @@ class TimingTask extends Command
     {
         $storages = BulkStorageHistory::query()
             ->where(function (Builder $query) {
-                // 已释放；
-                // 释放时间released_at 大于 最后扣费时间last_paid_at+15天；表示释放前少扣费了；
+                // 要扣储位费的储位应该是未释放的储位（released_at is null）或者已经释放的储位但释放时间离上次扣费时间超过15天，表示该储位至少有一轮费用没扣（released_at > last_paid_at + 15days）
+                // 如果是后者，那么在执行补扣费时，不判断该储位还有没有货物，因为释放的储位必然是没货的。
                 return $query->whereNull('released_at')
                     ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
             })
@@ -136,8 +136,8 @@ class TimingTask extends Command
                 $containerId = $containerIdMap2[$warehouseId];
                 $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
-                Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at']]));
-                $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
+                Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouseId]));
+                $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouseId);
                 $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             }
         }
@@ -169,8 +169,8 @@ class TimingTask extends Command
                     $containerId = $containerIdMap[$warehouse->id];
                     $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
-                    Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at']]));
-                    $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at']);
+                    Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouse->id]));
+                    $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouse->id);
                     $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
                 }
             }

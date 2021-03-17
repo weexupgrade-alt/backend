@@ -3,7 +3,7 @@
 namespace App\Services\Charge\Manager;
 
 use App\UserBill;
-use App\ChargeDetail;
+use App\Warehouse;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Exceptions\ChargeException;
@@ -12,6 +12,7 @@ use Carbon\Carbon;
 class FakeBulkStorageHistoryManager extends ChargeManager
 {
     private $containerId;
+    private $warehouseCode;
     private $userId;
 
     private $today;
@@ -20,7 +21,7 @@ class FakeBulkStorageHistoryManager extends ChargeManager
     // 执行扣费的周期(天)
     private $costTerm;
 
-    public function __construct($containerId, $userId, $startedAt)
+    public function __construct($containerId, $userId, $startedAt, $warehouseId)
     {
         $this->today = Carbon::now();
         $this->startedAt = Carbon::parse($startedAt);
@@ -28,7 +29,14 @@ class FakeBulkStorageHistoryManager extends ChargeManager
         $this->costTerm = 15;
 
         $this->containerId = $containerId;
+        $this->warehouseCode = $this->getWarehouseCode($warehouseId);
         $this->userId = $userId;
+    }
+
+    private function getWarehouseCode($warehouseId)
+    {
+        $warehouse = Warehouse::find($warehouseId);
+        return $warehouse->code;
     }
 
     public function chargeItemsPeriodically()
@@ -43,14 +51,14 @@ class FakeBulkStorageHistoryManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
-        $message = '大宗储位仓租扣费' . $this->containerId;
+        $message = '仓库' . $this->warehouseCode . ' 大宗储位仓租扣费' . $this->containerId;
         return $this->executeAtomicCharge($totalPrice, $message);
     }
 
     public function createUserBillPeriodically()
     {
         $totalPrice = $this->totalPrice();
-        $message = '储位' . $this->containerId . ' ' . $this->meta['feeStartedAt'] . '至' . $this->meta['feeEndedAt'] . '存储费用';
+        $message = '仓库' . $this->warehouseCode . ' 储位' . $this->containerId . ' ' . $this->meta['feeStartedAt'] . '至' . $this->meta['feeEndedAt'] . '存储费用';
 
         UserBill::create([
             'user_id' => $this->userId,
