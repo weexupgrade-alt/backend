@@ -7,6 +7,11 @@ use PHPShopify\ShopifySDK;
 use App\ShopifyToken;
 use App\Commodity;
 use App\Services\ShopifyService;
+use App\Http\Requests\ShopifyOrderRequest;
+use App\OutboundOrder;
+use App\OrderAddress;
+use App\OrderItem;
+use DB;
 
 class OrderController extends Controller
 {
@@ -21,8 +26,45 @@ class OrderController extends Controller
         return $this->response($orders);
     }
 
-    public function sync(ShopifySkuRequest $request)
+    public function sync(ShopifyOrderRequest $request)
     {
+        $user = \Auth::user();
+        foreach ($request->all() as $originOrderData) {
+            $isAllSkuExist = true;
+            foreach ($originOrderData['items'] as $orderItem) {
+                $commodity = Commodity::where('shopify_id', $orderItem['shopifyId'])->where('user_id', $user->id)->first();
+                if (!$commodity) {
+                    //有商品不存在
+                    $isAllSkuExist = false;
+                    break;
+                }
+            }
+
+            if ($isAllSkuExist) {
+                DB::transaction(function () use ($originOrderData, $user) {
+                    $orderData = [
+                        'shipping_channel_key' => 'ZIPTO_LTL_DELIVERY',
+                    ];
+                    $order = new OutboundOrder($orderData);
+                    $order->user_id = $user->id;
+                    $order->save();
+                    $address = new OrderAddress($originOrderData['consigneeAddress']);
+                    $order->shipTo()->save($address);
+
+                    foreach ($originOrderData['items'] as $orderItem) {
+                        $commodity = Commodity::where('shopify_id', $orderItem['shopifyId'])->where('user_id', $user->id)->first();
+
+                        $item = new OrderItem();
+                        $item->commodity_id = $commodity->id;
+                        $item->count = $orderItem['count'];
+
+                        $order->items()->save($item);
+                    }
+                });
+            }
+        }
+
+        return $this->response([]);
     }
 
     public function updateFulfillmentStatus()
