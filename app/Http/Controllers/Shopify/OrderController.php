@@ -41,9 +41,16 @@ class OrderController extends Controller
             }
 
             if ($isAllSkuExist) {
+                //订单是否已经同步过了？
+                $oldOrder = OutboundOrder::where('shopify_order_id', $originOrderData['shopifyOrderId'])->first();
+                if ($oldOrder) {
+                    continue;
+                }
+
                 DB::transaction(function () use ($originOrderData, $user) {
                     $orderData = [
                         'shipping_channel_key' => 'ZIPTO_LTL_DELIVERY',
+                        'shopify_order_id' => $originOrderData['shopifyOrderId'],
                     ];
                     $order = new OutboundOrder($orderData);
                     $order->user_id = $user->id;
