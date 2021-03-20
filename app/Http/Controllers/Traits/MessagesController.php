@@ -168,7 +168,12 @@ trait MessagesController
         } catch (\Exception $e) {
         }
 
-        return $this->response([], '全部标记为阅读成功');
+        $response = app('message_server')->getUnreadMessageCount($this->currentUserIdentification());
+        $unreadMessageCount = $response ? $response['data'] : 0;
+
+        return $this->response([
+            'unreadMessageCount' => $unreadMessageCount,
+        ], '全部标记为阅读成功');
     }
 
     public function show($id)

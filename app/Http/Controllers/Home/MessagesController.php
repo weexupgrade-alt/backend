@@ -27,6 +27,11 @@ class MessagesController extends BaseController
             }
         });
 
-        return $this->response([], '阅读成功');
+        $response = app('message_server')->getUnreadMessageCount($this->currentUserIdentification());
+        $unreadMessageCount = $response ? $response['data'] : 0;
+
+        return $this->response([
+            'unreadMessageCount' => $unreadMessageCount,
+        ], '阅读成功');
     }
 }
