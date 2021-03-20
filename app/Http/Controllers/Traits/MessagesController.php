@@ -24,7 +24,7 @@ trait MessagesController
         $filterPosition = $request->input('filter_position');
 
         $jsonFilterFields = [];
-        $perPage = 25;
+        $perPage = $request->input('perPage', 25);
 
         if ($filterUserId) {
             $jsonFilterFields["json_extract(`messages`.`content`,'$.params.user_id')"] = '=' . (is_numeric($filterUserId) ? $filterUserId : "'$filterUserId'");
