@@ -130,6 +130,7 @@ class OutboundOrder extends ShippingOrder implements
                     $this->beforeConfirm();
                 },
                 'after' => function () {
+                    //notify shopify
                     $this->performWarehouseHandleItems();
                     $this->translationOrderInfo();
                 },
@@ -270,6 +271,15 @@ class OutboundOrder extends ShippingOrder implements
                 ],
             ];
             $mabangService->translationOrderInfo($this->user, $items);
+        }
+    }
+
+    public function notifyShopify()
+    {
+        if (isset($this->shopify_order_id)) {
+            $shopifyClient = new \App\Services\ShopifyService($this->user);
+
+            $shopifyClient->fulfillment($this->shopify_order_id);
         }
     }
 
