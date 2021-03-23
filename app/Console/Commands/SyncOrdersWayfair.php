@@ -1101,14 +1101,6 @@ class SyncOrdersWayfair extends Command
      */
     public function handle()
     {
-        // $boxMap = ['SW0011AMGY4Q3-WF' => []];
-        // $items = [
-        //     ['commodity_id' => 1, 'count' => 1],
-        //     ['commodity_id' => 2, 'count' => 1],
-        // ];
-        // $this->splitDeliveryBoxItemsIntoBox($boxMap, $items);
-        // exit();
-
         Helper::WriteLog('zipto_sales', '[Wayfair] Sync Orders Service Start...');
 
         $users = config('services.wayfair');

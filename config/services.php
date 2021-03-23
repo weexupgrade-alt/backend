@@ -94,5 +94,14 @@ return [
             'client_id' => 't4exJvVaWCss1lJyRQF-vQ',
             'client_secret' => 'EHFrCiuIWR4pVk7OQusrVZwfBClCHC2xjtgj343Dr5PFtdttVNr8gZcDPFes8G9Ai8v3OoF2LnBRjxeXz4yQoA',
         ],
+        '82124' => [
+            'supplier_id' => '62616',
+            // sandbox
+            // 'client_id' => 'VN3SkrC4cSt0Vhccdr-eGg',
+            // 'client_secret' => '5noSbvY69LKJt76uVT8jzPc2uEJO4ni3bc3YsWXu9IseY8nZft4QzPftSEsYQy1oVSpzQZAiK3W6o9MVVbH1rQ',
+            // production
+            'client_id' => 'mB_QF-IGlk8U7cVuqrq1Cg',
+            'client_secret' => '1LVR0JQFIUsQj7fEQLY3s8MBu2C13Wmz3rcgiFBOoTm0mGoJyEcC3oOpw5YEW8C8_eMwz-Dhkg3LU9ACxOoH0w',
+        ]
     ]
 ];
