@@ -19,7 +19,7 @@ class ShopifyOrderRequest extends FormRequest
             '*.consigneeAddress.city' => 'required|string',
             '*.consigneeAddress.state' => 'required|string',
             '*.consigneeAddress.street1' => 'required|string',
-            '*.consigneeAddress.street2' => 'required|string',
+            '*.consigneeAddress.street2' => 'nullable|string',
             '*.consigneeAddress.contact_name' => 'required|string',
 
             '*.items.*.count' => 'required|numeric',
