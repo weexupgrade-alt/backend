@@ -30,9 +30,9 @@ class WayfairService
         $this->clientId = $clientId;
         $this->clientSecret = $clientSecret;
 
-        $apiPrefix = Helper::isStaging() ? 'https://' : 'https://sandbox.';
-        $this->apiUrl .= $apiPrefix;
-        $this->graphqlUrl .= $apiPrefix;
+        $apiPrefix = Helper::isStaging() ? 'https://sandbox.' : 'https://';
+        $this->apiUrl = $apiPrefix . $this->apiUrl;
+        $this->graphqlUrl = $apiPrefix . $this->graphqlUrl;
     }
 
     public function uploadBase64Image($b64Content, $poNumber)
