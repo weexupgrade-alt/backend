@@ -14,18 +14,14 @@ class WayfairService
 {
     protected static $accessTokenKey = 'wayfair_access_token';
 
-    // const CLIENT_ID = 'MH1hqnFPpDz12lxub91-_Q';
-    // const CLIENT_SECRET = 'l8nHMwt9Hwy3yNGKn_JoKN7xoY80-piXHd1XCJeCj_fYQg7Sx-2c-SehvSfIC571DXPO8-BG1QzGXnxqncXVpA';
-
-    const API_URL = 'https://sandbox.api.wayfair.com/v1/graphql';
     const AUTH_URL = 'https://sso.auth.wayfair.com/oauth/token';
-
-    // const API_URL = 'https://api.wayfair.com/v1/graphql';
-    // const AUTH_URL = 'https://sso.auth.wayfair.com/oauth/token';
 
     protected $client;
     protected $clientId;
     protected $clientSecret;
+
+    protected $apiUrl = 'api.wayfair.com';
+    protected $graphqlUrl = 'api.wayfair.com/v1/graphql';
 
     public function __construct($clientId, $clientSecret)
     {
@@ -33,6 +29,10 @@ class WayfairService
 
         $this->clientId = $clientId;
         $this->clientSecret = $clientSecret;
+
+        $apiPrefix = Helper::isStaging() ? 'https://' : 'https://sandbox.';
+        $this->apiUrl .= $apiPrefix;
+        $this->graphqlUrl .= $apiPrefix;
     }
 
     public function uploadBase64Image($b64Content, $poNumber)
@@ -67,7 +67,7 @@ class WayfairService
                     'body' => json_encode([
                         'client_id' => $this->clientId,
                         'client_secret' => $this->clientSecret,
-                        'audience' => 'https://api.wayfair.com/',
+                        'audience' => $this->apiUrl,
                         'grant_type' => 'client_credentials'
                     ])
                 ]
@@ -109,7 +109,7 @@ class WayfairService
             $requestJSON = ['query' => $query, 'variables' => $variables];
             Helper::WriteLog('zipto_sales', "[Wayfair] Request: " . json_encode($requestJSON));
             $response = $this->client->post(
-                static::API_URL,
+                $this->graphqlUrl,
                 [
                     'headers' => $this->getHeader(),
                     'json' => $requestJSON,
@@ -227,7 +227,7 @@ class WayfairService
             $labelUrl = $response['data']['purchaseOrders']['register']['consolidatedShippingLabel']['url'];
         }
 
-        $packingSlipUrl = "https://api.wayfair.com/v1/packing_slip/" . $poNumber;
+        $packingSlipUrl = $this->apiUrl . "/v1/packing_slip/" . $poNumber;
         Helper::WriteLog('zipto_sales', "[Wayfair] PackingSlip Url: " . $packingSlipUrl);
         $packingSlipContent = $this->download($packingSlipUrl);
         $packingSlipImageContent = base64_encode($packingSlipContent);

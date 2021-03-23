@@ -1105,6 +1105,16 @@ class SyncOrdersWayfair extends Command
 
         $users = config('services.wayfair');
 
+        if (Helper::isStaging()) {
+            $users = [
+                '81079' => [
+                    'supplier_id' => '62616',
+                    'client_id' => 'VN3SkrC4cSt0Vhccdr-eGg',
+                    'client_secret' => '5noSbvY69LKJt76uVT8jzPc2uEJO4ni3bc3YsWXu9IseY8nZft4QzPftSEsYQy1oVSpzQZAiK3W6o9MVVbH1rQ',
+                ]
+            ];
+        }
+
         foreach ($users as $userId => $accessData) {
             $service = new WayfairService($accessData['client_id'], $accessData['client_secret']);
             $res = $service->getOrders($this->option('limit'));
