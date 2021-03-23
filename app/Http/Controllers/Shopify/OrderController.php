@@ -48,8 +48,9 @@ class OrderController extends Controller
                 }
 
                 DB::transaction(function () use ($originOrderData, $user) {
+                    //weight >0.45kg to ZIPTO_EXP_PLUS , weight < 0.45kg ZIPTO_PLUS
                     $orderData = [
-                        'shipping_channel_key' => 'ZIPTO_LTL_DELIVERY',
+                        'shipping_channel_key' => 'ZIPTO_EXP',
                         'shopify_order_id' => $originOrderData['shopifyOrderId'],
                     ];
                     $order = new OutboundOrder($orderData);

@@ -50,4 +50,24 @@ class ShopifyService
 
         return $orders;
     }
+
+    public function updateOrder($orderId, $states)
+    {
+        $states = [
+            'fulfillment_status' => 'shipped',
+        ];
+
+        return $this->instance->Order($orderId)->put($states);
+    }
+
+    public function fulfillment($orderId)
+    {
+        $states = [
+            'fulfillment_status' => 'shipped',
+        ];
+
+        return $this->instance
+            ->Order($orderId)
+            ->Fulfillment()->post(['location_id' => 61598466227, 'shipment_status' => 'confirmed']);
+    }
 }
