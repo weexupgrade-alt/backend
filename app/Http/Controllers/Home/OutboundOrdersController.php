@@ -351,7 +351,12 @@ class OutboundOrdersController extends BaseController
                     'is_package' => $originOrder->is_package,
                 ];
 
-                $order = new OutboundOrder($orderData);
+                if ($originOrder->order_type == OutboundOrder::TYPE_DIRECT_ORDER) {
+                    $order = new DirectOrder($orderData);
+                } else {
+                    $order = new OutboundOrder($orderData);
+                }
+
                 $order->save();
 
                 //地址

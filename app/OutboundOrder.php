@@ -74,6 +74,10 @@ class OutboundOrder extends ShippingOrder implements
         'delivered_time',
         'arrived_shipping_time',
         'shopify_order_id',
+        'order_type',
+        'state',
+        'is_sigcon',
+        'remark',
     ];
 
     protected $casts = [
