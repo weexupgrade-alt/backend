@@ -352,6 +352,7 @@ class OutboundOrdersController extends BaseController
 
                 if ($originOrder->order_type == OutboundOrder::TYPE_DIRECT_ORDER) {
                     $order = new DirectOrder($orderData);
+                    $order->shipping_channel_meta = $originOrder->shipping_channel_meta;
                 } else {
                     $order = new OutboundOrder($orderData);
                 }
