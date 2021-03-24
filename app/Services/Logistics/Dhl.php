@@ -140,6 +140,10 @@ class Dhl extends LogisticsService
             throw new LogicException('failed packages list not found.');
         }
 
+        if (empty($responseJson['url']) && $responseJson['failed']) {
+            throw new LogicException('All orders failed.');
+        }
+
         return $responseJson;
     }
 }
