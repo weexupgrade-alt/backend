@@ -75,7 +75,6 @@ class OutboundOrder extends ShippingOrder implements
         'arrived_shipping_time',
         'order_type',
         'state',
-        'is_sigcon',
         'remark',
     ];
 

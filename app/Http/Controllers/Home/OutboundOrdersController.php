@@ -345,7 +345,6 @@ class OutboundOrdersController extends BaseController
                     'shop_name' => $originOrder->shop_name,
                     'package_type' => $originOrder->package_type,
                     'shipping_channel_key' => $originOrder->shipping_channel_key,
-                    'is_sigcon' => $originOrder->is_sigcon,
                     'sku_info' => $originOrder->sku_info,
                     'remark' => $originOrder->remark,
                     'is_package' => $originOrder->is_package,
