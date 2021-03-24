@@ -73,6 +73,10 @@ class OutboundOrder extends ShippingOrder implements
         'delivery_info',
         'delivered_time',
         'arrived_shipping_time',
+        'order_type',
+        'state',
+        'is_sigcon',
+        'remark',
     ];
 
     protected $casts = [
@@ -96,7 +100,7 @@ class OutboundOrder extends ShippingOrder implements
         'prices_table',
         'has_volume_weight',
         'actions',
-        'show_state'
+        'show_state',
     ];
 
     protected function confirmToState()
@@ -198,7 +202,7 @@ class OutboundOrder extends ShippingOrder implements
                     $this->savePriceTable();
                     // 扣减库存
                     $this->deduceInventory();
-                    // 计算是否要覆盖实重
+                // 计算是否要覆盖实重
                     // $this->calCommodityWeight();
                 },
             ],
@@ -264,7 +268,7 @@ class OutboundOrder extends ShippingOrder implements
                     'orderId' => $this->erp_order_id,
                     'trackNumber' => $this->tracking_no,
                     'orderWeight' => round($this->actual_weight, 2),
-                    'shippingCost' => sprintf("%.2f", $this->moneyExchange()),
+                    'shippingCost' => sprintf('%.2f', $this->moneyExchange()),
                     'isDeliverGoods' => 1,
                 ],
             ];
@@ -287,7 +291,7 @@ class OutboundOrder extends ShippingOrder implements
             }
         }
 
-        return sprintf("%.2f", $this->price_table['sum'] * $exchange);
+        return sprintf('%.2f', $this->price_table['sum'] * $exchange);
     }
 
     public function scopeConfirmed($query)
@@ -438,6 +442,7 @@ class OutboundOrder extends ShippingOrder implements
     public function getSortIndexAttribute()
     {
         $item = $this->items->first();
+
         return $item->commodity->rackContainerId();
     }
 
@@ -450,6 +455,7 @@ class OutboundOrder extends ShippingOrder implements
         }
 
         $attributes = $channel->toArray();
+
         return !empty($attributes['vol_weight_parameter']) ? true : false;
     }
 
@@ -464,7 +470,7 @@ class OutboundOrder extends ShippingOrder implements
 
         if ($this->state == static::STATE_DRAFT) {
             $actions = array_merge($actions, ['edit', 'confirm']);
-        } else if ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
+        } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             $actions = ['view'];
             if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT) {
                 $actions[] = 'cancel-confirm';
@@ -562,9 +568,7 @@ class OutboundOrder extends ShippingOrder implements
         });
 
         if ($skuPerCount) {
-            throw new LogicException(
-                '订单不可包含多个相同产品，请检查并删除多余产品'
-            );
+            throw new LogicException('订单不可包含多个相同产品，请检查并删除多余产品');
         }
     }
 
@@ -588,42 +592,35 @@ class OutboundOrder extends ShippingOrder implements
             : $this->weight;
 
         if (is_null($this->shipping_channel_key)) {
-            throw new LogicException(__("exceptions.shipping-channel-required"));
+            throw new LogicException(__('exceptions.shipping-channel-required'));
         }
 
         $shippingChannel = $this->getShippingChannel();
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
-            throw new LogicException(
-                $this->shipping_channel_key . '已禁用，请核对'
-            );
+            throw new LogicException($this->shipping_channel_key . '已禁用，请核对');
         }
 
         if (
             !$shippingChannel->canUseChannel($this->order_type, $this->user_id)
         ) {
-            throw new LogicException(
-                $this->shipping_channel_key . '渠道不可用 请选择其他渠道'
-            );
+            throw new LogicException($this->shipping_channel_key . '渠道不可用 请选择其他渠道');
         }
 
         // 无偏远地区价格表且命中偏远地区邮编
         if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
-            throw new LogicException(
-                '邮编' . $this->getCustomPostalCode() . '不在服务区域内'
-            );
+            throw new LogicException('邮编' . $this->getCustomPostalCode() . '不在服务区域内');
         }
 
-        Helper::WriteLog('zipto_charging', "[" . $this->id . "] " . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
+        Helper::WriteLog('zipto_charging', '[' . $this->id . '] ' . json_encode([$this->state, $this->orderId, "ItemsCount: {$this->items->count()}", $this->shipping_channel_key, $weight, $length, $width, $height]));
         $errors = $shippingChannel->available($weight, $length, $width, $height);
-        Helper::WriteLog('zipto_charging', "[" . $this->id . "] " . json_encode([$this->state, $this->orderId, $errors]));
+        Helper::WriteLog('zipto_charging', '[' . $this->id . '] ' . json_encode([$this->state, $this->orderId, $errors]));
 
         if ($throw && count($errors) > 0) {
-            throw new LogicException(__("exceptions.shipping-channel-errors", [
-                'shipping-channel-errors' => $this->shippingChannelErrorsToString($errors)
-            ]));
+            throw new LogicException(__('exceptions.shipping-channel-errors', ['shipping-channel-errors' => $this->shippingChannelErrorsToString($errors)]));
         } else {
             Log::info(json_encode($errors));
+
             return count($errors) > 0;
         }
     }
@@ -671,7 +668,8 @@ class OutboundOrder extends ShippingOrder implements
 
     /**
      * 扣费
-     * IChargeable implements
+     * IChargeable implements.
+     *
      * @throws LogicException
      * @throws UserStatementException
      */
@@ -714,9 +712,7 @@ class OutboundOrder extends ShippingOrder implements
             }
 
             if (!$this->canRunEvent('deduce_success')) {
-                throw new LogicException(
-                    '订单不是已分拣或未扣费状态, 无法扣费...'
-                );
+                throw new LogicException('订单不是已分拣或未扣费状态, 无法扣费...');
             }
 
             // 保存计费价目明细、保存PriceTable、减库存
@@ -815,7 +811,7 @@ class OutboundOrder extends ShippingOrder implements
         $items = $this->items;
         if (count($items) == 1) {
             //如果是单一sku单件货物 ，则查找最新的相同sku的5个订单，同样也是要单一sku
-            $fromTimeStr = "2018-04-01 10:00:00";
+            $fromTimeStr = '2018-04-01 10:00:00';
             $needDBCommodityIds[] = $items[0]->commodity_id;
             $orders = OrderItem::getOnlyOneSKUSmallOutBoundOrders(
                 $fromTimeStr,
@@ -916,6 +912,7 @@ class OutboundOrder extends ShippingOrder implements
     {
         if ($this->isUserDefinedChannelOrder()) {
             $url = $this->sortImageUrl() . $this->labelParams();
+
             return str_replace('|', '?', $url);
         } else {
             return $this->label_image_url;
@@ -923,7 +920,7 @@ class OutboundOrder extends ShippingOrder implements
     }
 
     /**
-     * 包含CN22Form的分拣单
+     * 包含CN22Form的分拣单.
      */
     public function getSortImageUrlsAttribute()
     {
@@ -952,7 +949,7 @@ class OutboundOrder extends ShippingOrder implements
 
         try {
             $image = imagecreatefromjpeg($imageUrl);
-            $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, "C39E", 2, 200);
+            $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
             $barCodeImage = imagecreatefrompng($barCodePath);
             imagecopy($image, $barCodeImage, 50, 250, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
             $text_color = imagecolorallocate($image, 0, 0, 0);
@@ -960,7 +957,8 @@ class OutboundOrder extends ShippingOrder implements
             imagepng($image, $filePath);
             imagedestroy($image);
         } catch (\Exception $e) {
-            \Log::info($this->id . " -> " . $e->getMessage());
+            \Log::info($this->id . ' -> ' . $e->getMessage());
+
             return null;
         }
 
@@ -974,12 +972,12 @@ class OutboundOrder extends ShippingOrder implements
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
-        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, "C39E", 2, 200);
+        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
         $barCodeImage = imagecreatefrompng($barCodePath);
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
         imagettftext($image, 25, 0, 160, imagesy($barCodeImage) + 45, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $this->orderId);
-        imagettftext($image, 25, 0, 190, imagesy($barCodeImage) + 85, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), "made in China");
+        imagettftext($image, 25, 0, 190, imagesy($barCodeImage) + 85, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), 'made in China');
         $fileKey = 'order-id-image-of' . $this->orderId;
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
@@ -1005,7 +1003,7 @@ class OutboundOrder extends ShippingOrder implements
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
-        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, "C39E", 2, 200);
+        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
         $barCodeImage = imagecreatefrompng($barCodePath);
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
@@ -1021,7 +1019,7 @@ class OutboundOrder extends ShippingOrder implements
     }
 
     /**
-     * Label URL参数
+     * Label URL参数.
      *
      * @return string
      */
@@ -1043,7 +1041,7 @@ class OutboundOrder extends ShippingOrder implements
     }
 
     /**
-     * Label上写字函数
+     * Label上写字函数.
      *
      * @param string $itemTarget
      *
@@ -1056,8 +1054,8 @@ class OutboundOrder extends ShippingOrder implements
         $thirdLine = [];
 
         $warehouse = Warehouse::find($this->warehouse_id);
-        $warehouseCode = $warehouse ? $warehouse->state : "IL";
-        $hasPackage = $this->is_package ? " PKG" : "";
+        $warehouseCode = $warehouse ? $warehouse->state : 'IL';
+        $hasPackage = $this->is_package ? ' PKG' : '';
         $firstLine[] = $warehouseCode . $hasPackage . "\r\n";
 
         foreach ($this->items as $item) {
@@ -1091,7 +1089,7 @@ class OutboundOrder extends ShippingOrder implements
     }
 
     /**
-     * 订单要打印的Label M5渠道包含CN22Form
+     * 订单要打印的Label M5渠道包含CN22Form.
      */
     public function printLabelImages()
     {
@@ -1115,6 +1113,7 @@ class OutboundOrder extends ShippingOrder implements
                 return true;
             }
         }
+
         return false;
     }
 
@@ -1138,9 +1137,7 @@ class OutboundOrder extends ShippingOrder implements
             if ($this->isState(static::STATE_FINISHED)) {
                 $newPrice = $this->getPriceTable();
                 if (isset($newPrice['error'])) {
-                    throw new LogicException(__("exceptions.invalid-shipping-price", [
-                        'price' => $newPrice['error']
-                    ]));
+                    throw new LogicException(__('exceptions.invalid-shipping-price', ['price' => $newPrice['error']]));
                 }
 
                 $priceDifference = $newPrice['sum'] - $beforePrice['sum'];
@@ -1220,6 +1217,7 @@ class OutboundOrder extends ShippingOrder implements
 
         $api = $this->getChannelApi();
         $response = $api->voidShipping();
+
         return $response;
     }
 
@@ -1271,7 +1269,7 @@ class OutboundOrder extends ShippingOrder implements
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
-            "admin.outbound-orders.full-access",
+            'admin.outbound-orders.full-access',
             $currentWarehouse
         );
     }
@@ -1282,14 +1280,14 @@ class OutboundOrder extends ShippingOrder implements
             $this->user_id,
             User::class,
             $this->warehouse_id,
-            "outbound-orders"
+            'outbound-orders'
         );
         foreach ($this->items as $item) {
             WarehouseHandleItem::createWarehouseHandleItem(
                 $item->commodity_id,
                 Commodity::class,
                 $this->warehouse_id,
-                "outbound-orders"
+                'outbound-orders'
             );
         }
     }
@@ -1321,19 +1319,19 @@ class OutboundOrder extends ShippingOrder implements
         return [
             'domesticOrders' => $domesticOrders,
             'internationalOrders' => $internationalOrders,
-            'totalCount' => $orders->count()
+            'totalCount' => $orders->count(),
         ];
     }
 
     public static function getOSMOrdersWithoutManifests()
     {
-        $osmChannels =  array_merge(
+        $osmChannels = array_merge(
             array_keys(config('shipping.channel_osm')),
             array_keys(config('shipping.channel_exp'))
         );
         $states = [
             OutboundOrder::STATE_UNCHARGED,
-            OutboundOrder::STATE_FINISHED
+            OutboundOrder::STATE_FINISHED,
         ];
 
         $orders = OutboundOrder::with('warehouse')
@@ -1345,7 +1343,7 @@ class OutboundOrder extends ShippingOrder implements
 
         return [
             'osmOrders' => $orders,
-            'totalCount' => $orders->count()
+            'totalCount' => $orders->count(),
         ];
     }
 
