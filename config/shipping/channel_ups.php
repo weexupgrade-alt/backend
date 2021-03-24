@@ -14,7 +14,9 @@ return [
             ],
             'Packing' => [
                 'Code' => '02'
-            ]
+            ],
+            // 'sigconPrice' => 5.5,
+            // 'requiredMeta' => ['service'],
         ],
         'vol_weight_parameter' => 6000,
         'zone_table' => 'ups_ground',

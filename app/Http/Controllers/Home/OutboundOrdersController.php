@@ -401,7 +401,7 @@ class OutboundOrdersController extends BaseController
 
                 $shippingChannelMeta = null;
 
-                if ($shippingChannel->isDHL()) {
+                if ($shippingChannel->isDHL()) { //  || $shippingChannel->isUPS()
                     $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_DELCON];
 
                     if (isset($orderData['is_sigcon']) && $orderData['is_sigcon']) {
@@ -412,11 +412,12 @@ class OutboundOrdersController extends BaseController
                 $shippingChannel->validateMeta($shippingChannelMeta);
             }
 
-            if ($orderType == 'direct_order') {
-                $orderData = array_merge($orderData, [
-                    'warehouse_id' => Auth::user()->default_warehouse,
-                    'shipping_channel_meta' => $shippingChannelMeta,
-                ]);
+            $orderData = array_merge($orderData, [
+                'warehouse_id' => Auth::user()->default_warehouse,
+                'shipping_channel_meta' => $shippingChannelMeta,
+            ]);
+
+            if ($orderType == OutboundOrder::TYPE_DIRECT_ORDER) {
                 $order = new DirectOrder($orderData);
             } else {
                 $order = new OutboundOrder($orderData);
