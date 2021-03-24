@@ -170,6 +170,13 @@ class SystemReconcile extends Command
                 })->join("\n");
 
             \App\Services\Notify\Feishu::sendNotifyText($message);
+        } else {
+            $message =
+                "---------------------\n"
+                . '对账未发现异常. ' . date('Y-m-d H:i:s') . "\n"
+                . "---------------------\n";
+
+            \App\Services\Notify\Feishu::sendNotifyText($message);
         }
     }
 }
