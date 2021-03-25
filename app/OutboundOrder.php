@@ -76,7 +76,6 @@ class OutboundOrder extends ShippingOrder implements
         'shopify_order_id',
         'order_type',
         'state',
-        'is_sigcon',
         'remark',
     ];
 

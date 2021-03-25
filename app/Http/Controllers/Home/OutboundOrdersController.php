@@ -345,7 +345,6 @@ class OutboundOrdersController extends BaseController
                     'shop_name' => $originOrder->shop_name,
                     'package_type' => $originOrder->package_type,
                     'shipping_channel_key' => $originOrder->shipping_channel_key,
-                    'is_sigcon' => $originOrder->is_sigcon,
                     'sku_info' => $originOrder->sku_info,
                     'remark' => $originOrder->remark,
                     'is_package' => $originOrder->is_package,
@@ -353,6 +352,7 @@ class OutboundOrdersController extends BaseController
 
                 if ($originOrder->order_type == OutboundOrder::TYPE_DIRECT_ORDER) {
                     $order = new DirectOrder($orderData);
+                    $order->shipping_channel_meta = $originOrder->shipping_channel_meta;
                 } else {
                     $order = new OutboundOrder($orderData);
                 }
