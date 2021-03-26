@@ -134,6 +134,7 @@ class OutboundOrder extends ShippingOrder implements
                 },
                 'after' => function () {
                     //notify shopify
+                    $this->notifyShopify();
                     $this->performWarehouseHandleItems();
                     $this->translationOrderInfo();
                 },
@@ -279,10 +280,14 @@ class OutboundOrder extends ShippingOrder implements
 
     public function notifyShopify()
     {
-        if (isset($this->shopify_order_id)) {
-            $shopifyClient = new \App\Services\ShopifyService($this->user);
+        try {
+            if (isset($this->shopify_order_id)) {
+                $shopifyClient = new \App\Services\ShopifyService($this->user);
 
-            $shopifyClient->fulfillment($this->shopify_order_id);
+                $shopifyClient->fulfillment($this->shopify_order_id);
+            }
+        } catch (\Exception $e) {
+            \Log::error('notify shopify fail');
         }
     }
 
