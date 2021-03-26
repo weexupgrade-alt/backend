@@ -86,8 +86,10 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
             }
 
             $row['user_id'] = \Auth::user()->id;
-            if (isset($row['is_package'])) {
-                $row['is_package'] = ($row['is_package'] == '是') ? true : false;
+            if (isset($row['is_package']) && $row['is_package'] == '是') {
+                $row['is_package'] = true;
+            } else {
+                $row['is_package'] = false;
             }
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
 
