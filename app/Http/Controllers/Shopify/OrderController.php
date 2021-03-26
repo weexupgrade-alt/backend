@@ -57,7 +57,7 @@ class OrderController extends Controller
                     $shipping_channel_key = 'ZIPTO_EXP';
                 }
 
-                DB::transaction(function () use ($originOrderData, $user) {
+                DB::transaction(function () use ($originOrderData, $user, $shipping_channel_key) {
                     $orderData = [
                         'shipping_channel_key' => $shipping_channel_key,
                         'shopify_order_id' => $originOrderData['shopifyOrderId'],
