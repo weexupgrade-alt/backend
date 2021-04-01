@@ -204,7 +204,7 @@ class OutboundOrder extends ShippingOrder implements
                     $this->savePriceTable();
                     // 扣减库存
                     $this->deduceInventory();
-                // 计算是否要覆盖实重
+                    // 计算是否要覆盖实重
                     // $this->calCommodityWeight();
                 },
             ],
@@ -568,8 +568,10 @@ class OutboundOrder extends ShippingOrder implements
         $this->validateShippingChannel();
         $this->getLabel();
 
-        if (!$this->tracking_no || !$this->label_image_url) {
-            throw new LogicException('获取Tracking失败..');
+        if (!$this->isUserDefinedChannelOrder()) {
+            if (!$this->tracking_no || !$this->label_image_url) {
+                throw new LogicException('获取Tracking失败..');
+            }
         }
     }
 

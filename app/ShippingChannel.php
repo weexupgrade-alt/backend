@@ -505,7 +505,7 @@ class ShippingChannel
             $zipCodeRange = $record['zipcode'];
             $zone = $record['zone'];
 
-            \App\Helper::writeLog('debug', json_encode([$warehouseId, $record]));
+            // \App\Helper::writeLog('debug', json_encode([$warehouseId, $record]));
             $mather = new RangeMatcher($zipCodeRange);
             $shortPostalCode = substr($shipToPostalCode, 0, 3);
 
