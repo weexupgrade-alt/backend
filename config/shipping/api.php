@@ -7,6 +7,7 @@ return [
     'osm' => ['class' => App\Services\Logistics\Osm::class],
     'zipto_exp' => ['class' => App\Services\Logistics\Osm::class],
     'void' => ['class' => App\Services\Logistics\VoidCarrier::class],
+    'fedex' => ['class' => App\Services\Logistics\FedEx::class],
     'ck1_fedex' => ['class' => App\Services\Logistics\Chukouyi\FedEx::class],
     'ck1_usps' => ['class' => App\Services\Logistics\Chukouyi\USPS::class],
     'kcl_usps' => ['class' => App\Services\Logistics\Kaicangle\ZiptoUSPS::class],
