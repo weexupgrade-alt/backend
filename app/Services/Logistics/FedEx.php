@@ -21,6 +21,7 @@ class FedEx extends LogisticsService
             'default' => [
                 "ShipTimestamp" => Carbon::now(),
                 "ServiceType" => "FEDEX_GROUND",
+                "warehouse_id" => $this->order->getWarehouseId(),
                 "orderId" => $this->order->getOrderId(),
             ],
             'shipFrom' => [],
@@ -29,6 +30,28 @@ class FedEx extends LogisticsService
                 "service" => $this->getPackageService()
             ],
         ];
+    }
+
+    protected function getShipFrom()
+    {
+        $shipFrom = $this->order->shipFromAddress();
+
+        $address = parent::getShipFrom();
+
+        $address['phone'] = $shipFrom->phone;
+
+        return $address;
+    }
+
+    protected function getShipTo()
+    {
+        $shipTo = $this->order->shipToAddress();
+
+        $address = parent::getShipTo();
+
+        $address['phone'] = $shipTo->phone;
+
+        return $address;
     }
 
     private function getPackageService()
