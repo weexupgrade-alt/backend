@@ -14,11 +14,6 @@ class Osm extends LogisticsService
 {
     const CHANNEL_NAME = 'osm';
 
-    public function getPackageMeta()
-    {
-        return;
-    }
-
     public function getMeta()
     {
         $warehouseId = 1;

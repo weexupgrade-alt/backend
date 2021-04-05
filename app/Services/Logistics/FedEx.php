@@ -15,11 +15,6 @@ class FedEx extends LogisticsService
 {
     const CHANNEL_NAME = 'fedex';
 
-    public function getPackageMeta()
-    {
-        return;
-    }
-
     public function getMeta()
     {
         return [

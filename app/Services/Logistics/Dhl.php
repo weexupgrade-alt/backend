@@ -14,11 +14,6 @@ class Dhl extends LogisticsService
 {
     const CHANNEL_NAME = 'dhl';
 
-    public function getPackageMeta()
-    {
-        return;
-    }
-
     public function getMeta()
     {
         return [
