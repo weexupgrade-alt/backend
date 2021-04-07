@@ -99,7 +99,7 @@ class HomeController extends BaseController
 
         if (count($orders) > 0) {
             $manifest = new Manifest();
-            $res = $manifest->getDHLWithOrders(collect($orders), true);
+            $res = $manifest->getDHLWithOrders(collect($orders), false);
         }
 
         if (count($errors) > 0) {
