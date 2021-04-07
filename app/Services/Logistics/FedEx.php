@@ -2,14 +2,12 @@
 
 namespace App\Services\Logistics;
 
-use App\DimensionConverter;
-use App\Exceptions\LogicException;
-use App\Incrementer;
 use App\WeightConverter;
 use App\Helper;
 use App\ShippingChannel;
 use Cache;
 use Carbon\Carbon;
+use App\DimensionWithUnit;
 
 class FedEx extends LogisticsService
 {
@@ -84,5 +82,58 @@ class FedEx extends LogisticsService
     protected function getPackageId()
     {
         return $this->order->orderId;
+    }
+
+    /**
+     * 计算渠道额外的价格
+     * @param bool $withOverResults
+     * @return mixed
+     * @throws \App\Exceptions\LogicException
+     */
+    public function extraPrice($withOverResults = false)
+    {
+        $priceList = [0];
+
+        $weight = (new WeightConverter($this->order->itemsWeight(), 'g'))->getWeightInUnit('lb');
+
+        $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
+        $width =  DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
+        $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+
+        $calcLength = $length + ($width + $height) * 2;
+
+        $overlength = $calcLength > 330 && $calcLength <= 419;
+        $overlengthWeight = $overlength ? 90 : 0;
+
+        $calcWeight = max($weight, $overlengthWeight);
+        $overWeight = $calcWeight > 50;
+
+        $lengthArr = [$length, $width, $height];
+        rsort($lengthArr);
+
+        if ($overlength) {
+            $priceList[] = 105;
+        }
+
+        if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
+            $priceList[] = 13;
+        }
+
+        if ($overWeight) {
+            $priceList[] = 16.5;
+        }
+
+        $price = max($priceList);
+
+        if ($withOverResults) {
+            return [
+                "extra_price" => $price,
+                "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_long_weight" => $overlengthWeight,
+                "over_weight" => $overWeight,
+            ];
+        }
+
+        return $price;
     }
 }
