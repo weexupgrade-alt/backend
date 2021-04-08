@@ -177,16 +177,11 @@ class OutboundOrdersController extends BaseController
         \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport) {
             $order = new BulkOutboundOrder();
 
+            $order->setBillThirdParty($billThirdParty);
+
             $order->is_transport = $isTransport;
             if ($isTransport) {
                 $order->transport_meta = $deliveries;
-            }
-
-            if (isset($billThirdParty['bill_third_party_account'])) {
-                $order->bill_third_party_account = $billThirdParty['bill_third_party_account'];
-            }
-            if (isset($billThirdParty['bill_third_party_postal_code'])) {
-                $order->bill_third_party_postal_code = $billThirdParty['bill_third_party_postal_code'];
             }
 
             $order->warehouse_id = $warehouseId;

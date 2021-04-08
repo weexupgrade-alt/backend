@@ -280,6 +280,11 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         return 1;
     }
 
+    public function getBillThirdParty()
+    {
+        return [];
+    }
+
     public function getOrderType()
     {
         return OutboundOrder::TYPE_OUTBOUND_ORDER;

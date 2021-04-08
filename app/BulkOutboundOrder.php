@@ -491,6 +491,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
+    public function setBillThirdParty($custom)
+    {
+        if (isset($custom['bill_third_party_account'])) {
+            $this->bill_third_party_account = $custom['bill_third_party_account'];
+        }
+        if (isset($custom['bill_third_party_postal_code'])) {
+            $this->bill_third_party_postal_code = $custom['bill_third_party_postal_code'];
+        }
+    }
+
     public function createHomedepotOrderFromData($deliveries)
     {
         if (count($deliveries) > 1) {

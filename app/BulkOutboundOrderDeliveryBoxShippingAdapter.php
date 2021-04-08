@@ -105,6 +105,20 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             * DimensionWithUnit::dimensionInUnit($this->length, 'cm');
     }
 
+    public function getBillThirdParty()
+    {
+        $order = $this->box->delivery->order;
+
+        if (!$order || !$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
+            return [];
+        }
+
+        return [
+            'bill_third_party_account' => $order->bill_third_party_account,
+            'bill_third_party_postal_code' => $order->bill_third_party_postal_code,
+        ];
+    }
+
     public function getWarehouseId()
     {
         return $this->warehouse_id;

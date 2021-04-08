@@ -30,12 +30,19 @@ class Ups extends Carrier
 
     public function setBillThirdParty($key = null)
     {
-        if (strtolower($key) == 'vc') {
-            $this->billThirdPartyAccount = '1Y750E';
-            $this->billThirdPartyPostalCode = '98109';
+        $custom = $this->order->getBillThirdParty();
+
+        if (!empty($custom)) {
+            $this->billThirdPartyAccount = $custom['bill_third_party_account'];
+            $this->billThirdPartyPostalCode = $custom['bill_third_party_postal_code'];
         } else {
-            $this->billThirdPartyAccount = '14XF86';
-            $this->billThirdPartyPostalCode = '60632';
+            if (strtolower($key) == 'vc') {
+                $this->billThirdPartyAccount = '1Y750E';
+                $this->billThirdPartyPostalCode = '98109';
+            } else {
+                $this->billThirdPartyAccount = '14XF86';
+                $this->billThirdPartyPostalCode = '60632';
+            }
         }
 
         $this->billThirdParty = true;
