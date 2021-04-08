@@ -32,7 +32,7 @@ class Ups extends Carrier
     {
         $custom = $this->order->getBillThirdParty();
 
-        if (!empty($custom)) {
+        if (is_array($custom) && count($custom) == 2) {
             $this->billThirdPartyAccount = $custom['bill_third_party_account'];
             $this->billThirdPartyPostalCode = $custom['bill_third_party_postal_code'];
         } else {

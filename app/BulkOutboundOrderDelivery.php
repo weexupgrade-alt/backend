@@ -241,6 +241,14 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_TRUCK;
     }
 
+    // 是否使用官方FedEx渠道获得label
+    public function isOfficialFedex()
+    {
+        return $this->isFedExChannel() &&
+            ($this->order->type == BulkOutboundOrder::TYPE_HOMEDEPOT ||
+                $this->order->type == BulkOutboundOrder::TYPE_OVERSTOCK);
+    }
+
     public function isBillThirdParty()
     {
         if ($this->isUPSChannel()) {
@@ -250,6 +258,15 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
             // FBA或Other 且订单来自2号或3号仓库
             if (($this->order->type == BulkOutboundOrder::TYPE_FBA || $this->order->type == BulkOutboundOrder::TYPE_OTHER) && in_array($this->order->warehouse_id, [2, 3])) {
+                return true;
+            }
+        }
+
+        if ($this->isFedExChannel() || $this->isUPSChannel()) {
+            if ($this->order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $this->order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                if (!$this->order->bill_third_party_account || !$this->order->bill_third_party_postal_code) {
+                    throw new LogicException('bill third party account required.');
+                }
                 return true;
             }
         }
@@ -309,11 +326,17 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         }
 
         if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $channelKey) {
-            return $this->shipping_channel;
+            $s = $this->shipping_channel;
         } else {
-            $shippingChannel = ShippingChannel::get($channelKey, true);
-            return $shippingChannel;
+            $s = ShippingChannel::get($channelKey, true);
         }
+
+        // 指定使用官方fedex渠道
+        if ($this->isOfficialFedex()) {
+            $s->setAttribute('api', 'fedex');
+        }
+
+        return $s;
     }
 
     public function subBoxFulfilled()

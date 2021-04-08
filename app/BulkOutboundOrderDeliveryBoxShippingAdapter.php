@@ -9,6 +9,8 @@
 
 namespace App;
 
+use LogicException;
+
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
     protected $box;
@@ -109,7 +111,10 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     {
         $order = $this->box->delivery->order;
 
-        if (!$order || !$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
+        if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
+            if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                throw new LogicException('bill third party account required.');
+            }
             return [];
         }
 
