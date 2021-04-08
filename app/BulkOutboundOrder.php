@@ -112,6 +112,22 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 }
             ],
             [
+                'name' => 'waiting_for_tracking_confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_WAITING_FOR_TRACKING,
+                'before' => function () {
+                },
+                'after' => function () {
+                    $this->saveStateTable();
+                    $this->performWarehouseHandleItems();
+
+                    // fedex与ups渠道，自动获取tracking
+                    if ($this->autoGetLable()) {
+                        $this->runEvent('confirm_tracking');
+                    }
+                }
+            ],
+            [
                 'name' => 'waiting_for_ship_confirm',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_SHIP,
@@ -159,7 +175,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $this->saveStateTable();
                     $this->autoSetTray();
 
-                    // 如果发货渠道选择的时UPS或FedEx，客户上传箱唛之后，自动获取tracking并确认
+                    // fedex与ups渠道，自动获取tracking
                     if ($this->autoGetLable()) {
                         $this->runEvent('confirm_tracking');
                     }

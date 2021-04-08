@@ -231,6 +231,8 @@ class OutboundOrdersController extends BaseController
             if ($eventName == 'confirm') {
                 if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
                     $order->runEvent('waiting_for_ship_confirm');
+                } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                    $order->runEvent('waiting_for_tracking_confirm');
                 } else if ($order->is_transport) {
                     $order->runEvent('waiting_for_packing_slip_confirm');
                 } else {
