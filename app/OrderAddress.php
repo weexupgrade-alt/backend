@@ -63,6 +63,14 @@ class OrderAddress extends Model implements Auditable
         ]);
     }
 
+    public static function custom($user, $custom)
+    {
+        return array_merge(static::warehouseAddress($user), [
+            'contact_name' => $custom['contact_name'],
+            'phone' => $custom['phone'],
+        ]);
+    }
+
     public static function warehouseAddress($user)
     {
         return Warehouse::find($user->default_warehouse)->toArray();
