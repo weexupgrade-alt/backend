@@ -1510,6 +1510,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
             static::TYPE_FBA => new Services\Charge\Manager\BulkFBAOrderManager($this),
             static::TYPE_WAYFAIR => new Services\Charge\Manager\BulkWayfairOrderManager($this),
+            static::TYPE_HOMEDEPOT => new Services\Charge\Manager\BulkHomedepotOrderManager($this),
+            static::TYPE_OVERSTOCK => new Services\Charge\Manager\BulkOverstockOrderManager($this),
             static::TYPE_VE => new Services\Charge\Manager\BulkVEOrderManager($this),
             static::TYPE_OTHER => new Services\Charge\Manager\BulkOtherOrderManager($this),
         ];
