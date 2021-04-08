@@ -45,6 +45,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const TYPE_VC = 'vc';
     const TYPE_FBA = 'fba';
     const TYPE_WAYFAIR = 'wayfair';
+    const TYPE_HOMEDEPOT = 'homedepot';
+    const TYPE_OVERSTOCK = 'overstock';
     const TYPE_OTHER = 'other';
 
     const STATE_DRAFT = 'draft';
@@ -473,6 +475,96 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
+    public function createHomedepotOrderFromData($deliveries)
+    {
+        if (count($deliveries) > 1) {
+            throw new LogicException('One delivery required.');
+        }
+
+        $delivery = $deliveries[0];
+
+        $boxes = $delivery['boxes'];
+        $formData = $delivery['formData'];
+
+        $addressData = $formData['ship_to'];
+        unset($formData['ship_to']);
+        // 发货信息
+        $delivery = new BulkOutboundOrderDelivery($formData);
+        $this->deliveries()->save($delivery);
+
+        // 地址信息
+        if ($addressData) {
+            if ($delivery->shipTo) {
+                $delivery->shipTo->update($addressData);
+            } else {
+                $deliveryAddress = new OrderAddress($addressData);
+                $delivery->shipTo()->save($deliveryAddress);
+            }
+        }
+
+        foreach ($boxes as $index => $boxData) {
+            $items = $boxData['items'];
+
+            // 每个货物的数量都必须大于0
+            $itemsCount = collect($items)->every(function ($value, $key) {
+                return is_numeric($value['count']) && $value['count'] > 0;
+            });
+
+            if (count($items) == 0 || !$itemsCount) {
+                throw new LogicException(__("exceptions.item-required-for", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            if (!isset($boxData['tracking_no'])) {
+                throw new LogicException(__("exceptions.tracking-required-for", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
+                throw new LogicException(__("exceptions.label-required", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            // 发货信息中包含的货物
+            foreach ($items as $item) {
+                $commodity = BulkCommodity::query()
+                    ->withoutDisabled()
+                    ->where('id', $item['id'])
+                    ->where('user_id', \Auth::user()->id)
+                    ->first();
+
+                if (!$commodity) {
+                    throw new LogicException('Box' . ($index + 1) . "产品" . $item['id'] . "不存在, 请检查");
+                }
+
+                $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                    'commodity_id' => $item['id'],
+                    'count' => $item['count']
+                ]);
+                $delivery->items()->save($deliveryItem);
+            }
+
+            // 发货信息分箱
+            $newBox = new BulkOutboundOrderDeliveryBox();
+            $newBox->type = 'box';
+            $newBox->tracking_no = $boxData['tracking_no'];
+            $newBox->label_image_url = $boxData['label_image_url'];
+
+            $delivery->boxes()->save($newBox);
+
+            // 发货信息分箱包含的货物
+            foreach ($items as $item) {
+                $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+                $boxItem->commodity_id = $item['id'];
+                $boxItem->count = $item['count'];
+                $newBox->items()->save($boxItem);
+            }
+        }
+    }
+
     public function createWayfairOrderFromData($boxes, $packingSlipB64 = null)
     {
         // 发货信息
@@ -571,7 +663,22 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (!$isTransport) {
                 $items = $deliveryData['commodities'];
             } else if ($isTransport && isset($deliveryData['boxes'])) {
-                // $deliveries["boxes"]: [{"entryId": "头程号ASN", "boxIndex": "箱号", "box_id": 123, "items": [{"commodity_id": 1, "barCode": "条码", "SKU": "SKU", "count": 1}]}]
+                // $deliveries["boxes"]:
+                // [
+                //     {
+                //         "entryId": "头程号ASN",
+                //         "boxIndex": "箱号",
+                //         "box_id": 123,
+                //         "items": [
+                //             {
+                //                 "commodity_id": 1,
+                //                 "barCode": "条码",
+                //                 "SKU": "SKU",
+                //                 "count": 1
+                //             }
+                //         ]
+                //     }
+                // ]
                 $boxes = $deliveryData['boxes'];
                 $items = [];
                 foreach ($boxes as $box) {

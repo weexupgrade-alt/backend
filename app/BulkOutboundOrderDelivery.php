@@ -24,6 +24,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'packing_slip_url',
         'bill_of_landing',
         'third_part_order_id',
+        'ship_from',
         'order_id',
         'is_partnered',
         'shipment_type',
@@ -31,7 +32,13 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'remark',
     ];
 
-    protected $appends = ['unfit_custom_channel_barcodes'];
+    protected $appends = [
+        'unfit_custom_channel_barcodes'
+    ];
+
+    protected $casts = [
+        'ship_from' => 'array',
+    ];
 
     public function shipTo()
     {

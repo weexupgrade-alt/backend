@@ -169,16 +169,24 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $type = $request->input('type');
         $isTransport = $request->input('isTransport', false);
-        // $deliveries["boxes"]: [{"entryId": "头程号ASN", "boxIndex": "箱号", "box_id": 123, "items": [{"commodity_id": 1, "barCode": "条码", "SKU": "SKU", "count": 1}]}]
+        $billThirdParty = $request->json('billThirdParty', []);
+
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
-        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $isTransport) {
+        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport) {
             $order = new BulkOutboundOrder();
 
             $order->is_transport = $isTransport;
             if ($isTransport) {
                 $order->transport_meta = $deliveries;
+            }
+
+            if (isset($billThirdParty['bill_third_party_account'])) {
+                $order->bill_third_party_account = $billThirdParty['bill_third_party_account'];
+            }
+            if (isset($billThirdParty['bill_third_party_postal_code'])) {
+                $order->bill_third_party_postal_code = $billThirdParty['bill_third_party_postal_code'];
             }
 
             $order->warehouse_id = $warehouseId;
@@ -188,6 +196,8 @@ class OutboundOrdersController extends BaseController
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
                 $order->createWayfairOrderFromData($boxes);
+            } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                $order->createHomedepotOrderFromData($deliveries);
             } else {
                 $order->createOrderFromData($deliveries, $isTransport);
             }

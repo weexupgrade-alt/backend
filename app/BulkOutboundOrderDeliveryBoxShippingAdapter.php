@@ -44,6 +44,10 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function shipFromAddress()
     {
+        $shipFrom = new BulkOutboundOrderShipFrom($this->box->delivery->ship_from);
+        if ($shipFrom->isValidate()) {
+            return (object) $shipFrom->toArray();
+        }
         return (object) OrderAddress::warehouse($this->box->delivery->order->user);
     }
 
@@ -70,7 +74,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function references()
     {
         return [
-            $this->box->delivery->reference_1 ?? 'N/A', $this->box->delivery->reference_2
+            $this->box->delivery->reference_1 ?? 'N/A',
+            $this->box->delivery->reference_2
         ];
     }
 
