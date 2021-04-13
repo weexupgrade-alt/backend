@@ -185,4 +185,8 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
     public function isSigcon()
     {
     }
+
+    public function getBillThirdParty()
+    {
+    }
 }
