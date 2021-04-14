@@ -67,7 +67,17 @@ class FedEx extends LogisticsService
 
     protected function getPackageItemUnits()
     {
-        return 'kg';
+        return 'lb';
+    }
+
+    protected function getPackageDimensions()
+    {
+        return [
+            "length" => $this->order->length,
+            "width" => $this->order->width,
+            "height" => $this->order->height,
+            "units" => "in"
+        ];
     }
 
     protected function getPackageWeight()

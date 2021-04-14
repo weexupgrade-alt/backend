@@ -138,8 +138,8 @@ class Ups extends Carrier
                     'Code' => 'IN'
                 ],
                 'Length' => (string) DimensionWithUnit::dimensionInUnit($orderLength, 'in'),
-                'Width' => (string)  DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
-                'Height' => (string)  DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
+                'Width' => (string) DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
+                'Height' => (string) DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
             ],
             'PackageWeight' => $this->orderWeight()
         ];

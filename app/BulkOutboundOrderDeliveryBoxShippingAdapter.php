@@ -19,9 +19,11 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $orderId;
     public $warehouse_id;
     public $weight;
-    public $length = 0;
-    public $width = 0;
-    public $height = 0;
+
+    // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1*1*1
+    public $length = 1;
+    public $width = 1;
+    public $height = 1;
 
     public function __construct($box, $channel)
     {

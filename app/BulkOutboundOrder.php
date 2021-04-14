@@ -512,6 +512,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $boxes = $delivery['boxes'];
         $formData = $delivery['formData'];
 
+        $channel = $formData['shipping_channel_key'];
         $addressData = $formData['ship_to'];
         unset($formData['ship_to']);
         // 发货信息
@@ -542,13 +543,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if (!isset($boxData['tracking_no'])) {
+            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM && !isset($boxData['tracking_no'])) {
                 throw new LogicException(__("exceptions.tracking-required-for", [
                     'key' => 'Box' . ($index + 1)
                 ]));
             }
 
-            if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
+            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM && !isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
                 throw new LogicException(__("exceptions.label-required", [
                     'key' => 'Box' . ($index + 1)
                 ]));
@@ -576,8 +577,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
-            $newBox->tracking_no = $boxData['tracking_no'];
-            $newBox->label_image_url = $boxData['label_image_url'];
+            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM) {
+                $newBox->tracking_no = $boxData['tracking_no'];
+                $newBox->label_image_url = $boxData['label_image_url'];
+            }
 
             $delivery->boxes()->save($newBox);
 
