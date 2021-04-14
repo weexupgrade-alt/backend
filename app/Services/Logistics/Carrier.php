@@ -207,6 +207,10 @@ abstract class Carrier
 
     protected function getPackageDescription()
     {
+        if ($this->order->getOrderType() == \App\DirectOrder::class) {
+            return 'gift';
+        }
+
         return $this->order->shipItems()->map(function ($item) {
             return $item->commodity->SKU;
         })->implode(',');
