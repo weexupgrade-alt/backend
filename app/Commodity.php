@@ -454,6 +454,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $warehouse = $this->warehouses()
             ->where('warehouse_id', $warehouseId)
+            ->lockForUpdate()
             ->first();
 
         if (!$warehouse) {
@@ -471,6 +472,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $warehouse = $this->warehouses()
             ->where('warehouse_id', $warehouseId)
+            ->lockForUpdate()
             ->first();
 
         if (!$warehouse) {
