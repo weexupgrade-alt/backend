@@ -66,7 +66,6 @@ class OutboundOrdersController extends BaseController
             ->where('is_mws', false)
             ->where('warehouse_id', $warehouseId);
 
-
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
