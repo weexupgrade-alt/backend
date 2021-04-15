@@ -146,6 +146,7 @@ class BulkCommodity extends Commodity implements Auditable
     {
         $warehouse = $this->warehouses()
             ->where('warehouse_id', $warehouseId)
+            ->lockForUpdate()
             ->first();
 
         if (!$warehouse) {
@@ -174,6 +175,7 @@ class BulkCommodity extends Commodity implements Auditable
         $count = $count > 0 ? $count : 0;
         $warehouse = $this->warehouses()
             ->where('warehouse_id', $warehouseId)
+            ->lockForUpdate()
             ->first();
 
         if (!$warehouse) {

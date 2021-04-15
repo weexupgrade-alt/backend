@@ -201,6 +201,7 @@ class OutboundOrdersController extends BaseController
             $order->setBillThirdParty($billThirdParty);
 
             $order->is_transport = $isTransport;
+
             if ($isTransport) {
                 $order->transport_meta = $deliveries;
             }
