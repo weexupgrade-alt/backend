@@ -23,7 +23,7 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::get('warehouse-entries/{id}/count-tail', 'WarehouseEntriesController@countDetail')->name('warehouse-entries.count.detail');
 
     //订单
-    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.commodities.batch-store');
+    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
 
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('outbound-orders.change-state');
 

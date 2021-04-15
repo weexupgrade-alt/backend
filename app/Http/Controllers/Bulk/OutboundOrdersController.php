@@ -15,8 +15,11 @@ use Exception;
 use App\Helper;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\OrderAddress;
-use App\Services\ExcelReader\WayfairBulkOutboundOrderReader;
+use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
+use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
+use App\Services\ExcelReader\BulkOutboundOrderWayfairReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
+use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Excel;
@@ -41,6 +44,9 @@ class OutboundOrdersController extends BaseController
         $search = $request->all();
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
 
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search)
             ->select(DB::raw("*,
@@ -67,6 +73,17 @@ class OutboundOrdersController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
 
             $query->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($exportExcel) {
+            if ($ids) {
+                $query->whereIn('id', explode(',', $ids));
+            }
+
+            return (new BulkOutboundOrderWriter(
+                ['resources' => $query->get(), 'warehouseId' => $warehouseId],
+                \Auth::user()->id . '大宗订单列表.csv'
+            ))->download();
         }
 
         $orders = $query->orderBy('created_at', 'desc')
@@ -174,6 +191,10 @@ class OutboundOrdersController extends BaseController
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
+        if (is_null($type) || !in_array($type, BulkOutboundOrder::supportType())) {
+            throw new LogicException("Unknown order type.");
+        }
+
         \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport) {
             $order = new BulkOutboundOrder();
 
@@ -203,8 +224,18 @@ class OutboundOrdersController extends BaseController
 
     public function batchStore(Request $request)
     {
+        $type = $request->input('type');
+
         try {
-            $orderReader = new WayfairBulkOutboundOrderReader();
+            if ($type == BulkOutboundOrder::TYPE_WAYFAIR) {
+                $orderReader = new BulkOutboundOrderWayfairReader();
+            } else if ($type == BulkOutboundOrder::TYPE_HOMEDEPOT) {
+                $orderReader = new BulkOutboundOrderHomedepotReader();
+            } else if ($type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                $orderReader = new BulkOutboundOrderOverstockReader();
+            } else {
+                throw new LogicException("Unknown order type.");
+            }
             Excel::import($orderReader, $request->file('file'));
             $count = $orderReader->getRowCount();
         } catch (\Exception $e) {

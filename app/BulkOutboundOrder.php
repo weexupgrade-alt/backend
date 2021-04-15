@@ -349,6 +349,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             static::TYPE_FBA,
             static::TYPE_VC,
             static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
             static::TYPE_OTHER
         ];
     }
@@ -359,6 +361,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             ['type' => static::TYPE_VC, 'name' => 'VC'],
             ['type' => static::TYPE_FBA, 'name' => 'FBA'],
             ['type' => static::TYPE_WAYFAIR, 'name' => 'Wayfair'],
+            ['type' => static::TYPE_HOMEDEPOT, 'name' => 'Homedepot'],
+            ['type' => static::TYPE_OVERSTOCK, 'name' => 'Overstock'],
             ['type' => static::TYPE_OTHER, 'name' => '其它']
         ];
     }
