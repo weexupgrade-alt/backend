@@ -517,7 +517,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $formData = $delivery['formData'];
 
         $channel = $formData['shipping_channel_key'];
-        $addressData = $formData['ship_to'];
+        $addressData = isset($formData['ship_to']) ? $formData['ship_to'] : null;
         unset($formData['ship_to']);
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery($formData);
@@ -689,8 +689,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             $formData = $deliveryData['formData'];
-            $addressData = $formData['consigneeAddress'];
 
+            $addressData = isset($formData['consigneeAddress']) ? $formData['consigneeAddress'] : null;
             unset($formData['consigneeAddress']);
 
             if (!$isTransport) {
