@@ -151,16 +151,28 @@ class OutboundOrdersController extends BaseController
 
     public function update($id, Request $request)
     {
+        $isTransport = $request->input('isTransport', false);
+        $billThirdParty = $request->json('billThirdParty', []);
+
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
         $order = $this->orderQuery()->find($id);
 
-        \DB::transaction(function () use ($order, $deliveries, $boxes) {
+        \DB::transaction(function () use ($order, $deliveries, $boxes, $billThirdParty, $isTransport) {
+            $order->setBillThirdParty($billThirdParty);
+
+            $order->is_transport = $isTransport;
+            $order->transport_meta = $isTransport ? $deliveries : null;
+
+            $order->save();
+
             $order->deliveries()->delete();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
                 $order->createWayfairOrderFromData($boxes);
+            } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                $order->createHomedepotOrderFromData($deliveries);
             } else {
                 $order->createOrderFromData($deliveries, $order->is_transport);
             }
