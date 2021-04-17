@@ -116,6 +116,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_TRACKING,
                 'before' => function () {
+                    $this->validateShippingChannel();
                 },
                 'after' => function () {
                     $this->saveStateTable();
@@ -455,6 +456,20 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         return 0;
+    }
+
+    public function validateShippingChannel()
+    {
+        foreach ($this->deliveries as $delivery) {
+            if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
+                if ($this->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $this->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                    if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
+                        throw new LogicException('bill third party account required.');
+                    }
+                    return true;
+                }
+            }
+        }
     }
 
     public function validateOrderItems()
