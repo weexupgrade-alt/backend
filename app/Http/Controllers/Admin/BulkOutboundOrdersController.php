@@ -176,7 +176,7 @@ class BulkOutboundOrdersController extends BaseController
         $tempStoragesCount = [];
 
         $orders = BulkOutboundOrder::whereIn('id', $ids)
-            ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
+            ->where('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 
@@ -220,6 +220,7 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response($availableOrderIds);
     }
 
+    // 批量打印大宗订单label；合并多个PDF为一个PDF
     public function printLabels(Request $request)
     {
         $ids = $request->input('ids');
@@ -227,7 +228,7 @@ class BulkOutboundOrdersController extends BaseController
 
         $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('id', $ids)
-            ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
+            ->where('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 

@@ -159,6 +159,10 @@ class OutboundOrdersController extends BaseController
 
         $order = $this->orderQuery()->find($id);
 
+        if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
+            throw new LogicException("State draft required.");
+        }
+
         \DB::transaction(function () use ($order, $deliveries, $boxes, $billThirdParty, $isTransport) {
             $order->setBillThirdParty($billThirdParty);
 
@@ -185,7 +189,7 @@ class OutboundOrdersController extends BaseController
     {
         $type = $request->input('type');
 
-        if (is_null($type) || !in_array($type, BulkOutboundOrder::supportType())) {
+        if (is_null($type) || !in_array($type, BulkOutboundOrder::supportOrderTypes())) {
             return $this->response(['types' => BulkOutboundOrder::types(),]);
         }
 
@@ -202,7 +206,7 @@ class OutboundOrdersController extends BaseController
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
-        if (is_null($type) || !in_array($type, BulkOutboundOrder::supportType())) {
+        if (is_null($type) || !in_array($type, BulkOutboundOrder::supportOrderTypes())) {
             throw new LogicException("Unknown order type.");
         }
 
@@ -267,11 +271,9 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
-                if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
+                if ($order->canMarkBarcodes()) {
                     $order->runEvent('waiting_for_ship_confirm');
-                } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
-                    $order->runEvent('waiting_for_tracking_confirm');
-                } else if ($order->is_transport) {
+                } else if ($order->canTransport()) {
                     $order->runEvent('waiting_for_packing_slip_confirm');
                 } else {
                     if ($order->noAutoSubBox()) {

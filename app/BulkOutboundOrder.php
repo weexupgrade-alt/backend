@@ -112,27 +112,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 }
             ],
             [
-                'name' => 'waiting_for_tracking_confirm',
-                'from' => static::STATE_DRAFT,
-                'to' => static::STATE_WAITING_FOR_TRACKING,
-                'before' => function () {
-                    $this->validateShippingChannel();
-                },
-                'after' => function () {
-                    $this->saveStateTable();
-                    $this->performWarehouseHandleItems();
-
-                    // fedex与ups渠道，自动获取tracking
-                    if ($this->autoGetLable()) {
-                        $this->runEvent('confirm_tracking');
-                    }
-                }
-            ],
-            [
                 'name' => 'waiting_for_ship_confirm',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
+                    $this->validateShippingChannel();
                 },
                 'after' => function () {
                     $this->saveStateTable();
@@ -334,6 +318,22 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ]);
     }
 
+    // 可打印条码水印
+    public function canMarkBarcodes()
+    {
+        return in_array($this->type, [
+            static::TYPE_VE,
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+        ]);
+    }
+
+    public function canTransport()
+    {
+        return $this->is_transport;
+    }
+
     // 判断是否需要自动分箱 （总数量/总sku数<3 不需要分箱）
     public function noAutoSubBox()
     {
@@ -344,7 +344,17 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return round($itemsTotal / count($skus), 1) < 3;
     }
 
-    public static function supportType()
+    // 支持批量打印的大宗订单类型
+    public static function batchPrintStates()
+    {
+        return [
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+        ];
+    }
+
+    public static function supportOrderTypes()
     {
         return [
             static::TYPE_FBA,
