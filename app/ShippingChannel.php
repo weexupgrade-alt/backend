@@ -751,6 +751,12 @@ class ShippingChannel
         });
     }
 
+    public function getSigconPrice()
+    {
+        $apiParams = $this->getAttribute('api_params');
+        return isset($apiParams['sigconPrice']) ? $apiParams['sigconPrice'] : null;
+    }
+
     public function isPlusPackage()
     {
         return ends_with($this->getAttribute('key'), ['PLUS', '+']);

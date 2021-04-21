@@ -134,10 +134,10 @@ class OutboundOrderManager extends ChargeManager
     {
         $chargeName = static::CHARGE_NAME_SIGCON;
 
-        $apiParams = $this->chargeable->getShippingChannel()->getAttribute('api_params');
+        $sigconPrice = $this->chargeable->getShippingChannel()->getSigconPrice();
 
-        if ($this->chargeable->isSigcon() && isset($apiParams['sigconPrice'])) {
-            $charge = $apiParams['sigconPrice'];
+        if ($this->chargeable->isSigcon() && $sigconPrice) {
+            $charge = $sigconPrice;
         } else {
             $charge = null;
         }

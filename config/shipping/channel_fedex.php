@@ -12,9 +12,14 @@ return [
         'chinese_name' => 'FedEx',
         'english_name' => 'FedEx',
         'api' => 'ck1_fedex',
+        // 自有FedEx渠道，支持签名费
+        // 'api' => 'fedex',
         'api_params' => [
             'Service' => [
-                'Code' => 'ULC'
+                'Code' => 'ULC',
+                // 自有FedEx渠道，支持签名费
+                // 'sigconPrice' => 3.25,
+                // 'requiredMeta' => ['service'],
             ],
         ],
         'weight_limit' => '0-150',
