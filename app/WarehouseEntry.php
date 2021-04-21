@@ -6,17 +6,26 @@ use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Traits\StateMachine;
 use App\Services\Inventory\AssignWarehouse;
 use DB;
 
 class WarehouseEntry extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use StateMachine;
     use SoftDeletes;
     use AssignWarehouse;
 
+    const STATE_DRAFT = 'draft';
+    const STATE_CONFIRMED = 'confirmed';
     const STATE_SHIPPING = 'shipping';
+    const STATE_RESERVED = 'reserved';
     const STATE_ON_SHELVES = 'on_shelves';
+
+    const TYPE_EXPRESS = 'express'; // 快递
+    const TYPE_PARTLY = 'partly'; // 散卡
+    const TYPE_FULL = 'full'; // 整柜
 
     protected $fillable = [
         'trackingNumber',
@@ -30,12 +39,71 @@ class WarehouseEntry extends AppModel implements Auditable
         'boxes_count',
         'warehouse_id',
         'user_id',
+        'commercial_invoice_url',
+        'packing_list_url',
+        'customs_file_url',
+        'entry_type', // 头程类型
+        'is_official_shipper' // 是否至美通自营
     ];
 
     protected $appends = [
         'total_items_count',
         'total_items_real_count',
     ];
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $states = [
+            static::STATE_DRAFT, // 草稿
+            static::STATE_CONFIRMED, // 已确认
+            static::STATE_SHIPPING, // 在途
+            static::STATE_RESERVED, // 已预约
+            static::STATE_ON_SHELVES, // 已上架
+        ];
+
+        $defaultState = static::STATE_DRAFT;
+
+        $events = [
+            [
+                'name' => 'confirm',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_CONFIRMED,
+                'before' => function () {
+                },
+                'after' => function () {
+                },
+            ],
+            [
+                'name' => 'confirm_shipping',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_SHIPPING,
+            ],
+            [
+                'name' => 'approved',
+                'from' => static::STATE_CONFIRMED,
+                'to' => static::STATE_SHIPPING,
+            ],
+            [
+                'name' => 'approve_failed',
+                'from' => static::STATE_CONFIRMED,
+                'to' => static::STATE_DRAFT,
+            ],
+            [
+                'name' => 'reserved',
+                'from' => static::STATE_SHIPPING,
+                'to' => static::STATE_RESERVED,
+            ],
+            [
+                'name' => 'finished',
+                'from' => static::STATE_RESERVED,
+                'to' => static::STATE_ON_SHELVES,
+            ],
+        ];
+
+        $this->createMachine($states, $defaultState, $events);
+    }
 
     public function boxes()
     {
@@ -95,7 +163,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public static function initState()
     {
-        return 'shipping';
+        return static::STATE_DRAFT;
     }
 
     public function allMounted()

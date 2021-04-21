@@ -127,6 +127,21 @@ trait WarehouseEntriesController
 
     public function store(Request $request)
     {
+        $isOfficial = $request->input('data.isOfficialShipper');
+        $trackingNumber = $request->input('data.number');
+
+        $commercialInvoiceUrl = $request->input('data.commercialInvoiceUrl');
+        $packingListUrl = $request->input('data.packingListUrl');
+        $customsFileUrl = $request->input('data.customsFileUrl');
+
+        if ($isOfficial && !$commercialInvoiceUrl && !$packingListUrl && !$customsFileUrl) {
+            throw new LogicException("Commercial Invoice/Packing List/Customs File required.");
+        }
+
+        if (!$isOfficial && !$trackingNumber) {
+            throw new LogicException("Tracking Number required.");
+        }
+
         $boxes = $request->input('data.boxes');
         $type = $request->input('data.type');
         $isTransport = $request->input('data.isTransport', false);
@@ -247,6 +262,75 @@ trait WarehouseEntriesController
         }
 
         return $this->response();
+    }
+
+    public function confirm(Request $request, $id)
+    {
+        $warehouseEntry = $this->findResourceById($id);
+
+        try {
+            if (!$warehouseEntry) {
+                throw new LogicException('找不到头程' . $id);
+            }
+
+            if ($warehouseEntry->is_official_shipper) {
+                $warehouseEntry->runEvent('confirm');
+            } else {
+                $warehouseEntry->runEvent('confirm_shipping');
+            }
+
+            return $this->response();
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
+    }
+
+    public function reserve(Request $request, $id)
+    {
+        $warehouseEntry = $this->findResourceById($id);
+
+        try {
+            if (!$warehouseEntry) {
+                throw new LogicException('找不到头程' . $id);
+            }
+
+            $warehouseEntry->runEvent('reserved');
+
+            return $this->response();
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
+    }
+
+    public function approve(Request $request, $id)
+    {
+        $approved = $request->input('approved', false);
+        $questionRemark = $request->input('questionRemark');
+
+        $warehouseEntry = $this->findResourceById($id);
+
+        try {
+            if (!$warehouseEntry) {
+                throw new LogicException('找不到头程' . $id);
+            }
+
+            if (!$warehouseEntry->is_official_shipper) {
+                throw new LogicException("非自营承运的头程" . $id);
+            }
+
+            if ($approved) {
+                $warehouseEntry->runEvent('approved');
+            } else {
+                $warehouseEntry->questionRemark = $questionRemark;
+                $warehouseEntry->save();
+
+                $warehouseEntry->runEvent('approve_failed');
+            }
+
+            return $this->response();
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
     }
 
     public function requestCount(Request $request, $id)
