@@ -271,7 +271,7 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
-                if ($order->canMarkBarcodes()) {
+                if (in_array($order->type, BulkOutboundOrder::confirmToShipStates())) {
                     $order->runEvent('waiting_for_ship_confirm');
                 } else if ($order->canTransport()) {
                     $order->runEvent('waiting_for_packing_slip_confirm');

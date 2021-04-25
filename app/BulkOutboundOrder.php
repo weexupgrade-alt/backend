@@ -117,6 +117,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
                     $this->validateShippingChannel();
+                    if (!$this->autoGetLable()) {
+                        throw new LogicException('get label failed.');
+                    }
                 },
                 'after' => function () {
                     $this->saveStateTable();
@@ -322,11 +325,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canMarkBarcodes()
     {
         return in_array($this->type, [
-            static::TYPE_VE,
             static::TYPE_WAYFAIR,
             static::TYPE_HOMEDEPOT,
             static::TYPE_OVERSTOCK,
         ]);
+    }
+
+    public function canGetLabel()
+    {
+        return $this->type != static::TYPE_WAYFAIR;
     }
 
     public function canTransport()
@@ -348,6 +355,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function batchPrintStates()
     {
         return [
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+        ];
+    }
+
+    public static function confirmToShipStates()
+    {
+        return [
+            static::TYPE_VE,
             static::TYPE_WAYFAIR,
             static::TYPE_HOMEDEPOT,
             static::TYPE_OVERSTOCK,
@@ -1395,8 +1412,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function markBarcodesToPDF()
     {
-        // 非wayfair订单或label地址为空
-        if ($this->type != self::TYPE_WAYFAIR) {
+        if (!$this->canMarkBarcodes()) {
             return;
         }
 
@@ -1607,6 +1623,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function autoGetLable()
     {
+        if (!$this->canGetLabel()) {
+            return false;
+        }
+
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
@@ -1630,10 +1650,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         }
 
-        //如果订单delivery渠道全部是fedex或者ups 则返回true
         if (count($this->deliveries) == $count) {
             return true;
         }
+
         return false;
     }
 
