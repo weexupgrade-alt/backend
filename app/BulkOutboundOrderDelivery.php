@@ -60,6 +60,21 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
     }
 
+    public static function supportShippingChannels($hasTruck = false)
+    {
+        $channels = [
+            static::TYPE_SHIPPING_CHANNEL_FEDEX,
+            static::TYPE_SHIPPING_CHANNEL_UPS,
+            static::TYPE_SHIPPING_CHANNEL_CUSTOM,
+        ];
+
+        if ($hasTruck) {
+            $channels[] = static::TYPE_SHIPPING_CHANNEL_TRUCK;
+        }
+
+        return $channels;
+    }
+
     public static function calcRef2($user_id, $type)
     {
         $today = date('Ymd');

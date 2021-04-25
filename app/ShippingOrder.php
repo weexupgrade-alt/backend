@@ -105,30 +105,30 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function getServiceChargeRate()
     {
-        $shippingChannel = $this->getShippingChannel();
+        $shippingChannel = $this->();
         return $shippingChannel ? $shippingChannel->getAttribute('service_charge_rate') : 0;
     }
 
     public function getFuleRate()
     {
-        $shippingChannel = $this->getShippingChannel();
+        $shippingChannel = $this->();
         return $shippingChannel ? $shippingChannel->getAttribute('fule_rate') : 0;
     }
 
     public function needBarCodeOnLabel()
     {
-        return isset($this->getShippingChannel()->getAttribute('label_watermark_params')['barCode']);
+        return isset($this->()->getAttribute('label_watermark_params')['barCode']);
     }
 
     public function hasPriceBeforeLabel()
     {
-        $shippingChannel = $this->getShippingChannel();
+        $shippingChannel = $this->();
         return $shippingChannel ? $shippingChannel->getAttribute('has_price_before_label') : false;
     }
 
     public function returnOrderIDLabel()
     {
-        $shippingChannel = $this->getShippingChannel();
+        $shippingChannel = $this->();
         return $shippingChannel ? $shippingChannel->getAttribute('return_order_id_label') : false;
     }
 
@@ -171,7 +171,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->orderId;
     }
 
-    public function getShippingChannelMeta()
+    public function Meta()
     {
         return $this->shipping_channel_meta;
     }
@@ -483,7 +483,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      */
     public function getLabelImageUrlAttribute()
     {
-        if (!$this->getShippingChannel()) {
+        if (!$this->()) {
             return null;
         }
 
@@ -521,7 +521,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      */
     public function labelCropParams()
     {
-        $labelImageParams = $this->getShippingChannel()->labelImageParams();
+        $labelImageParams = $this->()->labelImageParams();
 
         if (is_null($labelImageParams)) {
             return null;
@@ -536,7 +536,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      * @return \App\ShippingChannel ShippingChannel
      * @throws LogicException
      */
-    public function getShippingChannel()
+    public function ()
     {
         if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $this->shipping_channel_key) {
             return $this->shipping_channel;
@@ -554,7 +554,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function getTrackUrl()
     {
-        if (is_null($this->getShippingChannel())) {
+        if (is_null($this->())) {
             return null;
         }
 
@@ -562,7 +562,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             return null;
         }
 
-        return $this->getShippingChannel()->getTrackUrl($this->tracking_no);
+        return $this->()->getTrackUrl($this->tracking_no);
     }
 
     /**
@@ -579,7 +579,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             // return $this->shipping_charge;
         }
 
-        $channel = $this->getShippingChannel();
+        $channel = $this->();
 
         if (is_null($channel)) {
             throw new LogicException('Cant get shipping channel', 200);
@@ -609,13 +609,13 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function isSetZoneTable()
     {
-        $channel = $this->getShippingChannel();
+        $channel = $this->();
         return $channel->isSetZoneTable();
     }
 
     public function isSetPriceTable()
     {
-        $channel = $this->getShippingChannel();
+        $channel = $this->();
         return $channel->isSetPriceTable();
     }
 
@@ -629,7 +629,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         if (!is_null($this->api)) {
             return $this->api;
         } else {
-            $channel = $this->getShippingChannel();
+            $channel = $this->();
             $this->api = $channel->getApiClassInstance($this);
             return $this->api;
         }

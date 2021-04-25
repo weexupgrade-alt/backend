@@ -90,10 +90,12 @@ class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnE
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
             }
 
-            if (!empty($row['shipping_channel_key'])) {
-                $shippingChannel = ShippingChannel::get($row['shipping_channel_key'], true);
-                if (!$shippingChannel) {
-                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $rowIndex]));
+            if (empty($row['shipping_channel_key'])) {
+                throw new LogicException(__("exceptions.shipping-channel-required"));
+            } else {
+                $row['shipping_channel_key'] = strtolower($row['shipping_channel_key']);
+                if (!in_array($row['shipping_channel_key'], BulkOutboundOrderDelivery::supportShippingChannels())) {
+                    throw new LogicException('Unknown shipping channel key.');
                 }
             }
 
