@@ -106,12 +106,13 @@ class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnE
             $this->order->is_transport = false;
             $this->order->user_id = \Auth::user()->id;
             $this->order->type = $this->orderType();
-            $this->order->save();
 
             $this->order->setBillThirdParty([
                 'bill_third_party_account' => $row['bill_third_party_account'],
                 'bill_third_party_postal_code' => $row['bill_third_party_postal_code'],
             ]);
+
+            $this->order->save();
 
             $this->delivery = $this->createDelivery($row);
         }

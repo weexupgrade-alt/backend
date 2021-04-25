@@ -222,9 +222,9 @@ class Ups extends Carrier
 
         if ($this->billThirdParty) {
             $paymentInformation['ShipmentCharge']['BillThirdParty'] = [
-                'AccountNumber' => $this->billThirdPartyAccount,
+                'AccountNumber' => trim($this->billThirdPartyAccount),
                 'Address' => [
-                    'PostalCode' => $this->billThirdPartyPostalCode,
+                    'PostalCode' => trim($this->billThirdPartyPostalCode),
                     'CountryCode' => 'US'
                 ]
             ];
