@@ -23,6 +23,7 @@ use PhpOffice\PhpSpreadsheet\Cell\Cell;
 class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $order = null;
+    private $delivery = null;
     private $rowsCount = 0;
 
     public function __construct()
@@ -35,8 +36,8 @@ class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnE
                 '收件姓名' => 'shipto|contact_man',
                 '收件电话' => 'shipto|phone',
                 '收件邮箱' => 'shipto|email',
-                '收件地址1' => 'shipto|address1',
-                '收件地址2' => 'shipto|address2',
+                '收件地址1' => 'shipto|street1',
+                '收件地址2' => 'shipto|street2',
                 '收件城市' => 'shipto|city',
                 '收件州' => 'shipto|state',
                 '收件国家' => 'shipto|country',
@@ -85,7 +86,7 @@ class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnE
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
-        if (!empty($row['shipto|address1'])) {
+        if (!empty($row['shipto|street1'])) {
             if (!isset($row['warehouse_id'])) {
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
             }
@@ -112,7 +113,7 @@ class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnE
                 'bill_third_party_postal_code' => $row['bill_third_party_postal_code'],
             ]);
 
-            $delivery = $this->createDelivery($row);
+            $this->delivery = $this->createDelivery($row);
         }
 
         if (!$this->hasItems()) {
@@ -123,7 +124,7 @@ class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnE
             throw new LogicException("Line: $rowIndex 产品条码必填");
         }
 
-        $this->createBoxes($delivery, $row, $rowIndex);
+        $this->createBoxes($this->delivery, $row, $rowIndex);
     }
 
     private function createDelivery($row)
@@ -148,7 +149,7 @@ class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnE
             'state' => $row['shipto|state'],
             'city' => $row['shipto|city'],
             'phone' => $row['shipto|phone'] ?: null,
-            'contact_name' => $row['shipto|contact_name'],
+            'contact_name' => $row['shipto|contact_man'],
         ];
         $deliveryAddress = new OrderAddress($addressData);
         $delivery->shipTo()->save($deliveryAddress);
