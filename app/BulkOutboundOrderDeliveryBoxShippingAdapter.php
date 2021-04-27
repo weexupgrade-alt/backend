@@ -36,9 +36,9 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $packingMaterial = $box->packingMaterial;
         // PackingMaterial 长宽高的单位都是in(英尺)
         if ($packingMaterial) {
-            $this->height = new DimensionWithUnit($packingMaterial->height, 'in');
-            $this->width = new DimensionWithUnit($packingMaterial->width, 'in');
-            $this->length = new DimensionWithUnit($packingMaterial->length, 'in');
+            $this->height = (string)DimensionWithUnit::dimensionInUnit($packingMaterial->height, 'in');
+            $this->width = (string)DimensionWithUnit::dimensionInUnit($packingMaterial->width, 'in');
+            $this->length = (string)DimensionWithUnit::dimensionInUnit($packingMaterial->length, 'in');
         }
     }
 
