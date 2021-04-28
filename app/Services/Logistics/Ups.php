@@ -547,7 +547,7 @@ class Ups extends Carrier
             return [
                 "extra_price" => $price,
                 "over_long_weight" => $overlengthWeight,
-                "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                 "over_weight" => $overWeight,
             ];
         }
