@@ -103,6 +103,7 @@ class FedEx extends LogisticsService
         $calcLength = $length + ($width + $height) * 2;
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
+        $overlength2 = $calcLength > 267 && $calcLength <= 330;
         $overlengthWeight = $overlength ? 90 : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
@@ -113,6 +114,10 @@ class FedEx extends LogisticsService
 
         if ($overlength) {
             $priceList[] = 105;
+        }
+
+        if ($overlength2) {
+            $priceList[] = 10;
         }
 
         if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
