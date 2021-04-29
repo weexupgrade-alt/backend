@@ -44,6 +44,22 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\OutboundOrder::where('created_at', '>=', '2021-02-01 00:00:00')
+            ->whereIn('shipping_channel_key', ['FedEx', 'UPS_Grd'])
+            ->where('state', \App\OutboundOrder::STATE_FINISHED)
+            ->get();
+        foreach ($orders as $order) {
+            $length =  \App\DimensionWithUnit::dimensionInUnit($order->length, 'cm');
+            $width =  \App\DimensionWithUnit::dimensionInUnit($order->width, 'cm');
+            $height =  \App\DimensionWithUnit::dimensionInUnit($order->height, 'cm');
+
+            $calcLength = $length + ($width + $height) * 2;
+            $overlength2 = $calcLength > 267 && $calcLength <= 330;
+
+            $this->line($order->orderId . ',' . $order->id . ',' . $length . ',' . $width . ',' . $height . ',' . $calcLength . ',' . (int)$overlength2);
+        }
+        exit();
+
         $storages = \App\BulkStorageHistory::whereNull('released_at')->whereNull('last_paid_at')->get();
         foreach ($storages as $storage) {
             if ($storage->created_at != $storage->held_at) {

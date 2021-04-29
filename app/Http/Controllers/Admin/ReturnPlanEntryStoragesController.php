@@ -9,6 +9,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\ModelLog;
 use Illuminate\Http\Request;
+use LogicException;
 
 class ReturnPlanEntryStoragesController extends BaseController
 {
@@ -111,6 +112,10 @@ class ReturnPlanEntryStoragesController extends BaseController
                     $commodity = BulkCommodity::find($item->commodity_id);
                     $beforeCount = $commodity->storageCountByWarehouseId($warehouseId);
                     $afterCount = $commodity->storageCountByWarehouseId($warehouseId) - $item->mounted_count;
+
+                    if ($afterCount < 0) {
+                        throw new LogicException("mounted count greater than storage count.");
+                    }
 
                     $container->logs()->save(ModelLog::build('bulk-commodity-storage-change', [
                         'change-type' => 'delete-plan',
