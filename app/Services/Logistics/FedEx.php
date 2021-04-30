@@ -100,27 +100,23 @@ class FedEx extends LogisticsService
         $width =  DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
         $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
+        $lengthArr = [$length, $width, $height];
+        rsort($lengthArr);
+
         $calcLength = $length + ($width + $height) * 2;
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
         $overlength2 = $calcLength > 267 && $calcLength <= 330;
-        $overlengthWeight = $overlength ? 90 : 0;
+        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
         $overWeight = $calcWeight > 50;
 
-        $lengthArr = [$length, $width, $height];
-        rsort($lengthArr);
-
-        if ($overlength) {
+        if ($overlength || $lengthArr[0] > 243) {
             $priceList[] = 105;
         }
 
-        if ($overlength2) {
-            $priceList[] = 10;
-        }
-
-        if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
+        if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
             $priceList[] = 13;
         }
 

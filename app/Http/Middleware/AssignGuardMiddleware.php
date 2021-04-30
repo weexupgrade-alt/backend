@@ -16,10 +16,15 @@ class AssignGuardMiddleware
     public function handle($request, Closure $next, $guard = null)
     {
         $urlToken = $request->input('token');
+        // $warehouseId = $request->input("warehouseId");
 
         if ($urlToken) {
-            $request->headers->set('authorization', 'Bearer '.$urlToken);
+            $request->headers->set('authorization', 'Bearer ' . $urlToken);
         }
+
+        // if (!$warehouseId && $request->method() == 'GET') {
+        //     $request->query->remove('warehouseId');
+        // }
 
         if ($guard != null)
             auth()->shouldUse($guard);

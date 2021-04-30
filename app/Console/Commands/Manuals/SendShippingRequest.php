@@ -48,6 +48,7 @@ class SendShippingRequest extends Command
             ->whereIn('shipping_channel_key', ['FedEx', 'UPS_Grd'])
             ->where('state', \App\OutboundOrder::STATE_FINISHED)
             ->get();
+        // 判断订单是否有收过比13刀更多的附加费
         foreach ($orders as $order) {
             $length =  \App\DimensionWithUnit::dimensionInUnit($order->length, 'cm');
             $width =  \App\DimensionWithUnit::dimensionInUnit($order->width, 'cm');
