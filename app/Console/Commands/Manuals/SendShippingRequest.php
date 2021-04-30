@@ -37,6 +37,99 @@ class SendShippingRequest extends Command
         parent::__construct();
     }
 
+    public function checkExtraPrice($order)
+    {
+        $priceList = [];
+
+        $weight = (new \App\WeightConverter($order->itemsWeight(), 'g'))->getWeightInUnit('lb');
+
+        $length =  \App\DimensionWithUnit::dimensionInUnit($order->length, 'cm');
+        $width =  \App\DimensionWithUnit::dimensionInUnit($order->width, 'cm');
+        $height =  \App\DimensionWithUnit::dimensionInUnit($order->height, 'cm');
+
+        $lengthArr = [$length, $width, $height];
+        rsort($lengthArr);
+
+        $calcLength = $length + ($width + $height) * 2;
+
+        $overlength = $calcLength > 330 && $calcLength <= 419;
+        $overlength2 = $calcLength > 267 && $calcLength <= 330;
+        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+
+        $calcWeight = max($weight, $overlengthWeight);
+        $overWeight = $calcWeight > 50;
+
+        if ($overlength) {
+            $priceList[] = [
+                'price' => 105,
+                'fired' => '330-419',
+            ];
+        } else {
+            $priceList[] = [
+                'price' => 0,
+                'fired' => '330-419',
+            ];
+        }
+
+        if ($lengthArr[0] > 243) {
+            $priceList[] = [
+                'price' => 105,
+                'fired' => '243',
+            ];
+        } else {
+            $priceList[] = [
+                'price' => 0,
+                'fired' => '243',
+            ];
+        }
+
+        if ($overlength2) {
+            $priceList[] = [
+                'price' => 13,
+                'fired' => '267-330',
+            ];
+        } else {
+            $priceList[] = [
+                'price' => 0,
+                'fired' => '267-330',
+            ];
+        }
+
+        if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
+            $priceList[] = [
+                'price' => 13,
+                'fired' => '121|76',
+            ];
+        } else {
+            $priceList[] = [
+                'price' => 0,
+                'fired' => '121|76',
+            ];
+        }
+
+        if ($overWeight) {
+            $priceList[] = [
+                'price' => 16.5,
+                'fired' => '50',
+            ];
+        } else {
+            $priceList[] = [
+                'price' => 0,
+                'fired' => '50',
+            ];
+        }
+
+        return [
+            'price_list' => $priceList,
+            'weight' => $weight,
+            'calc_weight' => $calcWeight,
+            'length' => $length,
+            'width' => $width,
+            'height' => $height,
+            'calc_length' => $calcLength,
+        ];
+    }
+
     /**
      * Execute the console command.
      *
@@ -50,14 +143,12 @@ class SendShippingRequest extends Command
             ->get();
         // 判断订单是否有收过比13刀更多的附加费
         foreach ($orders as $order) {
-            $length =  \App\DimensionWithUnit::dimensionInUnit($order->length, 'cm');
-            $width =  \App\DimensionWithUnit::dimensionInUnit($order->width, 'cm');
-            $height =  \App\DimensionWithUnit::dimensionInUnit($order->height, 'cm');
-
-            $calcLength = $length + ($width + $height) * 2;
-            $overlength2 = $calcLength > 267 && $calcLength <= 330;
-
-            $this->line($order->orderId . ',' . $order->id . ',' . $length . ',' . $width . ',' . $height . ',' . $calcLength . ',' . (int)$overlength2);
+            $checked = $this->checkExtraPrice($order);
+            $priceres = '';
+            foreach ($checked['price_list'] as $price) {
+                $priceres .= ',' . $price['price'];
+            }
+            $this->line($order->orderId . ',' . $order->id . ',' . $checked['length'] . ',' . $checked['width'] . ',' . $checked['height'] . ',' . $checked['weight'] . ',' . $checked['calc_weight'] . ',' . $checked['calc_length'] . $priceres);
         }
         exit();
 

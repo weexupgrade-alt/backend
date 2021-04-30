@@ -545,6 +545,14 @@ class Ups extends Carrier
                 "over_long_weight" => $overlengthWeight,
                 "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                 "over_weight" => $overWeight,
+                "meta" => [
+                    'weight' => $weight,
+                    'calc_weight' => $calcWeight,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                    'calc_length' => $calcLength,
+                ],
             ];
         }
 
