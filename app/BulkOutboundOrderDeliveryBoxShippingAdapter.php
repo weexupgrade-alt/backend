@@ -51,7 +51,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $shipFrom = $this->box->delivery->ship_from;
         $user = $this->box->delivery->order->user;
 
-        if ($shipFrom) {
+        if ($shipFrom && $shipFrom['contact_name'] && $shipFrom['phone']) {
             return (object) OrderAddress::custom($user, $shipFrom);
         }
 
