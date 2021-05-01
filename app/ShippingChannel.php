@@ -620,6 +620,13 @@ class ShippingChannel
         $apiName = $this->getAttribute('api');
         $apiParams = $this->getAttribute('api_params');
 
+        // 渠道接口配置支持根据用户ID切换
+        if (isset($apiParams['switch']) && isset($apiParams['switch']['users']) && isset($apiParams['switch']['api'])) {
+            if (in_array(\Auth::user()->id, $apiParams['switch']['users'])) {
+                $apiName = $apiParams['switch']['api'];
+            }
+        }
+
         $apiClass = config('shipping.api.' . $apiName)['class'];
         $api = new $apiClass($order, $apiParams);
 

@@ -256,14 +256,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_TRUCK;
     }
 
-    // 是否使用官方FedEx渠道获得label
-    public function isOfficialFedex()
-    {
-        return $this->isFedExChannel() &&
-            ($this->order->type == BulkOutboundOrder::TYPE_HOMEDEPOT ||
-                $this->order->type == BulkOutboundOrder::TYPE_OVERSTOCK);
-    }
-
     public function isBillThirdParty()
     {
         if ($this->isUPSChannel()) {
@@ -344,11 +336,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             $s = $this->shipping_channel;
         } else {
             $s = ShippingChannel::get($channelKey, true);
-        }
-
-        // 指定使用官方fedex渠道
-        if ($this->isOfficialFedex()) {
-            $s->setAttribute('api', 'fedex');
         }
 
         return $s;

@@ -11,10 +11,14 @@ return [
         'name' => 'FedEx',
         'chinese_name' => 'FedEx',
         'english_name' => 'FedEx',
-        'api' => 'ck1_fedex',
+        'api' => 'fedex', // 默认使用自有渠道
         'api_params' => [
             'Service' => [
                 'Code' => 'ULC'
+            ],
+            'switch' => [
+                'users' => [], //用户ID列表，出现在该列表中的用户切换渠道接口到出口易
+                'api' => 'ck1_fedex',
             ],
         ],
         'weight_limit' => '0-150',
