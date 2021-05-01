@@ -11,14 +11,17 @@ return [
         'name' => 'FedEx',
         'chinese_name' => 'FedEx',
         'english_name' => 'FedEx',
-        'api' => 'fedex', // 默认使用自有渠道
+        'api' => 'fedex', // 默认使用官方接口
         'api_params' => [
             'Service' => [
                 'Code' => 'ULC'
             ],
             'switch' => [
                 'class' => 'App\OutboundOrder',
-                'users' => [], //用户ID列表，出现在该列表中的用户切换渠道接口到出口易
+                'users' => [
+                    // 81000,
+                    //用户ID列表，出现在该列表中的用户，切换渠道接口到出口易
+                ],
                 'api' => 'ck1_fedex',
             ],
         ],
