@@ -17,6 +17,7 @@ return [
                 'Code' => 'ULC'
             ],
             'switch' => [
+                'class' => 'App\OutboundOrder',
                 'users' => [], //用户ID列表，出现在该列表中的用户切换渠道接口到出口易
                 'api' => 'ck1_fedex',
             ],

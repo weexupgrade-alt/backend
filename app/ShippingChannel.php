@@ -615,14 +615,15 @@ class ShippingChannel
      * @param $order \App\ShippingOrderInterface
      * @return \App\Services\Logistics\Carrier
      */
-    public function getApiClassInstance($order)
+    public function getApiClassInstance(ShippingOrderInterface $order)
     {
         $apiName = $this->getAttribute('api');
         $apiParams = $this->getAttribute('api_params');
 
-        // 渠道接口配置支持根据用户ID切换
-        if (isset($apiParams['switch']) && isset($apiParams['switch']['users']) && isset($apiParams['switch']['api'])) {
-            if (in_array(\Auth::user()->id, $apiParams['switch']['users'])) {
+        if (isset($apiParams['switch'])) {
+            // 小包订单，渠道接口配置支持根据用户ID切换
+            $class = get_class($order) == OutbounOrder::class;
+            if ($class && in_array(\Auth::user()->id, $apiParams['switch']['users'])) {
                 $apiName = $apiParams['switch']['api'];
             }
         }
