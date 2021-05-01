@@ -2,9 +2,7 @@
 
 namespace App;
 
-use Excel;
 use Illuminate\Database\Eloquent\Model;
-use App\Services\ExcelReader\OrderAddressReader;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class OrderAddress extends Model implements Auditable

@@ -18,6 +18,7 @@ use App\OrderAddress;
 use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
 use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
 use App\Services\ExcelReader\BulkOutboundOrderWayfairReader;
+use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use Illuminate\Http\Request;
@@ -252,7 +253,8 @@ class OutboundOrdersController extends BaseController
             } else {
                 throw new LogicException("Unknown order type.");
             }
-            Excel::import($orderReader, $request->file('file'));
+            $sheetsReader = new MutipleSheetReader($orderReader);
+            Excel::import($sheetsReader, $request->file('file'));
             $count = $orderReader->getRowCount();
         } catch (\Exception $e) {
             throw new LogicException($e->getMessage());

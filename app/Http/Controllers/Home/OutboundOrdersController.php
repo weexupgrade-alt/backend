@@ -18,6 +18,7 @@ use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\PrintAction;
 use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\OutboundOrderReader;
+use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 
 class OutboundOrdersController extends BaseController
@@ -463,7 +464,8 @@ class OutboundOrdersController extends BaseController
         }
 
         try {
-            Excel::import($orderReader, $request->file('file'));
+            $sheetsReader = new MutipleSheetReader($orderReader);
+            Excel::import($sheetsReader, $request->file('file'));
             $count = $orderReader->getRowCount();
         } catch (\Exception $e) {
             throw new LogicException($e->getMessage());

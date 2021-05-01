@@ -4,9 +4,8 @@ namespace App\Http\Controllers\Traits;
 
 use App\BulkCommodity;
 use App\Exceptions\LogicException;
-use App\ReturnPlanEntryError;
 use App\Commodity;
-use App\Services\ExcelReader\CommodityReader;
+use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
 use Auth;
 use Illuminate\Http\Request;
@@ -97,11 +96,12 @@ trait CommoditiesController
     public function batchStore(Request $request)
     {
         $name = $this->getResourceModelName() == Commodity::class ? "Commodity" : "BulkCommodity";
-        $entryName = 'App\Services\ExcelReader\\' . $name . 'Reader';
-        $commodityReader = new $entryName();
+        $commodityName = 'App\Services\ExcelReader\\' . $name . 'Reader';
+        $commodityReader = new $commodityName();
 
         try {
-            Excel::import($commodityReader, $request->file('file'));
+            $sheetsReader = new MutipleSheetReader($commodityReader);
+            Excel::import($sheetsReader, $request->file('file'));
             $count = $commodityReader->getRowCount();
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
