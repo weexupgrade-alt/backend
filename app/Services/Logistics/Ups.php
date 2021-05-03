@@ -30,12 +30,19 @@ class Ups extends Carrier
 
     public function setBillThirdParty($key = null)
     {
-        if (strtolower($key) == 'vc') {
-            $this->billThirdPartyAccount = '1Y750E';
-            $this->billThirdPartyPostalCode = '98109';
+        $custom = $this->order->getBillThirdParty();
+
+        if (is_array($custom) && count($custom) == 2) {
+            $this->billThirdPartyAccount = $custom['bill_third_party_account'];
+            $this->billThirdPartyPostalCode = $custom['bill_third_party_postal_code'];
         } else {
-            $this->billThirdPartyAccount = '14XF86';
-            $this->billThirdPartyPostalCode = '60632';
+            if (strtolower($key) == 'vc') {
+                $this->billThirdPartyAccount = '1Y750E';
+                $this->billThirdPartyPostalCode = '98109';
+            } else {
+                $this->billThirdPartyAccount = '14XF86';
+                $this->billThirdPartyPostalCode = '60632';
+            }
         }
 
         $this->billThirdParty = true;
@@ -131,8 +138,8 @@ class Ups extends Carrier
                     'Code' => 'IN'
                 ],
                 'Length' => (string) DimensionWithUnit::dimensionInUnit($orderLength, 'in'),
-                'Width' => (string)  DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
-                'Height' => (string)  DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
+                'Width' => (string) DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
+                'Height' => (string) DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
             ],
             'PackageWeight' => $this->orderWeight()
         ];
@@ -215,9 +222,9 @@ class Ups extends Carrier
 
         if ($this->billThirdParty) {
             $paymentInformation['ShipmentCharge']['BillThirdParty'] = [
-                'AccountNumber' => $this->billThirdPartyAccount,
+                'AccountNumber' => trim($this->billThirdPartyAccount),
                 'Address' => [
-                    'PostalCode' => $this->billThirdPartyPostalCode,
+                    'PostalCode' => trim($this->billThirdPartyPostalCode),
                     'CountryCode' => 'US'
                 ]
             ];

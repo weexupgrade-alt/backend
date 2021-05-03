@@ -11,15 +11,21 @@ return [
         'name' => 'FedEx',
         'chinese_name' => 'FedEx',
         'english_name' => 'FedEx',
-        'api' => 'ck1_fedex',
-        // 自有FedEx渠道，支持签名费
-        // 'api' => 'fedex',
+        'api' => 'fedex', // 默认使用官方接口
         'api_params' => [
             'Service' => [
                 'Code' => 'ULC',
                 // 自有FedEx渠道，支持签名费
                 // 'sigconPrice' => 3.25,
                 // 'requiredMeta' => ['service'],
+            ],
+            'switch' => [
+                'class' => 'App\OutboundOrder',
+                'users' => [
+                    // 81000,
+                    //用户ID列表，出现在该列表中的用户，切换渠道接口到出口易
+                ],
+                'api' => 'ck1_fedex',
             ],
         ],
         'weight_limit' => '0-150',

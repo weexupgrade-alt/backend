@@ -99,13 +99,13 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
 
             $this->order->shipTo()->create([
                 'street1' => $row['street1'],
-                'street2' => $row['street2'] ?? null,
-                'street3' => $row['street3'] ?? null,
+                'street2' => $row['street2'] ?: null,
+                'street3' => $row['street3'] ?: null,
                 'country' => $row['country'],
                 'postal_code' => $row['postal_code'],
                 'state' => $row['state'],
                 'city' => $row['city'],
-                'phone' => $row['phone'] ?? null,
+                'phone' => $row['phone'] ?: null,
                 'contact_name' => $row['contact_name'],
             ]);
 

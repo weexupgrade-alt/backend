@@ -45,6 +45,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const TYPE_VC = 'vc';
     const TYPE_FBA = 'fba';
     const TYPE_WAYFAIR = 'wayfair';
+    const TYPE_HOMEDEPOT = 'homedepot';
+    const TYPE_OVERSTOCK = 'overstock';
     const TYPE_OTHER = 'other';
 
     const STATE_DRAFT = 'draft';
@@ -114,6 +116,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
+                    $this->validateShippingChannel();
+                    if (!$this->autoGetLable()) {
+                        throw new LogicException('get label failed.');
+                    }
                 },
                 'after' => function () {
                     $this->saveStateTable();
@@ -157,7 +163,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $this->saveStateTable();
                     $this->autoSetTray();
 
-                    // 如果发货渠道选择的时UPS或FedEx，客户上传箱唛之后，自动获取tracking并确认
+                    // fedex与ups渠道，自动获取tracking
                     if ($this->autoGetLable()) {
                         $this->runEvent('confirm_tracking');
                     }
@@ -315,6 +321,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ]);
     }
 
+    // 可打印条码水印
+    public function canMarkBarcodes()
+    {
+        return in_array($this->type, [
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+        ]);
+    }
+
+    public function canGetLabel()
+    {
+        return $this->type != static::TYPE_WAYFAIR;
+    }
+
+    public function canTransport()
+    {
+        return $this->is_transport;
+    }
+
     // 判断是否需要自动分箱 （总数量/总sku数<3 不需要分箱）
     public function noAutoSubBox()
     {
@@ -325,12 +351,34 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return round($itemsTotal / count($skus), 1) < 3;
     }
 
-    public static function supportType()
+    // 支持批量打印的大宗订单类型
+    public static function batchPrintStates()
+    {
+        return [
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+        ];
+    }
+
+    public static function confirmToShipStates()
+    {
+        return [
+            static::TYPE_VE,
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+        ];
+    }
+
+    public static function supportOrderTypes()
     {
         return [
             static::TYPE_FBA,
             static::TYPE_VC,
             static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
             static::TYPE_OTHER
         ];
     }
@@ -341,6 +389,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             ['type' => static::TYPE_VC, 'name' => 'VC'],
             ['type' => static::TYPE_FBA, 'name' => 'FBA'],
             ['type' => static::TYPE_WAYFAIR, 'name' => 'Wayfair'],
+            ['type' => static::TYPE_HOMEDEPOT, 'name' => 'Homedepot'],
+            ['type' => static::TYPE_OVERSTOCK, 'name' => 'Overstock'],
             ['type' => static::TYPE_OTHER, 'name' => '其它']
         ];
     }
@@ -435,6 +485,20 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return 0;
     }
 
+    public function validateShippingChannel()
+    {
+        foreach ($this->deliveries as $delivery) {
+            if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
+                if ($this->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $this->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                    if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
+                        throw new LogicException('bill third party account required.');
+                    }
+                    return true;
+                }
+            }
+        }
+    }
+
     public function validateOrderItems()
     {
         foreach ($this->deliveries as $delivery) {
@@ -469,6 +533,109 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 } catch (\Exception $e) {
                     throw new LogicException($e->getMessage());
                 }
+            }
+        }
+    }
+
+    public function setBillThirdParty($custom)
+    {
+        if (isset($custom['bill_third_party_account'])) {
+            $this->bill_third_party_account = $custom['bill_third_party_account'];
+        }
+        if (isset($custom['bill_third_party_postal_code'])) {
+            $this->bill_third_party_postal_code = $custom['bill_third_party_postal_code'];
+        }
+    }
+
+    public function createHomedepotOrderFromData($deliveries)
+    {
+        if (count($deliveries) > 1) {
+            throw new LogicException('One delivery required.');
+        }
+
+        $delivery = $deliveries[0];
+
+        $boxes = $delivery['boxes'];
+        $formData = $delivery['formData'];
+
+        $channel = $formData['shipping_channel_key'];
+        $addressData = isset($formData['ship_to']) ? $formData['ship_to'] : null;
+        unset($formData['ship_to']);
+        // 发货信息
+        $delivery = new BulkOutboundOrderDelivery($formData);
+        $this->deliveries()->save($delivery);
+
+        // 地址信息
+        if ($addressData) {
+            if ($delivery->shipTo) {
+                $delivery->shipTo->update($addressData);
+            } else {
+                $deliveryAddress = new OrderAddress($addressData);
+                $delivery->shipTo()->save($deliveryAddress);
+            }
+        }
+
+        foreach ($boxes as $index => $boxData) {
+            $items = $boxData['items'];
+
+            // 每个货物的数量都必须大于0
+            $itemsCount = collect($items)->every(function ($value, $key) {
+                return is_numeric($value['count']) && $value['count'] > 0;
+            });
+
+            if (count($items) == 0 || !$itemsCount) {
+                throw new LogicException(__("exceptions.item-required-for", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM && !isset($boxData['tracking_no'])) {
+                throw new LogicException(__("exceptions.tracking-required-for", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM && !isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
+                throw new LogicException(__("exceptions.label-required", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
+            // 发货信息中包含的货物
+            foreach ($items as $item) {
+                $commodity = BulkCommodity::query()
+                    ->withoutDisabled()
+                    ->where('id', $item['id'])
+                    ->where('user_id', \Auth::user()->id)
+                    ->first();
+
+                if (!$commodity) {
+                    throw new LogicException('Box' . ($index + 1) . "产品" . $item['id'] . "不存在, 请检查");
+                }
+
+                $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                    'commodity_id' => $item['id'],
+                    'count' => $item['count']
+                ]);
+                $delivery->items()->save($deliveryItem);
+            }
+
+            // 发货信息分箱
+            $newBox = new BulkOutboundOrderDeliveryBox();
+            $newBox->type = 'box';
+            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM) {
+                $newBox->tracking_no = $boxData['tracking_no'];
+                $newBox->label_image_url = $boxData['label_image_url'];
+            }
+
+            $delivery->boxes()->save($newBox);
+
+            // 发货信息分箱包含的货物
+            foreach ($items as $item) {
+                $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+                $boxItem->commodity_id = $item['id'];
+                $boxItem->count = $item['count'];
+                $newBox->items()->save($boxItem);
             }
         }
     }
@@ -564,14 +731,29 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             $formData = $deliveryData['formData'];
-            $addressData = $formData['consigneeAddress'];
 
+            $addressData = isset($formData['consigneeAddress']) ? $formData['consigneeAddress'] : null;
             unset($formData['consigneeAddress']);
 
             if (!$isTransport) {
                 $items = $deliveryData['commodities'];
             } else if ($isTransport && isset($deliveryData['boxes'])) {
-                // $deliveries["boxes"]: [{"entryId": "头程号ASN", "boxIndex": "箱号", "box_id": 123, "items": [{"commodity_id": 1, "barCode": "条码", "SKU": "SKU", "count": 1}]}]
+                // $deliveries["boxes"]:
+                // [
+                //     {
+                //         "entryId": "头程号ASN",
+                //         "boxIndex": "箱号",
+                //         "box_id": 123,
+                //         "items": [
+                //             {
+                //                 "commodity_id": 1,
+                //                 "barCode": "条码",
+                //                 "SKU": "SKU",
+                //                 "count": 1
+                //             }
+                //         ]
+                //     }
+                // ]
                 $boxes = $deliveryData['boxes'];
                 $items = [];
                 foreach ($boxes as $box) {
@@ -1230,8 +1412,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function markBarcodesToPDF()
     {
-        // 非wayfair订单或label地址为空
-        if ($this->type != self::TYPE_WAYFAIR) {
+        if (!$this->canMarkBarcodes()) {
             return;
         }
 
@@ -1387,6 +1568,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
             static::TYPE_FBA => new Services\Charge\Manager\BulkFBAOrderManager($this),
             static::TYPE_WAYFAIR => new Services\Charge\Manager\BulkWayfairOrderManager($this),
+            static::TYPE_HOMEDEPOT => new Services\Charge\Manager\BulkHomedepotOrderManager($this),
+            static::TYPE_OVERSTOCK => new Services\Charge\Manager\BulkOverstockOrderManager($this),
             static::TYPE_VE => new Services\Charge\Manager\BulkVEOrderManager($this),
             static::TYPE_OTHER => new Services\Charge\Manager\BulkOtherOrderManager($this),
         ];
@@ -1440,6 +1623,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function autoGetLable()
     {
+        if (!$this->canGetLabel()) {
+            return false;
+        }
+
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
@@ -1463,10 +1650,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         }
 
-        //如果订单delivery渠道全部是fedex或者ups 则返回true
         if (count($this->deliveries) == $count) {
             return true;
         }
+
         return false;
     }
 

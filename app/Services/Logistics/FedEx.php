@@ -20,6 +20,7 @@ class FedEx extends LogisticsService
                 "ShipTimestamp" => Carbon::now(),
                 "ServiceType" => "FEDEX_GROUND",
                 "warehouse_id" => $this->order->getWarehouseId(),
+                "billThirdParty" => $this->order->getBillThirdParty(),
                 "orderId" => $this->order->getOrderId(),
             ],
             'shipFrom' => [],
@@ -66,7 +67,17 @@ class FedEx extends LogisticsService
 
     protected function getPackageItemUnits()
     {
-        return 'kg';
+        return 'lb';
+    }
+
+    protected function getPackageDimensions()
+    {
+        return [
+            "length" => $this->order->length,
+            "width" => $this->order->width,
+            "height" => $this->order->height,
+            "units" => "in"
+        ];
     }
 
     protected function getPackageWeight()

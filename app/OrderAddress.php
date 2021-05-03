@@ -2,11 +2,9 @@
 
 namespace App;
 
-use Excel;
 use Illuminate\Database\Eloquent\Model;
-use App\Services\ExcelReader\OrderAddressReader;
-use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
+use LogicException;
 
 class OrderAddress extends Model implements Auditable
 {
@@ -61,6 +59,14 @@ class OrderAddress extends Model implements Auditable
     {
         return array_merge(static::warehouseAddress($user), [
             'contact_name' => $user->nameToString() . '-' . $user->id,
+        ]);
+    }
+
+    public static function custom($user, $custom)
+    {
+        return array_merge(static::warehouseAddress($user), [
+            'contact_name' => $custom['contact_name'],
+            'phone' => $custom['phone'],
         ]);
     }
 

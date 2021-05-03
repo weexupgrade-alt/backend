@@ -18,7 +18,7 @@ use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class WayfairBulkOutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
+class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $delivery = null;
     private $rowsCount = 0;

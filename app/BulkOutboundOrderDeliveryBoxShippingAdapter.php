@@ -9,6 +9,8 @@
 
 namespace App;
 
+use LogicException;
+
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
     protected $box;
@@ -17,9 +19,11 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $orderId;
     public $warehouse_id;
     public $weight;
-    public $length = 0;
-    public $width = 0;
-    public $height = 0;
+
+    // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1*1*1
+    public $length = 1;
+    public $width = 1;
+    public $height = 1;
 
     public function __construct($box, $channel)
     {
@@ -44,7 +48,14 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function shipFromAddress()
     {
-        return (object) OrderAddress::warehouse($this->box->delivery->order->user);
+        $shipFrom = $this->box->delivery->ship_from;
+        $user = $this->box->delivery->order->user;
+
+        if ($shipFrom && !empty($shipFrom['contact_name']) && !empty($shipFrom['phone'])) {
+            return (object) OrderAddress::custom($user, $shipFrom);
+        }
+
+        return (object) OrderAddress::warehouse($user);
     }
 
     public function shipToAddress()
@@ -70,7 +81,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function references()
     {
         return [
-            $this->box->delivery->reference_1 ?? 'N/A', $this->box->delivery->reference_2
+            $this->box->delivery->reference_1 ?? 'N/A',
+            $this->box->delivery->reference_2
         ];
     }
 
@@ -95,6 +107,23 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         return DimensionWithUnit::dimensionInUnit($this->height, 'cm')
             * DimensionWithUnit::dimensionInUnit($this->width, 'cm')
             * DimensionWithUnit::dimensionInUnit($this->length, 'cm');
+    }
+
+    public function getBillThirdParty()
+    {
+        $order = $this->box->delivery->order;
+
+        if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
+            if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                throw new LogicException('bill third party account required.');
+            }
+            return [];
+        }
+
+        return [
+            'bill_third_party_account' => $order->bill_third_party_account,
+            'bill_third_party_postal_code' => $order->bill_third_party_postal_code,
+        ];
     }
 
     public function getWarehouseId()

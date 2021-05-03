@@ -24,6 +24,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'packing_slip_url',
         'bill_of_landing',
         'third_part_order_id',
+        'ship_from',
         'order_id',
         'is_partnered',
         'shipment_type',
@@ -31,7 +32,13 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'remark',
     ];
 
-    protected $appends = ['unfit_custom_channel_barcodes'];
+    protected $appends = [
+        'unfit_custom_channel_barcodes'
+    ];
+
+    protected $casts = [
+        'ship_from' => 'array',
+    ];
 
     public function shipTo()
     {
@@ -51,6 +58,21 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     public function order()
     {
         return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
+    }
+
+    public static function supportShippingChannels($hasTruck = false)
+    {
+        $channels = [
+            static::TYPE_SHIPPING_CHANNEL_FEDEX,
+            static::TYPE_SHIPPING_CHANNEL_UPS,
+            static::TYPE_SHIPPING_CHANNEL_CUSTOM,
+        ];
+
+        if ($hasTruck) {
+            $channels[] = static::TYPE_SHIPPING_CHANNEL_TRUCK;
+        }
+
+        return $channels;
     }
 
     public static function calcRef2($user_id, $type)
@@ -247,6 +269,15 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
         }
 
+        if ($this->isFedExChannel() || $this->isUPSChannel()) {
+            if ($this->order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $this->order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+                if (!$this->order->bill_third_party_account || !$this->order->bill_third_party_postal_code) {
+                    throw new LogicException('bill third party account required.');
+                }
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -302,11 +333,12 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         }
 
         if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $channelKey) {
-            return $this->shipping_channel;
+            $s = $this->shipping_channel;
         } else {
-            $shippingChannel = ShippingChannel::get($channelKey, true);
-            return $shippingChannel;
+            $s = ShippingChannel::get($channelKey, true);
         }
+
+        return $s;
     }
 
     public function subBoxFulfilled()
@@ -340,10 +372,12 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         parent::boot();
 
         self::creating(function ($model) {
-            $model->reference_2 = self::calcRef2(
-                $model->order->user_id,
-                $model->order->type
-            );
+            if (!$model->reference_2) {
+                $model->reference_2 = self::calcRef2(
+                    $model->order->user_id,
+                    $model->order->type
+                );
+            }
         });
     }
 }

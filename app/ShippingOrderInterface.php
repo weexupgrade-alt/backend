@@ -28,6 +28,8 @@ interface ShippingOrderInterface
 
     public function getWarehouseId();
 
+    public function getBillThirdParty();
+
     public function getOrderType();
 
     public function getOrderId();
