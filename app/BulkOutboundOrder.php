@@ -1624,7 +1624,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function autoGetLable()
     {
         if (!$this->canGetLabel()) {
-            return false;
+            return true;
         }
 
         $count = 0;
@@ -1657,7 +1657,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return false;
     }
 
-    public function trackings($insertBr = false, $brCount = 2, $force = false, $forceInput = [])
+    public function trackings($insertBr = false, $brCount = 2, $force = false, $forceInput = '')
     {
         $s = [];
 
@@ -1675,7 +1675,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
-    public function skus($insertBr = false, $brCount = 2, $force = false, $forceInput = [])
+    public function skus($insertBr = false, $brCount = 2, $force = false, $forceInput = '')
     {
         $s = [];
 
