@@ -20,7 +20,7 @@ return [
                 // 'requiredMeta' => ['service'],
             ],
             'switch' => [
-                'class' => 'App\OutboundOrder',
+                'class' => ['App\OutboundOrder', 'App\DirectOrder'],
                 'users' => ['*'],
                 // 数组中的客户切换渠道接口；*表示所有客户都要切换渠道接口
                 'api' => 'ck1_fedex',

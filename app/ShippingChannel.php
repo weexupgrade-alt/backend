@@ -622,8 +622,11 @@ class ShippingChannel
 
         if (isset($apiParams['switch'])) {
             // 小包订单，渠道接口配置支持根据用户ID切换
-            $class = get_class($order) == $apiParams['switch']['class'];
-            if ($class && ($apiParams['switch']['users'][0] == '*' || in_array(\Auth::user()->id, $apiParams['switch']['users']))) {
+            $inClass = in_array(get_class($order), $apiParams['switch']['class']);
+            $inUsers = in_array(\Auth::user()->id, $apiParams['switch']['users']);
+            $forAllUsers = $apiParams['switch']['users'][0] == '*';
+
+            if ($inClass && ($forAllUsers || $inUsers)) {
                 $apiName = $apiParams['switch']['api'];
             }
         }
