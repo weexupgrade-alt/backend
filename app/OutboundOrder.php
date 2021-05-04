@@ -17,10 +17,7 @@ use App\Services\ERP\MaBangService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
 
-class OutboundOrder extends ShippingOrder implements
-    PrintAble,
-    Auditable,
-    IChargeable
+class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     use \OwenIt\Auditing\Auditable;
     use AssignWarehouse;
@@ -1007,7 +1004,7 @@ class OutboundOrder extends ShippingOrder implements
         $base64 = 'data:image/png;base64,' . base64_encode($data);
 
         imagedestroy($image);
-        @unlink($filePath);
+@unlink($filePath);
 
         return $base64;
     }
