@@ -147,7 +147,8 @@ trait WarehouseEntriesController
     public function store(Request $request)
     {
         $isOfficial = $request->input('data.isOfficialShipper');
-        $trackingNumber = $request->input('data.number');
+        $entryType = $request->input('data.entryType');
+        $trackingNumber = $request->input('data.trackingNumber');
 
         $commercialInvoiceUrl = $request->input('data.commercialInvoiceUrl');
         $packingListUrl = $request->input('data.packingListUrl');
@@ -161,29 +162,21 @@ trait WarehouseEntriesController
             throw new LogicException("Tracking Number required.");
         }
 
-        $boxes = $request->input('data.boxes');
-        $type = $request->input('data.type');
-        $isTransport = $request->input('data.isTransport', false);
-        $directOrderIds = $request->input('data.directOrderIds');
+        if (!WarehouseEntry::supportEntryType($isOfficial, $entryType)) {
+            throw new LogicException('Unsupport entry type.');
+        }
 
-        if ($type == 'direct_order') {
-            if (count($directOrderIds) < 1) {
-                throw new LogicException(__("exceptions.direct-order-required"));
-            }
-        } else {
-            if (count($boxes) < 1) {
-                throw new LogicException(__("exceptions.box-required"));
-            }
+        $boxes = $request->input('data.boxes');
+        $isTransport = $request->input('data.isTransport', false);
+
+        if (count($boxes) < 1) {
+            throw new LogicException(__("exceptions.box-required"));
         }
 
         $data = $this->beforeStore($request);
 
-        DB::transaction(function () use ($data, $boxes, $type, $isTransport, $directOrderIds) {
+        DB::transaction(function () use ($data, $boxes, $isTransport) {
             $warehouseEntryModelName = $this->getResourceModelName();
-
-            if ($type == 'direct_order') {
-                $warehouseEntryModelName = \App\DirectWarehouseEntry::class;
-            }
 
             $data['user_id'] = Auth::user()->id;
             $warehouseEntry = new $warehouseEntryModelName($data);
@@ -193,10 +186,6 @@ trait WarehouseEntriesController
             }
 
             $warehouseEntry->save();
-
-            if ($type == 'direct_order') {
-                $warehouseEntry->orders()->saveMany(\App\OutboundOrder::whereIn('id', $directOrderIds)->get());
-            }
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();

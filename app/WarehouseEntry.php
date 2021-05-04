@@ -169,6 +169,20 @@ class WarehouseEntry extends AppModel implements Auditable
         return static::STATE_DRAFT;
     }
 
+    public static function supportEntryType($isOfficial, $entryType)
+    {
+        $types = [
+            static::TYPE_PARTLY,
+            static::TYPE_FULL,
+        ];
+
+        if (!$isOfficial) {
+            $types[] = static::TYPE_EXPRESS;
+        }
+
+        return in_array($entryType, $types);
+    }
+
     public function allMounted()
     {
         return $this->items->reduce(function ($carry, $item) {

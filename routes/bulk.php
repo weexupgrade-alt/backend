@@ -18,17 +18,14 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     //入库单
     Route::post('warehouse-entries/batch-create', 'WarehouseEntriesController@batchStore')->name('warehouse-entries.batch-store');
     Route::resource('warehouse-entries', 'WarehouseEntriesController');
-    Route::patch('warehouse-entries/{id}/confirm', 'WarehouseEntriesController@confirm')->name('warehouse-entries.confirm');
-    Route::patch('warehouse-entries/{id}/reserve', 'WarehouseEntriesController@reserve')->name('warehouse-entries.reserve');
+    Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('warehouse-entries.change-state');
     Route::get('warehouse-entries/{id}/print', 'WarehouseEntriesController@print')->name('warehouse-entries.print');
     Route::get('warehouse-entries/{id}/request-count', 'WarehouseEntriesController@requestCount')->name('warehouse-entries.request.count');
     Route::get('warehouse-entries/{id}/count-tail', 'WarehouseEntriesController@countDetail')->name('warehouse-entries.count.detail');
 
     //订单
-    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.commodities.batch-store');
-
+    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('outbound-orders.change-state');
-
     Route::get('outbound-orders/{id}/remark-edit', 'OutboundOrdersController@remarkEdit')->name('outbound-orders.remark-edit');
     Route::patch('outbound-orders/{id}/remark-save', 'OutboundOrdersController@remarkSave')->name('outbound-orders.remark-save');
     Route::get('outbound-orders/{id}/upload-packing-slip', 'OutboundOrdersController@uploadPackingSlip')->name('outbound-orders.upload-packing-slip');
