@@ -45,7 +45,7 @@ trait WarehouseEntriesController
 
     public function index(Request $request)
     {
-        $state   = $request->input('state', 'shipping');
+        $state = $request->input('state', 'shipping');
         $entryId = $request->input('entryId', null);
         $isTransport = $request->input('isTransport');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
@@ -97,6 +97,25 @@ trait WarehouseEntriesController
                 'redirectUrl' => route($this->routeNameSpace() . '.index'),
             ],
         ]);
+    }
+
+    public function changeState($id, Request $request)
+    {
+        try {
+            $entry = $this->findResourceById($id);
+            $message = null;
+
+            $eventName = $request->input('event');
+
+            if ($eventName == 'confirm' || $eventName == 'confirm_shipping') {
+                $entry->runEvent($eventName);
+                $message = '确认成功';
+            }
+
+            return $this->response([], $message);
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
     }
 
     protected function getCommodities()
@@ -183,11 +202,7 @@ trait WarehouseEntriesController
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
             foreach ($boxes as $index => $value) {
-                $boxData = ['boxId' => $value['box_id']];
-                if (isset($value['trackingNumber'])) {
-                    $boxData['trackingNumber'] = $value['trackingNumber'];
-                }
-                $box = new $warehouseEntryBoxModelName($boxData);
+                $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                 $box->entry_id = $warehouseEntry->id;
                 $box->save();
 
@@ -262,75 +277,6 @@ trait WarehouseEntriesController
         }
 
         return $this->response();
-    }
-
-    public function confirm(Request $request, $id)
-    {
-        $warehouseEntry = $this->findResourceById($id);
-
-        try {
-            if (!$warehouseEntry) {
-                throw new LogicException('找不到头程' . $id);
-            }
-
-            if ($warehouseEntry->is_official_shipper) {
-                $warehouseEntry->runEvent('confirm');
-            } else {
-                $warehouseEntry->runEvent('confirm_shipping');
-            }
-
-            return $this->response();
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
-    }
-
-    public function reserve(Request $request, $id)
-    {
-        $warehouseEntry = $this->findResourceById($id);
-
-        try {
-            if (!$warehouseEntry) {
-                throw new LogicException('找不到头程' . $id);
-            }
-
-            $warehouseEntry->runEvent('reserved');
-
-            return $this->response();
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
-    }
-
-    public function approve(Request $request, $id)
-    {
-        $approved = $request->input('approved', false);
-        $questionRemark = $request->input('questionRemark');
-
-        $warehouseEntry = $this->findResourceById($id);
-
-        try {
-            if (!$warehouseEntry) {
-                throw new LogicException('找不到头程' . $id);
-            }
-
-            if (!$warehouseEntry->is_official_shipper) {
-                throw new LogicException("非自营承运的头程" . $id);
-            }
-
-            if ($approved) {
-                $warehouseEntry->runEvent('approved');
-            } else {
-                $warehouseEntry->questionRemark = $questionRemark;
-                $warehouseEntry->save();
-
-                $warehouseEntry->runEvent('approve_failed');
-            }
-
-            return $this->response();
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
     }
 
     public function requestCount(Request $request, $id)

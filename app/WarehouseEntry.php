@@ -99,6 +99,9 @@ class WarehouseEntry extends AppModel implements Auditable
                 'name' => 'finished',
                 'from' => static::STATE_RESERVED,
                 'to' => static::STATE_ON_SHELVES,
+                'after' => function () {
+                    MessageHelper::createEntryReceivedMessages($this->user_id, $this->entryId);
+                },
             ],
         ];
 

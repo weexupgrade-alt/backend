@@ -198,13 +198,34 @@ trait AdminWarehouseEntriesController
         return $this->response();
     }
 
-    public function changeToOnShelvesState($id, Request $request)
+    public function changeState($id, Request $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
-        $warehouseEntry->save();
-        MessageHelper::createEntryReceivedMessages($warehouseEntry->user_id, $warehouseEntry->entryId);
+        $questionRemark = $request->input('questionRemark');
 
-        return $this->response();
+        $warehouseEntry = $this->findResourceById($id);
+        $message = null;
+
+        $eventName = $request->input('event');
+
+        if ($eventName == 'approved') {
+            $warehouseEntry->runEvent($eventName);
+            $message = '审核成功';
+        }
+
+        if ($eventName == 'approve_failed') {
+            if ($questionRemark) {
+                $warehouseEntry->questionRemark = $questionRemark;
+                $warehouseEntry->save();
+            }
+            $warehouseEntry->runEvent($eventName);
+            $message = '审核失败';
+        }
+
+        if ($eventName == 'reserved') {
+            $warehouseEntry->runEvent($eventName);
+            $message = '预约成功';
+        }
+
+        return $this->response([], $message);
     }
 }

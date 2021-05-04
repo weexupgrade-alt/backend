@@ -89,11 +89,11 @@ class BulkWarehouseEntriesController extends BaseController
                 $item->check($boxItem['count']);
             }
 
-            $warehouseEntry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
             $warehouseEntry->is_truck = $isTruck;
             $warehouseEntry->is_transport = $isTransport;
             $warehouseEntry->save();
             $warehouseEntry->saveStateTable();
+            $warehouseEntry->runEvent('finished');
         });
 
         return $this->response($labels);

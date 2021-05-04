@@ -39,10 +39,7 @@ class WarehouseEntriesController extends BaseController
             $res[$commodity->id] = $manager->result;
         }
 
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
-        $entry->save();
-
-        MessageHelper::createEntryReceivedMessages($entry->user_id, $entry->entryId);
+        $entry->runEvent('finished');
 
         try {
             $wxUser = WxUser::where('user_id', $entry->user_id)->first();
