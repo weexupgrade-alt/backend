@@ -1675,7 +1675,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
-    public function skus($insertBr = false, $brCount = 2, $force = false, $forceInput = '')
+    public function skus($insertBr = false, $brCount = 2, $withCount = false, $force = false, $forceInput = '')
     {
         $s = [];
 
@@ -1689,9 +1689,24 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $items = $delivery->items;
                 foreach ($items as $key => $item) {
                     $sku = $item->commodity->SKU;
+                    if ($withCount) {
+                        $sku .= '*' . $item->count;
+                    }
                     $s = Helper::appendStr($s, $key, $sku, $insertBr, $brCount);
                 }
             }
+        }
+
+        return implode('', $s);
+    }
+
+    public function getDeliveryAttributesBy($name)
+    {
+        $s = [];
+
+        foreach ($this->deliveries as $key => $delivery) {
+            $v = $delivery->$name;
+            $s = Helper::appendStr($s, $key, $v, false, 2);
         }
 
         return implode('', $s);

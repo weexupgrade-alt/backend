@@ -14,6 +14,8 @@ class BulkOutboundOrderWriter extends DefaultWriter
         return [
             '订单号',
             '订单类型',
+            '参考号1',
+            '参考号2',
             '跟踪号',
             'SKU',
             '状态',
@@ -31,8 +33,10 @@ class BulkOutboundOrderWriter extends DefaultWriter
             $res[] = [
                 $item->orderId,
                 $item->type,
+                $item->getDeliveryAttributesBy('reference_1'),
+                $item->getDeliveryAttributesBy('reference_2'),
                 $item->trackings(),
-                $item->skus(),
+                $item->skus(false, 2, true),
                 $item->state,
                 $warehouseId,
                 $item->created_at,
