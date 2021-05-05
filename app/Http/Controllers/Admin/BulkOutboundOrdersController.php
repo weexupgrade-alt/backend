@@ -174,7 +174,7 @@ class BulkOutboundOrdersController extends BaseController
         $tempStoragesCount = [];
 
         $orders = BulkOutboundOrder::whereIn('id', $ids)
-            ->where('type', BulkOutboundOrder::batchPrintStates())
+            ->whereIn('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 
@@ -226,7 +226,7 @@ class BulkOutboundOrdersController extends BaseController
 
         $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('id', $ids)
-            ->where('type', BulkOutboundOrder::batchPrintStates())
+            ->whereIn('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 
