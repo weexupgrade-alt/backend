@@ -195,8 +195,6 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-
-
         if (Route::currentRouteName() == 'home.outbound-orders.stock-out-index') {
             $orderIds = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
                 ->leftJoin('order_items', function ($join) {
@@ -229,9 +227,11 @@ class OutboundOrdersController extends BaseController
         if ($exportExcel) {
             $startDate = Carbon::parse($startDate);
             $endDate = Carbon::parse($endDate);
+
             if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 30) {
                 return $this->response([], '导出记录最多不能超过30天，请核对', 400);
             }
+
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
