@@ -195,21 +195,10 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        if ($exportExcel) {
-            $startDate = Carbon::parse($startDate);
-            $endDate = Carbon::parse($endDate);
-            if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 30) {
-                return $this->response([], '导出记录最多不能超过30天，请核对', 400);
-            }
-            if ($ids) {
-                $ordersQuery->whereIn('id', explode(',', $ids));
-            }
 
-            return (new OutboundOrderWriter($ordersQuery->get(), Auth::user()->id . '订单列表.csv'))->download();
-        }
 
         if (Route::currentRouteName() == 'home.outbound-orders.stock-out-index') {
-            $ids = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
+            $orderIds = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
                 ->leftJoin('order_items', function ($join) {
                     $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
                         ->where('orderable_type', '=', "App\OutboundOrder");
@@ -234,7 +223,20 @@ class OutboundOrdersController extends BaseController
                 ->groupBy(['outbound_orders.id'])
                 ->pluck('id');
 
-            $ordersQuery->whereIn('id', $ids);
+            $ordersQuery->whereIn('id', $orderIds);
+        }
+
+        if ($exportExcel) {
+            $startDate = Carbon::parse($startDate);
+            $endDate = Carbon::parse($endDate);
+            if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 30) {
+                return $this->response([], '导出记录最多不能超过30天，请核对', 400);
+            }
+            if ($ids) {
+                $ordersQuery->whereIn('id', explode(',', $ids));
+            }
+
+            return (new OutboundOrderWriter($ordersQuery->get(), Auth::user()->id . '订单列表.csv'))->download();
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
