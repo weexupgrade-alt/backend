@@ -39,17 +39,18 @@ class BulkOutboundOrdersController extends BaseController
             left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
             where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
             and bulk_outbound_orders.is_mws = false
-            and bulk_outbound_orders.deleted_at IS NULL
-            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as trackings,
+            and bulk_outbound_orders.deleted_at IS NULL) as trackings,
             (select string_agg(\"SKU\", ',') from bulk_commodities
             left join bulk_outbound_order_delivery_items on bulk_commodities.id = bulk_outbound_order_delivery_items.commodity_id
             left join bulk_outbound_order_deliveries on bulk_outbound_order_delivery_items.delivery_id = bulk_outbound_order_deliveries.id
             where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
             and bulk_outbound_orders.is_mws = false
-            and bulk_outbound_orders.deleted_at IS NULL
-            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as skus"))
-            ->where('warehouse_id', $warehouseId)
+            and bulk_outbound_orders.deleted_at IS NULL) as skus"))
             ->where('is_mws', false);
+
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $query->where('warehouse_id', $warehouseId);
+        }
 
         if ($SKU) {
             $query->whereHas('items.commodity', function ($q) use ($SKU) {
@@ -70,10 +71,7 @@ class BulkOutboundOrdersController extends BaseController
                 $query->whereIn('id', explode(',', $ids));
             }
 
-            return (new BulkOutboundOrderWriter(
-                ['resources' => $query->get(), 'warehouseId' => $warehouseId],
-                \Auth::user()->id . '大宗订单列表.csv'
-            ))->download();
+            return (new BulkOutboundOrderWriter($query->get(), \Auth::user()->id . '大宗订单列表.csv'))->download();
         }
 
         $orders = $query->orderByRaw("

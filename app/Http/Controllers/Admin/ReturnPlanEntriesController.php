@@ -45,8 +45,11 @@ class ReturnPlanEntriesController extends BaseController
         $ids = $request->input('ids', null);
 
         $ordersQuery = ReturnPlanEntry::query()
-            ->orderBy('created_at', 'desc')
-            ->where('warehouse_id', $warehouseId);
+            ->orderBy('created_at', 'desc');
+
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $ordersQuery->where('warehouse_id', $warehouseId);
+        }
 
         if ($queryTrackingNo) {
             $ordersQuery->whereHas('boxes', function ($query) use ($queryTrackingNo) {
@@ -82,10 +85,7 @@ class ReturnPlanEntriesController extends BaseController
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
 
-            return (new ReturnPlanEntryWriter(
-                ['resources' => $ordersQuery->get()],
-                '退仓入库清单.csv'
-            ))->download();
+            return (new ReturnPlanEntryWriter($ordersQuery->get(), '退仓入库清单.csv'))->download();
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));

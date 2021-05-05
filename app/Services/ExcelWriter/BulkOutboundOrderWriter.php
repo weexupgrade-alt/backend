@@ -27,9 +27,8 @@ class BulkOutboundOrderWriter extends DefaultWriter
     protected function transform(): array
     {
         $res = [];
-        $warehouseId = $this->data['warehouseId'];
 
-        foreach ($this->data['resources'] as $item) {
+        foreach ($this->data as $item) {
             $res[] = [
                 $item->orderId,
                 $item->type,
@@ -38,7 +37,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
                 $item->trackings(),
                 $item->skus(false, 2, true),
                 $item->state,
-                $warehouseId,
+                $item->warehouse_id,
                 $item->created_at,
             ];
         }

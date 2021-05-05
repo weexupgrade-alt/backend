@@ -33,7 +33,7 @@ class ReturnPlanEntryWriter extends DefaultWriter
     {
         $res = [];
 
-        foreach ($this->data['resources'] as $item) {
+        foreach ($this->data as $item) {
             foreach ($item->boxes as $box) {
                 $res[] = [
                     $item->entryId,

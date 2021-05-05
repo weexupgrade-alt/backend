@@ -124,23 +124,25 @@ class OutboundOrdersController extends BaseController
     {
         $currentState = $request->input('currentState');
         $queryOrderId = $request->input('queryOrderId');
-
-        $SKU = $request->input('SKU');
         $queryShopName = $request->input('queryShopName');
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');
         $queryRefNo = $request->input('queryRefNo');
         $queryContactName = $request->input('queryContactName');
+        $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
         $ordersQuery = $this->baseQuery
-            ->where('warehouse_id', $warehouseId)
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc');
+
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $ordersQuery->where('warehouse_id', $warehouseId);
+        }
 
         if ($SKU) {
             $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {
