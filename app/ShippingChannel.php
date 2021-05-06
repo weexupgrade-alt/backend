@@ -265,6 +265,7 @@ class ShippingChannel
             "warehouse" => $warehouseId,
             "address" => $address,
             "zone" => $zone,
+            "api_params" => $this->getAttribute('api_params'),
             // 扫描实重
             "actual_weight" => (isset($order->actual_weight) ? $order->actual_weight : 0),
             // 产品总重
