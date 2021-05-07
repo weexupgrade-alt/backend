@@ -50,6 +50,8 @@ class Manifest extends Model implements Auditable
             }
         });
 
+        Helper::WriteLog('zipto_sales', "[DHL] Url {$isInternational}: " . json_encode($res['url']));
+
         return $res['url'];
     }
 
