@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Services\Charge\Manager;
+namespace App\Services\Charge\Manager\BulkWarehouseEntry;
 
 use App\Services\Charge\ChargeItem;
+use App\Services\Charge\Manager\ChargeManager;
 use App\BulkWarehouseEntry;
 use App\MessageHelper;
 
-class BulkWarehouseEntryManager extends ChargeManager
+class CountingManager extends ChargeManager
 {
     public function __construct(BulkWarehouseEntry $bulkEntry)
     {

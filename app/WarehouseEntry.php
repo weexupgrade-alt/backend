@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Traits\StateMachine;
 use App\Services\Inventory\AssignWarehouse;
+use LogicException;
 use DB;
 
 class WarehouseEntry extends AppModel implements Auditable
@@ -27,6 +28,18 @@ class WarehouseEntry extends AppModel implements Auditable
     const TYPE_PARTLY = 'partly'; // 散卡
     const TYPE_FULL = 'full'; // 整柜
 
+    const CHARGE_COUNTING = 'charge_counting';
+    const CHARGE_UNLOADING = 'charge_unloading';
+
+    const CHARGE_UNLOADING_OFFICIAL_FULL = 'unloading_official_full';
+    const CHARGE_UNLOADING_OFFICIAL_PARTLY = 'unloading_official_partly';
+    const CHARGE_UNLOADING_THIRDPARTY_FULL = 'unloading_thirdparty_full';
+    const CHARGE_UNLOADING_THIRDPARTY_PARTLY = 'unloading_thirdparty_partly';
+    const CHARGE_UNLOADING_THIRDPARTY_EXPRESS = 'unloading_thirdparty_express';
+
+    protected $chargeManager = null;
+    protected $chargeType = null;
+
     protected $fillable = [
         'trackingNumber',
         'delivery',
@@ -43,7 +56,9 @@ class WarehouseEntry extends AppModel implements Auditable
         'packing_list_url',
         'customs_file_url',
         'entry_type', // 头程类型
-        'is_official_shipper' // 是否至美通自营
+        'is_official_shipper', // 是否至美通自营
+        'has_live_unloading_charge', // 是否有当场卸柜费
+        'box_standard', // 箱子规格
     ];
 
     protected $appends = [
@@ -190,6 +205,50 @@ class WarehouseEntry extends AppModel implements Auditable
 
             return $carry && $mounted;
         }, true);
+    }
+
+    public function setChargeType($type)
+    {
+        if (!in_array($type, [static::CHARGE_COUNTING, static::CHARGE_UNLOADING])) {
+            throw new LogicException('不支持扣费的头程类型');
+        }
+
+        if ($type == static::CHARGE_UNLOADING) {
+            $official = $this->is_official_shipper ? 'official' : 'thirdparty';
+            $entryType = $this->entry_type;
+
+            if (!static::supportEntryType($this->is_official_shipper, $this->entry_type)) {
+                throw new LogicException('不支持扣费的头程类型1');
+            }
+
+            $type = "unloading_{$official}_{$entryType}";
+        }
+
+        $this->chargeType = $type;
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $type = $this->chargeType;
+            $this->chargeManager = $this->chargeItemsMap()[$type];
+        }
+
+        return $this->chargeManager;
+    }
+
+    protected function chargeItemsMap()
+    {
+        return [
+            static::CHARGE_UNLOADING_OFFICIAL_FULL => new Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager($this),
+        ];
+    }
+
+    // IChargeable implements
+    public function getOrderId()
+    {
+        return $this->entryId;
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

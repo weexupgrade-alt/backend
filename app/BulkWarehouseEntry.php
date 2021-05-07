@@ -16,8 +16,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasStateTable, AssignWarehouse;
 
-    private $chargeManager = null;
-
     protected $casts = [
         'state_table' => 'array',
     ];
@@ -247,21 +245,12 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $this->save();
     }
 
-    // IChargeable implements
-    public function getChargeManager()
+    protected function chargeItemsMap()
     {
-        if (!$this->chargeManager) {
-            $this->chargeManager = new Services\Charge\Manager\BulkWarehouseEntryManager(
-                $this
-            );
-        }
-        return $this->chargeManager;
-    }
-
-    // IChargeable implements
-    public function getOrderId()
-    {
-        return $this->entryId;
+        return [
+            static::CHARGE_COUNTING => new Services\Charge\Manager\BulkWarehouseEntry\CountingManager($this),
+            static::CHARGE_UNLOADING_OFFICIAL_FULL => new Services\Charge\Manager\BulkWarehouseEntry\Official\UnloadingFullManager($this),
+        ];
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

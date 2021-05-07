@@ -788,8 +788,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getChargeOrderType()
     {
         if (!$this->chargeOrderType) {
-            $this->chargeOrderType =
-                $this->order_type ?? static::TYPE_OUTBOUND_ORDER;
+            $this->chargeOrderType = $this->order_type ?? static::TYPE_OUTBOUND_ORDER;
         }
 
         return $this->chargeOrderType;
@@ -1004,7 +1003,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $base64 = 'data:image/png;base64,' . base64_encode($data);
 
         imagedestroy($image);
-@unlink($filePath);
+        @unlink($filePath);
 
         return $base64;
     }
