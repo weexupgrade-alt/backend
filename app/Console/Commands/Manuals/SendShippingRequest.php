@@ -44,6 +44,19 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        // TRK1370 CA1
+        $storage = \App\BulkWarehouseStorage::where('user_id', 81971)->where('id', 6268)->first();
+        foreach ($storage->storageBoxes as $box) {
+            foreach ($box->items as $item) {
+                $item->mounted_count = 0;
+                $item->save();
+                $item->delete();
+            }
+            $box->tryRelease();
+        }
+        $storage->tryRelease();
+        exit();
+
         $storages = \App\BulkStorageHistory::whereNull('released_at')->whereNull('last_paid_at')->get();
         foreach ($storages as $storage) {
             if ($storage->created_at != $storage->held_at) {
