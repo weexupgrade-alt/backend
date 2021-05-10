@@ -173,28 +173,47 @@ class BulkOutboundOrdersController extends BaseController
         $availableOrderIds = [];
         $tempStoragesCount = [];
 
-        $orders = BulkOutboundOrder::whereIn('id', $ids)
+        $orders = BulkOutboundOrder::setEagerLoads([])
+            ->select(DB::raw("id, type, created_at, warehouse_id,
+            (select string_agg(commodity_id || ':' || count, ',') from bulk_outbound_order_delivery_items
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_items.delivery_id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL) as commodity_id_with_counts"))
+            ->whereIn('id', $ids)
             ->whereIn('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 
+        \Log::info(json_encode($orders));
+
         foreach ($orders as $order) {
             $orderInventoryChecks = [];
+            $commodityCounts = explode(',', $order->commodity_id_with_counts);
 
             // 构造订单所有产品的库存
-            foreach ($order->items as $item) {
-                $commodityId = $item->commodity_id;
+            // $commodityCount => commodity_id:count
+            foreach ($commodityCounts as $commodityCount) {
+                $commodityCountList = explode(':', $commodityCount);
                 $warehouseId = $order->warehouse_id;
+
+                $commodityId = $commodityCountList[0];
+                $count = $commodityCountList[1];
+
+                $commodity = BulkCommodityWarehouse::query()
+                    ->where('commodity_id', $commodityId)
+                    ->where('warehouse_id', $warehouseId)
+                    ->first();
 
                 // 首次计算的产品先获取当前库存
                 if (!isset($tempStoragesCount[$commodityId])) {
-                    $tempStoragesCount[$commodityId] = $item->commodity->storageCountByWarehouseId($warehouseId);
+                    $tempStoragesCount[$commodityId] = $commodity->storage_count;
                 }
 
                 if (!isset($orderInventoryChecks[$commodityId])) {
                     $orderInventoryChecks[$commodityId] = 0;
                 }
-                $orderInventoryChecks[$commodityId] += $item->count;
+                $orderInventoryChecks[$commodityId] += $count;
             }
 
             // 订单有一个产品的剩余库存不够，清空该订单所有产品待扣减的库存数
