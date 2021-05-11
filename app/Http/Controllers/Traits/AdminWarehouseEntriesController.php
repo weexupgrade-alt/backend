@@ -201,6 +201,10 @@ trait AdminWarehouseEntriesController
     public function changeState($id, Request $request)
     {
         $questionRemark = $request->input('questionRemark');
+        $trackingNumber = $request->input('trackingNumber');
+        $commercialInvoiceUrl = $request->input('commercialInvoiceUrl');
+        $packingListUrl = $request->input('packingListUrl');
+        $customsFileUrl = $request->input('customsFileUrl');
 
         $warehouseEntry = $this->findResourceById($id);
         $message = null;
@@ -213,10 +217,13 @@ trait AdminWarehouseEntriesController
         }
 
         if ($eventName == 'approve_failed') {
-            if ($questionRemark) {
-                $warehouseEntry->questionRemark = $questionRemark;
-                $warehouseEntry->save();
-            }
+            $warehouseEntry->questionRemark = $questionRemark;
+            $warehouseEntry->trackingNumber = $trackingNumber;
+            $warehouseEntry->commercial_invoice_url = $commercialInvoiceUrl;
+            $warehouseEntry->packing_list_url = $packingListUrl;
+            $warehouseEntry->customs_file_url = $customsFileUrl;
+            $warehouseEntry->save();
+
             $warehouseEntry->runEvent($eventName);
             $message = '审核失败';
         }
