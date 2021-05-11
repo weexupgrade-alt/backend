@@ -21,8 +21,8 @@ class AddTypeToBulkWarehouseEntries extends Migration
             $table->string('commercial_invoice_url')->nullable();
             $table->string('packing_list_url')->nullable();
             $table->string('customs_file_url')->nullable();
-            $table->string('entry_type');
-            $table->boolean('is_official_shipper');
+            $table->string('entry_type')->nullable();
+            $table->boolean('is_official_shipper')->default(false);
             $table->boolean('has_live_unloading_charge')->default(false);
             $table->string('box_standard')->nullable();
         });

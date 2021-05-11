@@ -17,8 +17,8 @@ class AddTypeToWarehouseEntries extends Migration
             $table->string('commercial_invoice_url')->nullable();
             $table->string('packing_list_url')->nullable();
             $table->string('customs_file_url')->nullable();
-            $table->string('entry_type');
-            $table->boolean('is_official_shipper');
+            $table->string('entry_type')->nullable();
+            $table->boolean('is_official_shipper')->default(false);
         });
     }
 

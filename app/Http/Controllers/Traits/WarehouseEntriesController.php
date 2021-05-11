@@ -175,7 +175,7 @@ trait WarehouseEntriesController
 
         $data = $this->beforeStore($request);
 
-        DB::transaction(function () use ($data, $boxes, $isTransport) {
+        DB::transaction(function () use ($data, $boxes, $isTransport, $isOfficial, $entryType, $commercialInvoiceUrl, $packingListUrl, $customsFileUrl) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
             $data['user_id'] = Auth::user()->id;
@@ -185,6 +185,11 @@ trait WarehouseEntriesController
                 $warehouseEntry->is_transport = !!$isTransport;
             }
 
+            $warehouseEntry->is_official_shipper = $isOfficial;
+            $warehouseEntry->entry_type = $entryType;
+            $warehouseEntry->commercial_invoice_url = $commercialInvoiceUrl;
+            $warehouseEntry->packing_list_url = $packingListUrl;
+            $warehouseEntry->customs_file_url = $customsFileUrl;
             $warehouseEntry->save();
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
