@@ -109,6 +109,10 @@ class OutboundOrderDeliveriesController extends BaseController
 
         if ($shippingChannelKey) {
             $delivery->shipping_channel_key = $shippingChannelKey;
+            // 自提渠道重置已计算出的运费
+            if ($shippingChannelKey == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM) {
+                $delivery->resetBaseShippingCharge();
+            }
         }
 
         // slips/S2A2Cpu7Kp7bIS3sGtotfOr6wRaTFpaaGShJdiDE.pdf
