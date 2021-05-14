@@ -175,7 +175,7 @@ class ChargeManager
     // 执行完整的计扣费操作
     public function doCharge($chargeType = null, $hasBill = false, $paidNow = true)
     {
-        $chargeType = $chargeType ?? static::CHARGE_TERM_AT_ONCE;
+        $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
         // 计扣费前必然执行
         if ($this->callBeforeFn != null) {

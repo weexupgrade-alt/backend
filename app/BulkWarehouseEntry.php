@@ -245,11 +245,73 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $this->save();
     }
 
+    // IChargeable implements
+    public function runCharge($params)
+    {
+        $labels = [];
+        list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport) = $params;
+
+        \DB::transaction(function ()  use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport) {
+            // 保存货柜规格，执行扣费
+            // 入库单可重复上架，只有第一次上架需要执行扣费
+            if ($this->canRunEvent('finished')) {
+                $this->setChargeType(static::CHARGE_UNLOADING);
+                $this->containerStandard = $containerStandard;
+                $this->save();
+
+                $manager = $this->getChargeManager();
+                $manager->doCharge();
+            }
+
+            $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
+            foreach ($warehouseBoxCollect as $warehouseBox) {
+                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
+                $manager->setMeta(["entryId" => $this->entryId]);
+                $manager->doInventory();
+
+                $container = $manager->result;
+
+                // TODO 卡车批次不打印label
+                if (!$isTruck) {
+                    $container->sort_image_url = $this->sortImageUrl(
+                        $warehouseBox->getMeta('key'),
+                        $warehouseBox->getMeta('box'),
+                        $container->container_id
+                    );
+                }
+
+                $labels[] = $container;
+            }
+
+            // 只更新已选择且已上架的箱子中的货物数
+            foreach ($boxItems as $boxItem) {
+                $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
+                $item->check($boxItem['count']);
+            }
+
+            $this->is_truck = $isTruck;
+            $this->container_standard = $containerStandard;
+            $this->is_transport = $isTransport;
+            $this->save();
+            $this->saveStateTable();
+
+            // 入库单可重复上架，只有第一次上架需要执行finished
+            if ($this->canRunEvent('finished')) {
+                $this->runEvent('finished');
+            }
+        });
+
+        return $labels;
+    }
+
     protected function chargeItemsMap()
     {
         return [
             static::CHARGE_COUNTING => new Services\Charge\Manager\BulkWarehouseEntry\CountingManager($this),
             static::CHARGE_UNLOADING_OFFICIAL_FULL => new Services\Charge\Manager\BulkWarehouseEntry\Official\UnloadingFullManager($this),
+            static::CHARGE_UNLOADING_OFFICIAL_PARTLY => new Services\Charge\Manager\BulkWarehouseEntry\Official\UnloadingPartlyManager($this),
+            static::CHARGE_UNLOADING_THIRDPARTY_FULL => new Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingFullManager($this),
+            static::CHARGE_UNLOADING_THIRDPARTY_PARTLY => new Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingPartlyManager($this),
         ];
     }
 

@@ -38,12 +38,12 @@ class UnloadingFullManager extends ChargeManager
             '45HQ' => 4,
         ],
     ];
-    protected $boxStandard = null;
+    protected $containerStandard = null;
 
-    public function __construct(WarehouseEntry $bulkEntry)
+    public function __construct(WarehouseEntry $entry)
     {
-        $this->chargeable = $bulkEntry;
-        $this->boxStandard = $bulkEntry->box_standard;
+        $this->chargeable = $entry;
+        $this->containerStandard = $entry->container_standard;
     }
 
     public function chargeItemsAtOnce()
@@ -75,7 +75,7 @@ class UnloadingFullManager extends ChargeManager
         $name = static::CHARGE_NAME_UNLOADING;
         $charges = $this->chargesMap[$name];
 
-        return new ChargeItem($name, $charges[$this->boxStandard]);
+        return new ChargeItem($name, $charges[$this->containerStandard]);
     }
 
     // TODO 缺折扣
@@ -88,7 +88,7 @@ class UnloadingFullManager extends ChargeManager
         $name = static::CHARGE_NAME_LIVE_UNLOADING;
         $charges = $this->chargesMap[$name];
 
-        return new ChargeItem($name, $charges[$this->boxStandard]);
+        return new ChargeItem($name, $charges[$this->containerStandard]);
     }
 
     // TODO 缺折扣
@@ -98,7 +98,7 @@ class UnloadingFullManager extends ChargeManager
         $charges = $this->chargesMap[$name];
         $perBoxCharge = 0.5;
 
-        $maxBoxes = $charges[$this->boxStandard];
+        $maxBoxes = $charges[$this->containerStandard];
         $boxCount = $this->chargeable->boxes()->count();
 
         if ($boxCount <= $maxBoxes) {
@@ -117,7 +117,7 @@ class UnloadingFullManager extends ChargeManager
         $charges = $this->chargesMap[$name];
         $perSKUCharge = 0.5;
 
-        $maxSKUs = $charges[$this->boxStandard];
+        $maxSKUs = $charges[$this->containerStandard];
         $skuCount = $this->chargeable
             ->items()
             ->select('commodity_id')

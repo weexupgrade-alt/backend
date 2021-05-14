@@ -18,6 +18,9 @@ class WarehouseEntry extends AppModel implements Auditable
     use SoftDeletes;
     use AssignWarehouse;
 
+    const TYPE_SHIPPER_OFFICIAL = 'official';
+    const TYPE_SHIPPER_THIRDPARTY = 'thirdparty';
+
     const STATE_DRAFT = 'draft';
     const STATE_CONFIRMED = 'confirmed';
     const STATE_SHIPPING = 'shipping';
@@ -58,7 +61,7 @@ class WarehouseEntry extends AppModel implements Auditable
         'entry_type', // 头程类型
         'is_official_shipper', // 是否至美通自营
         'has_live_unloading_charge', // 是否有当场卸柜费
-        'box_standard', // 箱子规格
+        'container_standard', // 货柜规格
     ];
 
     protected $appends = [
@@ -207,6 +210,49 @@ class WarehouseEntry extends AppModel implements Auditable
         }, true);
     }
 
+    // IChargeable implements
+    public function runCharge($params)
+    {
+        $res = [];
+        list($commodities, $containerStandard) = $params;
+
+        \DB::transaction(function ()  use (&$res, $commodities, $containerStandard) {
+            // 保存货柜规格，执行扣费
+            // 入库单可重复上架，只有第一次上架需要执行扣费
+            if ($this->canRunEvent('finished')) {
+                $this->setChargeType(static::CHARGE_UNLOADING);
+                $this->containerStandard = $containerStandard;
+                $this->save();
+
+                $manager = $this->getChargeManager();
+                $manager->doCharge();
+            }
+
+            // 执行上架，增加库存
+            foreach ($commodities as $commodityData) {
+                $commodity = Commodity::query()
+                    ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
+                    ->find($commodityData['id']);
+                $commodity->transferCount = $commodityData['count'];
+
+                // 库存变更
+                $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
+                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id]));
+                $manager->setMeta($this->entryId);
+                $manager->doInventory();
+
+                $res[$commodity->id] = $manager->result;
+            }
+
+            // 入库单可重复上架，只有第一次上架需要执行finished
+            if ($this->canRunEvent('finished')) {
+                $this->runEvent('finished');
+            }
+        });
+
+        return $res;
+    }
+
     public function setChargeType($type)
     {
         if (!in_array($type, [static::CHARGE_COUNTING, static::CHARGE_UNLOADING])) {
@@ -214,7 +260,7 @@ class WarehouseEntry extends AppModel implements Auditable
         }
 
         if ($type == static::CHARGE_UNLOADING) {
-            $official = $this->is_official_shipper ? 'official' : 'thirdparty';
+            $official = $this->is_official_shipper ? static::TYPE_SHIPPER_OFFICIAL : static::TYPE_SHIPPER_THIRDPARTY;
             $entryType = $this->entry_type;
 
             if (!static::supportEntryType($this->is_official_shipper, $this->entry_type)) {
@@ -242,6 +288,9 @@ class WarehouseEntry extends AppModel implements Auditable
     {
         return [
             static::CHARGE_UNLOADING_OFFICIAL_FULL => new Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager($this),
+            static::CHARGE_UNLOADING_OFFICIAL_PARTLY => new Services\Charge\Manager\WarehouseEntry\Official\UnloadingPartlyManager($this),
+            static::CHARGE_UNLOADING_THIRDPARTY_FULL => new Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager($this),
+            static::CHARGE_UNLOADING_THIRDPARTY_PARTLY => new Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager($this),
         ];
     }
 

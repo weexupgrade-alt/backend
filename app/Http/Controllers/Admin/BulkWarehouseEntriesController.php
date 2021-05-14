@@ -32,6 +32,9 @@ class BulkWarehouseEntriesController extends BaseController
     {
         $id = $request->input('id');
 
+        // 货柜规格，影响头程计费
+        $containerStandard = $request->input('containerStandard');
+
         // [{id: 195355,count: 50,commodity_id: 86702,box_id: 191759}]
         // 实到的箱子以及货物（每20箱占据一个箱子储位）
         $boxItems = $request->input('boxItems');
@@ -43,58 +46,37 @@ class BulkWarehouseEntriesController extends BaseController
         // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
         $isTransport = $request->input('isTransport', false);
 
-        $warehouseEntry = $this->findResourceById($id);
-        $labels = [];
+        $entry = $this->findResourceById($id);
 
-        if (!$warehouseEntry) {
+        if (!$entry) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
+        }
+
+        if (!$containerStandard) {
+            return $this->response([], '货柜规格必填', 400);
         }
 
         if (!$isTruck && $arrivedTruckCount) {
             return $this->response([], '只有卡车批次才可设置卡车卡板数', 400);
         }
 
-        if ($warehouseEntry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $warehouseEntry->is_truck) {
+        if ($entry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $entry->is_truck) {
             return $this->response([], '该入库单已上架且为卡车批次，不可重复上架', 400);
         }
 
-        if ($warehouseEntry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $warehouseEntry->is_transport != $isTransport) {
+        if ($entry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $entry->is_transport != $isTransport) {
             return $this->response([], '该入库单已上架且为转运，不可修改为非转运', 400);
         }
 
-        \DB::transaction(function ()  use (&$labels, $warehouseEntry, $boxItems, $isTruck, $arrivedTruckCount, $isTransport) {
-            $warehouseBoxCollect = $warehouseEntry->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
-            foreach ($warehouseBoxCollect as $warehouseBox) {
-                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-                $manager->setMeta(["entryId" => $warehouseEntry->entryId]);
-                $manager->doInventory();
+        if ($entry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
+            return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
+        }
 
-                $container = $manager->result;
-
-                // TODO 卡车批次不打印label
-                if (!$isTruck) {
-                    $container->sort_image_url = $warehouseEntry->sortImageUrl(
-                        $warehouseBox->getMeta('key'),
-                        $warehouseBox->getMeta('box'),
-                        $container->container_id
-                    );
-                }
-
-                $labels[] = $container;
-            }
-
-            // 只更新已选择且已上架的箱子中的货物数
-            foreach ($boxItems as $boxItem) {
-                $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
-                $item->check($boxItem['count']);
-            }
-
-            $warehouseEntry->is_truck = $isTruck;
-            $warehouseEntry->is_transport = $isTransport;
-            $warehouseEntry->save();
-            $warehouseEntry->saveStateTable();
-            $warehouseEntry->runEvent('finished');
-        });
+        try {
+            $labels = $entry->runCharge([$boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport]);
+        } catch (\Exception $exception) {
+            throw new LogicException($exception->getMessage());
+        }
 
         return $this->response($labels);
     }
@@ -102,27 +84,27 @@ class BulkWarehouseEntriesController extends BaseController
     // 货物清点
     public function itemsCheck(Request $request, $id)
     {
-        $warehouseEntry = $this->findResourceById($id);
+        $entry = $this->findResourceById($id);
         if ($request->isMethod('post')) {
             $arrive = $request->json();
 
-            \DB::transaction(function () use ($arrive, $warehouseEntry) {
+            \DB::transaction(function () use ($arrive, $entry) {
                 foreach ($arrive as $key => $item) {
                     $boxItem = BulkWarehouseEntryBoxItem::find($key);
                     $boxItem->real_count = $item;
                     $boxItem->save();
                 }
-                $warehouseEntry->count_status = 2;
-                $warehouseEntry->save();
+                $entry->count_status = 2;
+                $entry->save();
             });
 
             return $this->response(['redirect' => '/admin/bulk-warehouse-entries?state=on_shelves'], '清点完成');
         } else {
-            if (is_null($warehouseEntry)) {
+            if (is_null($entry)) {
                 return $this->response([], '未找到对应的入库单，请核对', 404);
             }
 
-            $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
+            $items = $entry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
                 return $query;
             })->whereHas('commodity', function ($query) {
                 return $query;
