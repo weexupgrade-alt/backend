@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Reservation;
+use App\Commodity;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+use Auth;
+use Carbon\Carbon;
+use App\Exceptions\LogicException;
+
+class ReservationController extends BaseController
+{
+  public function index(Request $request)
+  {
+    $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+    $start = $request->input('start', Carbon::now()->startOfMonth());
+    $end = $request->input('end', Carbon::now());
+    $reservations = Reservation::where('warehouse_id', $warehouseId)
+      ->where(function($query) use ($start, $end) {
+        $query->whereBetween('start_at', [$start, $end])
+          ->orWhereBetween('end_at', [$start, $end]);
+      })->get();
+    return $this->response($reservations);
+  }
+
+  public function store(Request $request)
+  {
+    $this->validate($request, Reservation::$rules);
+    $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+    $data = $request->all();
+    Reservation::checkTimeRange($warehouseId,  $data['location'], $data['start_at'], $data['end_at'], null);
+    $reservation = new Reservation($data);
+    $reservation->save();
+    return $this->response();
+  }
+
+  public function update(Request $request, $id)
+  {
+    $this->validate($request, Reservation::$rules);
+    $reservation = Reservation::find($id);
+    Reservation::checkTimeRange(
+        $reservation->warehouse_id,  
+        $request->input('location'), 
+        $request->input('start_at'), 
+        $request->input('end_at'), 
+        $reservation->id
+    );
+    $reservation->update($request->only(['location', 'start_at', 'end_at', 'note']));
+    return $this->response();
+  }
+
+  public function destroy($id)
+  {
+    $role = Reservation::find($id);
+    $role->delete();
+    return $this->response();
+  }
+}
