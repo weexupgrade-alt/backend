@@ -31,14 +31,31 @@ trait AdminWarehouseEntriesController
 
     public function index(Request $request)
     {
-        $state = $request->input('state', 'shipping');
+        $state = $request->input('state');
         $entryId = $request->input('entryId', null);
         $userId = $request->input('userId', null);
+        $isOfficialShipper = $request->input('isOfficialShipper');
+        $entryType = $request->input('entryType');
+        $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
             ->where('warehouse_id', $warehouseId);
+
+        if ($isOfficialShipper == 'true') {
+            $resourcesQuery->where('is_official_shipper', true);
+        } else if ($isOfficialShipper == 'false') {
+            $resourcesQuery->where('is_official_shipper', false);
+        }
+
+        if ($entryType) {
+            $resourcesQuery->where('entry_type', $entryType);
+        }
+
+        if ($trackingNumber){
+            $resourcesQuery->where('trackingNumber', $trackingNumber);
+        }
 
         if (isset($entryId)) {
             $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
@@ -48,28 +65,30 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('user_id', $userId);
         }
 
-        $countQuery = clone $resourcesQuery;
+        // $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
-        } else {
+        } else if ($state) {
             $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
+        } else {
+            $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(50);
         }
 
-        $onShippingCountQuery = clone $countQuery;
-        $shippingCount = $onShippingCountQuery->where('state', WarehouseEntry::STATE_SHIPPING)->count();
-        $onShelvesCountQuery = clone $countQuery;
-        $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
-        $deletedCountQuery = clone $countQuery;
-        $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
+        // $onShippingCountQuery = clone $countQuery;
+        // $shippingCount = $onShippingCountQuery->where('state', WarehouseEntry::STATE_SHIPPING)->count();
+        // $onShelvesCountQuery = clone $countQuery;
+        // $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
+        // $deletedCountQuery = clone $countQuery;
+        // $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
         return $this->response([
             'data' => $resources,
-            'meta' => compact(
-                'shippingCount',
-                'onShelvesCount',
-                'deletedCount'
-            )
+            // 'meta' => compact(
+            //     'shippingCount',
+            //     'onShelvesCount',
+            //     'deletedCount'
+            // )
         ]);
     }
 

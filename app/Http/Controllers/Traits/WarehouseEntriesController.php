@@ -45,24 +45,39 @@ trait WarehouseEntriesController
 
     public function index(Request $request)
     {
-        $state = $request->input('state', 'shipping');
+        $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
         $entryId = $request->input('entryId', null);
         $isTransport = $request->input('isTransport');
+        $isOfficialShipper = $request->input('isOfficialShipper');
+        $entryType = $request->input('entryType');
+        $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id);
 
-        if ($request->route()->getName() == 'home.direct-warehouse-entries.index') {
-            $resourcesQuery->where('entryId', 'like', 'I%');
-        } elseif ($request->route()->getName() == 'home.warehouse-entries.index') {
+        if ($request->route()->getName() == 'home.warehouse-entries.index') {
             $resourcesQuery->where('entryId', 'like', 'A%');
         } else {
             $resourcesQuery->where('entryId', 'like', 'BA%');
             if ($isTransport) {
                 $resourcesQuery->where('is_transport', $isTransport);
             }
+        }
+
+        if ($isOfficialShipper == 'true') {
+            $resourcesQuery->where('is_official_shipper', true);
+        } else if ($isOfficialShipper == 'false') {
+            $resourcesQuery->where('is_official_shipper', false);
+        }
+
+        if ($entryType) {
+            $resourcesQuery->where('entry_type', $entryType);
+        }
+
+        if ($trackingNumber){
+            $resourcesQuery->where('trackingNumber', $trackingNumber);
         }
 
         if (isset($entryId)) {
@@ -73,6 +88,9 @@ trait WarehouseEntriesController
 
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
+        } else if ($state == 'user_shipping'){
+            // 用户看到的 在途状态
+            $resources = $resourcesQuery->orderBy('id', 'desc')->shipping()->paginate(50);
         } else {
             $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
         }

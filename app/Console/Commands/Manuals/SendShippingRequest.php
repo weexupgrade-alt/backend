@@ -4,6 +4,7 @@ namespace App\Console\Commands\Manuals;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
+use App\BulkStorageBox;
 use App\OutboundOrder;
 use App\Services\Sales\WalmartService;
 use App\Services\Sales\WayfairService;
@@ -44,6 +45,21 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $trackings = [
+            '1Z8110VY0345887683',
+            '1Z9X26370343582690',
+            '1Z68106E0305698289',
+            '1Z68106E0305709543',
+            '1Z8110VY0346096811',
+            '1Z9X26370343762192',
+            '1Z3Y12980392957162',
+            '1Z8110VY0345888762',
+        ];
+        $boxes = BulkStorageBox::whereIn('tracking_no', $trackings)->get();
+        foreach($boxes as $box){
+            $this->line(json_encode($box->container));
+        }
+        exit();
         $user = [
             'user_id' => 81197,
             'started_at' => '2021-03-03 00:00:00',

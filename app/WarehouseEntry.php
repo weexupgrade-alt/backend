@@ -141,6 +141,11 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->hasMany(OutboundOrder::class, 'entry_id');
     }
 
+    public function scopeShipping($query)
+    {
+        return $query->whereIn('state', static::userShippingState());
+    }
+
     public function getTotalItemsCountAttribute()
     {
         return $this->items->sum('count');
@@ -154,6 +159,16 @@ class WarehouseEntry extends AppModel implements Auditable
     public function getTotalItemsRealCountAttribute()
     {
         return $this->items->sum('real_count');
+    }
+
+    // 用户看到的 在途状态
+    public static function userShippingState()
+    {
+        return [
+            static::STATE_CONFIRMED,
+            static::STATE_SHIPPING,
+            static::STATE_RESERVED
+        ];
     }
 
     public static function calcEntryId($user_id)
