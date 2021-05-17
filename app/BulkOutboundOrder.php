@@ -261,7 +261,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     // 可打印拣货单
     public function canPrintBatch($force = null)
     {
-        $state = $force ?? $this->state;
+        $state = $force ?: $this->state;
         return in_array($state, [
             static::STATE_WAITING_FOR_SUB_BOX,
             static::STATE_WAITING_FOR_TRACKING,

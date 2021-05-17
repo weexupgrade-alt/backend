@@ -45,21 +45,23 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $trackings = [
-            '1Z8110VY0345887683',
-            '1Z9X26370343582690',
-            '1Z68106E0305698289',
-            '1Z68106E0305709543',
-            '1Z8110VY0346096811',
-            '1Z9X26370343762192',
-            '1Z3Y12980392957162',
-            '1Z8110VY0345888762',
-        ];
-        $boxes = BulkStorageBox::whereIn('tracking_no', $trackings)->get();
-        foreach($boxes as $box){
-            $this->line(json_encode($box->container));
+        $orders = \App\OutboundOrder::query()
+            ->orderBy('charged_failed_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->where('state', OutboundOrder::STATE_UNCHARGED)
+            ->get();
+        foreach ($orders as $order) {
+            if (!$order->charged_failed_at) {
+                try {
+                    $order->charge();
+                } catch (\Exception $ex) {
+                    $order->charged_error = $ex->getMessage();
+                }
+            }
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
         }
         exit();
+
         $user = [
             'user_id' => 81197,
             'started_at' => '2021-03-03 00:00:00',
@@ -134,22 +136,6 @@ class SendShippingRequest extends Command
         $this->line(json_encode($res));
         exit();
 
-        $orders = \App\OutboundOrder::query()
-            ->orderBy('charged_failed_at', 'desc')
-            ->orderBy('id', 'desc')
-            ->where('state', OutboundOrder::STATE_UNCHARGED)
-            ->get();
-        foreach ($orders as $order) {
-            if (!$order->charged_failed_at) {
-                try {
-                    $order->charge();
-                } catch (\Exception $ex) {
-                    $order->charged_error = $ex->getMessage();
-                }
-            }
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
-        }
-        exit();
         $orders = \App\BulkOutboundOrder::where('user_id', 81473)
             ->where('type', 'wayfair')
             ->where('created_at', '>=', '2021-02-01 00:00:00')
