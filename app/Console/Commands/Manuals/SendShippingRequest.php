@@ -45,6 +45,104 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $ziptoExpPlus = [
+            1794937,
+            1749378,
+            1745197,
+            1741909,
+            1129640,
+            1127501,
+            1125236,
+            1125234,
+            1125227,
+            1125224,
+            1125213,
+            1079234,
+            1079229,
+            1076221,
+            1076219,
+            1069567,
+            861197,
+            847864,
+            847863,
+            813350,
+            813167,
+            813038,
+            589397,
+            503588,
+            502562,
+            497940,
+            497170,
+            471359,
+            395520,
+            385336,
+            383794,
+            382387,
+            359911,
+            336077,
+            335315,
+            333844,
+            311761,
+            299564,
+            299290,
+            195586,
+            138918,
+            1646518,
+            1644475,
+            1644426,
+            1656988,
+            1656945,
+            1656770,
+            1656758,
+            1656667,
+            1656331,
+        ];
+        $ziptoExp = [
+            1571302,
+            1510973,
+            1488258,
+            1381760,
+            1154314,
+            1139451,
+            1139447,
+            1139445,
+            1137625,
+            1137623,
+            1129644,
+            1129642,
+        ];
+        $uspsFc = [
+            1649872,
+            1649835,
+            1390230,
+            1390227,
+            1378193,
+            1377711,
+            1368111,
+            1262481,
+        ];
+
+        foreach($ziptoExpPlus as $id) {
+            $order = \App\OutboundOrder::find($id);
+            $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
+            $order->save();
+            // charge
+        }
+        foreach($ziptoExp as $id) {
+            $order = \App\OutboundOrder::find($id);
+            $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
+            $order->save();
+            // charge
+        }
+        foreach($uspsFc as $id) {
+            $order = \App\OutboundOrder::find($id);
+            $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
+            $order->save();
+            // charge
+        }
+
+        exit();
+
         $orders = \App\OutboundOrder::query()
             ->orderBy('charged_failed_at', 'desc')
             ->orderBy('id', 'desc')
