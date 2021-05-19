@@ -15,12 +15,13 @@ class CreateReservationsTable extends Migration
     {
         Schema::create('reservations', function (Blueprint $table) {
             $table->id();
-            $table->integer('warehouse_id')->default(1);
-            $table->string('location')->comment('储位');
-            $table->string('note');
+            $table->integer('warehouse_id');
+            $table->string('location')->comment('位置');
+            $table->string('note')->nullable();
             $table->string('order_id')->comment('预约小包大宗订单id');
-            $table->timestamp('start_at')->comment('预约开始时间')->nullable();
-            $table->timestamp('end_at')->comment('预约结束时间')->nullable();
+            $table->timestamp('start_at')->comment('预约开始时间');
+            $table->timestamp('end_at')->comment('预约结束时间');
+            $table->boolean('is_bulk');
             $table->softDeletes();
             $table->timestamps();
         });
