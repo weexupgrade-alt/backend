@@ -95,16 +95,16 @@ trait WarehouseEntriesController
             $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
         }
 
-        $onDraftCountQuery = clone $countQuery;
-        $draftCount = $onDraftCountQuery->where('state', WarehouseEntry::STATE_DRAFT)->count();
-        $onShippingCountQuery = clone $countQuery;
-        $shippingCount = $onShippingCountQuery->whereIn('state', WarehouseEntry::userShippingState())->count();
+        $draftCountQuery = clone $countQuery;
+        $draftCount = $draftCountQuery->where('state', WarehouseEntry::STATE_DRAFT)->count();
+        $shippingCountQuery = clone $countQuery;
+        $userShippingCount = $shippingCountQuery->whereIn('state', WarehouseEntry::userShippingState())->count();
         $onShelvesCountQuery = clone $countQuery;
         $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        return $this->response(['data' => $resources, 'meta' => compact('draftCount', 'shippingCount', 'onShelvesCount', 'deletedCount')]);
+        return $this->response(['data' => $resources, 'meta' => compact('draftCount', 'userShippingCount', 'onShelvesCount', 'deletedCount')]);
     }
 
     public function create()
