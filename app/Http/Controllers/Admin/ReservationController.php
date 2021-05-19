@@ -30,6 +30,7 @@ class ReservationController extends BaseController
     $this->validate($request, Reservation::$rules);
     $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
     $data = $request->all();
+    $warehouseEntry = Reservation::checkEntryIdValid($data['order_id']);
     $exist = Reservation::checkTimeRange($warehouseId,  $data['location'], $data['start_at'], $data['end_at']);
     if ($exist) {
       return $this->response(['status' => 0], '该时间段已经被占用');
@@ -37,12 +38,14 @@ class ReservationController extends BaseController
     $reservation = new Reservation($data);
     $reservation->is_bulk = $data['order_id'][0] == 'B';
     $reservation->save();
+    // TODO save success, update warehouse entry state
     return $this->response();
   }
 
   public function update(Request $request, $id)
   {
     $this->validate($request, Reservation::$rules);
+    $warehouseEntry = Reservation::checkEntryIdValid($request->input('order_id'));
     $reservation = Reservation::find($id);
     $exist = Reservation::checkTimeRange(
         $reservation->warehouse_id,  
