@@ -30,13 +30,14 @@ class ReservationController extends BaseController
     $this->validate($request, Reservation::$rules);
     $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
     $data = $request->all();
-    $warehouseEntry = Reservation::checkEntryIdValid($data['order_id']);
+    $warehouseEntry = Reservation::checkEntryIdValid($data['entryId']);
+    if (!$warehouseEntry) { return $this->response([], 'cant found entry', 404); }
     $exist = Reservation::checkTimeRange($warehouseId,  $data['location'], $data['start_at'], $data['end_at']);
     if ($exist) {
-      return $this->response(['status' => 0], '该时间段已经被占用');
+      return $this->response(['status' => 0], '该时间段已经被占用', '400');
     }
     $reservation = new Reservation($data);
-    $reservation->is_bulk = $data['order_id'][0] == 'B';
+    $reservation->is_bulk = $data['entryId'][0] == 'B';
     $reservation->save();
     // TODO save success, update warehouse entry state
     return $this->response();
@@ -45,7 +46,8 @@ class ReservationController extends BaseController
   public function update(Request $request, $id)
   {
     $this->validate($request, Reservation::$rules);
-    $warehouseEntry = Reservation::checkEntryIdValid($request->input('order_id'));
+    $warehouseEntry = Reservation::checkEntryIdValid($request->input('entryId'));
+    if (!$warehouseEntry) { return $this->response([], 'cant found entry', 404); }
     $reservation = Reservation::find($id);
     $exist = Reservation::checkTimeRange(
         $reservation->warehouse_id,  
@@ -55,7 +57,7 @@ class ReservationController extends BaseController
         $reservation->id
     );
     if ($exist) {
-      return $this->response(['status' => 0], '该时间段已经被占用');
+      return $this->response(['status' => 0], '该时间段已经被占用', '400');
     }
     $reservation->update($request->only(['location', 'start_at', 'end_at', 'note']));
     return $this->response();

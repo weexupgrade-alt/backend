@@ -11,12 +11,12 @@ class Reservation extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    protected $fillable = ['warehouse_id', 'location', 'note', 'order_id', 'start_at', 'end_at', 'is_bulk'];
+    protected $fillable = ['warehouse_id', 'location', 'note', 'entryId', 'start_at', 'end_at', 'is_bulk'];
 
     public static $rules = [
         'warehouse_id' => 'required|numeric',
         'location' => 'required',
-        'order_id' => 'required',
+        'entryId' => 'required',
         'start_at' => 'required',
         'end_at' => 'required'
     ];
@@ -41,6 +41,6 @@ class Reservation extends Model implements Auditable
 
     public static function checkEntryIdValid($entryId) {
         $entryModelName = $entryId[0] == 'B' ? 'App\BulkWarehouseEntry' : 'App\WarehouseEntry';
-        return (new $entryModelName)::where('entryId', $entryId)->firstOrFail();
+        return (new $entryModelName)::where('entryId', $entryId)->first();
     }
 }
