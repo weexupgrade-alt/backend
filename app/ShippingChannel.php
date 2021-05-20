@@ -187,9 +187,11 @@ class ShippingChannel
      */
     public function getShippingPrice(ShippingOrderInterface $order)
     {
+
         $shippingCharge = null;
         $class = get_class($order);
-        $key = $class . "-" . ($order->getOrderId() ?: $order->id);
+
+        $key = $class . "-" . ($order->getOrderId() ?: $order->orderId);
 
         // 固定价格
         $res = $this->getAttribute('price', null);
