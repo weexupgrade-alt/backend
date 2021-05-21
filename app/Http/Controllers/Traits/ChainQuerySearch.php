@@ -8,7 +8,7 @@ trait ChainQuerySearch
     {
         // search-equals-user_id=
         // search-$op-$k=$v
-        // search-relates-$k1,$k2=$v  -> relates fields k1 or k2 equals v
+        // search-relates-$k|$col1,$col2=$v  -> relates k's fields col1 or col2 equals v
         foreach ($search ?? [] as $key => $v) {
             if (!str_contains($key, "-")) {
                 continue;
