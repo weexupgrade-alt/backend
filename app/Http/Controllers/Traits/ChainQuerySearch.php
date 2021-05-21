@@ -27,7 +27,14 @@ trait ChainQuerySearch
                 if ($op == 'relates' && isset($k) && isset($v)) {
                     list($relate, $field) = explode('|', $k);
                     $query->whereHas($relate, function ($subQuery) use ($field, $v) {
-                        $subQuery->where($field, $v);
+                        $fields = explode(',', $field);
+                        foreach($fields as $index => $f) {
+                            if ($index == 0) {
+                                $subQuery->where($fields[0], $v);
+                            } else {
+                                $subQuery->orWhere($fields[$index], $v);
+                            }
+                        }
                     });
                 }
             }
