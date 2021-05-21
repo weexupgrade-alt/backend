@@ -8,6 +8,7 @@ trait ChainQuerySearch
     {
         // search-equals-user_id=
         // search-$op-$k=$v
+        // search-relates-$k|$col1,$col2=$v  -> relates k's fields col1 or col2 equals v
         foreach ($search ?? [] as $key => $v) {
             if (!str_contains($key, "-")) {
                 continue;
@@ -27,7 +28,14 @@ trait ChainQuerySearch
                 if ($op == 'relates' && isset($k) && isset($v)) {
                     list($relate, $field) = explode('|', $k);
                     $query->whereHas($relate, function ($subQuery) use ($field, $v) {
-                        $subQuery->where($field, $v);
+                        $fields = explode(',', $field);
+                        foreach($fields as $index => $f) {
+                            if ($index == 0) {
+                                $subQuery->where($f, $v);
+                            } else {
+                                $subQuery->orWhere($f, $v);
+                            }
+                        }
                     });
                 }
             }
