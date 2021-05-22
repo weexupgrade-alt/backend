@@ -143,6 +143,16 @@ class LogisticsService extends Carrier
         ];
     }
 
+    protected function getPackageTotalValue()
+    {
+        $total = 0;
+        foreach ($this->order->shipItems() as $item) {
+            $total += $item->commodity->declareValue ?: 0;
+        }
+
+        return $total;
+    }
+
     protected function getPayment()
     {
         return [];
