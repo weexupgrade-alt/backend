@@ -341,6 +341,19 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $s;
     }
 
+    public function resetBaseShippingCharge()
+    {
+        foreach ($this->boxes as $box) {
+            try {
+                $box->base_shipping_charge = null;
+                $box->base_shipping_additional_charge = null;
+                $box->save();
+            } catch (\Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
+        }
+    }
+
     public function subBoxFulfilled()
     {
         $items = $this->items;

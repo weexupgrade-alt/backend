@@ -640,10 +640,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function createWayfairOrderFromData($boxes, $packingSlipB64 = null)
+    public function createWayfairOrderFromData($boxes, $packingSlipB64 = null, $deliveryData = [])
     {
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery();
+        if (!empty($deliveryData)) {
+            foreach($deliveryData as $key => $value) {
+                $delivery->$key = $value;
+            }
+        }
         $this->deliveries()->save($delivery);
 
         if ($packingSlipB64) {
