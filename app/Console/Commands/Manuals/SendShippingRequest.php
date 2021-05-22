@@ -45,30 +45,57 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $ziptoExpPlus = [
-            1794937,
-            1749378,
-            1745197,
-            1741909,
-            1129640,
-            1127501,
-            1125236,
-            1125234,
-            1125227,
-            1125224,
-            1125213,
-            1079234,
-            1079229,
-            1076221,
-            1076219,
-            1069567,
+        $orders = \App\OutboundOrder::query()
+            // ->orderBy('charged_failed_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->where('state', 'uncharged')
+            ->get();
+        foreach ($orders as $order) {
+            if (!$order->charged_failed_at) {
+                try {
+                    $order->charge();
+                } catch (\Exception $ex) {
+                    $order->charged_error = $ex->getMessage();
+                }
+            }
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
+
+        $ids = [
+            1912797,
+            1912696,
+            1912513,
+            1912492,
+            1912466,
+            1909994,
+            1908278,
+            1907398,
+            1907295,
+            1892195,
+            1880744,
+            1878394,
+            1869211,
+            1869008,
+            1867942,
+            1867356,
+            1867173,
+            1864158,
+            1864153,
+            1864152,
+            1832221,
+            1822628,
+            1822595,
+            1733328,
+            1510973,
+            1488258,
+            1129639,
             861197,
             847864,
             847863,
             813350,
             813167,
             813038,
-            589397,
             503588,
             502562,
             497940,
@@ -85,78 +112,81 @@ class SendShippingRequest extends Command
             311761,
             299564,
             299290,
-            195586,
-            138918,
-            1646518,
-            1644475,
-            1644426,
-            1656988,
-            1656945,
-            1656770,
-            1656758,
-            1656667,
-            1656331,
-        ];
-        $ziptoExp = [
-            1571302,
-            1510973,
-            1488258,
-            1381760,
-            1154314,
-            1139451,
-            1139447,
-            1139445,
-            1137625,
-            1137623,
-            1129644,
-            1129642,
-        ];
-        $uspsFc = [
-            1649872,
-            1649835,
-            1390230,
-            1390227,
-            1378193,
-            1377711,
-            1368111,
-            1262481,
+            1649904,
         ];
 
-        foreach($ziptoExpPlus as $id) {
-            $order = \App\OutboundOrder::find($id);
-            $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
-            $order->save();
-            // charge
+        foreach($ids as $id) {
+            try {
+                $this->line($id);
+                $order = \App\OutboundOrder::find($id);
+                if (!$order || $order->state == 'finished') continue;
+                if ($order->shipping_channel_key == 'ZIPTO_EXP') {
+                    $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
+                } else if ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
+                    $order->shipping_channel_key = 'ZIPTO_EXP';
+                }
+                $order->save();
+                $order->charge();
+            }catch(\Exception $ex) {
+                $this->line($ex->getMessage());
+            }
         }
-        foreach($ziptoExp as $id) {
-            $order = \App\OutboundOrder::find($id);
-            $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
-            $order->save();
-            // charge
-        }
-        foreach($uspsFc as $id) {
-            $order = \App\OutboundOrder::find($id);
-            $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
-            $order->save();
-            // charge
-        }
-
         exit();
 
-        $orders = \App\OutboundOrder::query()
-            ->orderBy('charged_failed_at', 'desc')
+        $logs = \App\ModelLog::where('event', 'bulk-commodity-storage-change')
+            ->where('warehouse_id', 2)
             ->orderBy('id', 'desc')
-            ->where('state', OutboundOrder::STATE_UNCHARGED)
             ->get();
-        foreach ($orders as $order) {
-            if (!$order->charged_failed_at) {
-                try {
-                    $order->charge();
-                } catch (\Exception $ex) {
-                    $order->charged_error = $ex->getMessage();
+
+        $collect = $logs->transform(function ($log) {
+            $isChinese = true;
+            $commodity = BulkCommodity::withTrashed()->find($log->meta['commodity_id']);
+
+            if (isset($commodity)) {
+                $log['user_id'] = $commodity->user_id;
+                $log['name'] = $commodity->declareName;
+                $log['bar_code'] = $commodity->barCode;
+
+                if (isset($log->meta['entry_id'])) {
+                    $log['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
+                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                } elseif (isset($log->meta['order_id'])) {
+                    $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
+                    $log['type'] = empty($order) ? "" : $order->type;
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
+                    $log['type'] = $isChinese ? '弃置' : 'Dispose';
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
+                    $log['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                } else {
+                    $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
+                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                }
+
+                if (isset($log->meta['change-type']) && $log->meta['change-type'] == 'delete-plan') {
+                    $log['type'] = $isChinese ? '储位清空' : 'Storage Unit Clear';
+                    $log['count'] = $log->meta['count'];
                 }
             }
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+
+            return $log;
+        });
+
+        $logs = $collect->values();
+        foreach($logs as $log) {
+            $this->line(json_encode($log));
+            exit();
+        }
+        exit();
+
+        $orders = \App\BulkOutboundOrder::where('user_id', 81909)
+            ->where('warehouse_id', 2)
+            ->where('created_at', '>=', '2021-02-01 00:00:00')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
         }
         exit();
 
