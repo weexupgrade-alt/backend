@@ -48,6 +48,11 @@ class ChargeManager
     const CHARGE_NAME_OUTBOUND_FIRST = '优先出库费';
     const CHARGE_NAME_HANDLE_TIMEOUT = '延迟处理费';
 
+    const CHARGE_NAME_UNLOADING = '卸柜费';
+    const CHARGE_NAME_LIVE_UNLOADING = '当场卸柜费';
+    const CHARGE_NAME_UNLOADING_BOXES = '卸柜箱数附加费';
+    const CHARGE_NAME_UNLOADING_SKUS = '卸柜SKU附加费';
+
     public function __construct(ShippingOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
@@ -170,7 +175,7 @@ class ChargeManager
     // 执行完整的计扣费操作
     public function doCharge($chargeType = null, $hasBill = false, $paidNow = true)
     {
-        $chargeType = $chargeType ?? static::CHARGE_TERM_AT_ONCE;
+        $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
         // 计扣费前必然执行
         if ($this->callBeforeFn != null) {
@@ -560,6 +565,30 @@ class ChargeManager
 
     // 延迟处理费
     public function getHandleTimeoutCharge()
+    {
+        return null;
+    }
+
+    // 卸柜费
+    public function getUnloadingCharge()
+    {
+        return null;
+    }
+
+    // 当场卸柜费
+    public function getLiveUnloadingCharge()
+    {
+        return null;
+    }
+
+    // 卸柜箱数附加费
+    public function getUnloadingBoxes()
+    {
+        return null;
+    }
+
+    // 卸柜SKU附加费
+    public function getUnloadingSkus()
     {
         return null;
     }
