@@ -25,6 +25,7 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
 
     //订单
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
+
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('outbound-orders.change-state');
     Route::get('outbound-orders/{id}/remark-edit', 'OutboundOrdersController@remarkEdit')->name('outbound-orders.remark-edit');
     Route::patch('outbound-orders/{id}/remark-save', 'OutboundOrdersController@remarkSave')->name('outbound-orders.remark-save');

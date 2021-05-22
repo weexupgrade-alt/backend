@@ -10,6 +10,7 @@ use App\ReturnOrder;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\ExcelReader\ReturnOrderReader;
+use App\Services\ExcelReader\MutipleSheetReader;
 
 class ReturnOrdersController extends BaseController
 {
@@ -138,7 +139,8 @@ class ReturnOrdersController extends BaseController
     {
         try {
             $orderReader = new ReturnOrderReader();
-            Excel::import($orderReader, $request->file('file'));
+            $sheetsReader = new MutipleSheetReader($orderReader);
+            Excel::import($sheetsReader, $request->file('file'));
             $count = $orderReader->getRowCount();
         } catch (\Exception $e) {
             throw new LogicException($e->getMessage());

@@ -187,9 +187,11 @@ class ShippingChannel
      */
     public function getShippingPrice(ShippingOrderInterface $order)
     {
+
         $shippingCharge = null;
         $class = get_class($order);
-        $key = $class . "-" . ($order->getOrderId() ?: $order->id);
+
+        $key = $class . "-" . ($order->getOrderId() ?: $order->orderId);
 
         // 固定价格
         $res = $this->getAttribute('price', null);
@@ -615,10 +617,18 @@ class ShippingChannel
      * @param $order \App\ShippingOrderInterface
      * @return \App\Services\Logistics\Carrier
      */
-    public function getApiClassInstance($order)
+    public function getApiClassInstance(ShippingOrderInterface $order)
     {
         $apiName = $this->getAttribute('api');
         $apiParams = $this->getAttribute('api_params');
+
+        if (isset($apiParams['switch'])) {
+            // 小包订单，渠道接口配置支持根据用户ID切换
+            $class = get_class($order) == $apiParams['switch']['class'];
+            if ($class && in_array(\Auth::user()->id, $apiParams['switch']['users'])) {
+                $apiName = $apiParams['switch']['api'];
+            }
+        }
 
         $apiClass = config('shipping.api.' . $apiName)['class'];
         $api = new $apiClass($order, $apiParams);

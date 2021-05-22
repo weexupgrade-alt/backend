@@ -22,8 +22,8 @@ use App\ReturnPlanEntryBoxItem;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\ExcelReader\ReturnPlainEntriesExcelReader;
 use App\Services\ExcelReader\ReturnPlanEntryReader;
+use App\Services\ExcelReader\MutipleSheetReader;
 
 class ReturnPlanEntriesController extends BaseController
 {
@@ -44,7 +44,8 @@ class ReturnPlanEntriesController extends BaseController
     {
         try {
             $returnPlanEntryReader = new ReturnPlanEntryReader();
-            Excel::import($returnPlanEntryReader, $request->file('file'));
+            $sheetsReader = new MutipleSheetReader($returnPlanEntryReader);
+            Excel::import($sheetsReader, $request->file('file'));
             $count = $returnPlanEntryReader->getRowCount();
         } catch (\Exception $e) {
             throw new LogicException($e->getMessage());

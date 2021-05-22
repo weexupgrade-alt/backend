@@ -120,13 +120,18 @@ class LogisticsService extends Carrier
             "packageCount" => $this->getPackageCount(),
             "items" => $this->getPackageItems(),
             "weight" => $this->getPackageWeight(),
-            "dimensions" => [
-                "length" => $this->order->length,
-                "width" => $this->order->width,
-                "height" => $this->order->height,
-                "units" => "cm"
-            ],
+            "dimensions" => $this->getPackageDimensions(),
             "meta" => $this->getMeta()['package'],
+        ];
+    }
+
+    protected function getPackageDimensions()
+    {
+        return [
+            "length" => $this->order->length,
+            "width" => $this->order->width,
+            "height" => $this->order->height,
+            "units" => "cm"
         ];
     }
 

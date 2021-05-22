@@ -12,6 +12,7 @@ use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseEntryBox;
 use App\ReturnPlanEntryBox;
+use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use Illuminate\Http\Request;
@@ -150,7 +151,8 @@ trait WarehouseEntriesController
         $warehouseEntryReader = new $entryName();
 
         try {
-            Excel::import($warehouseEntryReader, $request->file('file'));
+            $sheetsReader = new MutipleSheetReader($warehouseEntryReader);
+            Excel::import($sheetsReader, $request->file('file'));
             $count = $warehouseEntryReader->getRowCount();
         } catch (\Exception $e) {
             throw new LogicException($e->getMessage());

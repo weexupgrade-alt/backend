@@ -413,6 +413,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->warehouse_id;
     }
 
+    public function getBillThirdParty()
+    {
+        return [];
+    }
+
     public function getOrderType()
     {
         return OutboundOrder::class;
