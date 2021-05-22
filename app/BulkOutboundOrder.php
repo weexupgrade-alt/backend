@@ -1680,11 +1680,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
-<<<<<<< HEAD
-    public function skus($insertBr = false, $brCount = 2, $force = false, $forceInput = '')
-=======
     public function skus($insertBr = false, $brCount = 2, $withCount = false, $force = false, $forceInput = '')
->>>>>>> feature/channel-asendia
     {
         $s = [];
 
