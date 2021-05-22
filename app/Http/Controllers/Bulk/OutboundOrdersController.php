@@ -55,17 +55,24 @@ class OutboundOrdersController extends BaseController
             left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
             where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
             and bulk_outbound_orders.is_mws = false
-            and bulk_outbound_orders.deleted_at IS NULL
-            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as trackings,
+            and bulk_outbound_orders.deleted_at IS NULL) as trackings,
             (select string_agg(\"SKU\", ',') from bulk_commodities
             left join bulk_outbound_order_delivery_items on bulk_commodities.id = bulk_outbound_order_delivery_items.commodity_id
             left join bulk_outbound_order_deliveries on bulk_outbound_order_delivery_items.delivery_id = bulk_outbound_order_deliveries.id
             where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
             and bulk_outbound_orders.is_mws = false
-            and bulk_outbound_orders.deleted_at IS NULL
-            and bulk_outbound_orders.warehouse_id = {$warehouseId}) as skus"))
-            ->where('is_mws', false)
-            ->where('warehouse_id', $warehouseId);
+            and bulk_outbound_orders.deleted_at IS NULL) as skus"))
+            // ,
+            // (select string_agg(\"reference_1\", ',') from bulk_outbound_order_deliveries
+            // left join bulk_outbound_orders on bulk_outbound_orders.id = bulk_outbound_order_deliveries.order_id
+            // where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            // and bulk_outbound_orders.is_mws = false
+            // and bulk_outbound_orders.deleted_at IS NULL) as references"))
+            ->where('is_mws', false);
+
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $query->where('warehouse_id', $warehouseId);
+        }
 
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
@@ -80,10 +87,7 @@ class OutboundOrdersController extends BaseController
                 $query->whereIn('id', explode(',', $ids));
             }
 
-            return (new BulkOutboundOrderWriter(
-                ['resources' => $query->get(), 'warehouseId' => $warehouseId],
-                \Auth::user()->id . '大宗订单列表.csv'
-            ))->download();
+            return (new BulkOutboundOrderWriter($query->get(), \Auth::user()->id . '大宗订单列表.csv'))->download();
         }
 
         $orders = $query->orderBy('created_at', 'desc')
@@ -175,7 +179,7 @@ class OutboundOrdersController extends BaseController
             $order->deliveries()->delete();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->createWayfairOrderFromData($boxes);
+                $order->createWayfairOrderFromData($boxes, null, []);
             } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
                 $order->createHomedepotOrderFromData($deliveries);
             } else {
@@ -228,7 +232,7 @@ class OutboundOrdersController extends BaseController
             $order->save();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->createWayfairOrderFromData($boxes);
+                $order->createWayfairOrderFromData($boxes, null, []);
             } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
                 $order->createHomedepotOrderFromData($deliveries);
             } else {

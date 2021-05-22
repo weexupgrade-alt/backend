@@ -20,11 +20,9 @@ return [
                 // 'requiredMeta' => ['service'],
             ],
             'switch' => [
-                'class' => 'App\OutboundOrder',
-                'users' => [
-                    // 81000,
-                    //用户ID列表，出现在该列表中的用户，切换渠道接口到出口易
-                ],
+                'class' => ['App\OutboundOrder', 'App\DirectOrder'],
+                'users' => ['*'],
+                // 数组中的客户切换渠道接口；*表示所有客户都要切换渠道接口
                 'api' => 'ck1_fedex',
             ],
         ],

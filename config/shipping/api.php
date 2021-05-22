@@ -2,6 +2,7 @@
 
 return [
     'endicia' => ['class' => App\Services\Logistics\Endicia::class],
+    'asendia' => ['class' => App\Services\Logistics\Asendia::class],
     'ups' => ['class' => App\Services\Logistics\Ups::class],
     'dhl' => ['class' => App\Services\Logistics\Dhl::class],
     'osm' => ['class' => App\Services\Logistics\Osm::class],

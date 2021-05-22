@@ -124,23 +124,25 @@ class OutboundOrdersController extends BaseController
     {
         $currentState = $request->input('currentState');
         $queryOrderId = $request->input('queryOrderId');
-
-        $SKU = $request->input('SKU');
         $queryShopName = $request->input('queryShopName');
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');
         $queryRefNo = $request->input('queryRefNo');
         $queryContactName = $request->input('queryContactName');
+        $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
         $ordersQuery = $this->baseQuery
-            ->where('warehouse_id', $warehouseId)
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc');
+
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $ordersQuery->where('warehouse_id', $warehouseId);
+        }
 
         if ($SKU) {
             $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {
@@ -195,21 +197,8 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        if ($exportExcel) {
-            $startDate = Carbon::parse($startDate);
-            $endDate = Carbon::parse($endDate);
-            if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 30) {
-                return $this->response([], '导出记录最多不能超过30天，请核对', 400);
-            }
-            if ($ids) {
-                $ordersQuery->whereIn('id', explode(',', $ids));
-            }
-
-            return (new OutboundOrderWriter($ordersQuery->get(), Auth::user()->id . '订单列表.csv'))->download();
-        }
-
         if (Route::currentRouteName() == 'home.outbound-orders.stock-out-index') {
-            $ids = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
+            $orderIds = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
                 ->leftJoin('order_items', function ($join) {
                     $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
                         ->where('orderable_type', '=', "App\OutboundOrder");
@@ -234,7 +223,22 @@ class OutboundOrdersController extends BaseController
                 ->groupBy(['outbound_orders.id'])
                 ->pluck('id');
 
-            $ordersQuery->whereIn('id', $ids);
+            $ordersQuery->whereIn('id', $orderIds);
+        }
+
+        if ($exportExcel) {
+            $startDate = Carbon::parse($startDate);
+            $endDate = Carbon::parse($endDate);
+
+            if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 30) {
+                return $this->response([], '导出记录最多不能超过30天，请核对', 400);
+            }
+
+            if ($ids) {
+                $ordersQuery->whereIn('id', explode(',', $ids));
+            }
+
+            return (new OutboundOrderWriter($ordersQuery->get(), Auth::user()->id . '订单列表.csv'))->download();
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
@@ -328,7 +332,7 @@ class OutboundOrdersController extends BaseController
 
     public function duplicate(Request $request, $id)
     {
-        $originOrder = $this->findById($id);
+        $originOrder = $this->findById($id, true);
 
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
@@ -474,10 +478,16 @@ class OutboundOrdersController extends BaseController
         return $this->response([], '成功上传' . $count . '条订单信息');
     }
 
-    protected function findById($id)
+    protected function findById($id, $withTashed = false)
     {
-        $row = \DB::table('outbound_orders')->where('id', $id)->first();
         $query = clone $this->baseQuery;
+
+        if ($withTashed) {
+            $query = $query->withTrashed();
+        }
+
+        $row = \DB::table('outbound_orders')->where('id', $id)->first();
+
         if ($row && $row->order_type == 'direct_order') {
             $query->setModel((new DirectOrder()));
         }

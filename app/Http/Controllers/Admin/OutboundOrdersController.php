@@ -100,17 +100,21 @@ class OutboundOrdersController extends BaseController
         $queryShopName = $request->input('queryShopName');
         $queryIsMultiOrder = $request->input('queryIsMultiOrder');
         $queryDateRange = $request->input('queryDateRange');
-        $exportExcel = $request->input('exportExcel', false);
         $queryRefNo = $request->input('queryRefNo');
-        $SKU = $request->input('SKU');
-        $ids = $request->input('ids', null);
         $queryTrackingStatus = $request->input('queryTrackingStatus', null);
+        $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
+
         $ordersQuery = OutboundOrder::query()
-            ->where('warehouse_id', $warehouseId)
             ->orderBy('deleted_at', 'desc')
             ->orderBy('created_at', 'desc');
+
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $ordersQuery->where('warehouse_id', $warehouseId);
+        }
 
         if ($SKU) {
             $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {

@@ -67,7 +67,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         $box = \DB::transaction(function () use ($delivery, $boxData) {
             $box = new BulkOutboundOrderDeliveryBox([
                 'weight' => $boxData['weight'],
-                'type' => $boxData['type'],
+                'type' => isset($boxData['type']) ? $boxData['type'] : null,
                 'packing_material_id' => $boxData['packing_material_id'],
             ]);
 

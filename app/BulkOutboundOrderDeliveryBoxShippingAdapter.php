@@ -19,6 +19,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $orderId;
     public $warehouse_id;
     public $weight;
+    public $user_id;
 
     // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1*1*1
     public $length = 1;
@@ -36,6 +37,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $this->weight = (new WeightConverter($box->weight, 'lb'))->getWeightInUnit('g');
         $this->orderId = $box->delivery->order->orderId . $box->id;
         $this->warehouse_id = $box->delivery->order->warehouse_id;
+        $this->user_id = $box->delivery->order->user_id;
 
         $packingMaterial = $box->packingMaterial;
         // PackingMaterial 长宽高的单位都是in(英尺)

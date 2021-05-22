@@ -267,6 +267,7 @@ class ShippingChannel
             "warehouse" => $warehouseId,
             "address" => $address,
             "zone" => $zone,
+            "api_params" => $this->getAttribute('api_params'),
             // 扫描实重
             "actual_weight" => (isset($order->actual_weight) ? $order->actual_weight : 0),
             // 产品总重
@@ -624,8 +625,12 @@ class ShippingChannel
 
         if (isset($apiParams['switch'])) {
             // 小包订单，渠道接口配置支持根据用户ID切换
-            $class = get_class($order) == $apiParams['switch']['class'];
-            if ($class && in_array(\Auth::user()->id, $apiParams['switch']['users'])) {
+            $inClass = in_array(get_class($order), $apiParams['switch']['class']);
+            // 订单归属用户如果在切换渠道之内
+            $inUsers = in_array($order->user_id, $apiParams['switch']['users']);
+            $forAllUsers = $apiParams['switch']['users'][0] == '*';
+
+            if ($inClass && ($forAllUsers || $inUsers)) {
                 $apiName = $apiParams['switch']['api'];
             }
         }

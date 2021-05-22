@@ -1116,6 +1116,8 @@ class SyncOrdersWayfair extends Command
         }
 
         foreach ($users as $userId => $accessData) {
+            Helper::WriteLog('zipto_sales', $userId . " account found...");
+
             $service = new WayfairService($accessData['client_id'], $accessData['client_secret']);
             $res = $service->getOrders($this->option('limit'));
 

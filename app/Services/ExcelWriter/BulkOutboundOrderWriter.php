@@ -14,6 +14,8 @@ class BulkOutboundOrderWriter extends DefaultWriter
         return [
             '订单号',
             '订单类型',
+            '参考号1',
+            '参考号2',
             '跟踪号',
             'SKU',
             '状态',
@@ -25,16 +27,17 @@ class BulkOutboundOrderWriter extends DefaultWriter
     protected function transform(): array
     {
         $res = [];
-        $warehouseId = $this->data['warehouseId'];
 
-        foreach ($this->data['resources'] as $item) {
+        foreach ($this->data as $item) {
             $res[] = [
                 $item->orderId,
                 $item->type,
+                $item->getDeliveryAttributesBy('reference_1'),
+                $item->getDeliveryAttributesBy('reference_2'),
                 $item->trackings(),
-                $item->skus(),
+                $item->skus(false, 2, true),
                 $item->state,
-                $warehouseId,
+                $item->warehouse_id,
                 $item->created_at,
             ];
         }
