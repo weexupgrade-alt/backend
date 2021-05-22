@@ -10,6 +10,7 @@ use App\Helper;
 use App\WxUser;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use App\Services\WeChatService;
 use App\Services\ZFilesService;
 use App\Traits\ImagesToPdf;
@@ -28,6 +29,9 @@ class BulkOutboundOrdersController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $SKU = $request->input('SKU');
+
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
 
         $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
             ->select(DB::raw("*,
@@ -59,6 +63,17 @@ class BulkOutboundOrdersController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
 
             $query->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($exportExcel) {
+            if ($ids) {
+                $query->whereIn('id', explode(',', $ids));
+            }
+
+            return (new BulkOutboundOrderWriter(
+                ['resources' => $query->get(), 'warehouseId' => $warehouseId],
+                \Auth::user()->id . '大宗订单列表.csv'
+            ))->download();
         }
 
         $orders = $query->orderByRaw("
@@ -161,7 +176,7 @@ class BulkOutboundOrdersController extends BaseController
         $tempStoragesCount = [];
 
         $orders = BulkOutboundOrder::whereIn('id', $ids)
-            ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
+            ->where('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 
@@ -205,6 +220,7 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response($availableOrderIds);
     }
 
+    // 批量打印大宗订单label；合并多个PDF为一个PDF
     public function printLabels(Request $request)
     {
         $ids = $request->input('ids');
@@ -212,7 +228,7 @@ class BulkOutboundOrdersController extends BaseController
 
         $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('id', $ids)
-            ->where('type', BulkOutboundOrder::TYPE_WAYFAIR)
+            ->where('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 

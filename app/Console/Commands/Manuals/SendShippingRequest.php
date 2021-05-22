@@ -243,6 +243,7 @@ class SendShippingRequest extends Command
             $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
         }
         exit();
+      
         // $authData = [
         //     'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
         //     'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',
@@ -340,6 +341,10 @@ class TempOutboundOrder implements \App\ShippingOrderInterface
     }
 
     public function isSigcon()
+    {
+    }
+
+    public function getBillThirdParty()
     {
     }
 }

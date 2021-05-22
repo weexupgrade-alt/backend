@@ -30,6 +30,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     const ERP_NETSUITE = 'Netsuite';
     const ERP_SELLERBOOT = 'SellerBoot';
     const ERP_JSTERP = 'JSTERP';
+    const ERP_YAYI = 'YAYI';
 
     const SALES_WAYFAIR = 'wayfair';
     const SALES_WALMART = 'walmart';
@@ -170,6 +171,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_NETSUITE,
             static::ERP_SELLERBOOT,
             static::ERP_JSTERP,
+            static::ERP_YAYI,
         ];
 
         // 用户自建ERP

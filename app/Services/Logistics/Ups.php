@@ -30,12 +30,19 @@ class Ups extends Carrier
 
     public function setBillThirdParty($key = null)
     {
-        if (strtolower($key) == 'vc') {
-            $this->billThirdPartyAccount = '1Y750E';
-            $this->billThirdPartyPostalCode = '98109';
+        $custom = $this->order->getBillThirdParty();
+
+        if (is_array($custom) && count($custom) == 2) {
+            $this->billThirdPartyAccount = $custom['bill_third_party_account'];
+            $this->billThirdPartyPostalCode = $custom['bill_third_party_postal_code'];
         } else {
-            $this->billThirdPartyAccount = '14XF86';
-            $this->billThirdPartyPostalCode = '60632';
+            if (strtolower($key) == 'vc') {
+                $this->billThirdPartyAccount = '1Y750E';
+                $this->billThirdPartyPostalCode = '98109';
+            } else {
+                $this->billThirdPartyAccount = '14XF86';
+                $this->billThirdPartyPostalCode = '60632';
+            }
         }
 
         $this->billThirdParty = true;
@@ -131,8 +138,8 @@ class Ups extends Carrier
                     'Code' => 'IN'
                 ],
                 'Length' => (string) DimensionWithUnit::dimensionInUnit($orderLength, 'in'),
-                'Width' => (string)  DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
-                'Height' => (string)  DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
+                'Width' => (string) DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
+                'Height' => (string) DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
             ],
             'PackageWeight' => $this->orderWeight()
         ];
@@ -215,9 +222,9 @@ class Ups extends Carrier
 
         if ($this->billThirdParty) {
             $paymentInformation['ShipmentCharge']['BillThirdParty'] = [
-                'AccountNumber' => $this->billThirdPartyAccount,
+                'AccountNumber' => trim($this->billThirdPartyAccount),
                 'Address' => [
-                    'PostalCode' => $this->billThirdPartyPostalCode,
+                    'PostalCode' => trim($this->billThirdPartyPostalCode),
                     'CountryCode' => 'US'
                 ]
             ];
@@ -513,22 +520,23 @@ class Ups extends Carrier
         $width =  DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
         $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
+        $lengthArr = [$length, $width, $height];
+        rsort($lengthArr);
+
         $calcLength = $length + ($width + $height) * 2;
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
-        $overlengthWeight = $overlength ? 90 : 0;
+        $overlength2 = $calcLength > 267 && $calcLength <= 330;
+        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
         $overWeight = $calcWeight > 50;
 
-        $lengthArr = [$length, $width, $height];
-        rsort($lengthArr);
-
-        if ($overlength) {
+        if ($overlength || $lengthArr[0] > 243) {
             $priceList[] = 105;
         }
 
-        if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
+        if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
             $priceList[] = 13;
         }
 
@@ -542,8 +550,16 @@ class Ups extends Carrier
             return [
                 "extra_price" => $price,
                 "over_long_weight" => $overlengthWeight,
-                "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                 "over_weight" => $overWeight,
+                "meta" => [
+                    'weight' => $weight,
+                    'calc_weight' => $calcWeight,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                    'calc_length' => $calcLength,
+                ],
             ];
         }
 

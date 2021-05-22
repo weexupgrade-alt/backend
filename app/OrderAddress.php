@@ -2,10 +2,9 @@
 
 namespace App;
 
-use Excel;
 use Illuminate\Database\Eloquent\Model;
-use App\Services\ExcelReader\OrderAddressReader;
 use OwenIt\Auditing\Contracts\Auditable;
+use LogicException;
 
 class OrderAddress extends Model implements Auditable
 {
@@ -63,6 +62,14 @@ class OrderAddress extends Model implements Auditable
         ]);
     }
 
+    public static function custom($user, $custom)
+    {
+        return array_merge(static::warehouseAddress($user), [
+            'contact_name' => $custom['contact_name'],
+            'phone' => $custom['phone'],
+        ]);
+    }
+
     public static function warehouseAddress($user)
     {
         return Warehouse::find($user->default_warehouse)->toArray();
@@ -74,8 +81,16 @@ class OrderAddress extends Model implements Auditable
 
         self::saving(function ($model) {
             $state = $model->state;
-
             $model->state = OrderAddress::fullStateToAbbr($state);
+
+            // 美国邮编必须为纯数字
+            if ($model->country == 'US') {
+                $postalCode = $model->postal_code;
+                $regex = preg_match_all('/\d+/', $postalCode, $match);
+                if ($regex === 0 || $regex === false || $postalCode != implode('', $match[0])) {
+                    throw new LogicException("Postal code in US must be number.");
+                }
+            }
         });
     }
 }

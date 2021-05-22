@@ -39,22 +39,23 @@ class FedEx extends DirectOrder
         $width =  DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
         $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
+        $lengthArr = [$length, $width, $height];
+        rsort($lengthArr);
+
         $calcLength = $length + ($width + $height) * 2;
 
         $overlength = $calcLength > 330 && $calcLength <= 419;
-        $overlengthWeight = $overlength ? 90 : 0;
+        $overlength2 = $calcLength > 267 && $calcLength <= 330;
+        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
         $overWeight = $calcWeight > 50;
 
-        $lengthArr = [$length, $width, $height];
-        rsort($lengthArr);
-
-        if ($overlength) {
+        if ($overlength || $lengthArr[0] > 243) {
             $priceList[] = 105;
         }
 
-        if ($lengthArr[0] > 121 || $lengthArr[1] > 76) {
+        if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
             $priceList[] = 13;
         }
 
@@ -67,9 +68,17 @@ class FedEx extends DirectOrder
         if ($withOverResults) {
             return [
                 "extra_price" => $price,
-                "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                 "over_long_weight" => $overlengthWeight,
                 "over_weight" => $overWeight,
+                "meta" => [
+                    'weight' => $weight,
+                    'calc_weight' => $calcWeight,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                    'calc_length' => $calcLength,
+                ],
             ];
         }
 
