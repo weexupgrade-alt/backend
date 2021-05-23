@@ -193,7 +193,7 @@ abstract class Carrier
                 "itemDescription" => $item->commodity->declareChineseName,
                 "unitPrice" => $item->commodity->declareValue,
                 "count" => intval($item->count),
-                "unitWeight" => $this->getPackageItemUnits(),
+                "weightUnit" => $this->getPackageItemUnits(),
             ];
         }
 
