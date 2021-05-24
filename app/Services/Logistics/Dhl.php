@@ -52,7 +52,6 @@ class Dhl extends LogisticsService
                 "itemDescription" => str_pad($item->commodity->declareEnglishName, 3, '0', STR_PAD_RIGHT),
                 "unitPrice" => $item->commodity->declareValue,
                 "count" => intval($item->count),
-                "unitWeight" => $this->getPackageItemUnits(),
             ];
             if ($this->isInternationalShipping()) {
                 $value['countryOfOrigin'] = 'US';

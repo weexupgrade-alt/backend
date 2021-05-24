@@ -19,6 +19,7 @@ class Asendia extends LogisticsService
             'default' => [
                 "timestamp" => Carbon::now(),
                 "warehouse_id" => $this->order->getWarehouseId(),
+                "orderId" => $this->order->getOrderId(),
                 "orderNumber" => $this->order->getOrderId(),
                 "processingLocation" => "ORD",
                 "dispatchNumber" => "0",
