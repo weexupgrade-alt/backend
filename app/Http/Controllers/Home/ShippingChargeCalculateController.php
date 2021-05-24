@@ -140,6 +140,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
      */
     private $state;
 
+    public $user_id;
     public function __construct($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel)
     {
         $this->weight = $weight;
@@ -152,6 +153,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         $this->orderId = 'faker id';
         $this->state = $state;
         $this->countryCode = $countryCode;
+        $this->user_id = 'fakes user id';
     }
 
     public function shipFromAddress()
@@ -220,7 +222,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
 
     public function getOrderId()
     {
-        return null;
+        return $this->orderId;
     }
 
     public function isSigcon()

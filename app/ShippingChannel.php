@@ -190,8 +190,7 @@ class ShippingChannel
 
         $shippingCharge = null;
         $class = get_class($order);
-
-        $key = $class . "-" . ($order->getOrderId() ?: $order->orderId);
+        $key = $class . "-" . ($order->getOrderId() ?: $order->id);
 
         // 固定价格
         $res = $this->getAttribute('price', null);
