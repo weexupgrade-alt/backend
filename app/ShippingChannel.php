@@ -169,7 +169,7 @@ class ShippingChannel
         }
 
         $codeList = config('shipping.remote_area_zone');
-        $remoteKey = $this->getAttribute('remote_zone_table') ?? 'default';
+        $remoteKey = $this->getAttribute('remote_zone_table') ?: 'default';
 
         if (in_array(substr($customPostalCode, 0, 5), $codeList[$remoteKey]) || in_array(substr($customPostalCode, 0, 3), $codeList[$remoteKey])) {
             return true;
