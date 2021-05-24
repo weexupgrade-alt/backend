@@ -34,6 +34,7 @@ class ShippingChargeCalculateController extends BaseController
         $height = $request->input('height');
         $width = $request->input('width');
         $state = $request->input('state');
+        $warehouseId = $request->input('warehouse_id', 1);
 
         $channels = ShippingChannel::all()->filter(function (ShippingChannel $channel) {
             return $channel->getAttribute('disabled') != 'true' && $channel->getAttribute('key') !== 'PAC_SS';
@@ -75,7 +76,8 @@ class ShippingChargeCalculateController extends BaseController
                 $postalCode,
                 $countryCode,
                 $state,
-                $channel
+                $channel,
+                $warehouseId
             );
 
             try {
@@ -141,7 +143,8 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     private $state;
 
     public $user_id;
-    public function __construct($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel)
+    public $warehouseId;
+    public function __construct($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel, $warehouseId)
     {
         $this->weight = $weight;
         $this->width = $width;
@@ -154,6 +157,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         $this->state = $state;
         $this->countryCode = $countryCode;
         $this->user_id = 'fakes user id';
+        $this->warehouseId = $warehouseId;
     }
 
     public function shipFromAddress()
@@ -207,7 +211,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
 
     public function getWarehouseId()
     {
-        return 1;
+        return $this->warehouseId ?? 1;
     }
 
     public function getBillThirdParty()
