@@ -127,6 +127,11 @@ class LogisticsService extends Carrier
 
     protected function getPackageDimensions()
     {
+        // 大宗长度单位为in，非厘米（cm），需要子类中重写当前方法完成单位转换
+        if ($this->order->getOrderType() == \App\BulkOutboundOrder::class) {
+            throw new LogicException("BulkOutboundOrder dimensions transform required.");
+        }
+
         return [
             "length" => $this->order->length,
             "width" => $this->order->width,
@@ -138,9 +143,14 @@ class LogisticsService extends Carrier
     protected function getPackageWeight()
     {
         return [
-            "units" => $this->getPackageItemUnits(),
+            "units" => $this->getPackageWeightUnits(),
             "value" => $this->order->weight
         ];
+    }
+
+    protected function getPackageWeightUnits()
+    {
+        return 'g';
     }
 
     protected function getPackageTotalValue()

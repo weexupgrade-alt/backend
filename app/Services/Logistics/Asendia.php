@@ -36,31 +36,17 @@ class Asendia extends LogisticsService
         ];
     }
 
-    protected function getPackageItemUnits()
+    protected function getPackageWeightUnits()
     {
         return 'kg';
     }
 
-    protected function getPackageDimensions()
-    {
-        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
-
-        return [
-            "length" => $length,
-            "width" => $width,
-            "height" => $height,
-            "units" => "cm"
-        ];
-    }
-
     protected function getPackageWeight()
     {
-        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageItemUnits());
+        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
 
         return [
-            "units" => $this->getPackageItemUnits(),
+            "units" => $this->getPackageWeightUnits(),
             "value" => $weight,
         ];
     }
