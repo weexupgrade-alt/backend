@@ -120,6 +120,7 @@ return [
     "82057" => $defaultVolWeightConf,
     "82005" => $defaultVolWeightConf,
     "82052" => $defaultVolWeightConf,
+    "82187" => $defaultVolWeightConf,
     "81413" => [
       "allow" => ["ZIPTO_EXP_PLUS_SP", "ZIPTO_EXP", "PAC_SS"], // 允许ZIPTO_EXP_PLUS_SP渠道
       "deny" => ["*"], // 禁止所有渠道
