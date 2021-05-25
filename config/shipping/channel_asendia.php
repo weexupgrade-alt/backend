@@ -1,5 +1,7 @@
 <?php
 
+// /fontsize/700/gravity/NorthWest/dx/850/dy/980
+
 return [
     'E-PAQ-SELECT' => [
         'name' => 'E-PAQ-SELECT',
@@ -19,10 +21,10 @@ return [
         'price_table' => 'asendia_e_paq_select',
         'price_table_weight_unit' => 'kg',
         'label_watermark_params' => [
-            'fontsize' => 400,
+            'fontsize' => 700,
             'gravity' => 'NorthWest',
-            'dx' => '46',
-            'dy' => '200'
+            'dx' => '850',
+            'dy' => '980'
         ],
     ],
     'E-PAQ-STANDARD' => [
@@ -43,10 +45,10 @@ return [
         'price_table' => 'asendia_e_paq_standard',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => [
-            'fontsize' => 400,
+            'fontsize' => 700,
             'gravity' => 'NorthWest',
-            'dx' => '46',
-            'dy' => '180'
+            'dx' => '850',
+            'dy' => '980'
         ],
     ],
     'E-PAQ-PLUS' => [
@@ -67,10 +69,10 @@ return [
         'price_table' => 'asendia_e_paq_plus',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => [
-            'fontsize' => 400,
+            'fontsize' => 700,
             'gravity' => 'NorthWest',
-            'dx' => '46',
-            'dy' => '180'
+            'dx' => '850',
+            'dy' => '980'
         ],
     ],
 ];
