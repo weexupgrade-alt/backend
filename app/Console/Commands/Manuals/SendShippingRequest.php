@@ -46,14 +46,19 @@ class SendShippingRequest extends Command
     public function handle()
     {
         $orders = \App\OutboundOrder::query()
-            // ->orderBy('charged_failed_at', 'desc')
-            ->orderBy('id', 'desc')
             ->where('state', 'uncharged')
+            ->orderBy('charged_failed_at', 'desc')
+            ->orderBy('id', 'desc')
             ->get();
         foreach ($orders as $order) {
-            if (!$order->charged_failed_at) {
+            try {
+                $order->charge();
+            } catch (\Exception $ex) {
+                $order->charged_error = $ex->getMessage();
+            }
+            if (!$order->charged_failed_at){
                 try {
-                    $order->charge();
+                    $order->getShippingPrice();
                 } catch (\Exception $ex) {
                     $order->charged_error = $ex->getMessage();
                 }
@@ -62,57 +67,38 @@ class SendShippingRequest extends Command
         }
         exit();
 
+        $orders = \App\OutboundOrder::query()
+            ->where('created_at', '>=', '2021-05-10 00:00:00')
+            ->where('created_at', '<', '2021-05-25 00:00:00')
+            ->where('user_id', 81197)
+            ->where('shipping_channel_key', 'FedEx')
+            ->orderBy('id', 'desc')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line(
+                $order->id . ',' .
+                $order->orderId . ',' .
+                $order->shipping_channel_key. ',' .
+                $order->tracking_no . ',' .
+                $order->user_id . ',' .
+                $order->actual_weight . ',' .
+                $order->actual_length . ',' .
+                $order->actual_width . ',' .
+                $order->actual_height . ',' .
+                $order->weight . ',' .
+                $order->length. ',' .
+                $order->width. ',' .
+                $order->height. ',' .
+                $order->shipTo->postal_code . ',' .
+                $order->getShippingPrice() . ',' .
+                $order->state . ',' .
+                $order->created_at . ',' .
+                $order->warehouse_id
+            );
+        }
+        exit();
+
         $ids = [
-            1912797,
-            1912696,
-            1912513,
-            1912492,
-            1912466,
-            1909994,
-            1908278,
-            1907398,
-            1907295,
-            1892195,
-            1880744,
-            1878394,
-            1869211,
-            1869008,
-            1867942,
-            1867356,
-            1867173,
-            1864158,
-            1864153,
-            1864152,
-            1832221,
-            1822628,
-            1822595,
-            1733328,
-            1510973,
-            1488258,
-            1129639,
-            861197,
-            847864,
-            847863,
-            813350,
-            813167,
-            813038,
-            503588,
-            502562,
-            497940,
-            497170,
-            471359,
-            395520,
-            385336,
-            383794,
-            382387,
-            359911,
-            336077,
-            335315,
-            333844,
-            311761,
-            299564,
-            299290,
-            1649904,
         ];
 
         foreach($ids as $id) {
