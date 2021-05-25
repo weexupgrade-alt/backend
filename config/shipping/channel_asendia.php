@@ -1,11 +1,5 @@
 <?php
 
-$watermarkParams = [
-    'gravity' => 'NorthWest',
-    'dx' => '46',
-    'dy' => '230'
-];
-
 return [
     'E-PAQ-SELECT' => [
         'name' => 'E-PAQ-SELECT',
@@ -24,7 +18,12 @@ return [
         'zone_table' => 'asendia_e_paq_zone',
         'price_table' => 'asendia_e_paq_select',
         'price_table_weight_unit' => 'kg',
-        'label_watermark_params' => $watermarkParams,
+        'label_watermark_params' => [
+            'fontsize' => 400,
+            'gravity' => 'NorthWest',
+            'dx' => '46',
+            'dy' => '200'
+        ],
     ],
     'E-PAQ-STANDARD' => [
         'name' => 'E-PAQ-STANDARD',
@@ -43,7 +42,12 @@ return [
         'zone_table' => 'asendia_e_paq_zone',
         'price_table' => 'asendia_e_paq_standard',
         'price_table_weight_unit' => 'g',
-        'label_watermark_params' => $watermarkParams,
+        'label_watermark_params' => [
+            'fontsize' => 400,
+            'gravity' => 'NorthWest',
+            'dx' => '46',
+            'dy' => '180'
+        ],
     ],
     'E-PAQ-PLUS' => [
         'name' => 'E-PAQ-PLUS',
@@ -62,6 +66,11 @@ return [
         'zone_table' => 'asendia_e_paq_zone',
         'price_table' => 'asendia_e_paq_plus',
         'price_table_weight_unit' => 'g',
-        'label_watermark_params' => $watermarkParams,
+        'label_watermark_params' => [
+            'fontsize' => 400,
+            'gravity' => 'NorthWest',
+            'dx' => '46',
+            'dy' => '180'
+        ],
     ],
 ];
