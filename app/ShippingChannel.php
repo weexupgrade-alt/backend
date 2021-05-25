@@ -689,6 +689,10 @@ class ShippingChannel
             return null;
         }
 
+        if (!isset($config['fontsize'])) {
+            $config['fontsize'] = 800;
+        }
+
         $res = '';
 
         foreach ($config as $k => $v) {
