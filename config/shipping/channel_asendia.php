@@ -1,6 +1,6 @@
 <?php
 
-// /fontsize/700/gravity/NorthWest/dx/850/dy/980
+$trackingUrl = 'https://a1.asendiausa.com/tracking/?trackingnumber=';
 
 return [
     'E-PAQ-SELECT' => [
@@ -26,6 +26,7 @@ return [
             'dx' => '850',
             'dy' => '980'
         ],
+        'tracking_url' => $trackingUrl,
     ],
     'E-PAQ-STANDARD' => [
         'name' => 'E-PAQ-STANDARD',
@@ -50,6 +51,7 @@ return [
             'dx' => '850',
             'dy' => '980'
         ],
+        'tracking_url' => $trackingUrl,
     ],
     'E-PAQ-PLUS' => [
         'name' => 'E-PAQ-PLUS',
@@ -74,5 +76,6 @@ return [
             'dx' => '850',
             'dy' => '980'
         ],
+        'tracking_url' => $trackingUrl,
     ],
 ];
