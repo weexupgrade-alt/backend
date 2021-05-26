@@ -132,6 +132,13 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $shippingChannel ? $shippingChannel->getAttribute('return_order_id_label') : false;
     }
 
+    public function isShippingLabelRequired()
+    {
+        $shippingChannel = $this->getShippingChannel();
+        // 渠道返回label必填 == 非自定义渠道 && 渠道接口不是void
+        return !$this->isUserDefinedChannelOrder() && $shippingChannel->getAttribute('api') != 'void';
+    }
+
     public function isUserDefinedChannelOrder()
     {
         return $this->shipping_channel_key == 'PAC_SS';
