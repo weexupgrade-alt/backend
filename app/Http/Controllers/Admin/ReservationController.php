@@ -39,8 +39,7 @@ class ReservationController extends BaseController
     $reservation = new Reservation($data);
     $reservation->is_bulk = $data['entryId'][0] == 'B';
     $reservation->save();
-    // TODO save success, update warehouse entry state
-    return $this->response();
+    return $this->response($warehouseEntry);
   }
 
   public function update(Request $request, $id)

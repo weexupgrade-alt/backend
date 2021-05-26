@@ -25,13 +25,13 @@ class Reservation extends Model implements Auditable
         $query = Reservation::where('location', $location)
             ->where('warehouse_id', $warehouseId)
             ->where(function ($query) use ($start, $end) {
-            $query->whereBetween('start_at', [$start, $end])
-            ->orWhereBetween('end_at', [$start, $end])
-            ->orWhere(function ($q) use ($start, $end) {
-                $q->where('start_at', '<=', $start)
-                ->where('end_at', '>=', $end);
+                $query->whereBetween('start_at', [$start, $end])
+                ->orWhereBetween('end_at', [$start, $end])
+                ->orWhere(function ($q) use ($start, $end) {
+                    $q->where('start_at', '<=', $start)
+                    ->where('end_at', '>=', $end);
+                });
             });
-        });
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
         }
