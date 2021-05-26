@@ -57,17 +57,17 @@ class Osm extends LogisticsService
         ];
     }
 
-    protected function getPackageItemUnits()
+    protected function getPackageWeightUnits()
     {
         return 'lb';
     }
 
     protected function getPackageWeight()
     {
-        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageItemUnits());
+        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
 
         return [
-            "units" => $this->getPackageItemUnits(),
+            "units" => $this->getPackageWeightUnits(),
             "value" => $weight,
         ];
     }

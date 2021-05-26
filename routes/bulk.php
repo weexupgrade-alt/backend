@@ -18,6 +18,7 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     //入库单
     Route::post('warehouse-entries/batch-create', 'WarehouseEntriesController@batchStore')->name('warehouse-entries.batch-store');
     Route::resource('warehouse-entries', 'WarehouseEntriesController');
+    Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('warehouse-entries.change-state');
     Route::get('warehouse-entries/{id}/print', 'WarehouseEntriesController@print')->name('warehouse-entries.print');
     Route::get('warehouse-entries/{id}/request-count', 'WarehouseEntriesController@requestCount')->name('warehouse-entries.request.count');
     Route::get('warehouse-entries/{id}/count-tail', 'WarehouseEntriesController@countDetail')->name('warehouse-entries.count.detail');
@@ -26,7 +27,6 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
 
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('outbound-orders.change-state');
-
     Route::get('outbound-orders/{id}/remark-edit', 'OutboundOrdersController@remarkEdit')->name('outbound-orders.remark-edit');
     Route::patch('outbound-orders/{id}/remark-save', 'OutboundOrdersController@remarkSave')->name('outbound-orders.remark-save');
     Route::get('outbound-orders/{id}/upload-packing-slip', 'OutboundOrdersController@uploadPackingSlip')->name('outbound-orders.upload-packing-slip');
@@ -43,22 +43,4 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::resource('outbound-order-deliveries', 'OutboundOrderDeliveriesController');
 
     Route::resource('outbound-order-delivery-boxes', 'OutboundOrderDeliveryBoxesController');
-
-    //亚马逊订单
-    // Route::resource('mws-outbound-orders', 'MwsOutOrderController');
-    // Route::get('mws-outbound-orders/create', 'MwsOutOrderController@create')->name('mws-outbound-orders.create');
-    // Route::patch('mws-outbound-orders/{id}/change-state', 'MwsOutOrderController@changeState')->name('mws-outbound-orders.change-state');
-    // Route::get('mws-outbound-orders/{id}/upload-packing-slip', 'MwsOutOrderController@uploadPackingSlip')->name('mws-outbound-orders.upload-packing-slip');
-    // Route::get('mws-outbound-orders/{id}/get-packing-slip', 'MwsOutOrderController@getPackingSlip')->name('mws-outbound-orders.get-packing-slip');
-
-    // Route::get('mws-outbound-orders/list/orders', 'MwsOutOrderController@listOrder')->name('mws-outbound-orders.list-orders');
-
-    // Route::post('mws-outbound-orders/create-shipment-plan', 'MwsOutOrderController@createInboundShipmentPlan')->name('mws-outbound-orders.create-shipment-plan');
-    // Route::get('mws-outbound-orders/list-inbound-shipments', 'MwsOutOrderController@listInboundShipments')->name('mws-outbound-orders.list-inbound-shipments');
-    // Route::get('mws-outbound-orders/inbound-shipment-cancel/{shipmentId}/{shipmentName}/{DestinationFulfillmentCenterId}', 'MwsOutOrderController@cancelInboundShipment')->name('mws-outbound-orders.inbound-shipment-cancel');
-
-
-    // Route::get('mws-outbound-orders/{id}/estimate-transport', 'MwsOutOrderController@estimateTransport')->name('mws-outbound-orders.estimate-transport');
-
-    // Route::get('/mws/orders', 'MwsOutOrderController@orders')->name('mws-outbound-orders.orders');
 });

@@ -332,7 +332,7 @@ class OutboundOrdersController extends BaseController
 
     public function duplicate(Request $request, $id)
     {
-        $originOrder = $this->findById($id);
+        $originOrder = $this->findById($id, true);
 
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
@@ -478,10 +478,16 @@ class OutboundOrdersController extends BaseController
         return $this->response([], '成功上传' . $count . '条订单信息');
     }
 
-    protected function findById($id)
+    protected function findById($id, $withTashed = false)
     {
-        $row = \DB::table('outbound_orders')->where('id', $id)->first();
         $query = clone $this->baseQuery;
+
+        if ($withTashed) {
+            $query = $query->withTrashed();
+        }
+
+        $row = \DB::table('outbound_orders')->where('id', $id)->first();
+
         if ($row && $row->order_type == 'direct_order') {
             $query->setModel((new DirectOrder()));
         }

@@ -179,18 +179,18 @@ class OnlineChargeController extends Controller
                 $response = $client->request('POST', $url, [
                     'form_params' => $params
                 ]);
+
                 $params = json_decode((string) $response->getBody(), true);
                 $hmac = $params['hmac'];
                 unset($params['hmac']);
 
                 $sign = JoinPayUniService::sign($params, false);
-                \Log::info($sign);
-                \Log::info($hmac);
 
                 if ($sign != $hmac) {
                     // return response()->json(['message' => '签名验证失败，请重新提交'], 400);
                 }
 
+                \Log::info('---->' . (string) $response->getBody());
                 return response()->json([
                     'qrcode' => $params['rd_Pic'],
                     'orderid' => $params['r2_OrderNo'],

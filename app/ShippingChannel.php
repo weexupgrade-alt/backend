@@ -169,7 +169,7 @@ class ShippingChannel
         }
 
         $codeList = config('shipping.remote_area_zone');
-        $remoteKey = $this->getAttribute('remote_zone_table') ?? 'default';
+        $remoteKey = $this->getAttribute('remote_zone_table') ?: 'default';
 
         if (in_array(substr($customPostalCode, 0, 5), $codeList[$remoteKey]) || in_array(substr($customPostalCode, 0, 3), $codeList[$remoteKey])) {
             return true;
@@ -187,6 +187,7 @@ class ShippingChannel
      */
     public function getShippingPrice(ShippingOrderInterface $order)
     {
+
         $shippingCharge = null;
         $class = get_class($order);
         $key = $class . "-" . ($order->getOrderId() ?: $order->id);
@@ -685,6 +686,10 @@ class ShippingChannel
 
         if (is_null($config)) {
             return null;
+        }
+
+        if (!isset($config['fontsize'])) {
+            $config['fontsize'] = 800;
         }
 
         $res = '';

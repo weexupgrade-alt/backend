@@ -223,18 +223,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function volume($unit = 'in')
     {
-        $height = (new DimensionConverter(
-            $this->height,
-            'cm'
-        ))->getDimensionInUnit($unit);
-        $width = (new DimensionConverter(
-            $this->width,
-            'cm'
-        ))->getDimensionInUnit($unit);
-        $length = (new DimensionConverter(
-            $this->length,
-            'cm'
-        ))->getDimensionInUnit($unit);
+        $height = (new DimensionConverter($this->height,'cm'))->getDimensionInUnit($unit);
+        $width = (new DimensionConverter($this->width,'cm'))->getDimensionInUnit($unit);
+        $length = (new DimensionConverter($this->length,'cm'))->getDimensionInUnit($unit);
         $volume = $height * $width * $length;
 
         // 如果体积为0
@@ -531,11 +522,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     // 小转大
     public function toBulkCommodity($changeCount, $warehouseId, $bulkCommodity)
     {
-        \DB::transaction(function () use (
-            $changeCount,
-            $warehouseId,
-            $bulkCommodity
-        ) {
+        \DB::transaction(function () use ($changeCount, $warehouseId, $bulkCommodity) {
             $this->transferCount = $changeCount;
 
             // 保存价目明细
@@ -565,18 +552,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager(
-                $this
-            ),
-            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager(
-                $this
-            ),
-            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager(
-                $this
-            ),
-            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager(
-                $this
-            ),
+            InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager($this),
+            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager($this),
         ];
     }
 

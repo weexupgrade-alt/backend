@@ -17,10 +17,7 @@ use App\Services\ERP\MaBangService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
 
-class OutboundOrder extends ShippingOrder implements
-    PrintAble,
-    Auditable,
-    IChargeable
+class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     use \OwenIt\Auditing\Auditable;
     use AssignWarehouse;
@@ -791,8 +788,7 @@ class OutboundOrder extends ShippingOrder implements
     public function getChargeOrderType()
     {
         if (!$this->chargeOrderType) {
-            $this->chargeOrderType =
-                $this->order_type ?? static::TYPE_OUTBOUND_ORDER;
+            $this->chargeOrderType = $this->order_type ?? static::TYPE_OUTBOUND_ORDER;
         }
 
         return $this->chargeOrderType;
@@ -1047,18 +1043,11 @@ class OutboundOrder extends ShippingOrder implements
     public function labelParams()
     {
         $desc = $this->itemsToDescription();
-        $descB64 = str_replace(
-            '/',
-            '_',
-            str_replace('+', '-', base64_encode($desc))
-        );
+        $descB64 = str_replace('/','_',str_replace('+', '-', base64_encode($desc)));
 
         $watermarkParams = $this->getShippingChannel()->labelWaterMarkQueryParams();
 
-        return '|watermark/2/text/' .
-            $descB64 .
-            '/fontsize/800' .
-            $watermarkParams;
+        return '|watermark/2/text/' . $descB64 .$watermarkParams;
     }
 
     /**
