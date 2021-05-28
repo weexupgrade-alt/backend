@@ -9,7 +9,7 @@ use App\WarehouseEntry;
 
 class UnloadingFullManager extends ChargeManager
 {
-    protected $chargesMap = [
+    const CHARGES_MAP = [
         static::CHARGE_NAME_UNLOADING => [
             '20GP' => 200.00,
             '40GP' => 350.00,
@@ -73,7 +73,7 @@ class UnloadingFullManager extends ChargeManager
     public function getUnloadingCharge()
     {
         $name = static::CHARGE_NAME_UNLOADING;
-        $charges = $this->chargesMap[$name];
+        $charges = static::CHARGES_MAP[$name];
 
         return new ChargeItem($name, $charges[$this->containerStandard]);
     }
@@ -86,7 +86,7 @@ class UnloadingFullManager extends ChargeManager
         }
 
         $name = static::CHARGE_NAME_LIVE_UNLOADING;
-        $charges = $this->chargesMap[$name];
+        $charges = static::CHARGES_MAP[$name];
 
         return new ChargeItem($name, $charges[$this->containerStandard]);
     }
@@ -95,7 +95,7 @@ class UnloadingFullManager extends ChargeManager
     public function getUnloadingBoxes()
     {
         $name = static::CHARGE_NAME_UNLOADING_BOXES;
-        $charges = $this->chargesMap[$name];
+        $charges = static::CHARGES_MAP[$name];
         $perBoxCharge = 0.5;
 
         $maxBoxes = $charges[$this->containerStandard];
@@ -114,7 +114,7 @@ class UnloadingFullManager extends ChargeManager
     public function getUnloadingSkus()
     {
         $name = static::CHARGE_NAME_UNLOADING_SKUS;
-        $charges = $this->chargesMap[$name];
+        $charges = static::CHARGES_MAP[$name];
         $perSKUCharge = 0.5;
 
         $maxSKUs = $charges[$this->containerStandard];

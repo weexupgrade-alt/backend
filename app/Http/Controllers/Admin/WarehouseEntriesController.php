@@ -32,7 +32,7 @@ class WarehouseEntriesController extends BaseController
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
-        if (!$containerStandard) {
+        if (!$containerStandard && $entry->entry_type == WarehouseEntry::TYPE_FULL) {
             return $this->response([], '货柜规格必填', 400);
         }
 
