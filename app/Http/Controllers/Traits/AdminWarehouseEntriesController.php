@@ -181,7 +181,7 @@ trait AdminWarehouseEntriesController
         }
 
         if (!$entry->canPutAway()) {
-            throw new LogicException("Current state " . $entry->state . " can't put away.");
+            throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
         }
 
         if (is_null($boxId)) {
