@@ -148,6 +148,11 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->hasMany(OutboundOrder::class, 'entry_id');
     }
 
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
     public function scopeShipping($query)
     {
         return $query->whereIn('state', static::userShippingState());

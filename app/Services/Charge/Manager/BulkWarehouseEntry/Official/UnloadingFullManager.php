@@ -9,6 +9,7 @@ class UnloadingFullManager extends WarehouseUnloadingFullManager
 {
     public function __construct(BulkWarehouseEntry $bulkEntry)
     {
+        parent::__construct($bulkEntry);
         $this->chargeable = $bulkEntry;
         $this->containerStandard = $bulkEntry->container_standard;
     }

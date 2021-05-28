@@ -9,39 +9,40 @@ use App\WarehouseEntry;
 
 class UnloadingFullManager extends ChargeManager
 {
-    const CHARGES_MAP = [
-        static::CHARGE_NAME_UNLOADING => [
-            '20GP' => 200.00,
-            '40GP' => 350.00,
-            '40HQ' => 420.00,
-            '45HQ' => 550.00,
-        ],
-        static::CHARGE_NAME_LIVE_UNLOADING => [
-            '20GP' => 50.00,
-            '40GP' => 80.00,
-            '40HQ' => 100.00,
-            '45HQ' => 120.00,
-        ],
-        // 某规格的箱子，其分箱数大于某数，收对应费用
-        static::CHARGE_NAME_UNLOADING_BOXES => [
-            '20GP' => 250,
-            '40GP' => 550,
-            '40HQ' => 550,
-            '45HQ' => 600,
-        ],
-        // TODO 2021-05-08 未确定的价格
-        // 某规格的箱子，其SKU数大于某数，收对应费用
-        static::CHARGE_NAME_UNLOADING_SKUS => [
-            '20GP' => 1,
-            '40GP' => 2,
-            '40HQ' => 3,
-            '45HQ' => 4,
-        ],
-    ];
+    protected $chargesMap = [];
     protected $containerStandard = null;
 
     public function __construct(WarehouseEntry $entry)
     {
+        $this->chargesMap = [
+            static::CHARGE_NAME_UNLOADING => [
+                '20GP' => 200.00,
+                '40GP' => 350.00,
+                '40HQ' => 420.00,
+                '45HQ' => 550.00,
+            ],
+            static::CHARGE_NAME_LIVE_UNLOADING => [
+                '20GP' => 50.00,
+                '40GP' => 80.00,
+                '40HQ' => 100.00,
+                '45HQ' => 120.00,
+            ],
+            // 某规格的箱子，其分箱数大于某数，收对应费用
+            static::CHARGE_NAME_UNLOADING_BOXES => [
+                '20GP' => 250,
+                '40GP' => 550,
+                '40HQ' => 550,
+                '45HQ' => 600,
+            ],
+            // TODO 2021-05-08 未确定的价格
+            // 某规格的箱子，其SKU数大于某数，收对应费用
+            static::CHARGE_NAME_UNLOADING_SKUS => [
+                '20GP' => 1,
+                '40GP' => 2,
+                '40HQ' => 3,
+                '45HQ' => 4,
+            ],
+        ];
         $this->chargeable = $entry;
         $this->containerStandard = $entry->container_standard;
     }
@@ -73,7 +74,7 @@ class UnloadingFullManager extends ChargeManager
     public function getUnloadingCharge()
     {
         $name = static::CHARGE_NAME_UNLOADING;
-        $charges = static::CHARGES_MAP[$name];
+        $charges = $this->chargesMap[$name];
 
         return new ChargeItem($name, $charges[$this->containerStandard]);
     }
@@ -86,7 +87,7 @@ class UnloadingFullManager extends ChargeManager
         }
 
         $name = static::CHARGE_NAME_LIVE_UNLOADING;
-        $charges = static::CHARGES_MAP[$name];
+        $charges = $this->chargesMap[$name];
 
         return new ChargeItem($name, $charges[$this->containerStandard]);
     }
@@ -95,7 +96,7 @@ class UnloadingFullManager extends ChargeManager
     public function getUnloadingBoxes()
     {
         $name = static::CHARGE_NAME_UNLOADING_BOXES;
-        $charges = static::CHARGES_MAP[$name];
+        $charges = $this->chargesMap[$name];
         $perBoxCharge = 0.5;
 
         $maxBoxes = $charges[$this->containerStandard];
@@ -114,7 +115,7 @@ class UnloadingFullManager extends ChargeManager
     public function getUnloadingSkus()
     {
         $name = static::CHARGE_NAME_UNLOADING_SKUS;
-        $charges = static::CHARGES_MAP[$name];
+        $charges = $this->chargesMap[$name];
         $perSKUCharge = 0.5;
 
         $maxSKUs = $charges[$this->containerStandard];
