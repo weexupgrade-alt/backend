@@ -244,9 +244,11 @@ class WarehouseEntry extends AppModel implements Auditable
             return false;
         }
 
-        if ($this->state == static::STATE_SHIPPING && $this->entry_type == static::TYPE_EXPRESS) {
+        if ($this->state == static::STATE_SHIPPING && in_array($this->entry_type, [static::TYPE_EXPRESS, static::TYPE_PARTLY])) {
+            // 快递和散卡允许「在途」状态上架
             return true;
-        } else if ($this->state == static::STATE_RESERVED && in_array($this->entry_type, [static::TYPE_FULL, static::TYPE_PARTLY])) {
+        } else if ($this->state == static::STATE_RESERVED && in_array($this->entry_type, [static::TYPE_FULL])) {
+            // 整柜只有在「已预约」状态才可以上架
             return true;
         }
 
