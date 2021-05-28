@@ -7,6 +7,11 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Inventory\AssignWarehouse;
+<<<<<<< Updated upstream
+=======
+use App\Reservation;
+use LogicException;
+>>>>>>> Stashed changes
 use DB;
 
 class WarehouseEntry extends AppModel implements Auditable
@@ -60,6 +65,11 @@ class WarehouseEntry extends AppModel implements Auditable
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function reservation()
+    {
+        return $this->morphOne(Reservation::class, 'reservable');
     }
 
     public function getTotalItemsRealCountAttribute()
