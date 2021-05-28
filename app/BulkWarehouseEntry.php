@@ -261,7 +261,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
-                $this->containerStandard = $containerStandard;
+                $this->container_standard = $containerStandard;
                 $this->save();
 
                 $manager = $this->getChargeManager();
