@@ -161,6 +161,7 @@ trait AdminWarehouseEntriesController
     public function search(Request $request)
     {
         $entryId = $request->input('id');
+
         $entry = null;
         $boxId = null;
 
@@ -177,6 +178,10 @@ trait AdminWarehouseEntriesController
 
         if (is_null($entry)) {
             throw new LogicException('not found');
+        }
+
+        if (!$entry->canPutAway()) {
+            throw new LogicException("Current state " . $entry->state . " can't put away.");
         }
 
         if (is_null($boxId)) {

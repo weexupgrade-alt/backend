@@ -116,8 +116,14 @@ class WarehouseEntry extends AppModel implements Auditable
             ],
             [
                 'name' => 'finished',
-                'from' => static::STATE_RESERVED,
+                'from' => [
+                    static::STATE_SHIPPING,
+                    static::STATE_RESERVED,
+                ],
                 'to' => static::STATE_ON_SHELVES,
+                'before' => function () {
+                    $this->beforeFinished();
+                },
                 'after' => function () {
                     MessageHelper::createEntryReceivedMessages($this->user_id, $this->entryId);
                 },
@@ -229,6 +235,29 @@ class WarehouseEntry extends AppModel implements Auditable
 
             return $carry && $mounted;
         }, true);
+    }
+
+    // 是否可以上架
+    public function canPutAway()
+    {
+        if (!$this->canRunEvent('finished')) {
+            return false;
+        }
+
+        if ($this->state == static::STATE_SHIPPING && $this->entry_type == static::TYPE_EXPRESS) {
+            return true;
+        } else if ($this->state == static::STATE_RESERVED && in_array($this->entry_type, [static::TYPE_FULL, static::TYPE_PARTLY])) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function beforeFinished()
+    {
+        if (!$this->canPutAway()) {
+            throw new LogicException("Cant finish entry.");
+        }
     }
 
     public function beforeConfirm()
