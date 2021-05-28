@@ -20,7 +20,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         'state_table' => 'array',
     ];
 
-    public static function orderIdPrefix()
+    protected static function orderIdPrefix()
     {
         return 'BA';
     }
@@ -43,6 +43,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public function items()
     {
         return $this->hasManyThrough(BulkWarehouseEntryBoxItem::class, BulkWarehouseEntryBox::class, 'entry_id', 'box_id');
+    }
+
+    protected static function commodityQuery()
+    {
+        return BulkCommodity::query();
     }
 
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配

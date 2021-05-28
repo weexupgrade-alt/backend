@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager\WarehouseEntry\Official;
 
+use App\Services\Charge\ChargeItem;
 use App\WarehouseEntry;
 
 class UnloadingPartlyManager extends UnloadingFullManager
@@ -20,5 +21,23 @@ class UnloadingPartlyManager extends UnloadingFullManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    // TODO 缺折扣
+    public function getUnloadingBoxes()
+    {
+        $name = static::CHARGE_NAME_UNLOADING_BOXES;
+        $charge = 0.1;
+
+        return new ChargeItem($name, $charge);
+    }
+
+    // TODO 缺折扣
+    public function getUnloadingSkus()
+    {
+        $name = static::CHARGE_NAME_UNLOADING_SKUS;
+        $charge = 0.1;
+
+        return new ChargeItem($name, $charge);
     }
 }
