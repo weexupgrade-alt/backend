@@ -17,6 +17,16 @@ $defaultVolWeightConf = [
 
 return [
   "direct_order" => [
+    "80000" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "deny" => ["-"], // 没有禁止渠道
+      "operate" => "or",
+    ],
+    "82275" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS"],
+      "deny" => ["-"], // 没有禁止渠道
+      "operate" => "or",
+    ],
     "81260" => [
       "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
       "deny" => ["-"], // 没有禁止渠道
@@ -36,11 +46,6 @@ return [
           'price_table_weight_unit' => 'g',
         ],
       ]
-    ],
-    "80000" => [
-      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
-      "deny" => ["-"], // 没有禁止渠道
-      "operate" => "or",
     ],
     "81535" => [
       "allow" => ["ZIPTO_LTWT", "ZIPTO_PS"],
