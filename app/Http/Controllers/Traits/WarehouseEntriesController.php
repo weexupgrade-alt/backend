@@ -161,12 +161,7 @@ trait WarehouseEntriesController
         return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
-    protected function beforeStore($request)
-    {
-        return $request->input('data');
-    }
-
-    public function store(Request $request)
+    protected function validateRequest($request)
     {
         $isOfficial = $request->input('data.isOfficialShipper');
         $entryType = $request->input('data.entryType');
@@ -189,13 +184,27 @@ trait WarehouseEntriesController
         }
 
         $boxes = $request->input('data.boxes');
-        $isTransport = $request->input('data.isTransport', false);
 
         if (count($boxes) < 1) {
             throw new LogicException(__("exceptions.box-required"));
         }
 
-        $data = $this->beforeStore($request);
+        return $request->input('data');
+    }
+
+    public function store(Request $request)
+    {
+        $isOfficial = $request->input('data.isOfficialShipper');
+        $entryType = $request->input('data.entryType');
+
+        $commercialInvoiceUrl = $request->input('data.commercialInvoiceUrl');
+        $packingListUrl = $request->input('data.packingListUrl');
+        $customsFileUrl = $request->input('data.customsFileUrl');
+        $isTransport = $request->input('data.isTransport', false);
+
+        $boxes = $request->input('data.boxes');
+
+        $data = $this->validateRequest($request);
 
         DB::transaction(function () use ($data, $boxes, $isTransport, $isOfficial, $entryType, $commercialInvoiceUrl, $packingListUrl, $customsFileUrl) {
             $warehouseEntryModelName = $this->getResourceModelName();
@@ -213,6 +222,50 @@ trait WarehouseEntriesController
             $warehouseEntry->packing_list_url = $packingListUrl;
             $warehouseEntry->customs_file_url = $customsFileUrl;
             $warehouseEntry->save();
+
+            $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
+            $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
+
+            foreach ($boxes as $index => $value) {
+                $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
+                $box->entry_id = $warehouseEntry->id;
+                $box->save();
+
+                foreach ($value['items'] as $item) {
+                    $boxItem = new $warehouseEntryBoxItemModelName([
+                        'commodity_id' => $item['id'],
+                        'count' => $item['count']
+                    ]);
+                    $box->items()->save($boxItem);
+                }
+
+                $warehouseEntry->boxes()->save($box);
+            }
+        });
+
+        return $this->response();
+    }
+
+    public function update($id, Request $request)
+    {
+        $warehouseEntry = $this->findResourceById($id);
+
+        if (!$warehouseEntry) {
+            throw new LogicException('订单不存在，请核对');
+        }
+
+        if ($warehouseEntry->state != WarehouseEntry::STATE_DRAFT) {
+            throw new LogicException('订单非草稿状态，请核对');
+        }
+
+        $boxes = $request->input('data.boxes');
+
+        $data = $this->validateRequest($request);
+
+        DB::transaction(function () use ($warehouseEntry, $data, $boxes) {
+            $warehouseEntry->update($data);
+            $warehouseEntry->items()->delete();
+            $warehouseEntry->boxes()->delete();
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
@@ -264,15 +317,6 @@ trait WarehouseEntriesController
         }
 
         return $this->response($warehouseEntry);
-    }
-
-    public function update($id, Request $request)
-    {
-        $warehouseEntry = $this->findResourceById($id);
-        $data = $request->input('data');
-        $warehouseEntry->update($data);
-
-        return $this->response();
     }
 
     public function destroy($id, Request $request)

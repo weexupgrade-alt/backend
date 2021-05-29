@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Traits\StateMachine;
 use App\Services\Inventory\AssignWarehouse;
+use App\Reservation;
 use LogicException;
 use DB;
 
@@ -89,6 +90,7 @@ class WarehouseEntry extends AppModel implements Auditable
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_CONFIRMED,
                 'before' => function () {
+                    $this->beforeConfirm();
                 },
                 'after' => function () {
                 },
@@ -115,8 +117,14 @@ class WarehouseEntry extends AppModel implements Auditable
             ],
             [
                 'name' => 'finished',
-                'from' => static::STATE_RESERVED,
+                'from' => [
+                    static::STATE_SHIPPING,
+                    static::STATE_RESERVED,
+                ],
                 'to' => static::STATE_ON_SHELVES,
+                'before' => function () {
+                    $this->beforeFinished();
+                },
                 'after' => function () {
                     MessageHelper::createEntryReceivedMessages($this->user_id, $this->entryId);
                 },
@@ -141,6 +149,11 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->hasMany(OutboundOrder::class, 'entry_id');
     }
 
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
     public function scopeShipping($query)
     {
         return $query->whereIn('state', static::userShippingState());
@@ -154,6 +167,11 @@ class WarehouseEntry extends AppModel implements Auditable
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function reservation()
+    {
+        return $this->morphOne(Reservation::class, 'reservable');
     }
 
     public function getTotalItemsRealCountAttribute()
@@ -197,6 +215,11 @@ class WarehouseEntry extends AppModel implements Auditable
         return 'A';
     }
 
+    protected static function commodityQuery()
+    {
+        return Commodity::query();
+    }
+
     public static function initState()
     {
         return static::STATE_DRAFT;
@@ -225,6 +248,58 @@ class WarehouseEntry extends AppModel implements Auditable
         }, true);
     }
 
+    // 是否可以上架
+    public function canPutAway()
+    {
+        if (!$this->canRunEvent('finished')) {
+            return false;
+        }
+
+        if ($this->state == static::STATE_SHIPPING && in_array($this->entry_type, [static::TYPE_EXPRESS, static::TYPE_PARTLY])) {
+            // 快递和散卡允许「在途」状态上架
+            return true;
+        } else if ($this->state == static::STATE_RESERVED && in_array($this->entry_type, [static::TYPE_FULL])) {
+            // 整柜只有在「已预约」状态才可以上架
+            return true;
+        }
+
+        return false;
+    }
+
+    public function beforeFinished()
+    {
+        if (!$this->canPutAway()) {
+            throw new LogicException("Cant finish entry.");
+        }
+    }
+
+    public function beforeConfirm()
+    {
+        $this->validateOrderItems();
+    }
+
+    public function validateOrderItems()
+    {
+        $commodityIds = collect($this->items)->pluck('commodity_id')->all();
+        $skus = array_count_values($commodityIds);
+
+        // 检查同订单内是否包含多个SKU
+        $skuPerCount = collect($skus)->first(function ($value, $key) {
+            return $value != 1;
+        });
+
+        if ($skuPerCount) {
+            throw new LogicException('订单不可包含多个相同产品，请检查并删除多余产品');
+        }
+
+        $exists = collect($commodityIds)->every(function ($value, $key) {
+            return static::commodityQuery()->find($value);
+        });
+        if (!$exists) {
+            throw new LogicException('订单存在未知的产品，请检查并修改');
+        }
+    }
+
     // IChargeable implements
     public function runCharge($params)
     {
@@ -236,7 +311,7 @@ class WarehouseEntry extends AppModel implements Auditable
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
-                $this->containerStandard = $containerStandard;
+                $this->container_standard = $containerStandard;
                 $this->save();
 
                 $manager = $this->getChargeManager();

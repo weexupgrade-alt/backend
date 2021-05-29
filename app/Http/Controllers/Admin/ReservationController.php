@@ -17,7 +17,7 @@ class ReservationController extends BaseController
     $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
     $start = $request->input('start', Carbon::now()->startOfMonth());
     $end = $request->input('end', Carbon::now());
-    $reservations = Reservation::where('warehouse_id', $warehouseId)
+    $reservations = Reservation::with('reservable')->where('warehouse_id', $warehouseId)
       ->where(function($query) use ($start, $end) {
         $query->whereBetween('start_at', [$start, $end])
           ->orWhereBetween('end_at', [$start, $end]);
@@ -31,14 +31,17 @@ class ReservationController extends BaseController
     $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
     $data = $request->all();
     $warehouseEntry = Reservation::checkEntryIdValid($data['entryId']);
-    if (!$warehouseEntry) { return $this->response([], 'cant found entry', 404); }
+    if (!$warehouseEntry) { return $this->response([], "Can't found entry", 404); }
+    if ($warehouseEntry->reservation) {
+      return $this->response([], '订单已预约', 404);
+    }
     $exist = Reservation::checkTimeRange($warehouseId,  $data['location'], $data['start_at'], $data['end_at']);
     if ($exist) {
       return $this->response(['status' => 0], '该时间段已经被占用', '400');
     }
     $reservation = new Reservation($data);
     $reservation->is_bulk = $data['entryId'][0] == 'B';
-    $reservation->save();
+    $warehouseEntry->reservation()->save($reservation);
     return $this->response($warehouseEntry);
   }
 
@@ -46,7 +49,7 @@ class ReservationController extends BaseController
   {
     $this->validate($request, Reservation::$rules);
     $warehouseEntry = Reservation::checkEntryIdValid($request->input('entryId'));
-    if (!$warehouseEntry) { return $this->response([], 'cant found entry', 404); }
+    if (!$warehouseEntry) { return $this->response([], "Can't found entry", 404); }
     $reservation = Reservation::find($id);
     $exist = Reservation::checkTimeRange(
         $reservation->warehouse_id,  

@@ -161,6 +161,7 @@ trait AdminWarehouseEntriesController
     public function search(Request $request)
     {
         $entryId = $request->input('id');
+
         $entry = null;
         $boxId = null;
 
@@ -177,6 +178,10 @@ trait AdminWarehouseEntriesController
 
         if (is_null($entry)) {
             throw new LogicException('not found');
+        }
+
+        if (!$entry->canPutAway()) {
+            throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
         }
 
         if (is_null($boxId)) {

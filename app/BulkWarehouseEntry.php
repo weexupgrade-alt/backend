@@ -20,7 +20,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         'state_table' => 'array',
     ];
 
-    public static function orderIdPrefix()
+    protected static function orderIdPrefix()
     {
         return 'BA';
     }
@@ -43,6 +43,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public function items()
     {
         return $this->hasManyThrough(BulkWarehouseEntryBoxItem::class, BulkWarehouseEntryBox::class, 'entry_id', 'box_id');
+    }
+
+    protected static function commodityQuery()
+    {
+        return BulkCommodity::query();
     }
 
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
@@ -256,7 +261,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
-                $this->containerStandard = $containerStandard;
+                $this->container_standard = $containerStandard;
                 $this->save();
 
                 $manager = $this->getChargeManager();

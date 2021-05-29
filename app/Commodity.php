@@ -141,9 +141,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function scopeBySKU($query, $SKU)
     {
-        return $query
-            ->where('SKU', 'like', '%' . $SKU . '%')
-            ->orWhere('barCode', 'like', '%' . $SKU . '%');
+        return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
     }
 
     public function getImageUrlAttribute()
