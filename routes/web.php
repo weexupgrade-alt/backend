@@ -276,7 +276,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
 
     // 上架
-    Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');
+    // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');
     Route::resource('warehouse-entry-box-items', 'WarehouseEntryBoxItemsController', ['as' => 'admin', 'only' => 'show']);
 
     // 零星上下架
@@ -383,7 +383,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::any('bulk-warehouse-entries/{id}/items-check', 'BulkWarehouseEntriesController@itemsCheck')->name('admin.bulk-warehouse-entries.items-check');
 
     // 上架
-    Route::patch('bulk-warehouse-entry-box-items/{id}', 'BulkWarehouseEntryBoxItemsController@putAway')->name('admin.bulk-warehouse-entry-box-items.put-away');
+    // Route::patch('bulk-warehouse-entry-box-items/{id}', 'BulkWarehouseEntryBoxItemsController@putAway')->name('admin.bulk-warehouse-entry-box-items.put-away');
     Route::resource('bulk-warehouse-entry-box-items', 'BulkWarehouseEntryBoxItemsController', ['as' => 'admin', 'only' => 'show']);
 
     // 大宗商品

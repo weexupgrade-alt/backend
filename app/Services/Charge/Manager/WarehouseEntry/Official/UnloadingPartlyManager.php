@@ -9,6 +9,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
 {
     public function __construct(WarehouseEntry $entry)
     {
+        parent::__construct($entry);
         $this->chargeable = $entry;
         $this->containerStandard = $entry->container_standard;
     }

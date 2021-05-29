@@ -26,7 +26,7 @@ class OrderItemsController extends Controller
     }
 
     /**
-     * 退件上架
+     * 退件订单上架
      */
     public function putAway(Request $request, $id)
     {
