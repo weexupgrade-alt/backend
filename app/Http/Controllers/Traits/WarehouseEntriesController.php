@@ -264,6 +264,7 @@ trait WarehouseEntriesController
 
         DB::transaction(function () use ($warehouseEntry, $data, $boxes) {
             $warehouseEntry->update($data);
+            $warehouseEntry->items()->delete();
             $warehouseEntry->boxes()->delete();
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
