@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Traits\StateMachine;
 use App\Services\Inventory\AssignWarehouse;
+use App\Reservation;
 use LogicException;
 use DB;
 
@@ -166,6 +167,11 @@ class WarehouseEntry extends AppModel implements Auditable
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function reservation()
+    {
+        return $this->morphOne(Reservation::class, 'reservable');
     }
 
     public function getTotalItemsRealCountAttribute()
