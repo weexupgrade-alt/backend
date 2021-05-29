@@ -41,11 +41,16 @@ class WayfairService
         return Helper::uploadBase64Image($b64Content, $key);
     }
 
+    public function getKey()
+    {
+        return $this->clientId . '.' . static::$accessTokenKey;
+    }
+
     public function getHeader($force = false)
     {
         $token = '';
-        if (Cache::has(static::$accessTokenKey) && $force == false) {
-            $token = Cache::get(static::$accessTokenKey);
+        if (Cache::has($this->getKey()) && $force == false) {
+            $token = Cache::get($this->getKey());
         } else {
             $token = $this->getToken();
         }
@@ -81,7 +86,7 @@ class WayfairService
         }
 
         $json = json_decode((string) $response->getBody(), true);
-        Cache::put(static::$accessTokenKey, $json['access_token'], $json['expires_in'] / 60);
+        Cache::put($this->getKey(), $json['access_token'], $json['expires_in'] / 60);
 
         return $json['access_token'];
     }

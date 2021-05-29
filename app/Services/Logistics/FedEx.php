@@ -65,7 +65,7 @@ class FedEx extends LogisticsService
         return $meta['service'];
     }
 
-    protected function getPackageItemUnits()
+    protected function getPackageWeightUnits()
     {
         return 'lb';
     }
@@ -93,10 +93,10 @@ class FedEx extends LogisticsService
 
     protected function getPackageWeight()
     {
-        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageItemUnits());
+        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
 
         return [
-            "units" => $this->getPackageItemUnits(),
+            "units" => $this->getPackageWeightUnits(),
             "value" => $weight,
         ];
     }

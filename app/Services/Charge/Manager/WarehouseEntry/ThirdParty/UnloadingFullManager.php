@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
+
+use App\Services\Charge\ChargeItem;
+use App\Services\Charge\Manager\ChargeManager;
+use App\MessageHelper;
+use App\WarehouseEntry;
+
+class UnloadingFullManager extends ChargeManager
+{
+    protected $chargesMap = [];
+    protected $containerStandard = null;
+
+    public function __construct(WarehouseEntry $entry)
+    {
+        $this->chargesMap = [
+            static::CHARGE_NAME_UNLOADING => [
+                '20GP' => 300.00,
+                '40GP' => 450.00,
+                '40HQ' => 500.00,
+                '45HQ' => 550.00,
+            ],
+            static::CHARGE_NAME_LIVE_UNLOADING => [
+                '20GP' => 50.00,
+                '40GP' => 80.00,
+                '40HQ' => 100.00,
+                '45HQ' => 120.00,
+            ],
+            static::CHARGE_NAME_UNLOADING_BOXES => [
+                '20GP' => 250,
+                '40GP' => 550,
+                '40HQ' => 550,
+                '45HQ' => 600,
+            ],
+            // TODO 2021-05-08 未确定的价格
+            static::CHARGE_NAME_UNLOADING_SKUS => [
+                '20GP' => 1,
+                '40GP' => 2,
+                '40HQ' => 3,
+                '45HQ' => 4,
+            ],
+        ];
+        $this->chargeable = $entry;
+        $this->containerStandard = $entry->container_standard;
+    }
+
+    public function chargeItemsAtOnce()
+    {
+        return collect([
+            $this->getUnloadingCharge(),
+            $this->getLiveUnloadingCharge(),
+            $this->getUnloadingBoxes(),
+            $this->getUnloadingSkus(),
+        ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function executeChargeAtOnce()
+    {
+        $totalPrice = $this->totalPrice();
+        $message = '大宗入库卸柜扣费：' . $totalPrice;
+        return $this->executeAtomicCharge($totalPrice, $message);
+    }
+
+    public function doChargeSuccess()
+    {
+    }
+
+    // TODO 缺折扣
+    public function getUnloadingCharge()
+    {
+        $name = static::CHARGE_NAME_UNLOADING;
+        $charges = $this->chargesMap[$name];
+
+        return new ChargeItem($name, $charges[$this->containerStandard]);
+    }
+
+    // TODO 缺折扣
+    public function getLiveUnloadingCharge()
+    {
+        if (!$this->chargeable->has_live_unloading_charge) {
+            return null;
+        }
+
+        $name = static::CHARGE_NAME_LIVE_UNLOADING;
+        $charges = $this->chargesMap[$name];
+
+        return new ChargeItem($name, $charges[$this->containerStandard]);
+    }
+
+    // TODO 缺折扣
+    public function getUnloadingBoxes()
+    {
+        $name = static::CHARGE_NAME_UNLOADING_BOXES;
+        $charges = $this->chargesMap[$name];
+        $perBoxCharge = 0.5;
+
+        $maxBoxes = $charges[$this->containerStandard];
+        $boxCount = $this->chargeable->boxes()->count();
+
+        if ($boxCount <= $maxBoxes) {
+            return null;
+        }
+
+        $charge = $perBoxCharge * ($boxCount - $maxBoxes);
+
+        return new ChargeItem($name, $charge);
+    }
+
+    // TODO 缺折扣
+    public function getUnloadingSkus()
+    {
+        $name = static::CHARGE_NAME_UNLOADING_SKUS;
+        $charges = $this->chargesMap[$name];
+        $perSKUCharge = 0.5;
+
+        $maxSKUs = $charges[$this->containerStandard];
+        $skuCount = $this->chargeable
+            ->items()
+            ->select('commodity_id')
+            ->get()
+            ->pluck('commodity_id')
+            ->unique()
+            ->count();
+
+        if ($skuCount <= $maxSKUs) {
+            return null;
+        }
+
+        $charge = $perSKUCharge * ($skuCount - $maxSKUs);
+
+        return new ChargeItem($name, $charge);
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Services\Charge\Manager;
 
 use App\SupportTicket;
+use App\UserBill;
 use App\Services\Charge\ChargeItem;
 
 class SupportTicketManager extends ChargeManager

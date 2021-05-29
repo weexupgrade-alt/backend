@@ -62,6 +62,12 @@ class OutboundOrdersController extends BaseController
             where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
             and bulk_outbound_orders.is_mws = false
             and bulk_outbound_orders.deleted_at IS NULL) as skus"))
+            // ,
+            // (select string_agg(\"reference_1\", ',') from bulk_outbound_order_deliveries
+            // left join bulk_outbound_orders on bulk_outbound_orders.id = bulk_outbound_order_deliveries.order_id
+            // where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            // and bulk_outbound_orders.is_mws = false
+            // and bulk_outbound_orders.deleted_at IS NULL) as references"))
             ->where('is_mws', false);
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
@@ -173,7 +179,7 @@ class OutboundOrdersController extends BaseController
             $order->deliveries()->delete();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->createWayfairOrderFromData($boxes);
+                $order->createWayfairOrderFromData($boxes, null, []);
             } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
                 $order->createHomedepotOrderFromData($deliveries);
             } else {
@@ -226,7 +232,7 @@ class OutboundOrdersController extends BaseController
             $order->save();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->createWayfairOrderFromData($boxes);
+                $order->createWayfairOrderFromData($boxes, null, []);
             } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
                 $order->createHomedepotOrderFromData($deliveries);
             } else {

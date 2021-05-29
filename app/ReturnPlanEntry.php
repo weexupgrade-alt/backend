@@ -136,9 +136,14 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
 
-    public static function orderIdPrefix()
+    protected static function orderIdPrefix()
     {
         return 'RP';
+    }
+
+    protected static function commodityQuery()
+    {
+        return BulkCommodity::query();
     }
 
     public static function initState()

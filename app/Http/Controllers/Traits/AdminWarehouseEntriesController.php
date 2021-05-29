@@ -31,14 +31,31 @@ trait AdminWarehouseEntriesController
 
     public function index(Request $request)
     {
-        $state = $request->input('state', 'shipping');
+        $state = $request->input('state');
         $entryId = $request->input('entryId', null);
         $userId = $request->input('userId', null);
+        $isOfficialShipper = $request->input('isOfficialShipper');
+        $entryType = $request->input('entryType');
+        $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
             ->where('warehouse_id', $warehouseId);
+
+        if ($isOfficialShipper == 'true') {
+            $resourcesQuery->where('is_official_shipper', true);
+        } else if ($isOfficialShipper == 'false') {
+            $resourcesQuery->where('is_official_shipper', false);
+        }
+
+        if ($entryType) {
+            $resourcesQuery->where('entry_type', $entryType);
+        }
+
+        if ($trackingNumber){
+            $resourcesQuery->where('trackingNumber', $trackingNumber);
+        }
 
         if (isset($entryId)) {
             $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
@@ -48,28 +65,30 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('user_id', $userId);
         }
 
-        $countQuery = clone $resourcesQuery;
+        // $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
-        } else {
+        } else if ($state) {
             $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
+        } else {
+            $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(50);
         }
 
-        $onShippingCountQuery = clone $countQuery;
-        $shippingCount = $onShippingCountQuery->where('state', WarehouseEntry::STATE_SHIPPING)->count();
-        $onShelvesCountQuery = clone $countQuery;
-        $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
-        $deletedCountQuery = clone $countQuery;
-        $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
+        // $onShippingCountQuery = clone $countQuery;
+        // $shippingCount = $onShippingCountQuery->where('state', WarehouseEntry::STATE_SHIPPING)->count();
+        // $onShelvesCountQuery = clone $countQuery;
+        // $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
+        // $deletedCountQuery = clone $countQuery;
+        // $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
         return $this->response([
             'data' => $resources,
-            'meta' => compact(
-                'shippingCount',
-                'onShelvesCount',
-                'deletedCount'
-            )
+            // 'meta' => compact(
+            //     'shippingCount',
+            //     'onShelvesCount',
+            //     'deletedCount'
+            // )
         ]);
     }
 
@@ -142,6 +161,7 @@ trait AdminWarehouseEntriesController
     public function search(Request $request)
     {
         $entryId = $request->input('id');
+
         $entry = null;
         $boxId = null;
 
@@ -158,6 +178,10 @@ trait AdminWarehouseEntriesController
 
         if (is_null($entry)) {
             throw new LogicException('not found');
+        }
+
+        if (!$entry->canPutAway()) {
+            throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
         }
 
         if (is_null($boxId)) {
@@ -198,13 +222,41 @@ trait AdminWarehouseEntriesController
         return $this->response();
     }
 
-    public function changeToOnShelvesState($id, Request $request)
+    public function changeState($id, Request $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
-        $warehouseEntry->save();
-        MessageHelper::createEntryReceivedMessages($warehouseEntry->user_id, $warehouseEntry->entryId);
+        $questionRemark = $request->input('questionRemark');
+        $trackingNumber = $request->input('trackingNumber');
+        $commercialInvoiceUrl = $request->input('commercialInvoiceUrl');
+        $packingListUrl = $request->input('packingListUrl');
+        $customsFileUrl = $request->input('customsFileUrl');
 
-        return $this->response();
+        $warehouseEntry = $this->findResourceById($id);
+        $message = null;
+
+        $eventName = $request->input('event');
+
+        if ($eventName == 'approved') {
+            $warehouseEntry->runEvent($eventName);
+            $message = '审核成功';
+        }
+
+        if ($eventName == 'approve_failed') {
+            $warehouseEntry->questionRemark = $questionRemark;
+            $warehouseEntry->trackingNumber = $trackingNumber;
+            $warehouseEntry->commercial_invoice_url = $commercialInvoiceUrl;
+            $warehouseEntry->packing_list_url = $packingListUrl;
+            $warehouseEntry->customs_file_url = $customsFileUrl;
+            $warehouseEntry->save();
+
+            $warehouseEntry->runEvent($eventName);
+            $message = '审核失败';
+        }
+
+        if ($eventName == 'reserved') {
+            $warehouseEntry->runEvent($eventName);
+            $message = '预约成功';
+        }
+
+        return $this->response([], $message);
     }
 }

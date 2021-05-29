@@ -52,7 +52,6 @@ class Dhl extends LogisticsService
                 "itemDescription" => str_pad($item->commodity->declareEnglishName, 3, '0', STR_PAD_RIGHT),
                 "unitPrice" => $item->commodity->declareValue,
                 "count" => intval($item->count),
-                "unitWeight" => $this->getPackageItemUnits(),
             ];
             if ($this->isInternationalShipping()) {
                 $value['countryOfOrigin'] = 'US';
@@ -67,17 +66,17 @@ class Dhl extends LogisticsService
         return $items;
     }
 
-    protected function getPackageItemUnits()
+    protected function getPackageWeightUnits()
     {
         return 'kg';
     }
 
     protected function getPackageWeight()
     {
-        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageItemUnits());
+        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
 
         return [
-            "units" => $this->getPackageItemUnits(),
+            "units" => $this->getPackageWeightUnits(),
             "value" => $weight,
         ];
     }
