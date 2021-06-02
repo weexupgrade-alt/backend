@@ -45,6 +45,16 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\BulkOutboundOrder::where('user_id', 81473)
+            // ->where('type', 'wayfair')
+            ->where('created_at', '>=', '2021-05-01 00:00:00')
+            ->where('created_at', '<', '2021-06-01 00:00:00')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
+
         $orders = \App\OutboundOrder::query()
             ->where('state', 'uncharged')
             ->orderBy('charged_failed_at', 'desc')
@@ -248,16 +258,6 @@ class SendShippingRequest extends Command
         $key = 'label-image-of-' . rand(1000, 9999) . '-O800502103110173';
         $res = \App\Helper::uploadBase64Image(base64_encode($data), $key);
         $this->line(json_encode($res));
-        exit();
-
-        $orders = \App\BulkOutboundOrder::where('user_id', 81473)
-            ->where('type', 'wayfair')
-            ->where('created_at', '>=', '2021-02-01 00:00:00')
-            ->where('created_at', '<', '2021-03-01 00:00:00')
-            ->get();
-        foreach ($orders as $order) {
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
-        }
         exit();
 
         // $authData = [

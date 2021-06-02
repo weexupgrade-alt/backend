@@ -251,6 +251,11 @@ class WarehouseEntry extends AppModel implements Auditable
     // 是否可以上架
     public function canPutAway()
     {
+        // 已上架状态，可以多次上架
+        if ($this->state == static::STATE_ON_SHELVES) {
+            return true;
+        }
+
         if (!$this->canRunEvent('finished')) {
             return false;
         }
