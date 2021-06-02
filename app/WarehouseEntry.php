@@ -386,6 +386,7 @@ class WarehouseEntry extends AppModel implements Auditable
             static::CHARGE_UNLOADING_OFFICIAL_PARTLY => new Services\Charge\Manager\WarehouseEntry\Official\UnloadingPartlyManager($this),
             static::CHARGE_UNLOADING_THIRDPARTY_FULL => new Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager($this),
             static::CHARGE_UNLOADING_THIRDPARTY_PARTLY => new Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager($this),
+            static::CHARGE_UNLOADING_THIRDPARTY_EXPRESS => new Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingExpressManager($this),
         ];
     }
 

@@ -317,6 +317,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             static::CHARGE_UNLOADING_OFFICIAL_PARTLY => new Services\Charge\Manager\BulkWarehouseEntry\Official\UnloadingPartlyManager($this),
             static::CHARGE_UNLOADING_THIRDPARTY_FULL => new Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingFullManager($this),
             static::CHARGE_UNLOADING_THIRDPARTY_PARTLY => new Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingPartlyManager($this),
+            static::CHARGE_UNLOADING_THIRDPARTY_EXPRESS => new Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingExpressManager($this),
         ];
     }
 
