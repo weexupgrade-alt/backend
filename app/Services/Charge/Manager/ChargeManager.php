@@ -100,6 +100,10 @@ class ChargeManager
             static::CHARGE_NAME_INBOUND_FIRST,
             static::CHARGE_NAME_OUTBOUND_FIRST,
             static::CHARGE_NAME_HANDLE_TIMEOUT,
+            static::CHARGE_NAME_UNLOADING,
+            static::CHARGE_NAME_LIVE_UNLOADING,
+            static::CHARGE_NAME_UNLOADING_BOXES,
+            static::CHARGE_NAME_UNLOADING_SKUS,
         ];
     }
 

@@ -184,27 +184,48 @@ trait WarehouseEntriesController
         }
 
         $boxes = $request->input('data.boxes');
+        $boxes = collect($boxes)->filter(function ($value, $key) {
+            if (!isset($value['items']) || count($value['items']) < 1) {
+                return false;
+            }
+
+            $first = $value['items'][0];
+            if (!isset($first['id']) || !isset($first['count'])) {
+                return false;
+            }
+
+            return true;
+        })->all();
 
         if (count($boxes) < 1) {
             throw new LogicException(__("exceptions.box-required"));
         }
 
-        return $request->input('data');
+        return [
+            $isOfficial,
+            $entryType,
+            $trackingNumber,
+            $commercialInvoiceUrl,
+            $packingListUrl,
+            $customsFileUrl,
+            $boxes,
+            $request->input('data')
+        ];
     }
 
     public function store(Request $request)
     {
-        $isOfficial = $request->input('data.isOfficialShipper');
-        $entryType = $request->input('data.entryType');
+        list(
+            $isOfficial,
+            $entryType,,
+            $commercialInvoiceUrl,
+            $packingListUrl,
+            $customsFileUrl,
+            $boxes,
+            $data
+        ) = $this->validateRequest($request);
 
-        $commercialInvoiceUrl = $request->input('data.commercialInvoiceUrl');
-        $packingListUrl = $request->input('data.packingListUrl');
-        $customsFileUrl = $request->input('data.customsFileUrl');
         $isTransport = $request->input('data.isTransport', false);
-
-        $boxes = $request->input('data.boxes');
-
-        $data = $this->validateRequest($request);
 
         DB::transaction(function () use ($data, $boxes, $isTransport, $isOfficial, $entryType, $commercialInvoiceUrl, $packingListUrl, $customsFileUrl) {
             $warehouseEntryModelName = $this->getResourceModelName();
@@ -258,9 +279,7 @@ trait WarehouseEntriesController
             throw new LogicException('订单非草稿状态，请核对');
         }
 
-        $boxes = $request->input('data.boxes');
-
-        $data = $this->validateRequest($request);
+        list(,,,,,,$boxes,$data) = $this->validateRequest($request);
 
         DB::transaction(function () use ($warehouseEntry, $data, $boxes) {
             $warehouseEntry->update($data);
