@@ -171,16 +171,20 @@ trait WarehouseEntriesController
         $packingListUrl = $request->input('data.packingListUrl');
         $customsFileUrl = $request->input('data.customsFileUrl');
 
+        if (!$isOfficial) {
+            throw new LogicException("是否至美通承运必填，请核对");
+        }
+
         if ($isOfficial && !$commercialInvoiceUrl && !$packingListUrl && !$customsFileUrl) {
             throw new LogicException("Commercial Invoice/Packing List/Customs File required.");
         }
 
         if (!$isOfficial && !$trackingNumber) {
-            throw new LogicException("Tracking Number required.");
+            throw new LogicException("运单号/柜号必填，请核对");
         }
 
         if (!WarehouseEntry::supportEntryType($isOfficial, $entryType)) {
-            throw new LogicException('Unsupport entry type.');
+            throw new LogicException('不支持的发货类型，请核对');
         }
 
         $boxes = $request->input('data.boxes');
@@ -201,33 +205,27 @@ trait WarehouseEntriesController
             throw new LogicException(__("exceptions.box-required"));
         }
 
-        return [
-            $isOfficial,
-            $entryType,
-            $trackingNumber,
-            $commercialInvoiceUrl,
-            $packingListUrl,
-            $customsFileUrl,
-            $boxes,
-            $request->input('data')
-        ];
+        $request->merge([
+            'data' => [
+                'is_official_shipper' => $isOfficial,
+                'entry_type' => $entryType,
+                'commercial_invoice_url' => $commercialInvoiceUrl,
+                'packing_list_url' => $packingListUrl,
+                'customs_file_url' => $customsFileUrl,
+                'boxes' => $boxes,
+            ]
+        ]);
+
+        return $request->input('data');
     }
 
     public function store(Request $request)
     {
-        list(
-            $isOfficial,
-            $entryType,,
-            $commercialInvoiceUrl,
-            $packingListUrl,
-            $customsFileUrl,
-            $boxes,
-            $data
-        ) = $this->validateRequest($request);
+        $data = $this->validateRequest($request);
 
         $isTransport = $request->input('data.isTransport', false);
 
-        DB::transaction(function () use ($data, $boxes, $isTransport, $isOfficial, $entryType, $commercialInvoiceUrl, $packingListUrl, $customsFileUrl) {
+        DB::transaction(function () use ($data, $isTransport) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
             $data['user_id'] = Auth::user()->id;
@@ -236,18 +234,12 @@ trait WarehouseEntriesController
             if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
                 $warehouseEntry->is_transport = !!$isTransport;
             }
-
-            $warehouseEntry->is_official_shipper = $isOfficial;
-            $warehouseEntry->entry_type = $entryType;
-            $warehouseEntry->commercial_invoice_url = $commercialInvoiceUrl;
-            $warehouseEntry->packing_list_url = $packingListUrl;
-            $warehouseEntry->customs_file_url = $customsFileUrl;
             $warehouseEntry->save();
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
-            foreach ($boxes as $index => $value) {
+            foreach ($data['boxes'] as $index => $value) {
                 $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                 $box->entry_id = $warehouseEntry->id;
                 $box->save();
@@ -279,17 +271,27 @@ trait WarehouseEntriesController
             throw new LogicException('订单非草稿状态，请核对');
         }
 
-        list(,,,,,,$boxes,$data) = $this->validateRequest($request);
+        $data = $this->validateRequest($request);
 
-        DB::transaction(function () use ($warehouseEntry, $data, $boxes) {
+        $isTransport = $request->input('data.isTransport', false);
+
+        DB::transaction(function () use ($warehouseEntry, $data, $isTransport) {
+            $warehouseEntryModelName = $this->getResourceModelName();
+
             $warehouseEntry->update($data);
+
+            if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
+                $warehouseEntry->is_transport = !!$isTransport;
+            }
+            $warehouseEntry->save();
+
             $warehouseEntry->items()->delete();
             $warehouseEntry->boxes()->delete();
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
-            foreach ($boxes as $index => $value) {
+            foreach ($data['boxes'] as $index => $value) {
                 $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                 $box->entry_id = $warehouseEntry->id;
                 $box->save();
