@@ -171,6 +171,8 @@ trait WarehouseEntriesController
         $packingListUrl = $request->input('data.packingListUrl');
         $customsFileUrl = $request->input('data.customsFileUrl');
 
+        $isTransport = $request->input('data.isTransport', false);
+
         if (!$isOfficial) {
             throw new LogicException("是否至美通承运必填，请核对");
         }
@@ -216,6 +218,15 @@ trait WarehouseEntriesController
             ]
         ]);
 
+        $warehouseEntryModelName = $this->getResourceModelName();
+        if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
+            $request->merge([
+                'data' => [
+                    'is_transport' => !!$isTransport,
+                ]
+            ]);
+        }
+
         return $request->input('data');
     }
 
@@ -223,17 +234,11 @@ trait WarehouseEntriesController
     {
         $data = $this->validateRequest($request);
 
-        $isTransport = $request->input('data.isTransport', false);
-
-        DB::transaction(function () use ($data, $isTransport) {
+        DB::transaction(function () use ($data) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
             $data['user_id'] = Auth::user()->id;
             $warehouseEntry = new $warehouseEntryModelName($data);
-
-            if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
-                $warehouseEntry->is_transport = !!$isTransport;
-            }
             $warehouseEntry->save();
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
@@ -273,18 +278,8 @@ trait WarehouseEntriesController
 
         $data = $this->validateRequest($request);
 
-        $isTransport = $request->input('data.isTransport', false);
-
-        DB::transaction(function () use ($warehouseEntry, $data, $isTransport) {
-            $warehouseEntryModelName = $this->getResourceModelName();
-
+        DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
-
-            if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
-                $warehouseEntry->is_transport = !!$isTransport;
-            }
-            $warehouseEntry->save();
-
             $warehouseEntry->items()->delete();
             $warehouseEntry->boxes()->delete();
 
@@ -424,6 +419,11 @@ trait WarehouseEntriesController
 
 
         return $this->response($data);
+    }
+
+    protected function chainResourceQuery($query)
+    {
+        return $query->where('user_id', Auth::user()->id);
     }
 
     protected function getResourceModelName()

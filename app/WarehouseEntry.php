@@ -56,6 +56,7 @@ class WarehouseEntry extends AppModel implements Auditable
         'boxes_count',
         'warehouse_id',
         'user_id',
+        'is_transport',
         'commercial_invoice_url',
         'packing_list_url',
         'customs_file_url',
