@@ -162,9 +162,9 @@ abstract class DirectOrder extends Carrier
 
     protected function parcel()
     {
-        $length = (string) DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = (string) DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = (string) DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
+        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
+        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
         $weight = intval($this->order->weightG());
 
         if (isset($this->order->order_type) && $this->order->order_type == 'direct_order') {

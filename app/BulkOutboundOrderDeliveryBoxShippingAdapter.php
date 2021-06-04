@@ -20,6 +20,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $warehouse_id;
     public $weight;
     public $user_id;
+    public $is_transport;
 
     // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1*1*1
     public $length = 1;
@@ -38,13 +39,21 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $this->orderId = $box->delivery->order->orderId . $box->id;
         $this->warehouse_id = $box->delivery->order->warehouse_id;
         $this->user_id = $box->delivery->order->user_id;
+        $this->is_transport = $box->delivery->order->is_transport;
 
+        // PackingMaterial数据表取出的包材长宽高的单位都是in(英尺)
+        // 大宗箱子尺寸单位都是in(英尺)
         $packingMaterial = $box->packingMaterial;
-        // PackingMaterial 长宽高的单位都是in(英尺)
-        if ($packingMaterial) {
-            $this->height = (string)DimensionWithUnit::dimensionInUnit($packingMaterial->height, 'in');
-            $this->width = (string)DimensionWithUnit::dimensionInUnit($packingMaterial->width, 'in');
-            $this->length = (string)DimensionWithUnit::dimensionInUnit($packingMaterial->length, 'in');
+
+        // TODO 2021-06-04 转运的出库订单，尺寸固定24*18*16
+        if ($this->is_transport) {
+            $this->height = new DimensionWithUnit(16, 'in');
+            $this->width = new DimensionWithUnit(18, 'in');
+            $this->length = new DimensionWithUnit(24, 'in');
+        } else if ($packingMaterial) {
+            $this->height = new DimensionWithUnit($packingMaterial->height, 'in');
+            $this->width = new DimensionWithUnit($packingMaterial->width, 'in');
+            $this->length = new DimensionWithUnit($packingMaterial->length, 'in');
         }
     }
 
