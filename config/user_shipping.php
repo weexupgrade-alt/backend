@@ -41,8 +41,22 @@ return [
           'price_table_weight_unit' => 'g',
         ],
         'ZIPTO_LTWT' => [
-          'zone_table' => 'osm_zone',
           'price_table' => '81260/zipto_ltwt',
+          'price_table_weight_unit' => 'g',
+        ],
+      ]
+    ],
+    "82275" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS"],
+      "deny" => ["-"], // 没有禁止渠道
+      "operate" => "or",
+      "settings" => [
+        'ZIPTO_PS' => [
+          'price_table' => '82275/zipto_ps',
+          'price_table_weight_unit' => 'g',
+        ],
+        'ZIPTO_LTWT' => [
+          'price_table' => '82275/zipto_ltwt',
           'price_table_weight_unit' => 'g',
         ],
       ]
