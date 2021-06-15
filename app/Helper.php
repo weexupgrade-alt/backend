@@ -20,6 +20,24 @@ class Helper
         return env('FRONTEND_URL') == 'https://staging.zipto.cn';
     }
 
+    public static function qiniuUrl($originUrl)
+    {
+        $qiniuDomains = [
+            config('filesystems.disks.qiniu.domains.default'),
+            'cdn-assets.iannil.net'
+        ];
+
+        $url = str_replace(['https://', 'http://'], ['', ''], $originUrl);
+
+        if (!starts_with($url, $qiniuDomains)) {
+            $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($originUrl);
+        }
+
+        $originUrl = str_replace("iannil.net", "zipto.cn", $originUrl);
+
+        return $originUrl;
+    }
+
     public static function getRouteOfAction($action)
     {
         $currentRouteName = \Route::getCurrentRoute()->getName();

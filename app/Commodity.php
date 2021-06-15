@@ -148,13 +148,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function getImageUrlAttribute()
     {
+        $originUrl = null;
+
         if (isset($this->attributes['image']) && $this->attributes['image']) {
-            return QiniuStorage::disk('qiniu')->downloadUrl(
-                $this->attributes['image']
-            );
-        } else {
-            return null;
+            $originUrl = Helper::qiniuUrl($this->attributes['image']);
         }
+
+        return $originUrl;
     }
 
     public function getCategoryNameAttribute()
