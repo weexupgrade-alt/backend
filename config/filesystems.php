@@ -66,9 +66,9 @@ return [
         'qiniu' => [
             'driver' => 'qiniu',
             'domains' => [
-                'default' => 'cdn-assets.iannil.net',
+                'default' => 'cdn-assets.zipto.cn',
                 'https' => '',
-                'custom' => 'cdn-assets.iannil.net',
+                'custom' => 'cdn-assets.zipto.cn',
             ],
             'access_key' => 'iIccISIqgg6HhzOSCtsMiEgRWTBDFRtryCPCiWfb',
             'secret_key' => '6UCsPkrJ3t-3zcXZW3x0BFJQ0UuuDCw2OCAoUbEQ',

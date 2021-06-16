@@ -304,9 +304,9 @@ abstract class DirectOrder extends Carrier
                 'ServiceCode' => $this->serviceCode(),
                 'ShipToAddress' => $this->shipToAddress(),
                 'Weight' => intval($this->order->weightG()),
-                'Length' => (string) DimensionWithUnit::dimensionInUnit($orderLength, 'in'),
-                'Width' => (string)  DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
-                'Height' => (string)  DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
+                'Length' => (string)DimensionWithUnit::dimensionInUnit($orderLength, 'in'),
+                'Width' => (string)DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
+                'Height' => (string)DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),
                 'Skus' => $this->skus(),
                 "Remark" => "remark",
                 "SubmitLater" => false

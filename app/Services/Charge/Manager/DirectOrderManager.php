@@ -82,6 +82,9 @@ class DirectOrderManager extends ChargeManager
         if ($this->chargeable->user_id == 81260) {
             $fee = 0.2;
             $discount = null;
+        } else if ($this->chargeable->user_id == 82275) {
+            $fee = 0;
+            $discount = null;
         } else {
             $fee = 0.4;
         }

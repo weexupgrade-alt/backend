@@ -34,6 +34,7 @@ return [
         'vol_weight_parameter' => 7000,
         'weight_limit' => '0-1',
         'weight_limit_unit' => 'lb',
+        'zone_table' => 'osm_zone',
         'remote_zone_table' => 'osm_default',
         'use_warehouse_zone' => 'true',
         'use_remote_zone' => 'true',

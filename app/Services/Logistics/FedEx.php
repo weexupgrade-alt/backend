@@ -72,16 +72,11 @@ class FedEx extends LogisticsService
 
     protected function getPackageDimensions()
     {
-        $length = $this->order->length;
-        $width = $this->order->width;
-        $height = $this->order->height;
-
-        // 小包订单，尺寸长度单位改为in
-        if ($this->order->getOrderType() == \App\OutboundOrder::class) {
-            $length = (string)DimensionWithUnit::dimensionInUnit($length, 'in');
-            $width = (string)DimensionWithUnit::dimensionInUnit($width, 'in');
-            $height = (string)DimensionWithUnit::dimensionInUnit($height, 'in');
-        }
+        // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
+        // 大宗的尺寸长宽高都为DimensionConverter对象，直接转为in
+        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'in');
+        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'in');
+        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'in');
 
         return [
             "length" => $length,

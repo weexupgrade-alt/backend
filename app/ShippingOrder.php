@@ -132,6 +132,13 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $shippingChannel ? $shippingChannel->getAttribute('return_order_id_label') : false;
     }
 
+    public function isShippingLabelRequired()
+    {
+        $shippingChannel = $this->getShippingChannel();
+        // 渠道返回label必填 == 非自定义渠道 && 渠道接口不是void
+        return !$this->isUserDefinedChannelOrder() && $shippingChannel->getAttribute('api') != 'void';
+    }
+
     public function isUserDefinedChannelOrder()
     {
         return $this->shipping_channel_key == 'PAC_SS';
@@ -488,14 +495,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         }
 
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
-            $qiniuDomains = config('filesystems.disks.qiniu.domains.default');
-            $url = str_replace(['https://', 'http://'], ['', ''], $this->attributes['label_image_url']);
-
-            if (starts_with($url, $qiniuDomains)) {
-                $originUrl = $this->attributes['label_image_url'];
-            } else {
-                $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($this->attributes['label_image_url']);
-            }
+            $originUrl = Helper::qiniuUrl($this->attributes['label_image_url']);
 
             if ($this->isUserDefinedChannelOrder()) {
                 return $originUrl;

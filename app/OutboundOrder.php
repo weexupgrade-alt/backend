@@ -568,7 +568,7 @@ class OutboundOrder extends ShippingOrder implements
         $this->validateShippingChannel();
         $this->getLabel();
 
-        if (!$this->isUserDefinedChannelOrder()) {
+        if ($this->isShippingLabelRequired()) {
             if (!$this->tracking_no || !$this->label_image_url) {
                 throw new LogicException('获取Tracking失败..');
             }

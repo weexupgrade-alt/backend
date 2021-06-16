@@ -17,6 +17,11 @@ $defaultVolWeightConf = [
 
 return [
   "direct_order" => [
+    "80000" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "deny" => ["-"], // 没有禁止渠道
+      "operate" => "or",
+    ],
     "81260" => [
       "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
       "deny" => ["-"], // 没有禁止渠道
@@ -31,16 +36,25 @@ return [
           'price_table_weight_unit' => 'g',
         ],
         'ZIPTO_LTWT' => [
-          'zone_table' => 'osm_zone',
           'price_table' => '81260/zipto_ltwt',
           'price_table_weight_unit' => 'g',
         ],
       ]
     ],
-    "80000" => [
-      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+    "82275" => [
+      "allow" => ["ZIPTO_LTWT", "ZIPTO_PS"],
       "deny" => ["-"], // 没有禁止渠道
       "operate" => "or",
+      "settings" => [
+        'ZIPTO_PS' => [
+          'price_table' => '82275/zipto_ps',
+          'price_table_weight_unit' => 'g',
+        ],
+        'ZIPTO_LTWT' => [
+          'price_table' => '82275/zipto_ltwt',
+          'price_table_weight_unit' => 'g',
+        ],
+      ]
     ],
     "81535" => [
       "allow" => ["ZIPTO_LTWT", "ZIPTO_PS"],

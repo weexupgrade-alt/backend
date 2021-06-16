@@ -159,7 +159,7 @@ class OutboundOrdersController extends BaseController
         $isTransport = $request->input('isTransport', false);
         $billThirdParty = $request->json('billThirdParty', []);
 
-        $deliveries = $request->json('deliveries');
+        $deliveries = $request->json('deliveries', []);
         $boxes = $request->json('boxes');
 
         $order = $this->orderQuery()->find($id);
@@ -179,7 +179,7 @@ class OutboundOrdersController extends BaseController
             $order->deliveries()->delete();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->createWayfairOrderFromData($boxes, null, []);
+                $order->createWayfairOrderFromData($boxes, null, $deliveries);
             } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
                 $order->createHomedepotOrderFromData($deliveries);
             } else {
