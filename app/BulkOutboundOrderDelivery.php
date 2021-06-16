@@ -94,13 +94,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $rawUrl = $this->attributes['packing_slip_url'];
 
         if ($rawUrl) {
-            if (0 === strpos($rawUrl, 'http')) {
-                return $rawUrl;
-            }
-
-            return QiniuStorage::disk('qiniu')->downloadUrl(
-                $this->attributes['packing_slip_url']
-            );
+            return Helper::qiniuUrl($rawUrl);
         }
 
         return null;
@@ -111,13 +105,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $rawUrl = $this->attributes['bill_of_landing'];
 
         if ($rawUrl) {
-            if (0 === strpos($rawUrl, 'http')) {
-                return $rawUrl;
-            }
-
-            return QiniuStorage::disk('qiniu')->downloadUrl(
-                $this->attributes['bill_of_landing']
-            );
+            return Helper::qiniuUrl($rawUrl);
         }
 
         return null;
