@@ -2,6 +2,7 @@
 
 namespace App;
 
+use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
@@ -30,6 +31,11 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
     public function check($count)
     {
         $this->mounted_count += $count;
+
+        if ($this->mounted_count > $this->count) {
+            throw new LogicException("实到数".$this->mounted_count."在此次上架后将超过计划上架数".$this->count.", 上架失败...");
+        }
+
         $this->save();
 
         $this->box->check();
