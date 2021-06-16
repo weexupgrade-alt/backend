@@ -39,6 +39,10 @@ return [
           'price_table' => '81260/zipto_ltwt',
           'price_table_weight_unit' => 'g',
         ],
+        'DHL_EC_Expedited_Max' => [
+          'price_table' => '81260/dhl_ec_exp_max',
+          'price_table_weight_unit' => 'g',
+        ],
       ]
     ],
     "82275" => [
