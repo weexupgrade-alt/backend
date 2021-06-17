@@ -25,16 +25,13 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
             $map = [
                 '运单号' => 'trackingNumber',
                 '仓库代码' => 'warehouse_id',
-                '运输方式' => 'delivery',
+                '是否至美通承运' => 'is_official_shipper',
+                '发货类型' => 'entry_type',
                 '备注' => 'remark',
-                '发件人' => 'sender',
-                '地址' => 'address',
-                '邮编' => 'zipCode',
-                '联系方式' => 'contact',
-                '总箱数' => 'boxes_count',
                 'SKU' => 'SKU',
                 '数量' => 'count',
                 '箱号' => 'box_id',
+                '是否转运' => 'is_transport',
             ];
 
             return $map[$value] ?? null;
