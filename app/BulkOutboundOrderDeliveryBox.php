@@ -57,7 +57,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         if ($rawUrl) {
             $url = Helper::qiniuUrl($rawUrl);
 
-            if ($this->delivery->isFedExChannel()) {
+            $order = BulkOutboundOrder::find($this->delivery->order_id);
+            if ($order->canMarkBarcodes() && !starts_with($rawUrl, 'label-image-of-')) {
+                return $url;
+            } elseif ($this->delivery->isFedExChannel()) {
                 return route('images-to-pdf') . '?image-urls[]=' . $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
             } elseif ($this->isAutoUpsLabel()) {
                 return route('images-to-pdf') . '?image-urls[]=' . $url . '?imageMogr2/rotate/90/thumbnail/1200x/crop/1200x1800';

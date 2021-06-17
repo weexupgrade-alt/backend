@@ -74,6 +74,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                         $tempBoxItemMap[$boxLoopKey]['items'] = [$commodityId => 0];
                         $tempBoxItemMap[$boxLoopKey]['entryBoxIds'] = [];
                     }
+                    if (!isset($tempBoxItemMap[$boxLoopKey]['items'][$commodityId])) {
+                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = 0;
+                    }
                     // 构造出来被装填的箱子剩余可用空间
                     $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
 
@@ -84,16 +87,18 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                     if ($itemsLeftCount >= $boxSpaceLeft) {
                         // 还未分配的可用货物数 大于等于 箱子剩余可用空间，则将该箱子装满，箱子ID自增
                         $itemsLeftCount -= $boxSpaceLeft;
-                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = $boxSpaceLeft;
+                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] += $boxSpaceLeft;
                         ++$boxLoopKey;
                     } else {
                         // 还未分配的可用货物数 小于 箱子剩余可用空间，则将剩余货物全部放入该箱
-                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = $itemsLeftCount;
+                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] += $itemsLeftCount;
                         $itemsLeftCount = 0;
                     }
                 }
             }
         }
+
+        \App\Helper::writeLog('debug', json_encode($tempBoxItemMap));
 
         $warehouseBoxes = [];
         foreach ($tempBoxItemMap as $boxItems) {
