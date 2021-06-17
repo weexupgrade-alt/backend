@@ -3,6 +3,7 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntryBoxItem extends Model implements Auditable
@@ -66,5 +67,20 @@ class WarehouseEntryBoxItem extends Model implements Auditable
     public function mounted()
     {
         return $this->mounted_count > 0;
+    }
+
+    public function check($count, $unqualifiedCount=null)
+    {
+        if ($unqualifiedCount) {
+            $this->unqualified_count += $unqualifiedCount;
+        }
+
+        $this->real_count += $count;
+
+        if ($this->real_count > $this->count) {
+            throw new LogicException("实到数" . $this->real_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
+        }
+
+        $this->save();
     }
 }
