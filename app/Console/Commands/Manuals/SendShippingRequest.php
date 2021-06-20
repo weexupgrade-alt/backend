@@ -45,6 +45,16 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $file = fopen(storage_path('logs').'/labels.txt', "r") ;
+
+        while(!feof($file))
+        {
+            $name = trim(fgets($file));
+            @unlink(storage_path('labels').'/'.$name);
+            $this->line('delete '.$name);
+        }
+        fclose($file);
+        exit();
         $orders = \App\BulkOutboundOrder::where('user_id', 81473)
             // ->where('type', 'wayfair')
             ->where('created_at', '>=', '2021-05-01 00:00:00')
