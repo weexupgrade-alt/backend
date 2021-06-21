@@ -1045,6 +1045,15 @@ return [
                     'admin.usps.oauth2.token'
                 ],
             ],
+            [
+                'name' => '预约入库',
+                'values' => [
+                    'admin.reservations.create',
+                    'admin.reservations.store',
+                    'admin.reservations.destroy',
+                    'admin.reservations.update'
+                ],
+            ],
         ],
     ]
 ];
