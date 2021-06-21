@@ -12,7 +12,7 @@ class Reservation extends Model implements Auditable
     use SoftDeletes;
 
     protected $fillable = ['warehouse_id', 'location', 'note', 'entryId', 'start_at', 'end_at', 'is_bulk'];
-    
+
     public function reservable()
     {
         return $this->morphTo();
