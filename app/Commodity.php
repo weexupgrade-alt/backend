@@ -151,7 +151,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $originUrl = null;
 
         if (isset($this->attributes['image']) && $this->attributes['image']) {
-            $originUrl = Helper::qiniuUrl($this->attributes['image']);
+            $originUrl = config('app.url') . '/' . $this->attributes['image'];
         }
 
         return $originUrl;
