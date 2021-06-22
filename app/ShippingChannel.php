@@ -716,8 +716,8 @@ class ShippingChannel
     {
         $packages = [
             'DHL_EC_Expedited_PLUS' => 'DHL_EC_Expedited',
-            'DHL_EC_Ground_PLUS' => 'DHL_EC_Ground',
-            'UPS_Expedited_Mail_Innovation_Exp+' => 'UPS_Expedited_Mail_Innovation_Exp'
+            'ZIPTO_PS' => 'ZIPTO_LTWT',
+            'ZIPTO_EXP_PLUS' => 'ZIPTO_EXP',
         ];
 
         if (in_array($this->getAttribute('key'), array_keys($packages))) {
@@ -732,8 +732,8 @@ class ShippingChannel
     {
         $packages = [
             'DHL_EC_Expedited' => 'DHL_EC_Expedited_PLUS',
-            'DHL_EC_Ground' => 'DHL_EC_Ground_PLUS',
-            'UPS_Expedited_Mail_Innovation_Exp' => 'UPS_Expedited_Mail_Innovation_Exp+'
+            'ZIPTO_LTWT' => 'ZIPTO_PS',
+            'ZIPTO_EXP' => 'ZIPTO_EXP_PLUS',
         ];
 
         if (in_array($this->getAttribute('key'), array_keys($packages))) {
@@ -751,8 +751,12 @@ class ShippingChannel
     public static function packageChannelKeys()
     {
         return [
-            'DHL_EC_Expedited', 'DHL_EC_Expedited_PLUS', 'DHL_EC_Ground', 'DHL_EC_Ground_PLUS',
-            'UPS_Expedited_Mail_Innovation_Exp', 'UPS_Expedited_Mail_Innovation_Exp+'
+            'DHL_EC_Expedited',
+            'DHL_EC_Expedited_PLUS',
+            'ZIPTO_LTWT',
+            'ZIPTO_PS',
+            'ZIPTO_EXP',
+            'ZIPTO_EXP_PLUS'
         ];
     }
 

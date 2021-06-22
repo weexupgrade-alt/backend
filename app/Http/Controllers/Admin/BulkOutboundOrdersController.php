@@ -259,8 +259,10 @@ class BulkOutboundOrdersController extends BaseController
 
         foreach ($printOrders as $order) {
             foreach ($order->boxes as $box) {
-                $labelUrls[] = $box->label_image_url;
-                $fileKey .= $box->label_image_url;
+                if ($box->label_image_url) {
+                    $labelUrls[] = $box->label_image_url;
+                    $fileKey .= $box->label_image_url;
+                }
             }
         }
 
