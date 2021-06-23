@@ -22,10 +22,10 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $user_id;
     public $is_transport;
 
-    // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1*1*1
-    public $length = 1;
-    public $width = 1;
-    public $height = 1;
+    // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1in*1in*1in
+    public $length = null;
+    public $width = null;
+    public $height = null;
 
     public function __construct($box, $channel)
     {
@@ -54,6 +54,10 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             $this->height = new DimensionWithUnit($packingMaterial->height, 'in');
             $this->width = new DimensionWithUnit($packingMaterial->width, 'in');
             $this->length = new DimensionWithUnit($packingMaterial->length, 'in');
+        } else {
+            $this->height = new DimensionWithUnit(1, 'in');
+            $this->width = new DimensionWithUnit(1, 'in');
+            $this->length = new DimensionWithUnit(1, 'in');
         }
     }
 
