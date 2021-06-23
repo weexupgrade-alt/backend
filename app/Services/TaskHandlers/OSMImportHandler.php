@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\ImportTask;
 use App\OutboundOrder;
+use App\WeightConverter;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -39,7 +40,7 @@ class OSMImportHandler extends BaseHandler implements CheckParamsInterface
                 //检查商品重量是否匹配渠道要求
                 $actual_weight = $row[12];
 
-                $order->actual_weight = ceil($actual_weight / 0.0022);
+                $order->actual_weight = (new WeightConverter($actual_weight, 'lb'))->getWeightInUnit('g');
                 $order->dimension_unit = 'cm';
 
                 // 保存扫码出库完成时间
