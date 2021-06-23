@@ -5,6 +5,7 @@ namespace App\Console\Commands\Manuals;
 use Illuminate\Console\Command;
 use App\Helper;
 use App\OutboundOrder;
+use App\WeightConverter;
 use Carbon\Carbon;
 use Storage;
 
@@ -80,7 +81,7 @@ class ImportOSMOrder extends Command
                     //检查商品重量是否匹配渠道要求
                     $actual_weight = $row[12];
 
-                    $order->actual_weight = ceil($actual_weight / 0.0022);
+                    $order->actual_weight =  (new WeightConverter($actual_weight, 'lb'))->getWeightInUnit('g');
                     $order->dimension_unit = 'cm';
 
                     // 保存扫码出库完成时间
