@@ -1047,6 +1047,7 @@ return [
             [
                 'name' => '预约入库',
                 'values' => [
+                    'admin.reservations.index',
                     'admin.reservations.create',
                     'admin.reservations.store',
                     'admin.reservations.destroy',
