@@ -42,7 +42,7 @@ trait AdminWarehouseEntriesController
         $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
             ->where('warehouse_id', $warehouseId)
-            ->with('reservation:start_at,reservable_id,reservable_type');
+            ->with('reservation:id,start_at,reservable_id,reservable_type');
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);

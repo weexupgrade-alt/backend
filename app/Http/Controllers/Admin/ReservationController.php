@@ -15,13 +15,20 @@ class ReservationController extends BaseController
   public function index(Request $request)
   {
     $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
-    $start = $request->input('start', Carbon::now()->startOfMonth());
-    $end = $request->input('end', Carbon::now());
-    $reservations = Reservation::with('reservable')->where('warehouse_id', $warehouseId)
-      ->where(function($query) use ($start, $end) {
-        $query->whereBetween('start_at', [$start, $end])
-          ->orWhereBetween('end_at', [$start, $end]);
-      })->get();
+    $start = $request->input('start');
+    $end = $request->input('end');
+    $entryId = $request->input('entry_id');
+    $query = Reservation::with('reservable')->where('warehouse_id', $warehouseId);
+    if (!!$start && !!$end) {
+      $query->where(function($query) use ($start, $end) {
+          $query->whereBetween('start_at', [$start, $end])
+            ->orWhereBetween('end_at', [$start, $end]);
+        });
+    }
+    if (!!$entryId) {
+      $query->where('entryId', $entryId);
+    }
+    $reservations = $query->take(150)->get();
     return $this->response($reservations);
   }
 
