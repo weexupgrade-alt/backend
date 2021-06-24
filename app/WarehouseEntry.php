@@ -117,6 +117,11 @@ class WarehouseEntry extends AppModel implements Auditable
                 'to' => static::STATE_RESERVED,
             ],
             [
+                'name' => 'cancel_reserved',
+                'from' => static::STATE_RESERVED,
+                'to' => static::STATE_SHIPPING,
+            ],
+            [
                 'name' => 'finished',
                 'from' => [
                     static::STATE_SHIPPING,

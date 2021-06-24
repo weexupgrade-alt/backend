@@ -257,6 +257,11 @@ trait AdminWarehouseEntriesController
             $message = '预约成功';
         }
 
+        if ($eventName == 'cancel_reserved') {
+            $warehouseEntry->runEvent($eventName);
+            $message = '撤销预约成功';
+        }
+
         return $this->response([], $message);
     }
 }
