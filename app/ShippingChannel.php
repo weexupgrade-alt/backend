@@ -780,7 +780,8 @@ class ShippingChannel
 
     public function isPlusPackage()
     {
-        return ends_with($this->getAttribute('key'), ['PLUS', '+']);
+        $key = $this->getAttribute('key');
+        return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
 
     public function isUPS()
