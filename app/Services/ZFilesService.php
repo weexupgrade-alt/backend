@@ -26,7 +26,7 @@ class ZFilesService
         try {
             Helper::WriteLog('zfile-service', "Request[JS]: " . json_encode($imageUrls));
 
-            $response = $this->clientjs->request('POST', '/v1/image/to_pdf', [
+            $response = $this->clientjs->request('POST', '/v1/image/batch-outbound-order-pdf', [
                 'json' => [
                     'image-urls' => $imageUrls
                 ],
@@ -39,7 +39,7 @@ class ZFilesService
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
-            Helper::WriteLog('zfile-service', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog('zfile-service', "Error[JS]: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
     }
