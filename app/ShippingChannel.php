@@ -622,7 +622,7 @@ class ShippingChannel
         $apiParams = $this->getAttribute('api_params');
 
         if (isset($apiParams['switch'])) {
-            // 小包订单，渠道接口配置支持根据用户ID切换
+            // 指定订单类，是否支持渠道接口配置根据用户ID切换
             $inClass = in_array(get_class($order), $apiParams['switch']['class']);
             // 订单归属用户如果在切换渠道之内
             $inUsers = in_array($order->user_id, $apiParams['switch']['users']);
@@ -716,8 +716,8 @@ class ShippingChannel
     {
         $packages = [
             'DHL_EC_Expedited_PLUS' => 'DHL_EC_Expedited',
-            'DHL_EC_Ground_PLUS' => 'DHL_EC_Ground',
-            'UPS_Expedited_Mail_Innovation_Exp+' => 'UPS_Expedited_Mail_Innovation_Exp'
+            'ZIPTO_PS' => 'ZIPTO_LTWT',
+            'ZIPTO_EXP_PLUS' => 'ZIPTO_EXP',
         ];
 
         if (in_array($this->getAttribute('key'), array_keys($packages))) {
@@ -732,8 +732,8 @@ class ShippingChannel
     {
         $packages = [
             'DHL_EC_Expedited' => 'DHL_EC_Expedited_PLUS',
-            'DHL_EC_Ground' => 'DHL_EC_Ground_PLUS',
-            'UPS_Expedited_Mail_Innovation_Exp' => 'UPS_Expedited_Mail_Innovation_Exp+'
+            'ZIPTO_LTWT' => 'ZIPTO_PS',
+            'ZIPTO_EXP' => 'ZIPTO_EXP_PLUS',
         ];
 
         if (in_array($this->getAttribute('key'), array_keys($packages))) {
@@ -751,8 +751,12 @@ class ShippingChannel
     public static function packageChannelKeys()
     {
         return [
-            'DHL_EC_Expedited', 'DHL_EC_Expedited_PLUS', 'DHL_EC_Ground', 'DHL_EC_Ground_PLUS',
-            'UPS_Expedited_Mail_Innovation_Exp', 'UPS_Expedited_Mail_Innovation_Exp+'
+            'DHL_EC_Expedited',
+            'DHL_EC_Expedited_PLUS',
+            'ZIPTO_LTWT',
+            'ZIPTO_PS',
+            'ZIPTO_EXP',
+            'ZIPTO_EXP_PLUS'
         ];
     }
 
@@ -776,7 +780,8 @@ class ShippingChannel
 
     public function isPlusPackage()
     {
-        return ends_with($this->getAttribute('key'), ['PLUS', '+']);
+        $key = $this->getAttribute('key');
+        return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
 
     public function isUPS()

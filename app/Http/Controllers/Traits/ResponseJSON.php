@@ -11,10 +11,6 @@ trait ResponseJSON
         $data = [];
         $meta = [];
 
-        if (is_object($input)) {
-            $input = (array)$input;
-        }
-
         // 未指定data与meta 则input即data
         if (!isset($input['data']) && !isset($input['meta'])) {
             $data = empty($input) ? [] : $input;

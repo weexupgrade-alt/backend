@@ -37,8 +37,6 @@ class WarehouseEntryManager extends InventoryManager
             'box_id' => $this->externalData['boxid']
         ])->first();
 
-        $boxItem->unqualified_count = $boxItem->unqualified_count + $this->externalData['unqualified_count'];
-        $boxItem->real_count = $boxItem->real_count + $this->externalData['count'];
-        $boxItem->save();
+        $boxItem->check($this->externalData['count'], $this->externalData['unqualified_count']);
     }
 }

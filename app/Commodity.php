@@ -151,7 +151,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $originUrl = null;
 
         if (isset($this->attributes['image']) && $this->attributes['image']) {
-            $originUrl = Helper::qiniuUrl($this->attributes['image']);
+            $originUrl = config('app.url') . '/' . $this->attributes['image'];
         }
 
         return $originUrl;
@@ -565,18 +565,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager(
-                $this
-            ),
-            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager(
-                $this
-            ),
-            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager(
-                $this
-            ),
-            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager(
-                $this
-            ),
+            InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager($this),
+            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager($this),
         ];
     }
 

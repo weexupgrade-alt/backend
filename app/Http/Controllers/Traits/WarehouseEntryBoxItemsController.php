@@ -10,6 +10,7 @@ use App\WarehouseEntry;
 use Illuminate\Http\Request;
 use App\WarehouseEntryBoxItem;
 use DB;
+use LogicException;
 
 trait WarehouseEntryBoxItemsController
 {

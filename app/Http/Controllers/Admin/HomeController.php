@@ -138,13 +138,9 @@ class HomeController extends BaseController
                 if ($row[0] !== $row[1]) {
                     if ($order->shipping_channel_key == 'ZIPTO_PS') {
                         $order->shipping_channel_key = 'ZIPTO_LTWT';
-                    } elseif (
-                        $order->shipping_channel_key == 'ZIPTO_LTWT'
-                    ) {
+                    } elseif ($order->shipping_channel_key == 'ZIPTO_LTWT') {
                         $order->shipping_channel_key = 'ZIPTO_PS';
-                    } elseif (
-                        $order->shipping_channel_key == 'ZIPTO_EXP_PLUS'
-                    ) {
+                    } elseif ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
                         $order->shipping_channel_key = 'ZIPTO_EXP';
                     } elseif ($order->shipping_channel_key == 'ZIPTO_EXP') {
                         $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
