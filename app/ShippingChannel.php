@@ -622,7 +622,7 @@ class ShippingChannel
         $apiParams = $this->getAttribute('api_params');
 
         if (isset($apiParams['switch'])) {
-            // 小包订单，渠道接口配置支持根据用户ID切换
+            // 指定订单类，是否支持渠道接口配置根据用户ID切换
             $inClass = in_array(get_class($order), $apiParams['switch']['class']);
             // 订单归属用户如果在切换渠道之内
             $inUsers = in_array($order->user_id, $apiParams['switch']['users']);
