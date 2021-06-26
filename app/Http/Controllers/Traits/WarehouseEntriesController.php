@@ -210,6 +210,7 @@ trait WarehouseEntriesController
         $data = [
             'is_official_shipper' => $isOfficial,
             'entry_type' => $entryType,
+            'trackingNumber' => $trackingNumber,
             'commercial_invoice_url' => $commercialInvoiceUrl,
             'packing_list_url' => $packingListUrl,
             'customs_file_url' => $customsFileUrl,
