@@ -163,7 +163,7 @@ trait WarehouseEntriesController
 
     protected function validateRequest($request)
     {
-        $isOfficial = $request->input('data.isOfficialShipper');
+        $isOfficial = $request->input('data.isOfficialShipper', null);
         $entryType = $request->input('data.entryType');
         $trackingNumber = $request->input('data.trackingNumber');
 
@@ -173,7 +173,7 @@ trait WarehouseEntriesController
 
         $isTransport = $request->input('data.isTransport', false);
 
-        if (!$isOfficial) {
+        if (is_null($isOfficial)) {
             throw new LogicException("是否至美通承运必填，请核对");
         }
 
@@ -207,25 +207,23 @@ trait WarehouseEntriesController
             throw new LogicException(__("exceptions.box-required"));
         }
 
-        $request->merge([
-            'data' => [
-                'is_official_shipper' => $isOfficial,
-                'entry_type' => $entryType,
-                'commercial_invoice_url' => $commercialInvoiceUrl,
-                'packing_list_url' => $packingListUrl,
-                'customs_file_url' => $customsFileUrl,
-                'boxes' => $boxes,
-            ]
-        ]);
+        $data = [
+            'is_official_shipper' => $isOfficial,
+            'entry_type' => $entryType,
+            'commercial_invoice_url' => $commercialInvoiceUrl,
+            'packing_list_url' => $packingListUrl,
+            'customs_file_url' => $customsFileUrl,
+            'boxes' => $boxes,
+        ];
 
         $warehouseEntryModelName = $this->getResourceModelName();
         if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
-            $request->merge([
-                'data' => [
-                    'is_transport' => !!$isTransport,
-                ]
-            ]);
+            $data['is_transport'] = !!$isTransport;
         }
+
+        $request->merge([
+            'data' => $data,
+        ]);
 
         return $request->input('data');
     }
