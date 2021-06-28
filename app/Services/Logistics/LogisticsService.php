@@ -168,7 +168,7 @@ class LogisticsService extends Carrier
         return [];
     }
 
-    public function setBillThirdParty($key = null)
+    public function setBillThirdPartyInApi($key = null)
     {
     }
 

@@ -65,11 +65,6 @@ class FedEx extends LogisticsService
         return $meta['service'];
     }
 
-    protected function getPackageWeightUnits()
-    {
-        return 'lb';
-    }
-
     protected function getPackageDimensions()
     {
         // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
@@ -94,6 +89,11 @@ class FedEx extends LogisticsService
             "units" => $this->getPackageWeightUnits(),
             "value" => $weight,
         ];
+    }
+
+    protected function getPackageWeightUnits()
+    {
+        return 'lb';
     }
 
     protected function getPackageId()

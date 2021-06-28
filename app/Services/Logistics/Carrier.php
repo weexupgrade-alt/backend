@@ -37,7 +37,7 @@ abstract class Carrier
 
     abstract public function getLabel();
 
-    abstract public function setBillThirdParty($key = null);
+    abstract public function setBillThirdPartyInApi($key = null);
 
     abstract public function getLabelAsync();
 

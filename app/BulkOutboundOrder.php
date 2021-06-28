@@ -537,7 +537,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function setBillThirdParty($custom)
+    public function setBillThirdPartyInOrder($custom)
     {
         if (isset($custom['bill_third_party_account'])) {
             $this->bill_third_party_account = $custom['bill_third_party_account'];

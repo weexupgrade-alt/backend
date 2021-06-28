@@ -471,7 +471,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         $api = $this->getChannelApi();
 
         if ($this->isBillThirdParty()) {
-            $api->setBillThirdParty();
+            $api->setBillThirdPartyInApi();
         }
 
         $result = $api->getLabel();
