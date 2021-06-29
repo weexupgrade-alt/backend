@@ -78,7 +78,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         $this->real_count += $count;
 
         if ($this->real_count > $this->count) {
-            throw new LogicException("实到数" . $this->real_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
+            // throw new LogicException("实到数" . $this->real_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
         }
 
         $this->save();
