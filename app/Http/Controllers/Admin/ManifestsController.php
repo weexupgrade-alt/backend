@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Manifest;
 use App\OutboundOrder;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use DB;
-use Log;
+use Helper;
+use LogicException;
 
 class ManifestsController extends Controller
 {
@@ -25,19 +24,29 @@ class ManifestsController extends Controller
             return $this->response(['redirect' => 'admin.manifests.index'], '无可生成Manifest的订单', 422);
         }
 
-        $errorMessage = null;
-
+        $domesticErrorMessage = null;
+        $domesticUrls = [];
         try {
-            // ['domestic_url' => [1,2,3], 'international_url' => [1,2,3]]
-            $urls = Manifest::getDhlUrl($dhlOrders['domesticOrders'], $dhlOrders['internationalOrders']);
-        } catch (\Exception $error) {
-            $errorMessage = $error->getMessage();
+            $domesticUrls = Manifest::getDhlWithOrders($dhlOrders['domesticOrders'], false);
+        } catch (\Exception|LogicException $error) {
+            $domesticErrorMessage = $error->getMessage();
         }
 
-        if (!$errorMessage) {
+        $internationalErrorMessage = null;
+        $internationalUrls = [];
+        try {
+            $internationalUrls = Manifest::getDhlWithOrders($dhlOrders['internationalOrders'], true);
+        } catch (\Exception|LogicException $error) {
+            $internationalErrorMessage = $error->getMessage();
+        }
+
+        // 存在成功，保存manifest
+        if (!$domesticErrorMessage || !$internationalErrorMessage) {
             $manifest = new Manifest();
-            $domesticUrls = $urls['domestic_url'];
-            $internationalUrls = $urls['international_url'];
+            Helper::WriteLog('zipto_sales', "[DHL] Manifests: " . json_encode([
+                'domestic' => [$domesticUrls, $domesticErrorMessage],
+                'international' => [$internationalUrls, $internationalErrorMessage],
+            ]));
 
             if (count($domesticUrls) > 0 || count($internationalUrls) > 0) {
                 if (count($domesticUrls) > count($internationalUrls)) {
@@ -56,10 +65,12 @@ class ManifestsController extends Controller
             }
         }
 
-        if ($errorMessage) {
-            return $this->response(['redirect' => 'admin.manifests.index'], $errorMessage, 422);
+        // 存在错误，返回错误内容
+        if ($domesticErrorMessage || $internationalErrorMessage) {
+            return $this->response(['redirect' => 'admin.manifests.index'], implode('; ', [$domesticErrorMessage, $internationalErrorMessage]), 422);
         }
 
+        // 完全成功，正常返回
         return $this->response(['redirect' => 'admin.manifests.index']);
     }
 }
