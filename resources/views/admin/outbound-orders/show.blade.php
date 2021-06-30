@@ -56,7 +56,7 @@
         </tbody>
     </table>
     <?php $chargedMeta = $order->charged_meta; ?>
-    @if($chargedMeta)
+    @if($chargedMeta && isset($chargedMeta['weight_unit']))
     <table style="word-break:break-word;width:100%;">
         <thead class="ant-table-thead wrapline">
             <tr>
