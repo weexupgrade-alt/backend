@@ -20,6 +20,7 @@ class Dhl extends LogisticsService
             'default' => [
                 "distributionCenter" => "USORD1",
                 "orderedProductId" => $this->params['orderedProduct'],
+                "warehouse_id" => $this->order->getWarehouseId(),
                 "orderId" => $this->order->getOrderId(),
             ],
             'shipFrom' => [],
@@ -101,7 +102,7 @@ class Dhl extends LogisticsService
         return $packingId . $requestId;
     }
 
-    public static function getManifests($packageIds, $json = false, $isInternational = false)
+    public static function getManifests($packageIds, $isInternational = false)
     {
         $postUrl = config('services.logistics.server_uri') . '/v1/dhl/post-manifest';
         $postData = ['manifests' => [['packageIds' => array_values($packageIds->all())]]];
@@ -115,10 +116,6 @@ class Dhl extends LogisticsService
             json_encode($postData)
         );
         Helper::WriteLog('zipto_sales', "[DHL] Response: " . $response);
-
-        if ($json) {
-            return $response;
-        }
 
         $responseJson = json_decode($response, true);
 
@@ -138,6 +135,6 @@ class Dhl extends LogisticsService
             throw new LogicException('All orders failed.');
         }
 
-        return $responseJson;
+        return (array)$responseJson;
     }
 }

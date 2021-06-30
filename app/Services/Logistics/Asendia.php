@@ -3,11 +3,7 @@
 namespace App\Services\Logistics;
 
 use App\WeightConverter;
-use App\Helper;
-use App\ShippingChannel;
-use Cache;
 use Carbon\Carbon;
-use App\DimensionWithUnit;
 
 class Asendia extends LogisticsService
 {

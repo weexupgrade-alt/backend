@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Logistics\Carrier;
+use App\Services\Logistics\Ups;
 use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -251,8 +252,9 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
                 return true;
             }
 
-            // FBA或Other 且订单来自2号或3号仓库
-            if (($this->order->type == BulkOutboundOrder::TYPE_FBA || $this->order->type == BulkOutboundOrder::TYPE_OTHER) && in_array($this->order->warehouse_id, [2, 3])) {
+            // FBA或Other 且订单来自AccountID支持的仓库
+            $supportWarehouses = array_keys(Ups::ACCOUNT_ID);
+            if (($this->order->type == BulkOutboundOrder::TYPE_FBA || $this->order->type == BulkOutboundOrder::TYPE_OTHER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
                 return true;
             }
         }
@@ -283,7 +285,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
             // 三方支付
             if ($this->isBillThirdParty()) {
-                $api->setBillThirdParty($this->order->type);
+                $api->setBillThirdPartyInApi($this->order->type);
             }
 
             try {

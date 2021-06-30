@@ -142,7 +142,17 @@ class UserStatementsController extends BaseController
     public function bill(Request $request)
     {
         $userId = $request->input('user_id');
+        $queryDateRange = $request->input('queryDateRange');
+
         $query = UserBill::orderBy('id', 'desc');
+
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+
+            $query->whereBetween('created_at', [$from, $to]);
+        }
 
         if ($userId) {
             $query->where('user_id', $userId);

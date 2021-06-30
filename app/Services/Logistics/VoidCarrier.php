@@ -25,7 +25,7 @@ class VoidCarrier extends Carrier
     {
     }
 
-    public function setBillThirdParty($key = null)
+    public function setBillThirdPartyInApi($key = null)
     {
     }
 

@@ -169,7 +169,7 @@ class OutboundOrdersController extends BaseController
         }
 
         \DB::transaction(function () use ($order, $deliveries, $boxes, $billThirdParty, $isTransport) {
-            $order->setBillThirdParty($billThirdParty);
+            $order->setBillThirdPartyInOrder($billThirdParty);
 
             $order->is_transport = $isTransport;
             $order->transport_meta = $isTransport ? $deliveries : null;
@@ -218,7 +218,7 @@ class OutboundOrdersController extends BaseController
         \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport) {
             $order = new BulkOutboundOrder();
 
-            $order->setBillThirdParty($billThirdParty);
+            $order->setBillThirdPartyInOrder($billThirdParty);
 
             $order->is_transport = $isTransport;
 

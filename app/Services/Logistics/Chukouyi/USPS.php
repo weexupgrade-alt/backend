@@ -10,7 +10,7 @@ class USPS extends DirectOrder
     protected static $shippingChannelKey = 'USPS';
     protected static $shippingChannelName = 'usps';
 
-    public function setBillThirdParty($key = null)
+    public function setBillThirdPartyInApi($key = null)
     {
     }
 }

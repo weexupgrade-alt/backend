@@ -18,29 +18,17 @@ class Manifest extends Model implements Auditable
         return $this->domestic_url || $this->international_url;
     }
 
-    public static function getDhlUrl($domesticOrders, $internationalOrders)
-    {
-        $urls = [
-            'domestic_url' => static::getDhlWithOrders($domesticOrders, false, false) ?: [],
-            'international_url' => static::getDhlWithOrders($internationalOrders, false, true) ?: []
-        ];
-
-        Helper::WriteLog('zipto_sales', "[DHL] Manifest Urls: " . json_encode($urls));
-
-        return $urls;
-    }
-
-    public static function getDHLWithOrders($orders, $json = false, $isInternational = false)
+    public static function getDHLWithOrders($orders, $isInternational = false) : array
     {
         $orderPackingIds = $orders->map(function ($order) {
             return $order->dhl_packing_id . $order->dhl_packing_request_id;
         });
 
         if ($orderPackingIds->isEmpty()) {
-            return null;
+            return [];
         }
 
-        $res = Dhl::getManifests($orderPackingIds, $json, $isInternational);
+        $res = Dhl::getManifests($orderPackingIds, $isInternational);
 
         $orders->each(function ($order) use ($res) {
             $packageId = $order->dhl_packing_id . $order->dhl_packing_request_id;
@@ -50,6 +38,7 @@ class Manifest extends Model implements Auditable
             }
         });
 
+        // ["http://cdn-assets.zipto.cn/manifest/16169c7e-37b5-43eb-9b02-ede4d4d2b1ea-532935610629135007651.pdf"]
         Helper::WriteLog('zipto_sales', "[DHL] Url {$isInternational}: " . json_encode($res['url']));
 
         return $res['url'];

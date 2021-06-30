@@ -27,10 +27,6 @@ class HomeController extends BaseController
         if (\App::getLocale() == 'zh_CN') {
             $notifications = [
                 [
-                    'title' => '独立日放假通知',
-                    'content' => '尊敬的至美通客户：<br>7月4日（周日）是美国独立日（Independence Day），至美通美国海外仓放假安排如下：<br><br>当地时间7月5日周一（北京时间7月6日周二）：放假一天<br><br>当地时间7月3日周六、7月4日周日：正常休息<br>放假期间，至美通美国海外仓暂停收发货。至美通国内办公室照常办公，其他地区海外仓正常收发货。<br><br>值班电话：400-998-2682',
-                ],
-                [
                     'title' => '至美通2021报价更新的通知',
                     'content' => '受渠道方价格调整的影响，即日（2021年1月25日）起，我司将对自营渠道，UPS，FedEx，DHL以及USPS的出库费用进行调整，详情请咨询客户经理。',
                 ],
@@ -45,10 +41,6 @@ class HomeController extends BaseController
             ];
         } else {
             $notifications = [
-                [
-                    'title' => '独立日放假通知',
-                    'content' => '尊敬的至美通客户：<br>7月4日（周日）是美国独立日（Independence Day），至美通美国海外仓放假安排如下：<br><br>当地时间7月5日周一（北京时间7月6日周二）：放假一天<br><br>当地时间7月3日周六、7月4日周日：正常休息<br>放假期间，至美通美国海外仓暂停收发货。至美通国内办公室照常办公，其他地区海外仓正常收发货。<br><br>值班电话：400-998-2682',
-                ],
                 [
                     'title' => '至美通2021报价更新的通知',
                     'content' => '受渠道方价格调整的影响，即日（2021年1月25日）起，我司将对自营渠道，UPS，FedEx，DHL以及USPS的出库费用进行调整，详情请咨询客户经理。',
@@ -97,7 +89,7 @@ class HomeController extends BaseController
 
     public function warehouses()
     {
-        $warehouses = Warehouse::all();
+        $warehouses = Warehouse::orderBy('code', 'asc')->get();
         return $this->response($warehouses);
     }
 

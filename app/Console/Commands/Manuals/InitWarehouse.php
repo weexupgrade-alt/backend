@@ -46,15 +46,15 @@ class InitWarehouse extends Command
     {
         if ($this->option('step') == 99) {
             Warehouse::create([
-                'code' => 'CA2',
+                'code' => 'TX1',
                 'country' => 'US',
-                'contact_name' => 'PAC_CA',
+                'contact_name' => 'PAC_TX',
                 'phone' => '7739402691',
-                'postal_code' => '91732',
-                'state' => 'CA',
-                'city' => 'El Monte',
-                'street1' => '12368 Valley Blvd',
-                'street2' => 'Unit 101',
+                'postal_code' => '77087',
+                'state' => 'TX',
+                'city' => 'Houston',
+                'street1' => '5992 Griggs Rd',
+                'street2' => '',
                 'type' => Warehouse::TYPE_JOINED,
                 'gmt_offset' => 'gmt-6',
             ]);
