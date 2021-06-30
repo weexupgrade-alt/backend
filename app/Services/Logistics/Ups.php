@@ -59,6 +59,30 @@ class Ups extends LogisticsService
         ];
     }
 
+    protected function getShipFrom()
+    {
+        $shipFrom = $this->order->shipFromAddress();
+
+        $address = parent::getShipFrom();
+
+        $address['phone'] = $shipFrom->phone;
+
+        return $address;
+    }
+
+    protected function getShipTo()
+    {
+        $shipTo = $this->order->shipToAddress();
+
+        $address = parent::getShipTo();
+
+        $address['phone'] = $shipTo->phone;
+        $address['name'] = $shipTo->contact_name ?: $shipTo->company_name;
+        $address['attentionName'] = $shipTo->order->warehouse_code;
+
+        return $address;
+    }
+
     protected function getPackageDimensions()
     {
         // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
