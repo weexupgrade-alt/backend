@@ -45,6 +45,7 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        exit();
         $orders = \App\BulkOutboundOrder::where('user_id', 81473)
             // ->where('type', 'wayfair')
             ->where('created_at', '>=', '2021-04-01 00:00:00')

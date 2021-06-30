@@ -46,6 +46,7 @@ class Ups extends LogisticsService
                 "warehouse_id" => $warehouseId,
                 "orderId" => $orderId,
                 "orderNumber" => $orderId,
+                "hasBillThirdParty" => $this->billThirdParty,
                 "billThirdParty" => [
                     "accountNumber" => $this->billThirdPartyAccount,
                     "postalCode" => $this->billThirdPartyPostalCode,
