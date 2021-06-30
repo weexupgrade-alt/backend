@@ -332,7 +332,7 @@ class Endicia extends Carrier
         return simplexml_load_string($result, 'SimpleXMLElement', LIBXML_NOWARNING);
     }
 
-    public function setBillThirdParty($key = null)
+    public function setBillThirdPartyInApi($key = null)
     {
     }
 }

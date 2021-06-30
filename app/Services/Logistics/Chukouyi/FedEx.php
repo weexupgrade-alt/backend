@@ -19,7 +19,7 @@ class FedEx extends DirectOrder
         return "ON";
     }
 
-    public function setBillThirdParty($key = null)
+    public function setBillThirdPartyInApi($key = null)
     {
     }
 
