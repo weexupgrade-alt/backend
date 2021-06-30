@@ -18,8 +18,8 @@ class Dhl extends LogisticsService
     {
         return [
             'default' => [
-                "distributionCenter" => "USORD1",
                 "orderedProductId" => $this->params['orderedProduct'],
+                "warehouse_id" => $this->order->getWarehouseId(),
                 "orderId" => $this->order->getOrderId(),
             ],
             'shipFrom' => [],
