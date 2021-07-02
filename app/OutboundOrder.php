@@ -1308,7 +1308,12 @@ class OutboundOrder extends ShippingOrder implements
 
     public static function getDHLOrdersWithoutManifests()
     {
+        // TODO 2021-07-03 0628到0701之间大量订单的packageid缺少时间戳
         $orders = OutboundOrder::with('shipTo')
+            ->where(function ($query) {
+                return $query->where('created_at', '<', '2021-06-28 00:00:00')
+                    ->orWhere('created_at', '>', '2021-07-01 00:00:00');
+            })
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
             ->where('dhl_packing_is_closeout', false)
