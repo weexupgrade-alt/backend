@@ -180,4 +180,11 @@ class Ups extends LogisticsService
 
         return $price;
     }
+
+    // 1号仓不需要支付到三方
+    public static function supportThirdPartyWarehouses() {
+        return collect(array_keys(static::ACCOUNT_ID))->filter(function($k) {
+            return $k != 1;
+        })->values()->all();
+    }
 }
