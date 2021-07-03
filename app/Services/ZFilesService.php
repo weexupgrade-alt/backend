@@ -24,7 +24,7 @@ class ZFilesService
     public function watermarkPDF($watermark, $pdfUrl, $output = "", $link = true)
     {
         try {
-            Helper::WriteLog('zfile-service', "Request: " . json_encode([$pdfUrl, $output]));
+            Helper::WriteLog('zfile-service', "Request[watermarkPDF]: " . json_encode([$pdfUrl, $output]));
 
             $response = $this->client->request('POST', '/watermark-pdf', [
                 'multipart' => [
@@ -45,7 +45,7 @@ class ZFilesService
 
             $body = (string) $response->getBody();
             // {"data":{"hash":"FsECUX4ZnG_aGSZhL_HdBs_bQHJg","persistentId":"","key":"output-1"},"status":true}
-            Helper::WriteLog('zfile-service', "Response: " . $body);
+            Helper::WriteLog('zfile-service', "Response[watermarkPDF]: " . $body);
 
             $jo = json_decode($body, true);
 
@@ -71,7 +71,7 @@ class ZFilesService
     function generatePDF($itemUrls, $output = "", $link = true)
     {
         try {
-            Helper::WriteLog('zfile-service', "Request: " . json_encode([$itemUrls, $output]));
+            Helper::WriteLog('zfile-service', "Request[generatePDF]: " . json_encode([$itemUrls, $output]));
 
             $response = $this->client->request('POST', '/generate-pdf', [
                 'form_params' => [
@@ -82,7 +82,7 @@ class ZFilesService
 
             $body = (string) $response->getBody();
             // {"data":{"hash":"FsECUX4ZnG_aGSZhL_HdBs_bQHJg","persistentId":"","key":"output-1"},"status":true}
-            Helper::WriteLog('zfile-service', "Response: " . $body);
+            Helper::WriteLog('zfile-service', "Response[generatePDF]: " . $body);
 
             $jo = json_decode($body, true);
 

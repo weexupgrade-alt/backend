@@ -12,6 +12,7 @@ use App\Services\WeChatService;
 use App\WarehouseEntry;
 use App\WxUser;
 use Carbon\Carbon;
+use LogicException;
 
 class WarehouseEntriesController extends BaseController
 {
@@ -20,29 +21,30 @@ class WarehouseEntriesController extends BaseController
     public function doPutAway(Request $request)
     {
         $id = $request->input('id');
+
+        // 货柜规格，影响头程计费
+        $containerStandard = $request->input('containerStandard');
         $commodities = $request->input('commodities');
+
         $entry = $this->findResourceById($id);
-        $res = [];
 
-        foreach ($commodities as $commodityData) {
-            $commodity = Commodity::query()
-                ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
-                ->find($commodityData['id']);
-            $commodity->transferCount = $commodityData['count'];
-
-            // 库存变更
-            $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-            $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $entry->warehouse_id]));
-            $manager->setMeta($entry->entryId);
-            $manager->doInventory();
-
-            $res[$commodity->id] = $manager->result;
+        if (!$entry) {
+            return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
-        $entry->save();
+        if (!$containerStandard && $entry->entry_type == WarehouseEntry::TYPE_FULL) {
+            return $this->response([], '货柜规格必填', 400);
+        }
 
-        MessageHelper::createEntryReceivedMessages($entry->user_id, $entry->entryId);
+        if ($entry->state == WarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
+            return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
+        }
+
+        try {
+            $res = $entry->runCharge([$commodities, $containerStandard]);
+        } catch (\Exception $exception) {
+            throw new LogicException($exception->getMessage());
+        }
 
         try {
             $wxUser = WxUser::where('user_id', $entry->user_id)->first();

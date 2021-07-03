@@ -48,11 +48,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     public function boxes()
     {
-        return $this->hasMany(
-            ReturnPlanEntryBox::class,
-            'container_id',
-            'container_id'
-        );
+        return $this->hasMany(ReturnPlanEntryBox::class, 'container_id', 'container_id');
     }
 
     public function storageBoxes()
@@ -67,11 +63,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     public function currentHistory()
     {
-        return $this->hasOne(
-            BulkStorageHistory::class,
-            'container_id',
-            'id'
-        )->latest();
+        return $this->hasOne(BulkStorageHistory::class, 'container_id', 'id')->latest();
     }
 
     // 尝试释放储位

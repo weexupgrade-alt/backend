@@ -253,7 +253,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
 
             // FBA或Other 且订单来自AccountID支持的仓库
-            $supportWarehouses = array_keys(Ups::ACCOUNT_ID);
+            $supportWarehouses = Ups::supportThirdPartyWarehouses();
             if (($this->order->type == BulkOutboundOrder::TYPE_FBA || $this->order->type == BulkOutboundOrder::TYPE_OTHER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
                 return true;
             }

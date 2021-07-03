@@ -258,7 +258,7 @@ return [
                 'values' => [
                     'admin.warehouse-entries.put-away',
                     'admin.warehouse-entries.do-put-away',
-                    'admin.warehouse-entries.change-to-on-shelves-state',
+                    'admin.warehouse-entries.change-state',
                     'admin.warehouse-entries.search'
                 ],
             ],
@@ -545,8 +545,7 @@ return [
                 'values' => [
                     'admin.bulk-warehouse-entries.search',
                     'admin.bulk-warehouse-entries.do-put-away',
-                    'admin.bulk-warehouse-entry-box-items.put-away',
-                    'admin.bulk-warehouse-entries.change-to-on-shelves-state',
+                    'admin.bulk-warehouse-entries.change-state',
                 ],
             ],
             [
@@ -1043,6 +1042,16 @@ return [
                 'name' => 'USPS获取token',
                 'values' => [
                     'admin.usps.oauth2.token'
+                ],
+            ],
+            [
+                'name' => '预约入库',
+                'values' => [
+                    'admin.reservations.index',
+                    'admin.reservations.create',
+                    'admin.reservations.store',
+                    'admin.reservations.destroy',
+                    'admin.reservations.update'
                 ],
             ],
         ],

@@ -17,10 +17,7 @@ use App\Services\ERP\MaBangService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
 
-class OutboundOrder extends ShippingOrder implements
-    PrintAble,
-    Auditable,
-    IChargeable
+class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     use \OwenIt\Auditing\Auditable;
     use AssignWarehouse;
@@ -577,11 +574,8 @@ class OutboundOrder extends ShippingOrder implements
 
     public function validateOrderItems()
     {
-        $skus = array_count_values(
-            collect($this->items)
-                ->pluck('commodity_id')
-                ->all()
-        );
+        $commodityIds = collect($this->items)->pluck('commodity_id')->all();
+        $skus = array_count_values($commodityIds);
 
         // 检查同订单内是否包含多个SKU
         $skuPerCount = collect($skus)->first(function ($value, $key) {
@@ -590,6 +584,13 @@ class OutboundOrder extends ShippingOrder implements
 
         if ($skuPerCount) {
             throw new LogicException('订单不可包含多个相同产品，请检查并删除多余产品');
+        }
+
+        $exists = collect($commodityIds)->every(function ($value, $key) {
+            return Commodity::find($value);
+        });
+        if (!$exists) {
+            throw new LogicException('订单存在未知的产品，请检查并修改');
         }
     }
 
@@ -791,8 +792,7 @@ class OutboundOrder extends ShippingOrder implements
     public function getChargeOrderType()
     {
         if (!$this->chargeOrderType) {
-            $this->chargeOrderType =
-                $this->order_type ?? static::TYPE_OUTBOUND_ORDER;
+            $this->chargeOrderType = $this->order_type ?? static::TYPE_OUTBOUND_ORDER;
         }
 
         return $this->chargeOrderType;
@@ -1308,19 +1308,23 @@ class OutboundOrder extends ShippingOrder implements
 
     public static function getDHLOrdersWithoutManifests()
     {
+        $dhlChannels = array_keys(config('shipping.channel_dhl'));
+
         $orders = OutboundOrder::with('shipTo')
+            ->where(function ($query) {
+                return $query->where('order_type', static::TYPE_DIRECT_ORDER)
+                    ->orWhere(function($q) {
+                        $q->where('order_type', static::TYPE_OUTBOUND_ORDER)
+                              ->where('state', static::STATE_FINISHED);
+                    });
+            })
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
             ->where('dhl_packing_is_closeout', false)
+            ->whereIn('shipping_channel_key', $dhlChannels)
+            ->orderBy('id', 'asc')
+            ->take(3000)
             ->get();
-
-        foreach ($orders as $key => $order) {
-            if ($order->order_type == 'outbound_order' && $order->state !== OutboundOrder::STATE_FINISHED) {
-                unset($orders[$key]);
-            }
-        }
-
-        $orders = $orders->take(3000);
 
         $domesticOrders = $orders->filter(function ($order) {
             return $order->shipTo->country == 'US';

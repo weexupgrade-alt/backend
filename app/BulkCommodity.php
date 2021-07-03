@@ -256,11 +256,7 @@ class BulkCommodity extends Commodity implements Auditable
     // 大转小
     public function toCommodity($changeCount, $warehouseId, $commonCommodity)
     {
-        \DB::transaction(function () use (
-            $changeCount,
-            $warehouseId,
-            $commonCommodity
-        ) {
+        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity) {
             $this->transferCount = $changeCount;
 
             // 保存价目明细
@@ -272,9 +268,7 @@ class BulkCommodity extends Commodity implements Auditable
                 InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY
             );
             $inventoryManager->setCommodity($commonCommodity);
-            $inventoryManager->setExternalData([
-                'warehouse_id' => $warehouseId,
-            ]);
+            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
             $inventoryManager->doInventory();
         });
     }
@@ -348,9 +342,7 @@ class BulkCommodity extends Commodity implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new Services\Charge\Manager\BulkCommodityManager(
-                $this
-            );
+            $this->chargeManager = new Services\Charge\Manager\BulkCommodityManager($this);
         }
         return $this->chargeManager;
     }
