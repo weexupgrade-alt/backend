@@ -25,16 +25,13 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
             $map = [
                 '运单号' => 'trackingNumber',
                 '仓库代码' => 'warehouse_id',
-                '运输方式' => 'delivery',
+                '是否至美通承运' => 'is_official_shipper',
+                '发货类型' => 'entry_type',
                 '备注' => 'remark',
-                '发件人' => 'sender',
-                '地址' => 'address',
-                '邮编' => 'zipCode',
-                '联系方式' => 'contact',
-                '总箱数' => 'boxes_count',
                 'SKU' => 'SKU',
                 '数量' => 'count',
                 '箱号' => 'box_id',
+                '是否转运' => 'is_transport',
             ];
 
             return $map[$value] ?? null;
@@ -56,6 +53,26 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
         return parent::bindValue($cell, $value);
     }
 
+    public function getEntryType($type)
+    {
+        $type = trim($type);
+
+        if ($type == '整柜') {
+            return WarehouseEntry::TYPE_FULL;
+        } else if ($type == '散卡') {
+            return WarehouseEntry::TYPE_PARTLY;
+        } else if ($type == '快递') {
+            return WarehouseEntry::TYPE_EXPRESS;
+        } else {
+            return null;
+        }
+    }
+
+    public function getIsOfficial($isOfficial)
+    {
+        return (trim($isOfficial) == '是') ? true : false;
+    }
+
     public function onRow(Row $row)
     {
         ++$this->rowsCount;
@@ -68,7 +85,15 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
             }
 
+            $isOfficial = $this->getIsOfficial($row['is_official_shipper']);
+            $entryType = $this->getEntryType($row['entry_type']);
+
+            if (!WarehouseEntry::supportEntryType($isOfficial, $entryType)) {
+                throw new LogicException('不支持扣费的头程类型2');
+            }
+
             $row['user_id'] = \Auth::user()->id;
+            $row['is_official_shipper'] = $isOfficial;
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
 
             $modelName = $this->newEntry();

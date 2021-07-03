@@ -141,9 +141,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function scopeBySKU($query, $SKU)
     {
-        return $query
-            ->where('SKU', 'like', '%' . $SKU . '%')
-            ->orWhere('barCode', 'like', '%' . $SKU . '%');
+        return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
     }
 
     public function getImageUrlAttribute()
@@ -223,18 +221,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function volume($unit = 'in')
     {
-        $height = (new DimensionConverter(
-            $this->height,
-            'cm'
-        ))->getDimensionInUnit($unit);
-        $width = (new DimensionConverter(
-            $this->width,
-            'cm'
-        ))->getDimensionInUnit($unit);
-        $length = (new DimensionConverter(
-            $this->length,
-            'cm'
-        ))->getDimensionInUnit($unit);
+        $height = (new DimensionConverter($this->height,'cm'))->getDimensionInUnit($unit);
+        $width = (new DimensionConverter($this->width,'cm'))->getDimensionInUnit($unit);
+        $length = (new DimensionConverter($this->length,'cm'))->getDimensionInUnit($unit);
         $volume = $height * $width * $length;
 
         // 如果体积为0
@@ -531,11 +520,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     // 小转大
     public function toBulkCommodity($changeCount, $warehouseId, $bulkCommodity)
     {
-        \DB::transaction(function () use (
-            $changeCount,
-            $warehouseId,
-            $bulkCommodity
-        ) {
+        \DB::transaction(function () use ($changeCount, $warehouseId, $bulkCommodity) {
             $this->transferCount = $changeCount;
 
             // 保存价目明细

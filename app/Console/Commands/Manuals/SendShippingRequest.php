@@ -55,6 +55,211 @@ class SendShippingRequest extends Command
         }
         exit();
 
+        $orders = \App\OutboundOrder::query()
+            ->where('state', 'uncharged')
+            ->orderBy('charged_failed_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
+        foreach ($orders as $order) {
+            try {
+                $order->charge();
+            } catch (\Exception $ex) {
+                $order->charged_error = $ex->getMessage();
+            }
+            if (!$order->charged_failed_at){
+                try {
+                    $order->getShippingPrice();
+                } catch (\Exception $ex) {
+                    $order->charged_error = $ex->getMessage();
+                }
+            }
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
+
+        $orders = \App\OutboundOrder::query()
+            ->where('created_at', '>=', '2021-05-10 00:00:00')
+            ->where('created_at', '<', '2021-05-25 00:00:00')
+            ->where('user_id', 81197)
+            ->where('shipping_channel_key', 'FedEx')
+            ->orderBy('id', 'desc')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line(
+                $order->id . ',' .
+                $order->orderId . ',' .
+                $order->shipping_channel_key. ',' .
+                $order->tracking_no . ',' .
+                $order->user_id . ',' .
+                $order->actual_weight . ',' .
+                $order->actual_length . ',' .
+                $order->actual_width . ',' .
+                $order->actual_height . ',' .
+                $order->weight . ',' .
+                $order->length. ',' .
+                $order->width. ',' .
+                $order->height. ',' .
+                $order->shipTo->postal_code . ',' .
+                $order->getShippingPrice() . ',' .
+                $order->state . ',' .
+                $order->created_at . ',' .
+                $order->warehouse_id
+            );
+        }
+        exit();
+
+        $ids = [
+        ];
+
+        foreach($ids as $id) {
+            try {
+                $this->line($id);
+                $order = \App\OutboundOrder::find($id);
+                if (!$order || $order->state == 'finished') continue;
+                if ($order->shipping_channel_key == 'ZIPTO_EXP') {
+                    $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
+                } else if ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
+                    $order->shipping_channel_key = 'ZIPTO_EXP';
+                }
+                $order->save();
+                $order->charge();
+            }catch(\Exception $ex) {
+                $this->line($ex->getMessage());
+            }
+        }
+        exit();
+
+        $logs = \App\ModelLog::where('event', 'bulk-commodity-storage-change')
+            ->where('warehouse_id', 2)
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $collect = $logs->transform(function ($log) {
+            $isChinese = true;
+            $commodity = BulkCommodity::withTrashed()->find($log->meta['commodity_id']);
+
+            if (isset($commodity)) {
+                $log['user_id'] = $commodity->user_id;
+                $log['name'] = $commodity->declareName;
+                $log['bar_code'] = $commodity->barCode;
+
+                if (isset($log->meta['entry_id'])) {
+                    $log['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
+                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                } elseif (isset($log->meta['order_id'])) {
+                    $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
+                    $log['type'] = empty($order) ? "" : $order->type;
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
+                    $log['type'] = $isChinese ? '弃置' : 'Dispose';
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
+                    $log['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
+                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                } else {
+                    $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
+                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                }
+
+                if (isset($log->meta['change-type']) && $log->meta['change-type'] == 'delete-plan') {
+                    $log['type'] = $isChinese ? '储位清空' : 'Storage Unit Clear';
+                    $log['count'] = $log->meta['count'];
+                }
+            }
+
+            return $log;
+        });
+
+        $logs = $collect->values();
+        foreach($logs as $log) {
+            $this->line(json_encode($log));
+            exit();
+        }
+        exit();
+
+        $orders = \App\BulkOutboundOrder::where('user_id', 81909)
+            ->where('warehouse_id', 2)
+            ->where('created_at', '>=', '2021-02-01 00:00:00')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
+
+        $user = [
+            'user_id' => 81197,
+            'started_at' => '2021-03-03 00:00:00',
+            'freeTrays' => 42, // 42个卡板以内不收费
+            'volumePerTray' => 2, // 每个卡板放2立方米货物
+        ];
+
+        $commodities = \App\Commodity::query()->withoutDisabled()->where('user_id', $user['user_id'])->get();
+        $warehouses = \App\Warehouse::all();
+        $containerIdMap = [];
+
+        foreach ($commodities as $commodity) {
+            foreach ($warehouses as $warehouse) {
+                if (!isset($containerIdMap[$warehouse->id])) {
+                    $containerIdMap[$warehouse->id] = 0;
+                }
+                $count = $commodity->totalCountByWarehouse($warehouse->id);
+                $containerIdMap[$warehouse->id] += $commodity->volume('m') * $count;
+                if ($count>0){
+                $this->line(json_encode([
+                    'commodity_id' => $commodity->id,
+                    'volumes' => round($commodity->volume('m'), 2),
+                    'count' => $count,
+                    'warehouse_id' => $warehouse->id,
+                    'calc' => round(($commodity->volume('m') * $count), 2),
+                ]));
+            }
+            }
+        }
+
+        foreach ($containerIdMap as $warehouseId => $volumes) {
+            $calcTrays = floor($volumes / $user['volumePerTray']) - $user['freeTrays'];
+
+            if ($calcTrays <= 0) {
+                continue;
+            }
+
+            $this->line(json_encode([
+                'warehouse_id' => $warehouseId,
+                'volumes' => $volumes,
+                'calc_trays' => $calcTrays,
+            ]));
+        }
+        exit();
+        // TRK1370 CA1
+        $storage = \App\BulkWarehouseStorage::where('user_id', 81971)->where('id', 6268)->first();
+        foreach ($storage->storageBoxes as $box) {
+            foreach ($box->items as $item) {
+                $item->mounted_count = 0;
+                $item->save();
+                $item->delete();
+            }
+            $box->tryRelease();
+        }
+        $storage->tryRelease();
+        exit();
+
+        $storages = \App\BulkStorageHistory::whereNull('released_at')->whereNull('last_paid_at')->get();
+        foreach ($storages as $storage) {
+            if ($storage->created_at != $storage->held_at) {
+                // $this->line($storage->id . ', ' . $storage->created_at . ', ' . $storage->held_at);
+                $storage->held_at = $storage->created_at->startOfHour();
+                $storage->next_paid_at = $storage->held_at->addDays(\App\BulkStorageHistory::FREE_DAYS);
+                $storage->save();
+            }
+        }
+
+        exit();
+        $data = file_get_contents(storage_path('label-image-of-40871-O800502103110173.jpg'));
+        $key = 'label-image-of-' . rand(1000, 9999) . '-O800502103110173';
+        $res = \App\Helper::uploadBase64Image(base64_encode($data), $key);
+        $this->line(json_encode($res));
+        exit();
+
         // $authData = [
         //     'client_id' => 'b9uSEuuiACV2x2lMm6C62w',
         //     'client_secret' => 'JLN4KIM_yrJ2e_dbj9bOywqk41NdvCJw-C5V41rpNjeHGGEm2Z13jcadRMNG3dwMq0MsOwc_aj7m5_xkrYmO4w',

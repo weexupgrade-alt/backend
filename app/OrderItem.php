@@ -8,7 +8,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class OrderItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 12;
+    public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
     use \OwenIt\Auditing\Auditable;

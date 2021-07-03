@@ -49,11 +49,17 @@ class UserStatement extends AppModel implements Auditable
 
     public function bulkOrder()
     {
-        return $this->belongsTo(
-            BulkOutboundOrder::class,
-            'order_id',
-            'orderId'
-        );
+        return $this->belongsTo(BulkOutboundOrder::class, 'order_id', 'orderId');
+    }
+
+    public function entry()
+    {
+        return $this->belongsTo(WarehouseEntry::class, 'order_id', 'entryId');
+    }
+
+    public function bulkEntry()
+    {
+        return $this->belongsTo(BulkWarehouseEntry::class, 'order_id', 'entryId');
     }
 
     public function getDetailPrice($item)
