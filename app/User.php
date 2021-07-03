@@ -178,6 +178,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         $users = [
             82115,
             81712,
+            82141,
             81672,
             81848,
             81999,
