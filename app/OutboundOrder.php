@@ -1308,24 +1308,23 @@ class OutboundOrder extends ShippingOrder implements
 
     public static function getDHLOrdersWithoutManifests()
     {
-        // TODO 2021-07-03 0628到0701之间大量订单的packageid缺少时间戳
+        $dhlChannels = array_keys(config('shipping.channel_dhl'));
+
         $orders = OutboundOrder::with('shipTo')
             ->where(function ($query) {
-                return $query->where('created_at', '<', '2021-06-28 00:00:00')
-                    ->orWhere('created_at', '>', '2021-07-01 00:00:00');
+                return $query->where('order_type', static::TYPE_DIRECT_ORDER)
+                    ->orWhere(function($q) {
+                        $q->where('order_type', static::TYPE_OUTBOUND_ORDER)
+                              ->where('state', static::STATE_FINISHED);
+                    });
             })
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
             ->where('dhl_packing_is_closeout', false)
+            ->whereIn('shipping_channel_key', $dhlChannels)
+            ->orderBy('id', 'asc')
+            ->take(3000)
             ->get();
-
-        foreach ($orders as $key => $order) {
-            if ($order->order_type == 'outbound_order' && $order->state !== OutboundOrder::STATE_FINISHED) {
-                unset($orders[$key]);
-            }
-        }
-
-        $orders = $orders->take(3000);
 
         $domesticOrders = $orders->filter(function ($order) {
             return $order->shipTo->country == 'US';
