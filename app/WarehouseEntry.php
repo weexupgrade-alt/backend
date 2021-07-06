@@ -270,7 +270,7 @@ class WarehouseEntry extends AppModel implements Auditable
             // 快递和散卡允许「在途」状态上架
             return true;
         } else if ($this->state == static::STATE_RESERVED && in_array($this->entry_type, [static::TYPE_FULL, static::TYPE_PARTLY])) {
-            // 整柜只有在「已预约」状态才可以上架
+            // 整柜和散卡允许在「已预约」状态上架
             return true;
         }
 
