@@ -45,6 +45,17 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $entries = \App\WarehouseEntry::whereNull('entry_type')->where('state', 'shipping')->get();
+        foreach($entries as $entry) {
+            $this->line($entry->id . ',' . $entry->entryId . ',' . $entry->trackingNumber. ',' .$entry->remark. ',' . $entry->user_id . ',' . $entry->state . ',' . $entry->created_at . ',' . $entry->warehouse_id);
+        }
+        $this->line('Bulk++++++++++++++++++++++');
+        $entries = \App\BulkWarehouseEntry::whereNull('entry_type')->where('state', 'shipping')->get();
+        foreach($entries as $entry) {
+            $this->line($entry->id . ',' . $entry->entryId . ',' . $entry->trackingNumber. ',' .$entry->remark. ',' . $entry->user_id . ',' . $entry->state . ',' . $entry->created_at . ',' . $entry->warehouse_id);
+        }
+        exit();
+
         $orders = \App\BulkOutboundOrder::where('user_id', 81473)
             // ->where('type', 'wayfair')
             ->where('created_at', '>=', '2021-06-01 00:00:00')
