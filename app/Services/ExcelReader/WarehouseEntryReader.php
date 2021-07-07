@@ -94,6 +94,7 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
 
             $row['user_id'] = \Auth::user()->id;
             $row['is_official_shipper'] = $isOfficial;
+            $row['entry_type'] = $entryType;
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
 
             $modelName = $this->newEntry();
