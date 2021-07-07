@@ -170,8 +170,8 @@ trait WarehouseEntriesController
         $commercialInvoiceUrl = $request->input('data.commercialInvoiceUrl');
         $packingListUrl = $request->input('data.packingListUrl');
         $customsFileUrl = $request->input('data.customsFileUrl');
-
         $isTransport = $request->input('data.isTransport', false);
+        $remark = $request->input('data.remark', '');
 
         if (is_null($isOfficial)) {
             throw new LogicException("是否至美通承运必填，请核对");
@@ -215,6 +215,7 @@ trait WarehouseEntriesController
             'packing_list_url' => $packingListUrl,
             'customs_file_url' => $customsFileUrl,
             'boxes' => $boxes,
+            'remark' => $remark
         ];
 
         $warehouseEntryModelName = $this->getResourceModelName();
