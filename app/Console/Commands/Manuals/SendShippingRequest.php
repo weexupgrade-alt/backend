@@ -11,6 +11,7 @@ use App\Services\Sales\WayfairService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use League\Csv\Reader;
+use LogicException;
 
 class SendShippingRequest extends Command
 {
@@ -45,12 +46,43 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $entries = \App\WarehouseEntry::whereNull('entry_type')->where('state', 'shipping')->get();
+        $entryIds = [13076,13082,13089];
+        foreach($entryIds as $id) {
+            $entry = \App\WarehouseEntry::find($id);
+            $this->line($entry->entry_type);
+            if ($entry->entry_type == '整柜') {
+                $entry->entry_type = \App\WarehouseEntry::TYPE_FULL;
+            }elseif ($entry->entry_type == '散卡') {
+                $entry->entry_type = \App\WarehouseEntry::TYPE_PARTLY;
+            }elseif ($entry->entry_type == '快递') {
+                $entry->entry_type = \App\WarehouseEntry::TYPE_EXPRESS;
+            }else{
+                $this->line('errorrrrr....');
+            }
+            $entry->save();
+        }
+        $entryIds = [4812,4796,4797,4799,4806,4807,4808,4809,4810,4811,4813,4814,4816,4818,4824,4825,4827,];
+        foreach($entryIds as $id) {
+            $entry = \App\BulkWarehouseEntry::find($id);
+            $this->line($entry->entry_type);
+            if ($entry->entry_type == '整柜') {
+                $entry->entry_type = \App\WarehouseEntry::TYPE_FULL;
+            }elseif ($entry->entry_type == '散卡') {
+                $entry->entry_type = \App\WarehouseEntry::TYPE_PARTLY;
+            }elseif ($entry->entry_type == '快递') {
+                $entry->entry_type = \App\WarehouseEntry::TYPE_EXPRESS;
+            }else{
+                $this->line('errorrrrr....');
+            }
+            $entry->save();
+        }
+        exit();
+        $entries = \App\WarehouseEntry::whereIn('entry_type', ['整柜', '散卡', '快递'])->get();
         foreach($entries as $entry) {
             $this->line($entry->id . ',' . $entry->entryId . ',' . $entry->trackingNumber. ',' .$entry->remark. ',' . $entry->user_id . ',' . $entry->state . ',' . $entry->created_at . ',' . $entry->warehouse_id);
         }
         $this->line('Bulk++++++++++++++++++++++');
-        $entries = \App\BulkWarehouseEntry::whereNull('entry_type')->where('state', 'shipping')->get();
+        $entries = \App\BulkWarehouseEntry::whereIn('entry_type', ['整柜', '散卡', '快递'])->get();
         foreach($entries as $entry) {
             $this->line($entry->id . ',' . $entry->entryId . ',' . $entry->trackingNumber. ',' .$entry->remark. ',' . $entry->user_id . ',' . $entry->state . ',' . $entry->created_at . ',' . $entry->warehouse_id);
         }
