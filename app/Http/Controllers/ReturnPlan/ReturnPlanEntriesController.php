@@ -27,7 +27,7 @@ use App\Services\ExcelReader\MutipleSheetReader;
 
 class ReturnPlanEntriesController extends BaseController
 {
-    use \App\Http\Controllers\Traits\WarehouseEntriesController;
+    use \App\Http\Controllers\Traits\ReturnPlanEntriesController;
 
     protected function beforeStore($request)
     {
@@ -241,38 +241,5 @@ class ReturnPlanEntriesController extends BaseController
         return response($html);
     }
 
-    protected function getResourceModelName()
-    {
-        return ReturnPlanEntry::class;
-    }
 
-    protected function getCommodities()
-    {
-        return \Auth::user()->bulkCommodities;
-    }
-
-    protected function getCommodityModelName()
-    {
-        return BulkCommodity::class;
-    }
-
-    protected function getWarehouseEntryBoxModelName()
-    {
-        return ReturnPlanEntryBox::class;
-    }
-
-    protected function getWarehouseEntryBoxItemModelName()
-    {
-        return ReturnPlanEntryBoxItem::class;
-    }
-
-    protected function routeNameSpace()
-    {
-        return 'return-plan.return-plan-entries';
-    }
-
-    protected function chainResourceQuery($query)
-    {
-        return $query->where(['user_id' => Auth::user()->id]);
-    }
 }
