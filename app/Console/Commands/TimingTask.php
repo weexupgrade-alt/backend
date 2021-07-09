@@ -111,11 +111,23 @@ class TimingTask extends Command
 
         foreach ($commodities as $commodity) {
             foreach ($warehouses as $warehouse) {
-                if (!isset($containerIdMap[$warehouse->id])) {
-                    $containerIdMap[$warehouse->id] = 0;
+                $warehouseId = $warehouse->id;
+
+                if (!isset($containerIdMap[$warehouseId])) {
+                    $containerIdMap[$warehouseId] = 0;
                 }
-                $count = $commodity->totalCountByWarehouse($warehouse->id);
-                $containerIdMap[$warehouse->id] += $commodity->volume('m') * $count;
+
+                $volumes = $commodity->volume('m');
+                $count = $commodity->totalCountByWarehouse($warehouseId);
+                $containerIdMap[$warehouseId] += $volumes * $count;
+
+                Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([
+                    'event' => 'calc-volume-amount-warehouse' . $warehouseId,
+                    'commodityId' => $commodity->id,
+                    'warehouseId' => $warehouseId,
+                    'volumes' => $volumes,
+                    'count' => $count,
+                ]));
             }
         }
 
@@ -127,6 +139,15 @@ class TimingTask extends Command
                 continue;
             }
 
+            Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([
+                'event' => 'calc-trays-warehouse' . $warehouseId,
+                'warehouseId' => $warehouseId,
+                'volumes' => $volumes,
+                'calcTrays' => $calcTrays,
+                'volumePerTray' => $user['volumePerTray'],
+                'freeTrays' => $user['freeTrays'],
+            ]));
+
             if (!isset($containerIdMap2[$warehouseId])) {
                 $containerIdMap2[$warehouseId] = 0;
             }
@@ -136,7 +157,14 @@ class TimingTask extends Command
                 $containerId = $containerIdMap2[$warehouseId];
                 $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
-                Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouseId]));
+                Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([
+                    'event' => 'calc-containerid-warehouse' . $warehouseId,
+                    'containerId' => $fakeBulkStorage,
+                    'userId' => $user['user_id'],
+                    'startedAt' => $user['started_at'],
+                    'warehouseId' => $warehouseId
+                ]));
+
                 $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouseId);
                 $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             }
@@ -156,21 +184,38 @@ class TimingTask extends Command
 
         foreach ($commodities as $commodity) {
             foreach ($warehouses as $warehouse) {
-                if (!isset($containerIdMap[$warehouse->id])) {
-                    $containerIdMap[$warehouse->id] = 0;
+                $warehouseId = $warehouse->id;
+
+                if (!isset($containerIdMap[$warehouseId])) {
+                    $containerIdMap[$warehouseId] = 0;
                 }
 
-                $totalCount = $commodity->totalCountByWarehouse($warehouse->id);
+                $totalCount = $commodity->totalCountByWarehouse($warehouseId);
                 $storageCount = ceil($totalCount / 20);
+
+                Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([
+                    'event' => 'calc-total-count-warehouse' . $warehouseId,
+                    'commodityId' => $commodity->id,
+                    'warehouseId' => $warehouseId,
+                    'totalCount' => $totalCount,
+                    'storageCount' => $storageCount,
+                ]));
 
                 for ($i = 0; $i < $storageCount; $i++) {
                     // 只支持81473，多用户下，储位不能从0001开始分配，会重复使用
-                    $containerIdMap[$warehouse->id] += 1;
-                    $containerId = $containerIdMap[$warehouse->id];
+                    $containerIdMap[$warehouseId] += 1;
+                    $containerId = $containerIdMap[$warehouseId];
                     $fakeBulkStorage = 'TRK' . str_pad($containerId, 4, 0, STR_PAD_LEFT);
 
-                    Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([$fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouse->id]));
-                    $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouse->id);
+                    Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode([
+                        'event' => 'calc-containerid-warehouse' . $warehouseId,
+                        'containerId' => $fakeBulkStorage,
+                        'userId' => $user['user_id'],
+                        'startedAt' => $user['started_at'],
+                        'warehouseId' => $warehouseId
+                    ]));
+
+                    $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouseId);
                     $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
                 }
             }
