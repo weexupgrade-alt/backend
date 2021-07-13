@@ -76,10 +76,9 @@ class Ups extends LogisticsService
         $shipTo = $this->order->shipToAddress();
 
         $address = parent::getShipTo();
-
         $address['phone'] = $shipTo->phone;
         $address['name'] = $shipTo->contact_name ?: $shipTo->company_name;
-        $address['attentionName'] = $shipTo->order->warehouse_code;
+        $address['attentionName'] = isset($shipTo->order) ?  $shipTo->order->warehouse_code : $shipTo->code;
 
         return $address;
     }
