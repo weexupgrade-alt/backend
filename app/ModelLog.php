@@ -8,9 +8,10 @@ class ModelLog extends Model
 {
      // 大宗出库
      const CHANGE_METHOD_BULK_OUTBOUND_ORDER = 'bulk-outbound-order';
-
      //大转小
      const CHANGE_METHOD_TO_COMMON_COMMODITY = 'change-to-common-commodity';
+     // 大宗头程上架
+     const CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY = 'bulk-warehouse-entry';
 
     protected $casts = [
         'meta' => 'array',
