@@ -26,11 +26,28 @@ class BulkOutboundOrderManager extends InventoryManager
     {
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
-            $log = ModelLog::build('bulk-commodity-storage-change', array_merge([
+            $meta = array_merge([
                 'commodity_id' => $this->inventoryable->commodity->id,
                 'before_count' => $changed['beforeCount'],
                 'after_count' => $changed['afterCount']
-            ], $meta), $this->order->warehouse_id);
+            ], $meta);
+            $params = [
+                'event' => 'bulk-commodity-storage-change',
+                'meta' => $meta,
+                'warehouse_id'=> $this->order->warehouse_id,
+                'change_method' => ModelLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
+                'add_quantity'  => $changed['afterCount'] - $changed['beforeCount'] > 0 ?  $changed['afterCount'] - $changed['beforeCount'] : 0,
+                'deduce_quantity'  => $changed['afterCount'] - $changed['beforeCount'] <  0 ?  $changed['beforeCount'] - $changed['afterCount'] : 0,
+                'before_quantity' => $changed['beforeCount'],
+                'after_quantity' => $changed['afterCount'],
+                'commodity_id' => $this->inventoryable->commodity->id,
+                'commodity_name' => $this->inventoryable->commodity->declareChineseName,
+                'commodity_barcode' => $this->inventoryable->commodity->barCode,
+                'order_id' => $this->order->id,
+                'order_no' => $this->order->orderId,
+            ];
+
+            $log = ModelLog::build($params);
             $this->inventoryable->commodity->logs()->save($log);
         }
     }
