@@ -49,6 +49,8 @@ class BulkCommodityManager extends InventoryManager
                 'commodity_id' => $this->commodity->id,
                 'commodity_name' => $this->commodity->declareChineseName,
                 'commodity_barcode' => $this->commodity->barCode,
+                'user_id' =>  $this->commodity->user_id,
+
             ];
 
             $log = ModelLog::build($params);

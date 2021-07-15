@@ -39,6 +39,7 @@ class BulkWarehouseEntryManager extends InventoryManager
                 'commodity_id' => $changed['commodity']->id,
                 'commodity_name' => $changed['commodity']->declareChineseName,
                 'commodity_barcode' => $changed['commodity']->barCode,
+                'user_id' => $changed['commodity']->user_id,
                 "entry_no" => $meta['entry_no'],
                 "entry_id" => $meta['entry_id'],
 
