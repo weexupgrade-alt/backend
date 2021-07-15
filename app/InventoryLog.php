@@ -26,6 +26,9 @@ class InventoryLog extends AppModel
     // 大转小
     const CHANGE_METHOD_TO_COMMON_COMMODITY = 'change-to-common-commodity';
 
+    const CHANGE_METHOD_RETURN_PLAN_DELETE = 'return-plan-delete';
+
+
     const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
     const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
     const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
