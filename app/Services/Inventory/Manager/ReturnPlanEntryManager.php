@@ -32,6 +32,7 @@ class ReturnPlanEntryManager extends InventoryManager
                     'user_id' => $userId,
                     'type' => $type,
                 ],
+                'warehouse_id' => $this->result->warehouse_id,
                 'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
                 'container' => implode('', $containers),
                 'add_quantity'  => $changed['afterCount'] - $changed['beforeCount'],
