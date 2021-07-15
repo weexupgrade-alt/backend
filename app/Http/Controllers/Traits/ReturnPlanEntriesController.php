@@ -15,6 +15,7 @@ use App\ReturnPlanEntryBox;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\ReturnPlanEntry;
 use Illuminate\Http\Request;
 
 trait ReturnPlanEntriesController

@@ -3,6 +3,7 @@
 namespace App\Services\Inventory\Manager;
 
 use App\BulkWarehouseBox;
+use App\InventoryLog;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
 
@@ -20,15 +21,32 @@ class ReturnPlanEntryManager extends InventoryManager
         $userId = $this->inventoryable->userId();
         $type = $this->inventoryable->storageType();
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
+        foreach ($this->bulkWarehouseManager->changedCount as $changed) {
+            $params = [
+                'event' => 'bulk-commodity-storage-change',
+                'meta' => [
+                    'change-type' =>  InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+                    'container_id' => implode('', $containers),
+                    'warehouse_id' => $this->result->warehouse_id,
+                    'box' => $tracking,
+                    'user_id' => $userId,
+                    'type' => $type,
+                ],
+                'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+                'container' => implode('', $containers),
+                'add_quantity'  => $changed['afterCount'] - $changed['beforeCount'],
+                'before_quantity' => $changed['beforeCount'],
+                'after_quantity' => $changed['afterCount'],
+                'commodity_id' => $changed['commodity']->id,
+                'commodity_name' => $changed['commodity']->declareChineseName,
+                'commodity_barcode' => $changed['commodity']->barCode,
+            ];
 
-        $log = ModelLog::build("bulk-storage-change", [
-            'change-type' => 'put-away',
-            'container_id' => implode('', $containers),
-            'box' => $tracking,
-            'user_id' => $userId,
-            'type' => $type,
-        ], $this->result->warehouse_id);
-        $this->result->logs()->save($log);
+            $log = ModelLog::build($params);
+            $this->result->logs()->save($log);
+        }
+
+
     }
 
     public function saveInventories()
