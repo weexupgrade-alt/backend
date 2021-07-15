@@ -28,6 +28,8 @@ class AddFieldsToModelLogs extends Migration
             $table->string('order_no', 50)->nullable()->default(0)->after('order_id')->comment('订单编号');
             $table->integer('entry_id')->nullable()->default(0)->after('order_no')->comment('入库单id');
             $table->string('entry_no', 50)->nullable()->default(0)->after('entry_id')->comment('入库单号');
+            $table->integer('user_id')->nullable()->default(0)->after('entry_no')->comment('用户id');
+
         });
     }
 

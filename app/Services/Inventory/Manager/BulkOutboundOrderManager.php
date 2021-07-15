@@ -43,6 +43,7 @@ class BulkOutboundOrderManager extends InventoryManager
                 'commodity_id' => $this->inventoryable->commodity->id,
                 'commodity_name' => $this->inventoryable->commodity->declareChineseName,
                 'commodity_barcode' => $this->inventoryable->commodity->barCode,
+                'user_id' => $this->inventoryable->commodity->user_id,
                 'order_id' => $this->order->id,
                 'order_no' => $this->order->orderId,
             ];

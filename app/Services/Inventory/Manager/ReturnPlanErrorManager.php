@@ -39,7 +39,7 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
                 'commodity_id' => $this->inventoryable->id,
                 'commodity_name' => $this->inventoryable->declareChineseName,
                 'commodity_barcode' => $this->inventoryable->barCode,
-
+                'user_id' => $this->inventoryable->user_id,
             ];
             $log = ModelLog::build($params);
             $this->inventoryable->logs()->save($log);

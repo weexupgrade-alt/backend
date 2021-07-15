@@ -141,6 +141,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                         'deduce_quantity' => $item->mounted_count,
                         'before_quantity' =>  $beforeCount,
                         'after_quantity' => $afterCount,
+                        'user_id' =>  $commodity->user_id,
                     ];
                     $params['event'] = 'bulk-commodity-storage-change';
                     $params['meta'] = $meta;
