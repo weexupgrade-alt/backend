@@ -26,7 +26,11 @@ class InventoryLog extends AppModel
     // 大转小
     const CHANGE_METHOD_TO_COMMON_COMMODITY = 'change-to-common-commodity';
 
+    //退仓计划删除
     const CHANGE_METHOD_RETURN_PLAN_DELETE = 'return-plan-delete';
+
+
+
 
 
     const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
