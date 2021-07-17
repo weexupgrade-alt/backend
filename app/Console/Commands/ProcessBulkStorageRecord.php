@@ -106,7 +106,7 @@ class ProcessBulkStorageRecord extends Command
             }
 
             if (isset($meta['change-type']) && $meta['change-type'] == 'discard') {
-                $record->change_method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE;
+                $record->change_method = InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD;
             }
 
             if (isset($meta['change-type']) && $meta['change-type'] == 'outbound') {
@@ -114,7 +114,7 @@ class ProcessBulkStorageRecord extends Command
             }
 
             if (isset($meta['action']) && $meta['action'] == 'error-change-bar-code') {
-                $record->change_method = InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD;
+                $record->change_method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR;
             }
 
 
