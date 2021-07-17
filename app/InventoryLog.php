@@ -30,7 +30,7 @@ class InventoryLog extends AppModel
     const CHANGE_METHOD_RETURN_PLAN_DELETE = 'return-plan-delete';
 
     //弃置
-    const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity->discard';
+    const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
 
 
 
