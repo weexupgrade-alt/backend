@@ -35,10 +35,11 @@ class BulkCommoditiesController extends BaseController
             ->where('warehouse_id', $warehouseId);
 
         if ($queryCommodityName) {
-            $commodity = BulkCommodity::where('barCode', $queryCommodityName)->first();
-            if ($commodity) {
-                $query->whereRaw("meta::json->>'commodity_id'=?", $commodity->id);
-            }
+            // $commodity = BulkCommodity::where('barCode', $queryCommodityName)->first();
+            // if ($commodity) {
+            //     $query->whereRaw("meta::json->>'commodity_id'=?", $commodity->id);
+            // }
+            $query->where('commodity_barcode', $queryCommodityName);
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
