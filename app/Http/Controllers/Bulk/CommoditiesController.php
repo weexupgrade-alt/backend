@@ -197,11 +197,13 @@ class CommoditiesController extends BaseController
             }
 
             try {
-                $commodity->deduceStorage($count, $warehouseId, ['change-type' => 'discard']);
+                $commodity->deduceStorage($count, $warehouseId, ['change-type' => 'discard'], false);
+
                 $warehouseStorageCount = $commodity->warehouseStorageCount($warehouseId);
 
                 $deduceCount = 0;
                 if ($warehouseStorageCount > 0) {
+
                     $deduceCount = $count;
                     if ($deduceCount > $warehouseStorageCount) {
                         $deduceCount = $warehouseStorageCount;
