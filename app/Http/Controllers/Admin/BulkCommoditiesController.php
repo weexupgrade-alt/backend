@@ -42,6 +42,21 @@ class BulkCommoditiesController extends BaseController
             $query->where('commodity_barcode', $queryCommodityName);
         }
 
+        if ($queryType) {
+            // $collect = $collect->filter(function ($log) use ($queryType) {
+            //     return $log['type'] == strtolower($queryType);
+            // });
+            $query->where('change_method', $queryType);
+        }
+
+        if ($queryUserId) {
+            // $collect = $collect->filter(function ($log) use ($queryUserId) {
+            //     return $log['user_id'] == $queryUserId;
+            // });
+
+            $query->where('user_id', $queryUserId);
+        }
+
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
@@ -89,10 +104,10 @@ class BulkCommoditiesController extends BaseController
                         $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
                         break;
                     case 'bulk-warehouse-entry':
-                        $log['type'] =  $isChinese ? '头程上架' : 'BULK WAREHOUSE ENTRY';
+                        $log['type'] =  $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
                         break;
                     case 'return-plan-entry':
-                        $log['type'] =  $isChinese ? '退仓' : 'RETURN PLAN ENTRY';
+                        $log['type'] =  $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
                         break;
                     case 'return-plan-delete':
                         $log['type'] =  $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
@@ -114,17 +129,7 @@ class BulkCommoditiesController extends BaseController
             return $log;
         });
 
-        if ($queryType) {
-            $collect = $collect->filter(function ($log) use ($queryType) {
-                return $log['type'] == strtolower($queryType);
-            });
-        }
 
-        if ($queryUserId) {
-            $collect = $collect->filter(function ($log) use ($queryUserId) {
-                return $log['user_id'] == $queryUserId;
-            });
-        }
 
         $logs->setCollection($collect->values());
         // $logs = new LengthAwarePaginator($collect, $collect->count(), 50);
