@@ -129,8 +129,15 @@ class CommoditiesController extends BaseController
             // if ($commodity) {
             //     $query->whereRaw("meta::json->>'commodity_id'=?", $commodity->id);
             // }
-
             $query->where('commodity_barcode', $queryCommodityName);
+        }
+
+        if ($queryType) {
+            // $collect = $collect->filter(function ($log) use ($queryType) {
+            //     return $log['type'] == $queryType;
+            // });
+            \Log::info('change-type:' . $queryType);
+            $query->where('change_method', $queryType);
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
@@ -178,10 +185,10 @@ class CommoditiesController extends BaseController
                         $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
                         break;
                     case 'bulk-warehouse-entry':
-                        $log['type'] =  $isChinese ? '头程上架' : 'BULK WAREHOUSE ENTRY';
+                        $log['type'] =  $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
                         break;
                     case 'return-plan-entry':
-                        $log['type'] =  $isChinese ? '退仓' : 'RETURN PLAN ENTRY';
+                        $log['type'] =  $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
                         break;
                     case 'return-plan-delete':
                         $log['type'] =  $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
@@ -203,11 +210,7 @@ class CommoditiesController extends BaseController
 
         });
 
-        if ($queryType) {
-            $collect = $collect->filter(function ($log) use ($queryType) {
-                return $log['type'] == $queryType;
-            });
-        }
+
 
         $logs->setCollection($collect->values());
 
