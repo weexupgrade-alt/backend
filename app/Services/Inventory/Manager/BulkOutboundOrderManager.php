@@ -36,7 +36,7 @@ class BulkOutboundOrderManager extends InventoryManager
                 'event' => 'bulk-commodity-storage-change',
                 'meta' => $meta,
                 'warehouse_id'=> $this->order->warehouse_id,
-                'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
+                'change_method' =>$this->order->type,
                 'add_quantity'  => $changed['afterCount'] - $changed['beforeCount'] > 0 ?  $changed['afterCount'] - $changed['beforeCount'] : 0,
                 'deduce_quantity'  => $changed['afterCount'] - $changed['beforeCount'] <  0 ?  $changed['beforeCount'] - $changed['afterCount'] : 0,
                 'before_quantity' => $changed['beforeCount'],
