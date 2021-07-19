@@ -20,10 +20,21 @@ return [
                 // 'requiredMeta' => ['service'],
             ],
             'switch' => [
-                'class' => ['App\BulkOutboundOrder', 'App\DirectOrder'],
-                'users' => ['*'],
-                // 数组中的客户切换渠道接口；*表示所有客户都要切换渠道接口
-                'api' => 'ck1_fedex',
+                [
+                    'class' => ['App\DirectOrder'],
+                    // 数组中的客户切换渠道接口；*表示所有客户都要切换渠道接口
+                    'users' => ['*'],
+                    // 绝对指定接口
+                    'rule' => 'absolute',
+                    'api' => 'ck1_fedex',
+                ],
+                [
+                    'class' => ['App\BulkOutboundOrder', 'App\OutboundOrder'],
+                    'users' => ['*'],
+                    // 随机返回接口
+                    'rule' => 'random',
+                    'api' => ['fedex', 'ck1_fedex'],
+                ],
             ],
         ],
         'weight_limit' => '0-150',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use Illuminate\Http\Request;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
@@ -12,7 +13,6 @@ use App\Services\WeChatService;
 use App\WarehouseEntry;
 use App\WxUser;
 use Carbon\Carbon;
-use LogicException;
 
 class WarehouseEntriesController extends BaseController
 {
