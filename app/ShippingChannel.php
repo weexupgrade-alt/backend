@@ -611,6 +611,33 @@ class ShippingChannel
         return !$this->isInternationalChannel();
     }
 
+    public function getApiName($switch, ShippingOrderInterface $order)
+    {
+        $apiParams = $this->getAttribute('api_params');
+
+        foreach($switch as $every) {
+            // 指定订单类，是否支持渠道接口配置根据用户ID切换
+            $inClass = in_array(get_class($order), $every['class']);
+            // 订单归属用户如果在切换渠道之内
+            $inUsers = in_array($order->user_id, $every['users']);
+            $forAllUsers = $every['users'][0] == '*';
+
+            if ($inClass && ($forAllUsers || $inUsers)) {
+                // 类名与用户ID符合要求，第一个满足的API提取规则直接返回
+                if ($every['rule'] == 'absolute') {
+                    $apiParams = $every['api'];
+                    break;
+                } else if ($every['rule'] == 'random') {
+                    if (!is_array($every['api'])) $every['api'] = [$every['api']];
+                    $apiParams = $every['api'][rand(0, count($every['api']) - 1)];
+                    break;
+                }
+            }
+        }
+
+        return $apiParams;
+    }
+
     /**
      * get api instance
      *
@@ -620,19 +647,8 @@ class ShippingChannel
     public function getApiClassInstance(ShippingOrderInterface $order)
     {
         $apiName = $this->getAttribute('api');
-        $apiParams = $this->getAttribute('api_params');
-
-        if (isset($apiParams['switch'])) {
-            // 指定订单类，是否支持渠道接口配置根据用户ID切换
-            $inClass = in_array(get_class($order), $apiParams['switch']['class']);
-            // 订单归属用户如果在切换渠道之内
-            $inUsers = in_array($order->user_id, $apiParams['switch']['users']);
-            $forAllUsers = $apiParams['switch']['users'][0] == '*';
-
-            if ($inClass && ($forAllUsers || $inUsers)) {
-                $apiName = $apiParams['switch']['api'];
-            }
-        }
+        $swicth = isset($apiParams['switch']) ? $apiParams['switch'] : [];
+        $apiParams = $this->getApiName($swicth, $order);
 
         $apiClass = config('shipping.api.' . $apiName)['class'];
         $api = new $apiClass($order, $apiParams);
