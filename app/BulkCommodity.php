@@ -460,7 +460,7 @@ class BulkCommodity extends Commodity implements Auditable
                         $logMeta['before_count'] = $item->mounted_count;
                         $logMeta['after_count'] = 0;
 
-                        $log->deduce_quantity = $remainNeedCount;
+                        $log->deduce_quantity = $item->mounted_count;
                         $log->before_quantity = $logMeta['before_count'];
                         $log->after_quantity  = $logMeta['after_count'];
 
