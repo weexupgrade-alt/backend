@@ -43,6 +43,8 @@ class InventoryLog extends AppModel
     const EVENT_BULK_COMMODITY_STORAGE_CHANGE = 'bulk-commodity-storage-change';
     const EVENT_BULK_STORAGE_CHANGE = 'bulk-storage-change';
 
+    const MIGRATION = 'migration';
+
     protected $fillable = [
         'storage_area',
         'changeMethod',
@@ -104,9 +106,9 @@ class InventoryLog extends AppModel
                 return '退件订单入库';
             case static::CHANGE_METHOD_OUTBOUND_ORDER:
                 return '订单出库';
-            case 'migration':
+            case static::MIGRATION:
                 return '数据迁移';
-            case 'change-to-common-commodity':
+            case static:: CHANGE_METHOD_TO_COMMON_COMMODITY:
                 return '大宗货物转移';
             case  static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
