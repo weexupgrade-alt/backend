@@ -274,9 +274,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             }
 
             $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
+
             foreach ($warehouseBoxCollect as $warehouseBox) {
+
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-                $manager->setMeta(["entryId" => $this->entryId]);
+                $manager->setMeta(["entry_no" => $this->entryId, 'entry_id' =>$this->id]);
                 $manager->doInventory();
 
                 $container = $manager->result;

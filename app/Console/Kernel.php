@@ -29,6 +29,7 @@ use App\Console\Commands\TimingTask;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\ExportCode;
+use App\Console\Commands\ProcessBulkStorageRecord;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\Test\TestConcurrent;
 use App\Console\Commands\Test\TestPayBills;
@@ -73,8 +74,8 @@ class Kernel extends ConsoleKernel
         InitWarehouse::class,
         SendShippingRequest::class,
         SendZFilesRequest::class,
-
         FindBulkCommodityLog::class,
+        ProcessBulkStorageRecord::class,
 
         //test
         TestConcurrent::class,
@@ -86,6 +87,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\RevertTransportBulkWarehouseEntry::class,
         Commands\Export\OutboundOrders::class,
         Commands\Export\BulkStorageRecords::class,
+
     ];
 
     /**

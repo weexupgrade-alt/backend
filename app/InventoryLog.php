@@ -26,6 +26,16 @@ class InventoryLog extends AppModel
     // 大转小
     const CHANGE_METHOD_TO_COMMON_COMMODITY = 'change-to-common-commodity';
 
+    //退仓计划删除
+    const CHANGE_METHOD_RETURN_PLAN_DELETE = 'return-plan-delete';
+
+    //弃置
+    const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
+
+
+
+
+
     const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
     const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
     const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
@@ -99,6 +109,8 @@ class InventoryLog extends AppModel
                 return '数据迁移';
             case 'change-to-common-commodity':
                 return '大宗货物转移';
+            case  static::CHANGE_METHOD_TO_BULK_COMMODITY:
+                return '小转大';
             default:
                 return $this->changeMethod;
         }

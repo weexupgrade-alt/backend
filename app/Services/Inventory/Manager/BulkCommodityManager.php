@@ -29,13 +29,31 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
+
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
-            $log = ModelLog::build('bulk-commodity-storage-change', array_merge([
+            $meta = array_merge([
                 'commodity_id' => $this->inventoryable->id,
                 'before_count' => $changed['beforeCount'],
                 'after_count' => $changed['afterCount']
-            ], $meta), $this->externalData['warehouse_id']);
+            ], $meta);
+            $params = [
+                'event' => 'bulk-commodity-storage-change',
+                'meta' => $meta,
+                'warehouse_id'=> $this->externalData['warehouse_id'],
+                'change_method' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+                'add_quantity'  => $changed['afterCount'] - $changed['beforeCount'] > 0 ?  $changed['afterCount'] - $changed['beforeCount'] : 0,
+                'deduce_quantity'  => $changed['afterCount'] - $changed['beforeCount'] <  0 ?  $changed['beforeCount'] - $changed['afterCount'] : 0,
+                'before_quantity' => $changed['beforeCount'],
+                'after_quantity' => $changed['afterCount'],
+                'commodity_id' => $this->commodity->id,
+                'commodity_name' => $this->commodity->declareChineseName,
+                'commodity_barcode' => $this->commodity->barCode,
+                'user_id' =>  $this->commodity->user_id,
+
+            ];
+
+            $log = ModelLog::build($params);
             $this->inventoryable->logs()->save($log);
         }
     }

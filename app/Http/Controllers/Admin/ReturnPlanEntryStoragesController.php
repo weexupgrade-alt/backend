@@ -7,6 +7,7 @@ use App\BulkOutboundOrderDeliveryItem;
 use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\InventoryLog;
 use App\ModelLog;
 use Illuminate\Http\Request;
 use LogicException;
@@ -117,7 +118,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                         throw new LogicException("mounted count greater than storage count.");
                     }
 
-                    $container->logs()->save(ModelLog::build('bulk-commodity-storage-change', [
+                    $meta = [
                         'change-type' => 'delete-plan',
                         'container_id' => $container->container_id,
                         'box_id' => $box->id,
@@ -126,7 +127,26 @@ class ReturnPlanEntryStoragesController extends BaseController
                         'count' => $item->mounted_count,
                         'before_count' =>  $beforeCount,
                         'after_count' => $afterCount,
-                    ], $warehouseId));
+                    ];
+
+                    $params = [
+                        'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
+                        'meta' => $meta,
+                        'warehouse_id' => $warehouseId,
+                        'container_id' => $container->id,
+                        'container'   =>  $container->container_id,
+                        'commodity_id' => $item->commodity_id,
+                        'commodity_name' => $commodity->declareChineseName,
+                        'commodity_barcode' => $commodity->barCode,
+                        'deduce_quantity' => $item->mounted_count,
+                        'before_quantity' =>  $beforeCount,
+                        'after_quantity' => $afterCount,
+                        'user_id' =>  $commodity->user_id,
+                    ];
+                    $params['event'] = 'bulk-commodity-storage-change';
+                    $params['meta'] = $meta;
+
+                    $container->logs()->save(ModelLog::build($params));
 
                     $commodity->deduceStorage($item->mounted_count, $warehouseId, [], false);
 
