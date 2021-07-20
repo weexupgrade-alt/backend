@@ -30,9 +30,9 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         $fileService = new ZFilesService();
-        $file = $fileService->batchPrintLabels($imageUrls);
+        $labelLink = $fileService->batchPrintLabels($imageUrls);
 
-        return redirect('/labels-dir/' . $file);
+        return redirect($labelLink);
     }
 
     public function index(Request $request)
