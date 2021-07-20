@@ -109,6 +109,8 @@ class InventoryLog extends AppModel
                 return '数据迁移';
             case 'change-to-common-commodity':
                 return '大宗货物转移';
+            case  static::CHANGE_METHOD_TO_BULK_COMMODITY:
+                return '小转大';
             default:
                 return $this->changeMethod;
         }
