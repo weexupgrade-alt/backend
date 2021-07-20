@@ -30,8 +30,8 @@ class ReturnPlanEntryManager extends InventoryManager
                 'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => [
                     'change-type' =>  InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
-                    'container_id' => implode(',', $containerIds),
-                    'container' => implode(',', $containers),
+                    'container_id' => $containerIds,
+                    'container' => $containers,
                     'warehouse_id' => $this->result->warehouse_id,
                     'box' => $tracking,
                     'user_id' => $userId,
