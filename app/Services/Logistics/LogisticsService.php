@@ -95,7 +95,7 @@ class LogisticsService extends Carrier
 
         $address = [
             "name" => $shipTo->contact_name,
-            "companyName" => $shipTo->company_name,
+            "companyName" => $shipTo->company_name ?? '',
             "address1" => $shipTo->street1,
             "address2" => $shipTo->street2,
             'country' => $shipTo->country ?: 'US',
