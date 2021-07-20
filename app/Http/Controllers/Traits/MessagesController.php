@@ -7,6 +7,7 @@ use App\BulkStorageBox;
 use App\Helper;
 use App\BulkStorageBoxItem;
 use App\BulkCommodity;
+use App\InventoryLog;
 use App\ModelLog;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -118,7 +119,7 @@ trait MessagesController
             }
         } else {
             //如果根据box查不到 则到日志里查询
-            $logs = ModelLog::where('event', 'bulk-storage-change')
+            $logs = ModelLog::where('event', InventoryLog::EVENT_BULK_STORAGE_CHANGE)
                 ->whereRaw("meta::json->>'change-type' = 'outbound'")
                 ->whereRaw("meta::json->>'commodity_id'=?", $commodityID)
                 ->get();

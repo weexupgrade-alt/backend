@@ -38,7 +38,7 @@ class BulkCommodityManager extends InventoryManager
                 'after_count' => $changed['afterCount']
             ], $meta);
             $params = [
-                'event' => 'bulk-commodity-storage-change',
+                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
                 'warehouse_id'=> $this->externalData['warehouse_id'],
                 'change_method' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,

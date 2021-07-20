@@ -11,6 +11,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Exceptions\InventoryException;
 use App\Helper;
+use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\UserBill;
@@ -121,7 +122,7 @@ class CommoditiesController extends BaseController
         $queryType = $request->input('queryType', '');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = ModelLog::where('event', 'bulk-commodity-storage-change')
+        $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
             ->where('warehouse_id', $warehouseId);
 
         if ($queryCommodityName) {

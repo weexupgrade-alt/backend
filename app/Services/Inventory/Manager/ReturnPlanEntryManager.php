@@ -23,7 +23,7 @@ class ReturnPlanEntryManager extends InventoryManager
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $params = [
-                'event' => 'bulk-commodity-storage-change',
+                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => [
                     'change-type' =>  InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
                     'container_id' => implode('', $containers),

@@ -28,7 +28,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             ], $meta);
 
             $params = [
-                'event' => 'bulk-commodity-storage-change',
+                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
                 'warehouse_id'=> $changed['warehouseId'],
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,

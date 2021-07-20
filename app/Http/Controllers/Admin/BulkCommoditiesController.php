@@ -7,6 +7,7 @@ use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
+use App\InventoryLog;
 use App\ModelLog;
 use Illuminate\Http\Request;
 
@@ -31,7 +32,7 @@ class BulkCommoditiesController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = ModelLog::where('event', 'bulk-commodity-storage-change')
+        $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
             ->where('warehouse_id', $warehouseId);
 
         if ($queryCommodityName) {

@@ -381,7 +381,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'box_item_id' => $item->id,
                     'commodity_id' => $item->commodity_id,
                 ];
-                $log->event = 'bulk-storage-change';
+                $log->event = InventoryLog::EVENT_BULK_STORAGE_CHANGE;
 
                 // 满足扣减条件
                 if ($itemRemainCount >= 0) {

@@ -32,10 +32,6 @@ class InventoryLog extends AppModel
     //弃置
     const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
 
-
-
-
-
     const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
     const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
     const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
@@ -43,6 +39,9 @@ class InventoryLog extends AppModel
     const AREA_STACK = 'stack';
     const AREA_RACK = 'rack';
     const AREA_BULK = 'bulk';
+
+    const EVENT_BULK_COMMODITY_STORAGE_CHANGE = 'bulk-commodity-storage-change';
+    const EVENT_BULK_STORAGE_CHANGE = 'bulk-storage-change';
 
     protected $fillable = [
         'storage_area',

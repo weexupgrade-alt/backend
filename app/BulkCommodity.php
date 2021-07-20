@@ -127,7 +127,7 @@ class BulkCommodity extends Commodity implements Auditable
     {
         $this->logs()->save(
             ModelLog::build(
-                'bulk-commodity-storage-change',
+            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 array_merge(
                     [
                         'commodity_id' => $this->id,
@@ -406,7 +406,7 @@ class BulkCommodity extends Commodity implements Auditable
                         'commodity_id' => $item->commodity_id,
                     ];
 
-                    $log->event = 'bulk-commodity-storage-change';
+                    $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
                     $log->change_method = InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD;
 
                     $log->commodity_id = $commodity->id;
