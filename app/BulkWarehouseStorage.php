@@ -382,14 +382,27 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'commodity_id' => $item->commodity_id,
                 ];
                 $log->event = InventoryLog::EVENT_BULK_STORAGE_CHANGE;
+                $log->change_method = InventoryLog::METHOD_OUTBOUND;
+                $log->commodity_id = $item->commodity_id;
+                $log->commodity_name = $item->commodity->declareChineseName;
+                $log->commodity_barcode = $item->commodity->barCode;
+                $log->container_id = $container->id;
+                $log->container =$container->container_id;
+                $log->user_id = $item->commodity->user_id;
+
 
                 // 满足扣减条件
                 if ($itemRemainCount >= 0) {
                     $logMeta['count'] = $remainNeedCount;
+                    $log->deduce_quantity = $remainNeedCount;
+                    $log->before_quantity =  $item->mounted_count;
+                    $log->after_quantity =  $item->mounted_count - $remainNeedCount;
+
                     $log->meta = $logMeta;
                     $container->logs()->save($log);
 
                     $cache->cacheChangedStorage(
+                        $container->id,
                         $container->container_id,
                         $container->warehouse_id,
                         $box->tracking_no,
@@ -407,12 +420,18 @@ class BulkWarehouseStorage extends Model implements Auditable
                     break;
                 } else {
                     $logMeta['count'] = $item->mounted_count;
+
+                    $log->deduce_quantity = $remainNeedCount;
+                    $log->before_quantity =  $item->mounted_count;
+                    $log->after_quantity  =  0;
+
                     $log->meta = $logMeta;
                     $container->logs()->save($log);
 
                     $remainNeedCount = -$itemRemainCount;
 
                     $cache->cacheChangedStorage(
+                        $container->id,
                         $container->container_id,
                         $container->warehouse_id,
                         $box->tracking_no,
@@ -459,7 +478,7 @@ class BulkStorageCache
         return $this->changedStorages;
     }
 
-    public function cacheChangedStorage($containerID, $warehouseID, $tracking, $count)
+    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count)
     {
         /*
          * [
@@ -475,6 +494,7 @@ class BulkStorageCache
         foreach ($this->changedStorages as $key => $storage) {
             if (
                 $storage['container_id'] == $containerID &&
+                $storage['container'] == $container &&
                 $storage['warehouse_id'] == $warehouseID &&
                 $storage['tracking'] == $tracking
             ) {
@@ -485,6 +505,7 @@ class BulkStorageCache
         if (is_null($found)) {
             $this->changedStorages[] = [
                 'container_id' => $containerID,
+                'container' => $container,
                 'warehouse_id' => $warehouseID,
                 'tracking' => $tracking,
                 'count' => $count,

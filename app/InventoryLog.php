@@ -45,6 +45,9 @@ class InventoryLog extends AppModel
 
     const MIGRATION = 'migration';
 
+    const METHOD_PUTAWAY = 'putaway';
+    const METHOD_OUTBOUND = 'outbound';
+
     protected $fillable = [
         'storage_area',
         'changeMethod',
