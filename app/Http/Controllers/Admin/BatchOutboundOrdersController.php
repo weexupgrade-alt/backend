@@ -8,6 +8,7 @@ use App\OutboundOrder;
 use App\Commodity;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Services\ZFilesService;
 use DB;
 use App\Traits\ImagesToPdf;
 
@@ -22,11 +23,16 @@ class BatchOutboundOrdersController extends BaseController
 
         $imageUrls = $orders->map(function ($order) {
             return $order->sort_image_urls;
-        })->flatten();
+        })->flatten()->all();
 
-        $file = $this->imagesToPdf($imageUrls);
+        if (empty($imageUrls)) {
+            throw new LogicException('no labels found.');
+        }
 
-        return redirect('/labels-dir/' . basename($file));
+        $fileService = new ZFilesService();
+        $file = $fileService->batchPrintLabels($imageUrls);
+
+        return redirect('/labels-dir/' . $file);
     }
 
     public function index(Request $request)
