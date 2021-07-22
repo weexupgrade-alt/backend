@@ -123,6 +123,10 @@ class Helper
         }
     }
 
+    public static function randFloat($min=0, $max=1){
+        return $min + mt_rand()/mt_getrandmax() * ($max-$min);
+    }
+
     public static function divideMonths($start, $end)
     {
         $startMonth = Carbon::parse($start);

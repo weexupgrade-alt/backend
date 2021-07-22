@@ -51,7 +51,7 @@ class UnloadingFullManager extends ChargeManager
             $this->getUnloadingCharge(),
             $this->getLiveUnloadingCharge(),
             $this->getUnloadingBoxes(),
-            $this->getUnloadingSkus(),
+            // $this->getUnloadingSkus(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
