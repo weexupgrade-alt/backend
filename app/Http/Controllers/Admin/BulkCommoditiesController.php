@@ -7,6 +7,7 @@ use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
+use App\InventoryLog;
 use App\ModelLog;
 use Illuminate\Http\Request;
 
@@ -31,7 +32,7 @@ class BulkCommoditiesController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = ModelLog::where('event', 'bulk-commodity-storage-change')
+        $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
             ->where('warehouse_id', $warehouseId);
 
         if ($queryCommodityName) {
@@ -97,28 +98,28 @@ class BulkCommoditiesController extends BaseController
 
                 $log['count'] = $log->add_quantity > 0 ?  $log->add_quantity : $log->deduce_quantity;
                 switch($log->change_method) {
-                    case 'change-to-bulk-commodity':
+                    case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY :
                         $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
                         break;
-                    case 'change-to-common-commodity':
+                    case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY :
                         $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
                         break;
-                    case 'bulk-warehouse-entry':
+                    case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY :
                         $log['type'] =  $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
                         break;
-                    case 'return-plan-entry':
+                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY :
                         $log['type'] =  $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
                         break;
-                    case 'return-plan-delete':
+                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE :
                         $log['type'] =  $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
                         break;
-                    case 'bulk-commodity-discard':
+                    case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD :
                         $log['type'] =  $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
                         break;
-                    case 'bulk-outbound-order':
+                    case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER :
                         $log['type'] =  $isChinese ? '出库' : 'BULK OUTBOUND ORDER';
                         break;
-                    case 'return-plan-error':
+                    case  InventoryLog:: CHANGE_METHOD_RETURN_PLAN_ERROR:
                         $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
                         break;
                     default:

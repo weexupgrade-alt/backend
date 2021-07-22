@@ -32,10 +32,6 @@ class InventoryLog extends AppModel
     //弃置
     const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
 
-
-
-
-
     const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
     const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
     const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
@@ -43,6 +39,14 @@ class InventoryLog extends AppModel
     const AREA_STACK = 'stack';
     const AREA_RACK = 'rack';
     const AREA_BULK = 'bulk';
+
+    const EVENT_BULK_COMMODITY_STORAGE_CHANGE = 'bulk-commodity-storage-change';
+    const EVENT_BULK_STORAGE_CHANGE = 'bulk-storage-change';
+
+    const MIGRATION = 'migration';
+
+    const METHOD_PUTAWAY = 'putaway';
+    const METHOD_OUTBOUND = 'outbound';
 
     protected $fillable = [
         'storage_area',
@@ -105,9 +109,9 @@ class InventoryLog extends AppModel
                 return '退件订单入库';
             case static::CHANGE_METHOD_OUTBOUND_ORDER:
                 return '订单出库';
-            case 'migration':
+            case static::MIGRATION:
                 return '数据迁移';
-            case 'change-to-common-commodity':
+            case static:: CHANGE_METHOD_TO_COMMON_COMMODITY:
                 return '大宗货物转移';
             case  static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
