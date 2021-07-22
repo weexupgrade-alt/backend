@@ -20,12 +20,17 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
 
     public function saveInventoryLog()
     {
+        $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
+        $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
+
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
             $meta = array_merge([
                 'commodity_id' => $this->inventoryable->id,
                 'before_count' => $changed['beforeCount'],
-                'after_count' => $changed['afterCount']
+                'after_count' => $changed['afterCount'],
+                'container_id' => $containerIds,
+                'container' => $containers,
             ], $meta);
 
             $params = [
@@ -40,6 +45,8 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
                 'commodity_name' => $this->inventoryable->declareChineseName,
                 'commodity_barcode' => $this->inventoryable->barCode,
                 'user_id' => $this->inventoryable->user_id,
+                'container_id' => implode(',', $containerIds),
+                'container' => implode(',', $containers),
             ];
             $log = ModelLog::build($params);
             $this->inventoryable->logs()->save($log);
