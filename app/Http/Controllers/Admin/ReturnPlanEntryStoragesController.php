@@ -143,7 +143,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                         'after_quantity' => $afterCount,
                         'user_id' =>  $commodity->user_id,
                     ];
-                    $params['event'] = 'bulk-commodity-storage-change';
+                    $params['event'] = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
                     $params['meta'] = $meta;
 
                     $container->logs()->save(ModelLog::build($params));

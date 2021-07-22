@@ -46,6 +46,8 @@ class ProcessBulkStorageRecord extends Command
 
        $records =  ModelLog::whereNull('change_method')->get();
 
+
+
        foreach ($records AS $record) {
             $meta = $record->meta;
 
@@ -93,6 +95,11 @@ class ProcessBulkStorageRecord extends Command
                 $order = BulkOutboundOrder::where('orderId', $meta['order_id'])->first();
                 $record->order_id = $order->id;
                 $record->order_no = $meta['order_id'];
+                $record->change_method =  $order->type;
+            }
+
+            if (isset($meta['user_id'])) {
+                $record->user_id = $commodity->user_id;
                 $record->change_method =  $order->type;
             }
 

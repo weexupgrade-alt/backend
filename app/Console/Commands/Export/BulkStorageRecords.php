@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Export;
 
+use App\InventoryLog;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\OrderAddress;
 use App\OutboundOrder;
@@ -42,7 +43,7 @@ class BulkStorageRecords extends Command
      */
     public function handle()
     {
-        $logs = \App\ModelLog::where('event', 'bulk-commodity-storage-change')
+        $logs = \App\ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
             ->where('warehouse_id', 2)
             ->orderBy('id', 'desc')
             ->skip(1000 * $this->option('p'))

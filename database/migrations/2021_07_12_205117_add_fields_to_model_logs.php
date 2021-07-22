@@ -19,9 +19,9 @@ class AddFieldsToModelLogs extends Migration
             $table->integer('deduce_quantity')->nullable()->default(0)->after('add_quantity')->comment('减少数量');
             $table->integer('before_quantity')->nullable()->default(0)->after('deduce_quantity')->comment('修改前数量');
             $table->integer('after_quantity')->nullable()->default(0)->after('add_quantity')->comment('修改后数量');
-            $table->integer('commodity_id')->nullable()->after('after_quantity')->comment('商品id');
-            $table->string('commodity_name', 255)->nullable()->after('commodity_id')->comment('商品名称');
-            $table->string('commodity_barcode', 255)->nullable()->after('commodity_name')->comment('商品条码');
+            $table->integer('commodity_id')->nullable()->after('after_quantity')->comment('产品id');
+            $table->string('commodity_name', 255)->nullable()->after('commodity_id')->comment('产品名称');
+            $table->string('commodity_barcode', 255)->nullable()->after('commodity_name')->comment('产品条码');
             $table->integer('container_id')->nullable()->after('commodity_barcode')->comment('储位id');
             $table->string('container', 25)->nullable()->after('container_id')->comment('储位');
             $table->integer('order_id')->nullable()->after('container')->comment('订单id');
