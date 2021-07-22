@@ -421,7 +421,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 } else {
                     $logMeta['count'] = $item->mounted_count;
 
-                    $log->deduce_quantity = $remainNeedCount;
+                    $log->deduce_quantity = $logMeta['count'];
                     $log->before_quantity =  $item->mounted_count;
                     $log->after_quantity  =  0;
 
