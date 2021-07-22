@@ -33,7 +33,6 @@ class BulkCommodityManager extends InventoryManager
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
-        \Log::info('BulkCommodityManager: ' . collect($this->bulkWarehouseManager->changedStorages, true));
 
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
