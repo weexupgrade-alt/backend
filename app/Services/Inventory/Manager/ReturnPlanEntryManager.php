@@ -20,7 +20,6 @@ class ReturnPlanEntryManager extends InventoryManager
         $tracking = $this->inventoryable->trackingNumber();
         $userId = $this->inventoryable->userId();
         $type = $this->inventoryable->storageType();
-        \Log::info('return: ' . collect($this->bulkWarehouseManager->changedStorages, true));
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
