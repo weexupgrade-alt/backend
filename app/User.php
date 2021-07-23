@@ -31,6 +31,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     const ERP_SELLERBOOT = 'SellerBoot';
     const ERP_JSTERP = 'JSTERP';
     const ERP_YAYI = 'YAYI';
+    const ERP_JH = 'JH';
 
     const SALES_WAYFAIR = 'wayfair';
     const SALES_WALMART = 'walmart';
@@ -172,6 +173,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_SELLERBOOT,
             static::ERP_JSTERP,
             static::ERP_YAYI,
+            static::ERP_JH,
         ];
 
         // 用户自建ERP
@@ -179,7 +181,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             82115,
             81712,
             82141,
-            81672,
             81848,
             81999,
             82085,
