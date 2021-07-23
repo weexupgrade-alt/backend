@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use PhpParser\Node\Stmt\Continue_;
 use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel
@@ -314,6 +315,7 @@ class ShippingChannel
             // 2 如存在多个最小分区 且存在唯一自营和至少一个加盟 优先返回自营仓库
             // 3 如存在多个最小分区 且存在多个自营 优先返回序号最大的自营仓库
             // 4 如存在多个最小分区 且不存在自营 且存在多个加盟 优先返回序号最大的加盟仓库
+            if (!$zone) continue;
             if ($compareZone == null || $zone < $compareZone || ($zone == $compareZone && $warehouse->type == Warehouse::TYPE_OFFICIAL)) {
                 $compareZone = $zone;
                 $warehouseId = $warehouse->id;

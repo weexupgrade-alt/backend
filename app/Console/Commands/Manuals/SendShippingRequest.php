@@ -46,6 +46,13 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\DirectOrder::where('warehouse_id', 4)->where('order_type', 'direct_order')->where('state', 'sorted')->get();
+        foreach($orders as $order) {
+            $order->warehouse_id = 1;
+            $order->save();
+        }
+        exit();
+
         $entryIds = [13076,13082,13089];
         foreach($entryIds as $id) {
             $entry = \App\WarehouseEntry::find($id);
