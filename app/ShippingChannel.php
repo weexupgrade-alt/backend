@@ -613,9 +613,17 @@ class ShippingChannel
         return !$this->isInternationalChannel();
     }
 
-    public function getApiName($switch, ShippingOrderInterface $order)
+    /**
+     * get api instance
+     *
+     * @param $order \App\ShippingOrderInterface
+     * @return \App\Services\Logistics\Carrier
+     */
+    public function getApiClassInstance(ShippingOrderInterface $order)
     {
+        $apiName = $this->getAttribute('api');
         $apiParams = $this->getAttribute('api_params');
+        $switch = isset($apiParams['switch']) ? $apiParams['switch'] : [];
 
         foreach($switch as $every) {
             // 指定订单类，是否支持渠道接口配置根据用户ID切换
@@ -627,30 +635,15 @@ class ShippingChannel
             if ($inClass && ($forAllUsers || $inUsers)) {
                 // 类名与用户ID符合要求，第一个满足的API提取规则直接返回
                 if ($every['rule'] == 'absolute') {
-                    $apiParams = $every['api'];
+                    $apiName = $every['api'];
                     break;
                 } else if ($every['rule'] == 'random') {
                     if (!is_array($every['api'])) $every['api'] = [$every['api']];
-                    $apiParams = $every['api'][rand(0, count($every['api']) - 1)];
+                    $apiName = $every['api'][rand(0, count($every['api']) - 1)];
                     break;
                 }
             }
         }
-
-        return $apiParams;
-    }
-
-    /**
-     * get api instance
-     *
-     * @param $order \App\ShippingOrderInterface
-     * @return \App\Services\Logistics\Carrier
-     */
-    public function getApiClassInstance(ShippingOrderInterface $order)
-    {
-        $apiName = $this->getAttribute('api');
-        $swicth = isset($apiParams['switch']) ? $apiParams['switch'] : [];
-        $apiParams = $this->getApiName($swicth, $order);
 
         $apiClass = config('shipping.api.' . $apiName)['class'];
         $api = new $apiClass($order, $apiParams);
