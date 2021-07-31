@@ -99,7 +99,7 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         if ($request->hasFile('label_image')) {
-            $box->label_image_url = $request->label_image->store('images', 'qiniu');
+            $box->label_image_url = $request->label_image->store('images', 'oss');
             $box->save();
         }
 

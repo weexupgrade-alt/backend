@@ -332,7 +332,8 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             $res .= '/' . $k . '/' . $v;
         }
 
-        return '|watermark/2/text/' . $descB64 . '/fontsize/1800' . $res;
+        // return '/watermark,text_' . $descB64 . '/fontsize/1800' . $res;
+        return '';
     }
 
     public function itemsToDescription($val, $trackingNo = null, $containerId = null)
@@ -376,9 +377,9 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
         imagedestroy($image);
-        Storage::disk('qiniu')->put($fileKey, file_get_contents($filePath));
+        Storage::disk('oss')->put($fileKey, file_get_contents($filePath));
         $this->label_image_url = $fileKey;
-        $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($fileKey);
+        $originUrl = FileStorage::disk('oss')->downloadUrl($fileKey);
 
         return  $originUrl;
     }

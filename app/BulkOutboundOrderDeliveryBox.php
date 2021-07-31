@@ -55,16 +55,16 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $rawUrl = $this->attributes['label_image_url'];
 
         if ($rawUrl) {
-            $url = Helper::qiniuUrl($rawUrl);
+            $url = Helper::ossUrl($rawUrl);
 
             $order = BulkOutboundOrder::find($this->delivery->order_id);
             if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
                 // 需要打水印的订单；且label url不包含label-image-of；说明已打水印，此时label是个pdf，不用再image-to-pdf
                 return $url;
             } elseif ($this->delivery->isFedExChannel()) {
-                return route('images-to-pdf') . '?image-urls[]=' . $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
+                return route('images-to-pdf') . '?image-urls[]=' . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
             } elseif ($this->isAutoUpsLabel()) {
-                return route('images-to-pdf') . '?image-urls[]=' . $url . '?imageMogr2/rotate/90/thumbnail/1200x/crop/1200x1800';
+                return route('images-to-pdf') . '?image-urls[]=' . $url . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
             }
 
             return $url;
@@ -96,15 +96,16 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabelUrls()
     {
-        $url = QiniuStorage::disk('qiniu')->downloadUrl(
+        $url = FileStorage::disk('oss')->downloadUrl(
             $this->attributes['label_image_url']
         );
 
         if ($this->delivery->isFedExChannel()) {
-            return $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
+            return $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
         }
 
-        return $url . '?imageMogr2/rotate/90/thumbnail/1200x/crop/1200x1800';
+        return $url . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
+
     }
 
     public function isAutoUpsLabel()

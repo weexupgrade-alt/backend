@@ -921,7 +921,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getCn22FormUrlAttribute()
     {
         if (isset($this->attributes['cn22_form_url'])) {
-            return QiniuStorage::disk('qiniu')
+            return FileStorage::disk('oss')
                 ->downloadUrl($this->attributes['cn22_form_url'])
                 ->__toString();
         }
@@ -1033,7 +1033,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
         imagedestroy($image);
-        Storage::disk('qiniu')->put($fileKey, file_get_contents($filePath));
+        Storage::disk('oss')->put($fileKey, file_get_contents($filePath));
         $this->label_image_url = $fileKey;
 
         return $this->label_image_url;
@@ -1047,11 +1047,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function labelParams()
     {
         $desc = $this->itemsToDescription();
-        $descB64 = str_replace('/','_',str_replace('+', '-', base64_encode($desc)));
+        $descB64 = str_replace('==', '', str_replace('/','_',str_replace('+', '-', base64_encode($desc))));
 
         $watermarkParams = $this->getShippingChannel()->labelWaterMarkQueryParams();
 
-        return '|watermark/2/text/' . $descB64 .$watermarkParams;
+        //return '/watermark,text_' . $descB64 .$watermarkParams;
+        return '';
     }
 
     /**

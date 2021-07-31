@@ -39,6 +39,7 @@ class LogisticsService extends Carrier
             throw new LogicException($responseArray['errors']);
         }
 
+        \Log::info('label_response:' . var_export($responseArray, true));
         return $responseArray;
     }
 

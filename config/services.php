@@ -44,7 +44,7 @@ return [
     ],
 
     'logistics' => [
-        'server_uri' => env("LOGISTICS_URI", "http://127.0.0.1:5000/")
+        'server_uri' => env("LOGISTICS_URI", "http://zipto.dev.chareice.com:5000")
     ],
 
     'fedex' => [

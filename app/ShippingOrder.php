@@ -510,7 +510,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     public function getRawLabelImageUrlAttribute()
     {
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
-            return QiniuStorage::disk('qiniu')->downloadUrl($this->attributes['label_image_url']);
+            return FileStorage::disk('oss')->downloadUrl($this->attributes['label_image_url']);
         } else {
             return null;
         }
@@ -527,7 +527,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             return null;
         }
 
-        return 'imageMogr2' . $labelImageParams;
+        return 'x-oss-process=image' . $labelImageParams;
     }
 
     /**

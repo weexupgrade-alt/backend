@@ -3,6 +3,7 @@
 namespace App;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Storage;
 use LogicException;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
@@ -31,6 +32,27 @@ class Helper
 
         if (!starts_with($url, $qiniuDomains)) {
             $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($originUrl);
+        }
+
+        $originUrl = str_replace("iannil.net", "zipto.cn", $originUrl);
+
+        return $originUrl;
+    }
+
+
+    public static function ossUrl($originUrl)
+    {
+        $qiniuDomains = [
+            config('filesystems.disks.qiniu.domains.default'),
+            'cdn-assets.iannil.net',
+            'zipto.oss-cn-hongkong.aliyuncs.com'
+        ];
+
+        $url = str_replace(['https://', 'http://'], ['', ''], $originUrl);
+
+        if (!starts_with($url, $qiniuDomains)) {
+
+            $originUrl = FileStorage::disk('oss')->downloadUrl($originUrl);
         }
 
         $originUrl = str_replace("iannil.net", "zipto.cn", $originUrl);
@@ -79,14 +101,15 @@ class Helper
 
     public static function uploadBase64Image($b64Content, $key)
     {
-        $disk = QiniuStorage::disk('qiniu');
-        $token = $disk->uploadToken();
-        $uploadMgr = new UploadManager();
+        $disk = FileStorage::disk('oss');
+        // $token = $disk->uploadToken();
+        // $uploadMgr = new UploadManager();
         $fileContent = "data:image/jpeg;base64,{$b64Content}";
 
-        list($ret, $err) = $uploadMgr->putFile($token, $key, $fileContent);
+        list($ret, $err) = $disk->put($key, $fileContent);
 
         $msg = json_encode([$key, $ret, $err, $fileContent]);
+
         Helper::writeLog('upload-base64-images', $msg);
 
         if ($err !== null) {

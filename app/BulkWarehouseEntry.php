@@ -225,6 +225,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
     public function sortImageUrl($key, $box, $containerId)
     {
+
+
         $width = 1800;
         $height = 1200;
         $fontSize = 80;
@@ -239,11 +241,14 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
         $fileKey = 'sort-image-of-' . time();
         $filePath = public_path($fileKey . '.png');
+
         imagepng($image, $filePath);
         imagedestroy($image);
-        Storage::disk('qiniu')->put($fileKey, file_get_contents($filePath));
 
-        $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($fileKey);
+        FileStorage::disk('oss')->put($fileKey, file_get_contents($filePath));
+
+
+        $originUrl =  FileStorage::disk('oss')->downloadUrl($fileKey);
         return  $originUrl;
     }
 
@@ -283,6 +288,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
                 // TODO 卡车批次不打印label
                 if (!$isTruck) {
+
                     $container->sort_image_url = $this->sortImageUrl(
                         $warehouseBox->getMeta('key'),
                         $warehouseBox->getMeta('box'),

@@ -19,6 +19,7 @@
         "fruitcake/laravel-cors": "^2.0",
         "graham-campbell/markdown": "^12.0",
         "guzzlehttp/guzzle": "^6.2",
+        "iidestiny/laravel-filesystem-oss": "^2.1",
         "imangazaliev/didom": "^1.14",
         "laravel/framework": "^7.0",
         "laravel/helpers": "^1.2",
