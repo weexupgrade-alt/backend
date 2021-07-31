@@ -46,14 +46,28 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        exit();
-        $orders = \App\BulkOutboundOrder::where('user_id', 81473)
+        $orders = \App\BulkOutboundOrder::where('user_id', 82229)
             // ->where('type', 'wayfair')
-            ->where('created_at', '>=', '2021-06-01 00:00:00')
-            ->where('created_at', '<', '2021-07-01 00:00:00')
+            ->where('warehouse_id', 2)
+            ->where('created_at', '>=', '2021-07-24 00:00:00')
+            ->where('created_at', '<', '2021-07-28 00:00:00')
             ->get();
-        foreach ($orders as $order) {
+        foreach ($orders as $key => $order) {
+            if ($key == 0) {
+                $this->line("ID,OrderID,UserID,Type,SKU,Tracking,State,CreatedAt,WarehouseID");
+            }
             $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
+
+        $commodities = \App\BulkCommodity::where('user_id', '82360')->get();
+        foreach($commodities as $commodity) {
+            $storage = \App\BulkStorageBoxItem::where('commodity_id', $commodity->id)->first();
+            if ($storage) {
+                $this->line($commodity->id.' has storage...');
+                continue;
+            }
+            $commodity->delete();
         }
         exit();
 
