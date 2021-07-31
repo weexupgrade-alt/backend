@@ -7,6 +7,7 @@ use App\BulkCommodity;
 use App\InventoryLog;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
+use App\ModelLog;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Inventory\BulkWarehouseManager;
 
@@ -24,6 +25,44 @@ class CommodityManager extends InventoryManager
     public function setBulkCommodity(BulkCommodity $bulkCommodity)
     {
         $this->bulkCommodity = $bulkCommodity;
+    }
+
+    public function saveInventoryLog()
+    {
+
+        $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
+        $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
+
+        foreach ($this->bulkWarehouseManager->changedCount as $changed) {
+            $meta = is_array($this->meta) ? $this->meta : [$this->meta];
+            $meta = array_merge([
+                'commodity_id' => $changed['commodity']->id,
+                'before_count' => $changed['beforeCount'],
+                'after_count' => $changed['afterCount'],
+                'container' => $containers,
+                'container_id' => $containerIds
+            ], $meta);
+
+            $params = [
+                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'meta' => $meta,
+                'warehouse_id'=>$this->externalData['warehouse_id'],
+                'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'before_quantity' => $changed['beforeCount'],
+                'after_quantity' => $changed['afterCount'],
+                'commodity_id' => $changed['commodity']->id,
+                'commodity_name' => $changed['commodity']->declareChineseName,
+                'commodity_barcode' => $changed['commodity']->barCode,
+                'user_id' => $changed['commodity']->user_id,
+                'container_id' => implode(',', $containerIds),
+                'container' => implode(',', $containers),
+
+            ];
+            $log = ModelLog::build($params);
+            $changed['commodity']->logs()->save($log);
+        }
     }
 
     public function saveInventories()
@@ -52,6 +91,7 @@ class CommodityManager extends InventoryManager
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
         $res2 = $this->bulkWarehouseManager->putAway();
 
+        //记录dAONGoing
         return $res1 && $res2;
     }
 }
