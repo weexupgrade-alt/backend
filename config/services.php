@@ -47,6 +47,10 @@ return [
         'server_uri' => env("LOGISTICS_URI", "http://127.0.0.1:5000/")
     ],
 
+    'userpanel' => [
+        'server_uri' => env("USERPANEL_URI", "http://127.0.0.1:5000/")
+    ],
+
     'fedex' => [
         'client_id' => env('FEDEX_CLIENT_ID'),
         'secret_id' => env('FEDEX_SECRET_ID'),
