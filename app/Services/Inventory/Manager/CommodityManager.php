@@ -37,10 +37,11 @@ class CommodityManager extends InventoryManager
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
             $meta = array_merge([
                 'commodity_id' => $changed['commodity']->id,
+                'from_commmodity_id' => $this->inventoryable->id,
                 'before_count' => $changed['beforeCount'],
                 'after_count' => $changed['afterCount'],
                 'container' => $containers,
-                'container_id' => $containerIds
+                'container_id' => $containerIds,
             ], $meta);
 
             $params = [
