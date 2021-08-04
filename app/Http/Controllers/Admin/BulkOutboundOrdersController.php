@@ -295,7 +295,7 @@ class BulkOutboundOrdersController extends BaseController
         foreach ($order->deliveries as $delivery) {
             foreach ($delivery->boxes as $box) {
                 if ($box->isAutoUpsLabel()) {
-                    $imageUrls[] = $box->getLabelUrls();
+                    $imageUrls[] = $box->getLabelImageUrl();
                 }
             }
         }

@@ -52,25 +52,39 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabelImageUrlAttribute()
     {
+        $this->getLabelImageUrl();
+    }
+
+    public function getLabelImageUrl($force=null)
+    {
         $rawUrl = $this->attributes['label_image_url'];
 
-        if ($rawUrl) {
-            $url = Helper::qiniuUrl($rawUrl);
+        if (!$rawUrl) {
+            return null;
+        }
 
-            $order = BulkOutboundOrder::find($this->delivery->order_id);
-            if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
-                // 需要打水印的订单；且label url不包含label-image-of；说明已打水印，此时label是个pdf，不用再image-to-pdf
-                return $url;
-            } elseif ($this->delivery->isFedExChannel()) {
-                return route('images-to-pdf') . '?image-urls[]=' . $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
-            } elseif ($this->isAutoUpsLabel()) {
-                return route('images-to-pdf') . '?image-urls[]=' . $url . '?imageMogr2/rotate/90/thumbnail/1200x/crop/1200x1800';
-            }
+        $url = Helper::qiniuUrl($rawUrl);
+        $order = BulkOutboundOrder::find($this->delivery->order_id);
 
+        // 需要打水印的订单；且label url不包含label-image-of；说明已打水印，此时label是个pdf，不用再image-to-pdf
+        if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
             return $url;
         }
 
-        return null;
+        $prefix = '';
+        if ($force === 'pdf') {
+            $prefix = route('images-to-pdf') . '?image-urls[]=';
+        }
+
+        if ($this->delivery->isFedExChannel()) {
+            return $prefix . $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
+        }
+
+        if ($this->isAutoUpsLabel()) {
+            return $prefix . $url . '?imageMogr2/rotate/90/thumbnail/1200x/crop/1200x1800';
+        }
+
+        return $url;
     }
 
     public function barcodesImage()
@@ -92,19 +106,6 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         imagedestroy($image);
 
         return $path;
-    }
-
-    public function getLabelUrls()
-    {
-        $url = QiniuStorage::disk('qiniu')->downloadUrl(
-            $this->attributes['label_image_url']
-        );
-
-        if ($this->delivery->isFedExChannel()) {
-            return $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
-        }
-
-        return $url . '?imageMogr2/rotate/90/thumbnail/1200x/crop/1200x1800';
     }
 
     public function isAutoUpsLabel()

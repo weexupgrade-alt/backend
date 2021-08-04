@@ -46,6 +46,28 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\OutboundOrder::query()
+            ->where('state', 'uncharged')
+            ->orderBy('charged_failed_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
+        foreach ($orders as $order) {
+            try {
+                $order->charge();
+            } catch (\Exception $ex) {
+                $order->charged_error = $ex->getMessage();
+            }
+            if (!$order->charged_failed_at){
+                try {
+                    $order->getShippingPrice();
+                } catch (\Exception $ex) {
+                    $order->charged_error = $ex->getMessage();
+                }
+            }
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
+
         $orders = \App\BulkOutboundOrder::where('user_id', 82229)
             // ->where('type', 'wayfair')
             ->where('warehouse_id', 2)
@@ -68,28 +90,6 @@ class SendShippingRequest extends Command
                 continue;
             }
             $commodity->delete();
-        }
-        exit();
-
-        $orders = \App\OutboundOrder::query()
-            ->where('state', 'uncharged')
-            ->orderBy('charged_failed_at', 'desc')
-            ->orderBy('id', 'desc')
-            ->get();
-        foreach ($orders as $order) {
-            try {
-                $order->charge();
-            } catch (\Exception $ex) {
-                $order->charged_error = $ex->getMessage();
-            }
-            if (!$order->charged_failed_at){
-                try {
-                    $order->getShippingPrice();
-                } catch (\Exception $ex) {
-                    $order->charged_error = $ex->getMessage();
-                }
-            }
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
         }
         exit();
 
