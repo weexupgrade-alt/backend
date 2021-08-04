@@ -1424,12 +1424,19 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $service = new ZFilesService();
 
         foreach ($this->deliveryBoxes() as $box) {
-            if (!$box->getLabelImageUrl('pdf')) {
+            $pdfUrl = $box->getLabelImageUrl('pdf');
+
+            if (!$pdfUrl) {
+                continue;
+            }
+
+            if (!str_contains($pdfUrl, 'label-image-of-')) {
+                Helper::WriteLog('bulk_outbound_orders_watermark', $this->orderId . ',' . $this->warehouse_id. ", Alreay watermarked, Skip...");
                 continue;
             }
 
             $watermarkImage = $box->barcodesImage();
-            $markedUrl = $service->watermarkPDF($watermarkImage, $box->getLabelImageUrl('pdf'));
+            $markedUrl = $service->watermarkPDF($watermarkImage, $pdfUrl);
 
             if ($markedUrl) {
                 $box->label_image_url = $markedUrl;

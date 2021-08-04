@@ -7,6 +7,7 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
+use App\Console\Commands\Manuals\MatchBulkOutboundOrderWatermark;
 use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
@@ -67,6 +68,7 @@ class Kernel extends ConsoleKernel
         MatchBulkWarehouseStorage::class,
         MatchBulkStorageTruckToNormal::class,
         MatchCommoditySortingCount::class,
+        MatchBulkOutboundOrderWatermark::class,
         MatchOutboundOrderWarehouseID::class,
         MatchWarehouseEntryWarehouseID::class,
         ScanOutboundOrder::class,
