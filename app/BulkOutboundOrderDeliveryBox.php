@@ -52,7 +52,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabelImageUrlAttribute()
     {
-        $this->getLabelImageUrl();
+        return $this->getLabelImageUrl('pdf');
     }
 
     public function getLabelImageUrl($force=null)

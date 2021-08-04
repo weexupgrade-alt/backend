@@ -46,6 +46,14 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\BulkOutboundOrder::whereIn('type', [\App\BulkOutboundOrder::TYPE_WAYFAIR,\App\BulkOutboundOrder::TYPE_HOMEDEPOT,\App\BulkOutboundOrder::TYPE_OVERSTOCK,])
+            ->where('state', 'waiting_for_ship')
+            ->get();
+        foreach($orders as $order) {
+            $order->markBarcodesToPDF();
+        }
+        exit();
+
         $orders = \App\OutboundOrder::query()
             ->where('state', 'uncharged')
             ->orderBy('charged_failed_at', 'desc')

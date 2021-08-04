@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Exception;
 use Helper;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
@@ -24,6 +25,11 @@ class ZFilesService
     public function watermarkPDF($watermark, $pdfUrl, $output = "", $link = true)
     {
         try {
+            if (!str_contains($pdfUrl, 'label-image-of-')) {
+                Helper::WriteLog('zfile-service', "Request[watermarkPDF]: Alreay watermarked, Skip...");
+                return null;
+            }
+
             Helper::WriteLog('zfile-service', "Request[watermarkPDF]: " . json_encode([$pdfUrl, $output]));
 
             $response = $this->client->request('POST', '/watermark-pdf', [
@@ -48,6 +54,10 @@ class ZFilesService
             Helper::WriteLog('zfile-service', "Response[watermarkPDF]: " . $body);
 
             $jo = json_decode($body, true);
+
+            if (!$jo['data']['key']) {
+                return null;
+            }
 
             if ($link) {
                 return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $jo['data']['key'];
@@ -85,6 +95,10 @@ class ZFilesService
             Helper::WriteLog('zfile-service', "Response[generatePDF]: " . $body);
 
             $jo = json_decode($body, true);
+
+            if (!$jo['data']['key']) {
+                return null;
+            }
 
             if ($link) {
                 return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $jo['data']['key'];
