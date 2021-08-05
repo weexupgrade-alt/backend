@@ -48,10 +48,10 @@ class MatchBulkOutboundOrderWatermark extends Command
             \App\BulkOutboundOrder::TYPE_OVERSTOCK,
         ];
         $query = \App\BulkOutboundOrder::whereIn('type', $types)
-            ->where('state', 'waiting_for_ship')
-            ->whereHas('boxes', function ($query) {
-                return $query->where('label_image_url', 'like', '%label-image-of-%');
-            });
+            ->where('state', 'waiting_for_ship');
+            // ->whereHas('boxes', function ($query) {
+            //     return $query->where('label_image_url', 'like', '%label-image-of-%');
+            // });
 
         if ($this->option('userid') != 0) {
             $query = $query->where('user_id', $this->option('userid'));

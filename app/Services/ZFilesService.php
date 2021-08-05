@@ -25,11 +25,6 @@ class ZFilesService
     public function watermarkPDF($watermark, $pdfUrl, $output = "", $link = true)
     {
         try {
-            if (!str_contains($pdfUrl, 'label-image-of-')) {
-                Helper::WriteLog('zfile-service', "Request[watermarkPDF]: Alreay watermarked, Skip...");
-                return null;
-            }
-
             Helper::WriteLog('zfile-service', "Request[watermarkPDF]: " . json_encode([$pdfUrl, $output]));
 
             $response = $this->client->request('POST', '/watermark-pdf', [

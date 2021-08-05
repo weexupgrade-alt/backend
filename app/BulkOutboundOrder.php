@@ -13,6 +13,7 @@ use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Sales\WayfairService;
 use App\Services\ZFilesService;
+use Illuminate\Support\Facades\Redis;
 use Carbon\Carbon;
 
 class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
@@ -1430,7 +1431,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 continue;
             }
 
-            if (!str_contains($pdfUrl, 'label-image-of-')) {
+            if (Redis::SISMEMBER('bulk_outbound_orders_watermarked', $box->id)) {
                 Helper::WriteLog('bulk_outbound_orders_watermark', $this->orderId . ',' . $this->warehouse_id. ", Alreay watermarked, Skip...");
                 continue;
             }
@@ -1441,6 +1442,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if ($markedUrl) {
                 $box->label_image_url = $markedUrl;
                 $box->save();
+                Redis::SADD('bulk_outbound_orders_watermarked', $box->id);
                 @unlink($watermarkImage);
             }
         }
