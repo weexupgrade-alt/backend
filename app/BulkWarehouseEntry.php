@@ -335,4 +335,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $currentWarehouse
         );
     }
+
+    public function getTotalItemsRealCountAttribute()
+    {
+        return $this->items->sum('mounted_count');
+    }
 }
