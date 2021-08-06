@@ -328,6 +328,7 @@ trait WarehouseEntriesController
                     'declareValue',
                     'weight',
                     'barCode',
+                    'is_in_order',
                 ]);
             });
         }

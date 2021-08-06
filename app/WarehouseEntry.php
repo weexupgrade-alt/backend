@@ -160,16 +160,6 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
 
-    public function scopeShipping($query)
-    {
-        return $query->whereIn('state', static::userShippingState());
-    }
-
-    public function getTotalItemsCountAttribute()
-    {
-        return $this->items->sum('count');
-    }
-
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
@@ -178,6 +168,16 @@ class WarehouseEntry extends AppModel implements Auditable
     public function reservation()
     {
         return $this->morphOne(Reservation::class, 'reservable');
+    }
+
+    public function scopeShipping($query)
+    {
+        return $query->whereIn('state', static::userShippingState());
+    }
+
+    public function getTotalItemsCountAttribute()
+    {
+        return $this->items->sum('count');
     }
 
     public function getTotalItemsRealCountAttribute()

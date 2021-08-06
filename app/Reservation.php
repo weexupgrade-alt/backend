@@ -37,15 +37,19 @@ class Reservation extends Model implements Auditable
                         ->where('end_at', '>=', $end);
                     });
             });
+
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
         }
+
         $reservation_exist = $query->first();
+
         return !!$reservation_exist;
     }
 
     public static function checkEntryIdValid($entryId) {
         $entryModelName = $entryId[0] == 'B' ? 'App\BulkWarehouseEntry' : 'App\WarehouseEntry';
+
         return (new $entryModelName)::where('entryId', $entryId)->first();
     }
 }
