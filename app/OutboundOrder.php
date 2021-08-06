@@ -909,7 +909,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return null;
         }
 
-        $labelImage = $imageUrl . $this->labelParams();
+
+        $labelImage = $imageUrl.$this->labelParams();
+        $labelImage = Helper::ossWaterMark($labelImage);
 
         if ($this->needBarCodeOnLabel()) {
             $labelImage = $this->addBarCodeToImage($labelImage);
@@ -1047,12 +1049,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function labelParams()
     {
         $desc = $this->itemsToDescription();
+
         $descB64 = str_replace('==', '', str_replace('/','_',str_replace('+', '-', base64_encode($desc))));
 
         $watermarkParams = $this->getShippingChannel()->labelWaterMarkQueryParams();
 
-        //return '/watermark,text_' . $descB64 .$watermarkParams;
-        return '';
+
+        return '/watermark,text_' . $descB64 .$watermarkParams;
+
     }
 
     /**

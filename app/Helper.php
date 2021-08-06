@@ -60,6 +60,21 @@ class Helper
         return $originUrl;
     }
 
+    /**
+     * oss图片水印处理
+     *
+     * @param [type] $originUrl
+     * @return void
+     */
+    public static function ossWaterMark($originUrl) {
+        //获取文件名称
+        $info = parse_url($originUrl);
+        $path = str_replace("/", "", $info['path']);
+        $url = config('services.logistics.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
+        $res  = file_get_contents($url);
+        return $res;
+    }
+
     public static function getRouteOfAction($action)
     {
         $currentRouteName = \Route::getCurrentRoute()->getName();
