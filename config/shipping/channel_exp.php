@@ -1,9 +1,9 @@
 <?php
 
 $watermarkParams = [
-    'gravity' => 'NorthEast',
-    'dx' => '46',
-    'dy' => '550'
+    'g' => 'ne',
+    'x' => '46',
+    'y' => '550'
 ];
 
 return [
