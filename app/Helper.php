@@ -63,7 +63,7 @@ class Helper
     /**
      * oss图片水印处理
      *
-     * @param [type] $originUrl
+     * @param string $originUrl
      * @return void
      */
     public static function ossWaterMark($originUrl) {

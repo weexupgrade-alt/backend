@@ -323,17 +323,17 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $descB64 = str_replace('/', '_', str_replace('+', '-', base64_encode($desc)));
 
         $watermarkParams = [
-            'gravity' => 'NorthEast',
-            'dx' => '0',
-            'dy' => '100',
+            'g' => 'ne',
+            'x' => '0',
+            'y' => '100',
         ];
         $res = '';
         foreach ($watermarkParams as $k => $v) {
             $res .= '/' . $k . '/' . $v;
         }
 
-        // return '/watermark,text_' . $descB64 . '/fontsize/1800' . $res;
-        return '';
+        return '/watermark,text_' . $descB64 . '/fontsize/1800' . $res;
+
     }
 
     public function itemsToDescription($val, $trackingNo = null, $containerId = null)
