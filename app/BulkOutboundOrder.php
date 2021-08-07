@@ -684,6 +684,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             // 发货信息中包含的货物
+            $year = date('Y');
+            $month = date('m');
             foreach ($items as $item) {
                 $commodity = BulkCommodity::query()
                     ->withoutDisabled()
@@ -708,7 +710,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $newBox->tracking_no = $boxData['tracking_no'];
 
             if (isset($boxData['label_image_base64'])) {
-                $key = 'label-image-of-' . rand(1000, 9999) . '-' . $this->getOrderId();
+                $key = "label-images/{$year}/{$month}/label-image-of-" . rand(1000, 9999) . '-' . $this->getOrderId();
                 $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
             }
 
