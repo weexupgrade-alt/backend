@@ -69,7 +69,7 @@ trait WarehouseEntriesController
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
-        } else if ($isOfficialShipper == 'false') {
+        } else if ($isOfficialShipper =') {
             $resourcesQuery->where('is_official_shipper', false);
         }
 

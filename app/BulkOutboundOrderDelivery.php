@@ -12,6 +12,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
+    protected $shipping_channel;
+
     const TYPE_SHIPPING_CHANNEL_UPS = 'ups';
     const TYPE_SHIPPING_CHANNEL_FEDEX = 'fedex';
     const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
@@ -280,28 +282,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         }
 
         foreach ($this->boxes as $boxIndex => $box) {
-            $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-            $api = $this->getChannelApi($channel, $adapter);
-
-            // 三方支付
-            if ($this->isBillThirdParty()) {
-                $api->setBillThirdPartyInApi($this->order->type);
-            }
-
-            try {
-                $result = $api->getLabel();
-            } catch (LogicException $exception) {
-                throw new LogicException(
-                    '箱子' . ($boxIndex + 1) . '：' . $exception->getMessage()
-                );
-            }
-
-            $box->tracking_no = $result['trackingNumber'];
-            $box->label_image_url = $result['labelUrl'];
-
-            $box->meta = array_merge($box->meta ?? [], ['ups_label' => true]);
-
-            $box->save();
+            $box->getLabel($channel, $boxIndex);
         }
     }
 
@@ -312,6 +293,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function getShippingChannel()
     {
+        $order = $this->order;
         $channelKey = $this->shipping_channel_key;
 
         if ($channelKey == static::TYPE_SHIPPING_CHANNEL_UPS) {
@@ -323,12 +305,13 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         }
 
         if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $channelKey) {
-            $s = $this->shipping_channel;
-        } else {
-            $s = ShippingChannel::get($channelKey, true);
+            return $this->shipping_channel;
         }
 
-        return $s;
+        $this->shipping_channel = ShippingChannel::get($channelKey, true);
+        $this->shipping_channel->mergeUserConfigChannels("bulk_outbound_order", $order->user_id);
+
+        return $this->shipping_channel;
     }
 
     public function resetBaseShippingCharge()

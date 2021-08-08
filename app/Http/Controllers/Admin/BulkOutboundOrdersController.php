@@ -287,28 +287,6 @@ class BulkOutboundOrdersController extends BaseController
         return redirect('/labels-dir/' . basename($localFilePath));
     }
 
-    public function getLabels($id)
-    {
-        $order = BulkOutboundOrder::find($id);
-        $imageUrls = [];
-
-        foreach ($order->deliveries as $delivery) {
-            foreach ($delivery->boxes as $box) {
-                if ($box->isAutoUpsLabel()) {
-                    $imageUrls[] = $box->getLabelImageUrl();
-                }
-            }
-        }
-
-        if (empty($imageUrls)) {
-            return $this->response([], '无可打印的Label', 400);
-        }
-
-        $file = $this->imagesToPdf($imageUrls);
-
-        return redirect('/labels-dir/' . basename($file));
-    }
-
     public function printPickList($id)
     {
         $order = BulkOutboundOrder::find($id);
@@ -337,16 +315,38 @@ class BulkOutboundOrdersController extends BaseController
 
     public function update($id, Request $request)
     {
-        $order = BulkOutboundOrder::find($id);
         $tray_count = $request->input('tray_count');
 
+        $order = BulkOutboundOrder::find($id);
         $order->meta = array_merge($order->meta ?? [], ['tray_count' => $tray_count]);
         $order->save();
 
         return $this->response();
     }
 
-    public function getLabel($id)
+    public function getLabels($id)
+    {
+        $order = BulkOutboundOrder::find($id);
+        $imageUrls = [];
+
+        foreach ($order->deliveries as $delivery) {
+            foreach ($delivery->boxes as $box) {
+                if ($box->isAutoUpsLabel()) {
+                    $imageUrls[] = $box->getLabelImageUrl();
+                }
+            }
+        }
+
+        if (empty($imageUrls)) {
+            return $this->response([], '无可打印的Label', 400);
+        }
+
+        $file = $this->imagesToPdf($imageUrls);
+
+        return redirect('/labels-dir/' . basename($file));
+    }
+
+    public function getLabel($id, Request $request)
     {
         $order = BulkOutboundOrder::find($id);
         $order->getLabel();

@@ -113,8 +113,35 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         return $this->meta['ups_label'] ?? false;
     }
 
-    public function getLabel()
+    public function getLabel($channel=null, $boxIndex=null)
     {
+        $delivery = BulkOutboundOrderDelivery::find($this->delivery_id);
+
+        $channel = $channel ?: $delivery->getShippingChannel();
+        $boxIndex = $boxIndex ?: $this->id;
+
+        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
+        $api = $$delivery->getChannelApi($channel, $adapter);
+
+        // 三方支付
+        if ($$delivery->isBillThirdParty()) {
+            $api->setBillThirdPartyInApi($delivery->order->type);
+        }
+
+        try {
+            $result = $api->getLabel();
+        } catch (LogicException $exception) {
+            throw new LogicException(
+                '箱子' . ($boxIndex + 1) . '：' . $exception->getMessage()
+            );
+        }
+
+        $this->tracking_no = $result['trackingNumber'];
+        $this->label_image_url = $result['labelUrl'];
+
+        $this->meta = array_merge($this->meta ?? [], ['ups_label' => true]);
+
+        $this->save();
     }
 
     public function calculateBoxTotalWeight()

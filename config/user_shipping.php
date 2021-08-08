@@ -154,6 +154,16 @@ return [
       "deny" => ["*"],
       "operate" => "or",
     ],
+    "82170" => [
+      "allow" => ["*"],
+      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
+      "operate" => "and",
+      "settings" => [
+        "FedEx" => [
+          "vol_weight_parameter" => 6000
+        ]
+      ]
+    ],
     "default" => [
       "allow" => ["*"],
       "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
