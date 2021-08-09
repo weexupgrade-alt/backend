@@ -40,13 +40,12 @@ return [
     ],
 
     'zfiles' => [
-        'server_uri' => env("FILE_SERVER_URI", "http://127.0.0.1:8080/")
+        'server_uri' => env("FILE_SERVER_URI", "http://127.0.0.1:8080/"),
+        'server_uri_js' => env("FILE_SERVER_URI_JS", "http://127.0.0.1:4000/"),
     ],
 
     'logistics' => [
-        'server_uri' => env("LOGISTICS_URI", "http://zipto.dev.chareice.com:5000"),
-        'server_uri_js' => env("LOGISTICS_URI", "http://127.0.0.1:4000")
-
+        'server_uri' => env("LOGISTICS_URI", "http://127.0.0.1:5000/")
     ],
 
     'fedex' => [
