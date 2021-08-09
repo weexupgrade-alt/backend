@@ -121,10 +121,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $boxIndex = $boxIndex ?: $this->id;
 
         $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
-        $api = $$delivery->getChannelApi($channel, $adapter);
+        $api = $delivery->getChannelApi($channel, $adapter);
 
         // 三方支付
-        if ($$delivery->isBillThirdParty()) {
+        if ($delivery->isBillThirdParty()) {
             $api->setBillThirdPartyInApi($delivery->order->type);
         }
 
