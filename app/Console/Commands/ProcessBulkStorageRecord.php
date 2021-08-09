@@ -44,7 +44,7 @@ class ProcessBulkStorageRecord extends Command
     public function handle()
     {
 
-       $records =  ModelLog::whereNull('change_method')->get();
+       $records =  ModelLog::whereNull('change_method')->orderBy('id', 'desc')->get();
 
 
 
@@ -53,8 +53,10 @@ class ProcessBulkStorageRecord extends Command
 
             if (isset($meta['container_id'])) {
                 $container = BulkWarehouseStorage::where('container_id', $meta['container_id'])->first();
-                $record->container_id = $container->id ?? 0;
-                $record->container = $meta['container_id'];
+                if ($container) {
+                    $record->container_id = $container->id ?? 0;
+                    $record->container = $meta['container_id'];
+                }
             }
 
             if(isset($meta['after_count']) && isset($meta['before_count'])) {
@@ -77,25 +79,30 @@ class ProcessBulkStorageRecord extends Command
 
             if (isset($meta['commodity_id'])) {
                 $commodity = BulkCommodity::find($meta['commodity_id']);
-                $record->commodity_id = $meta['commodity_id'];
-                $record->commodity_name = $commodity->declareChineseName ?? '';
-                $record->commodity_barcode = $commodity->barCode ?? '';
-                $record->user_id = $commodity->user_id ?? 0;
+                if ($commodity) {
+                    $record->commodity_id = $meta['commodity_id'];
+                    $record->commodity_name = $commodity->declareChineseName ?? '';
+                    $record->commodity_barcode = $commodity->barCode ?? '';
+                    $record->user_id = $commodity->user_id ?? 0;
+                }
             }
 
             if (isset($meta['entryId'])) {
                 $entry = BulkWarehouseEntry::where('entryId', $meta['entryId'])->first();
-                $record->entry_id = $entry->id;
-                $record->entry_no = $meta['entryId'];
-                $record->change_method = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
-
+                if ($entry) {
+                    $record->entry_id = $entry->id;
+                    $record->entry_no = $meta['entryId'];
+                    $record->change_method = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
+                }
             }
 
             if (isset($meta['order_id'])) {
                 $order = BulkOutboundOrder::where('orderId', $meta['order_id'])->first();
-                $record->order_id = $order->id;
-                $record->order_no = $meta['order_id'];
-                $record->change_method =  $order->type;
+                if ($order) {
+                    $record->order_id = $order->id;
+                    $record->order_no = $meta['order_id'];
+                    $record->change_method =  $order->type;
+                }
             }
 
             if (isset($meta['user_id'])) {
