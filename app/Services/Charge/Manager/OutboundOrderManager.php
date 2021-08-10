@@ -55,6 +55,30 @@ class OutboundOrderManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $meta);
     }
 
+    private function rawShippingCharge()
+    {
+        $shippingResult = $this->chargeable->getShippingPrice(true);
+        $shippingCharge = $shippingResult["shipping_price"];
+        $channel = $shippingResult["channel"];
+
+        $this->meta['charged_meta'] = $channel->getChargeable();
+
+        // 基础价格是单价，则基础价格要乘以订单重量
+        if ($channel->getAttribute('use_price_unit')) {
+            $priceTableUnit = $channel->getAttribute('price_table_weight_unit', 'g');
+            $shippingCharge *= (new WeightConverter($this->chargeable->weight, 'g'))->getWeightInUnit($priceTableUnit);
+        }
+
+        // 基础价格存在最低价，则基础价格要取最低价与计算价格中较大的那个
+        $hasLowest = $channel->getAttribute('lowest_price');
+        $zone = $channel->getAttribute('zone');
+        if ($hasLowest && $zone) {
+            $shippingCharge = ($shippingCharge > $hasLowest["z{$zone}"]) ? $shippingCharge : $hasLowest["z{$zone}"];
+        }
+
+        return $shippingCharge;
+    }
+
     public function getShippingCharge()
     {
         $chargeName = static::CHARGE_NAME_SHIPPING;
@@ -64,24 +88,7 @@ class OutboundOrderManager extends ChargeManager
         if ($this->isManualPriceTable()) {
             $shippingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
-            $shippingResult = $this->chargeable->getShippingPrice(true);
-            $shippingCharge = $shippingResult["shipping_price"];
-            $channel = $shippingResult["channel"];
-
-            $this->meta['charged_meta'] = $channel->getChargeable();
-
-            // 基础价格是单价，则基础价格要乘以订单重量
-            if ($channel->getAttribute('use_price_unit')) {
-                $priceTableUnit = $channel->getAttribute('price_table_weight_unit', 'g');
-                $shippingCharge *= (new WeightConverter($this->chargeable->weight, 'g'))->getWeightInUnit($priceTableUnit);
-            }
-
-            // 基础价格存在最低价，则基础价格要取最低价于计算价格中较大的那个
-            $hasLowest = $channel->getAttribute('lowest_price');
-            $zone = $channel->getAttribute('zone');
-            if ($hasLowest && $zone) {
-                $shippingCharge = ($shippingCharge > $hasLowest["z{$zone}"]) ? $shippingCharge : $hasLowest["z{$zone}"];
-            }
+            $shippingCharge = $this->rawShippingCharge();
 
             // TODO 渠道单独设置，待处理
             if ($this->chargeable->getShippingChannel()->getAttribute('api') == 'zipto_exp') {
@@ -254,7 +261,7 @@ class OutboundOrderManager extends ChargeManager
             }
 
             if ($channel->getAttribute('service_charge_rate', 0)) {
-                $serviceCharge = $this->chargeable->getShippingPrice();
+                $serviceCharge = $this->rawShippingCharge();
                 $options = [
                     'rate' => [
                         'value' => $this->chargeable->getServiceChargeRate(),
@@ -282,7 +289,7 @@ class OutboundOrderManager extends ChargeManager
                 return null;
             }
 
-            $fuelCharge = $this->chargeable->getShippingPrice();
+            $fuelCharge = $this->rawShippingCharge();
             $options = [
                 'rate' => [
                     'value' => $fuelRate,
