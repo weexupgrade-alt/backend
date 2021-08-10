@@ -1035,7 +1035,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
         imagedestroy($image);
-        Storage::disk('oss')->put($fileKey, file_get_contents($filePath));
+        FileStorage::disk('oss')->put($fileKey, file_get_contents($filePath));
         $this->label_image_url = $fileKey;
 
         return $this->label_image_url;
