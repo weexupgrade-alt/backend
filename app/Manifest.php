@@ -113,4 +113,47 @@ class Manifest extends Model implements Auditable
 
         return $this->wordToPdf($replaces, $filename);
     }
+
+    public function setDomesticUrlAttribute($value) {
+        $this->attributes['domestic_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
+    }
+
+    public function setInternationalUrlAttribute($value) {
+        $this->attributes['international_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
+    }
+
+
+
+    public function getDomesticUrlAttribute()
+    {
+
+        $rawUrl = $this->attributes['domestic_url'];
+        if ($rawUrl) {
+            return Helper::ossUrl($rawUrl);
+        }
+
+        return null;
+    }
+
+
+
+    public function getInternationalUrlAttribute()
+    {
+
+        $rawUrl = $this->attributes['international_url'];
+        if ($rawUrl) {
+            return Helper::ossUrl($rawUrl);
+        }
+        return null;
+    }
+
+    public function getOsmUrlAttribute()
+    {
+
+        $rawUrl = $this->attributes['osm_url'];
+        if ($rawUrl) {
+            return Helper::ossUrl($rawUrl);
+        }
+        return null;
+    }
 }

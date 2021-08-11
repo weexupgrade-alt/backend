@@ -40,10 +40,8 @@ trait WordToPdf
         @unlink($storage . '.docx');
 
         $disk = FileStorage::disk('oss');
-        $token = $disk->uploadToken();
-        $uploadMgr = new UploadManager();
-        list($res, $err) = $uploadMgr->putFile($token, ($filename . '.pdf'), ($storage . '.pdf'));
 
+        list($res, $err) = $disk->put(($filename . '.pdf'), ($storage . '.pdf'));
         return FileStorage::disk('oss')->downloadUrl($res['key'])->__toString();
     }
 }
