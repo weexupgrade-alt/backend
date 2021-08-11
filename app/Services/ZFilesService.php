@@ -38,7 +38,7 @@ class ZFilesService
                         'contents' => $pdfUrl,
                     ],
                     [
-                        'name' => 'qiniu_key',
+                        'name' => 'oss_key',
                         'contents' => $output,
                     ],
                 ]
@@ -81,7 +81,7 @@ class ZFilesService
             $response = $this->client->request('POST', '/generate-pdf', [
                 'form_params' => [
                     'item_urls' => implode('|.|', $itemUrls),
-                    'qiniu_key' => $output,
+                    'oss_key' => $output,
                 ]
             ]);
 
