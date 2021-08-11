@@ -49,8 +49,8 @@ class ZFilesService
 
             $jo = json_decode($body, true);
 
-            if ($link) {
-                return 'http://' . config('filesystems.disks.oss.endpoint') . '/' . $jo['data']['key'];
+            if ($link && isset($jo['data']['key'])) {
+                return config('filesystems.disks.oss.endpoint') . '/' . $jo['data']['key'];
             }
 
             return $jo;
@@ -86,8 +86,8 @@ class ZFilesService
 
             $jo = json_decode($body, true);
 
-            if ($link) {
-                return 'http://' . config('filesystems.disks.oss.endpoint') . '/' . $jo['data']['key'];
+            if ($link && isset($jo['data']['key'])) {
+                return config('filesystems.disks.oss.endpoint') . '/' . $jo['data']['key'];
             }
 
             return $jo;
@@ -97,7 +97,7 @@ class ZFilesService
             $responseBody = $exception->getResponse()->getBody();
 
             if (str_contains($responseBody, 'file exists') && $link) {
-                return 'http://' . config('filesystems.disks.oss.endpoint') . '/' . $output;
+                return config('filesystems.disks.oss.endpoint') . '/' . $output;
             }
 
             Helper::WriteLog('zfile-service', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
