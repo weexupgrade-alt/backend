@@ -384,4 +384,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
         });
     }
+
+    public function setPackingSlipUrlAttribute($value) {
+        $this->attributes['packing_slip_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
+    }
 }
