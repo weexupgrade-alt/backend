@@ -58,7 +58,7 @@ class Helper
 
 
         $path = str_replace("/", "", $info['path']);
-        $url = config('services.logistics.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
+        $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
         \Log::info('res:' . var_export($url, true));
 
         $res  = file_get_contents($url);
