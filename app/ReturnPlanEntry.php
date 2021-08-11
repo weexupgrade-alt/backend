@@ -377,6 +377,10 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
         imagedestroy($image);
+
+        $year = date('Y');
+        $month = date('m');
+        $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->getOrderId();
         Storage::disk('oss')->put($fileKey, file_get_contents($filePath));
         $this->label_image_url = $fileKey;
         $originUrl = FileStorage::disk('oss')->downloadUrl($fileKey);
