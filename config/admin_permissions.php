@@ -1054,7 +1054,7 @@ return [
                     'admin.reservations.destroy',
                     'admin.reservations.update',
                     'admin.warehouse-entries.change-state',
-                    'admin.bulk-outbound-orders.change-state',
+                    'admin.bulk-warehouse-entries.change-state',
                 ],
             ],
         ],

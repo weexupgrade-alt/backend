@@ -190,7 +190,7 @@ abstract class Carrier
         foreach ($this->order->shipItems() as $item) {
             $items[] = [
                 "sku" => $item->commodity->SKU,
-                "itemDescription" => $item->commodity->declareChineseName,
+                "itemDescription" => $item->commodity->declareEnglishName,
                 "unitPrice" => $item->commodity->declareValue,
                 "count" => intval($item->count),
             ];

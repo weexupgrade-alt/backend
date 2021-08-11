@@ -42,4 +42,9 @@ abstract class DefaultWriter
 
         file_put_contents(storage_path($this->filename), $writer->getContent());
     }
+
+    public function toDataArray()
+    {
+        return $this->transform();
+    }
 }

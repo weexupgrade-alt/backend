@@ -46,6 +46,75 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\OutboundOrder::query()
+            // ->where('created_at', '>=', '2021-05-10 00:00:00')
+            // ->where('created_at', '<', '2021-05-25 00:00:00')
+            ->where('user_id', 82275)
+            ->where('warehouse_id', 2)
+            // ->where('shipping_channel_key', 'FedEx')
+            ->orderBy('id', 'desc')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line(
+                $order->id . ',' .
+                $order->orderId . ',' .
+                $order->ref_no . ',' .
+                $order->shipping_channel_key. ',' .
+                $order->tracking_no . ',' .
+                $order->user_id . ',' .
+                // $order->actual_weight . ',' .
+                // $order->actual_length . ',' .
+                // $order->actual_width . ',' .
+                // $order->actual_height . ',' .
+                $order->weight . ',' .
+                $order->length. ',' .
+                $order->width. ',' .
+                $order->height. ',' .
+                $order->shipTo->country . ',' .
+                $order->shipTo->state . ',' .
+                $order->shipTo->city . ',' .
+                ($order->shipTo->street1 . " " . $order->shipTo->street2) . ',' .
+                $order->shipTo->postal_code . ',' .
+                $order->shipTo->contact_name . ',' .
+                $order->shipTo->phone . ',' .
+                // $order->getShippingPrice() . ',' .
+                $order->humanState() . ',' .
+                $order->created_at . ',' .
+                $order->scan_order_at . ',' .
+                $this->getArrivedShippingTime($order) . ',' .
+                $this->getDeliveredTime($order) . ',' .
+                $this->getCommodityNames($order) . ',' .
+                $order->warehouse_id
+            );
+        }
+        exit();
+
+        $permissions = config('admin_permissions');
+        $roles = \App\AdminRole::all();
+        foreach($roles as $role) {
+            $p = $role->permissions;
+            foreach($p as $warehouse => $selected) {
+                foreach($selected as $key => $values) {
+                    $has = false;
+                    foreach($values as $value) {
+                        foreach($permissions as $pItems) {
+                            if($pItems["key"] != $key) continue;
+                            foreach($pItems["children"] as $children) {
+                               $v = implode(',', $children["values"]);
+                                if ($value == $v) {
+                                    $has = true;
+                                }
+                            }
+                            if (!$has && $value != 'admin.checked.all') {
+                                $this->line($value);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        exit();
+
         $orders = \App\BulkOutboundOrder::whereIn('type', [\App\BulkOutboundOrder::TYPE_WAYFAIR,\App\BulkOutboundOrder::TYPE_HOMEDEPOT,\App\BulkOutboundOrder::TYPE_OVERSTOCK,])
             ->where('state', 'waiting_for_ship')
             ->get();
@@ -98,37 +167,6 @@ class SendShippingRequest extends Command
                 continue;
             }
             $commodity->delete();
-        }
-        exit();
-
-        $orders = \App\OutboundOrder::query()
-            ->where('created_at', '>=', '2021-05-10 00:00:00')
-            ->where('created_at', '<', '2021-05-25 00:00:00')
-            ->where('user_id', 81197)
-            ->where('shipping_channel_key', 'FedEx')
-            ->orderBy('id', 'desc')
-            ->get();
-        foreach ($orders as $order) {
-            $this->line(
-                $order->id . ',' .
-                $order->orderId . ',' .
-                $order->shipping_channel_key. ',' .
-                $order->tracking_no . ',' .
-                $order->user_id . ',' .
-                $order->actual_weight . ',' .
-                $order->actual_length . ',' .
-                $order->actual_width . ',' .
-                $order->actual_height . ',' .
-                $order->weight . ',' .
-                $order->length. ',' .
-                $order->width. ',' .
-                $order->height. ',' .
-                $order->shipTo->postal_code . ',' .
-                $order->getShippingPrice() . ',' .
-                $order->state . ',' .
-                $order->created_at . ',' .
-                $order->warehouse_id
-            );
         }
         exit();
 
