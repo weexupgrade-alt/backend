@@ -41,7 +41,12 @@
                     @if($order->isUserDefinedChannelOrder())
                         <a target="_blank" href="{{ $order->label_image_url }}">Label</a>
                     @else
+
+                        @if(str_contains($order->label_image_url, 'label-of-pdfs'))
+                        <a target="_blank" href="{{ $order->label_image_url }}">Label</a>
+                        @else
                         <a target="_blank" href="{{ route('images-to-pdf', ['image-urls' => $order->printLabelImages()]) }}">Label</a>
+                        @endif
                     @endif
                 @endif
             </td>

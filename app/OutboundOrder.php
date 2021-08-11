@@ -897,6 +897,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $imageUrl = parent::getLabelImageUrlAttribute();
 
+        if (!is_null($imageUrl) && str_contains($imageUrl, 'label-of-pdfs')) {
+            $res = explode('?' , $imageUrl);
+            return $res[0];
+        }
+
         if ($this->isUserDefinedChannelOrder()) {
             return $imageUrl;
         }
