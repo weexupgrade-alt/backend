@@ -388,4 +388,9 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     public function setPackingSlipUrlAttribute($value) {
         $this->attributes['packing_slip_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
     }
+
+
+    public function setBillOfLandingAttribute($value) {
+        $this->attributes['bill_of_landing']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
+    }
 }
