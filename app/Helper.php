@@ -42,21 +42,7 @@ class Helper
 
     public static function ossUrl($originUrl)
     {
-        $qiniuDomains = [
-            config('filesystems.disks.qiniu.domains.default'),
-            'cdn-assets.iannil.net',
-            'zipto.oss-cn-hongkong.aliyuncs.com'
-        ];
-
-        $url = str_replace(['https://', 'http://'], ['', ''], $originUrl);
-
-        if (!starts_with($url, $qiniuDomains)) {
-
-            $originUrl = FileStorage::disk('oss')->downloadUrl($originUrl);
-        }
-
-        $originUrl = str_replace("iannil.net", "zipto.cn", $originUrl);
-
+        $originUrl = FileStorage::disk('oss')->downloadUrl($originUrl);
         return $originUrl;
     }
 
@@ -69,9 +55,15 @@ class Helper
     public static function ossWaterMark($originUrl) {
         //获取文件名称
         $info = parse_url($originUrl);
+
+
         $path = str_replace("/", "", $info['path']);
         $url = config('services.logistics.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
+        \Log::info('res:' . var_export($url, true));
+
         $res  = file_get_contents($url);
+
+
         return $res;
     }
 
