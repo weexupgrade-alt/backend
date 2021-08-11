@@ -54,8 +54,10 @@ class Helper
      */
     public static function ossWaterMark($originUrl) {
         //获取文件名称
+
         $info = parse_url($originUrl);
-        $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $info['path'];
+        $path = ltrim($info['path'], '/');
+        $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
         $res  = file_get_contents($url);
         return $res;
     }
