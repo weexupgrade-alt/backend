@@ -52,13 +52,14 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabelImageUrlAttribute()
     {
+        \Log::info('id:' . uniqid('',true));
         $rawUrl = $this->attributes['label_image_url'];
 
         if ($rawUrl) {
             $url = Helper::ossUrl($rawUrl);
 
             $order = BulkOutboundOrder::find($this->delivery->order_id);
-            if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
+            if (($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) || str_contains($url, 'label-of-pdfs')) {
                 // 需要打水印的订单；且label url不包含label-image-of；说明已打水印，此时label是个pdf，不用再image-to-pdf
                 return $url;
             } elseif ($this->delivery->isFedExChannel()) {
