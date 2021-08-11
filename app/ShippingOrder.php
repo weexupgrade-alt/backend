@@ -495,7 +495,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         }
 
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
-            $originUrl = Helper::qiniuUrl($this->attributes['label_image_url']);
+            $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
 
             if ($this->isUserDefinedChannelOrder()) {
                 return $originUrl;
