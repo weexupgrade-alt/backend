@@ -655,7 +655,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $month = date('m');
 
         if ($packingSlipB64) {
-            $key = "packing-slips/{$year}/{$month}/packing-slip-image-of-" . rand(1000, 9999) . '-' . $this->getOrderId();
+            $key = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
             $delivery->packing_slip_url = Helper::uploadBase64Image($packingSlipB64, $key);
             $delivery->save();
         }
@@ -713,7 +713,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $newBox->tracking_no = $boxData['tracking_no'];
 
             if (isset($boxData['label_image_base64'])) {
-                $key = "label-images/{$year}/{$month}/label-image-of-" . rand(1000, 9999) . '-' . $this->getOrderId();
+                $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
                 $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
             }
 

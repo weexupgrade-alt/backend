@@ -39,7 +39,7 @@ class WayfairService
     {
         $year = date('Y');
         $month = date('m');
-        $key = "label-images/{$year}/{$month}/label-image-of-" . rand(1000, 9999) . '-Wayfair-' . $poNumber;
+        $key = "label-of-images/{$year}/{$month}/label-image-of-" . rand(1000, 9999) . '-Wayfair-' . $poNumber;
 
         return Helper::uploadBase64Image($b64Content, $key);
     }
