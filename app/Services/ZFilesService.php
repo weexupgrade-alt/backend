@@ -50,7 +50,7 @@ class ZFilesService
             $jo = json_decode($body, true);
 
             if ($link) {
-                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $jo['data']['key'];
+                return 'http://' . config('filesystems.disks.oss.endpoint') . '/' . $jo['data']['key'];
             }
 
             return $jo;
@@ -87,7 +87,7 @@ class ZFilesService
             $jo = json_decode($body, true);
 
             if ($link) {
-                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $jo['data']['key'];
+                return 'http://' . config('filesystems.disks.oss.endpoint') . '/' . $jo['data']['key'];
             }
 
             return $jo;
@@ -97,7 +97,7 @@ class ZFilesService
             $responseBody = $exception->getResponse()->getBody();
 
             if (str_contains($responseBody, 'file exists') && $link) {
-                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $output;
+                return 'http://' . config('filesystems.disks.oss.endpoint') . '/' . $output;
             }
 
             Helper::WriteLog('zfile-service', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
