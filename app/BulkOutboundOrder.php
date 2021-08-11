@@ -651,11 +651,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
         $this->deliveries()->save($delivery);
 
+        $year = date('Y');
+        $month = date('m');
+
         if ($packingSlipB64) {
-            $key = 'packing-slip-image-of-' . rand(1000, 9999) . '-' . $this->getOrderId();
+            $key = "packing-slips/{$year}/{$month}/packing-slip-image-of-" . rand(1000, 9999) . '-' . $this->getOrderId();
             $delivery->packing_slip_url = Helper::uploadBase64Image($packingSlipB64, $key);
             $delivery->save();
         }
+
 
         foreach ($boxes as $index => $boxData) {
             $items = $boxData['items'];
@@ -684,8 +688,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             // 发货信息中包含的货物
-            $year = date('Y');
-            $month = date('m');
+
             foreach ($items as $item) {
                 $commodity = BulkCommodity::query()
                     ->withoutDisabled()

@@ -240,14 +240,18 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $this->writeText($image, $textColor, $fontSize, $width, 900, $containerId);
 
         $fileKey = 'sort-image-of-' . time();
+
+
+
         $filePath = public_path($fileKey . '.png');
 
         imagepng($image, $filePath);
         imagedestroy($image);
 
+        $year = date('Y');
+        $month = date('m');
+        $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
         FileStorage::disk('oss')->put($fileKey, file_get_contents($filePath));
-
-
         $originUrl =  FileStorage::disk('oss')->downloadUrl($fileKey);
         return  $originUrl;
     }
