@@ -1059,8 +1059,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $watermarkParams = $this->getShippingChannel()->labelWaterMarkQueryParams();
 
-
-        return '/watermark,text_' . $descB64 .$watermarkParams;
+        return '/watermark,text_' . $descB64 .$watermarkParams .'&fontsize=40';
 
     }
 
@@ -1088,8 +1087,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 continue;
             }
 
-            $firstLine[] = "{$commodity->barCode} * {$item->count}" . "\r\n";
-            $secondLine[] = "{$commodity->SKU} * {$item->count}" . "\r\n";
+            $firstLine[] = "{$commodity->barCode} * {$item->count}";
+            $secondLine[] = "{$commodity->SKU} * {$item->count}";
             $thirdLine[] = "{$commodity->inventoryToDescription($this->warehouse_id)}";
         }
 

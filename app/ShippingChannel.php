@@ -688,7 +688,7 @@ class ShippingChannel
 
     public function labelImageParams()
     {
-        return $this->labelParamsToString('label_image_params') . '/resize,w_1200,limit_0/crop,w_1200,h_1800';
+        return $this->labelParamsToString('label_image_params') . 'resize,w_1200,limit_0/crop,w_1200,h_1800' ;
     }
 
     public function labelWaterMarkQueryParams()
@@ -704,16 +704,15 @@ class ShippingChannel
         if (is_null($config)) {
             return null;
         }
-
-        if (!isset($config['fontsize'])) {
-            $config['fontsize'] = 800;
-        }
-
-        $res = ',';
+        $res = '';
 
         foreach ($config as $k => $v) {
-            //$res .= '/' . $k . '/' . $v;
-            $res .= $k . '_' . $v . ',';
+            if ($k == 'rotate') {
+                $res .= $k . ',' . $v;
+
+            }else {
+                $res .=  ',' .  $k . '_' . $v;
+            }
         }
 
         return $res;

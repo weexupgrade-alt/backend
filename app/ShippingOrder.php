@@ -527,7 +527,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             return null;
         }
 
-        return 'x-oss-process=image' . $labelImageParams;
+        return 'x-oss-process=image/' . $labelImageParams;
     }
 
     /**

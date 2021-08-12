@@ -36,7 +36,7 @@ return [
             'rotate' => '90'
         ],
         'label_watermark_params' => [
-            'gravity' => 'SouthWest'
+            'g' => 'sw'
         ],
         'tracking_url' => $trackingUrl,
         'outbound_channel' => true,
