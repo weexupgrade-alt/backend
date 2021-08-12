@@ -52,7 +52,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabelImageUrlAttribute()
     {
-        \Log::info('id:' . uniqid('',true));
+
         $rawUrl = $this->attributes['label_image_url'];
 
         if ($rawUrl) {
