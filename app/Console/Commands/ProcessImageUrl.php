@@ -9,6 +9,7 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
+use App\Manifest;
 use App\ModelLog;
 use App\OutboundOrder;
 use Illuminate\Console\Command;
@@ -89,5 +90,17 @@ class ProcessImageUrl extends Command
             $order->save();
         }
 
+
+        $manifest  = Manifest::whereNotNull('domestic_url')->orWhereNotNull('international_url')->orderBy('id', 'desc')->get();
+        foreach($manifest AS $val) {
+            if ($val->domestic_url) {
+                $val->domestic_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/', 'https://webreport.dhlglobalmail.com/'], ['', '', ''], $val->getRawOriginal('domestic_url'));
+            }
+
+            if ($val->international_url) {
+                $val->international_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/', 'https://webreport.dhlglobalmail.com/'], ['', '', ''], $val->getRawOriginal('international_url'));
+            }
+            $val->save();
+        }
     }
 }
