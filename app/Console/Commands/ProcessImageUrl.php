@@ -12,6 +12,7 @@ use App\InventoryLog;
 use App\Manifest;
 use App\ModelLog;
 use App\OutboundOrder;
+use App\ReturnOrder;
 use Illuminate\Console\Command;
 
 class ProcessImageUrl extends Command
@@ -101,6 +102,12 @@ class ProcessImageUrl extends Command
                 $val->international_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/', 'https://webreport.dhlglobalmail.com/'], ['', '', ''], $val->getRawOriginal('international_url'));
             }
             $val->save();
+        }
+
+        $returnOrders  =  ReturnOrder::whereNotNull('label_image_url')->orderBy('id', 'desc')->get();
+        foreach ($returnOrders AS $order) {
+            $order->label_image_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $order->getRawOriginal('label_image_url'));
+            $order->save();
         }
     }
 }
