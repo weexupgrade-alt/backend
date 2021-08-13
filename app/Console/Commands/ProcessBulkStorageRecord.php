@@ -46,7 +46,6 @@ class ProcessBulkStorageRecord extends Command
     {
 
        set_time_limit(0);
-       ini_set('memory_limit', '1024M');
 
        $records =  ModelLog::whereNull('change_method')->orderBy('id', 'desc')->limit(30000)->get();
        echo 'start:'  . date('H:i:s');
