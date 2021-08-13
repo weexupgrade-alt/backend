@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseStorage;
+use App\Helper;
 use App\InventoryLog;
 use App\ModelLog;
 use Illuminate\Console\Command;
@@ -44,10 +45,11 @@ class ProcessBulkStorageRecord extends Command
     public function handle()
     {
 
-       $records =  ModelLog::whereNull('change_method')->orderBy('id', 'desc')->get();
+       set_time_limit(0);
+       ini_set('memory_limit', '1024M');
 
-
-
+       $records =  ModelLog::whereNull('change_method')->orderBy('id', 'desc')->limit(30000)->get();
+       echo 'start:'  . date('H:i:s');
        foreach ($records AS $record) {
             $meta = $record->meta;
 
@@ -56,6 +58,8 @@ class ProcessBulkStorageRecord extends Command
                 if ($container) {
                     $record->container_id = $container->id ?? 0;
                     $record->container = $meta['container_id'];
+                }else {
+                    Helper::WriteLog('process_bulk_storage_record', "[container] " . $meta['container_id'] . " not found");
                 }
             }
 
@@ -84,6 +88,8 @@ class ProcessBulkStorageRecord extends Command
                     $record->commodity_name = $commodity->declareChineseName ?? '';
                     $record->commodity_barcode = $commodity->barCode ?? '';
                     $record->user_id = $commodity->user_id ?? 0;
+                }else {
+                    Helper::WriteLog('process_bulk_storage_record', "[commodity] " . $meta['commodity_id'] . " not found");
                 }
             }
 
@@ -93,6 +99,8 @@ class ProcessBulkStorageRecord extends Command
                     $record->entry_id = $entry->id;
                     $record->entry_no = $meta['entryId'];
                     $record->change_method = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
+                }else {
+                    Helper::WriteLog('process_bulk_storage_record', "[BulkWarehouseEntry] " . $meta['entryId'] . " not found");
                 }
             }
 
@@ -102,12 +110,13 @@ class ProcessBulkStorageRecord extends Command
                     $record->order_id = $order->id;
                     $record->order_no = $meta['order_id'];
                     $record->change_method =  $order->type;
+                }else {
+                    Helper::WriteLog('process_bulk_storage_record', "[BulkOutboundOrder] " . $meta['order_id'] . " not found");
                 }
             }
 
             if (isset($meta['user_id'])) {
-                $record->user_id = $commodity->user_id;
-                $record->change_method =  $order->type;
+                $record->user_id = $meta['user_id'];
             }
 
 
@@ -130,11 +139,9 @@ class ProcessBulkStorageRecord extends Command
             if (isset($meta['action']) && $meta['action'] == 'error-change-bar-code') {
                 $record->change_method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR;
             }
-
-
             $record->save();
         }
 
-
+        echo 'end:'  . date('H:i:s');
     }
 }
