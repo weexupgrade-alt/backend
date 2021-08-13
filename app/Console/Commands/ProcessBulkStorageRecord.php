@@ -59,7 +59,7 @@ class ProcessBulkStorageRecord extends Command
                     $record->container_id = $container->id ?? 0;
                     $record->container = $meta['container_id'];
                 }else {
-                    Helper::WriteLog('process_bulk_storage_record', "[container] " . $meta['container_id'] . " not found");
+                    Helper::WriteLog('process_bulk_storage_record', "[record] " . $record->id . " [container]  " . $meta['container_id'] . " not found");
                 }
             }
 
@@ -89,7 +89,7 @@ class ProcessBulkStorageRecord extends Command
                     $record->commodity_barcode = $commodity->barCode ?? '';
                     $record->user_id = $commodity->user_id ?? 0;
                 }else {
-                    Helper::WriteLog('process_bulk_storage_record', "[commodity] " . $meta['commodity_id'] . " not found");
+                    Helper::WriteLog('process_bulk_storage_record', "[record] " . $record->id . " [commodity] " . $meta['commodity_id'] . " not found");
                 }
             }
 
@@ -100,7 +100,7 @@ class ProcessBulkStorageRecord extends Command
                     $record->entry_no = $meta['entryId'];
                     $record->change_method = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
                 }else {
-                    Helper::WriteLog('process_bulk_storage_record', "[BulkWarehouseEntry] " . $meta['entryId'] . " not found");
+                    Helper::WriteLog('process_bulk_storage_record', "[record] " . $record->id . " [BulkWarehouseEntry] " . $meta['entryId'] . " not found");
                 }
             }
 
@@ -111,7 +111,7 @@ class ProcessBulkStorageRecord extends Command
                     $record->order_no = $meta['order_id'];
                     $record->change_method =  $order->type;
                 }else {
-                    Helper::WriteLog('process_bulk_storage_record', "[BulkOutboundOrder] " . $meta['order_id'] . " not found");
+                    Helper::WriteLog('process_bulk_storage_record', "[record] " . $record->id . " [BulkOutboundOrder] " . $meta['order_id'] . " not found");
                 }
             }
 
