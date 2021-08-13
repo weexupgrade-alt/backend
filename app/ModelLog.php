@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class ModelLog extends Model
 {
 
+
     protected $casts = [
         'meta' => 'array',
     ];
@@ -16,12 +17,13 @@ class ModelLog extends Model
         return $this->morphTo();
     }
 
-    public static function build($event, $meta, $warehouseId)
+    public static function build($params)
     {
         $log = new self();
-        $log->event = $event;
-        $log->meta = $meta;
-        $log->warehouse_id = $warehouseId;
+
+        foreach($params AS $key => $val) {
+            $log->$key = $val;
+        }
         return $log;
     }
 

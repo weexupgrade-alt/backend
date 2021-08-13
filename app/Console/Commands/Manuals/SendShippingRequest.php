@@ -5,6 +5,7 @@ namespace App\Console\Commands\Manuals;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
+use App\InventoryLog;
 use App\OutboundOrder;
 use App\Services\Sales\WalmartService;
 use App\Services\Sales\WayfairService;
@@ -191,7 +192,7 @@ class SendShippingRequest extends Command
         }
         exit();
 
-        $logs = \App\ModelLog::where('event', 'bulk-commodity-storage-change')
+        $logs = \App\ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
             ->where('warehouse_id', 2)
             ->orderBy('id', 'desc')
             ->get();

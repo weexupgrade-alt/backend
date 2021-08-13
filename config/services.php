@@ -40,7 +40,8 @@ return [
     ],
 
     'zfiles' => [
-        'server_uri' => env("FILE_SERVER_URI", "http://127.0.0.1:8080/")
+        'server_uri' => env("FILE_SERVER_URI", "http://127.0.0.1:8080/"),
+        'server_uri_js' => env("FILE_SERVER_URI_JS", "http://127.0.0.1:4000/"),
     ],
 
     'logistics' => [
