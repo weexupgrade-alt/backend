@@ -54,7 +54,8 @@ class ProcessBulkStorageRecord extends Command
             $meta = $record->meta;
 
             if (isset($meta['container_id'])) {
-                $container = BulkWarehouseStorage::where('container_id', $meta['container_id'])->first();
+                $container = BulkWarehouseStorage::where('container_id', $meta['container_id'])
+                ->where('warehouse_id', $record->warehouse_id)->first();
                 if ($container) {
                     $record->container_id = $container->id ?? 0;
                     $record->container = $meta['container_id'];
@@ -94,7 +95,7 @@ class ProcessBulkStorageRecord extends Command
             }
 
             if (isset($meta['entryId'])) {
-                $entry = BulkWarehouseEntry::where('entryId', $meta['entryId'])->first();
+                $entry = BulkWarehouseEntry::where('entryId', $meta['entryId'])->where('warehouse_id', $record->warehouse_id)->first();
                 if ($entry) {
                     $record->entry_id = $entry->id;
                     $record->entry_no = $meta['entryId'];
@@ -105,7 +106,7 @@ class ProcessBulkStorageRecord extends Command
             }
 
             if (isset($meta['order_id'])) {
-                $order = BulkOutboundOrder::where('orderId', $meta['order_id'])->first();
+                $order = BulkOutboundOrder::where('orderId', $meta['order_id'])->where('warehouse_id', $record->warehouse_id)->first();
                 if ($order) {
                     $record->order_id = $order->id;
                     $record->order_no = $meta['order_id'];
