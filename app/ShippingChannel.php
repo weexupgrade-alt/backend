@@ -708,7 +708,7 @@ class ShippingChannel
 
         foreach ($config as $k => $v) {
             if ($k == 'rotate') {
-                $res .= $k . ',' . $v;
+                $res .= $k . ',' . $v . '/';
 
             }else {
                 $res .=  ',' .  $k . '_' . $v;
