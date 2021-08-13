@@ -277,8 +277,4 @@ class ReturnOrder extends ShippingOrder implements Auditable
         self::created(function (ReturnOrder $model) {
         });
     }
-
-    public function setLabelImageUrlAttribute($value) {
-        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
-    }
 }

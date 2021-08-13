@@ -1406,7 +1406,4 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
     }
 
-    public function setLabelImageUrlAttribute($value) {
-        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
-    }
 }
