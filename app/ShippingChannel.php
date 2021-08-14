@@ -1072,7 +1072,7 @@ class ShippingChannel
         }
 
         $channels = config("user_shipping." . $orderType);
-        if (!array_key_exists($userId, $channels)) {
+        if (!$channels || !array_key_exists($userId, $channels)) {
             return;
         }
 
