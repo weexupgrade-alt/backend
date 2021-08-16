@@ -309,7 +309,10 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         }
 
         $this->shipping_channel = ShippingChannel::get($channelKey, true);
-        $this->shipping_channel->mergeUserConfigChannels("bulk_outbound_order", $order->user_id);
+
+        if ($this->shipping_channel) {
+            $this->shipping_channel->mergeUserConfigChannels("bulk_outbound_order", $order->user_id);
+        }
 
         return $this->shipping_channel;
     }
