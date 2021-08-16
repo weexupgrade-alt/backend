@@ -27,8 +27,8 @@ class ChangeModelLogsContainerId extends Migration
     public function down()
     {
         Schema::table('model_logs', function (Blueprint $table) {
-            $table->string('container_id', 500)->change();
-            $table->string('container', 500)->change();
+            $table->integer('container_id')->change();
+            $table->string('container', 25)->change();
         });
     }
 }
