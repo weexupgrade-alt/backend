@@ -79,7 +79,7 @@ class ZFilesService
 
             $jo = json_decode($body, true);
 
-            if (!$jo['data']['key']) {
+            if (empty($jo['data']['key'])) {
                 return null;
             }
 
@@ -120,7 +120,7 @@ class ZFilesService
 
             $jo = json_decode($body, true);
 
-            if (!$jo['data']['key']) {
+            if (empty($jo['data']['key'])) {
                 return null;
             }
 

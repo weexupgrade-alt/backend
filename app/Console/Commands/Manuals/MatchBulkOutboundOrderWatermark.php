@@ -71,7 +71,7 @@ class MatchBulkOutboundOrderWatermark extends Command
                 Helper::writeLog('bulk_outbound_orders_watermark', $order->orderId . ',' . $order->warehouse_id);
                 $order->markBarcodesToPDF();
             } catch(\Exception $ex) {
-                Helper::writeLog('bulk_outbound_orders_watermark', $ex->getMessage());
+                Helper::writeLog('bulk_outbound_orders_watermark', $ex->getTraceAsString());
             }
         }
     }
