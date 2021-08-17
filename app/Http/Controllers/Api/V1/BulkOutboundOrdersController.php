@@ -97,9 +97,12 @@ class BulkOutboundOrdersController extends ApiController
         if (!$box) {
             return response()->json(['message' => '找不到订单(Box)，请重新确认Tracking'], 400);
         }
+        $year = date('Y');
+        $month = date('m');
 
         if ($request->hasFile('label_image')) {
-            $box->label_image_url = $request->label_image->store('images', 'oss');
+            $key = "label-of-images/{$year}/{$month}";
+            $box->label_image_url = $request->label_image->store($key, 'oss');
             $box->save();
         }
 
@@ -110,7 +113,8 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         if ($request->hasFile('packing_slip')) {
-            $delivery->packing_slip_url = $request->packing_slip->store('images', 'slips');
+            $key = "packing-slips/{$year}/{$month}";
+            $delivery->packing_slip_url = $request->packing_slip->store($key, 'oss');
             $delivery->save();
         }
 
@@ -205,7 +209,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' . $ex->getMessage());
+                throw new LogicException('创建失败: ' .  $ex->getMessage());
             }
         });
 

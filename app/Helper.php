@@ -112,7 +112,6 @@ class Helper
         }
 
         $fileContent= base64_decode($fileContent);
-        // $fileContent = "data:image/jpeg;base64,{$b64Content}";
         $fileKey = 'images/base64Img' . '-' . rand(1000, 9999) . time();
         $filePath = storage_path($fileKey . '.png');
         file_put_contents($filePath,$fileContent);
