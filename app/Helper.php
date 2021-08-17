@@ -106,18 +106,27 @@ class Helper
         $disk = FileStorage::disk('oss');
         // $token = $disk->uploadToken();
         // $uploadMgr = new UploadManager();
-        $fileContent = "data:image/jpeg;base64,{$b64Content}";
+        $fileContent = $b64Content;
+        if(strstr($b64Content,',')) {
+            $fileContent =  substr(strstr($b64Content,','),1);
+        }
 
-        list($ret, $err) = $disk->put($key, $fileContent);
+        $fileContent= base64_decode($fileContent);
+        // $fileContent = "data:image/jpeg;base64,{$b64Content}";
+        $fileKey = 'images/base64Img' . '-' . rand(1000, 9999) . time();
+        $filePath = storage_path($fileKey . '.png');
+        file_put_contents($filePath,$fileContent);
 
-        $msg = json_encode([$key, $ret, $err, $fileContent]);
+        $res = $disk->put($key, file_get_contents($filePath));
+
+        $msg = json_encode([$key, '', '', $b64Content]);
 
         Helper::writeLog('upload-base64-images', $msg);
 
-        if ($err !== null) {
+        if (!$res) {
             throw new LogicException($msg);
         } else {
-            return $ret['key'];
+            return $key;
         }
     }
 
