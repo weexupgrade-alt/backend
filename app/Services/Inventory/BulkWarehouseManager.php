@@ -6,9 +6,13 @@ use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\InventoryException;
+use App\InventoryLog;
 
 class BulkWarehouseManager
 {
+
+
+
     private $bulkWarehouseBox;
 
     public $changedCount = [];
@@ -60,6 +64,8 @@ class BulkWarehouseManager
                     'warehouseId' => $warehouseId,
                     'beforeCount' => $beforeCount,
                     'afterCount' => $afterCount,
+                    'type' => InventoryLog::METHOD_PUTAWAY,
+                    'count' => $count,
                 ];
 
                 $warehouse->storage_count = $afterCount;
@@ -104,6 +110,8 @@ class BulkWarehouseManager
                     'warehouseId' => $warehouseId,
                     'beforeCount' => $beforeCount,
                     'afterCount' => $afterCount,
+                    'type' => InventoryLog::METHOD_OUTBOUND,
+                    'count' => $count,
                 ];
 
                 $warehouse->storage_count = $afterCount;
@@ -129,6 +137,8 @@ class BulkWarehouseManager
                 // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
                 $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
                 $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds);
+
+
                 $this->changedStorages = array_merge($this->changedStorages, $changed);
                 $saved = $saved && true;
             }

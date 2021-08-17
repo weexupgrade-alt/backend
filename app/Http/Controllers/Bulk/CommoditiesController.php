@@ -11,6 +11,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Exceptions\InventoryException;
 use App\Helper;
+use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\UserBill;
@@ -121,14 +122,23 @@ class CommoditiesController extends BaseController
         $queryType = $request->input('queryType', '');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = ModelLog::where('event', 'bulk-commodity-storage-change')
+        $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
             ->where('warehouse_id', $warehouseId);
 
         if ($queryCommodityName) {
-            $commodity = BulkCommodity::where('barCode', $queryCommodityName)->first();
-            if ($commodity) {
-                $query->whereRaw("meta::json->>'commodity_id'=?", $commodity->id);
-            }
+            // $commodity = BulkCommodity::where('barCode', $queryCommodityName)->first();
+            // if ($commodity) {
+            //     $query->whereRaw("meta::json->>'commodity_id'=?", $commodity->id);
+            // }
+            $query->where('commodity_barcode', $queryCommodityName);
+        }
+
+        if ($queryType) {
+            // $collect = $collect->filter(function ($log) use ($queryType) {
+            //     return $log['type'] == $queryType;
+            // });
+            \Log::info('change-type:' . $queryType);
+            $query->where('change_method', $queryType);
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
@@ -137,39 +147,71 @@ class CommoditiesController extends BaseController
         $isChinese = \App::getLocale() == 'zh_CN';
 
         $collect = $logs->getCollection()->filter(function ($log) use ($isChinese) {
-            $commodity = BulkCommodity::withTrashed()->where('user_id', \Auth::user()->id)->find($log->meta['commodity_id']);
+            if ($log->commodity_id) {
+                $log['user_id'] = $log->user_id;
+                $log['name'] = $log->commodity_name;
+                $log['bar_code'] = $log->commodity_barcode;
 
-            if (isset($commodity->barCode)) {
-                $log['name'] = $commodity->declareName;
-                $log['bar_code'] = $commodity->barCode;
+                // if (isset($log->meta['entry_id'])) {
+                //     $log['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
+                //     $log['count'] = $log->meta['after_count'] ?? $log->after_quantity - $log->meta['before_count'] ?? $log->before_quantity;
+                // } elseif (isset($log->meta['order_id'])) {
+                //     $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'] ?? $log->order_id)->first();
+                //     $log['type'] = empty($order) ? "" : $order->type;
+                //     $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                // } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
+                //     $log['type'] = $isChinese ? '弃置' : 'Dispose';
+                //     $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                // }
+                // elseif ($log->meta['before_count'] ?? $log->before_quantity > $log->meta['after_count'] ?? $log->after_quantity) {
+                //     $log['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
+                //     $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
+                // } else {
+                //     $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
+                //     $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                // }
 
-                if (isset($log->meta['entry_id'])) {
-                    $log['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
-                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
-                } elseif (isset($log->meta['order_id'])) {
-                    $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'])->first();
-                    $log['type'] = empty($order) ? "" : $order->type;
-                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
-                } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
-                    $log['type'] = $isChinese ? '弃置' : 'Dispose';
-                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
-                } elseif ($log->meta['before_count'] > $log->meta['after_count']) {
-                    $log['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
-                    $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
-                } else {
-                    $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
-                    $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
+                // if (isset($log->meta['change-type']) && $log->meta['change-type'] == 'delete-plan') {
+                //     $log['type'] = $isChinese ? '储位清空' : 'Storage Unit Clear';
+                //     $log['count'] = $log->meta['count'];
+                // }
+
+
+                $log['count'] = $log->add_quantity > 0 ?  $log->add_quantity : $log->deduce_quantity;
+                switch($log->change_method) {
+                    case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY :
+                        $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
+                        break;
+                    case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY :
+                        $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
+                        break;
+                    case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY :
+                        $log['type'] =  $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
+                        break;
+                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY :
+                        $log['type'] =  $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
+                        break;
+                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE :
+                        $log['type'] =  $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
+                        break;
+                    case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD :
+                        $log['type'] =  $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
+                        break;
+                    case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER :
+                        $log['type'] =  $isChinese ? '出库' : 'BULK OUTBOUND ORDER';
+                        break;
+                    case  InventoryLog:: CHANGE_METHOD_RETURN_PLAN_ERROR:
+                        $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
+                        break;
+                    default:
+                        $log['type'] = $log->change_method;
                 }
-
-                return $log;
             }
+            return $log;
+
         });
 
-        if ($queryType) {
-            $collect = $collect->filter(function ($log) use ($queryType) {
-                return $log['type'] == $queryType;
-            });
-        }
+
 
         $logs->setCollection($collect->values());
 
@@ -197,11 +239,13 @@ class CommoditiesController extends BaseController
             }
 
             try {
-                $commodity->deduceStorage($count, $warehouseId, ['change-type' => 'discard']);
+                $commodity->deduceStorage($count, $warehouseId, ['change-type' => 'discard'], false);
+
                 $warehouseStorageCount = $commodity->warehouseStorageCount($warehouseId);
 
                 $deduceCount = 0;
                 if ($warehouseStorageCount > 0) {
+
                     $deduceCount = $count;
                     if ($deduceCount > $warehouseStorageCount) {
                         $deduceCount = $warehouseStorageCount;

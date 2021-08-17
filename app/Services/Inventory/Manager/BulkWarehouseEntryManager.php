@@ -2,7 +2,10 @@
 
 namespace App\Services\Inventory\Manager;
 
+use App\BulkCommodity;
 use App\BulkWarehouseBox;
+use App\BulkWarehouseStorage;
+use App\InventoryLog;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
 
@@ -16,17 +19,40 @@ class BulkWarehouseEntryManager extends InventoryManager
 
     public function saveInventoryLog()
     {
+
+        $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
+        $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
+
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
-            $log = ModelLog::build(
-                'bulk-commodity-storage-change',
-                array_merge([
-                    'commodity_id' => $changed['commodity']->id,
-                    'before_count' => $changed['beforeCount'],
-                    'after_count' => $changed['afterCount']
-                ], $meta),
-                $changed['warehouseId']
-            );
+            $meta = array_merge([
+                'commodity_id' => $changed['commodity']->id,
+                'before_count' => $changed['beforeCount'],
+                'after_count' => $changed['afterCount'],
+                'container' => $containers,
+                'container_id' => $containerIds
+            ], $meta);
+
+            $params = [
+                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'meta' => $meta,
+                'warehouse_id'=> $changed['warehouseId'],
+                'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'before_quantity' => $changed['beforeCount'],
+                'after_quantity' => $changed['afterCount'],
+                'commodity_id' => $changed['commodity']->id,
+                'commodity_name' => $changed['commodity']->declareChineseName,
+                'commodity_barcode' => $changed['commodity']->barCode,
+                'user_id' => $changed['commodity']->user_id,
+                "entry_no" => $meta['entry_no'],
+                "entry_id" => $meta['entry_id'],
+                'container_id' => implode(',', $containerIds),
+                'container' => implode(',', $containers),
+
+            ];
+            $log = ModelLog::build($params);
             $changed['commodity']->logs()->save($log);
         }
     }

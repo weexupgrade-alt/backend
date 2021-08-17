@@ -2,17 +2,47 @@
 
 namespace App\Services;
 
+use Exception;
 use Helper;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 
 class ZFilesService
 {
+    protected $client;
+    protected $clientjs;
+
     public function __construct()
     {
         $this->client = new Client([
             'base_uri' => config('services.zfiles.server_uri')
         ]);
+        $this->clientjs = new Client([
+            'base_uri' => config('services.zfiles.server_uri_js')
+        ]);
+    }
+
+    public function batchPrintLabels($imageUrls)
+    {
+        try {
+            Helper::WriteLog('zfile-service', "Request[JS]: " . json_encode($imageUrls));
+
+            $response = $this->clientjs->request('POST', '/v1/image/batch-outbound-order-pdf', [
+                'json' => [
+                    'image-urls' => $imageUrls
+                ],
+            ]);
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('zfile-service', "Response[JS]: " . $body);
+            return $body;
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('zfile-service', "Error[JS]: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            return null;
+        }
     }
 
     /*
@@ -38,6 +68,7 @@ class ZFilesService
                     ],
                     [
                         'name' => 'qiniu_key',
+                        // 'name' => 'oss_key',
                         'contents' => $output,
                     ],
                 ]
@@ -49,8 +80,12 @@ class ZFilesService
 
             $jo = json_decode($body, true);
 
-            if ($link && isset($jo['data']['key'])) {
-                return config('filesystems.disks.oss.endpoint') . '/' . $jo['data']['key'];
+            if (empty($jo['data']['key'])) {
+                return null;
+            }
+
+            if ($link) {
+                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $jo['data']['key'];
             }
 
             return $jo;
@@ -86,8 +121,12 @@ class ZFilesService
 
             $jo = json_decode($body, true);
 
-            if ($link && isset($jo['data']['key'])) {
-                return config('filesystems.disks.oss.endpoint') . '/' . $jo['data']['key'];
+            if (empty($jo['data']['key'])) {
+                return null;
+            }
+
+            if ($link) {
+                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $jo['data']['key'];
             }
 
             return $jo;
@@ -97,7 +136,7 @@ class ZFilesService
             $responseBody = $exception->getResponse()->getBody();
 
             if (str_contains($responseBody, 'file exists') && $link) {
-                return config('filesystems.disks.oss.endpoint') . '/' . $output;
+                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $output;
             }
 
             Helper::WriteLog('zfile-service', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");

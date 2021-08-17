@@ -18,6 +18,14 @@ use Qiniu\Auth;
 
 class BulkOutboundOrderDeliveryBoxesController extends Controller
 {
+    public function getLabel($id)
+    {
+        $box = BulkOutboundOrderDeliveryBox::find($id);
+        $box->getLabel();
+
+        return $this->response();
+    }
+
     public function editTracking($id)
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);

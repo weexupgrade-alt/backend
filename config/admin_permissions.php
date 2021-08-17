@@ -643,6 +643,7 @@ return [
                     'admin.bulk-outbound-orders.edit-tracking',
                     'admin.bulk-outbound-orders.get-label',
                     'admin.bulk-outbound-orders.get-labels',
+                    'admin.bulk-outbound-order-delivery-boxes.get-label',
                 ],
             ],
             [
@@ -1051,7 +1052,9 @@ return [
                     'admin.reservations.create',
                     'admin.reservations.store',
                     'admin.reservations.destroy',
-                    'admin.reservations.update'
+                    'admin.reservations.update',
+                    'admin.warehouse-entries.change-state',
+                    'admin.bulk-warehouse-entries.change-state',
                 ],
             ],
         ],

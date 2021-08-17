@@ -18,57 +18,80 @@ class ReservationController extends BaseController
     $start = $request->input('start');
     $end = $request->input('end');
     $entryId = $request->input('entry_id');
+
     $query = Reservation::with('reservable')->where('warehouse_id', $warehouseId);
+
     if (!!$start && !!$end) {
       $query->where(function($query) use ($start, $end) {
           $query->whereBetween('start_at', [$start, $end])
             ->orWhereBetween('end_at', [$start, $end]);
         });
     }
+
     if (!!$entryId) {
       $query->where('entryId', $entryId);
     }
+
     $reservations = $query->take(150)->get();
+
     return $this->response($reservations);
   }
 
   public function store(Request $request)
   {
     $this->validate($request, Reservation::$rules);
+
     $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
     $data = $request->all();
+
     $warehouseEntry = Reservation::checkEntryIdValid($data['entryId']);
-    if (!$warehouseEntry) { return $this->response([], "Can't found entry", 404); }
+
+    if (!$warehouseEntry) {
+      return $this->response([], "Can't found entry", 404);
+    }
+
     if ($warehouseEntry->reservation) {
       return $this->response([], '订单已预约', 404);
     }
+
     $exist = Reservation::checkTimeRange($warehouseId,  $data['location'], $data['start_at'], $data['end_at']);
+
     if ($exist) {
       return $this->response(['status' => 0], '该时间段已经被占用', '400');
     }
+
     $reservation = new Reservation($data);
     $reservation->is_bulk = $data['entryId'][0] == 'B';
     $warehouseEntry->reservation()->save($reservation);
+
     return $this->response($warehouseEntry);
   }
 
   public function update(Request $request, $id)
   {
     $this->validate($request, Reservation::$rules);
+
     $warehouseEntry = Reservation::checkEntryIdValid($request->input('entryId'));
-    if (!$warehouseEntry) { return $this->response([], "Can't found entry", 404); }
+
+    if (!$warehouseEntry) {
+      return $this->response([], "Can't found entry", 404);
+    }
+
     $reservation = Reservation::find($id);
     $exist = Reservation::checkTimeRange(
-        $reservation->warehouse_id,  
-        $request->input('location'), 
-        $request->input('start_at'), 
-        $request->input('end_at'), 
+        $reservation->warehouse_id,
+        $request->input('location'),
+        $request->input('start_at'),
+        $request->input('end_at'),
         $reservation->id
     );
+
     if ($exist) {
       return $this->response(['status' => 0], '该时间段已经被占用', '400');
     }
+
     $reservation->update($request->only(['location', 'start_at', 'end_at', 'note']));
+
     return $this->response();
   }
 

@@ -38,6 +38,10 @@ class ChargeItem
             $operation = $this->operation['discount'];
         }
 
+        if (isset($this->operation['rate'])) {
+            $operation = $this->operation['rate'];
+        }
+
         if (isset($this->addtion) && is_array($this->addtion)) {
             foreach ($this->addtion as $addtion) {
                 $amount += (is_numeric($addtion['price']) ? $addtion['price'] : 0);

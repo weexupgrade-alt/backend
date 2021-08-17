@@ -52,26 +52,39 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabelImageUrlAttribute()
     {
+        return $this->getLabelImageUrl('pdf');
+    }
 
+    public function getLabelImageUrl($force=null)
+    {
         $rawUrl = $this->attributes['label_image_url'];
 
-        if ($rawUrl) {
-            $url = Helper::ossUrl($rawUrl);
+        if (!$rawUrl) {
+            return null;
+        }
 
-            $order = BulkOutboundOrder::find($this->delivery->order_id);
-            if (($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) || str_contains($url, 'label-of-pdfs')) {
-                // 需要打水印的订单；且label url不包含label-image-of；说明已打水印，此时label是个pdf，不用再image-to-pdf
-                return $url;
-            } elseif ($this->delivery->isFedExChannel()) {
-                return route('images-to-pdf') . '?image-urls[]=' . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
-            } elseif ($this->isAutoUpsLabel()) {
-                return route('images-to-pdf') . '?image-urls[]=' . $url . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
-            }
+        $url = Helper::ossUrl($rawUrl);
+        $order = BulkOutboundOrder::find($this->delivery->order_id);
 
+        // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
+        if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
             return $url;
         }
 
-        return null;
+        $prefix = '';
+        if ($force === 'pdf') {
+            $prefix = route('images-to-pdf') . '?image-urls[]=';
+        }
+
+        if ($this->delivery->isFedExChannel()) {
+            return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
+        }
+
+        if ($this->isAutoUpsLabel()) {
+            return $prefix . $url . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
+        }
+
+        return $url;
     }
 
     public function barcodesImage()
@@ -95,27 +108,40 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         return $path;
     }
 
-    public function getLabelUrls()
-    {
-        $url = FileStorage::disk('oss')->downloadUrl(
-            $this->attributes['label_image_url']
-        );
-
-        if ($this->delivery->isFedExChannel()) {
-            return $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
-        }
-
-        return $url . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
-
-    }
-
     public function isAutoUpsLabel()
     {
         return $this->meta['ups_label'] ?? false;
     }
 
-    public function getLabel()
+    public function getLabel($channel=null, $boxIndex=null)
     {
+        $delivery = BulkOutboundOrderDelivery::find($this->delivery_id);
+
+        $channel = $channel ?: $delivery->getShippingChannel();
+        $boxIndex = $boxIndex ?: $this->id;
+
+        $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
+        $api = $delivery->getChannelApi($channel, $adapter);
+
+        // 三方支付
+        if ($delivery->isBillThirdParty()) {
+            $api->setBillThirdPartyInApi($delivery->order->type);
+        }
+
+        try {
+            $result = $api->getLabel();
+        } catch (LogicException $exception) {
+            throw new LogicException(
+                '箱子' . ($boxIndex + 1) . '：' . $exception->getMessage()
+            );
+        }
+
+        $this->tracking_no = $result['trackingNumber'];
+        $this->label_image_url = $result['labelUrl'];
+
+        $this->meta = array_merge($this->meta ?? [], ['ups_label' => true]);
+
+        $this->save();
     }
 
     public function calculateBoxTotalWeight()

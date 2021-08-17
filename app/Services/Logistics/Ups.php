@@ -9,7 +9,7 @@ use App\DimensionWithUnit;
 class Ups extends LogisticsService
 {
     const CHANNEL_NAME = 'ups';
-    const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939'];
+    const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939', 11 => '04W674'];
 
     protected $billThirdParty = false;
     protected $billThirdPartyAccount = null;

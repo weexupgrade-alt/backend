@@ -3,6 +3,7 @@
 namespace App\Services\Inventory\Manager;
 
 use App\BulkWarehouseBox;
+use App\InventoryLog;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
 
@@ -19,16 +20,41 @@ class ReturnPlanEntryManager extends InventoryManager
         $tracking = $this->inventoryable->trackingNumber();
         $userId = $this->inventoryable->userId();
         $type = $this->inventoryable->storageType();
-        $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
 
-        $log = ModelLog::build("bulk-storage-change", [
-            'change-type' => 'put-away',
-            'container_id' => implode('', $containers),
-            'box' => $tracking,
-            'user_id' => $userId,
-            'type' => $type,
-        ], $this->result->warehouse_id);
-        $this->result->logs()->save($log);
+        $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
+        $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
+
+        foreach ($this->bulkWarehouseManager->changedCount as $changed) {
+            $params = [
+                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'meta' => [
+                    'change-type' =>  InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+                    'container_id' => $containerIds,
+                    'container' => $containers,
+                    'warehouse_id' => $this->result->warehouse_id,
+                    'box' => $tracking,
+                    'user_id' => $userId,
+                    'type' => $type,
+                ],
+                'warehouse_id' => $this->result->warehouse_id,
+                'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+                'container_id' => implode(',', $containerIds),
+                'container' => implode(',', $containers),
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'before_quantity' => $changed['beforeCount'],
+                'after_quantity' => $changed['afterCount'],
+                'commodity_id' => $changed['commodity']->id,
+                'commodity_name' => $changed['commodity']->declareChineseName,
+                'commodity_barcode' => $changed['commodity']->barCode,
+                'user_id' => $changed['commodity']->user_id,
+            ];
+
+            $log = ModelLog::build($params);
+            $this->result->logs()->save($log);
+        }
+
+
     }
 
     public function saveInventories()

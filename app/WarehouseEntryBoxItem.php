@@ -64,6 +64,11 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         return $this->commodity ? $this->commodity->SKU : '';
     }
 
+    public function getIsInOrderAttribute()
+    {
+        return false;
+    }
+
     public function mounted()
     {
         return $this->mounted_count > 0;

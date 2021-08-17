@@ -5,6 +5,7 @@ namespace App\Console\Commands\Manuals;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
+use App\InventoryLog;
 use App\OutboundOrder;
 use App\Services\Sales\WalmartService;
 use App\Services\Sales\WayfairService;
@@ -46,55 +47,80 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $entryIds = [13076,13082,13089];
-        foreach($entryIds as $id) {
-            $entry = \App\WarehouseEntry::find($id);
-            $this->line($entry->entry_type);
-            if ($entry->entry_type == '整柜') {
-                $entry->entry_type = \App\WarehouseEntry::TYPE_FULL;
-            }elseif ($entry->entry_type == '散卡') {
-                $entry->entry_type = \App\WarehouseEntry::TYPE_PARTLY;
-            }elseif ($entry->entry_type == '快递') {
-                $entry->entry_type = \App\WarehouseEntry::TYPE_EXPRESS;
-            }else{
-                $this->line('errorrrrr....');
-            }
-            $entry->save();
-        }
-        $entryIds = [4812,4796,4797,4799,4806,4807,4808,4809,4810,4811,4813,4814,4816,4818,4824,4825,4827,];
-        foreach($entryIds as $id) {
-            $entry = \App\BulkWarehouseEntry::find($id);
-            $this->line($entry->entry_type);
-            if ($entry->entry_type == '整柜') {
-                $entry->entry_type = \App\WarehouseEntry::TYPE_FULL;
-            }elseif ($entry->entry_type == '散卡') {
-                $entry->entry_type = \App\WarehouseEntry::TYPE_PARTLY;
-            }elseif ($entry->entry_type == '快递') {
-                $entry->entry_type = \App\WarehouseEntry::TYPE_EXPRESS;
-            }else{
-                $this->line('errorrrrr....');
-            }
-            $entry->save();
-        }
-        exit();
-        $entries = \App\WarehouseEntry::whereIn('entry_type', ['整柜', '散卡', '快递'])->get();
-        foreach($entries as $entry) {
-            $this->line($entry->id . ',' . $entry->entryId . ',' . $entry->trackingNumber. ',' .$entry->remark. ',' . $entry->user_id . ',' . $entry->state . ',' . $entry->created_at . ',' . $entry->warehouse_id);
-        }
-        $this->line('Bulk++++++++++++++++++++++');
-        $entries = \App\BulkWarehouseEntry::whereIn('entry_type', ['整柜', '散卡', '快递'])->get();
-        foreach($entries as $entry) {
-            $this->line($entry->id . ',' . $entry->entryId . ',' . $entry->trackingNumber. ',' .$entry->remark. ',' . $entry->user_id . ',' . $entry->state . ',' . $entry->created_at . ',' . $entry->warehouse_id);
+        $orders = \App\OutboundOrder::query()
+            // ->where('created_at', '>=', '2021-05-10 00:00:00')
+            // ->where('created_at', '<', '2021-05-25 00:00:00')
+            ->where('user_id', 82275)
+            ->where('warehouse_id', 2)
+            // ->where('shipping_channel_key', 'FedEx')
+            ->orderBy('id', 'desc')
+            ->get();
+        foreach ($orders as $order) {
+            $this->line(
+                $order->id . ',' .
+                $order->orderId . ',' .
+                $order->ref_no . ',' .
+                $order->shipping_channel_key. ',' .
+                $order->tracking_no . ',' .
+                $order->user_id . ',' .
+                // $order->actual_weight . ',' .
+                // $order->actual_length . ',' .
+                // $order->actual_width . ',' .
+                // $order->actual_height . ',' .
+                $order->weight . ',' .
+                $order->length. ',' .
+                $order->width. ',' .
+                $order->height. ',' .
+                $order->shipTo->country . ',' .
+                $order->shipTo->state . ',' .
+                $order->shipTo->city . ',' .
+                ($order->shipTo->street1 . " " . $order->shipTo->street2) . ',' .
+                $order->shipTo->postal_code . ',' .
+                $order->shipTo->contact_name . ',' .
+                $order->shipTo->phone . ',' .
+                // $order->getShippingPrice() . ',' .
+                $order->humanState() . ',' .
+                $order->created_at . ',' .
+                $order->scan_order_at . ',' .
+                $this->getArrivedShippingTime($order) . ',' .
+                $this->getDeliveredTime($order) . ',' .
+                $this->getCommodityNames($order) . ',' .
+                $order->warehouse_id
+            );
         }
         exit();
 
-        $orders = \App\BulkOutboundOrder::where('user_id', 81473)
-            // ->where('type', 'wayfair')
-            ->where('created_at', '>=', '2021-06-01 00:00:00')
-            ->where('created_at', '<', '2021-07-01 00:00:00')
+        $permissions = config('admin_permissions');
+        $roles = \App\AdminRole::all();
+        foreach($roles as $role) {
+            $p = $role->permissions;
+            foreach($p as $warehouse => $selected) {
+                foreach($selected as $key => $values) {
+                    $has = false;
+                    foreach($values as $value) {
+                        foreach($permissions as $pItems) {
+                            if($pItems["key"] != $key) continue;
+                            foreach($pItems["children"] as $children) {
+                               $v = implode(',', $children["values"]);
+                                if ($value == $v) {
+                                    $has = true;
+                                }
+                            }
+                            if (!$has && $value != 'admin.checked.all') {
+                                $this->line($value);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        exit();
+
+        $orders = \App\BulkOutboundOrder::whereIn('type', [\App\BulkOutboundOrder::TYPE_WAYFAIR,\App\BulkOutboundOrder::TYPE_HOMEDEPOT,\App\BulkOutboundOrder::TYPE_OVERSTOCK,])
+            ->where('state', 'waiting_for_ship')
             ->get();
-        foreach ($orders as $order) {
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        foreach($orders as $order) {
+            $order->markBarcodesToPDF();
         }
         exit();
 
@@ -120,34 +146,28 @@ class SendShippingRequest extends Command
         }
         exit();
 
-        $orders = \App\OutboundOrder::query()
-            ->where('created_at', '>=', '2021-05-10 00:00:00')
-            ->where('created_at', '<', '2021-05-25 00:00:00')
-            ->where('user_id', 81197)
-            ->where('shipping_channel_key', 'FedEx')
-            ->orderBy('id', 'desc')
+        $orders = \App\BulkOutboundOrder::where('user_id', 82229)
+            // ->where('type', 'wayfair')
+            ->where('warehouse_id', 2)
+            ->where('created_at', '>=', '2021-07-24 00:00:00')
+            ->where('created_at', '<', '2021-07-28 00:00:00')
             ->get();
-        foreach ($orders as $order) {
-            $this->line(
-                $order->id . ',' .
-                $order->orderId . ',' .
-                $order->shipping_channel_key. ',' .
-                $order->tracking_no . ',' .
-                $order->user_id . ',' .
-                $order->actual_weight . ',' .
-                $order->actual_length . ',' .
-                $order->actual_width . ',' .
-                $order->actual_height . ',' .
-                $order->weight . ',' .
-                $order->length. ',' .
-                $order->width. ',' .
-                $order->height. ',' .
-                $order->shipTo->postal_code . ',' .
-                $order->getShippingPrice() . ',' .
-                $order->state . ',' .
-                $order->created_at . ',' .
-                $order->warehouse_id
-            );
+        foreach ($orders as $key => $order) {
+            if ($key == 0) {
+                $this->line("ID,OrderID,UserID,Type,SKU,Tracking,State,CreatedAt,WarehouseID");
+            }
+            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
+        }
+        exit();
+
+        $commodities = \App\BulkCommodity::where('user_id', '82360')->get();
+        foreach($commodities as $commodity) {
+            $storage = \App\BulkStorageBoxItem::where('commodity_id', $commodity->id)->first();
+            if ($storage) {
+                $this->line($commodity->id.' has storage...');
+                continue;
+            }
+            $commodity->delete();
         }
         exit();
 
@@ -172,7 +192,7 @@ class SendShippingRequest extends Command
         }
         exit();
 
-        $logs = \App\ModelLog::where('event', 'bulk-commodity-storage-change')
+        $logs = \App\ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
             ->where('warehouse_id', 2)
             ->orderBy('id', 'desc')
             ->get();

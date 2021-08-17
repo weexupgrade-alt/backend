@@ -7,6 +7,7 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
+use App\Console\Commands\Manuals\MatchBulkOutboundOrderWatermark;
 use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
@@ -30,6 +31,7 @@ use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\ProcessImageUrl;
+use App\Console\Commands\ProcessBulkStorageRecord;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\Test\TestConcurrent;
 use App\Console\Commands\Test\TestPayBills;
@@ -68,6 +70,7 @@ class Kernel extends ConsoleKernel
         MatchBulkWarehouseStorage::class,
         MatchBulkStorageTruckToNormal::class,
         MatchCommoditySortingCount::class,
+        MatchBulkOutboundOrderWatermark::class,
         MatchOutboundOrderWarehouseID::class,
         MatchWarehouseEntryWarehouseID::class,
         ScanOutboundOrder::class,
@@ -76,6 +79,8 @@ class Kernel extends ConsoleKernel
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
         ProcessImageUrl::class,
+        ProcessBulkStorageRecord::class,
+
         //test
         TestConcurrent::class,
         TestPayBills::class,

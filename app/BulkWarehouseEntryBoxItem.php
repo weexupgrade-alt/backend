@@ -10,7 +10,7 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
     use \OwenIt\Auditing\Auditable;
 
     protected $appends = [
-        'is_in_order'
+        // 'is_in_order'
     ];
 
     public function commodity()

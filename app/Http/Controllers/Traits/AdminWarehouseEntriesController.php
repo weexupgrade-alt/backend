@@ -42,7 +42,10 @@ trait AdminWarehouseEntriesController
         $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
             ->where('warehouse_id', $warehouseId)
-            ->with('reservation:id,start_at,reservable_id,reservable_type');
+            ->with([
+                'reservation:id,start_at,reservable_id,reservable_type',
+                'items:count,real_count'
+            ]);
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
@@ -69,11 +72,11 @@ trait AdminWarehouseEntriesController
         // $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
         } else if ($state) {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
         } else {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
         }
 
         // $onShippingCountQuery = clone $countQuery;
