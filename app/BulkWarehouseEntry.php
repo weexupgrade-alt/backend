@@ -226,8 +226,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
     public function sortImageUrl($key, $box, $containerId)
     {
-
-
         $width = 1800;
         $height = 1200;
         $fontSize = 80;
@@ -250,9 +248,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $year = date('Y');
         $month = date('m');
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
-        FileStorage::disk('oss')->put($fileKey, file_get_contents($filePath));
+        Helper::uploadOss($filePath, $fileKey);
         $originUrl =  Helper::ossUrl($fileKey);
-        return  $originUrl . '?x-oss-process=image/rotate,0';
+        return  $originUrl;
     }
 
     public function saveStateTable()
