@@ -103,15 +103,25 @@ class BulkOutboundOrdersController extends ApiController
         $month = date('m');
 
         if ($request->hasFile('label_image')) {
-            $fileKey = "label-of-images/{$year}/{$month}/label-image-of-" . rand(1000, 9999) . '-' . $tracking;
-            $options = array(
-                OssClient::OSS_HEADERS => array(
-                    'Content-Disposition' => 'inline'
-                ),
-            );
-
             $realPath = $request->file('label_image')->getRealPath();
-            FileStorage::disk('oss')->put($fileKey,  file_get_contents($realPath), $options);
+
+            $ext = $request->file('label_image')->getClientOriginalExtension();
+
+            $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
+
+            if ($ext == 'pdf') {
+                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid();
+                $type ='application/pdf';
+            }
+
+            if (in_array($ext, $filetype))
+            {
+                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
+                $type ='image/'. $ext;
+            }
+
+            $res = Helper::uploadOss($realPath, $fileKey, $type);
+
             $box->label_image_url = $fileKey;
             $box->save();
         }
@@ -123,8 +133,25 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         if ($request->hasFile('packing_slip')) {
-            $key = "packing-slips/{$year}/{$month}";
-            $delivery->packing_slip_url = $request->packing_slip->store($key, 'oss');
+
+            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
+            $realPath = $request->file('packing_slip')->getRealPath();
+            $ext = $request->file('packing_slip')->getClientOriginalExtension();
+            $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
+
+            if ($ext == 'pdf') {
+                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid();
+                $type ='application/pdf';
+            }
+
+            if (in_array($type, $filetype))
+            {
+                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
+                $type ='image/'. $ext;
+            }
+
+            Helper::uploadOss($realPath, $fileKey, $type);
+            $delivery->packing_slip_url = $fileKey;
             $delivery->save();
         }
 

@@ -516,7 +516,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     public function getRawLabelImageUrlAttribute()
     {
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
-            return FileStorage::disk('oss')->downloadUrl($this->attributes['label_image_url']);
+            return Helper::ossUrl($this->attributes['label_image_url']);
         } else {
             return null;
         }
