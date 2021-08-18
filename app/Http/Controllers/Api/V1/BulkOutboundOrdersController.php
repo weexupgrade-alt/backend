@@ -9,9 +9,11 @@ use App\Warehouse;
 use App\User;
 use App\Helper;
 use App\Exceptions\LogicException;
+use App\FileStorage;
 use Carbon\Carbon;
 use Auth;
 use DB;
+use OSS\OssClient;
 
 class BulkOutboundOrdersController extends ApiController
 {
@@ -101,8 +103,16 @@ class BulkOutboundOrdersController extends ApiController
         $month = date('m');
 
         if ($request->hasFile('label_image')) {
-            $key = "label-of-images/{$year}/{$month}";
-            $box->label_image_url = $request->label_image->store($key, 'oss');
+            $fileKey = "label-of-images/{$year}/{$month}/label-image-of-" . rand(1000, 9999) . '-' . $tracking;
+            $options = array(
+                OssClient::OSS_HEADERS => array(
+                    'Content-Disposition' => 'inline'
+                ),
+            );
+
+            $realPath = $request->file('label_image')->getRealPath();
+            FileStorage::disk('oss')->put($fileKey,  file_get_contents($realPath), $options);
+            $box->label_image_url = $fileKey;
             $box->save();
         }
 

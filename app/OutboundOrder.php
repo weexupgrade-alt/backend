@@ -16,6 +16,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\ERP\MaBangService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
+use OSS\OssClient;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {

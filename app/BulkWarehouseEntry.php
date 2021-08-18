@@ -10,6 +10,7 @@ use zgldh\QiniuStorage\QiniuStorage;
 use App\Services\Inventory\AssignWarehouse;
 use LogicException;
 use DB;
+use OSS\OssClient;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
@@ -241,8 +242,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
         $fileKey = 'sort-image-of-' . time();
 
-
-
         $filePath = public_path($fileKey . '.png');
 
         imagepng($image, $filePath);
@@ -253,7 +252,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
         FileStorage::disk('oss')->put($fileKey, file_get_contents($filePath));
         $originUrl =  Helper::ossUrl($fileKey);
-        return  $originUrl;
+        return  $originUrl . '?x-oss-process=image/rotate,0';
     }
 
     public function saveStateTable()
