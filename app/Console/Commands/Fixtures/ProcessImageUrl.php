@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\Fixtures;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
@@ -95,11 +95,11 @@ class ProcessImageUrl extends Command
         $manifest  = Manifest::whereNotNull('domestic_url')->orWhereNotNull('international_url')->orderBy('id', 'desc')->get();
         foreach($manifest AS $val) {
             if ($val->domestic_url) {
-                $val->domestic_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/', 'https://webreport.dhlglobalmail.com/'], ['', '', ''], $val->getRawOriginal('domestic_url'));
+                $val->domestic_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $val->getRawOriginal('domestic_url'));
             }
 
             if ($val->international_url) {
-                $val->international_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/', 'https://webreport.dhlglobalmail.com/'], ['', '', ''], $val->getRawOriginal('international_url'));
+                $val->international_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $val->getRawOriginal('international_url'));
             }
             $val->save();
         }
