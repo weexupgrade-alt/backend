@@ -510,7 +510,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
 
     public function setLabelImageUrlAttribute($value) {
-        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
+        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
     public function getRawLabelImageUrlAttribute()

@@ -173,6 +173,6 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     }
 
     public function setLabelImageUrlAttribute($value) {
-        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
+        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 }

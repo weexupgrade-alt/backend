@@ -43,6 +43,10 @@ class Helper
     public static function ossUrl($originUrl)
     {
         $originUrl = FileStorage::disk('oss')->downloadUrl($originUrl);
+        if ( !starts_with($originUrl, 'https://')) {
+            $originUrl = str_replace("http", "https", $originUrl);
+        }
+
         return $originUrl;
     }
 

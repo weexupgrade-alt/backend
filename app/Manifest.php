@@ -115,11 +115,11 @@ class Manifest extends Model implements Auditable
     }
 
     public function setDomesticUrlAttribute($value) {
-        $this->attributes['domestic_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
+        $this->attributes['domestic_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
     public function setInternationalUrlAttribute($value) {
-        $this->attributes['international_url']  = str_replace(config('filesystems.disks.oss.endpoint'), '', $value);
+        $this->attributes['international_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
 
