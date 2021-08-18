@@ -96,6 +96,7 @@ class BulkOutboundOrdersController extends ApiController
             ->where('tracking_no', $tracking)
             ->first();
 
+
         if (!$box) {
             return response()->json(['message' => '找不到订单(Box)，请重新确认Tracking'], 400);
         }
@@ -140,16 +141,13 @@ class BulkOutboundOrdersController extends ApiController
             $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
 
             if ($ext == 'pdf') {
-                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid();
                 $type ='application/pdf';
             }
 
-            if (in_array($type, $filetype))
+            if (in_array($ext, $filetype))
             {
-                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
                 $type ='image/'. $ext;
             }
-
             Helper::uploadOss($realPath, $fileKey, $type);
             $delivery->packing_slip_url = $fileKey;
             $delivery->save();

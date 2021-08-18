@@ -8,6 +8,7 @@ use LogicException;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
 use Qiniu\Storage\UploadManager;
+use Illuminate\Support\Str;
 
 class Helper
 {
@@ -165,7 +166,9 @@ class Helper
 
 
             $ret  = $ossClient->putObject($bucket, $aliyunImg, $local_path, $options);
-            return str_replace(config('filesystems.disks.oss.domains'), '', $ret['info']['url']);
+
+            Helper::writeLog('oss-upload-images', json_encode([$aliyunImg,$ret]));
+            return $aliyunImg;
 
         } catch (\Exception $e) {
             echo $e->getMessage();
@@ -357,13 +360,8 @@ class Helper
         return $res;
     }
 
-    public static function createUuid($prefix=""){
-        $chars = md5(uniqid(mt_rand(), true));
-        $uuid = substr ( $chars, 0, 8 ) . '-'
-            . substr ( $chars, 8, 4 ) . '-'
-            . substr ( $chars, 12, 4 ) . '-'
-            . substr ( $chars, 16, 4 ) . '-'
-            . substr ( $chars, 20, 12 );
-        return $prefix.$uuid ;
+    public static function createUuid(){
+        $uuid = (string) Str::uuid();
+        return  $uuid;
     }
 }

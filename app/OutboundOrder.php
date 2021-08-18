@@ -940,7 +940,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getSortImageUrlAttribute()
     {
         if ($this->isUserDefinedChannelOrder()) {
-            $url = $this->sortImageUrl() . $this->labelParams();
+            $url = $this->sortImageUrl() . '?x-oss-process=image' . $this->labelParams();
 
             return str_replace('|', '?', $url);
         } else {
@@ -1037,7 +1037,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
         imagettftext($image, 25, 0, 80, imagesy($barCodeImage) + 50, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $this->orderId);
-        $fileKey = 'sort-image-of-' .rand(1000,9999) . '-' . $this->orderId;
+        $fileKey = 'sort-image-of-' .rand(1000,9999) . '-'. $this->orderId;
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
         imagedestroy($image);
