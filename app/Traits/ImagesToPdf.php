@@ -19,7 +19,9 @@ trait ImagesToPdf
 
     public function imagesToPdf($imageUrls)
     {
-        $client = new Client();
+        $client = new Client([
+            'verify' => false,
+        ]);
 
         $originFileNames = '';
 
