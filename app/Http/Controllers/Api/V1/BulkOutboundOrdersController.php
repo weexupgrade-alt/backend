@@ -9,7 +9,6 @@ use App\Warehouse;
 use App\User;
 use App\Helper;
 use App\Exceptions\LogicException;
-use App\FileStorage;
 use Carbon\Carbon;
 use Auth;
 use DB;
@@ -90,7 +89,7 @@ class BulkOutboundOrdersController extends ApiController
         $tracking = $request->input('tracking_no');
 
         $box = BulkOutboundOrderDeliveryBox::query()
-            ->whereHas('delivery.order', function($query) {
+            ->whereHas('delivery.order', function ($query) {
                 $query->where('user_id', \Auth::user()->id);
             })
             ->where('tracking_no', $tracking)
@@ -112,13 +111,12 @@ class BulkOutboundOrdersController extends ApiController
 
             if ($ext == 'pdf') {
                 $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid();
-                $type ='application/pdf';
+                $type = 'application/pdf';
             }
 
-            if (in_array($ext, $filetype))
-            {
+            if (in_array($ext, $filetype)) {
                 $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
-                $type ='image/'. $ext;
+                $type = 'image/' . $ext;
             }
 
             $res = Helper::uploadOss($realPath, $fileKey, $type);
@@ -141,12 +139,11 @@ class BulkOutboundOrdersController extends ApiController
             $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
 
             if ($ext == 'pdf') {
-                $type ='application/pdf';
+                $type = 'application/pdf';
             }
 
-            if (in_array($ext, $filetype))
-            {
-                $type ='image/'. $ext;
+            if (in_array($ext, $filetype)) {
+                $type = 'image/' . $ext;
             }
             Helper::uploadOss($realPath, $fileKey, $type);
             $delivery->packing_slip_url = $fileKey;

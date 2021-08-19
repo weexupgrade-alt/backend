@@ -899,7 +899,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $imageUrl = parent::getLabelImageUrlAttribute();
 
         if (!is_null($imageUrl) && str_contains($imageUrl, 'label-of-pdfs')) {
-            $res = explode('?' , $imageUrl);
+            $res = explode('?', $imageUrl);
             return $res[0];
         }
 
@@ -916,7 +916,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
 
-        $labelImage = $imageUrl.$this->labelParams();
+        $labelImage = $imageUrl . $this->labelParams();
         $labelImage = Helper::ossWaterMark($labelImage);
 
         if ($this->needBarCodeOnLabel()) {
@@ -1037,14 +1037,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
         imagettftext($image, 25, 0, 80, imagesy($barCodeImage) + 50, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $this->orderId);
-        $fileKey = 'sort-image-of-' .rand(1000,9999) . '-'. $this->orderId;
+        $fileKey = 'sort-image-of-' . rand(1000, 9999) . '-' . $this->orderId;
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
         imagedestroy($image);
 
         $year = date('Y');
         $month = date('m');
-        $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" .rand(1000,9999) . '-'. $this->orderId;
+        $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->orderId;
         Helper::uploadOss($filePath, $fileKey);
         $this->label_image_url = $fileKey;
 
@@ -1060,12 +1060,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $desc = $this->itemsToDescription();
 
-        $descB64 = str_replace('==', '', str_replace('/','_',str_replace('+', '-', base64_encode($desc))));
+        $descB64 = str_replace('==', '', str_replace('/', '_', str_replace('+', '-', base64_encode($desc))));
 
         $watermarkParams = $this->getShippingChannel()->labelWaterMarkQueryParams();
 
-        return '/watermark,text_' . $descB64 .$watermarkParams .'&fontsize=40';
-
+        return '/watermark,text_' . $descB64 . $watermarkParams . '&fontsize=40';
     }
 
     /**
@@ -1327,9 +1326,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $orders = OutboundOrder::with('shipTo')
             ->where(function ($query) {
                 return $query->where('order_type', static::TYPE_DIRECT_ORDER)
-                    ->orWhere(function($q) {
+                    ->orWhere(function ($q) {
                         $q->where('order_type', static::TYPE_OUTBOUND_ORDER)
-                              ->where('state', static::STATE_FINISHED);
+                            ->where('state', static::STATE_FINISHED);
                     });
             })
             ->whereNotNull('dhl_packing_id')
@@ -1410,5 +1409,4 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $model->requestRefund();
         });
     }
-
 }
