@@ -54,7 +54,7 @@ class ZFilesService
     public function watermarkPDF($watermark, $pdfUrl, $output = "", $link = true)
     {
         try {
-            Helper::WriteLog('zfile-service', "Request[watermarkPDF]: " . json_encode([$pdfUrl, $output]));
+            Helper::WriteLog('zfile-service', "Request[watermarkPDF]: " . json_encode([$watermark, $pdfUrl, $output]));
 
             $response = $this->client->request('POST', '/watermark-pdf', [
                 'multipart' => [
@@ -67,8 +67,7 @@ class ZFilesService
                         'contents' => $pdfUrl,
                     ],
                     [
-                        'name' => 'qiniu_key',
-                        // 'name' => 'oss_key',
+                        'name' => 'oss_key',
                         'contents' => $output,
                     ],
                 ]
@@ -85,7 +84,7 @@ class ZFilesService
             }
 
             if ($link) {
-                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $jo['data']['key'];
+                return $jo['data']['key'];
             }
 
             return $jo;
@@ -111,7 +110,7 @@ class ZFilesService
             $response = $this->client->request('POST', '/generate-pdf', [
                 'form_params' => [
                     'item_urls' => implode('|.|', $itemUrls),
-                    'qiniu_key' => $output,
+                    'oss_key' => $output,
                 ]
             ]);
 
@@ -126,7 +125,9 @@ class ZFilesService
             }
 
             if ($link) {
-                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $jo['data']['key'];
+                $url = config('filesystems.disks.oss.domains') . '/' . $jo['data']['key'];
+                Helper::WriteLog('zfile-service', "Response[generatePDF]: " . $url);
+                return $url;
             }
 
             return $jo;
@@ -136,7 +137,9 @@ class ZFilesService
             $responseBody = $exception->getResponse()->getBody();
 
             if (str_contains($responseBody, 'file exists') && $link) {
-                return 'http://' . config('filesystems.disks.qiniu.domains.default') . '/' . $output;
+                $url = config('filesystems.disks.oss.domains') . '/' . $output;
+                Helper::WriteLog('zfile-service', "Response[generatePDF][Exists]: " . $url);
+                return $url;
             }
 
             Helper::WriteLog('zfile-service', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");

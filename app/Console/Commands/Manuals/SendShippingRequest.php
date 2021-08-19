@@ -47,6 +47,16 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $boxes = \App\BulkOutboundOrderDeliveryBox::where('label_image_url', 'like', 'http://cdn-assets.zipto.cn/')->get();
+        foreach ($boxes as $box) {
+            $list = explode('/label-of-pdfs/', $box->getAttributes()['label_image_url']);
+            $url = 'label-of-pdfs/' . $list[1];
+            $this->line($url);
+            $box->label_image_url = $url;
+            $box->save();
+        }
+
+        exit();
         $client = new \GuzzleHttp\Client([
             'verify' => false,
         ]);
