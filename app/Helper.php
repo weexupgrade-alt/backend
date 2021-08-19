@@ -44,7 +44,7 @@ class Helper
     public static function ossUrl($originUrl)
     {
         $originUrl = config('filesystems.disks.oss.domains') . $originUrl;
-        if ( !starts_with($originUrl, 'https://')) {
+        if (!starts_with($originUrl, 'https://')) {
             $originUrl = str_replace("http", "https", $originUrl);
         }
 
@@ -57,7 +57,8 @@ class Helper
      * @param string $originUrl
      * @return void
      */
-    public static function ossWaterMark($originUrl) {
+    public static function ossWaterMark($originUrl)
+    {
         //获取文件名称
 
         $info = parse_url($originUrl);
@@ -112,8 +113,8 @@ class Helper
         // // $token = $disk->uploadToken();
         // // $uploadMgr = new UploadManager();
         $fileContent = $b64Content;
-        if(strstr($b64Content,',')) {
-            $fileContent =  substr(strstr($b64Content,','),1);
+        if (strstr($b64Content, ',')) {
+            $fileContent =  substr(strstr($b64Content, ','), 1);
         }
 
         // $fileContent= base64_decode($fileContent);
@@ -136,14 +137,13 @@ class Helper
 
         // $token = $disk->uploadToken();
         // $uploadMgr = new UploadManager();
-        $msg = json_encode([$key,$fileContent]);
+        $msg = json_encode([$key, $fileContent]);
         Helper::writeLog('upload-base64-images', $msg);
         return Helper::uploadOss($fileContent, $key, 'image/png', true);
-
     }
 
 
-    public static function uploadOss( $local_path , $aliyunImg , $type = 'image/png', $isBase64 =false)
+    public static function uploadOss($local_path, $aliyunImg, $type = 'image/png', $isBase64 = false)
     {
         $accessKeyId = config('filesystems.disks.oss.access_key');;
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
@@ -151,8 +151,8 @@ class Helper
         $bucket = config('filesystems.disks.oss.bucket');
         if (!$isBase64) {
             $local_path = file_get_contents($local_path);
-        }else {
-            $local_path =base64_decode($local_path);
+        } else {
+            $local_path = base64_decode($local_path);
         }
 
 
@@ -161,20 +161,19 @@ class Helper
             $options = array(
                 \OSS\OssClient::OSS_HEADERS => array(
                     'Cache-Control' => 'no-cache',
-                    'Content-Type'=> $type
-                ));
+                    'Content-Type' => $type
+                )
+            );
 
 
             $ret  = $ossClient->putObject($bucket, $aliyunImg, $local_path, $options);
 
-            Helper::writeLog('oss-upload-images', json_encode([$aliyunImg,$ret]));
+            Helper::writeLog('oss-upload-images', json_encode([$aliyunImg, $ret]));
             return $aliyunImg;
-
         } catch (\Exception $e) {
             echo $e->getMessage();
             return null;
         }
-
     }
 
 
@@ -205,8 +204,9 @@ class Helper
         }
     }
 
-    public static function randFloat($min=0, $max=1){
-        return $min + mt_rand()/mt_getrandmax() * ($max-$min);
+    public static function randFloat($min = 0, $max = 1)
+    {
+        return $min + mt_rand() / mt_getrandmax() * ($max - $min);
     }
 
     public static function divideMonths($start, $end)
@@ -360,7 +360,8 @@ class Helper
         return $res;
     }
 
-    public static function createUuid(){
+    public static function createUuid()
+    {
         $uuid = (string) Str::uuid();
         return  $uuid;
     }
