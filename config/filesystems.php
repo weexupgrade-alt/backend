@@ -75,6 +75,17 @@ return [
             'bucket' => 'zipto',
             'notify_url' => '',
             'access' => 'public'
+        ],
+
+        'oss' => [
+            'driver' => 'oss',
+            'access_key' => 'LTAI5tAJMaUXPQRHdQaU345A',
+            'secret_key' => 'zeevmDoomzDRCa6v3blY66qCIX8keO',
+            'bucket' => env('OSS_BUCKET', 'zipto'),
+            'endpoint'   => env('OSS_ENDPOINT', 'cdn-assets.iannil.net'),
+            'isCName'    => true, // 如果 isCname 为 false，endpoint 应配置 oss 提供的域名如：`oss-cn-beijing.aliyuncs.com`，否则为自定义域名，，cname 或 cdn 请自行到阿里 oss 后台配置并绑定 bucket
+            'domains' => env('OSS_DOMAINS', 'https://cdn-assets.iannil.net'),
+            'access' => 'public'
         ]
     ],
 

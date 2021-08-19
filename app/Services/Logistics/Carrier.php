@@ -73,7 +73,9 @@ abstract class Carrier
      */
     public function uploadBase64Image($b64Content)
     {
-        $key = 'label-image-of-' . rand(1000, 9999) . '-' . $this->order->orderId;
+        $year = date('Y');
+        $month = date('m');
+        $key = "label-of-images/{$year}/{$month}/label-image-of-" . rand(1000, 9999) . '-' . $this->order->orderId;
         return Helper::uploadBase64Image($b64Content, $key);
     }
 

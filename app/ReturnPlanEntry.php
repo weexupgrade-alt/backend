@@ -323,16 +323,17 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $descB64 = str_replace('/', '_', str_replace('+', '-', base64_encode($desc)));
 
         $watermarkParams = [
-            'gravity' => 'NorthEast',
-            'dx' => '0',
-            'dy' => '100',
+            'g' => 'ne',
+            'x' => '0',
+            'y' => '100',
         ];
         $res = '';
         foreach ($watermarkParams as $k => $v) {
             $res .= '/' . $k . '/' . $v;
         }
 
-        return '|watermark/2/text/' . $descB64 . '/fontsize/1800' . $res;
+        return '/watermark,text_' . $descB64 . '/fontsize/1800' . $res;
+
     }
 
     public function itemsToDescription($val, $trackingNo = null, $containerId = null)
@@ -376,9 +377,13 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
         imagedestroy($image);
-        Storage::disk('qiniu')->put($fileKey, file_get_contents($filePath));
+
+        $year = date('Y');
+        $month = date('m');
+        $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->getOrderId();
+        Helper::uploadOss($filePath, $fileKey);
         $this->label_image_url = $fileKey;
-        $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($fileKey);
+        $originUrl =  Helper::ossUrl($fileKey);
 
         return  $originUrl;
     }

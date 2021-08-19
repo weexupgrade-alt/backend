@@ -2,6 +2,8 @@
 
 namespace App\Traits;
 
+use App\FileStorage;
+use App\Helper;
 use zgldh\QiniuStorage\QiniuStorage;
 use Qiniu\Storage\UploadManager;
 
@@ -38,11 +40,10 @@ trait WordToPdf
         $pdfWriter->save($storage . '.pdf', true);
         @unlink($storage . '.docx');
 
-        $disk = QiniuStorage::disk('qiniu');
-        $token = $disk->uploadToken();
-        $uploadMgr = new UploadManager();
-        list($res, $err) = $uploadMgr->putFile($token, ($filename . '.pdf'), ($storage . '.pdf'));
+        $disk = FileStorage::disk('oss');
 
-        return QiniuStorage::disk('qiniu')->downloadUrl($res['key'])->__toString();
+
+        $res = Helper::uploadOss($storage . '.pdf', $filename . '.pdf', 'application/pdf');
+        return Helper::ossUrl($res);
     }
 }

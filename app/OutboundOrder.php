@@ -16,6 +16,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\ERP\MaBangService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
+use OSS\OssClient;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
@@ -897,6 +898,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $imageUrl = parent::getLabelImageUrlAttribute();
 
+        if (!is_null($imageUrl) && str_contains($imageUrl, 'label-of-pdfs')) {
+            $res = explode('?' , $imageUrl);
+            return $res[0];
+        }
+
         if ($this->isUserDefinedChannelOrder()) {
             return $imageUrl;
         }
@@ -909,7 +915,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return null;
         }
 
-        $labelImage = $imageUrl . $this->labelParams();
+
+        $labelImage = $imageUrl.$this->labelParams();
+        $labelImage = Helper::ossWaterMark($labelImage);
 
         if ($this->needBarCodeOnLabel()) {
             $labelImage = $this->addBarCodeToImage($labelImage);
@@ -921,7 +929,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getCn22FormUrlAttribute()
     {
         if (isset($this->attributes['cn22_form_url'])) {
-            return QiniuStorage::disk('qiniu')
+            return FileStorage::disk('oss')
                 ->downloadUrl($this->attributes['cn22_form_url'])
                 ->__toString();
         }
@@ -932,7 +940,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getSortImageUrlAttribute()
     {
         if ($this->isUserDefinedChannelOrder()) {
-            $url = $this->sortImageUrl() . $this->labelParams();
+            $url = $this->sortImageUrl() . '?x-oss-process=image' .  $this->labelParams();
 
             return str_replace('|', '?', $url);
         } else {
@@ -1029,11 +1037,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
         imagettftext($image, 25, 0, 80, imagesy($barCodeImage) + 50, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $this->orderId);
-        $fileKey = 'sort-image-of' . $this->orderId;
+        $fileKey = 'sort-image-of-' .rand(1000,9999) . '-'. $this->orderId;
         $filePath = public_path($fileKey . '.png');
         imagepng($image, $filePath);
         imagedestroy($image);
-        Storage::disk('qiniu')->put($fileKey, file_get_contents($filePath));
+
+        $year = date('Y');
+        $month = date('m');
+        $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" .rand(1000,9999) . '-'. $this->orderId;
+        Helper::uploadOss($filePath, $fileKey);
         $this->label_image_url = $fileKey;
 
         return $this->label_image_url;
@@ -1047,11 +1059,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function labelParams()
     {
         $desc = $this->itemsToDescription();
-        $descB64 = str_replace('/','_',str_replace('+', '-', base64_encode($desc)));
+
+        $descB64 = str_replace('==', '', str_replace('/','_',str_replace('+', '-', base64_encode($desc))));
 
         $watermarkParams = $this->getShippingChannel()->labelWaterMarkQueryParams();
 
-        return '|watermark/2/text/' . $descB64 .$watermarkParams;
+        return '/watermark,text_' . $descB64 .$watermarkParams .'&fontsize=40';
+
     }
 
     /**
@@ -1078,8 +1092,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 continue;
             }
 
-            $firstLine[] = "{$commodity->barCode} * {$item->count}" . "\r\n";
-            $secondLine[] = "{$commodity->SKU} * {$item->count}" . "\r\n";
+            $firstLine[] = "{$commodity->barCode} * {$item->count}";
+            $secondLine[] = "{$commodity->SKU} * {$item->count}";
             $thirdLine[] = "{$commodity->inventoryToDescription($this->warehouse_id)}";
         }
 
@@ -1396,4 +1410,5 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $model->requestRefund();
         });
     }
+
 }

@@ -37,7 +37,10 @@ class WayfairService
 
     public function uploadBase64Image($b64Content, $poNumber)
     {
-        $key = 'label-image-of-' . rand(1000, 9999) . '-Wayfair-' . $poNumber;
+        $year = date('Y');
+        $month = date('m');
+        $key = "label-of-images/{$year}/{$month}/label-image-of-" . rand(1000, 9999) . '-Wayfair-' . $poNumber;
+
         return Helper::uploadBase64Image($b64Content, $key);
     }
 

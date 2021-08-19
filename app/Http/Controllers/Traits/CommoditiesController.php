@@ -126,8 +126,13 @@ trait CommoditiesController
 
         $data = $request->all();
         $image = $request->input('image');
-        if ($image && !starts_with($image, 'images/')) {
-            return $this->response([], 'Image url must starts with images/', 422);
+        if ($image) {
+            if ($this->getResourceModelName() == BulkCommodity::class && !starts_with($image, 'bulk-commodities/')) {
+                return $this->response([], 'Image url must starts with bulk-commodities/', 422);
+            }
+            if ($this->getResourceModelName() == Commodity::class && !starts_with($image, 'commodities/')) {
+                return $this->response([], 'Image url must starts with commodities/', 422);
+            }
         }
 
         $data['user_id'] = Auth::user()->id;
@@ -146,9 +151,15 @@ trait CommoditiesController
         $data = $request->all();
         $image = $request->input('image');
 
-        if ($image && !starts_with($image, 'images/')) {
-            return $this->response([], 'Image url must starts with images/', 422);
+        if ($image) {
+            if ($this->getResourceModelName() == BulkCommodity::class && !starts_with($image, 'bulk-commodities/')) {
+                return $this->response([], 'Image url must starts with bulk-commodities/', 422);
+            }
+            if ($this->getResourceModelName() == Commodity::class && !starts_with($image, 'commodities/')) {
+                return $this->response([], 'Image url must starts with commodities/', 422);
+            }
         }
+
 
         $commodity = $this->findCommodity($id);
 

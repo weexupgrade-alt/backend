@@ -63,7 +63,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             return null;
         }
 
-        $url = Helper::qiniuUrl($rawUrl);
+        $url = Helper::ossUrl($rawUrl);
         $order = BulkOutboundOrder::find($this->delivery->order_id);
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
@@ -77,11 +77,11 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         if ($this->delivery->isFedExChannel()) {
-            return $prefix . $url . '?imageMogr2/thumbnail/1200x/crop/1200x1800';
+            return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
         }
 
         if ($this->isAutoUpsLabel()) {
-            return $prefix . $url . '?imageMogr2/rotate/90/thumbnail/1200x/crop/1200x1800';
+            return $prefix . $url . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
         }
 
         return $url;
@@ -170,5 +170,9 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         return $volume;
+    }
+
+    public function setLabelImageUrlAttribute($value) {
+        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 }

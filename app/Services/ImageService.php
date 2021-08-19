@@ -8,7 +8,7 @@ class ImageService
 {
     public static function url($key)
     {
-        return Storage::disk('qiniu')->getDriver()->downloadUrl($key);
+        return Storage::disk('oss')->getDriver()->downloadUrl($key);
     }
 
     public static function square($key, $width=200)

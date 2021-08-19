@@ -112,7 +112,6 @@ class ZFilesService
                 'form_params' => [
                     'item_urls' => implode('|.|', $itemUrls),
                     'qiniu_key' => $output,
-                    // 'oss_key' => $output,
                 ]
             ]);
 

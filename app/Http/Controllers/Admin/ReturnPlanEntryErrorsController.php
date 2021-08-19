@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\FileStorage;
 use App\Helper;
 use App\ReturnPlanEntryError;
 use Illuminate\Http\Request;
@@ -55,12 +56,12 @@ class ReturnPlanEntryErrorsController extends BaseController
 
         foreach ($request->photos as $photo) {
             /** @var UploadedFile $photo */
-            $disk = QiniuStorage::disk('qiniu');
-            $key = 'error-photo-' . rand(1000, 9999);
+            // $disk = FileStorage::disk('oss');
+            // $key = 'error-photo-' . rand(1000, 9999);
 
-            $res = $disk->put($key, $photo);
-            $link = QiniuStorage::disk('qiniu')->downloadUrl($res)->__toString();
-            $images[] = $link;
+            // $res = $disk->put($key, $photo);
+            // $link = FileStorage::disk('oss')->downloadUrl($res)->__toString();
+            $images[] = $photo;
         }
 
         $error->photoTaken($images);

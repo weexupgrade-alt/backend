@@ -495,7 +495,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         }
 
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
-            $originUrl = Helper::qiniuUrl($this->attributes['label_image_url']);
+            $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
 
             if ($this->isUserDefinedChannelOrder()) {
                 return $originUrl;
@@ -507,10 +507,16 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         }
     }
 
+
+
+    public function setLabelImageUrlAttribute($value) {
+        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+    }
+
     public function getRawLabelImageUrlAttribute()
     {
         if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
-            return QiniuStorage::disk('qiniu')->downloadUrl($this->attributes['label_image_url']);
+            return Helper::ossUrl($this->attributes['label_image_url']);
         } else {
             return null;
         }
@@ -527,7 +533,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             return null;
         }
 
-        return 'imageMogr2' . $labelImageParams;
+        return 'x-oss-process=image/' . $labelImageParams;
     }
 
     /**

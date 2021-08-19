@@ -9,9 +9,11 @@ use App\Warehouse;
 use App\User;
 use App\Helper;
 use App\Exceptions\LogicException;
+use App\FileStorage;
 use Carbon\Carbon;
 use Auth;
 use DB;
+use OSS\OssClient;
 
 class BulkOutboundOrdersController extends ApiController
 {
@@ -94,12 +96,34 @@ class BulkOutboundOrdersController extends ApiController
             ->where('tracking_no', $tracking)
             ->first();
 
+
         if (!$box) {
             return response()->json(['message' => '找不到订单(Box)，请重新确认Tracking'], 400);
         }
+        $year = date('Y');
+        $month = date('m');
 
         if ($request->hasFile('label_image')) {
-            $box->label_image_url = $request->label_image->store('images', 'qiniu');
+            $realPath = $request->file('label_image')->getRealPath();
+
+            $ext = $request->file('label_image')->getClientOriginalExtension();
+
+            $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
+
+            if ($ext == 'pdf') {
+                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid();
+                $type ='application/pdf';
+            }
+
+            if (in_array($ext, $filetype))
+            {
+                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
+                $type ='image/'. $ext;
+            }
+
+            $res = Helper::uploadOss($realPath, $fileKey, $type);
+
+            $box->label_image_url = $fileKey;
             $box->save();
         }
 
@@ -110,7 +134,22 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         if ($request->hasFile('packing_slip')) {
-            $delivery->packing_slip_url = $request->packing_slip->store('images', 'slips');
+
+            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid();
+            $realPath = $request->file('packing_slip')->getRealPath();
+            $ext = $request->file('packing_slip')->getClientOriginalExtension();
+            $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
+
+            if ($ext == 'pdf') {
+                $type ='application/pdf';
+            }
+
+            if (in_array($ext, $filetype))
+            {
+                $type ='image/'. $ext;
+            }
+            Helper::uploadOss($realPath, $fileKey, $type);
+            $delivery->packing_slip_url = $fileKey;
             $delivery->save();
         }
 
@@ -205,7 +244,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
-                throw new LogicException('创建失败: ' . $ex->getMessage());
+                throw new LogicException('创建失败: ' .  $ex->getMessage());
             }
         });
 

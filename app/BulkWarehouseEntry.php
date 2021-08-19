@@ -10,6 +10,7 @@ use zgldh\QiniuStorage\QiniuStorage;
 use App\Services\Inventory\AssignWarehouse;
 use LogicException;
 use DB;
+use OSS\OssClient;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
@@ -238,12 +239,17 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $this->writeText($image, $textColor, $fontSize, $width, 900, $containerId);
 
         $fileKey = 'sort-image-of-' . time();
+
         $filePath = public_path($fileKey . '.png');
+
         imagepng($image, $filePath);
         imagedestroy($image);
-        Storage::disk('qiniu')->put($fileKey, file_get_contents($filePath));
 
-        $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($fileKey);
+        $year = date('Y');
+        $month = date('m');
+        $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
+        Helper::uploadOss($filePath, $fileKey);
+        $originUrl =  Helper::ossUrl($fileKey);
         return  $originUrl;
     }
 
@@ -285,6 +291,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
                 // TODO 卡车批次不打印label
                 if (!$isTruck) {
+
                     $container->sort_image_url = $this->sortImageUrl(
                         $warehouseBox->getMeta('key'),
                         $warehouseBox->getMeta('box'),

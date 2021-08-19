@@ -94,10 +94,10 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function getPackingSlipUrlAttribute()
     {
-        $rawUrl = $this->attributes['packing_slip_url'];
 
+        $rawUrl = $this->attributes['packing_slip_url'];
         if ($rawUrl) {
-            return Helper::qiniuUrl($rawUrl);
+            return Helper::ossUrl($rawUrl);
         }
 
         return null;
@@ -108,7 +108,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $rawUrl = $this->attributes['bill_of_landing'];
 
         if ($rawUrl) {
-            return Helper::qiniuUrl($rawUrl);
+            return Helper::ossUrl($rawUrl);
         }
 
         return null;
@@ -275,6 +275,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function getLabel()
     {
+
         $channel = $this->getShippingChannel();
 
         if (is_null($channel)) {
@@ -368,5 +369,14 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
                 );
             }
         });
+    }
+
+    public function setPackingSlipUrlAttribute($value) {
+        $this->attributes['packing_slip_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+    }
+
+
+    public function setBillOfLandingAttribute($value) {
+        $this->attributes['bill_of_landing']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 }

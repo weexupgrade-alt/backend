@@ -11,7 +11,7 @@ return [
         'domestic_channel' => true,
         'international_channel' => true,
         'label_watermark_params' => [
-            'gravity' => 'SouthWest'
+            'g' => 'sw'
         ],
     ]
 ];

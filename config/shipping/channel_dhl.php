@@ -1,14 +1,14 @@
 <?php
 $watermarkParams = [
-    'gravity' => 'NorthEast',
-    'dx' => '46',
-    'dy' => '492'
+    'g' => 'ne',
+    'x' => '46',
+    'y' => '492'
 ];
 
 $globalWatermarkParams = [
-    'gravity' => 'NorthEast',
-    'dx' => '46',
-    'dy' => '882'
+    'g' => 'ne',
+    'x' => '46',
+    'y' => '882'
 ];
 
 $trackingUrl = 'https://webtrack.dhlglobalmail.com/?trackingnumber=';

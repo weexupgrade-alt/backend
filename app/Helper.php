@@ -3,10 +3,12 @@
 namespace App;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Storage;
 use LogicException;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
 use Qiniu\Storage\UploadManager;
+use Illuminate\Support\Str;
 
 class Helper
 {
@@ -36,6 +38,33 @@ class Helper
         $originUrl = str_replace("iannil.net", "zipto.cn", $originUrl);
 
         return $originUrl;
+    }
+
+
+    public static function ossUrl($originUrl)
+    {
+        $originUrl = config('filesystems.disks.oss.domains') . $originUrl;
+        if ( !starts_with($originUrl, 'https://')) {
+            $originUrl = str_replace("http", "https", $originUrl);
+        }
+
+        return $originUrl;
+    }
+
+    /**
+     * oss图片水印处理
+     *
+     * @param string $originUrl
+     * @return void
+     */
+    public static function ossWaterMark($originUrl) {
+        //获取文件名称
+
+        $info = parse_url($originUrl);
+        $path = ltrim($info['path'], '/');
+        $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
+        $res  = file_get_contents($url);
+        return $res;
     }
 
     public static function getRouteOfAction($action)
@@ -79,22 +108,75 @@ class Helper
 
     public static function uploadBase64Image($b64Content, $key)
     {
-        $disk = QiniuStorage::disk('qiniu');
-        $token = $disk->uploadToken();
-        $uploadMgr = new UploadManager();
-        $fileContent = "data:image/jpeg;base64,{$b64Content}";
-
-        list($ret, $err) = $uploadMgr->putFile($token, $key, $fileContent);
-
-        $msg = json_encode([$key, $ret, $err, $fileContent]);
-        Helper::writeLog('upload-base64-images', $msg);
-
-        if ($err !== null) {
-            throw new LogicException($msg);
-        } else {
-            return $ret['key'];
+        // $disk = FileStorage::disk('oss');
+        // // $token = $disk->uploadToken();
+        // // $uploadMgr = new UploadManager();
+        $fileContent = $b64Content;
+        if(strstr($b64Content,',')) {
+            $fileContent =  substr(strstr($b64Content,','),1);
         }
+
+        // $fileContent= base64_decode($fileContent);
+        // $fileKey = 'images/base64Img' . '-' . rand(1000, 9999) . time();
+        // $filePath = storage_path($fileKey . '.png');
+        // file_put_contents($filePath,$fileContent);
+
+        // $res = $disk->put($key, file_get_contents($filePath));
+
+        // $msg = json_encode([$key, '', '', $b64Content]);
+
+        // Helper::writeLog('upload-base64-images', $msg);
+
+        // if (!$res) {
+        //     throw new LogicException($msg);
+        // } else {
+        //     return $key;
+        // }
+
+
+        // $token = $disk->uploadToken();
+        // $uploadMgr = new UploadManager();
+        $msg = json_encode([$key,$fileContent]);
+        Helper::writeLog('upload-base64-images', $msg);
+        return Helper::uploadOss($fileContent, $key, 'image/png', true);
+
     }
+
+
+    public static function uploadOss( $local_path , $aliyunImg , $type = 'image/png', $isBase64 =false)
+    {
+        $accessKeyId = config('filesystems.disks.oss.access_key');;
+        $accessKeySecret = config('filesystems.disks.oss.secret_key');
+        $endpoint = config('filesystems.disks.oss.endpoint');
+        $bucket = config('filesystems.disks.oss.bucket');
+        if (!$isBase64) {
+            $local_path = file_get_contents($local_path);
+        }else {
+            $local_path =base64_decode($local_path);
+        }
+
+
+        try {
+            $ossClient = new \OSS\OssClient($accessKeyId, $accessKeySecret, $endpoint);
+            $options = array(
+                \OSS\OssClient::OSS_HEADERS => array(
+                    'Cache-Control' => 'no-cache',
+                    'Content-Type'=> $type
+                ));
+
+
+            $ret  = $ossClient->putObject($bucket, $aliyunImg, $local_path, $options);
+
+            Helper::writeLog('oss-upload-images', json_encode([$aliyunImg,$ret]));
+            return $aliyunImg;
+
+        } catch (\Exception $e) {
+            echo $e->getMessage();
+            return null;
+        }
+
+    }
+
 
     public static function qiniuToken()
     {
@@ -276,5 +358,10 @@ class Helper
         fclose($file);
 
         return $res;
+    }
+
+    public static function createUuid(){
+        $uuid = (string) Str::uuid();
+        return  $uuid;
     }
 }

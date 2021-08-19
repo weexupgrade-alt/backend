@@ -22,9 +22,9 @@ return [
         'price_table_weight_unit' => 'kg',
         'label_watermark_params' => [
             'fontsize' => 700,
-            'gravity' => 'NorthWest',
-            'dx' => '850',
-            'dy' => '980'
+            'g' => 'nw',
+            'x' => '850',
+            'y' => '980'
         ],
         'tracking_url' => $trackingUrl,
     ],
@@ -47,9 +47,9 @@ return [
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => [
             'fontsize' => 700,
-            'gravity' => 'NorthWest',
-            'dx' => '850',
-            'dy' => '980'
+            'g' => 'nw',
+            'x' => '850',
+            'y' => '980'
         ],
         'tracking_url' => $trackingUrl,
     ],
@@ -72,9 +72,9 @@ return [
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => [
             'fontsize' => 700,
-            'gravity' => 'NorthWest',
-            'dx' => '850',
-            'dy' => '980'
+            'g' => 'nw',
+            'x' => '850',
+            'y' => '980'
         ],
         'tracking_url' => $trackingUrl,
     ],

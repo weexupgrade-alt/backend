@@ -54,7 +54,7 @@
                                 <div class="timeline-body">
                                     @foreach($item->images as $image)
                                         <a href="{{ $image }}">
-                                            <img src="{{ $image }}?imageMogr2/thumbnail/150x" alt="" class="margin">
+                                            <img src="{{ $image }}?x-oss-process=image/resize,w_150,limit_0" alt="" class="margin">
                                         </a>
                                     @endforeach
                                 </div>

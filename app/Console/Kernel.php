@@ -89,6 +89,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\RevertTransportBulkWarehouseEntry::class,
         Commands\Export\OutboundOrders::class,
         Commands\Export\BulkStorageRecords::class,
+        Commands\Fixtures\ProcessImageUrl::class,
 
     ];
 
