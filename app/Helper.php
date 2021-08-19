@@ -152,9 +152,19 @@ class Helper
         if (!$isBase64) {
             $local_path = file_get_contents($local_path);
         } else {
+
+            $imgdata = base64_decode($local_path);
+            $f = finfo_open();
+            $type = finfo_buffer($f, $imgdata, FILEINFO_MIME_TYPE);
+
+            if ($type == 'application/pdf') {
+                if (str_contains($aliyunImg, 'label-of-images')) {
+                    $aliyunImg = str_replace('label-of-images', 'label-of-pdfs', $aliyunImg);
+                }
+            }
+
             $local_path = base64_decode($local_path);
         }
-
 
         try {
             $ossClient = new \OSS\OssClient($accessKeyId, $accessKeySecret, $endpoint);
