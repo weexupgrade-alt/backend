@@ -2,13 +2,14 @@
 
 namespace App\Services;
 
+use App\Helper;
 use Storage;
 
 class ImageService
 {
     public static function url($key)
     {
-        return Storage::disk('oss')->getDriver()->downloadUrl($key);
+        return Helper::ossUrl($key);
     }
 
     public static function square($key, $width=200)
