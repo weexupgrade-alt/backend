@@ -929,9 +929,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getCn22FormUrlAttribute()
     {
         if (isset($this->attributes['cn22_form_url'])) {
-            return FileStorage::disk('oss')
-                ->downloadUrl($this->attributes['cn22_form_url'])
-                ->__toString();
+            return Helper::ossUrl($this->attributes['cn22_form_url']);
         }
 
         return null;
