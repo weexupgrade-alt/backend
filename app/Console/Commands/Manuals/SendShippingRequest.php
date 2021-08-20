@@ -47,6 +47,10 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $order = \App\BulkOutboundOrder::where('orderId', 'B822962107200001')->first();
+
+        exit();
+
         $statements = \App\UserStatement::where('created_at', '>=', '2021-06-28 11:30:34')
             ->where(function ($query) {
                 return $query->where('remark', 'like', '%大宗订单B%')

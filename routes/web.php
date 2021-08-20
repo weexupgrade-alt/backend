@@ -98,7 +98,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
 
     Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
-    Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('home.qiniu-token');
+    // Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('home.qiniu-token');
     Route::get('/', 'HomeController@index')->name('user.dashboard');
 
     Route::namespace('Home')->group(function () {
@@ -209,7 +209,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('users/{id}/login', 'Auth\LoginController@loginAsUser')->name('admin.users.login');
     Route::get('me', 'Auth\LoginController@me')->name('admin.me');
 
-    Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('admin.qiniu-token');
+    // Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('admin.qiniu-token');
     Route::get('/', 'HomeController@index')->name('admin.dashboard');
 
     Route::get('/revisionable', 'HomeController@revisionable')->name('admin.dashboard.revisionable');
