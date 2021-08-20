@@ -21,6 +21,7 @@ use PhpOffice\PhpSpreadsheet\Cell\Cell;
 class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $delivery = null;
+    private $box = null;
     private $rowsCount = 0;
 
     public function __construct()
@@ -75,10 +76,10 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
         }
 
         if (!empty($row['tracking_no'])) {
-            $newBox = new BulkOutboundOrderDeliveryBox();
-            $newBox->type = 'box';
-            $newBox->tracking_no = $row['tracking_no'];
-            $this->delivery->boxes()->save($newBox);
+            $this->box = new BulkOutboundOrderDeliveryBox();
+            $this->box->type = 'box';
+            $this->box->tracking_no = $row['tracking_no'];
+            $this->delivery->boxes()->save($this->box);
         }
 
         $commodity = $this->commodityQuery()
@@ -105,7 +106,7 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
         $boxItem = new BulkOutboundOrderDeliveryBoxItem();
         $boxItem->commodity_id = $commodity->id;
         $boxItem->count = $row['count'];
-        $newBox->items()->save($boxItem);
+        $this->box->items()->save($boxItem);
     }
 
     public function getRowCount(): int

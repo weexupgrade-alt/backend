@@ -47,6 +47,24 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $statements = \App\UserStatement::where('created_at', '>=', '2021-06-28 11:30:34')
+            ->where(function ($query) {
+                return $query->where('remark', 'like', '%大宗订单B%')
+                    ->orWhere('remark', 'like', '%仓库TX1 大宗储位仓租扣费%');
+            })
+            ->get();
+        $this->line($statements->count());
+        foreach ($statements as $statement) {
+            if ($statement->order_id) {
+                $first = \App\BulkOutboundOrder::withTrashed()->where('orderId', $statement->order_id)->first();
+                if ($first->warehouse_id != 11) {
+                    continue;
+                }
+            }
+            $this->line($statement->statementId . ',' . $statement->user_id . ',' . $statement->remark . ',' . $statement->in . ',' . $statement->out . ',' . $statement->beforeAmount . ',' . $statement->afterAmount . ',' . $statement->created_at);
+        }
+        exit();
+
         $boxes = \App\BulkOutboundOrderDeliveryBox::where('label_image_url', 'like', 'http://cdn-assets.zipto.cn/')->get();
         foreach ($boxes as $box) {
             $list = explode('/label-of-pdfs/', $box->getAttributes()['label_image_url']);
