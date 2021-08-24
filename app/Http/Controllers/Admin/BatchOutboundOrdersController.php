@@ -29,12 +29,12 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('no labels found.');
         }
 
-        // $fileService = new ZFilesService();
-        // $labelLink = $fileService->batchPrintLabels($imageUrls);
-        // return redirect($labelLink);
+        $fileService = new ZFilesService();
+        $labelLink = $fileService->batchPrintLabels($imageUrls);
+        return redirect($labelLink);
 
-        $file = $this->imagesToPdf($imageUrls);
-        return redirect('/labels-dir/' . basename($file));
+        // $file = $this->imagesToPdf($imageUrls);
+        // return redirect('/labels-dir/' . basename($file));
     }
 
     public function index(Request $request)

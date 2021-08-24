@@ -142,19 +142,18 @@ class Helper
         return Helper::uploadOss($fileContent, $key, 'image/png', true);
     }
 
-
     public static function uploadOss($local_path, $aliyunImg, $type = 'image/png', $isBase64 = false)
     {
         $accessKeyId = config('filesystems.disks.oss.access_key');;
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
         $endpoint = config('filesystems.disks.oss.endpoint');
         $bucket = config('filesystems.disks.oss.bucket');
+
         if (!$isBase64) {
             $local_path = file_get_contents($local_path);
         } else {
             $local_path = base64_decode($local_path);
         }
-
 
         try {
             $ossClient = new \OSS\OssClient($accessKeyId, $accessKeySecret, $endpoint);
@@ -165,10 +164,9 @@ class Helper
                 )
             );
 
-
             $ret  = $ossClient->putObject($bucket, $aliyunImg, $local_path, $options);
-
             Helper::writeLog('oss-upload-images', json_encode([$aliyunImg, $ret]));
+
             return $aliyunImg;
         } catch (\Exception $e) {
             echo $e->getMessage();

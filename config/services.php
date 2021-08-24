@@ -94,6 +94,11 @@ return [
     ],
 
     'wayfair' => [
+        '82229' => [
+            'supplier_id' => '55753',
+            'client_id' => 'BWXoTVE6ZjisLkPZsbxDkg',
+            'client_secret' => 'HTJT2Sy4u5O9C84NXGBj71PA0vt3qPtKOsjaIKaMxJ9i0lrr_nof34c__Nv0_esk0dW9YxyFIX6z7eA9TDTANA',
+        ],
         '82194' => [
             'supplier_id' => '83152',
             'client_id' => 'ldvQqtHGiL9oA0_Eq_ablg',
