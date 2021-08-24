@@ -109,34 +109,11 @@ class Helper
 
     public static function uploadBase64Image($b64Content, $key)
     {
-        // $disk = FileStorage::disk('oss');
-        // // $token = $disk->uploadToken();
-        // // $uploadMgr = new UploadManager();
         $fileContent = $b64Content;
         if (strstr($b64Content, ',')) {
             $fileContent =  substr(strstr($b64Content, ','), 1);
         }
 
-        // $fileContent= base64_decode($fileContent);
-        // $fileKey = 'images/base64Img' . '-' . rand(1000, 9999) . time();
-        // $filePath = storage_path($fileKey . '.png');
-        // file_put_contents($filePath,$fileContent);
-
-        // $res = $disk->put($key, file_get_contents($filePath));
-
-        // $msg = json_encode([$key, '', '', $b64Content]);
-
-        // Helper::writeLog('upload-base64-images', $msg);
-
-        // if (!$res) {
-        //     throw new LogicException($msg);
-        // } else {
-        //     return $key;
-        // }
-
-
-        // $token = $disk->uploadToken();
-        // $uploadMgr = new UploadManager();
         $msg = json_encode([$key, $fileContent]);
         Helper::writeLog('upload-base64-images', $msg);
         return Helper::uploadOss($fileContent, $key, 'image/png', true);
@@ -152,9 +129,19 @@ class Helper
         if (!$isBase64) {
             $local_path = file_get_contents($local_path);
         } else {
+
+            $imgdata = base64_decode($local_path);
+            $f = finfo_open();
+            $type = finfo_buffer($f, $imgdata, FILEINFO_MIME_TYPE);
+
+            if ($type == 'application/pdf') {
+                if (str_contains($aliyunImg, 'label-of-images')) {
+                    $aliyunImg = str_replace('label-of-images', 'label-of-pdfs', $aliyunImg);
+                }
+            }
+
             $local_path = base64_decode($local_path);
         }
-
 
         try {
             $ossClient = new \OSS\OssClient($accessKeyId, $accessKeySecret, $endpoint);
@@ -165,14 +152,12 @@ class Helper
                 )
             );
 
-
             $ret  = $ossClient->putObject($bucket, $aliyunImg, $local_path, $options);
-
             Helper::writeLog('oss-upload-images', json_encode([$aliyunImg, $ret]));
             return $aliyunImg;
         } catch (\Exception $e) {
-            echo $e->getMessage();
-            return null;
+            Helper::writeLog('oss-upload-images-error', $e->getMessage());
+            throw new LogicException($e->getMessage());
         }
     }
 
