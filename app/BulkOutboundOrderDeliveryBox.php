@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
@@ -55,7 +54,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         return $this->getLabelImageUrl('pdf');
     }
 
-    public function getLabelImageUrl($force=null)
+    public function getLabelImageUrl($force = null)
     {
         $rawUrl = $this->attributes['label_image_url'];
 
@@ -113,7 +112,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         return $this->meta['ups_label'] ?? false;
     }
 
-    public function getLabel($channel=null, $boxIndex=null)
+    public function getLabel($channel = null, $boxIndex = null)
     {
         $delivery = BulkOutboundOrderDelivery::find($this->delivery_id);
 
@@ -172,7 +171,8 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         return $volume;
     }
 
-    public function setLabelImageUrlAttribute($value) {
+    public function setLabelImageUrlAttribute($value)
+    {
         $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 }

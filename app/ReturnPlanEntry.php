@@ -6,7 +6,6 @@ use App\Traits\StateMachine;
 use App\Traits\HasPriceTable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
-use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Inventory\AssignWarehouse;
 use LogicException;
@@ -333,7 +332,6 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         }
 
         return '/watermark,text_' . $descB64 . '/fontsize/1800' . $res;
-
     }
 
     public function itemsToDescription($val, $trackingNo = null, $containerId = null)

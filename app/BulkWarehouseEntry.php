@@ -6,7 +6,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 use Carbon\Carbon;
 use App\Traits\HasStateTable;
 use Illuminate\Support\Facades\Storage;
-use zgldh\QiniuStorage\QiniuStorage;
 use App\Services\Inventory\AssignWarehouse;
 use LogicException;
 use DB;
@@ -284,7 +283,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             foreach ($warehouseBoxCollect as $warehouseBox) {
 
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-                $manager->setMeta(["entry_no" => $this->entryId, 'entry_id' =>$this->id]);
+                $manager->setMeta(["entry_no" => $this->entryId, 'entry_id' => $this->id]);
                 $manager->doInventory();
 
                 $container = $manager->result;

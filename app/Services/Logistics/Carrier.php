@@ -5,7 +5,6 @@ namespace App\Services\Logistics;
 use App\ShippingOrderInterface;
 use GuzzleHttp\Client;
 use Psr\Http\Message\ResponseInterface;
-use zgldh\QiniuStorage\QiniuStorage;
 use Qiniu\Storage\UploadManager;
 use App\Exceptions\LogicException;
 use App\Helper;

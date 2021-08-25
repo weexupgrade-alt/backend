@@ -3,7 +3,6 @@
 namespace App\Traits;
 
 use App\Helper;
-use zgldh\QiniuStorage\QiniuStorage;
 use Qiniu\Storage\UploadManager;
 
 trait WordToPdf

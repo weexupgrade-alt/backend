@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\UploadedFile;
 use Qiniu\Storage\UploadManager;
-use zgldh\QiniuStorage\QiniuStorage;
 
 class ReturnPlanEntryErrorsController extends BaseController
 {

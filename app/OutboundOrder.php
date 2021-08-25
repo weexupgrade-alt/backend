@@ -11,7 +11,6 @@ use App\Interfaces\PrintAble;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
-use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\ERP\MaBangService;
 use App\Services\Charge\IChargeable;

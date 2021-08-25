@@ -3,7 +3,6 @@
 namespace App\Services\Sales;
 
 use App\Helper;
-use zgldh\QiniuStorage\QiniuStorage;
 use Qiniu\Storage\UploadManager;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;

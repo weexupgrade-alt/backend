@@ -4,7 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Log;
-use zgldh\QiniuStorage\QiniuStorage;
 use App\Traits\HasPriceTable;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\IChargeable;

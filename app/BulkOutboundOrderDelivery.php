@@ -5,7 +5,6 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Services\Logistics\Carrier;
 use App\Services\Logistics\Ups;
-use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDelivery extends AppModel implements Auditable
@@ -371,12 +370,14 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         });
     }
 
-    public function setPackingSlipUrlAttribute($value) {
+    public function setPackingSlipUrlAttribute($value)
+    {
         $this->attributes['packing_slip_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
 
-    public function setBillOfLandingAttribute($value) {
+    public function setBillOfLandingAttribute($value)
+    {
         $this->attributes['bill_of_landing']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 }

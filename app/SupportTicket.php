@@ -2,7 +2,6 @@
 
 namespace App;
 
-use zgldh\QiniuStorage\QiniuStorage;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\SupportTicketManager;
 
