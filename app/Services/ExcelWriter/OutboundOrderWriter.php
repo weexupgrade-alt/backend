@@ -109,7 +109,7 @@ class OutboundOrderWriter extends DefaultWriter
                 $item->orderId,
                 $item->ref_no,
                 $item->shipping_channel_key,
-                $item->tracking_no,
+                $item->tracking_no . "\t",
                 $item->humanState(),
                 $item->shipTo->country,
                 $item->shipTo->state,

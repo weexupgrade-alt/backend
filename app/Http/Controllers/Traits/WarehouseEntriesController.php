@@ -77,7 +77,7 @@ trait WarehouseEntriesController
             $resourcesQuery->where('entry_type', $entryType);
         }
 
-        if ($trackingNumber){
+        if ($trackingNumber) {
             $resourcesQuery->where('trackingNumber', $trackingNumber);
         }
 
@@ -89,7 +89,7 @@ trait WarehouseEntriesController
 
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
-        } else if ($state == 'user_shipping'){
+        } else if ($state == 'user_shipping') {
             // 用户看到的 在途状态
             $resources = $resourcesQuery->orderBy('id', 'desc')->shipping()->paginate(50);
         } else {
@@ -328,7 +328,6 @@ trait WarehouseEntriesController
                     'declareValue',
                     'weight',
                     'barCode',
-                    'is_in_order',
                 ]);
             });
         }

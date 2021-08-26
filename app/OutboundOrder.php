@@ -1321,13 +1321,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $dhlChannels = array_keys(config('shipping.channel_dhl'));
 
         $orders = OutboundOrder::with('shipTo')
-            ->where(function ($query) {
-                return $query->where('order_type', static::TYPE_DIRECT_ORDER)
-                    ->orWhere(function ($q) {
-                        $q->where('order_type', static::TYPE_OUTBOUND_ORDER)
-                            ->where('state', static::STATE_FINISHED);
-                    });
-            })
+            // ->where(function ($query) {
+            //     return $query->where('order_type', static::TYPE_DIRECT_ORDER)
+            //         ->orWhere(function ($q) {
+            //             $q->where('order_type', static::TYPE_OUTBOUND_ORDER)
+            //                 ->where('state', static::STATE_FINISHED);
+            //         });
+            // })
+            ->whereNotNull('tracking_no')
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
             ->where('dhl_packing_is_closeout', false)
