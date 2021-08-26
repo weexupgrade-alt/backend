@@ -25,15 +25,15 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
 
     public function getIsInOrderAttribute()
     {
-        return !!$this->box->order;
+        return !!$this->box->order_id;
     }
 
-    public function check($count, $unqualifiedCount=null)
+    public function check($count, $unqualifiedCount = null)
     {
         $this->mounted_count += $count;
 
         if ($this->mounted_count > $this->count) {
-            throw new LogicException("实到数" . $this->mounted_count."在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
+            throw new LogicException("实到数" . $this->mounted_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
         }
 
         $this->save();
