@@ -122,8 +122,9 @@ class CommoditiesController extends BaseController
         $queryType = $request->input('queryType', '');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
+        $user = Auth::user();
         $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
-            ->where('warehouse_id', $warehouseId);
+            ->where('warehouse_id', $warehouseId)->where('user_id', $user->id);
 
         if ($queryCommodityName) {
             $query->where('commodity_barcode', $queryCommodityName);
