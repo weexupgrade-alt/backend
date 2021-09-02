@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Exception;
 use Helper;
+use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 
@@ -18,7 +19,7 @@ class UserPanelService
         ]);
     }
 
-    public function cresteUser($user)
+    public function createUser($user)
     {
         try {
             Helper::WriteLog('user-service-api', "Request: " . json_encode($user));
@@ -27,7 +28,9 @@ class UserPanelService
                 'json' => [
                     'username' => $user->username,
                     'email' => $user->email,
-                    'latest_billed_at' => 1,
+                    'latest_billed_at' => Carbon::now()->setTimezone('UTC')->startOfDay(),
+                    'bill_term' => 0,
+                    'bill_term_type' => 'cycled',
                     'status' => $user->state == 'disabled' ? $user->state : 'active',
                 ],
             ]);

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\UserPanel;
 
+use App\Services\UserPanelService;
 use Illuminate\Console\Command;
 use App\User;
 
@@ -39,7 +40,9 @@ class SyncUsers extends Command
     public function handle()
     {
         $users = User::all();
+        $service = new UserPanelService();
         foreach ($users as $user) {
+            $service->createUser($user);
         }
     }
 }
