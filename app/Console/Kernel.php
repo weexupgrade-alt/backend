@@ -4,6 +4,7 @@ namespace App\Console;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Console\Commands\UserPanel\SyncUsers;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
@@ -54,6 +55,8 @@ class Kernel extends ConsoleKernel
 
         CopyUserStatementRecord::class,
         TimingTask::class,
+
+        SyncUsers::class,
 
         //微信
         UpdateWechatOfficalMenu::class,

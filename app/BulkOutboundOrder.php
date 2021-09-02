@@ -524,6 +524,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
             foreach ($delivery->boxes as $box) {
                 try {
+                    // if ($box->base_shipping_charge) continue;
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
                     $charge = $channel->getShippingPrice($order);
                     $extraCharge = $channel->getExtraPrice($order);
@@ -646,7 +647,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery();
         if (!empty($deliveryData)) {
-            foreach($deliveryData as $key => $value) {
+            foreach ($deliveryData as $key => $value) {
                 $delivery->$key = $value;
             }
         }
@@ -1437,7 +1438,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             if (Redis::SISMEMBER('bulk_outbound_orders_watermarked', $box->id)) {
-                Helper::WriteLog('bulk_outbound_orders_watermark', $this->orderId . ',' . $this->warehouse_id. ", Alreay watermarked, Skip...");
+                Helper::WriteLog('bulk_outbound_orders_watermark', $this->orderId . ',' . $this->warehouse_id . ", Alreay watermarked, Skip...");
                 continue;
             }
 
