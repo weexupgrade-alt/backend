@@ -4,6 +4,7 @@ namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Services\Charge\ChargeItem;
+use App\Services\UserPanelService;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -89,6 +90,14 @@ class ChargeDetail extends Model implements Auditable
             }
 
             $user->deduceBalance($totalCharge, $msg, $orderId, $meta);
+        });
+    }
+
+    public static function boot()
+    {
+        self::created(function ($model) {
+            $panel = new UserPanelService();
+            $panel->createChargeDetail($model);
         });
     }
 }

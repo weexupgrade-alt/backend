@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\UserStatementException;
 use App\Interfaces\RoleUserContract;
+use App\Services\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
@@ -655,5 +656,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+
+        self::created(function ($model) {
+            $panel = new UserPanelService();
+            $panel->createUser($model);
+        });
     }
 }
