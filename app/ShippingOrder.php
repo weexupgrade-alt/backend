@@ -8,6 +8,7 @@ use App\Traits\HasPriceTable;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\UserPanelService;
 
 /**
  * Class ShippingOrder
@@ -52,16 +53,6 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
 
-    public function getShippingChargeDiscountAttribute()
-    {
-        return $this->getShippingChargeDiscount();
-    }
-
-    public function getProcessingChargeDiscountAttribute()
-    {
-        return $this->getProcessingChargeDiscount();
-    }
-
     public function getServiceChargeRateAttribute()
     {
         return $this->getServiceChargeRate();
@@ -72,34 +63,76 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $this->getFuleRate();
     }
 
+    // 小包运费折扣
     public function getShippingChargeDiscount()
     {
-        return $this->user->getDiscount($this->shipping_channel_key, 'shipping_charge_discount');
+        return $this->user->getDiscount(
+            $this->getWarehouseId(),
+            UserPanelService::NAME_SHIPPING,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_BY_VENDOR,
+            $this->shipping_channel_key
+        );
     }
 
-    public function getWeightDiscount()
-    {
-        return $this->user->getDiscount($this->shipping_channel_key, 'weight');
-    }
-
+    // 小包处理费折扣
     public function getProcessingChargeDiscount()
     {
-        return $this->user->getDiscount($this->shipping_channel_key, 'outbound_processing_charge_discount');
+        return $this->user->getDiscount(
+            $this->getWarehouseId(),
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_DEFAULT,
+            $this->shipping_channel_key
+        );
     }
 
+    // 小包包材费折扣
     public function getPackageChargeDiscount()
     {
-        return $this->user->getDiscount($this->shipping_channel_key, 'outbound_package_charge_discount');
+        return $this->user->getDiscount(
+            $this->getWarehouseId(),
+            UserPanelService::NAME_PACKING,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_DEFAULT,
+            $this->shipping_channel_key
+        );
     }
 
+    // 虚拟仓运费折扣
+    public function getDirectOrderShippingChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->getWarehouseId(),
+            UserPanelService::NAME_SHIPPING,
+            UserPanelService::TYPE_VIRTUAL_COMMODITY,
+            UserPanelService::MODE_BY_VENDOR,
+            $this->shipping_channel_key
+        );
+    }
+
+    // 虚拟仓处理费折扣
     public function getDirectOrderProcessingChargeDiscount()
     {
-        return $this->user->getDiscount($this->shipping_channel_key, 'virtual_processing_charge_discount');
+        return $this->user->getDiscount(
+            $this->getWarehouseId(),
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_VIRTUAL_COMMODITY,
+            UserPanelService::MODE_DEFAULT,
+            $this->shipping_channel_key
+        );
     }
 
+    // 虚拟仓包材费折扣
     public function getDirectOrderPackageChargeDiscount()
     {
-        return $this->user->getDiscount($this->shipping_channel_key, 'virtual_package_charge_discount');
+        return $this->user->getDiscount(
+            $this->getWarehouseId(),
+            UserPanelService::NAME_PACKING,
+            UserPanelService::TYPE_VIRTUAL_COMMODITY,
+            UserPanelService::MODE_DEFAULT,
+            $this->shipping_channel_key
+        );
     }
 
     public function getServiceChargeRate()

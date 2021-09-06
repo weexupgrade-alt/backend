@@ -89,43 +89,6 @@ class OutboundOrderManager extends ChargeManager
             $shippingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
             $shippingCharge = $this->rawShippingCharge();
-
-            // TODO 渠道单独设置，待处理
-            if ($this->chargeable->getShippingChannel()->getAttribute('api') == 'zipto_exp') {
-                $discounts = $this->chargeable->getWeightDiscount();
-                $orderWeight = $this->chargeable->weightG();
-
-                $discount = null;
-                if (!empty($discounts)) {
-                    foreach ($discounts as $key => $item) {
-                        $arr = explode('-', $key);
-                        if (filter_var(
-                            (int) $orderWeight,
-                            FILTER_VALIDATE_INT,
-                            [
-                                "options" => [
-                                    "min_range" => (int) $arr[0],
-                                    "max_range" => (int) $arr[1]
-                                ]
-                            ]
-                        ) == true) {
-                            $discount = $item;
-                            break;
-                        }
-                    }
-                }
-
-                $operator = $discount > 0 ? "+"  : "-";
-                $discount = $discount !== null ? abs($discount) : null;
-
-                return new ChargeItem($chargeName, $shippingCharge, [
-                    'discount' => [
-                        'value' => $discount,
-                        'operator' => $operator
-                    ]
-                ]);
-            }
-
             $options = [
                 'discount' => [
                     'value' => $this->chargeable->getShippingChargeDiscount(),
@@ -172,14 +135,10 @@ class OutboundOrderManager extends ChargeManager
             $handleCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
             $handleCharge = 0.8;
-            $discount = $this->chargeable->getProcessingChargeDiscount();
-            $operator = $discount > 0 ? "+" : "-";
-            $discount = $discount !== null ? abs($discount) : null;
-
             $options = [
                 'discount' => [
-                    'value' => $discount,
-                    'operator' => $operator
+                    'value' => $this->chargeable->getProcessingChargeDiscount(),
+                    'operator' => "*"
                 ]
             ];
         }
@@ -201,8 +160,7 @@ class OutboundOrderManager extends ChargeManager
 
             if ($this->chargeable->package_id > 0) {
                 $discount = $this->chargeable->getPackageChargeDiscount();
-                $operator = $discount > 0 ? "+" : "-";
-                $discount = $discount !== null ? abs($discount) : null;
+                $operator = "*";
             } else {
                 $operator = '--';
                 $discount = '';

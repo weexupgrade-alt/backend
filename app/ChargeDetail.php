@@ -92,12 +92,4 @@ class ChargeDetail extends Model implements Auditable
             $user->deduceBalance($totalCharge, $msg, $orderId, $meta);
         });
     }
-
-    public static function boot()
-    {
-        self::created(function ($model) {
-            $panel = new UserPanelService();
-            $panel->createChargeDetail($model);
-        });
-    }
 }

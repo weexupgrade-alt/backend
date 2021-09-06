@@ -260,15 +260,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->creditPlusAmount() >= $amount;
     }
 
-    public function getDiscount($shippingChannelKey, $discountTypeKey)
+    public function getDiscount($warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
     {
-        $discounts = $this->discounts;
-
-        if (isset($discounts[$discountTypeKey])) {
-            return $discounts[$discountTypeKey];
-        } else {
-            return null;
-        }
+        $service = app('user_panel');
+        return $service->getSpecificDiscount($this->id, $warehouseId, $name, $productType, $mode, $shippingChannelKey);
     }
 
     public function updateDiscount($discounts, $submitterId)
@@ -658,7 +653,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::created(function ($model) {
-            $panel = new UserPanelService();
+            $panel = app('user_panel');
             $panel->createUser($model);
         });
     }

@@ -486,6 +486,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return 0;
     }
 
+    public function getShippingChannelKey()
+    {
+        $keys = [];
+
+        foreach ($this->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) continue;
+            $keys[] = $delivery->getShippingChannelKey();
+        }
+
+        $keys = collect($keys)->unique();
+        $count = $keys->count();
+
+        if ($count != 1) {
+            throw new LogicException("found {$count} != 1 deliveries in this order.");
+        }
+
+        return $keys->first();
+    }
+
     public function validateShippingChannel()
     {
         foreach ($this->deliveries as $delivery) {

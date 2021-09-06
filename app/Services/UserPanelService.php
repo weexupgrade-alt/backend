@@ -12,11 +12,71 @@ class UserPanelService
 {
     protected $client;
 
+    const NAME_SHIPPING = 'shipping';
+    const NAME_HANDLE = 'handle';
+    const NAME_PACKING = 'packing';
+    const NAME_STORAGE = 'storage';
+    const NAME_CHANGE_BARCODE = 'change_barcode';
+    const NAME_PICKUP_SELF = 'pickup_self';
+
+    const MODE_DEFAULT = 'default';
+    const MODE_BY_MONTH = 'by_month';
+    const MODE_BY_VENDOR = 'by_vendor';
+
+    const TYPE_COMMODITY = 'commodity';
+    const TYPE_VIRTUAL_COMMODITY = 'virtual_commodity';
+    const TYPE_BULK_COMMODITY = 'bulk_commodity';
+
     public function __construct()
     {
         $this->client = new Client([
             'base_uri' => config('services.userpanel.server_uri')
         ]);
+    }
+
+    public function getSpecificDiscount($userId, $warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
+    {
+        try {
+            Helper::WriteLog('user-service-api', "Request Discounts: " . json_encode([$userId, $warehouseId, $name, $productType, $mode, $shippingChannelKey]));
+
+            $json = [
+                'warehouse_id' => $warehouseId,
+                'name' => $name,
+                'product_type' => $productType,
+                'mode' => $mode,
+            ];
+
+            $response = $this->client->request('POST', "/discounts/u/{$userId}", [
+                'json' => $json,
+            ]);
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('user-service-api', "Response Discounts: " . $body);
+
+            $res = json_decode($body, true);
+
+            if ($mode == static::MODE_DEFAULT) {
+                return isset($res['value']) ? $res['value'] : null;
+            }
+
+            if ($mode == static::MODE_BY_MONTH) {
+                $month = 'month_' . Carbon::now()->month;
+                return isset($res[$month]) ? $res[$month] : null;
+            }
+
+            if ($mode == static::MODE_BY_VENDOR) {
+                if (!$shippingChannelKey) return null;
+                return isset($res[$shippingChannelKey]) ? $res[$shippingChannelKey] : null;
+            }
+
+            return null;
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            return null;
+        }
     }
 
     public function createUser($user)
@@ -48,7 +108,7 @@ class UserPanelService
         }
     }
 
-    public function createChargeDetail($detail)
+    public function createChargeDetail($detail, $hasPaid = false)
     {
         try {
             Helper::WriteLog('user-service-api', "Request ChargeDetail: " . json_encode($detail));

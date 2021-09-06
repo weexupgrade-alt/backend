@@ -47,32 +47,16 @@ class ReturnPlanCheckRepairManager extends ChargeManager
         ]);
     }
 
-    public function getTagChargeDiscount()
-    {
-        return $this->chargeable->entry->user->getDiscount('', 'return_check_repair_tag_charge_discount');
-    }
-
     public function getChangeBarcodeCharge()
     {
         $charge = 0;
-        $discount = 0;
         $perTagCharge = 0.3;
-
-        $perDiscount = $this->getTagChargeDiscount();
-        $operator = $perDiscount > 0 ? "+"  : "-";
-        $perDiscount = $perDiscount !== null ? abs($perDiscount) : null;
 
         foreach ($this->chargeable->storageTrackings as $tracking) {
             $total = $tracking->items()->sum('mounted_count');
             $charge += $perTagCharge * $total;
-            $discount += $perDiscount * $total;
         }
 
-        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge, [
-            'discount' => [
-                'value' => $discount,
-                'operator' => $operator
-            ]
-        ]);
+        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge);
     }
 }

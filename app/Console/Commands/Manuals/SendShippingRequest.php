@@ -47,6 +47,23 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $item = new \App\ChargeItem('test', 100, [
+            'discount' => [
+                'value' => 0.99,
+                'operator' => "*"
+            ]
+        ]);
+        $this->line($item->price());
+        exit();
+        $details = \App\ChargeDetail::where('name', \App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_INBOUND_FIRST)->get();
+        foreach ($details as $detail) {
+            $meta = $detail->meta;
+            if (!empty($meta['operation'])) {
+                $this->line(json_encode($meta['operation']));
+            }
+        }
+        exit();
+
         $order = \App\BulkOutboundOrder::where('orderId', 'B822962107200001')->first();
 
         exit();

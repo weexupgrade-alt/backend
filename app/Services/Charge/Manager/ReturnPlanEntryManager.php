@@ -29,31 +29,15 @@ class ReturnPlanEntryManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message);
     }
 
-    public function getInboundFirstChargeDiscount()
-    {
-        return $this->chargeable->user->getDiscount('', 'return_plan_entry_inbound_first_charge_discount');
-    }
-
     public function getInboundFirstCharge()
     {
         $pricePerItem = 0.2;
         $charge = 0;
-        $discount = 0;
-
-        $discountPerItem = $this->getInboundFirstChargeDiscount();
-        $operator = $discountPerItem > 0 ? "+"  : "-";
-        $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
 
         foreach ($this->chargeable->items as $item) {
             $charge += $pricePerItem * $item->count;
-            $discount += $discountPerItem * $item->count;
         }
 
-        return new ChargeItem(static::CHARGE_NAME_INBOUND_FIRST, $charge, [
-            'discount' => [
-                'value' => $discount,
-                'operator' => $operator
-            ]
-        ]);
+        return new ChargeItem(static::CHARGE_NAME_INBOUND_FIRST, $charge);
     }
 }

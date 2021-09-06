@@ -86,8 +86,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     ];
 
     protected $appends = [
-        'shipping_charge_discount',
-        'processing_charge_discount',
         'fule_rate',
         'service_charge_rate',
         'price_table',

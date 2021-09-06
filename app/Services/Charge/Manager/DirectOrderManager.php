@@ -44,7 +44,7 @@ class DirectOrderManager extends ChargeManager
 
         return new ChargeItem(static::CHARGE_NAME_SHIPPING, $shippingCharge, [
             'discount' => [
-                'value' => $this->chargeable->getShippingChargeDiscount(),
+                'value' => $this->chargeable->getDirectOrderShippingChargeDiscount(),
                 'operator' => '*'
             ]
         ]);
@@ -89,13 +89,10 @@ class DirectOrderManager extends ChargeManager
             $fee = 0.4;
         }
 
-        $operator = $discount > 0 ? "+" : "-";
-        $discount = $discount !== null ? abs($discount) : null;
-
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $fee, [
             'discount' => [
                 'value' => $discount,
-                'operator' => $operator
+                'operator' => "*"
             ]
         ]);
     }

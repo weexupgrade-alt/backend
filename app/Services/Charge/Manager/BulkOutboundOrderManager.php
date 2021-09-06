@@ -7,6 +7,7 @@ use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\MessageHelper;
+use App\Services\UserPanelService;
 use Carbon\Carbon;
 
 class BulkOutboundOrderManager extends ChargeManager
@@ -66,24 +67,65 @@ class BulkOutboundOrderManager extends ChargeManager
         return $this->chargeable->meta['tray_count'] ?? 0;
     }
 
-    public function getTagChargeDiscount()
+    // 大宗运费折扣
+    public function getShippingChargeDiscount()
     {
-        return $this->chargeable->user->getDiscount('', 'returnplan_tag_charge_discount');
+        $chargeable = $this->chargeable;
+        return $chargeable->user->getDiscount(
+            $chargeable->warehouse_id,
+            UserPanelService::NAME_SHIPPING,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_VENDOR,
+            $chargeable->getShippingChannelKey()
+        );
     }
 
+    // 大宗处理费折扣
     public function getProcessingChargeDiscount()
     {
-        return $this->chargeable->user->getDiscount('', 'bulkoutbound_processing_charge_discount');
+        $chargeable = $this->chargeable;
+        return $chargeable->user->getDiscount(
+            $chargeable->warehouse_id,
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
     }
 
+    // 大宗包材费折扣
     public function getPackageChargeDiscount()
     {
-        return $this->chargeable->user->getDiscount('', 'bulkoutbound_package_charge_discount');
+        $chargeable = $this->chargeable;
+        return $chargeable->user->getDiscount(
+            $chargeable->warehouse_id,
+            UserPanelService::NAME_PACKING,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
     }
 
-    public function getCategoryChargeDiscount()
+    // 大宗自提费折扣
+    public function getPickupSelfChargeDiscount()
     {
-        return $this->chargeable->user->getDiscount('', 'bulkoutbound_category_charge_discount');
+        $chargeable = $this->chargeable;
+        return $chargeable->user->getDiscount(
+            $chargeable->warehouse_id,
+            UserPanelService::NAME_PICKUP_SELF,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    // 大宗换标费折扣
+    public function getChangeBarcodeChargeDiscount()
+    {
+        $chargeable = $this->chargeable;
+        return $chargeable->user->getDiscount(
+            $chargeable->warehouse_id,
+            UserPanelService::NAME_CHANGE_BARCODE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
     }
 
     public function getPackingCharge()
@@ -100,14 +142,10 @@ class BulkOutboundOrderManager extends ChargeManager
         $perTrayCharge = 15;
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        $discount = $this->getPackageChargeDiscount();
-        $operator = $discount > 0 ? "+"  : "-";
-        $discount = $discount !== null ? abs($discount) : null;
-
         return new ChargeItem(static::CHARGE_NAME_PACKING, $charge, [
             'discount' => [
-                'value' => $discount,
-                'operator' => $operator
+                'value' => $this->getPackageChargeDiscount(),
+                'operator' => "*"
             ]
         ]);
     }
@@ -125,7 +163,12 @@ class BulkOutboundOrderManager extends ChargeManager
             }
         }
 
-        return new ChargeItem(static::CHARGE_NAME_SHIPPING, $charge);
+        return new ChargeItem(static::CHARGE_NAME_SHIPPING, $charge, [
+            'discount' => [
+                'value' => $this->getShippingChargeDiscount(),
+                'operator' => "*"
+            ]
+        ]);
     }
 
     public function getShippingAdditionalCharge()
@@ -157,20 +200,19 @@ class BulkOutboundOrderManager extends ChargeManager
             }
         }
 
-        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge);
+        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge, [
+            'discount' => [
+                'value' => $this->getChangeBarcodeChargeDiscount(),
+                'operator' => "*"
+            ]
+        ]);
     }
 
     public function getCategoryCharge()
     {
         $charge = 0;
-        $totalDiscount = 0;
-
         // 品类数小于gateCount不计费
         $gateCount = 2;
-
-        $discount = $this->getCategoryChargeDiscount();
-        $operator = $discount > 0 ? "+"  : "-";
-        $discount = $discount !== null ? abs($discount) : null;
 
         foreach ($this->chargeable->deliveryBoxes() as $box) {
             if ($box->items->count() <= $gateCount) {
@@ -178,15 +220,9 @@ class BulkOutboundOrderManager extends ChargeManager
             }
 
             $charge += 1 * $box->items->count();
-            $totalDiscount += $discount * $box->items->count();
         }
 
-        return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge, [
-            'discount' => [
-                'value' => $totalDiscount,
-                'operator' => $operator
-            ]
-        ]);
+        return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
     }
 
     public function getLatePaymentCharge()
