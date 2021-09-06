@@ -401,9 +401,16 @@ class OutboundOrdersController extends BaseController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
+            $userId = Auth::user()->id;
+            $warehouseId = Auth::user()->default_warehouse;
 
             if (!empty($shippingChannelKey)) {
-                $shippingChannel = ShippingChannel::get($shippingChannelKey, true);
+                $shippingChannel = ShippingChannel::get(
+                    $shippingChannelKey,
+                    $userId,
+                    $warehouseId,
+                    true
+                );
 
                 if (!$shippingChannel) {
                     throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
@@ -423,7 +430,7 @@ class OutboundOrdersController extends BaseController
             }
 
             $orderData = array_merge($orderData, [
-                'warehouse_id' => Auth::user()->default_warehouse,
+                'warehouse_id' => $warehouseId,
                 'shipping_channel_meta' => $shippingChannelMeta,
             ]);
 
@@ -433,7 +440,7 @@ class OutboundOrdersController extends BaseController
                 $order = new OutboundOrder($orderData);
             }
 
-            $userId = Auth::user()->id;
+
             $order->user_id = $userId;
             $order->save();
 

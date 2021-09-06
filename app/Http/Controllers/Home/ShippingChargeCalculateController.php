@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Home;
 
+use Auth;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderAddress;
@@ -34,9 +36,12 @@ class ShippingChargeCalculateController extends BaseController
         $height = $request->input('height');
         $width = $request->input('width');
         $state = $request->input('state');
-        $warehouseId = $request->input('warehouse_id', 1);
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
 
-        $channels = ShippingChannel::all()->filter(function (ShippingChannel $channel) {
+        $channels = ShippingChannel::all(
+            Auth::user()->id,
+            $warehouseId
+        )->filter(function (ShippingChannel $channel) {
             return $channel->getAttribute('disabled') != 'true' && $channel->getAttribute('key') !== 'PAC_SS';
         });
 

@@ -34,6 +34,40 @@ class UserPanelService
         ]);
     }
 
+    public function getSpecificVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = 'shipping')
+    {
+        try {
+            Helper::WriteLog('user-service-api', "Request Vendors: " . json_encode([$userId, $warehouseId, $shippingChannelKey, $mode]));
+
+            $json = [
+                'warehouse_id' => $warehouseId,
+                'name' => $shippingChannelKey,
+                'mode' => $mode,
+            ];
+
+            $response = $this->client->request('POST', "/vendors/u/{$userId}", [
+                'json' => $json,
+            ]);
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('user-service-api', "Response Vendors: " . $body);
+
+            $res = json_decode($body, true);
+
+            if (empty($res)) {
+                return null;
+            }
+
+            return $res;
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            return null;
+        }
+    }
+
     public function getSpecificDiscount($userId, $warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
     {
         try {

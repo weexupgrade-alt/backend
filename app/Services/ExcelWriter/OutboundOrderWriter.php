@@ -58,7 +58,13 @@ class OutboundOrderWriter extends DefaultWriter
     private function getDeliveredTime($item)
     {
         if ($item->delivered_time) {
-            $shippingChannel = \App\ShippingChannel::get($item->shipping_channel_key, true);
+            $shippingChannel = \App\ShippingChannel::get(
+                $item->shipping_channel_key,
+                $item->user_id,
+                $item->warehouse_id,
+                true
+            );
+
             if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {
                 $arr = explode(" ", trim(strtolower($item->delivered_time)));
                 $months = [

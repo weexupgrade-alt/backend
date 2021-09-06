@@ -36,12 +36,6 @@ class ShippingChannel
         ];
     }
 
-    public static function getDatabaseConfig($key)
-    {
-        $key = static::databaseKey($key);
-        return Setting::get($key, []);
-    }
-
     public function toArray()
     {
         return $this->attributes;
@@ -87,20 +81,6 @@ class ShippingChannel
             $this->attributes = [];
         }
         $this->attributes[$key] = $value;
-    }
-
-    /**
-     * update channel config
-     *
-     * @param array $attributes
-     * return void
-     */
-    public function updateAttributes($attributes)
-    {
-        $key = static::databaseKey($this->attributes['key']);
-        $customConfig = static::getDatabaseConfig($this->attributes['key']);
-
-        Setting::set($key, array_merge($customConfig, $attributes));
     }
 
     /**
@@ -549,12 +529,12 @@ class ShippingChannel
      */
     public function getZoneTable($warehouseId = null)
     {
-        // 无价格表
+        // 无分区表
         if (!isset($this->attributes['zone_table'])) {
             return null;
         }
 
-        // 价格表数组
+        // 分区表数组
         if (is_array($this->attributes['zone_table'])) {
             return $this->attributes['zone_table'];
         }
@@ -623,7 +603,7 @@ class ShippingChannel
         $apiParams = $this->getAttribute('api_params');
         $switch = isset($apiParams['switch']) ? $apiParams['switch'] : [];
 
-        foreach($switch as $every) {
+        foreach ($switch as $every) {
             // 指定订单类，是否支持渠道接口配置根据用户ID切换
             $inClass = in_array(get_class($order), $every['class']);
             // 订单归属用户如果在切换渠道之内
@@ -641,8 +621,8 @@ class ShippingChannel
                     break;
                 } else if ($every['rule'] == 'percent') {
                     $apis = [];
-                    foreach($every['api'] as $percent => $name) {
-                        for($i=0; $i<$percent; $i++){
+                    foreach ($every['api'] as $percent => $name) {
+                        for ($i = 0; $i < $percent; $i++) {
                             $apis[] = $name;
                         }
                     }
@@ -691,7 +671,7 @@ class ShippingChannel
 
     public function labelImageParams()
     {
-        return $this->labelParamsToString('label_image_params') . 'resize,w_1200,limit_0/crop,w_1200,h_1800' ;
+        return $this->labelParamsToString('label_image_params') . 'resize,w_1200,limit_0/crop,w_1200,h_1800';
     }
 
     public function labelWaterMarkQueryParams()
@@ -712,8 +692,7 @@ class ShippingChannel
         foreach ($config as $k => $v) {
             if ($k == 'rotate') {
                 $res .= $k . ',' . $v . '/';
-
-            }else {
+            } else {
                 $res .=  ',' .  $k . '_' . $v;
             }
         }
@@ -781,15 +760,19 @@ class ShippingChannel
         ];
     }
 
-    public static function packageChannels()
+    public static function packageChannels($userId, $warehouseId)
     {
-        return static::channelsByKeys(static::packageChannelKeys());
+        return static::channelsByKeys(
+            static::packageChannelKeys(),
+            $userId,
+            $warehouseId
+        );
     }
 
-    public static function channelsByKeys($keys)
+    public static function channelsByKeys($keys, $userId, $warehouseId)
     {
-        return collect($keys)->map(function ($key) {
-            return static::get($key);
+        return collect($keys)->map(function ($key) use ($userId, $warehouseId) {
+            return static::get($key, $userId, $warehouseId);
         });
     }
 
@@ -1050,16 +1033,6 @@ class ShippingChannel
     }
 
     /**
-     * get channel database storage key
-     * @param $key
-     * @return string
-     */
-    public static function databaseKey($key)
-    {
-        return 'shipping-channel-config-' . $key;
-    }
-
-    /**
      * merge channels in user_shipping config
      * @param $orderType
      * @param $userId
@@ -1156,7 +1129,7 @@ class ShippingChannel
      * @return ShippingChannel|null
      * @throws LogicException
      */
-    public static function get($key, $noException = false)
+    public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
         $channelsConfig = config('shipping.channels');
 
@@ -1173,41 +1146,32 @@ class ShippingChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
-        $channelDatabaseConfig = static::getDatabaseConfig($key);
-        $attributes = array_merge($channelConfig, $channelDatabaseConfig);
-        return new ShippingChannel($attributes);
+        $panelConfig = [];
+        if ($userId && $warehouseId) {
+            $service = app('user_panel');
+            $panelConfig = $service->getSpecificVendorConfig($userId, $warehouseId, $key);
+        }
+
+        return new ShippingChannel(array_merge($channelConfig, $panelConfig));
     }
 
-    public static function all()
+    public static function all($userId = null, $warehouseId = null)
     {
+        $service = app('user_panel');
         $rawConfig = config('shipping.channels');
-
-        // 获得数据库配置表中所有渠道的配置
-        $keys = array_map(function ($channelKey) {
-            return static::databaseKey($channelKey);
-        }, array_keys($rawConfig));
-
-        $settings = Setting::whereIn('key', $keys)->get();
-
-        $settingsByKey = [];
-        foreach ($settings as $setting) {
-            $settingsByKey[$setting->key] = $setting->value;
-        }
 
         $channels = [];
 
-        //初始化Channel对象
         foreach (array_keys($rawConfig) as $key) {
-            $channelDatabaseConfig = [];
-            $channelDatabaseConfigKey = static::databaseKey($key);
-            if (isset($settingsByKey[$channelDatabaseConfigKey])) {
-                $channelDatabaseConfig = $settingsByKey[$channelDatabaseConfigKey];
-            }
-
             $channelConfig = $rawConfig[$key];
             $channelConfig['key'] = $key;
 
-            $attributes = array_merge($channelConfig, $channelDatabaseConfig);
+            $panelConfig = [];
+            if ($userId && $warehouseId) {
+                $panelConfig = $service->getSpecificVendorConfig($userId, $warehouseId, $key);
+            }
+
+            $attributes = array_merge($channelConfig, $panelConfig);
             $channels[] = new static($attributes);
         }
 

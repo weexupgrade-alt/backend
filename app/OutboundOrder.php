@@ -658,7 +658,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     // 完成扫描
     public function checkFinish()
     {
-        $channel = ShippingChannel::get($this->shipping_channel_key);
+        $channel = ShippingChannel::get(
+            $this->shipping_channel_key,
+            $this->user_id,
+            $this->warehouse_id
+        );
 
         // $actualWeight = $this->actual_weight;
         // $weight = $this->itemsWeight();
@@ -672,7 +676,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 如果当前渠道是大包，则转小包
         if ($channel->isPlusPackage()) {
             $this->shipping_channel_key = $channel->transform2NormalPackage();
-            $channel = ShippingChannel::get($this->shipping_channel_key);
+            $channel = ShippingChannel::get(
+                $this->shipping_channel_key,
+                $this->user_id,
+                $this->warehouse_id
+            );
         }
 
         // 试试小包渠道是否符合要求

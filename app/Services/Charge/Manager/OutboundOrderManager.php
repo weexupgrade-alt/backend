@@ -134,7 +134,7 @@ class OutboundOrderManager extends ChargeManager
         if ($this->isManualPriceTable()) {
             $handleCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
-            $handleCharge = 0.8;
+            $handleCharge = 1;
             $options = [
                 'discount' => [
                     'value' => $this->chargeable->getProcessingChargeDiscount(),

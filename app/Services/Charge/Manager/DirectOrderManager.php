@@ -78,16 +78,7 @@ class DirectOrderManager extends ChargeManager
     public function getHandleCharge()
     {
         $discount = $this->chargeable->getDirectOrderProcessingChargeDiscount();
-
-        if ($this->chargeable->user_id == 81260) {
-            $fee = 0.2;
-            $discount = null;
-        } else if ($this->chargeable->user_id == 82275) {
-            $fee = 0;
-            $discount = null;
-        } else {
-            $fee = 0.4;
-        }
+        $fee = 0.4;
 
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $fee, [
             'discount' => [
