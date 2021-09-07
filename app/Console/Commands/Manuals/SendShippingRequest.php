@@ -47,20 +47,58 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $item = new \App\ChargeItem('test', 100, [
-            'discount' => [
-                'value' => 0.99,
-                'operator' => "*"
-            ]
-        ]);
-        $this->line($item->price());
-        exit();
-        $details = \App\ChargeDetail::where('name', \App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_INBOUND_FIRST)->get();
-        foreach ($details as $detail) {
-            $meta = $detail->meta;
-            if (!empty($meta['operation'])) {
-                $this->line(json_encode($meta['operation']));
+        $skus = [
+            'AS-LB3508-1',
+            'AS-N-L3508',
+            'AS-FB3508',
+            'AS-RB3508',
+            'AS-S5160',
+            'AS-C5160',
+            'AS-N-L5150',
+            'AS-C-L5150',
+            'AS-B-P160',
+            'AS-N-D2500',
+            'AS-C-D2500',
+            'AS-B-D2500',
+            'AKF-N-20',
+            'EK-B-816',
+            'EK-N-816',
+            'AKF-B-302',
+            'AKF-B-101',
+            'AKF-B-50',
+            'AKF-B-22',
+            'AKF-B-20',
+            'AKF-N-50',
+            'AP-B-S1330',
+        ];
+        $orders = \App\BulkOutboundOrder::where('user_id', 82229)
+            // ->where('type', 'wayfair')
+            // ->where('warehouse_id', 2)
+            // ->where('created_at', '>=', '2021-07-24 00:00:00')
+            // ->where('created_at', '<', '2021-07-28 00:00:00')
+            ->where('state', \App\BulkOutboundOrder::STATE_FINISHED)
+            ->get();
+        foreach ($orders as $key => $order) {
+            if ($key == 0) {
+                $this->line("ID,OrderID,UserID,Type,SKU,Tracking,State,CreatedAt,WarehouseID");
             }
+            $has = false;
+            foreach ($skus as $sku) {
+                if (str_contains($order->skus(), $sku)) {
+                    $has = true;
+                    break;
+                }
+            }
+            if (!$has) continue;
+            $this->line($order->id . ',' .
+                $order->orderId . ',' .
+                $order->user_id . ',' .
+                $order->type . ',' .
+                $order->skus() . ',' .
+                $order->trackings() . ',' .
+                $order->state . ',' .
+                $order->created_at . ',' .
+                $order->warehouse_id);
         }
         exit();
 
@@ -176,20 +214,6 @@ class SendShippingRequest extends Command
                 }
             }
             $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
-        }
-        exit();
-
-        $orders = \App\BulkOutboundOrder::where('user_id', 82229)
-            // ->where('type', 'wayfair')
-            ->where('warehouse_id', 2)
-            ->where('created_at', '>=', '2021-07-24 00:00:00')
-            ->where('created_at', '<', '2021-07-28 00:00:00')
-            ->get();
-        foreach ($orders as $key => $order) {
-            if ($key == 0) {
-                $this->line("ID,OrderID,UserID,Type,SKU,Tracking,State,CreatedAt,WarehouseID");
-            }
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
         }
         exit();
 
