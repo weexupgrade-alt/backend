@@ -44,17 +44,14 @@ class BulkCommoditiesController extends BaseController
         }
 
         if ($queryType) {
-            // $collect = $collect->filter(function ($log) use ($queryType) {
-            //     return $log['type'] == strtolower($queryType);
-            // });
-            $query->where('change_method', $queryType);
+            if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))){
+                $query->where('order_type', $queryType);
+            }else {
+                $query->where('change_method', $queryType);
+            }
         }
 
         if ($queryUserId) {
-            // $collect = $collect->filter(function ($log) use ($queryUserId) {
-            //     return $log['user_id'] == $queryUserId;
-            // });
-
             $query->where('user_id', $queryUserId);
         }
 
@@ -70,33 +67,8 @@ class BulkCommoditiesController extends BaseController
                 $log['user_id'] = $log->user_id;
                 $log['name'] = $log->commodity_name;
                 $log['bar_code'] = $log->commodity_barcode;
-
-                // if (isset($log->meta['entry_id'])) {
-                //     $log['type'] = $isChinese ? '头程入库' : 'Inbound Shipment Increase';
-                //     $log['count'] = $log->meta['after_count'] ?? $log->after_quantity - $log->meta['before_count'] ?? $log->before_quantity;
-                // } elseif (isset($log->meta['order_id'])) {
-                //     $order = BulkOutboundOrder::where('orderId', $log->meta['order_id'] ?? $log->order_id)->first();
-                //     $log['type'] = empty($order) ? "" : $order->type;
-                //     $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
-                // } elseif (isset($log->meta['change-type']) && $log->meta['change-type'] == 'discard') {
-                //     $log['type'] = $isChinese ? '弃置' : 'Dispose';
-                //     $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
-                // }
-                // elseif ($log->meta['before_count'] ?? $log->before_quantity > $log->meta['after_count'] ?? $log->after_quantity) {
-                //     $log['type'] = $isChinese ? '大转小' : 'Bulk to Dropshipping';
-                //     $log['count'] = $log->meta['before_count'] - $log->meta['after_count'];
-                // } else {
-                //     $log['type'] = $isChinese ? '退仓入库' : 'Transfer Shipment Increase';
-                //     $log['count'] = $log->meta['after_count'] - $log->meta['before_count'];
-                // }
-
-                // if (isset($log->meta['change-type']) && $log->meta['change-type'] == 'delete-plan') {
-                //     $log['type'] = $isChinese ? '储位清空' : 'Storage Unit Clear';
-                //     $log['count'] = $log->meta['count'];
-                // }
-
-
                 $log['count'] = $log->add_quantity > 0 ?  $log->add_quantity : $log->deduce_quantity;
+
                 switch($log->change_method) {
                     case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY :
                         $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
@@ -118,6 +90,7 @@ class BulkCommoditiesController extends BaseController
                         break;
                     case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER :
                         $log['type'] =  $isChinese ? '出库' : 'BULK OUTBOUND ORDER';
+                        $log['type'] .=  '(' . $log->order_type . ')';
                         break;
                     case  InventoryLog:: CHANGE_METHOD_RETURN_PLAN_ERROR:
                         $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
