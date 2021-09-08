@@ -146,10 +146,16 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         // 来自转运头程所占用的储位，要求根据指定的「头程箱子」找到指定的「储位箱子」
         // 头程箱子与储位箱子的映射关系在BulkStorageBoxMap中，
+        // 2021-09-08 如果使用指定的储位箱子,存在可能扣减其他头程箱子对应的储位箱子的库存情况
+        // 2021-09-08 所以取所有头程箱子的库存
         if ($isTransport === true) {
             if (!$entryBoxIds) {
                 $entryBoxIds = [];
             }
+
+            $entryId = BulkWarehouseEntryBox::query()->whereIn('id',$entryBoxIds)->pluck('entry_id');
+            $entryBoxIds = BulkWarehouseEntryBox::query()->whereIn('entry_id',$entryId)->pluck('id');
+
             $query = $query->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
                 $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
             });
