@@ -172,12 +172,8 @@ class ChargeManager
     {
     }
 
-    public function doChargeFailed()
-    {
-    }
-
     // 执行完整的计扣费操作
-    public function doCharge($chargeType = null, $hasBill = false, $paidNow = false)
+    public function doCharge($chargeType = null)
     {
         $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
@@ -186,43 +182,30 @@ class ChargeManager
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
         }
 
-        \DB::transaction(function () use ($chargeType, $hasBill, $paidNow) {
+        \DB::transaction(function () use ($chargeType) {
+            $panel = app('user_panel');
             // 设置计费类型
             $this->setChargeTerm($chargeType);
 
             // 部分需要用到的数据(如:meta)在计费过程中才产生，先计一次费
             $totalPrice = $this->totalPrice();
-            $user = $this->getChargeOwner();
+            $balance = $panel->getUserBalance();
+            $credit = $panel->getUserCredit();
 
             if ($totalPrice == 0) {
                 return;
             }
 
-            // 同步交易明细并推送 UserPanel Service
-            $this->syncChargeDetails($paidNow);
+            // 保存ChargeDetail
+            $this->syncChargeDetails();
 
             // 尝试扣费
             if (!$this->executeChargeSelected()) {
-                // 扣费失败副作用
-                $this->doChargeFailed();
-
-                // 扣费失败且无账单，抛出异常
-                if (!$hasBill) {
-                    $balance = $user->balance;
-                    $credit = $user->credit;
-
-                    throw new ChargeException("客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$totalPrice}");
-                }
-
-                // 扣费失败且有账单
-                $this->createUserBillSelected();
-                return;
+                throw new ChargeException("客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$totalPrice}");
             }
 
             // 扣费成功副作用
             $this->doChargeSuccess();
-            // 扣费成功，保存ChargeDetail
-            $this->syncChargeDetails($paidNow);
         });
 
         // 计扣费后必然执行
@@ -260,9 +243,8 @@ class ChargeManager
     }
 
     // 同步计费结果到 ChargeDetail
-    public function syncChargeDetails($paidNow = true)
+    public function syncChargeDetails()
     {
-        $panel = app('user_panel');
         $chargeItems = $this->chargeItemsSelected();
 
         if (!method_exists($this->chargeable, 'chargeDetails')) {
@@ -272,7 +254,7 @@ class ChargeManager
         $userId = $this->getChargeOwner()->id;
 
         foreach ($chargeItems as $chargeItem) {
-            $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId, $paidNow);
+            $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
 
             if ($this->isAtOnce()) {
                 $this->chargeable->chargeDetails()->updateOrCreate([
@@ -282,8 +264,6 @@ class ChargeManager
             } else {
                 $this->chargeable->chargeDetails()->create($chargeDetail);
             }
-
-            $panel->pushChargeDetails($this->chargeable->chargeDetails, $paidNow);
         }
     }
 
@@ -318,13 +298,10 @@ class ChargeManager
 
     public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null)
     {
-        $redis = new Client("redis://" . env('REDIS_HOST', '127.0.0.1'));
-        $mutex = new PredisMutex([$redis], "execute-atomic-charge");
-
-        return $mutex->synchronized(function () use ($totalPrice, $message, $orderId, $meta) {
-            $chargeOwner = $this->getChargeOwner();
-            return $chargeOwner->deduceBalanceQuietly($totalPrice, $message, $orderId, $meta);
-        });
+        $chargeOwner = $this->getChargeOwner();
+        // ChargeDetails传进deduceBalance，进而调用pay接口付掉
+        // $this->chargeable->chargeDetails
+        return $chargeOwner->deduceBalanceQuietly($totalPrice, $message, $orderId, $meta);
     }
 
     public function createUserBillSelected()
@@ -515,12 +492,6 @@ class ChargeManager
 
     // 自提费
     public function getPickUpSelfCharge()
-    {
-        return null;
-    }
-
-    // 滞纳金
-    public function getLatePaymentCharge()
     {
         return null;
     }

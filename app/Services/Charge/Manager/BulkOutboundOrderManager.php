@@ -20,38 +20,6 @@ class BulkOutboundOrderManager extends ChargeManager
         $this->subDays = Carbon::now()->diffInDays($this->chargeable->updated_at);
     }
 
-    public function chargeItemsPeriodically()
-    {
-        return collect([
-            $this->getLatePaymentCharge(),
-        ])->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
-    }
-
-    public function executeChargePeriodically()
-    {
-        $totalPrice = $this->totalPrice();
-        $message = '您的大宗订单：' . $this->chargeable->orderId . '因余额不足未能发货，逾期' . $this->subDays . '天, 收取滞纳金：' . $totalPrice;
-        return $this->executeAtomicCharge($totalPrice, $message);
-    }
-
-    public function createUserBillPeriodically()
-    {
-        $totalPrice = $this->totalPrice();
-        $userId = $this->chargeable->user_id;
-        $orderId = $this->chargeable->orderId;
-        $message = '您的大宗订单：' . $this->chargeable->orderId . '因余额不足未能发货，逾期' . $this->subDays . '天, 收取滞纳金：' . $totalPrice;
-
-        UserBill::create([
-            'user_id' => $this->chargeable->user_id,
-            'order_id' => $this->chargeable->id,
-            'remark' => $message,
-            'amount' =>  $totalPrice
-        ]);
-        MessageHelper::createBulkOutboundOrderWaitShippedMessage($userId, $orderId, $totalPrice, $this->subDays);
-    }
-
     public function executeChargeAtOnce()
     {
         $meta = $this->priceTable();
@@ -223,27 +191,5 @@ class BulkOutboundOrderManager extends ChargeManager
         }
 
         return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
-    }
-
-    public function getLatePaymentCharge()
-    {
-        // 获取一次性收费名目的总额
-        $currentTerm = $this->chargeTerm;
-        $this->setChargeTerm(static::CHARGE_TERM_AT_ONCE);
-        $amount = $this->totalPrice();
-        $this->setChargeTerm($currentTerm);
-
-        // 有足够余额付大宗出库费用则不扣滞纳金
-        if ($this->chargeable->user->hasEnoughAmount($amount)) {
-            return null;
-        }
-
-        if ($this->subDays <= 5) {
-            return null;
-        }
-
-        $totalPrice  = $amount * 0.01;
-
-        return new ChargeItem(static::CHARGE_NAME_LATE_PAYMENT, $totalPrice);
     }
 }

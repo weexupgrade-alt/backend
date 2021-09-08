@@ -33,8 +33,6 @@ use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\ProcessBulkStorageRecord;
 use App\Console\Commands\SystemReconcile;
-use App\Console\Commands\Test\TestConcurrent;
-use App\Console\Commands\Test\TestPayBills;
 
 class Kernel extends ConsoleKernel
 {
@@ -81,10 +79,6 @@ class Kernel extends ConsoleKernel
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
         ProcessBulkStorageRecord::class,
-
-        //test
-        TestConcurrent::class,
-        TestPayBills::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,

@@ -42,21 +42,6 @@ class TimingTask extends Command
         parent::__construct();
     }
 
-    private function checkBulkLatePaymentCharge()
-    {
-        $orders = BulkOutboundOrder::query()
-            ->where('state', BulkOutboundOrder::STATE_UNCHARGED)
-            ->orWhere('state', BulkOutboundOrder::STATE_WAITING_FOR_SHIP)
-            ->get();
-
-        foreach ($orders as $order) {
-            \DB::transaction(function () use ($order) {
-                $chargeManager = $order->getChargeManager();
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
-            });
-        }
-    }
-
     private function checkReturnErrorHandleTimeoutCharge()
     {
         $entryErrors = ReturnPlanEntryError::query()
@@ -249,8 +234,6 @@ class TimingTask extends Command
         $this->check81473BulkStorageCharge();
         // 特殊用户
         $this->check81197BulkStorageCharge();
-        // 大宗出库单 滞纳金
-        $this->checkBulkLatePaymentCharge();
         // 异常货物 延迟处理费
         $this->checkReturnErrorHandleTimeoutCharge();
         // 超过1个月没使用的库存为0的小包流通储位自动清空
