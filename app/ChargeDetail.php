@@ -4,7 +4,6 @@ namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Services\Charge\ChargeItem;
-use App\Services\UserPanelService;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 

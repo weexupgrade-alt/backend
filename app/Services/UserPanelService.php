@@ -2,11 +2,12 @@
 
 namespace App\Services;
 
-use Exception;
+use DB;
 use Helper;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use LogicException;
 
 class UserPanelService
 {
@@ -34,6 +35,32 @@ class UserPanelService
         ]);
     }
 
+    public function getUserCreditLeft($userId)
+    {
+        try {
+            Helper::WriteLog('user-service-api', "Request User Credit: " . json_encode([$userId]));
+
+            $response = $this->client->request('GET', "/users/{$userId}/credit");
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('user-service-api', "Response User Credit: " . $body);
+
+            $res = json_decode($body, true);
+
+            if (empty($res) || !isset($res['data'])) {
+                return null;
+            }
+
+            return $res['data'];
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            return null;
+        }
+    }
+
     public function getSpecificVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = 'shipping')
     {
         try {
@@ -54,11 +81,11 @@ class UserPanelService
 
             $res = json_decode($body, true);
 
-            if (empty($res)) {
+            if (empty($res) || !isset($res['data'])) {
                 return null;
             }
 
-            return $res;
+            return $res['data'];
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
@@ -89,18 +116,22 @@ class UserPanelService
 
             $res = json_decode($body, true);
 
+            if (empty($res) || !isset($res['data'])) {
+                return null;
+            }
+
             if ($mode == static::MODE_DEFAULT) {
-                return isset($res['value']) ? $res['value'] : null;
+                return isset($res['data']['value']) ? $res['data']['value'] : null;
             }
 
             if ($mode == static::MODE_BY_MONTH) {
                 $month = 'month_' . Carbon::now()->month;
-                return isset($res[$month]) ? $res[$month] : null;
+                return isset($res['data'][$month]) ? $res['data'][$month] : null;
             }
 
             if ($mode == static::MODE_BY_VENDOR) {
                 if (!$shippingChannelKey) return null;
-                return isset($res[$shippingChannelKey]) ? $res[$shippingChannelKey] : null;
+                return isset($res['data'][$shippingChannelKey]) ? $res['data'][$shippingChannelKey] : null;
             }
 
             return null;
@@ -113,7 +144,7 @@ class UserPanelService
         }
     }
 
-    public function createUser($user)
+    public function pushUser($user)
     {
         try {
             Helper::WriteLog('user-service-api', "Request User: " . json_encode($user));
@@ -142,22 +173,44 @@ class UserPanelService
         }
     }
 
-    public function createChargeDetail($detail, $hasPaid = false)
+    public function pushChargeDetails($details, $hasPaid)
+    {
+        foreach ($details as $detail) {
+            $this->pushChargeDetail($detail, $hasPaid);
+        }
+    }
+
+    public function pushChargeDetail($detail, $hasPaid)
     {
         try {
             Helper::WriteLog('user-service-api', "Request ChargeDetail: " . json_encode($detail));
 
             $name = $this->toName($detail->name);
+            $identifier = null;
+            $chargeable = $detail->chargeable;
+
+            if (!$chargeable) {
+                throw new LogicException("Chargeable not found.");
+            }
+
+            if ($chargeable->orderId) {
+                $identifier = $chargeable->orderId;
+            } elseif ($chargeable->entryId) {
+                $identifier = $chargeable->orderId;
+            } else {
+                throw new LogicException("orderId/entryId not found.");
+            }
 
             $response = $this->client->request('POST', '/invoices', [
                 'json' => [
                     'name' => $name,
                     'mode' => 'once',
                     'warehouse_id' => $detail->warehouse_id,
-                    'identifier' => $detail->chargeable_id,
+                    'identifier' => $identifier,
                     'identifier_type' => $detail->chargeable_type,
                     'charged_at' => $detail->plan_paid_at,
                     'plan_amount' => $detail->plan_amount,
+                    'has_paid' => $hasPaid,
                 ],
             ]);
             $body = (string) $response->getBody();

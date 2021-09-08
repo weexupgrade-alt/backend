@@ -654,7 +654,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
         self::created(function ($model) {
             $panel = app('user_panel');
-            $panel->createUser($model);
+            $panel->pushUser($model);
         });
     }
 }

@@ -177,7 +177,7 @@ class ChargeManager
     }
 
     // 执行完整的计扣费操作
-    public function doCharge($chargeType = null, $hasBill = false, $paidNow = true)
+    public function doCharge($chargeType = null, $hasBill = false, $paidNow = false)
     {
         $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
@@ -198,11 +198,8 @@ class ChargeManager
                 return;
             }
 
-            // 只计费不扣费
-            if (!$paidNow) {
-                $this->syncChargeDetails($paidNow);
-                return;
-            }
+            // 同步交易明细并推送 UserPanel Service
+            $this->syncChargeDetails($paidNow);
 
             // 尝试扣费
             if (!$this->executeChargeSelected()) {
@@ -265,6 +262,7 @@ class ChargeManager
     // 同步计费结果到 ChargeDetail
     public function syncChargeDetails($paidNow = true)
     {
+        $panel = app('user_panel');
         $chargeItems = $this->chargeItemsSelected();
 
         if (!method_exists($this->chargeable, 'chargeDetails')) {
@@ -284,6 +282,8 @@ class ChargeManager
             } else {
                 $this->chargeable->chargeDetails()->create($chargeDetail);
             }
+
+            $panel->pushChargeDetails($this->chargeable->chargeDetails, $paidNow);
         }
     }
 
