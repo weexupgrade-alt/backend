@@ -66,14 +66,12 @@ class UserPanelService
         try {
             Helper::WriteLog('user-service-api', "Request Vendors: " . json_encode([$userId, $warehouseId, $shippingChannelKey, $mode]));
 
-            $json = [
-                'warehouse_id' => $warehouseId,
-                'name' => $shippingChannelKey,
-                'mode' => $mode,
-            ];
-
-            $response = $this->client->request('POST', "/vendors/u/{$userId}", [
-                'json' => $json,
+            $response = $this->client->request('GET', "/vendors/u/{$userId}", [
+                'query' => [
+                    'warehouse_id' => $warehouseId,
+                    'name' => $shippingChannelKey,
+                    'mode' => $mode,
+                ],
             ]);
             $body = (string) $response->getBody();
 
@@ -81,11 +79,11 @@ class UserPanelService
 
             $res = json_decode($body, true);
 
-            if (empty($res) || !isset($res['data'])) {
+            if (empty($res) || !isset($res['data'][0]['config'])) {
                 return null;
             }
 
-            return $res['data'];
+            return $res['data'][0]['config'];
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
@@ -100,15 +98,13 @@ class UserPanelService
         try {
             Helper::WriteLog('user-service-api', "Request Discounts: " . json_encode([$userId, $warehouseId, $name, $productType, $mode, $shippingChannelKey]));
 
-            $json = [
-                'warehouse_id' => $warehouseId,
-                'name' => $name,
-                'product_type' => $productType,
-                'mode' => $mode,
-            ];
-
-            $response = $this->client->request('POST', "/discounts/u/{$userId}", [
-                'json' => $json,
+            $response = $this->client->request('GET', "/discounts/u/{$userId}", [
+                'query' => [
+                    'warehouse_id' => $warehouseId,
+                    'name' => $name,
+                    'product_type' => $productType,
+                    'mode' => $mode,
+                ],
             ]);
             $body = (string) $response->getBody();
 
@@ -116,22 +112,24 @@ class UserPanelService
 
             $res = json_decode($body, true);
 
-            if (empty($res) || !isset($res['data'])) {
+            if (empty($res) || !isset($res['data'][0]['config'])) {
                 return null;
             }
 
+            $res = $res['data'][0]['config'];
+
             if ($mode == static::MODE_DEFAULT) {
-                return isset($res['data']['value']) ? $res['data']['value'] : null;
+                return isset($res['value']) ? $res['value'] : null;
             }
 
             if ($mode == static::MODE_BY_MONTH) {
                 $month = 'month_' . Carbon::now()->month;
-                return isset($res['data'][$month]) ? $res['data'][$month] : null;
+                return isset($res[$month]) ? $res[$month] : null;
             }
 
             if ($mode == static::MODE_BY_VENDOR) {
                 if (!$shippingChannelKey) return null;
-                return isset($res['data'][$shippingChannelKey]) ? $res['data'][$shippingChannelKey] : null;
+                return isset($res[$shippingChannelKey]) ? $res[$shippingChannelKey] : null;
             }
 
             return null;
