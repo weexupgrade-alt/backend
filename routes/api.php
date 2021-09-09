@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], function () {
     // 运输渠道查询
-    Route::get('shipping-channels', ['as' => 'api.v1.shipping-channels.index','uses' => 'ShippingChannelsController@index']);
+    Route::get('shipping-channels', ['as' => 'api.v1.shipping-channels.index', 'uses' => 'ShippingChannelsController@index']);
 
     // 鉴权路由
     Route::group(['middleware' => 'auth.guard:api'], function () {
@@ -37,31 +37,38 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
         Route::get('bulk-commodities/{key}', ['as' => 'api.v1.bulk-commodities.show', 'uses' => 'BulkCommoditiesController@show']);
 
         // 库存信息查询
-        Route::get('commodities/{key}/stockInfo', ['as' => 'api.v1.commodities.stockInfo','uses' => 'CommoditiesController@stockInfo']);
-        Route::get('commodity-stock-infos', ['as' => 'api.v1.commodities.stockInfoList','uses' => 'CommoditiesController@stockInfoList']);
-        Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v1.bulk-commodities.stockInfo','uses' => 'BulkCommoditiesController@stockInfo']);
-        Route::get('bulk-commodity-stock-infos', ['as' => 'api.v1.bulk-commodities.stockInfoList','uses' => 'BulkCommoditiesController@stockInfoList']);
+        Route::get('commodities/{key}/stockInfo', ['as' => 'api.v1.commodities.stockInfo', 'uses' => 'CommoditiesController@stockInfo']);
+        Route::get('commodity-stock-infos', ['as' => 'api.v1.commodities.stockInfoList', 'uses' => 'CommoditiesController@stockInfoList']);
+        Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v1.bulk-commodities.stockInfo', 'uses' => 'BulkCommoditiesController@stockInfo']);
+        Route::get('bulk-commodity-stock-infos', ['as' => 'api.v1.bulk-commodities.stockInfoList', 'uses' => 'BulkCommoditiesController@stockInfoList']);
 
         // 出库单
-        Route::get('outbound-orders', ['as' => 'api.v1.outboundOrders.index','uses' => 'OutboundOrdersController@index']);
-        Route::get('bulk-outbound-orders', ['as' => 'api.v1.bulk-outboundOrders.index','uses' => 'BulkOutboundOrdersController@index']);
+        Route::get('outbound-orders', ['as' => 'api.v1.outboundOrders.index', 'uses' => 'OutboundOrdersController@index']);
+        Route::get('bulk-outbound-orders', ['as' => 'api.v1.bulk-outboundOrders.index', 'uses' => 'BulkOutboundOrdersController@index']);
 
         // 根据单号查询出库单
-        Route::get('outbound-orders/{orderId}', ['as' => 'api.v1.outboundOrders.show','uses' => 'OutboundOrdersController@show']);
-        Route::get('bulk-outbound-orders/{orderId}', ['as' => 'api.v1.bulk-outboundOrders.show','uses' => 'BulkOutboundOrdersController@show']);
+        Route::get('outbound-orders/{orderId}', ['as' => 'api.v1.outboundOrders.show', 'uses' => 'OutboundOrdersController@show']);
+        Route::get('bulk-outbound-orders/{orderId}', ['as' => 'api.v1.bulk-outboundOrders.show', 'uses' => 'BulkOutboundOrdersController@show']);
         // 根据erp单号查询出库单
-        Route::get('outbound-orders/erp/{erpOrderId}', ['as' => 'api.v1.outboundOrders.erpShow','uses' => 'OutboundOrdersController@erpShow']);
+        Route::get('outbound-orders/erp/{erpOrderId}', ['as' => 'api.v1.outboundOrders.erpShow', 'uses' => 'OutboundOrdersController@erpShow']);
 
         // 创建出库单
-        Route::post('outbound-orders', ['as' => 'api.v1.outboundOrders.store','uses' => 'OutboundOrdersController@store']);
-        Route::post('outbound-direct-orders', ['as' => 'api.v1.outboundDirectOrders.store','uses' => 'OutboundOrdersController@dierctOrder']);
-        Route::post('bulk-outbound-orders', ['as' => 'api.v1.bulk-OutboundOrders.store','uses' => 'BulkOutboundOrdersController@store']);
-        Route::post('bulk-outbound-orders/update-tracking', ['as' => 'api.v1.bulk-OutboundOrders.updateTracking','uses' => 'BulkOutboundOrdersController@updateTracking']);
+        Route::post('outbound-orders', ['as' => 'api.v1.outboundOrders.store', 'uses' => 'OutboundOrdersController@store']);
+        Route::post('outbound-direct-orders', ['as' => 'api.v1.outboundDirectOrders.store', 'uses' => 'OutboundOrdersController@dierctOrder']);
+        Route::post('bulk-outbound-orders', ['as' => 'api.v1.bulk-OutboundOrders.store', 'uses' => 'BulkOutboundOrdersController@store']);
+        Route::post('bulk-outbound-orders/update-tracking', ['as' => 'api.v1.bulk-OutboundOrders.updateTracking', 'uses' => 'BulkOutboundOrdersController@updateTracking']);
 
         // 取消出库单
-        Route::post('cancel-orders', ['as' => 'api.v1.outboundDirectOrders.cancel','uses' => 'OutboundOrdersController@cancel']);
+        Route::post('cancel-orders', ['as' => 'api.v1.outboundDirectOrders.cancel', 'uses' => 'OutboundOrdersController@cancel']);
 
         //获取物流信息
-        Route::post('outbound-orders/get-tracking-status', ['as' => 'api.v1.outboundOrders.tracking','uses' => 'OutboundOrdersController@getTrackStatus']);
+        Route::post('outbound-orders/get-tracking-status', ['as' => 'api.v1.outboundOrders.tracking', 'uses' => 'OutboundOrdersController@getTrackStatus']);
+    });
+});
+
+Route::group(['namespace' => 'App\Http\Controllers\Api\V1\AliExpress', 'prefix' => 'ali'], function () {
+    Route::group(['middleware' => 'auth.guard:api'], function () {
+        // 创建退件订单
+        Route::post('return-orders', ['as' => 'api.v1.aliexpress.returnOrders.store', 'uses' => 'ReturnOrdersController@store']);
     });
 });
