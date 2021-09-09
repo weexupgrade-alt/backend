@@ -155,7 +155,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     $entryBoxIds = [];
                 }
 
-                $sourceQuery = $query->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
+                $sourceQuery = $sourceQuery->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
                     $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
                 });
             }
@@ -184,7 +184,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             $entryId = BulkWarehouseEntryBox::query()->whereIn('id',$entryBoxIds)->pluck('entry_id');
             $entryBoxIds = BulkWarehouseEntryBox::query()->whereIn('entry_id',$entryId)->pluck('id');
 
-            $truckQuery = $query->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
+            $truckQuery = $truckQuery->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
                 $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
             });
         }
