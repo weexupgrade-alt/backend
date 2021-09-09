@@ -1061,7 +1061,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $watermarkParams = $this->getShippingChannel()->labelWaterMarkQueryParams();
 
-        return '/watermark,text_' . $descB64 . $watermarkParams . '&fontsize=40';
+        return '/watermark,text_' . $descB64 . $watermarkParams . '&fontsize=36';
     }
 
     /**
