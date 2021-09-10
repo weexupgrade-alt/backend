@@ -200,9 +200,7 @@ class ChargeManager
             $this->syncChargeDetails();
 
             // 尝试扣费
-            if (!$this->executeChargeSelected()) {
-                throw new ChargeException("客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$totalPrice}");
-            }
+            $this->executeChargeSelected();
 
             // 扣费成功副作用
             $this->doChargeSuccess();
@@ -296,12 +294,11 @@ class ChargeManager
         return false;
     }
 
-    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null)
+    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null, $force = false)
     {
         $chargeOwner = $this->getChargeOwner();
-        // ChargeDetails传进deduceBalance，进而调用pay接口付掉
-        // $this->chargeable->chargeDetails
-        return $chargeOwner->deduceBalanceQuietly($totalPrice, $message, $orderId, $meta);
+        $chargeDetails = $this->chargeable->chargeDetails;
+        return $chargeOwner->deduceBalance($chargeDetails, $totalPrice, $message, $orderId, $meta, $force);
     }
 
     public function createUserBillSelected()

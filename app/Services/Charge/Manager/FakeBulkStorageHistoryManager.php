@@ -52,7 +52,7 @@ class FakeBulkStorageHistoryManager extends ChargeManager
     {
         $totalPrice = $this->totalPrice();
         $message = '仓库' . $this->warehouseCode . ' 大宗储位仓租扣费' . $this->containerId;
-        return $this->executeAtomicCharge($totalPrice, $message);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, true);
     }
 
     public function createUserBillPeriodically()

@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Exceptions\UserStatementException;
+use App\Exceptions\ChargeException;
 use App\Interfaces\RoleUserContract;
 use App\Services\UserPanelService;
 use App\Services\WeChatService;
@@ -292,62 +292,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         }
     }
 
-    // TODO 计扣费服务迁移 防止依赖异常 临时方法
-    public function deduceBalanceQuietly($amount, $remark, $orderId = null, $meta = null)
-    {
-        return $this->deduceBalance($amount, $remark, $orderId, $meta, true);
-    }
-
     //扣减余额 生成流水记录
-    public function deduceBalance($amount, $remark, $orderId = null, $meta = null, $noThrow = false)
+    public function deduceBalance($chargeDetails, $amount, $remark, $orderId = null, $meta = null, $forceCost = false)
     {
-        return \DB::transaction(function () use ($amount, $remark, $orderId, $meta, $noThrow) {
-            $user = self::where('id', $this->id)
-                ->lockForUpdate()
-                ->first();
-
-            $beforeAmount = $user->balance;
-            $afterAmount = $user->balance - $amount;
-
-            if (!$this->hasEnoughAmount($amount)) {
-                MessageHelper::createInsufficientBalanceDelivery($this->id, $beforeAmount, $orderId, $amount);
-
-                if ($noThrow) {
-                    return false;
-                }
-
-                throw new UserStatementException(__('exceptions.deduce-balance-failed', ['beforeAmount' => $beforeAmount, 'credit' => $this->credit, 'amount' => $amount, 'remark' => $remark]));
-            }
-
-            // 保存新余额
-            $this->balance = $user->balance = $afterAmount;
-            $user->save();
-
-            // 余额少于用户设置
-            $userSettingLowerThan = $this->balance_lower_than;
-            if ($userSettingLowerThan && $afterAmount < $userSettingLowerThan) {
-                MessageHelper::createLowerThanBalanceMessage(
-                    $this->id,
-                    $userSettingLowerThan
-                );
-            }
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->out = $amount;
-            $statement->remark = $remark;
-            $statement->user_id = $this->id;
-            $statement->meta = $meta;
-
-            if (isset($orderId)) {
-                $statement->order_id = $orderId;
-            }
-
-            $statement->save();
-
-            return true;
-        }, 3);
+        $panel = app('user_panel');
+        $statementId = UserStatement::calcstatementId($this->id);
+        $panel->pay($chargeDetails, $statementId, $amount, $orderId, $remark, $meta, $forceCost);
     }
 
     //增加余额 生成流水记录

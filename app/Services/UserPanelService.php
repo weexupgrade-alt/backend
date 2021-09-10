@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ChargeException;
 use DB;
 use Helper;
 use Carbon\Carbon;
@@ -143,6 +144,12 @@ class UserPanelService
             Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
         }
+    }
+
+    public function pay($details, $statementId, $amount, $orderId = null, $remark = null, $meta = null, $forceCost = false)
+    {
+        $balance = $credit = 0;
+        throw new ChargeException("客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$amount}");
     }
 
     private function toName($name)
