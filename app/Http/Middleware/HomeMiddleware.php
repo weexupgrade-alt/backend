@@ -58,59 +58,9 @@ class HomeMiddleware
         $fired = false;
         $message = '';
 
-        // 是否用账单
-        if ($fired == false) {
-            $userBill = UserBill::where('created_at', '<', $date)->where('user_id', $userId)->where('status', 0)->count();
-            if ($userBill) {
-                Helper::flashMessage('您有未付欠费账单，请及时续费！', 'danger');
-                $fired = true;
-            }
-            Helper::WriteLog('check_bill', 'user_id:' . $userId);
-        }
-
-        //是否有欠费无法发货的大宗订单
-        if ($fired == false) {
-            $orders = BulkOutboundOrder::where('user_id', $userId)->where('state', 'waiting_for_ship')
-                ->where('updated_at', '<', $date)
-                ->get();
-            foreach ($orders as $order) {
-                if (!isset($order->price_table['sum'])) {
-                    continue;
-                }
-
-                $amount = $order->price_table['sum'];
-
-                if ($order->user->hasEnoughAmount($amount)) {
-                    continue;
-                }
-
-                $message .= '大宗订单:' . $order->orderId . "总金额:" . $amount . ", ";
-                Helper::flashMessage('您已欠费，请及时续费！！', 'danger');
-                $fired = true;
-            }
-        }
-
-        //是否有欠费无法发货的小包订单
-        if ($fired == false) {
-            $orders = OutboundOrder::where('user_id', $userId)->where('state', 'uncharged')
-                ->where('updated_at', '<', $date)
-                ->get();
-            foreach ($orders as $order) {
-                if (!isset($order->price_table['sum'])) {
-                    continue;
-                }
-
-                $amount = $order->price_table['sum'];
-
-                if ($order->user->hasEnoughAmount($amount)) {
-                    continue;
-                }
-
-                $message .= '小包订单:' . $order->orderId . "总金额:" . $amount . ", ";
-                Helper::flashMessage('您已欠费，请及时续费！！！', 'danger');
-                $fired = true;
-            }
-        }
+        // TODO
+        // 判断用户当前状态
+        // $fired = true;
 
         if ($fired) {
             if (!$message) {

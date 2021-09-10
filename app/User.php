@@ -303,32 +303,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     //增加余额 生成流水记录
     public function addBalance($amount, $remark, $orderId = null)
     {
-        \DB::transaction(function () use ($amount, $remark, $orderId) {
-            $user = self::where('id', $this->id)
-                ->lockForUpdate()
-                ->first();
-
-            $beforeAmount = $user->balance;
-            $afterAmount = $user->balance + $amount;
-
-            $this->balance = $user->balance = $afterAmount;
-            $user->save();
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->in = $amount;
-            $statement->remark = $remark;
-            $statement->user_id = $this->id;
-            $statement->order_id = $orderId ?? null;
-            $statement->save();
-
-            // 清理账单
-            $bills = UserBill::where('user_id', $this->id)
-                ->where('status', 0)
-                ->get();
-            $this->payUserBills($bills);
-        });
+        $panel = app('user_panel');
+        $statementId = UserStatement::calcstatementId($this->id);
+        $panel->charge($statementId, $amount, $orderId, $remark);
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();
@@ -348,78 +325,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             }
         } catch (\Exception $exception) {
             Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
-        }
-    }
-
-    public function payUserBills($bills)
-    {
-        if (!$bills) {
-            return;
-        }
-
-        $credit = $this->creditPlusAmount();
-
-        foreach ($bills as $bill) {
-            $user = self::where('id', $this->id)
-                ->lockForUpdate()
-                ->first();
-
-            $beforeAmount = $user->balance;
-            $afterAmount = $user->balance - $bill->amount;
-
-            if ($credit < $bill->amount) {
-                continue;
-            }
-
-            $credit -= $bill->amount;
-
-            $bill->status = 1;
-            $bill->save();
-
-            $user->balance = $afterAmount;
-            $user->save();
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->out = $bill->amount;
-            $statement->remark = $bill->remark . '。欠费账单编号：' . $bill->id;
-            $statement->user_id = $user->id;
-            $statement->save();
-        }
-    }
-
-    public function payUserBillsV1($bills)
-    {
-        if (!$bills) {
-            return;
-        }
-
-        $credit = $this->creditPlusAmount();
-
-        foreach ($bills as $bill) {
-            $beforeAmount = $this->balance;
-            $afterAmount = $this->balance - $bill->amount;
-
-            if ($credit < $bill->amount) {
-                continue;
-            }
-
-            $credit -= $bill->amount;
-
-            $bill->status = 1;
-            $bill->save();
-
-            $this->balance = $afterAmount;
-            $this->save();
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->out = $bill->amount;
-            $statement->remark = $bill->remark . '。欠费账单编号：' . $bill->id;
-            $statement->user_id = $this->id;
-            $statement->save();
         }
     }
 
