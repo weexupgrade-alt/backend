@@ -30,15 +30,10 @@ class FedEx extends LogisticsService
             ],
         ];
 
-        $references = $this->order->references();
-
-        if (isset($references[0])) {
-            $meta['package']['reference1'] = $references[0];
-        }
-
-        if (isset($references[1])) {
-            $meta['package']['reference2'] = $references[1];
-        }
+        $meta['package'] = array_merge(
+            $meta['package'],
+            $this->getReferences()
+        );
 
         return $meta;
     }

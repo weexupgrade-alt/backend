@@ -16,7 +16,7 @@ class Dhl extends LogisticsService
 
     public function getMeta()
     {
-        return [
+        $meta = [
             'default' => [
                 "distributionCenter" => "USORD1",
                 "orderedProductId" => $this->params['orderedProduct'],
@@ -30,6 +30,13 @@ class Dhl extends LogisticsService
                 "serviceEndorsement" => "1",
             ],
         ];
+
+        $meta['package'] = array_merge(
+            $meta['package'],
+            $this->getReferences()
+        );
+
+        return $meta;
     }
 
     private function getPackageService()

@@ -39,10 +39,6 @@ class Osm extends LogisticsService
                 "OSMDestination" => $account['osmdestination'],
                 "serviceLevel" => 1,
                 "mailClass" => $mailClass,
-                "referenceId1" => $this->order->remark,
-                "referenceId2" => "1",
-                "referenceId3" => "1",
-                "referenceId4" => "1",
                 "labelSize" => "4X6",
                 "endorsement" => 0,
                 "hazardous" => 0,
@@ -53,7 +49,7 @@ class Osm extends LogisticsService
                 'companyName' => 'ZIPTO',
             ],
             'shipTo' => [],
-            'package' => [],
+            'package' => $this->getReferences(),
         ];
     }
 

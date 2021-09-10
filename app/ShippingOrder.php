@@ -643,7 +643,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function references()
     {
-        return null;
+        return [$this->ref_no,];
     }
 
     public static function boot()
