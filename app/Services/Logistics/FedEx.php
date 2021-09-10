@@ -15,7 +15,7 @@ class FedEx extends LogisticsService
 
     public function getMeta()
     {
-        return [
+        $meta = [
             'default' => [
                 "ShipTimestamp" => Carbon::now(),
                 "ServiceType" => "FEDEX_GROUND",
@@ -29,6 +29,18 @@ class FedEx extends LogisticsService
                 "service" => $this->getPackageService()
             ],
         ];
+
+        $references = $this->order->references();
+
+        if (isset($references[0])) {
+            $meta['package']['reference1'] = $references[0];
+        }
+
+        if (isset($references[1])) {
+            $meta['package']['reference2'] = $references[1];
+        }
+
+        return $meta;
     }
 
     protected function getShipFrom()
