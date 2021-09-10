@@ -41,7 +41,7 @@ class Ups extends LogisticsService
         $orderId = $this->order->getOrderId();
         $warehouseId = $this->order->getWarehouseId();
 
-        return [
+        $meta = [
             'default' => [
                 "timestamp" => Carbon::now(),
                 "warehouse_id" => $warehouseId,
@@ -61,6 +61,18 @@ class Ups extends LogisticsService
                 "service" => $this->getPackageService(),
             ],
         ];
+
+        $references = $this->order->references();
+
+        if (isset($references[0])) {
+            $meta['package']['reference1'] = $references[0];
+        }
+
+        if (isset($references[1])) {
+            $meta['package']['reference2'] = $references[1];
+        }
+
+        return $meta;
     }
 
     private function getPackageService()
