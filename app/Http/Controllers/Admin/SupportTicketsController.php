@@ -86,9 +86,6 @@ class SupportTicketsController extends BaseController
 
         if ($ticket->subcatgory && $ticket->subcatgory == '产品拍照') {
             $ticket->imageCount = count($data['images']);
-
-            $chargeManager = $ticket->getChargeManager();
-            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE, true);
         }
 
         $data = array_merge($data, [
