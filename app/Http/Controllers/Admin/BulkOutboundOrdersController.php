@@ -151,6 +151,16 @@ class BulkOutboundOrdersController extends BaseController
                 $delivery->items->each(function ($item) use ($warehouseId) {
                     $item->storage_count = $item->commodity->storageCountByWarehouseId($warehouseId);
 
+                    $item->commodity->load(
+                        [
+                            'storageItems' => function ($query) {
+                                $query->where('count', '>', 0);
+                            },
+                            'storageItems.box',
+                            'storageItems.box.container',
+                        ]
+                    );
+
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
                         if ($storageItem->count <= 0) continue;
