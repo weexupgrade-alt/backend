@@ -146,20 +146,18 @@ class BulkOutboundOrdersController extends BaseController
         $order = BulkOutboundOrder::find($id);
 
         if ($order) {
+            $order->load(
+                [
+                    'deliveries.items.commodity.storageItems',
+                    'deliveries.items.commodity.storageItems.box',
+                    'deliveries.items.commodity.storageItems.box.container',
+                ]
+            );
+
             $warehouseId = $order->warehouse_id;
             $order->deliveries->each(function ($delivery) use ($warehouseId) {
                 $delivery->items->each(function ($item) use ($warehouseId) {
                     $item->storage_count = $item->commodity->storageCountByWarehouseId($warehouseId);
-
-                    $item->commodity->load(
-                        [
-                            'storageItems' => function ($query) {
-                                $query->where('count', '>', 0);
-                            },
-                            'storageItems.box',
-                            'storageItems.box.container',
-                        ]
-                    );
 
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
