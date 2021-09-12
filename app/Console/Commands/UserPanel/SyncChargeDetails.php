@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\UserPanel;
 
-use App\Services\UserPanelService;
+use App\Services\UserPanel\UserPanelService;
 use Illuminate\Console\Command;
 use App\ChargeDetail;
 

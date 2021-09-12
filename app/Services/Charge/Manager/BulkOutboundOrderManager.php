@@ -7,7 +7,7 @@ use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\MessageHelper;
-use App\Services\UserPanelService;
+use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
 
 class BulkOutboundOrderManager extends ChargeManager

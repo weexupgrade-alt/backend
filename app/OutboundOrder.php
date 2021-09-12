@@ -748,6 +748,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 计费以及扣费
             $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge();
 
             // 保存计费属性
@@ -1174,19 +1175,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 if ($priceDifference > 0) {
                     //需要补扣金额
-                    $this->user->deduceBalance(
-                        $priceDifference,
-                        '订单变更渠道',
-                        $this->orderId
-                    );
+                    $this->user->deduceBalance($priceDifference, '订单变更渠道', $this->orderId);
                 }
 
                 if ($priceDifference < 0) {
-                    $this->user->addBalance(
-                        $priceDifference,
-                        '订单变更渠道',
-                        $this->orderId
-                    );
+                    $this->user->addBalance($priceDifference, '订单变更渠道', $this->orderId);
                 }
 
                 $this->savePriceTable();

@@ -9,7 +9,7 @@ use App\BulkStorageBoxItem;
 use App\Services\Notify\Feishu;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
-use App\Services\UserPanelService;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use Carbon\Carbon;
 
@@ -52,7 +52,7 @@ class BulkStorageHistoryManager extends ChargeManager
 
     private function getWarehouseCode()
     {
-        $warehouse = Warehouse::find($this->chargeable->container->warehouse_id);
+        $warehouse = Warehouse::find($this->meta['warehouse_id']);
         return $warehouse->code;
     }
 

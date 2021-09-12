@@ -81,6 +81,17 @@ class ChargeManager
         return $this->meta;
     }
 
+    public function setMeta($newArray)
+    {
+        if (empty($this->meta)) {
+            $this->meta = [];
+        }
+
+        $this->mate = array_merge($this->meta, $newArray);
+
+        return $this->meta;
+    }
+
     public static function supportChargeNames()
     {
         return [
@@ -265,6 +276,17 @@ class ChargeManager
         }
     }
 
+    public function getMode()
+    {
+        if ($this->isPeriodically()) {
+            return 'cycle';
+        } elseif ($this->isMutiple()) {
+            return 'muti';
+        } else {
+            return 'once';
+        }
+    }
+
     public function executeChargeSelected()
     {
         if ($this->isPeriodically()) {
@@ -298,7 +320,10 @@ class ChargeManager
     {
         $chargeOwner = $this->getChargeOwner();
         $chargeDetails = $this->chargeable->chargeDetails;
-        return $chargeOwner->deduceBalance($chargeDetails, $totalPrice, $message, $orderId, $meta, $force);
+        $warehouseId = $this->meta()['warehouse_id'];
+        $mode = $this->getMode();
+
+        return $chargeOwner->deduceBalance($warehouseId, $mode, $chargeDetails, $totalPrice, $message, $orderId, $meta, $force);
     }
 
     public function createUserBillSelected()

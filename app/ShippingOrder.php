@@ -8,7 +8,7 @@ use App\Traits\HasPriceTable;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\UserPanelService;
+use App\Services\UserPanel\UserPanelService;
 
 /**
  * Class ShippingOrder

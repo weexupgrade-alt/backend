@@ -178,29 +178,29 @@ class CommoditiesController extends BaseController
 
 
                 $log['count'] = $log->add_quantity > 0 ?  $log->add_quantity : $log->deduce_quantity;
-                switch($log->change_method) {
-                    case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY :
+                switch ($log->change_method) {
+                    case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
                         $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
                         break;
-                    case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY :
+                    case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
                         $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
                         break;
-                    case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY :
+                    case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
                         $log['type'] =  $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
                         break;
-                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY :
+                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
                         $log['type'] =  $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
                         break;
-                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE :
+                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE:
                         $log['type'] =  $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
                         break;
-                    case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD :
+                    case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
                         $log['type'] =  $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
                         break;
-                    case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER :
+                    case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
                         $log['type'] =  $isChinese ? '出库' : 'BULK OUTBOUND ORDER';
                         break;
-                    case  InventoryLog:: CHANGE_METHOD_RETURN_PLAN_ERROR:
+                    case  InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
                         $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
                         break;
                     default:
@@ -208,7 +208,6 @@ class CommoditiesController extends BaseController
                 }
             }
             return $log;
-
         });
 
 
@@ -233,6 +232,7 @@ class CommoditiesController extends BaseController
                 $commodity->transferCount = $count;
 
                 $chargeManager = $commodity->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
                 $chargeManager->doCharge();
             } catch (UserStatementException $exception) {
                 return $this->response([], $exception->getMessage(), 400);

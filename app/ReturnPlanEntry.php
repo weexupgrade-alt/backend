@@ -231,6 +231,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             // 所有box都checked时，勾选优先入库另收费
             if ($this->isAllChecked() && $this->is_inbound_first) {
                 $chargeManager = $this->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
                 $chargeManager->doCharge();
             }
 

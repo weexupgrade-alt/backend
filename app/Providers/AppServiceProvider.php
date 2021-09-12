@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Message;
-use App\Services\UserPanelService;
+use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Support\ServiceProvider;
 use PayPal\Auth\OAuthTokenCredential;

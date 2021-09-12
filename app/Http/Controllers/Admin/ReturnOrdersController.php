@@ -107,6 +107,7 @@ class ReturnOrdersController extends BaseController
             $order->chargeOrderType = OutboundOrder::TYPE_RETURN_ORDER;
             $order->transferCount = $transferCount;
             $chargeManager = $order->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
             $chargeManager->doCharge();
         });
 

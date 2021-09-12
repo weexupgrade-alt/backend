@@ -196,6 +196,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function doCharge($type, $term = null, $hasBill = false)
     {
         $chargeManager = $this->getChargeManager();
+        $chargeManager->setMeta(['warehouse_id' => 0]);
         $chargeManager->setChargeType($type);
         $chargeManager->doCharge($term, $hasBill);
     }

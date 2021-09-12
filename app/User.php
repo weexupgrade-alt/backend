@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\ChargeException;
 use App\Interfaces\RoleUserContract;
-use App\Services\UserPanelService;
+use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
@@ -293,11 +293,30 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     }
 
     //扣减余额 生成流水记录
-    public function deduceBalance($chargeDetails, $amount, $remark, $orderId = null, $meta = null, $forceCost = false)
-    {
+    public function deduceBalance(
+        $warehouseId,
+        $mode,
+        $chargeDetails,
+        $amount,
+        $remark,
+        $orderId = null,
+        $meta = null,
+        $forceCost = false
+    ) {
         $panel = app('user_panel');
         $statementId = UserStatement::calcstatementId($this->id);
-        $panel->pay($chargeDetails, $statementId, $amount, $orderId, $remark, $meta, $forceCost);
+        $panel->pay(
+            $this,
+            $warehouseId,
+            $mode,
+            $chargeDetails,
+            $statementId,
+            $amount,
+            $orderId,
+            $remark,
+            $meta,
+            $forceCost
+        );
     }
 
     //增加余额 生成流水记录
@@ -305,7 +324,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     {
         $panel = app('user_panel');
         $statementId = UserStatement::calcstatementId($this->id);
-        $panel->charge($statementId, $amount, $orderId, $remark);
+        $panel->charge($this, $statementId, $amount, $orderId, $remark);
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();

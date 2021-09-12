@@ -1522,6 +1522,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
             // 保存价目明细
             $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge();
 
             // 推荐奖励

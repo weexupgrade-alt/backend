@@ -127,7 +127,7 @@ class BulkCommodity extends Commodity implements Auditable
     {
         $this->logs()->save(
             ModelLog::build(
-            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 array_merge(
                     [
                         'commodity_id' => $this->id,
@@ -262,6 +262,7 @@ class BulkCommodity extends Commodity implements Auditable
 
             // 保存价目明细
             $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
             $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
 
             // 转移库存，扣减大宗库存，增加一般库存

@@ -365,6 +365,7 @@ trait WarehouseEntriesController
             \DB::transaction(function () use ($warehouseEntry) {
                 try {
                     $chargeManager = $warehouseEntry->getChargeManager();
+                    $chargeManager->setMeta(['warehouse_id' => $warehouseEntry->warehouse_id]);
                     $chargeManager->doCharge();
                 } catch (UserStatementException $exception) {
                     return $this->response([], $exception->getMessage(), 400);

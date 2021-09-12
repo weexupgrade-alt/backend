@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\UserPanel;
 
 use App\Exceptions\ChargeException;
 use DB;
@@ -146,16 +146,86 @@ class UserPanelService
         }
     }
 
-    public function pay($details, $statementId, $amount, $orderId = null, $remark = null, $meta = null, $forceCost = false)
+    public function pay($user, $warehouseId, $mode, $details, $statementId, $amount, $orderId = null, $remark = null, $meta = null, $forceCost = false)
     {
-        // TODO
-        $balance = $credit = 0;
-        throw new ChargeException("客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$amount}");
+        try {
+            Helper::WriteLog('user-service-api', "Request User Pay: " . json_encode([
+                $user, $details, $statementId, $amount, $orderId, $remark, $meta, $forceCost
+            ]));
+
+            $response = $this->client->request('POST', "/users/{$user->id}/pay", [
+                'json' => [
+                    'details' => $this->toInvoices($details, $mode),
+                    'statement_id' => $statementId,
+                    'warehouse_id' => $warehouseId,
+                    'amount' => $amount,
+                    'order_id' => $orderId,
+                    'remark' => $remark,
+                    'meta' => $meta,
+                    'force_cost' => $forceCost
+                ],
+            ]);
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('user-service-api', "Response User Pay: " . $body);
+            return $body;
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+
+            // 客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$amount}
+            throw new ChargeException($exception->getMessage());
+        }
     }
 
-    public function charge($statementId, $amount, $orderId = null, $remark = null, $meta = null)
+    public function charge($user, $statementId, $amount, $orderId = null, $remark = null, $meta = null)
     {
-        // TODO
+        try {
+            Helper::WriteLog('user-service-api', "Request User Charge: " . json_encode([
+                $user, $statementId, $amount, $orderId, $remark, $meta
+            ]));
+
+            $response = $this->client->request('POST', "/users/{$user->id}/charge", [
+                'json' => [
+                    'statement_id' => $statementId,
+                    'amount' => $amount,
+                    'order_id' => $orderId,
+                    'remark' => $remark,
+                    'meta' => $meta,
+                ],
+            ]);
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('user-service-api', "Response User Charge: " . $body);
+            return $body;
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+
+            throw new ChargeException($exception->getMessage());
+        }
+    }
+
+    private function toInvoices($details, $mode)
+    {
+        $invoices = [];
+
+        foreach ($details as $detail) {
+            $invoices[] = [
+                "name" => $this->toName($detail->name),
+                "plan_amount" => 15,
+                "charged_at" => $detail->created_at,
+                "identifier_type" => $detail->chargeable_type,
+                "identifier" => $detail->chargeable_id,
+                "mode" => $mode,
+            ];
+        }
+
+        return $invoices;
     }
 
     private function toName($name)
