@@ -40,9 +40,10 @@ class SyncUsers extends Command
     public function handle()
     {
         $users = User::all();
-        $service = new UserPanelService();
+        $service = app('user_panel');
+
         foreach ($users as $user) {
-            $service->createUser($user);
+            $service->pushUser($user);
         }
     }
 }

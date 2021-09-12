@@ -4,7 +4,7 @@ namespace App\Console\Commands\UserPanel;
 
 use App\Services\UserPanel\UserPanelService;
 use Illuminate\Console\Command;
-use App\ChargeDetail;
+use App\User;
 
 class SyncChargeDetails extends Command
 {
@@ -39,10 +39,24 @@ class SyncChargeDetails extends Command
      */
     public function handle()
     {
-        $details = ChargeDetail::all();
-        $service = new UserPanelService();
-        foreach ($details as $detail) {
-            $service->createChargeDetail($detail);
+        $users = User::all();
+        $service = app('user_panel');
+
+        foreach ($users as $user) {
+            $balance = $user->balance;
+
+            if ($balance < 0) {
+                $name = 'USER_TRANSFER';
+                $mode = 'once';
+                $warehouseId = 0;
+                $userId = $user->id;
+                $identifier = $user->id;
+                $identifierType = 'UserTransfer';
+                $amount = abs($balance);
+                $direction = 'out';
+
+                $service->pushInvoice($name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $direction);
+            }
         }
     }
 }

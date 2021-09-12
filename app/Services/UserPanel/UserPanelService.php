@@ -153,6 +153,8 @@ class UserPanelService
                     'id' => $user->id,
                     'username' => $user->username,
                     'email' => $user->email,
+                    'balance' => $user->balance,
+                    'credit' => $user->credit,
                     'latest_billed_at' => Carbon::now()->setTimezone('UTC')->startOfDay(),
                     'bill_term' => 1,
                     'bill_term_type' => 'monthly',
@@ -168,8 +170,47 @@ class UserPanelService
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
             Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            return null;
+
+            throw new ChargeException($exception->getMessage());
         }
+    }
+
+    public function pushInvoice($name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $direction = 'out')
+    {
+        try {
+            Helper::WriteLog('user-service-api', "Request Invoice: " . json_encode([
+                $name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $direction
+            ]));
+
+            $response = $this->client->request('POST', "/invoices", [
+                'json' => [
+                    'name' => $name,
+                    'mode' => $mode,
+                    'warehouse_id' => $warehouseId,
+                    'user_id' => $userId,
+                    'identifier' => $identifier,
+                    'identifier_type' => $identifierType,
+                    'charged_at' => Carbon::now(),
+                    'direction' => $direction,
+                    'plan_amount' => $amount,
+                ],
+            ]);
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('user-service-api', "Response Invoice: " . $body);
+            return $body;
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+
+            throw new ChargeException($exception->getMessage());
+        }
+    }
+
+    public function pushStatement()
+    {
     }
 
     public function pay($user, $warehouseId, $mode, $details, $statementId, $amount, $orderId = null, $remark = null, $meta = null, $forceCost = false)
