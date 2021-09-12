@@ -42,9 +42,13 @@ class HomeMiddleware
             return $this->response([], 'Unauthenticated', 401);
         }
 
+        $userId = Auth::guard('web')->user()->id;
         $route = $request->route()->getName();
 
-        if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {
+        $panel = app('user_panel');
+        $user = $panel->getUser($userId);
+
+        if ((!isset($user) || $user['status'] != 'active') && $route != 'user.dashboard') {
             $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
             return $this->response(['redirect' => 'user.dashboard'], $comment, 422);
         }
@@ -53,14 +57,8 @@ class HomeMiddleware
             return $next($request);
         }
 
-        $userId = Auth::guard('web')->user()->id;
-        $date = Carbon::now()->subDays(30)->toDateString();
         $fired = false;
         $message = '';
-
-        // TODO
-        // 判断用户当前状态
-        // $fired = true;
 
         if ($fired) {
             if (!$message) {

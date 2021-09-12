@@ -36,6 +36,32 @@ class UserPanelService
         ]);
     }
 
+    public function getUser($userId)
+    {
+        try {
+            Helper::WriteLog('user-service-api', "Request User: " . json_encode([$userId]));
+
+            $response = $this->client->request('GET', "/users/{$userId}", []);
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('user-service-api', "Response User: " . $body);
+
+            $res = json_decode($body, true);
+
+            if (empty($res)) {
+                return null;
+            }
+
+            return $res;
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            return null;
+        }
+    }
+
     public function getSpecificVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = 'shipping')
     {
         try {
