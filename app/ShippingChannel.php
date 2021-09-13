@@ -1149,7 +1149,7 @@ class ShippingChannel
         $panelConfig = [];
         if ($userId && $warehouseId) {
             $service = app('user_panel');
-            $panelConfig = $service->getSpecificVendorConfig($userId, $warehouseId, $key);
+            $panelConfig = $service->getSpecificVendorConfig($userId, $warehouseId, $key) ?: [];
         }
 
         return new ShippingChannel(array_merge($channelConfig, $panelConfig));

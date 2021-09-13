@@ -34,12 +34,10 @@ class ShippingChannelsController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $channels = ShippingChannel::all(
-            Auth::user()->id,
-            $warehouseId
-        )->filter(function (ShippingChannel $channel) {
-            return $channel->getAttribute('disabled') != 'true';
-        });
+        $channels = ShippingChannel::all(Auth::user()->id, $warehouseId)
+            ->filter(function (ShippingChannel $channel) {
+                return $channel->getAttribute('disabled') != 'true';
+            });
 
         if ($key) {
             $channels = $channels->filter(function (ShippingChannel $channel) use ($key) {

@@ -48,11 +48,11 @@ class UserPanelService
 
             $res = json_decode($body, true);
 
-            if (empty($res)) {
+            if (empty($res) || !isset($res['data'])) {
                 return null;
             }
 
-            return $res;
+            return $res['data'];
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
@@ -175,7 +175,7 @@ class UserPanelService
         }
     }
 
-    public function pushInvoice($name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $direction = 'out')
+    public function pushInvoice($name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $requestUUID, $direction = 'out')
     {
         try {
             Helper::WriteLog('user-service-api', "Request Invoice: " . json_encode([
@@ -193,6 +193,7 @@ class UserPanelService
                     'charged_at' => Carbon::now(),
                     'direction' => $direction,
                     'plan_amount' => $amount,
+                    'request_uuid' => $requestUUID,
                 ],
             ]);
             $body = (string) $response->getBody();

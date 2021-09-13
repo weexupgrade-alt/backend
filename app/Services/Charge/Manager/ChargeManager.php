@@ -194,14 +194,11 @@ class ChargeManager
         }
 
         \DB::transaction(function () use ($chargeType) {
-            $panel = app('user_panel');
             // 设置计费类型
             $this->setChargeTerm($chargeType);
 
             // 部分需要用到的数据(如:meta)在计费过程中才产生，先计一次费
             $totalPrice = $this->totalPrice();
-            $balance = $panel->getUserBalance();
-            $credit = $panel->getUserCredit();
 
             if ($totalPrice == 0) {
                 return;
