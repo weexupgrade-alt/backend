@@ -42,6 +42,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'ship_from' => 'array',
     ];
 
+    protected $hidden = ['current_order'];
+
     public function shipTo()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');
@@ -191,12 +193,18 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     public function unfitCustomChannelBarcodes()
     {
         // 转运订单不检查30天无法自提的限制
-        $order = BulkOutboundOrder::find($this->order_id);
+        $order = $this->current_order;
+        if (!$order) {
+            $order = BulkOutboundOrder::find($this->order_id);
+        }
         if ($order->is_transport) {
             return [];
         }
 
         $unfitBarcodes = [];
+
+        // todo 非转运单的情况优化
+//        $this->load('items.storageItems.box.container');
 
         $items = BulkOutboundOrderDeliveryItem::where('delivery_id', $this->id)->get();
 
