@@ -155,7 +155,9 @@ class BulkOutboundOrdersController extends BaseController
 //            );
 
             $warehouseId = $order->warehouse_id;
-            $order->deliveries->each(function ($delivery) use ($warehouseId) {
+            $order->deliveries->each(function ($delivery) use ($order, $warehouseId) {
+                $delivery->current_order = $order;
+
                 $delivery->items->each(function ($item) use ($warehouseId) {
                     $item->storage_count = $item->commodity->storageCountByWarehouseId($warehouseId);
 
@@ -169,10 +171,17 @@ class BulkOutboundOrdersController extends BaseController
 
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
-                        if ($storageItem->count <= 0) continue;
+                        if ($storageItem->count <= 0) {
+                            continue;
+                        }
                         $storageItems .= $storageItem->box->tracking_no . ':' . $storageItem->box->container->container_id . ':' . $storageItem->count . '; ';
                     }
                     $item->storage_items = $storageItems;
+                });
+
+                $delivery->boxes->each(function ($box) use ($order, $delivery) {
+                    $box->current_order    = $order;
+                    $box->current_delivery = $delivery;
                 });
             });
         }
