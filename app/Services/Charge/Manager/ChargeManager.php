@@ -9,8 +9,8 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
+use Illuminate\Support\Facades\Redis;
 use malkusch\lock\mutex\PredisMutex;
-use Predis\Client;
 
 class ChargeManager
 {
@@ -318,7 +318,7 @@ class ChargeManager
 
     public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null)
     {
-        $redis = new Client("redis://" . env('REDIS_HOST', '127.0.0.1'));
+        $redis = Redis::connection();
         $mutex = new PredisMutex([$redis], "execute-atomic-charge");
 
         return $mutex->synchronized(function () use ($totalPrice, $message, $orderId, $meta) {
