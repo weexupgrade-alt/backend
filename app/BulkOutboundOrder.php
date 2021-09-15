@@ -514,26 +514,56 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function calcBaseShippingCharge()
     {
-        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
-        foreach ($deliveries as $delivery) {
+        $order = $this;
+        $this->deliveries->each(function ($delivery) use ($order) {
+            $delivery->current_order = $order;
+
+            $delivery->boxes->each(function ($box) use ($order, $delivery) {
+                $box->current_order    = $order;
+                $box->current_delivery = $delivery;
+            });
+        });
+
+        foreach ($this->deliveries as $k => $delivery) {
             $channel = $delivery->getShippingChannel();
 
-            if (!$channel) {
-                return null;
-            }
-
-            foreach ($delivery->boxes as $box) {
-                try {
+            try {
+                $updateBoxes = [];
+                foreach ($delivery->boxes as $k1 => $box) {
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-                    $charge = $channel->getShippingPrice($order);
+
+                    $charge      = $channel->getShippingPrice($order);
                     $extraCharge = $channel->getExtraPrice($order);
-                    Helper::WriteLog('zipto_charging', $channel->getChargeable());
-                    $box->base_shipping_charge = $charge;
+
+                    $box->base_shipping_charge            = $charge;
                     $box->base_shipping_additional_charge = $extraCharge;
-                    $box->save();
-                } catch (\Exception $e) {
-                    throw new LogicException($e->getMessage());
+
+                    for ($i = 0; $i <= count($updateBoxes) + 1; $i++) {
+                        if (!isset($updateBoxes[$i][0])) {
+                            $updateBoxes[][] = $box;
+                            break;
+                        }
+
+                        if ($updateBoxes[$i][0]->base_shipping_charge == $box->base_shipping_charge &&
+                            $updateBoxes[$i][0]->base_shipping_additional_charge == $box->base_shipping_additional_charge) {
+                            $updateBoxes[$i][] = $box;
+                            break;
+                        }
+                    }
                 }
+
+                // 如果box更新的数据都一样的话，就做一个批量更新
+                foreach ($updateBoxes as $v) {
+                    BulkOutboundOrderDeliveryBox::whereIn('id', array_column($v, 'id'))
+                        ->update(
+                            [
+                                'base_shipping_charge'            => array_first($v)->base_shipping_charge,
+                                'base_shipping_additional_charge' => array_first($v)->base_shipping_additional_charge,
+                            ]
+                        );
+                }
+            } catch (\Exception $e) {
+                throw new LogicException($e->getMessage());
             }
         }
     }

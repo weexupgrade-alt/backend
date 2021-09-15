@@ -476,24 +476,21 @@ class ShippingChannel
         $shortPostalCode = substr($shipToPostalCode, 0, 5);
         $zoneTable = $this->getRemoteExtraZoneTable();
 
-        foreach ($zoneTable as $record) {
-            $zonea = $record['zonea'];
-            if ($zonea) {
-                $mathera = new RangeMatcher($zonea);
+        // 二维数组转一维,并给定特殊的键，并排序
+        $zoneATable = array_flip(array_column($zoneTable,'zonea'));
+        $zoneBTable = array_flip(array_column($zoneTable,'zoneb'));
 
-                if ($mathera->matching($shipToPostalCode) || $mathera->matching($shortPostalCode)) {
-                    return 'zonea';
-                }
-            }
+        array_walk($zoneATable,function (&$value) {
+            $value = 'zonea';
+        });
+        array_walk($zoneBTable,function (&$value) {
+            $value = 'zoneb';
+        });
+        $zoneTable = array_merge($zoneATable,$zoneBTable);
 
-            $zoneb = $record['zoneb'];
-            if ($zoneb) {
-                $matherb = new RangeMatcher($zoneb);
-
-                if ($matherb->matching($shipToPostalCode) || $matherb->matching($shortPostalCode)) {
-                    return 'zoneb';
-                }
-            }
+        $zoneCodeTable = array_keys($zoneTable);
+        if ($key = array_search($shortPostalCode,$zoneCodeTable) !== false) {
+            return $zoneTable[$zoneCodeTable[$key]];
         }
 
         return null;
