@@ -489,7 +489,7 @@ class ShippingChannel
         $zoneTable = array_merge($zoneATable,$zoneBTable);
 
         $zoneCodeTable = array_keys($zoneTable);
-        if ($key = array_search($shortPostalCode,$zoneCodeTable) !== false) {
+        if (($key = array_search($shortPostalCode,$zoneCodeTable)) !== false) {
             return $zoneTable[$zoneCodeTable[$key]];
         }
 
