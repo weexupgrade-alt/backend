@@ -87,7 +87,7 @@ class ChargeManager
             $this->meta = [];
         }
 
-        $this->mate = array_merge($this->meta, $newArray);
+        $this->meta = array_merge($this->meta, $newArray);
 
         return $this->meta;
     }

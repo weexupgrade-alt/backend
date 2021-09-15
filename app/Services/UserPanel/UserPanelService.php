@@ -81,7 +81,7 @@ class UserPanelService
             $res = json_decode($body, true);
 
             if (empty($res) || !isset($res['data'][0]['config'])) {
-                return null;
+                return [];
             }
 
             return $res['data'][0]['config'];
@@ -90,7 +90,7 @@ class UserPanelService
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
             Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            return null;
+            return [];
         }
     }
 
@@ -288,7 +288,7 @@ class UserPanelService
                 "plan_amount" => 15,
                 "charged_at" => $detail->created_at,
                 "identifier_type" => $detail->chargeable_type,
-                "identifier" => $detail->chargeable_id,
+                "identifier" => (string)$detail->chargeable_id,
                 "mode" => $mode,
             ];
         }
