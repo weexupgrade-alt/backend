@@ -13,6 +13,9 @@ use LogicException;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
+    protected $order;
+    protected $delivery;
+
     protected $box;
     protected $channel;
 
@@ -30,16 +33,19 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function __construct($box, $channel)
     {
         $this->box = $box;
+        $this->delivery = $box->current_delivery ?? $box->delivery;
+        $this->order = $box->current_order ?? $box->delivery->order;
+
         $this->channel = $channel;
 
         $this->tracking_no = $box->tracking_no;
 
         // BulkOutboundOrderDeliveryBox weight 存的是lb(磅) 要转成g(克)
         $this->weight = (new WeightConverter($box->weight, 'lb'))->getWeightInUnit('g');
-        $this->orderId = $box->delivery->order->orderId . $box->id;
-        $this->warehouse_id = $box->delivery->order->warehouse_id;
-        $this->user_id = $box->delivery->order->user_id;
-        $this->is_transport = $box->delivery->order->is_transport;
+        $this->orderId = $this->order->orderId . $box->id;
+        $this->warehouse_id = $this->order->warehouse_id;
+        $this->user_id = $this->order->user_id;
+        $this->is_transport = $this->order->is_transport;
 
         // PackingMaterial数据表取出的包材长宽高的单位都是in(英尺)
         // 大宗箱子尺寸单位都是in(英尺)
@@ -63,8 +69,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function shipFromAddress()
     {
-        $shipFrom = $this->box->delivery->ship_from;
-        $user = $this->box->delivery->order->user;
+        $shipFrom = $this->delivery->ship_from;
+        $user = $this->order->user;
 
         if ($shipFrom && !empty($shipFrom['contact_name']) && !empty($shipFrom['phone'])) {
             return (object) OrderAddress::custom($user, $shipFrom);
@@ -75,7 +81,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function shipToAddress()
     {
-        return $this->box->delivery->shipTo;
+        return $this->delivery->shipTo;
     }
 
     public function shipItems()
@@ -96,8 +102,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function references()
     {
         return [
-            $this->box->delivery->reference_1 ?? 'N/A',
-            $this->box->delivery->reference_2
+            $this->delivery->reference_1 ?? 'N/A',
+            $this->delivery->reference_2
         ];
     }
 
@@ -126,7 +132,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function getBillThirdParty()
     {
-        $order = $this->box->delivery->order;
+        $order = $this->order;
 
         if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
             if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
@@ -153,7 +159,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function getOrderId()
     {
-        return $this->box->delivery->order->orderId;
+        return $this->order->orderId;
     }
 
     public function isSigcon()
