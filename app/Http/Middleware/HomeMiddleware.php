@@ -11,14 +11,15 @@ namespace App\Http\Middleware;
 
 use App\BulkOutboundOrder;
 use App\Helper;
+use App\Http\Controllers\Traits\ResponseJSON;
 use App\MessageHelper;
 use App\OutboundOrder;
+use App\User;
 use App\UserArrearageNotice;
 use App\UserBill;
-use App\Http\Controllers\Traits\ResponseJSON;
+use Auth;
 use Carbon\Carbon;
 use Closure;
-use Auth;
 
 class HomeMiddleware
 {
@@ -70,9 +71,22 @@ class HomeMiddleware
 
         //是否有欠费无法发货的大宗订单
         if ($fired == false) {
-            $orders = BulkOutboundOrder::where('user_id', $userId)->where('state', 'waiting_for_ship')
+            $orders = BulkOutboundOrder::where('user_id', $userId)
+                ->where('state', 'waiting_for_ship')
                 ->where('updated_at', '<', $date)
                 ->get();
+
+            $user = User::find($userId);
+            foreach ($orders as $order) {
+                $order->deliveries->each(function ($delivery) use ($order) {
+                    $delivery->current_order = $order;
+
+                    $delivery->boxes->each(function ($box) use ($order, $delivery) {
+                        $box->current_order    = $order;
+                        $box->current_delivery = $delivery;
+                    });
+                });
+            }
             foreach ($orders as $order) {
                 if (!isset($order->price_table['sum'])) {
                     continue;
@@ -80,7 +94,7 @@ class HomeMiddleware
 
                 $amount = $order->price_table['sum'];
 
-                if ($order->user->hasEnoughAmount($amount)) {
+                if ($user->hasEnoughAmount($amount)) {
                     continue;
                 }
 

@@ -203,12 +203,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
         $unfitBarcodes = [];
 
-        // todo 非转运单的情况优化
-//        $this->load('items.storageItems.box.container');
-
-        $items = BulkOutboundOrderDeliveryItem::where('delivery_id', $this->id)->get();
-
-        foreach ($items as $item) {
+        foreach ($this->items as $item) {
             // 该货物有新条码，直接可用自提渠道
             if ($item->new_barcode) {
                 continue;

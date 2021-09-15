@@ -131,7 +131,26 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->orderQuery()->with(['deliveries.items.commodity', 'deliveries.boxes.items.commodity'])->find($id);
+        $order = $this->orderQuery()->find($id);
+
+        $order->load(
+            [
+                'deliveries.items.storageItems.box.container',
+                'deliveries.items.commodity.storageItems.box.container',
+                'deliveries.boxes.items.commodity',
+                'deliveries.boxes.packingMaterial',
+                'deliveries.shipTo',
+            ]
+        );
+
+        $order->deliveries->each(function ($delivery) use ($order) {
+            $delivery->current_order = $order;
+
+            $delivery->boxes->each(function ($box) use ($order, $delivery) {
+                $box->current_order    = $order;
+                $box->current_delivery = $delivery;
+            });
+        });
         $packingMaterials = PackingMaterial::all();
         return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }

@@ -1811,9 +1811,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function deliveryBoxes()
     {
         $boxes = collect([]);
-        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
 
-        foreach ($deliveries as $delivery) {
+        foreach ($this->deliveries as $delivery) {
             $boxes = $boxes->merge($delivery->boxes);
         }
 
