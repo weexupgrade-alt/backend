@@ -524,12 +524,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             });
         });
 
-        foreach ($this->deliveries as $k => $delivery) {
+        foreach ($this->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
 
             try {
                 $updateBoxes = [];
-                foreach ($delivery->boxes as $k1 => $box) {
+                foreach ($delivery->boxes as $box) {
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
                     $charge      = $channel->getShippingPrice($order);
@@ -553,12 +553,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 }
 
                 // 如果box更新的数据都一样的话，就做一个批量更新
-                foreach ($updateBoxes as $v) {
-                    BulkOutboundOrderDeliveryBox::whereIn('id', array_column($v, 'id'))
+                foreach ($updateBoxes as $updateBox) {
+                    BulkOutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))
                         ->update(
                             [
-                                'base_shipping_charge'            => array_first($v)->base_shipping_charge,
-                                'base_shipping_additional_charge' => array_first($v)->base_shipping_additional_charge,
+                                'base_shipping_charge'            => array_first($updateBox)->base_shipping_charge,
+                                'base_shipping_additional_charge' => array_first($updateBox)->base_shipping_additional_charge,
                             ]
                         );
                 }
