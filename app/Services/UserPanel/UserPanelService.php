@@ -36,6 +36,36 @@ class UserPanelService
         ]);
     }
 
+    public function getUsers($userIds)
+    {
+        try {
+            Helper::WriteLog('user-service-api', "Request Users: " . json_encode([$userIds]));
+
+            $response = $this->client->request('GET', "/users", [
+                'query' => [
+                    'user_id' => $userIds
+                ],
+            ]);
+            $body = (string) $response->getBody();
+
+            Helper::WriteLog('user-service-api', "Response Users: " . $body);
+
+            $res = json_decode($body, true);
+
+            if (empty($res) || !isset($res['data'])) {
+                return [];
+            }
+
+            return $res['data'];
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = $exception->getResponse()->getBody();
+            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            return [];
+        }
+    }
+
     public function getUser($userId)
     {
         try {
@@ -208,10 +238,6 @@ class UserPanelService
 
             throw new ChargeException($exception->getMessage());
         }
-    }
-
-    public function pushStatement()
-    {
     }
 
     public function pay($user, $warehouseId, $mode, $details, $statementId, $amount, $orderId = null, $remark = null, $meta = null, $forceCost = false)
