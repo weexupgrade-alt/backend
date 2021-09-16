@@ -274,7 +274,7 @@ class UserPanelService
         }
     }
 
-    public function charge($user, $statementId, $amount, $orderId = null, $remark = null, $meta = null)
+    public function charge($user, $statementId, $amount, $isOnline = true, $orderId = null, $remark = null, $meta = null)
     {
         try {
             Helper::WriteLog('user-service-api', "Request User Charge: " . json_encode([
@@ -288,6 +288,7 @@ class UserPanelService
                     'order_id' => $orderId,
                     'remark' => $remark,
                     'meta' => $meta,
+                    'is_online' => $isOnline,
                 ],
             ]);
             $body = (string) $response->getBody();

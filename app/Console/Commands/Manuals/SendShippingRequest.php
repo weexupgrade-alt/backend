@@ -47,6 +47,17 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $histories = \App\BulkStorageHistory::where('user_id', 81365)->whereNull('released_at')->get();
+        foreach ($histories as $history) {
+            $container = \App\BulkWarehouseStorage::find($history->container_id);
+            if (!$container->user_id) {
+                $history->update([
+                    'released_at' => Carbon::now(),
+                ]);
+            }
+        }
+        exit();
+
         $skus = [
             'AS-LB3508-1',
             'AS-N-L3508',

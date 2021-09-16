@@ -147,7 +147,7 @@ class SupportTicketsController extends BaseController
 
             $remark .= "赔付";
 
-            $user->addBalance($amount, $remark, null);
+            $user->addBalance($amount, $remark, false, null);
 
             $ticket->compensate_status = 1;
             $ticket->compensate_time = Carbon::now()->toDateTimeString();

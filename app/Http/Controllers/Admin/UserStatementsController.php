@@ -127,7 +127,7 @@ class UserStatementsController extends BaseController
         }
 
         if ($amount > 0) {
-            $user->addBalance($amount, $remark, $orderId);
+            $user->addBalance($amount, $remark, false, $orderId);
         } elseif ($amount < 0) {
             try {
                 $user->deduceBalance(-$amount, $remark, $orderId);

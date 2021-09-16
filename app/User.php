@@ -320,11 +320,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     }
 
     //增加余额 生成流水记录
-    public function addBalance($amount, $remark, $orderId = null)
+    public function addBalance($amount, $remark, $isOnline = true, $orderId = null)
     {
         $panel = app('user_panel');
         $statementId = UserStatement::calcstatementId($this->id);
-        $panel->charge($this, $statementId, $amount, $orderId, $remark);
+        $panel->charge($this, $statementId, $amount, $isOnline, $orderId, $remark);
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();
@@ -405,7 +405,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         if ($user) {
             $user->addBalance(
                 50,
-                '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢'
+                '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢',
+                false
             );
             $this->recommend_reward_status = 1;
             $this->save();

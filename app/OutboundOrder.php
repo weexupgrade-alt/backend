@@ -1175,11 +1175,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 if ($priceDifference > 0) {
                     //需要补扣金额
-                    $this->user->deduceBalance($priceDifference, '订单变更渠道', $this->orderId);
+                    $this->user->deduceBalance($priceDifference, '订单变更渠道', false, $this->orderId);
                 }
 
                 if ($priceDifference < 0) {
-                    $this->user->addBalance($priceDifference, '订单变更渠道', $this->orderId);
+                    $this->user->addBalance($priceDifference, '订单变更渠道', false, $this->orderId);
                 }
 
                 $this->savePriceTable();
