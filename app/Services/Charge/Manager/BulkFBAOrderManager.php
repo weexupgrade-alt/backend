@@ -39,7 +39,7 @@ class BulkFBAOrderManager extends BulkOutboundOrderManager
 
     public function getHandleCharge()
     {
-        $charge = 2 * $this->chargeable->deliveryBoxes()->count();
+        $charge = 4 * $this->chargeable->deliveryBoxes()->count();
 
         //卡板（托盘）的处理费
         $perTrayCharge = 5;
