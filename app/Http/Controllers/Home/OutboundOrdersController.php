@@ -293,6 +293,31 @@ class OutboundOrdersController extends BaseController
         }
     }
 
+    private function getShippingChannelMeta($shippingChannelKey, $orderData)
+    {
+        $shippingChannelMeta = null;
+
+        if (!empty($shippingChannelKey)) {
+            $shippingChannel = ShippingChannel::get($shippingChannelKey, true);
+
+            if (!$shippingChannel) {
+                throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
+            }
+
+            if ($shippingChannel->getSigconPrice()) {
+                $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_DELCON];
+
+                if (isset($orderData['is_sigcon']) && $orderData['is_sigcon']) {
+                    $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_SIGCON];
+                }
+            }
+
+            $shippingChannel->validateMeta($shippingChannelMeta);
+        }
+
+        return $shippingChannelMeta;
+    }
+
     public function update(Request $request, $id)
     {
         $order = $this->baseQuery->find($id);
@@ -307,9 +332,25 @@ class OutboundOrdersController extends BaseController
 
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
-        $orderData = $request->only(['ref_no', 'shop_name', 'package_type', 'shipping_channel_key', 'remark', 'sku_info', 'is_package']);
+        $orderData = $request->only([
+            'ref_no',
+            'shop_name',
+            'package_type',
+            'shipping_channel_key',
+            'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
+            'remark',
+            'sku_info',
+            'is_package'
+        ]);
 
         DB::transaction(function () use ($orderData, $items, $addressData, $order) {
+            $shippingChannelKey = $orderData['shipping_channel_key'];
+            $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
+
+            $orderData = array_merge($orderData, [
+                'shipping_channel_meta' => $shippingChannelMeta,
+            ]);
+
             $order->update($orderData);
             $order->shipTo->update($addressData);
 
@@ -401,26 +442,7 @@ class OutboundOrdersController extends BaseController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
-
-            if (!empty($shippingChannelKey)) {
-                $shippingChannel = ShippingChannel::get($shippingChannelKey, true);
-
-                if (!$shippingChannel) {
-                    throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
-                }
-
-                $shippingChannelMeta = null;
-
-                if ($shippingChannel->getSigconPrice()) {
-                    $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_DELCON];
-
-                    if (isset($orderData['is_sigcon']) && $orderData['is_sigcon']) {
-                        $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_SIGCON];
-                    }
-                }
-
-                $shippingChannel->validateMeta($shippingChannelMeta);
-            }
+            $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
 
             $orderData = array_merge($orderData, [
                 'warehouse_id' => Auth::user()->default_warehouse,
