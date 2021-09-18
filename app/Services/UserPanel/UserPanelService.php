@@ -41,8 +41,8 @@ class UserPanelService
         try {
             Helper::WriteLog('user-service-api', "Request Users: " . json_encode([$userIds]));
 
-            $response = $this->client->request('GET', "/users", [
-                'query' => [
+            $response = $this->client->request('POST', "/users/list", [
+                'json' => [
                     'user_id' => $userIds
                 ],
             ]);
@@ -154,7 +154,7 @@ class UserPanelService
             }
 
             if ($mode == static::MODE_BY_MONTH) {
-                $month = 'month_' . Carbon::now()->month;
+                $month = 'month_' . Carbon::now('UTC')->month;
                 return isset($res[$month]) ? $res[$month] : null;
             }
 
@@ -185,7 +185,7 @@ class UserPanelService
                     'email' => $user->email,
                     'balance' => $user->balance,
                     'credit' => $user->credit,
-                    'latest_billed_at' => Carbon::now()->setTimezone('UTC')->startOfDay(),
+                    'latest_billed_at' => Carbon::now('UTC')->startOfDay(),
                     'bill_term' => 1,
                     'bill_term_type' => 'monthly',
                     'status' => $user->state == 'disabled' ? $user->state : 'active',
@@ -220,7 +220,7 @@ class UserPanelService
                     'user_id' => $userId,
                     'identifier' => $identifier,
                     'identifier_type' => $identifierType,
-                    'charged_at' => Carbon::now(),
+                    'charged_at' => Carbon::now('UTC'),
                     'direction' => $direction,
                     'plan_amount' => $amount,
                     'request_uuid' => $requestUUID,
@@ -312,8 +312,8 @@ class UserPanelService
         foreach ($details as $detail) {
             $invoices[] = [
                 "name" => $this->toName($detail->name),
-                "plan_amount" => 15,
-                "charged_at" => $detail->created_at,
+                "plan_amount" => $detail->plan_amount,
+                "charged_at" => Carbon::now('UTC'),
                 "identifier_type" => $detail->chargeable_type,
                 "identifier" => (string)$detail->chargeable_id,
                 "mode" => $mode,
