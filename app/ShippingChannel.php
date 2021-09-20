@@ -623,7 +623,7 @@ class ShippingChannel
         $apiParams = $this->getAttribute('api_params');
         $switch = isset($apiParams['switch']) ? $apiParams['switch'] : [];
 
-        foreach($switch as $every) {
+        foreach ($switch as $every) {
             // 指定订单类，是否支持渠道接口配置根据用户ID切换
             $inClass = in_array(get_class($order), $every['class']);
             // 订单归属用户如果在切换渠道之内
@@ -641,13 +641,13 @@ class ShippingChannel
                     break;
                 } else if ($every['rule'] == 'percent') {
                     $apis = [];
-                    foreach($every['api'] as $percent => $name) {
-                        for($i=0; $i<$percent; $i++){
+                    foreach ($every['api'] as $percent => $name) {
+                        for ($i = 0; $i < $percent; $i++) {
                             $apis[] = $name;
                         }
                     }
                     shuffle($apis);
-                    $apiParams = $apis[rand(0, count($apis) - 1)];
+                    $apiName = $apis[rand(0, count($apis) - 1)];
                     break;
                 }
             }
@@ -691,7 +691,7 @@ class ShippingChannel
 
     public function labelImageParams()
     {
-        return $this->labelParamsToString('label_image_params') . 'resize,w_1200,limit_0/crop,w_1200,h_1800' ;
+        return $this->labelParamsToString('label_image_params') . 'resize,w_1200,limit_0/crop,w_1200,h_1800';
     }
 
     public function labelWaterMarkQueryParams()
@@ -712,8 +712,7 @@ class ShippingChannel
         foreach ($config as $k => $v) {
             if ($k == 'rotate') {
                 $res .= $k . ',' . $v . '/';
-
-            }else {
+            } else {
                 $res .=  ',' .  $k . '_' . $v;
             }
         }
