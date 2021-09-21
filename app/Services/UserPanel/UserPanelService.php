@@ -8,6 +8,7 @@ use Helper;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use Illuminate\Support\Arr;
 use LogicException;
 
 class UserPanelService
@@ -36,273 +37,144 @@ class UserPanelService
         ]);
     }
 
-    public function getUsers($userIds)
+    private function request($name, $method, $url, $data, $key = 'data', $default = null)
     {
         try {
-            Helper::WriteLog('user-service-api', "Request Users: " . json_encode([$userIds]));
-
-            $response = $this->client->request('POST', "/users/list", [
-                'json' => [
-                    'user_id' => $userIds
-                ],
-            ]);
+            Helper::WriteLog('user-service-api', "Request {$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
+            $response = $this->client->request($method, $url, $data);
             $body = (string) $response->getBody();
-
-            Helper::WriteLog('user-service-api', "Response Users: " . $body);
+            Helper::WriteLog('user-service-api', "Response {$name}: " . $body);
 
             $res = json_decode($body, true);
 
-            if (empty($res) || !isset($res['data'])) {
-                return [];
-            }
-
-            return $res['data'];
+            return Arr::get($res, $key, $default);
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
             Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            return [];
+            return $default;
         }
+    }
+
+    public function getUsers($userIds)
+    {
+        return $this->request("Users", "POST", "/users/list", [
+            'json' => [
+                'user_id' => $userIds
+            ],
+        ], 'data', []);
     }
 
     public function getUser($userId)
     {
-        try {
-            Helper::WriteLog('user-service-api', "Request User: " . json_encode([$userId]));
-
-            $response = $this->client->request('GET', "/users/{$userId}", []);
-            $body = (string) $response->getBody();
-
-            Helper::WriteLog('user-service-api', "Response User: " . $body);
-
-            $res = json_decode($body, true);
-
-            if (empty($res) || !isset($res['data'])) {
-                return null;
-            }
-
-            return $res['data'];
-        } catch (ClientException $exception) {
-            $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
-            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            return null;
-        }
+        return $this->request("User", "GET", "/users/{$userId}", 'data', []);
     }
 
     public function getSpecificVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = 'shipping')
     {
-        try {
-            Helper::WriteLog('user-service-api', "Request Vendors: " . json_encode([$userId, $warehouseId, $shippingChannelKey, $mode]));
-
-            $response = $this->client->request('GET', "/vendors/u/{$userId}", [
-                'query' => [
-                    'warehouse_id' => $warehouseId,
-                    'name' => $shippingChannelKey,
-                    'mode' => $mode,
-                ],
-            ]);
-            $body = (string) $response->getBody();
-
-            Helper::WriteLog('user-service-api', "Response Vendors: " . $body);
-
-            $res = json_decode($body, true);
-
-            if (empty($res) || !isset($res['data'][0]['config'])) {
-                return [];
-            }
-
-            return $res['data'][0]['config'];
-        } catch (ClientException $exception) {
-            $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
-            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            return [];
-        }
+        return $this->request("Vendors", "GET", "/vendors/u/{$userId}", [
+            'query' => [
+                'warehouse_id' => $warehouseId,
+                'name' => $shippingChannelKey,
+                'mode' => $mode,
+            ],
+        ], 'data.0.config', []);
     }
 
     public function getSpecificDiscount($userId, $warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
     {
-        try {
-            Helper::WriteLog('user-service-api', "Request Discounts: " . json_encode([$userId, $warehouseId, $name, $productType, $mode, $shippingChannelKey]));
+        $discount = $this->request("Discounts", "GET", "/discounts/u/{$userId}", [
+            'query' => [
+                'warehouse_id' => $warehouseId,
+                'name' => $name,
+                'product_type' => $productType,
+                'mode' => $mode,
+            ],
+        ], 'data.0.config', null);
 
-            $response = $this->client->request('GET', "/discounts/u/{$userId}", [
-                'query' => [
-                    'warehouse_id' => $warehouseId,
-                    'name' => $name,
-                    'product_type' => $productType,
-                    'mode' => $mode,
-                ],
-            ]);
-            $body = (string) $response->getBody();
-
-            Helper::WriteLog('user-service-api', "Response Discounts: " . $body);
-
-            $res = json_decode($body, true);
-
-            if (empty($res) || !isset($res['data'][0]['config'])) {
-                return null;
-            }
-
-            $res = $res['data'][0]['config'];
-
+        if ($discount) {
             if ($mode == static::MODE_DEFAULT) {
-                return isset($res['value']) ? $res['value'] : null;
+                return isset($discount['value']) ? $discount['value'] : null;
             }
 
             if ($mode == static::MODE_BY_MONTH) {
                 $month = 'month_' . Carbon::now('UTC')->month;
-                return isset($res[$month]) ? $res[$month] : null;
+                return isset($discount[$month]) ? $discount[$month] : null;
             }
 
             if ($mode == static::MODE_BY_VENDOR) {
                 if (!$shippingChannelKey) return null;
-                return isset($res[$shippingChannelKey]) ? $res[$shippingChannelKey] : null;
+                return isset($discount[$shippingChannelKey]) ? $discount[$shippingChannelKey] : null;
             }
-
-            return null;
-        } catch (ClientException $exception) {
-            $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
-            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            return null;
         }
+
+        return null;
     }
 
     public function pushUser($user)
     {
-        try {
-            Helper::WriteLog('user-service-api', "Request User: " . json_encode($user));
-
-            $response = $this->client->request('POST', '/users', [
-                'json' => [
-                    'id' => $user->id,
-                    'username' => $user->username,
-                    'email' => $user->email,
-                    'balance' => $user->balance ?: 0,
-                    'credit' => $user->credit ?: 0,
-                    'latest_billed_at' => Carbon::now('UTC')->startOfDay(),
-                    'bill_term' => 1,
-                    'bill_term_type' => 'monthly',
-                    'status' => $user->state == 'disabled' ? ($user->state ?: 'unsubmit') : 'active',
-                ],
-            ]);
-            $body = (string) $response->getBody();
-
-            Helper::WriteLog('user-service-api', "Response User: " . $body);
-            return $body;
-        } catch (ClientException $exception) {
-            $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
-            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-
-            throw new ChargeException($exception->getMessage());
-        }
+        return $this->request("User", "POST", "/users", [
+            'json' => [
+                'id' => $user->id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'balance' => $user->balance ?: 0,
+                'credit' => $user->credit ?: 0,
+                'latest_billed_at' => Carbon::now('UTC')->startOfDay(),
+                'bill_term' => 1,
+                'bill_term_type' => 'monthly',
+                'status' => $user->state == 'disabled' ? ($user->state ?: 'unsubmit') : 'active',
+            ],
+        ]);
     }
 
     public function pushInvoice($name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $requestUUID, $direction = 'out')
     {
-        try {
-            Helper::WriteLog('user-service-api', "Request Invoice: " . json_encode([
-                $name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $direction
-            ]));
-
-            $response = $this->client->request('POST', "/invoices", [
-                'json' => [
-                    'name' => $name,
-                    'mode' => $mode,
-                    'warehouse_id' => $warehouseId,
-                    'user_id' => $userId,
-                    'identifier' => $identifier,
-                    'identifier_type' => $identifierType,
-                    'charged_at' => Carbon::now('UTC'),
-                    'direction' => $direction,
-                    'plan_amount' => $amount,
-                    'request_uuid' => $requestUUID,
-                ],
-            ]);
-            $body = (string) $response->getBody();
-
-            Helper::WriteLog('user-service-api', "Response Invoice: " . $body);
-            return $body;
-        } catch (ClientException $exception) {
-            $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
-            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-
-            throw new ChargeException($exception->getMessage());
-        }
+        return $this->request("Invoice", "POST", "/invoices", [
+            'json' => [
+                'name' => $name,
+                'mode' => $mode,
+                'warehouse_id' => $warehouseId,
+                'user_id' => $userId,
+                'identifier' => $identifier,
+                'identifier_type' => $identifierType,
+                'charged_at' => Carbon::now('UTC'),
+                'direction' => $direction,
+                'plan_amount' => $amount,
+                'request_uuid' => $requestUUID,
+            ],
+        ]);
     }
 
     public function pay($user, $warehouseId, $mode, $details, $statementId, $amount, $orderId = null, $remark = null, $meta = null, $forceCost = false)
     {
-        try {
-            Helper::WriteLog('user-service-api', "Request User Pay: " . json_encode([
-                $user, $details, $statementId, $amount, $orderId, $remark, $meta, $forceCost
-            ]));
-
-            $response = $this->client->request('POST', "/users/{$user->id}/pay", [
-                'json' => [
-                    'details' => $this->toInvoices($details, $mode),
-                    'statement_id' => $statementId,
-                    'warehouse_id' => $warehouseId,
-                    'amount' => $amount,
-                    'order_id' => $orderId,
-                    'remark' => $remark,
-                    'meta' => $meta,
-                    'force_cost' => $forceCost
-                ],
-            ]);
-            $body = (string) $response->getBody();
-
-            Helper::WriteLog('user-service-api', "Response User Pay: " . $body);
-            return $body;
-        } catch (ClientException $exception) {
-            $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
-            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-
-            // 客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$amount}
-            throw new ChargeException($exception->getMessage());
-        }
+        return $this->request("User Pay", "POST", "/users/{$user->id}/pay", [
+            'json' => [
+                'details' => $this->toInvoices($details, $mode),
+                'statement_id' => $statementId,
+                'warehouse_id' => $warehouseId,
+                'amount' => $amount,
+                'order_id' => $orderId,
+                'remark' => $remark,
+                'meta' => $meta,
+                'force_cost' => $forceCost
+            ],
+        ]);
     }
 
     public function charge($user, $statementId, $amount, $isOnline = true, $orderId = null, $remark = null, $meta = null)
     {
-        try {
-            Helper::WriteLog('user-service-api', "Request User Charge: " . json_encode([
-                $user, $statementId, $amount, $orderId, $remark, $meta
-            ]));
-
-            $response = $this->client->request('POST', "/users/{$user->id}/charge", [
-                'json' => [
-                    'statement_id' => $statementId,
-                    'amount' => $amount,
-                    'order_id' => $orderId,
-                    'remark' => $remark,
-                    'meta' => $meta,
-                    'is_online' => $isOnline,
-                ],
-            ]);
-            $body = (string) $response->getBody();
-
-            Helper::WriteLog('user-service-api', "Response User Charge: " . $body);
-            return $body;
-        } catch (ClientException $exception) {
-            $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
-            Helper::WriteLog('user-service-api', "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-
-            throw new ChargeException($exception->getMessage());
-        }
+        return $this->request("User Charge", "POST", "/users/{$user->id}/charge", [
+            'json' => [
+                'statement_id' => $statementId,
+                'amount' => $amount,
+                'order_id' => $orderId,
+                'remark' => $remark,
+                'meta' => $meta,
+                'is_online' => $isOnline,
+            ],
+        ]);
     }
 
     private function toInvoices($details, $mode)
