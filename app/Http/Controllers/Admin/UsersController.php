@@ -48,7 +48,7 @@ class UsersController extends BaseController
                 $value->balance = $current['balance'];
                 $value->credit = $current['credit'];
                 if ($current['status'] == 'disabled') {
-                    $value->status = 'disabled';
+                    $value->state = 'disabled';
                 }
             }
             return $value;

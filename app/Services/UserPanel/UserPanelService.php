@@ -183,12 +183,12 @@ class UserPanelService
                     'id' => $user->id,
                     'username' => $user->username,
                     'email' => $user->email,
-                    'balance' => $user->balance,
-                    'credit' => $user->credit,
+                    'balance' => $user->balance ?: 0,
+                    'credit' => $user->credit ?: 0,
                     'latest_billed_at' => Carbon::now('UTC')->startOfDay(),
                     'bill_term' => 1,
                     'bill_term_type' => 'monthly',
-                    'status' => $user->state == 'disabled' ? $user->state : 'active',
+                    'status' => $user->state == 'disabled' ? ($user->state ?: 'unsubmit') : 'active',
                 ],
             ]);
             $body = (string) $response->getBody();
