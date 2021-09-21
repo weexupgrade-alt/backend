@@ -12,9 +12,6 @@ return [
             'Service' => [
                 'Code' => '03'
             ],
-            'Packing' => [
-                'Code' => '02'
-            ],
             'sigconPrice' => 5,
             'requiredMeta' => ['service'],
         ],
