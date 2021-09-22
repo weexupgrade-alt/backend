@@ -48,9 +48,14 @@ class HomeMiddleware
         $panel = app('user_panel');
         $user = $panel->getUser($userId);
 
-        if ((!isset($user) || $user['status'] == 'disabled') && $route != 'user.dashboard') {
+        // 禁止访问
+        if (!isset($user) || $user['status'] == 'disabled') {
             $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
             return $this->response(['redirect' => 'user.dashboard'], $comment, 422);
+        }
+
+        // 限制访问
+        if ($user['status'] == 'limited') {
         }
 
         if (in_array($route, $this->except)) {
