@@ -1,7 +1,7 @@
 <?php
 
 $watermarkParams = [
-    'g' => 'ne',
+    'g' => 'nw',
     'x' => '46',
     'y' => '930'
 ];

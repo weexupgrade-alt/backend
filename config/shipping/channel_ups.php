@@ -33,7 +33,8 @@ return [
             'rotate' => '90'
         ],
         'label_watermark_params' => [
-            'g' => 'sw'
+            'g' => 'sw',
+            'y' => '85'
         ],
         'tracking_url' => $trackingUrl,
         'outbound_channel' => true,
