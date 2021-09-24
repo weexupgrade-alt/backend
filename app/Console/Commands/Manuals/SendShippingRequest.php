@@ -47,6 +47,28 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        \DB::transaction(function () {
+            $order = \App\BulkOutboundOrder::where('orderId', 'B822962107200001')->first();
+
+            if (!isset($order->priceTable['sum'])) {
+                throw new LogicException('订单无法计算价格');
+            }
+
+            $order->saveStateTable();
+            $order->savePriceTable();
+            $order->state = \App\BulkOutboundOrder::STATE_FINISHED;
+            $order->save();
+
+            // 保存价目明细
+            $chargeManager = $order->getChargeManager();
+            $chargeManager->doCharge();
+
+            \App\MessageHelper::createBulkOutboundOrderShippedMessage($order->user_id, $order->getOrderId());
+        });
+
+        exit();
+
+
         $orders = \App\BulkOutboundOrder::where('user_id', 82161)
             // ->where('type', 'wayfair')
             // ->where('warehouse_id', 2)
@@ -114,10 +136,6 @@ class SendShippingRequest extends Command
                 ]);
             }
         }
-        exit();
-
-        $order = \App\BulkOutboundOrder::where('orderId', 'B822962107200001')->first();
-
         exit();
 
         $statements = \App\UserStatement::where('created_at', '>=', '2021-06-28 11:30:34')

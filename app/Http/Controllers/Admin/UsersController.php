@@ -50,6 +50,9 @@ class UsersController extends BaseController
                 if ($current['status'] == 'disabled') {
                     $value->state = 'disabled';
                 }
+                if ($current['status'] == 'limited') {
+                    $value->state = 'limited';
+                }
             }
             return $value;
         });
