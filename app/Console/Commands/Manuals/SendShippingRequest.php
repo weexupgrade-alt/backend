@@ -47,6 +47,37 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $storages = [
+            ['8100500003', '2851', 1],
+        ];
+        foreach ($storages as $storage) {
+            $barcode = $storage[0];
+            $userId = substr($barcode, 0, 5);
+            $warehouseId = $storage[2];
+
+            $query = \App\Commodity::where('user_id', $userId);
+            if ($barcode) {
+                $query = $query->where('barCode', $barcode);
+            }
+            $commodity = $query->first();
+
+            if (is_null($commodity)) {
+                $this->error("{$userId},{$barcode},{$warehouseId} not found");
+                continue;
+            }
+
+            try {
+                $quantity = $commodity->totalCountByWarehouse($warehouseId);
+                if ($quantity <= 0) continue;
+                $this->line("Clear {$userId},{$barcode},{$warehouseId}...{$quantity}");
+                $commodity->deduceCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId, "MANUAL");
+            } catch (\Exception $e) {
+                $this->error("{$userId},{$barcode},{$warehouseId} not found");
+                $this->error($e->getMessage());
+            }
+        }
+        exit();
+
         \DB::transaction(function () {
             $order = \App\BulkOutboundOrder::where('orderId', 'B822962107200001')->first();
 
@@ -89,41 +120,6 @@ class SendShippingRequest extends Command
                 $order->state . ',' .
                 $order->created_at . ',' .
                 $order->warehouse_id);
-        }
-        exit();
-
-        $storages = [
-            ['80065', '1587491027-Blue', '8006500053', 1],
-        ];
-        foreach ($storages as $storage) {
-            $userId = $storage[0];
-            $sku = $storage[1];
-            $barcode = $storage[2];
-            $warehouseId = $storage[3];
-
-            $query = \App\Commodity::where('user_id', $userId);
-            if ($barcode) {
-                $query = $query->where('barCode', $barcode);
-            }
-            if ($sku) {
-                $query = $query->where('SKU', $sku);
-            }
-            $commodity = $query->first();
-
-            if (is_null($commodity)) {
-                $this->error("{$userId},{$sku},{$barcode},{$warehouseId} not found");
-                continue;
-            }
-
-            try {
-                $quantity = $commodity->totalCountByWarehouse($warehouseId);
-                if ($quantity <= 0) continue;
-                $this->line("Clear {$userId},{$sku},{$barcode},{$warehouseId}...{$quantity}");
-                $commodity->deduceCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId, "MANUAL");
-            } catch (\Exception $e) {
-                $this->error("{$userId},{$sku},{$barcode},{$warehouseId} not found");
-                $this->error($e->getMessage());
-            }
         }
         exit();
 
