@@ -499,7 +499,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $keys = collect($keys)->unique();
         $count = $keys->count();
 
-        if ($count != 1) {
+        if ($count > 1) {
             throw new LogicException("found {$count} != 1 deliveries in this order.");
         }
 
