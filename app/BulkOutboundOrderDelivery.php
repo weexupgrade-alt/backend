@@ -311,7 +311,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function getShippingChannel()
     {
-        $order = $this->order;
+        $order = BulkOutboundOrder::find($this->order_id);
         $channelKey = $this->getShippingChannelKey();
 
         if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $channelKey) {

@@ -73,7 +73,7 @@ class UserPanelService
 
     public function getUser($userId)
     {
-        return $this->request("User", "GET", "/users/{$userId}", "data", []);
+        return $this->request("User", "GET", "/users/{$userId}", [], "data", []);
     }
 
     public function getOneVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = "shipping")
