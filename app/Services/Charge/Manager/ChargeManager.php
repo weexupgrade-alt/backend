@@ -9,8 +9,8 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
+use Illuminate\Support\Facades\Redis;
 use malkusch\lock\mutex\PredisMutex;
-use Predis\Client;
 
 class ChargeManager
 {

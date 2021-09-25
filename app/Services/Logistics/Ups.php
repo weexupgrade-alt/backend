@@ -2,6 +2,7 @@
 
 namespace App\Services\Logistics;
 
+use App\ShippingChannel;
 use App\WeightConverter;
 use Carbon\Carbon;
 use App\DimensionWithUnit;
@@ -40,7 +41,7 @@ class Ups extends LogisticsService
         $orderId = $this->order->getOrderId();
         $warehouseId = $this->order->getWarehouseId();
 
-        return [
+        $meta = [
             'default' => [
                 "timestamp" => Carbon::now(),
                 "warehouse_id" => $warehouseId,
@@ -56,8 +57,29 @@ class Ups extends LogisticsService
             ],
             'shipFrom' => [],
             'shipTo' => [],
-            'package' => [],
+            'package' => [
+                "service" => $this->getPackageService(),
+            ],
         ];
+
+        $meta['package'] = array_merge(
+            $meta['package'],
+            $this->getReferences()
+        );
+
+        return $meta;
+    }
+
+    private function getPackageService()
+    {
+        $services = ShippingChannel::services();
+        $meta = $this->order->getShippingChannelMeta();
+
+        if (!isset($meta['service']) || !in_array($meta['service'], $services)) {
+            return ShippingChannel::SERVICE_DELCON;
+        }
+
+        return $meta['service'];
     }
 
     protected function getShipFrom()
@@ -181,8 +203,9 @@ class Ups extends LogisticsService
     }
 
     // 1号仓不需要支付到三方
-    public static function supportThirdPartyWarehouses() {
-        return collect(array_keys(static::ACCOUNT_ID))->filter(function($k) {
+    public static function supportThirdPartyWarehouses()
+    {
+        return collect(array_keys(static::ACCOUNT_ID))->filter(function ($k) {
             return $k != 1;
         })->values()->all();
     }

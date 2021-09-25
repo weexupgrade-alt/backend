@@ -296,13 +296,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where('warehouse_id', $warehouseId)
             ->first();
 
-        if (!$warehouse) {
-            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
-                'warehouseId' => $warehouseId,
-                'commodityId' => $this->id
-            ]));
-        }
-
         return $warehouse->sorting_count ?? 0;
     }
 

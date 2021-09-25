@@ -11,14 +11,15 @@ namespace App\Http\Middleware;
 
 use App\BulkOutboundOrder;
 use App\Helper;
+use App\Http\Controllers\Traits\ResponseJSON;
 use App\MessageHelper;
 use App\OutboundOrder;
+use App\User;
 use App\UserArrearageNotice;
 use App\UserBill;
-use App\Http\Controllers\Traits\ResponseJSON;
+use Auth;
 use Carbon\Carbon;
 use Closure;
-use Auth;
 
 class HomeMiddleware
 {

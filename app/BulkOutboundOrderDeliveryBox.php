@@ -22,6 +22,8 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         'meta' => 'array',
     ];
 
+    protected $hidden = ['current_order', 'current_delivery'];
+
     public function items()
     {
         return $this->hasMany(BulkOutboundOrderDeliveryBoxItem::class, 'box_id');
@@ -63,7 +65,13 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         $url = Helper::ossUrl($rawUrl);
-        $order = BulkOutboundOrder::find($this->delivery->order_id);
+
+        $order = $this->current_order;
+        $delivery = $this->current_delivery ?? $this->delivery;
+
+        if (!$order) {
+            $order = BulkOutboundOrder::find($this->delivery->order_id);
+        }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
         if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
@@ -75,7 +83,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             $prefix = route('images-to-pdf') . '?image-urls[]=';
         }
 
-        if ($this->delivery->isFedExChannel()) {
+        if ($delivery->isFedExChannel()) {
             return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
         }
 

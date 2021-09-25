@@ -121,11 +121,8 @@ class BulkOutboundOrderManager extends ChargeManager
     public function getShippingCharge()
     {
         $charge = 0;
-        $id = $this->chargeable->id;
 
-        // 防止递归调用 重新查询Order包含的Delivery
-        $deliveries = BulkOutboundOrderDelivery::where("order_id", $id)->get();
-        foreach ($deliveries as $delivery) {
+        foreach ($this->chargeable->deliveries as $delivery) {
             foreach ($delivery->boxes as $box) {
                 $charge += $box->base_shipping_charge;
             }
@@ -142,11 +139,8 @@ class BulkOutboundOrderManager extends ChargeManager
     public function getShippingAdditionalCharge()
     {
         $charge = 0;
-        $id = $this->chargeable->id;
 
-        // 防止递归调用 重新查询Order包含的Delivery
-        $deliveries = BulkOutboundOrderDelivery::where("order_id", $id)->get();
-        foreach ($deliveries as $delivery) {
+        foreach ($this->chargeable->deliveries as $delivery) {
             foreach ($delivery->boxes as $box) {
                 $charge += $box->base_shipping_additional_charge;
             }

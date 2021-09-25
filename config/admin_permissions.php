@@ -200,7 +200,8 @@ return [
             [
                 'name' => '小包储位查询',
                 'values' => [
-                    'admin.warehouse-commodities.index'
+                    'admin.warehouse-commodities.index',
+                    'admin.warehouse-commodities.index.export-excel',
                 ],
             ],
             [

@@ -152,10 +152,10 @@ trait CommoditiesController
         $image = $request->input('image');
 
         if ($image) {
-            if ($this->getResourceModelName() == BulkCommodity::class && !starts_with($image, 'bulk-commodities/')) {
+            if ($this->getResourceModelName() == BulkCommodity::class && !starts_with($image, 'bulk-commodities/') && !starts_with($image, 'images/')) {
                 return $this->response([], 'Image url must starts with bulk-commodities/', 422);
             }
-            if ($this->getResourceModelName() == Commodity::class && !starts_with($image, 'commodities/')) {
+            if ($this->getResourceModelName() == Commodity::class && !starts_with($image, 'commodities/') && !starts_with($image, 'images/')) {
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }

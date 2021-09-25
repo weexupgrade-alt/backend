@@ -125,6 +125,22 @@ class LogisticsService extends Carrier
         ];
     }
 
+    protected function getReferences()
+    {
+        $res = [];
+        $references = $this->order->references();
+
+        if (isset($references[0])) {
+            $res['reference1'] = $references[0];
+        }
+
+        if (isset($references[1])) {
+            $res['reference2'] = $references[1];
+        }
+
+        return $res;
+    }
+
     protected function getPackageDimensions()
     {
         // 大宗长度单位为in，非厘米（cm），需要子类中重写当前方法完成单位转换

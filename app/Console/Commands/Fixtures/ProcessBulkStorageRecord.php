@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\Fixtures;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
@@ -47,9 +47,10 @@ class ProcessBulkStorageRecord extends Command
 
        set_time_limit(0);
 
-       $records =  ModelLog::whereNull('change_method')->orderBy('id', 'desc')->limit(30000)->get();
+       $records =  ModelLog::where('order_id', '>', 0)->orderBy('id', 'desc')->limit(30000)->get();
        echo 'start:'  . date('H:i:s');
        foreach ($records AS $record) {
+           /*
             $meta = $record->meta;
 
             if (isset($meta['container_id'])) {
@@ -139,6 +140,13 @@ class ProcessBulkStorageRecord extends Command
             if (isset($meta['action']) && $meta['action'] == 'error-change-bar-code') {
                 $record->change_method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR;
             }
+             */
+
+
+            //更新大宗出库单日志，补充字段order_type信息
+            Helper::WriteLog('process_bulk_storage_record', "[record] " . $record->id . " [change_method] " .  $record->change_method);
+            $record->order_type = $record->change_method;
+            $record->change_method = InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER;
             $record->save();
         }
 

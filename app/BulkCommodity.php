@@ -18,8 +18,6 @@ class BulkCommodity extends Commodity implements Auditable
 
     protected $table = 'bulk_commodities';
 
-    protected $appends = ['imageUrl'];
-
     protected $fillable = [
         'SKU',
         'barCode',

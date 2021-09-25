@@ -42,4 +42,18 @@ class ModelLog extends Model
         }
         return $this->attributes['type'];
     }
+
+    public function getBeforeQuantityAttribute() {
+        if ($this->attributes['before_quantity'] == 0 && $this->attributes['after_quantity'] == 0) {
+            return 'N/A';
+        }
+        return $this->attributes['before_quantity'];
+    }
+
+    public function getAfterQuantityAttribute() {
+        if ($this->attributes['before_quantity'] == 0 && $this->attributes['after_quantity'] == 0) {
+            return 'N/A';
+        }
+        return $this->attributes['after_quantity'];
+    }
 }
