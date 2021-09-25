@@ -47,6 +47,17 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $users = \App\User::whereNotNull('discounts')->get();
+        foreach ($users as $user) {
+            $discounts = $user->discounts;
+            if (isset($discounts["USPS_FC_PACKAGE"])) continue;
+            foreach ($discounts as $key => $discount) {
+                if (!$discount) continue;
+                if (is_array($discount)) $discount = json_encode($discount);
+                $this->line("{$user->id},{$key},{$discount}");
+            }
+        }
+        exit();
         $storages = [
             ['8100500003', '2851', 1],
         ];

@@ -30,6 +30,11 @@ class UserPanelService
     const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
     const TYPE_BULK_COMMODITY = "bulk_commodity";
 
+    const KEY_PRODUCT_ACTIVE_MAX = "active_max";
+    const KEY_PRODUCT_HAS_BATTERY = "has_battery";
+    const KEY_PRODUCT_TO_COMMODITY = "tranform_to_commodity";
+    const KEY_PRODUCT_TO_BULK_COMMODITY = "tranform_to_bulk_commodity";
+
     public function __construct()
     {
         $this->client = new Client([
@@ -106,6 +111,37 @@ class UserPanelService
             if ($mode == static::MODE_BY_VENDOR) {
                 if (!$shippingChannelKey) return null;
                 return isset($discount[$shippingChannelKey]) ? $discount[$shippingChannelKey] : null;
+            }
+        }
+
+        return null;
+    }
+
+    public function getOneProduct($userId, $warehouseId, $mode, $key = null)
+    {
+        $product = $this->request("Products", "GET", "/products/u/{$userId}", [
+            "query" => [
+                "warehouse_id" => $warehouseId,
+                "mode" => $mode,
+                "name" => "commodity",
+            ],
+        ], "data.0.config", null);
+
+        if ($product) {
+            if ($key == static::KEY_PRODUCT_ACTIVE_MAX && isset($product[static::KEY_PRODUCT_ACTIVE_MAX])) {
+                return $product[static::KEY_PRODUCT_ACTIVE_MAX];
+            }
+
+            if ($key == static::KEY_PRODUCT_HAS_BATTERY && isset($product[static::KEY_PRODUCT_HAS_BATTERY])) {
+                return !!$product[static::KEY_PRODUCT_HAS_BATTERY];
+            }
+
+            if ($key == static::KEY_PRODUCT_TO_COMMODITY && isset($product[static::KEY_PRODUCT_TO_COMMODITY])) {
+                return !!$product[static::KEY_PRODUCT_TO_COMMODITY];
+            }
+
+            if ($key == static::KEY_PRODUCT_TO_BULK_COMMODITY && isset($product[static::KEY_PRODUCT_TO_BULK_COMMODITY])) {
+                return !!$product[static::KEY_PRODUCT_TO_BULK_COMMODITY];
             }
         }
 
