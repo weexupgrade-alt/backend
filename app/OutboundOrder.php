@@ -15,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\ERP\MaBangService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\UserPanel\UserPanelService;
 use OSS\OssClient;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -1171,20 +1172,33 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     throw new LogicException(__('exceptions.invalid-shipping-price', ['price' => $newPrice['error']]));
                 }
 
+                $this->savePriceTable();
+                // TODO 这种费用调整不太好改 待优化
+                $this->getChargeManager()->syncChargeDetails();
+
                 $priceDifference = $newPrice['sum'] - $beforePrice['sum'];
 
                 if ($priceDifference > 0) {
                     //需要补扣金额
-                    $this->user->deduceBalance($priceDifference, '订单变更渠道', false, $this->orderId);
+                    $this->user->deduceBalance(
+                        $this->warehouse_id,
+                        UserPanelService::CHARGE_MODE_MUTI,
+                        $this->chargeDetails,
+                        $priceDifference,
+                        '订单变更渠道',
+                        $this->orderId,
+                        $this->tracking_no
+                    );
                 }
 
                 if ($priceDifference < 0) {
-                    $this->user->addBalance($priceDifference, '订单变更渠道', false, $this->orderId);
+                    $this->user->addBalance(
+                        $priceDifference,
+                        '订单变更渠道',
+                        false,
+                        $this->orderId
+                    );
                 }
-
-                $this->savePriceTable();
-                // TODO 这种费用调整不太好改 待优化
-                $this->getChargeManager()->syncChargeDetails();
             }
 
             // 除去草稿状态之外的订单 变更时要获取新渠道的Label

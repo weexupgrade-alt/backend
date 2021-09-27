@@ -15,6 +15,10 @@ class UserPanelService
 {
     protected $client;
 
+    const CHARGE_MODE_ONCE = 'once';
+    const CHARGE_MODE_CYCLE = 'cycle';
+    const CHARGE_MODE_MUTI = 'muti';
+
     const NAME_SHIPPING = "shipping";
     const NAME_HANDLE = "handle";
     const NAME_PACKING = "packing";
@@ -183,15 +187,15 @@ class UserPanelService
         ]);
     }
 
-    public function pay($user, $warehouseId, $mode, $details, $statementId, $amount, $orderId = null, $remark = null, $meta = null, $forceCost = false)
+    public function pay($user, $warehouseId, $mode, $details, $amount, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)
     {
         return $this->request("User Pay", "POST", "/users/{$user->id}/pay", [
             "json" => [
                 "details" => $this->toInvoices($details, $mode),
-                "statement_id" => $statementId,
                 "warehouse_id" => $warehouseId,
                 "amount" => $amount,
                 "order_id" => $orderId,
+                "tracking_number" => $tracking,
                 "remark" => $remark,
                 "meta" => $meta,
                 "force_cost" => $forceCost
@@ -199,11 +203,10 @@ class UserPanelService
         ]);
     }
 
-    public function charge($user, $statementId, $amount, $isOnline = true, $orderId = null, $remark = null, $meta = null)
+    public function charge($user, $amount, $isOnline = true, $orderId = null, $remark = null, $meta = null)
     {
         return $this->request("User Charge", "POST", "/users/{$user->id}/charge", [
             "json" => [
-                "statement_id" => $statementId,
                 "amount" => $amount,
                 "order_id" => $orderId,
                 "remark" => $remark,

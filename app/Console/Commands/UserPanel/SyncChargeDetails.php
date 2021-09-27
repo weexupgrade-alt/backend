@@ -51,10 +51,20 @@ class SyncChargeDetails extends Command
             $identifier = "{$user->id}";
             $identifierType = 'UserTransfer';
             $amount = abs($user->balance);
-            $uuid = Helper::createUuid();
+            $requestUUID = Helper::createUuid();
             $direction = 'out';
 
-            $service->pushInvoice($name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $uuid, $direction);
+            $service->pushInvoice(
+                $name,
+                $mode,
+                $warehouseId,
+                $userId,
+                $identifier,
+                $identifierType,
+                $amount,
+                $requestUUID,
+                $direction
+            );
         }
     }
 }

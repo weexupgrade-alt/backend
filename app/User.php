@@ -300,19 +300,19 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         $amount,
         $remark,
         $orderId = null,
+        $tracking = null,
         $meta = null,
         $forceCost = false
     ) {
         $panel = app('user_panel');
-        $statementId = UserStatement::calcstatementId($this->id);
         $panel->pay(
             $this,
             $warehouseId,
             $mode,
             $chargeDetails,
-            $statementId,
             $amount,
             $orderId,
+            $tracking,
             $remark,
             $meta,
             $forceCost
@@ -320,11 +320,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     }
 
     //增加余额 生成流水记录
-    public function addBalance($amount, $remark, $isOnline = true, $orderId = null)
+    public function addBalance($amount, $remark, $isOnline = true, $orderId = null, $meta = null)
     {
         $panel = app('user_panel');
-        $statementId = UserStatement::calcstatementId($this->id);
-        $panel->charge($this, $statementId, $amount, $isOnline, $orderId, $remark);
+        $panel->charge($this, $amount, $isOnline, $orderId, $remark, $meta);
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();

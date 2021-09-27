@@ -22,6 +22,7 @@ class ChargeManager
     protected $selectNames = [];
     // 默认使用一次性收费项
     protected $chargeTerm = 'at_once';
+    protected $invoices = [];
     protected $priceTable = null;
     protected $meta = [];
 
@@ -258,17 +259,18 @@ class ChargeManager
         }
 
         $userId = $this->getChargeOwner()->id;
+        $this->invoices = [];
 
         foreach ($chargeItems as $chargeItem) {
             $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
 
             if ($this->isAtOnce()) {
-                $this->chargeable->chargeDetails()->updateOrCreate([
+                $this->invoices[] = $this->chargeable->chargeDetails()->updateOrCreate([
                     'name' => $chargeItem->name(),
                     'user_id' => $userId,
                 ], $chargeDetail);
             } else {
-                $this->chargeable->chargeDetails()->create($chargeDetail);
+                $this->invoices[] = $this->chargeable->chargeDetails()->create($chargeDetail);
             }
         }
     }
@@ -315,12 +317,20 @@ class ChargeManager
 
     public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null, $force = false)
     {
-        $chargeOwner = $this->getChargeOwner();
-        $chargeDetails = $this->chargeable->chargeDetails;
-        $warehouseId = $this->meta()['warehouse_id'];
-        $mode = $this->getMode();
+        if (empty($this->invoices)) {
+            throw new ChargeException("Empty chargeDetails error.");
+        }
 
-        return $chargeOwner->deduceBalance($warehouseId, $mode, $chargeDetails, $totalPrice, $message, $orderId, $meta, $force);
+        return $this->getChargeOwner()->deduceBalance(
+            $this->meta()['warehouse_id'],
+            $this->getMode(),
+            $this->invoices,
+            $totalPrice,
+            $message,
+            $orderId,
+            $meta,
+            $force
+        );
     }
 
     public function createUserBillSelected()
