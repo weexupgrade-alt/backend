@@ -457,19 +457,19 @@ class ShippingChannel
         $zoneTable = $this->getRemoteExtraZoneTable();
 
         // 二维数组转一维,并给定特殊的键，并排序
-        $zoneATable = array_flip(array_column($zoneTable,'zonea'));
-        $zoneBTable = array_flip(array_column($zoneTable,'zoneb'));
+        $zoneATable = array_flip(array_column($zoneTable, 'zonea'));
+        $zoneBTable = array_flip(array_column($zoneTable, 'zoneb'));
 
-        array_walk($zoneATable,function (&$value) {
+        array_walk($zoneATable, function (&$value) {
             $value = 'zonea';
         });
-        array_walk($zoneBTable,function (&$value) {
+        array_walk($zoneBTable, function (&$value) {
             $value = 'zoneb';
         });
-        $zoneTable = array_merge($zoneATable,$zoneBTable);
+        $zoneTable = array_merge($zoneATable, $zoneBTable);
 
         $zoneCodeTable = array_keys($zoneTable);
-        if (($key = array_search($shortPostalCode,$zoneCodeTable)) !== false) {
+        if (($key = array_search($shortPostalCode, $zoneCodeTable)) !== false) {
             return $zoneTable[$zoneCodeTable[$key]];
         }
 
@@ -1146,7 +1146,8 @@ class ShippingChannel
         $panelConfig = [];
         if ($userId && $warehouseId) {
             $service = app('user_panel');
-            $panelConfig = $service->getOneVendorConfig($userId, $warehouseId, $key) ?: [];
+            $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
+            $panelConfig = collect($panelConfig)->filter()->all();
         }
 
         return new ShippingChannel(array_merge($channelConfig, $panelConfig));
@@ -1159,13 +1160,14 @@ class ShippingChannel
 
         $channels = [];
 
-        foreach (array_keys($rawConfig) as $key) {
-            $channelConfig = $rawConfig[$key];
-            $channelConfig['key'] = $key;
+        foreach (array_keys($rawConfig) as $channelName) {
+            $channelConfig = $rawConfig[$channelName];
+            $channelConfig['key'] = $channelName;
 
             $panelConfig = [];
             if ($userId && $warehouseId) {
-                $panelConfig = $service->getOneVendorConfig($userId, $warehouseId, $key);
+                $panelConfig = $service->getVendorConfig($userId, $warehouseId, $channelName);
+                $panelConfig = collect($panelConfig)->filter()->all();
             }
 
             $attributes = array_merge($channelConfig, $panelConfig);

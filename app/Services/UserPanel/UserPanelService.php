@@ -46,7 +46,7 @@ class UserPanelService
         ]);
     }
 
-    private function request($name, $method, $url, $data, $key = "data", $default = null)
+    public function request($name, $method, $url, $data, $key = "data", $default = null)
     {
         try {
             Helper::WriteLog("user-service-api", "Request {$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
@@ -80,7 +80,7 @@ class UserPanelService
         return $this->request("User", "GET", "/users/{$userId}", [], "data", []);
     }
 
-    public function getOneVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = "shipping")
+    public function getVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = "shipping")
     {
         return $this->request("Vendors", "GET", "/vendors/u/{$userId}", [
             "query" => [
@@ -159,30 +159,13 @@ class UserPanelService
                 "id" => $user->id,
                 "username" => $user->username,
                 "email" => $user->email,
-                "balance" => $user->balance ?: 0,
-                "credit" => $user->credit ?: 0,
+                // 用户初始化一律0信用0账期；余额会在同步账单时扣减；
+                "balance" => 0,
+                "credit" => 0,
+                "bill_term" => 0,
+                "bill_term_type" => "cycled",
                 "latest_billed_at" => Carbon::now("UTC")->startOfDay(),
-                "bill_term" => 1,
-                "bill_term_type" => "monthly",
                 "status" => $user->state == "disabled" ? ($user->state ?: "unsubmit") : "active",
-            ],
-        ]);
-    }
-
-    public function pushInvoice($name, $mode, $warehouseId, $userId, $identifier, $identifierType, $amount, $requestUUID, $direction = "out")
-    {
-        return $this->request("Invoice", "POST", "/invoices", [
-            "json" => [
-                "name" => $name,
-                "mode" => $mode,
-                "warehouse_id" => $warehouseId,
-                "user_id" => $userId,
-                "identifier" => $identifier,
-                "identifier_type" => $identifierType,
-                "charged_at" => Carbon::now("UTC"),
-                "direction" => $direction,
-                "plan_amount" => $amount,
-                "request_uuid" => $requestUUID,
             ],
         ]);
     }
