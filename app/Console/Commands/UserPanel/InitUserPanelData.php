@@ -8,7 +8,9 @@ use App\Helper;
 use App\User;
 use App\Warehouse;
 use App\BulkCommodity;
+use App\BulkOutboundOrder;
 use App\Commodity;
+use App\OutboundOrder;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use PHPUnit\TextUI\Help;
@@ -87,9 +89,46 @@ class InitUserPanelData extends Command
             if ($this->option('step') == 3) {
                 $this->line("Sync commodity logs...");
                 $commodities = $user->commodities;
-                // 小包最后一次出库记录
+                foreach ($commodities as $commodity) {
+                    $sku = $commodity->SKU;
+                    $order = OutboundOrder::query()
+                        ->whereHas('items.commodity', function ($query) use ($sku) {
+                            $query->where('SKU', $sku);
+                        })
+                        ->where("state", OutboundOrder::STATE_FINISHED)
+                        ->orderBy('id', 'desc')
+                        ->first();
+                    if (!$order) continue;
+                    $service->writeProductLog(
+                        $user,
+                        $order->warehouse_id,
+                        $commodity->id,
+                        Commodity::class,
+                        "outbound",
+                        ["created_at" => $order->created_at]
+                    );
+                }
+
                 $bulkCommodities = $user->bulkCommodities;
-                // 大宗产品最后一次出库记录
+                foreach ($bulkCommodities as $commodity) {
+                    $barCode = $commodity->barCode;
+                    $order = BulkOutboundOrder::query()
+                        ->whereHas('items.commodity', function ($query) use ($barCode) {
+                            $query->where('barCode', $barCode);
+                        })
+                        ->where("state", BulkOutboundOrder::STATE_FINISHED)
+                        ->orderBy('id', 'desc')
+                        ->first();
+                    if (!$order) continue;
+                    $service->writeProductLog(
+                        $user,
+                        $order->warehouse_id,
+                        $commodity->id,
+                        BulkCommodity::class,
+                        "outbound",
+                        ["created_at" => $order->created_at]
+                    );
+                }
             }
 
             $this->line("Sync user " . $user->id . " end...");
