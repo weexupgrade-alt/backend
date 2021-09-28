@@ -2,14 +2,15 @@
 
 namespace App\Services\UserPanel;
 
-use App\Exceptions\ChargeException;
 use DB;
 use Helper;
 use Carbon\Carbon;
+use App\BulkCommodity;
+use App\Commodity;
+use App\Exceptions\LogicException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Arr;
-use LogicException;
 
 class UserPanelService
 {
@@ -62,8 +63,41 @@ class UserPanelService
             $requestBody = json_encode($exception->getRequest());
             $responseBody = $exception->getResponse()->getBody();
             Helper::WriteLog("user-service-api", "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+
+            if ($default == "throw") {
+                throw new LogicException($message);
+            }
+
             return $default;
         }
+    }
+
+    public function getStatedProducts($state, $userId, $warehouseId, $productType, $compared = false)
+    {
+        if ($productType == Commodity::class) {
+            $productType = 'commodity';
+        } else if ($productType == BulkCommodity::class) {
+            $productType = 'bulk_commodity';
+        }
+
+        $query = [
+            "user_id" => $userId,
+            "warehouse_id" => $warehouseId,
+            "product_type" => $productType,
+        ];
+
+        if ($state == "active" && $compared) {
+            $query["compare_max"] = true;
+        }
+
+        return $this->request(strtoupper($state) . " Products", "GET", "/products/{$state}", [
+            "query" => $query
+        ], "data", []);
+    }
+
+    public function hasMaxActiveProducts($userId, $warehouseId, $productType)
+    {
+        return $this->getStatedProducts("active", $userId, $warehouseId, $productType, true);
     }
 
     public function getUsers($userIds)
@@ -152,6 +186,20 @@ class UserPanelService
         return null;
     }
 
+    public function writeProductLog($user, $warehouseId, $productId, $productType, $action, $meta = null)
+    {
+        return $this->request("Products", "POST", "/products/writelog", [
+            "json" => [
+                "user_id" => $user->id,
+                "warehouse_id" => $warehouseId,
+                "product_id" => $productId,
+                "product_type" => $productType,
+                "action" => $action,
+                "meta" => $meta,
+            ],
+        ]);
+    }
+
     public function pushUser($user)
     {
         return $this->request("User", "POST", "/users", [
@@ -183,7 +231,7 @@ class UserPanelService
                 "meta" => $meta,
                 "force_cost" => $forceCost
             ],
-        ]);
+        ], 'data', 'throw');
     }
 
     public function charge($user, $amount, $isOnline = true, $orderId = null, $remark = null, $meta = null)
@@ -196,7 +244,7 @@ class UserPanelService
                 "meta" => $meta,
                 "is_online" => $isOnline,
             ],
-        ]);
+        ], 'data', 'throw');
     }
 
     private function toInvoices($details, $mode)
