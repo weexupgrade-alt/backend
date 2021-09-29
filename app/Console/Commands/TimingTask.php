@@ -297,6 +297,6 @@ class TimingTask extends Command
         // 超过1个月没使用的库存为0的小包流通储位自动清空
         $this->clearEmptyWarehouseRake();
         // 禁用不活跃产品
-        $this->disabledCommodities();
+        // $this->disabledCommodities();
     }
 }

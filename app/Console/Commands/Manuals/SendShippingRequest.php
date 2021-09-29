@@ -47,6 +47,48 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $order = \App\BulkOutboundOrder::find(429636);
+        foreach ($order->deliveries as $deliveryIndex => $delivery) {
+            try {
+                $channel = $delivery->getShippingChannel();
+
+                foreach ($delivery->boxes as $boxIndex => $box) {
+                    if ($box->label_image_url) continue;
+
+                    $channel = $channel ?: $delivery->getShippingChannel();
+                    $boxIndex = $boxIndex ?: $box->id;
+
+                    $adapter = new \App\BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                    $api = $delivery->getChannelApi($channel, $adapter);
+
+                    // 三方支付
+                    if ($delivery->isBillThirdParty()) {
+                        $api->setBillThirdPartyInApi($delivery->order->type);
+                    }
+
+                    try {
+                        $result = $api->getLabel();
+                    } catch (LogicException $exception) {
+                        throw new LogicException(
+                            '箱子' . ($boxIndex + 1) . '：' . $exception->getMessage()
+                        );
+                    }
+
+                    $box->tracking_no = $result['trackingNumber'];
+                    $box->label_image_url = $result['labelUrl'];
+
+                    $box->meta = array_merge($box->meta ?? [], ['ups_label' => true]);
+
+                    $box->save();
+                }
+            } catch (LogicException $exception) {
+                throw new LogicException(__("exceptions.delivery-error", [
+                    'deliveryIndex' => ($deliveryIndex + 1),
+                    'message' => $exception->getMessage()
+                ]));
+            }
+        }
+        exit();
         $commodityIds = \App\Commodity::whereIn("id", \App\Commodity::all()->pluck("id"))->where(function ($query) {
             $query->whereHas("stacks", function ($q) {
                 $q->where("count", ">", 0);

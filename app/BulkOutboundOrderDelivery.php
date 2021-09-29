@@ -277,7 +277,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function getLabel()
     {
-
         $channel = $this->getShippingChannel();
 
         if (is_null($channel)) {
