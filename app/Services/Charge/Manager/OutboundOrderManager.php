@@ -55,6 +55,21 @@ class OutboundOrderManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $meta);
     }
 
+    public function doChargeSuccess()
+    {
+        // $service = app('user_panel');
+        // $commodities = $this->chargeable->items();
+        // foreach($commodities as $commodity) {
+        //     $service->writeProductLog(
+        //         $this->getChargeOwner(),
+        //         $this->chargeable->warehouse_id,
+        //         $commodity->id,
+        //         get_class($commodity),
+        //         "putaway"
+        //     );
+        // }
+    }
+
     private function rawShippingCharge()
     {
         $shippingResult = $this->chargeable->getShippingPrice(true);

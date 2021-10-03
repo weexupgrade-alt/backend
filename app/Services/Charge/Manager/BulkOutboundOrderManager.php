@@ -96,6 +96,21 @@ class BulkOutboundOrderManager extends ChargeManager
         );
     }
 
+    public function doChargeSuccess()
+    {
+        // $service = app('user_panel');
+        // $commodities = $this->chargeable->items();
+        // foreach($commodities as $commodity) {
+        //     $service->writeProductLog(
+        //         $this->getChargeOwner(),
+        //         $this->chargeable->warehouse_id,
+        //         $commodity->id,
+        //         get_class($commodity),
+        //         "outbound"
+        //     );
+        // }
+    }
+
     public function getPackingCharge()
     {
         $charge = 0;
