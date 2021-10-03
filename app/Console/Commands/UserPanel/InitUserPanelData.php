@@ -22,7 +22,7 @@ class InitUserPanelData extends Command
      *
      * @var string
      */
-    protected $signature = 'user-panel:init-data {--step=0}';
+    protected $signature = 'user-panel:init-data {--step=0} {--skip=0}';
 
     /**
      * The console command description.
@@ -50,7 +50,38 @@ class InitUserPanelData extends Command
     {
         $service = app('user_panel');
         $users = User::all();
+        $this->line("Found " . count($users) . " users....");
         $warehouses = Warehouse::all();
+
+        if ($this->option('step') == 21) {
+            $start = time();
+            $this->line("Sync statements... id > ".$this->option('skip'));
+            $statements = \App\UserStatement::where("id", ">", $this->option('skip'))->limit(100000)->orderBy("id", "asc")->get();
+            $uuid = Helper::createUuid();
+            $allcount = count($statements);
+            foreach($statements as $key=>$statement) {
+                $this->line($statement->statementId . "," . $statement->id . "..." . $key . "/" . $allcount);
+                $service->request("User Statement Transfer", "POST", "/statements/sync", [
+                    "json" => [
+                        "statement_id" => $statement->statementId,
+                        "before_amount" => $statement->beforeAmount,
+                        "after_amount" => $statement->afterAmount,
+                        "in" => $statement->in,
+                        "out" => $statement->out,
+                        "user_id" => $statement->user_id,
+                        "created_at" => $statement->created_at,
+                        "updated_at" => $statement->updated_at,
+                        "remark" => $statement->remark,
+                        "order_id" => $statement->order_id,
+                        "meta" => $statement->meta,
+                        "warehouse_id" => 0,
+                        "request_uuid" => $uuid,
+                    ],
+                ]);
+            }
+            $this->line("Total " . (time()-$start)/60 . " minutes...");
+            return;
+        }
 
         foreach ($users as $user) {
             $this->line("Sync user " . $user->id . " start...");
@@ -59,31 +90,31 @@ class InitUserPanelData extends Command
                 $service->pushUser($user);
             }
 
-            if ($this->option('step') == 2) {
-                $this->line("Sync invoices and statements...");
-                if ($user->balance < 0) {
-                    $name = 'USER_TRANSFER';
-                    $mode = 'once';
-                    $warehouseId = 0;
-                    $amount = abs($user->balance);
+            if ($this->option('step') == 20) {
+                $this->line("Sync bills...");
+                $name = 'USERBILL_TRANSFER';
+                $mode = 'once';
+                $warehouseId = 0;
+                $amount = \App\UserBill::where('user_id', $user->id)->where('status', 0)->sum('amount');
 
-                    $service->request("User Transfer", "POST", "/users/{$user->id}/pay", [
-                        "json" => [
-                            "details" => [
-                                "name" => $name,
-                                "plan_amount" => $amount,
-                                "charged_at" => Carbon::now("UTC"),
-                                "identifier_type" => "{$user->id}",
-                                "identifier" => "UserTransfer",
-                                "mode" => $mode,
-                            ],
-                            "warehouse_id" => $warehouseId,
-                            "amount" => $amount,
-                            "remark" => "{$name} {$user->id}",
-                            "force_cost" => true
+                if ($amount <= 0) continue;
+
+                $service->request("UserBill Transfer", "POST", "/users/{$user->id}/pay", [
+                    "json" => [
+                        "details" => [
+                            ["name" => $name,
+                            "plan_amount" => $amount,
+                            "charged_at" => Carbon::now("UTC"),
+                            "identifier_type" => "{$user->id}",
+                            "identifier" => "UserBillTransfer",
+                            "mode" => $mode,]
                         ],
-                    ]);
-                }
+                        "warehouse_id" => $warehouseId,
+                        "amount" => $amount,
+                        "remark" => "{$name} {$user->id}",
+                        "force_cost" => true
+                    ],
+                ]);
             }
 
             if ($this->option('step') == 3) {

@@ -62,6 +62,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
             return $this->response([], '不存在的大宗订单', 422);
         }
 
+        // TODO 该用户还有欠费账单，无法分箱
         $bills = UserBill::hasBill($delivery->order->user_id);
         if ($bills) {
             return $this->response([], '该用户还有欠费账单，无法分箱', 422);
