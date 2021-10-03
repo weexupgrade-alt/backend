@@ -53,7 +53,7 @@ class InitUserPanelData extends Command
         $this->line("Found " . count($users) . " users....");
         $warehouses = Warehouse::all();
 
-        if ($this->option('step') == 21) {
+        if ($this->option('step') == 6) {
             $start = time();
             $this->line("Sync statements... id > ".$this->option('skip'));
             $statements = \App\UserStatement::where("id", ">", $this->option('skip'))->limit(100000)->orderBy("id", "asc")->get();
@@ -90,7 +90,52 @@ class InitUserPanelData extends Command
                 $service->pushUser($user);
             }
 
-            if ($this->option('step') == 20) {
+            if ($this->option('step') == 2) {
+                $this->line("Sync invoices and statements...");
+                if ($user->balance > 0) {
+                    $name = 'USER_TRANSFER';
+                    $mode = 'once';
+                    $warehouseId = 0;
+                    $amount = abs($user->balance);
+                    $service->request("User Transfer", "POST", "/users/{$user->id}/charge", [
+                        "json" => [
+                            "warehouse_id" => $warehouseId,
+                            "amount" => $amount,
+                            "remark" => "{$name} {$user->id}",
+                            "is_online" => false,
+                        ],
+                    ]);
+                }
+            }
+
+            if ($this->option('step') == 3) {
+                $this->line("Sync invoices and statements...");
+                if ($user->balance < 0) {
+                    $name = 'USER_TRANSFER';
+                    $mode = 'once';
+                    $warehouseId = 0;
+                    $amount = abs($user->balance);
+
+                    $service->request("User Transfer", "POST", "/users/{$user->id}/pay", [
+                        "json" => [
+                            "details" => [[
+                                "name" => $name,
+                                "plan_amount" => $amount,
+                                "charged_at" => Carbon::now("UTC"),
+                                "identifier_type" => "{$user->id}",
+                                "identifier" => "UserTransfer",
+                                "mode" => $mode,
+                            ]],
+                            "warehouse_id" => $warehouseId,
+                            "amount" => $amount,
+                            "remark" => "{$name} {$user->id}",
+                            "force_cost" => true
+                        ],
+                    ]);
+                }
+            }
+
+            if ($this->option('step') == 4) {
                 $this->line("Sync bills...");
                 $name = 'USERBILL_TRANSFER';
                 $mode = 'once';
@@ -101,14 +146,14 @@ class InitUserPanelData extends Command
 
                 $service->request("UserBill Transfer", "POST", "/users/{$user->id}/pay", [
                     "json" => [
-                        "details" => [
-                            ["name" => $name,
+                        "details" => [[
+                            "name" => $name,
                             "plan_amount" => $amount,
                             "charged_at" => Carbon::now("UTC"),
                             "identifier_type" => "{$user->id}",
                             "identifier" => "UserBillTransfer",
-                            "mode" => $mode,]
-                        ],
+                            "mode" => $mode,
+                        ]],
                         "warehouse_id" => $warehouseId,
                         "amount" => $amount,
                         "remark" => "{$name} {$user->id}",
@@ -117,7 +162,7 @@ class InitUserPanelData extends Command
                 ]);
             }
 
-            if ($this->option('step') == 3) {
+            if ($this->option('step') == 5) {
                 $this->line("Sync commodity logs...");
                 $commodities = $user->commodities;
                 foreach ($commodities as $commodity) {
@@ -159,6 +204,24 @@ class InitUserPanelData extends Command
                         "outbound",
                         ["created_at" => $order->created_at]
                     );
+                }
+            }
+
+            if ($this->option('step') == 7) {
+                $this->line("Sync discounts...");
+                foreach($warehouses as $warehouse) {
+                    if ($warehouse->id == 2) continue;
+                    $service->request("User Discounts", "POST", "/discounts/u/{$user->id}/save", [
+                        "json" => [
+                            "warehouse_id" => $warehouse->id,
+                            "name" => 'handle',
+                            "product_type" => "commodity",
+                            "mode" => "default",
+                            "config_draft" => [
+                                "value" => 0.8
+                            ],
+                        ],
+                    ]);
                 }
             }
 
