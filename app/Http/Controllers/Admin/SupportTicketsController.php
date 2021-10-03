@@ -86,9 +86,6 @@ class SupportTicketsController extends BaseController
 
         if ($ticket->subcatgory && $ticket->subcatgory == '产品拍照') {
             $ticket->imageCount = count($data['images']);
-
-            $chargeManager = $ticket->getChargeManager();
-            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE, true);
         }
 
         $data = array_merge($data, [
@@ -150,7 +147,7 @@ class SupportTicketsController extends BaseController
 
             $remark .= "赔付";
 
-            $user->addBalance($amount, $remark, null);
+            $user->addBalance($amount, $remark, false, null);
 
             $ticket->compensate_status = 1;
             $ticket->compensate_time = Carbon::now()->toDateTimeString();

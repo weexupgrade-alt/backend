@@ -43,88 +43,28 @@ class HomeMiddleware
             return $this->response([], 'Unauthenticated', 401);
         }
 
+        $userId = Auth::guard('web')->user()->id;
         $route = $request->route()->getName();
 
-        if (Auth::guard('web')->user()->state == 'disabled' && $route != 'user.dashboard') {
+        $panel = app('user_panel');
+        $user = $panel->getUser($userId);
+
+        // 禁止访问
+        if (!isset($user) || $user['status'] == 'disabled') {
             $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
             return $this->response(['redirect' => 'user.dashboard'], $comment, 422);
+        }
+
+        // 限制访问
+        if ($user['status'] == 'limited') {
         }
 
         if (in_array($route, $this->except)) {
             return $next($request);
         }
 
-        $userId = Auth::guard('web')->user()->id;
-        $date = Carbon::now()->subDays(30)->toDateString();
         $fired = false;
         $message = '';
-
-        // 是否用账单
-        if ($fired == false) {
-            $userBill = UserBill::where('created_at', '<', $date)->where('user_id', $userId)->where('status', 0)->count();
-            if ($userBill) {
-                Helper::flashMessage('您有未付欠费账单，请及时续费！', 'danger');
-                $fired = true;
-            }
-            Helper::WriteLog('check_bill', 'user_id:' . $userId);
-        }
-
-        //是否有欠费无法发货的大宗订单
-        if ($fired == false) {
-            $orders = BulkOutboundOrder::where('user_id', $userId)
-                ->where('state', 'waiting_for_ship')
-                ->where('updated_at', '<', $date)
-                ->get();
-
-            $user = User::find($userId);
-            foreach ($orders as $order) {
-                $order->deliveries->each(function ($delivery) use ($order) {
-                    $delivery->current_order = $order;
-
-                    $delivery->boxes->each(function ($box) use ($order, $delivery) {
-                        $box->current_order    = $order;
-                        $box->current_delivery = $delivery;
-                    });
-                });
-            }
-            foreach ($orders as $order) {
-                if (!isset($order->price_table['sum'])) {
-                    continue;
-                }
-
-                $amount = $order->price_table['sum'];
-
-                if ($user->hasEnoughAmount($amount)) {
-                    continue;
-                }
-
-                $message .= '大宗订单:' . $order->orderId . "总金额:" . $amount . ", ";
-                Helper::flashMessage('您已欠费，请及时续费！！', 'danger');
-                $fired = true;
-            }
-        }
-
-        //是否有欠费无法发货的小包订单
-        if ($fired == false) {
-            $orders = OutboundOrder::where('user_id', $userId)->where('state', 'uncharged')
-                ->where('updated_at', '<', $date)
-                ->get();
-            foreach ($orders as $order) {
-                if (!isset($order->price_table['sum'])) {
-                    continue;
-                }
-
-                $amount = $order->price_table['sum'];
-
-                if ($order->user->hasEnoughAmount($amount)) {
-                    continue;
-                }
-
-                $message .= '小包订单:' . $order->orderId . "总金额:" . $amount . ", ";
-                Helper::flashMessage('您已欠费，请及时续费！！！', 'danger');
-                $fired = true;
-            }
-        }
 
         if ($fired) {
             if (!$message) {

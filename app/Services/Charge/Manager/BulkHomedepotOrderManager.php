@@ -32,15 +32,10 @@ class BulkHomedepotOrderManager extends BulkOutboundOrderManager
             }
         }
 
-        $discount = $this->getProcessingChargeDiscount();
-        $operator = $discount > 0 ? "+"  : "-";
-        $discount = $discount !== null ? abs($discount) : null;
-        $discount = $discount * $this->chargeable->deliveryBoxes()->count();
-
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [
-                'value' => $discount,
-                'operator' => $operator
+                'value' => $this->getProcessingChargeDiscount(),
+                'operator' => "*"
             ]
         ]);
     }

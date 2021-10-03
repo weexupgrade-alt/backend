@@ -36,7 +36,7 @@ class ChargeDetail extends Model implements Auditable
         return $this->belongsTo(User::class);
     }
 
-    public static function transformByChargeItem(ChargeItem $chargeItem, $userId, $paid = false)
+    public static function transformByChargeItem(ChargeItem $chargeItem, $userId, $paid = true)
     {
         $price = $chargeItem->price();
         $now = Carbon::now();
@@ -55,40 +55,5 @@ class ChargeDetail extends Model implements Auditable
         }
 
         return $chargeDetail;
-    }
-
-    public static function charge($userId, $chargeableId, $chargeableType, $msg = '', $meta = [])
-    {
-        \DB::transaction(function () use ($userId, $chargeableId, $chargeableType, $msg, $meta) {
-            $details = self::where('user_id', $userId)
-                ->where('chargeable_type', $chargeableType)
-                ->where('chargeable_id', $chargeableId)
-                ->get();
-
-            $chargeable = null;
-            $orderId = null;
-            $user = null;
-            $totalCharge = 0;
-
-            foreach ($details as $detail) {
-                if ($user == null) {
-                    $user = $detail->user;
-                }
-                if ($chargeable == null) {
-                    $chargeable = $detail->chargeable;
-                    if (method_exists($chargeable, 'getOrderId')) {
-                        $orderId = $chargeable->getOrderId();
-                    }
-                }
-
-                $totalCharge += $detail->plan_amount;
-
-                $detail->amount = $detail->plan_amount;
-                $detail->paid_at = Carbon::now();
-                $detail->save();
-            }
-
-            $user->deduceBalance($totalCharge, $msg, $orderId, $meta);
-        });
     }
 }

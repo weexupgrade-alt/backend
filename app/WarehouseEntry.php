@@ -316,6 +316,7 @@ class WarehouseEntry extends AppModel implements Auditable
                 $this->save();
 
                 $manager = $this->getChargeManager();
+                $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
                 $manager->doCharge();
             }
 

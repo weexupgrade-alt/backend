@@ -47,8 +47,155 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $order = \App\BulkOutboundOrder::where('orderId', 'B822962107200001')->first();
+        $order = \App\BulkOutboundOrder::find(429636);
+        foreach ($order->deliveries as $deliveryIndex => $delivery) {
+            try {
+                $channel = $delivery->getShippingChannel();
 
+                foreach ($delivery->boxes as $boxIndex => $box) {
+                    if ($box->label_image_url) continue;
+
+                    $channel = $channel ?: $delivery->getShippingChannel();
+                    $boxIndex = $boxIndex ?: $box->id;
+
+                    $adapter = new \App\BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                    $api = $delivery->getChannelApi($channel, $adapter);
+
+                    // 三方支付
+                    if ($delivery->isBillThirdParty()) {
+                        $api->setBillThirdPartyInApi($delivery->order->type);
+                    }
+
+                    try {
+                        $result = $api->getLabel();
+                    } catch (LogicException $exception) {
+                        throw new LogicException(
+                            '箱子' . ($boxIndex + 1) . '：' . $exception->getMessage()
+                        );
+                    }
+
+                    $box->tracking_no = $result['trackingNumber'];
+                    $box->label_image_url = $result['labelUrl'];
+
+                    $box->meta = array_merge($box->meta ?? [], ['ups_label' => true]);
+
+                    $box->save();
+                }
+            } catch (LogicException $exception) {
+                throw new LogicException(__("exceptions.delivery-error", [
+                    'deliveryIndex' => ($deliveryIndex + 1),
+                    'message' => $exception->getMessage()
+                ]));
+            }
+        }
+        exit();
+        $commodityIds = \App\Commodity::whereIn("id", \App\Commodity::all()->pluck("id"))->where(function ($query) {
+            $query->whereHas("stacks", function ($q) {
+                $q->where("count", ">", 0);
+            })->orWhereHas("racks", function ($q) {
+                $q->where("count", ">", 0);
+            });
+        })->get()->pluck("id");
+        $commodities = \App\Commodity::whereNotIn("id", $commodityIds)->get()->pluck("id");
+        $this->line(json_encode($commodities));
+
+        exit();
+        $users = \App\User::whereNotNull('discounts')->get();
+        foreach ($users as $user) {
+            $discounts = $user->discounts;
+            if (isset($discounts["USPS_FC_PACKAGE"])) continue;
+            foreach ($discounts as $key => $discount) {
+                if (!$discount) continue;
+                if (is_array($discount)) $discount = json_encode($discount);
+                $this->line("{$user->id},{$key},{$discount}");
+            }
+        }
+        exit();
+        $storages = [
+            ['8100500003', '2851', 1],
+        ];
+        foreach ($storages as $storage) {
+            $barcode = $storage[0];
+            $userId = substr($barcode, 0, 5);
+            $warehouseId = $storage[2];
+
+            $query = \App\Commodity::where('user_id', $userId);
+            if ($barcode) {
+                $query = $query->where('barCode', $barcode);
+            }
+            $commodity = $query->first();
+
+            if (is_null($commodity)) {
+                $this->error("{$userId},{$barcode},{$warehouseId} not found");
+                continue;
+            }
+
+            try {
+                $quantity = $commodity->totalCountByWarehouse($warehouseId);
+                if ($quantity <= 0) continue;
+                $this->line("Clear {$userId},{$barcode},{$warehouseId}...{$quantity}");
+                $commodity->deduceCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId, "MANUAL");
+            } catch (\Exception $e) {
+                $this->error("{$userId},{$barcode},{$warehouseId} not found");
+                $this->error($e->getMessage());
+            }
+        }
+        exit();
+
+        \DB::transaction(function () {
+            $order = \App\BulkOutboundOrder::where('orderId', 'B822962107200001')->first();
+
+            if (!isset($order->priceTable['sum'])) {
+                throw new LogicException('订单无法计算价格');
+            }
+
+            $order->saveStateTable();
+            $order->savePriceTable();
+            $order->state = \App\BulkOutboundOrder::STATE_FINISHED;
+            $order->save();
+
+            // 保存价目明细
+            $chargeManager = $order->getChargeManager();
+            $chargeManager->doCharge();
+
+            \App\MessageHelper::createBulkOutboundOrderShippedMessage($order->user_id, $order->getOrderId());
+        });
+
+        exit();
+
+
+        $orders = \App\BulkOutboundOrder::where('user_id', 82161)
+            // ->where('type', 'wayfair')
+            // ->where('warehouse_id', 2)
+            ->where('created_at', '>=', '2021-08-16 00:00:00')
+            ->where('created_at', '<', '2021-09-22 00:00:00')
+            ->where('state', \App\BulkOutboundOrder::STATE_FINISHED)
+            ->get();
+        foreach ($orders as $key => $order) {
+            if ($key == 0) {
+                $this->line("ID,OrderID,UserID,Type,SKU,Tracking,State,CreatedAt,WarehouseID");
+            }
+            $this->line($order->id . ',' .
+                $order->orderId . ',' .
+                $order->user_id . ',' .
+                $order->type . ',' .
+                $order->skus() . ',' .
+                $order->trackings() . ',' .
+                $order->state . ',' .
+                $order->created_at . ',' .
+                $order->warehouse_id);
+        }
+        exit();
+
+        $histories = \App\BulkStorageHistory::where('user_id', 81365)->whereNull('released_at')->get();
+        foreach ($histories as $history) {
+            $container = \App\BulkWarehouseStorage::find($history->container_id);
+            if (!$container->user_id) {
+                $history->update([
+                    'released_at' => Carbon::now(),
+                ]);
+            }
+        }
         exit();
 
         $statements = \App\UserStatement::where('created_at', '>=', '2021-06-28 11:30:34')
@@ -159,20 +306,6 @@ class SendShippingRequest extends Command
                 }
             }
             $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
-        }
-        exit();
-
-        $orders = \App\BulkOutboundOrder::where('user_id', 82229)
-            // ->where('type', 'wayfair')
-            ->where('warehouse_id', 2)
-            ->where('created_at', '>=', '2021-07-24 00:00:00')
-            ->where('created_at', '<', '2021-07-28 00:00:00')
-            ->get();
-        foreach ($orders as $key => $order) {
-            if ($key == 0) {
-                $this->line("ID,OrderID,UserID,Type,SKU,Tracking,State,CreatedAt,WarehouseID");
-            }
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->user_id . ',' . $order->type . ',' . $order->skus() . ',' . $order->trackings() . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
         }
         exit();
 

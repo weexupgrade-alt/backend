@@ -33,7 +33,12 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
             }
         }
 
-        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge);
+        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge, [
+            'discount' => [
+                'value' => $this->getChangeBarcodeChargeDiscount(),
+                'operator' => "*"
+            ]
+        ]);
     }
 
     public function getHandleCharge()
@@ -56,13 +61,10 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
         $perTrayCharge = 5;
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        $discount = $this->getProcessingChargeDiscount();
-        $operator = $discount > 0 ? "+"  : "-";
-        $discount = $discount !== null ? abs($discount) : null;
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [
-                'value' => $discount,
-                'operator' => $operator
+                'value' => $this->getProcessingChargeDiscount(),
+                'operator' => "*"
             ]
         ]);
     }

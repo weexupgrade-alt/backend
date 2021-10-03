@@ -102,21 +102,6 @@ class SupportTicket extends AppModel implements Auditable
         }
     }
 
-    // IChargeable implements
-    public function getChargeManager()
-    {
-        if (!$this->chargeManager) {
-            $this->chargeManager = new SupportTicketManager($this);
-        }
-        return $this->chargeManager;
-    }
-
-    // IChargeable implements
-    public function getOrderId()
-    {
-        return null;
-    }
-
     public static function calcTicketId($user_id)
     {
         $today = date('Ymd');

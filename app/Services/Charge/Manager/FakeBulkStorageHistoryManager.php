@@ -52,7 +52,7 @@ class FakeBulkStorageHistoryManager extends ChargeManager
     {
         $totalPrice = $this->totalPrice();
         $message = '仓库' . $this->warehouseCode . ' 大宗储位仓租扣费' . $this->containerId;
-        return $this->executeAtomicCharge($totalPrice, $message);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, true);
     }
 
     public function createUserBillPeriodically()
@@ -66,11 +66,6 @@ class FakeBulkStorageHistoryManager extends ChargeManager
             'remark' => $message,
             'amount' =>  $totalPrice
         ]);
-    }
-
-    public function getStorageChargeDiscount()
-    {
-        return $this->getChargeOwner()->getDiscount('', 'bulk_storage_charge_discount');
     }
 
     public function getStorageCharge()
@@ -95,19 +90,9 @@ class FakeBulkStorageHistoryManager extends ChargeManager
             $this->containerId
         ]));
 
-        $discountPerItem = $this->getStorageChargeDiscount();
-        $operator = $discountPerItem > 0 ? "+"  : "-";
-        $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
-
         $charge = $pricePerDay * $this->costTerm;
-        $discount = $discountPerItem * $this->costTerm;
 
-        return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
-            'discount' => [
-                'value' => $discount,
-                'operator' => $operator
-            ]
-        ]);
+        return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge);
     }
 
     public function syncChargeDetails($paidNow = true)

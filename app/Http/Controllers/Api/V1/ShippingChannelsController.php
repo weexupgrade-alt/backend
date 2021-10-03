@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Commodity;
+use Auth;
 use App\Exceptions\LogicException;
 use App\OrderAddress;
 use App\OutboundOrder;
@@ -22,6 +24,7 @@ class ShippingChannelsController extends ApiController
     {
         $key = request('key');
         $erpName = request('erp_name');
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
 
         if (!$erpName) {
             return response()->json(['message' => 'ERP名称必须填写'], 400);
@@ -31,9 +34,10 @@ class ShippingChannelsController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $channels = ShippingChannel::all()->filter(function (ShippingChannel $channel) {
-            return $channel->getAttribute('disabled') != 'true';
-        });
+        $channels = ShippingChannel::all(Auth::user()->id, $warehouseId)
+            ->filter(function (ShippingChannel $channel) {
+                return $channel->getAttribute('disabled') != 'true';
+            });
 
         if ($key) {
             $channels = $channels->filter(function (ShippingChannel $channel) use ($key) {
@@ -53,16 +57,16 @@ class ShippingChannelsController extends ApiController
         return response()->json($channels);
     }
 
-
     public function ShippingChargeCalculate(Request $request)
     {
         $countryCode = $request->json('country_code');
-        $postalCode  = $request->json('postal_code');
-        $weight      = $request->json('weight');
-        $length      = $request->json('length');
-        $height      = $request->json('height');
-        $width       = $request->json('width');
-        $state       = $request->json('state');
+        $postalCode = $request->json('postal_code');
+        $weight = $request->json('weight');
+        $length = $request->json('length');
+        $height = $request->json('height');
+        $width = $request->json('width');
+        $state = $request->json('state');
+        $warehouseId = $request->json('warehouse_id', Commodity::currentWarehouse());
 
         if (!$countryCode) {
             throw new LogicException('未填写国家代码');
@@ -97,7 +101,10 @@ class ShippingChannelsController extends ApiController
             throw new LogicException('未填写高');
         }
 
-        $channels = ShippingChannel::all()->filter(function (ShippingChannel $channel) {
+        $channels = ShippingChannel::all(
+            Auth::user()->id,
+            $warehouseId
+        )->filter(function (ShippingChannel $channel) {
             return $channel->getAttribute('disabled') != 'true';
         })->filter(function (ShippingChannel $channel) {
             return $channel->getAttribute('key') !== 'PAC_SS';

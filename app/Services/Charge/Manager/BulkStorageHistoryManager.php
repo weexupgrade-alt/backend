@@ -9,6 +9,7 @@ use App\BulkStorageBoxItem;
 use App\Services\Notify\Feishu;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use Carbon\Carbon;
 
@@ -51,7 +52,7 @@ class BulkStorageHistoryManager extends ChargeManager
 
     private function getWarehouseCode()
     {
-        $warehouse = Warehouse::find($this->chargeable->container->warehouse_id);
+        $warehouse = Warehouse::find($this->meta['warehouse_id']);
         return $warehouse->code;
     }
 
@@ -69,7 +70,7 @@ class BulkStorageHistoryManager extends ChargeManager
         $totalPrice = $this->totalPrice();
         $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
 
-        return $this->executeAtomicCharge($totalPrice, $message);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, true);
     }
 
     public function doChargeSuccess()
@@ -94,9 +95,16 @@ class BulkStorageHistoryManager extends ChargeManager
         $this->refreshPaidAt();
     }
 
+    // 大宗仓储费折扣
     public function getStorageChargeDiscount()
     {
-        return $this->chargeable->user->getDiscount('', 'bulk_storage_charge_discount');
+        $chargeable = $this->chargeable;
+        return $chargeable->user->getDiscount(
+            $chargeable->container->warehouse_id,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_MONTH
+        );
     }
 
     public function getStorageCharge()

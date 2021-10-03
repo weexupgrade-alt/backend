@@ -4,6 +4,7 @@ namespace App\Console;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Console\Commands\UserPanel\InitUserPanelData;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
@@ -31,8 +32,6 @@ use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\SystemReconcile;
-use App\Console\Commands\Test\TestConcurrent;
-use App\Console\Commands\Test\TestPayBills;
 
 class Kernel extends ConsoleKernel
 {
@@ -53,6 +52,8 @@ class Kernel extends ConsoleKernel
 
         CopyUserStatementRecord::class,
         TimingTask::class,
+
+        InitUserPanelData::class,
 
         //微信
         UpdateWechatOfficalMenu::class,
@@ -76,10 +77,6 @@ class Kernel extends ConsoleKernel
         SendShippingRequest::class,
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
-
-        //test
-        TestConcurrent::class,
-        TestPayBills::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,

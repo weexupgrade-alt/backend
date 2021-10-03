@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
+use App\ChargeDetail;
 use App\Exceptions\UserStatementException;
 use App\UserBill;
 use Carbon\Carbon;
@@ -13,6 +14,7 @@ use App\Exceptions\LogicException;
 use App\Services\ExcelWriter\UserStatementWriter;
 use App\User;
 use App\Commodity;
+use App\Services\UserPanel\UserPanelService;
 
 class UserStatementsController extends BaseController
 {
@@ -126,14 +128,11 @@ class UserStatementsController extends BaseController
             throw new LogicException('请输入调整金额');
         }
 
-        if ($amount > 0) {
-            $user->addBalance($amount, $remark, $orderId);
-        } elseif ($amount < 0) {
-            try {
-                $user->deduceBalance(-$amount, $remark, $orderId);
-            } catch (UserStatementException $exception) {
-                throw new LogicException($exception->getMessage());
-            }
+        try {
+            // amount大于0则正常充值，amount小于0则传负数，反向补充扣费
+            $user->addBalance($amount, $remark, false, $orderId);
+        } catch (UserStatementException $exception) {
+            throw new LogicException($exception->getMessage());
         }
 
         return $this->response();

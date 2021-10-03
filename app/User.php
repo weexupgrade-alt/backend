@@ -2,8 +2,9 @@
 
 namespace App;
 
-use App\Exceptions\UserStatementException;
+use App\Exceptions\ChargeException;
 use App\Interfaces\RoleUserContract;
+use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
@@ -259,15 +260,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->creditPlusAmount() >= $amount;
     }
 
-    public function getDiscount($shippingChannelKey, $discountTypeKey)
+    public function getDiscount($warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
     {
-        $discounts = $this->discounts;
-
-        if (isset($discounts[$discountTypeKey])) {
-            return $discounts[$discountTypeKey];
-        } else {
-            return null;
-        }
+        $service = app('user_panel');
+        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $shippingChannelKey);
     }
 
     public function updateDiscount($discounts, $submitterId)
@@ -296,141 +292,38 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         }
     }
 
-    // TODO 计扣费服务迁移 防止依赖异常 临时方法
-    public function deduceBalanceQuietly($amount, $remark, $orderId = null, $meta = null)
-    {
-        return $this->deduceBalance($amount, $remark, $orderId, $meta, true);
-    }
-
     //扣减余额 生成流水记录
-    public function deduceBalance($amount, $remark, $orderId = null, $meta = null, $noThrow = false)
-    {
-        return \DB::transaction(function () use ($amount, $remark, $orderId, $meta, $noThrow) {
-            $user = self::where('id', $this->id)
-                ->lockForUpdate()
-                ->first();
-
-            $beforeAmount = $user->balance;
-            $afterAmount = $user->balance - $amount;
-
-            if (!$this->hasEnoughAmount($amount)) {
-                MessageHelper::createInsufficientBalanceDelivery($this->id, $beforeAmount, $orderId, $amount);
-
-                if ($noThrow) {
-                    return false;
-                }
-
-                throw new UserStatementException(__('exceptions.deduce-balance-failed', ['beforeAmount' => $beforeAmount, 'credit' => $this->credit, 'amount' => $amount, 'remark' => $remark]));
-            }
-
-            // 保存新余额
-            $this->balance = $user->balance = $afterAmount;
-            $user->save();
-
-            // 余额少于用户设置
-            $userSettingLowerThan = $this->balance_lower_than;
-            if ($userSettingLowerThan && $afterAmount < $userSettingLowerThan) {
-                MessageHelper::createLowerThanBalanceMessage(
-                    $this->id,
-                    $userSettingLowerThan
-                );
-            }
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->out = $amount;
-            $statement->remark = $remark;
-            $statement->user_id = $this->id;
-            $statement->meta = $meta;
-
-            if (isset($orderId)) {
-                $statement->order_id = $orderId;
-            }
-
-            $statement->save();
-
-            return true;
-        }, 3);
-    }
-
-    //扣减余额 生成流水记录
-    public function deduceBalanceV1($amount, $remark, $orderId = null, $meta = null, $noThrow = false)
-    {
-        return \DB::transaction(function () use ($amount, $remark, $orderId, $meta, $noThrow) {
-            $beforeAmount = $this->balance;
-            $afterAmount = $this->balance - $amount;
-
-            if (!$this->hasEnoughAmount($amount)) {
-                MessageHelper::createInsufficientBalanceDelivery($this->id, $beforeAmount, $orderId, $amount);
-
-                if ($noThrow) {
-                    return false;
-                }
-
-                throw new UserStatementException(__('exceptions.deduce-balance-failed', ['beforeAmount' => $beforeAmount, 'credit' => $this->credit, 'amount' => $amount, 'remark' => $remark]));
-            }
-
-            // 保存新余额
-            $this->balance = $afterAmount;
-            $this->save();
-
-            // 余额少于用户设置
-            $userSettingLowerThan = $this->balance_lower_than;
-            if ($userSettingLowerThan && $afterAmount < $userSettingLowerThan) {
-                MessageHelper::createLowerThanBalanceMessage(
-                    $this->id,
-                    $userSettingLowerThan
-                );
-            }
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->out = $amount;
-            $statement->remark = $remark;
-            $statement->user_id = $this->id;
-            $statement->meta = $meta;
-
-            if (isset($orderId)) {
-                $statement->order_id = $orderId;
-            }
-
-            $statement->save();
-
-            return true;
-        });
+    public function deduceBalance(
+        $warehouseId,
+        $mode,
+        $chargeDetails,
+        $amount,
+        $remark,
+        $orderId = null,
+        $tracking = null,
+        $meta = null,
+        $forceCost = false
+    ) {
+        $panel = app('user_panel');
+        $panel->pay(
+            $this,
+            $warehouseId,
+            $mode,
+            $chargeDetails,
+            $amount,
+            $orderId,
+            $tracking,
+            $remark,
+            $meta,
+            $forceCost
+        );
     }
 
     //增加余额 生成流水记录
-    public function addBalance($amount, $remark, $orderId = null)
+    public function addBalance($amount, $remark, $isOnline = true, $orderId = null, $meta = null)
     {
-        \DB::transaction(function () use ($amount, $remark, $orderId) {
-            $user = self::where('id', $this->id)
-                ->lockForUpdate()
-                ->first();
-
-            $beforeAmount = $user->balance;
-            $afterAmount = $user->balance + $amount;
-
-            $this->balance = $user->balance = $afterAmount;
-            $user->save();
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->in = $amount;
-            $statement->remark = $remark;
-            $statement->user_id = $this->id;
-            $statement->order_id = $orderId ?? null;
-            $statement->save();
-
-            // 清理账单
-            $bills = UserBill::where('user_id', $this->id)
-                ->where('status', 0)
-                ->get();
-            $this->payUserBills($bills);
-        });
+        $panel = app('user_panel');
+        $panel->charge($this, $amount, $isOnline, $orderId, $remark, $meta);
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();
@@ -450,129 +343,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             }
         } catch (\Exception $exception) {
             Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
-        }
-    }
-
-    public function payUserBills($bills)
-    {
-        if (!$bills) {
-            return;
-        }
-
-        $credit = $this->creditPlusAmount();
-
-        foreach ($bills as $bill) {
-            $user = self::where('id', $this->id)
-                ->lockForUpdate()
-                ->first();
-
-            $beforeAmount = $user->balance;
-            $afterAmount = $user->balance - $bill->amount;
-
-            if ($credit < $bill->amount) {
-                continue;
-            }
-
-            $credit -= $bill->amount;
-
-            $bill->status = 1;
-            $bill->save();
-
-            $user->balance = $afterAmount;
-            $user->save();
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->out = $bill->amount;
-            $statement->remark = $bill->remark . '。欠费账单编号：' . $bill->id;
-            $statement->user_id = $user->id;
-            $statement->save();
-        }
-    }
-
-    //增加余额 生成流水记录
-    public function addBalanceV1($amount, $remark, $orderId = null)
-    {
-        \DB::transaction(function () use ($amount, $remark, $orderId) {
-            $user = self::where('id', $this->id)
-                ->lockForUpdate()
-                ->first();
-
-            $beforeAmount = $user->balance;
-            $afterAmount = $user->balance + $amount;
-
-            $user->balance = $afterAmount;
-            $user->save();
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->in = $amount;
-            $statement->remark = $remark;
-            $statement->user_id = $this->id;
-            $statement->order_id = $orderId ?? null;
-            $statement->save();
-
-            // 清理账单
-            $bills = UserBill::where('user_id', $this->id)
-                ->where('status', 0)
-                ->get();
-            $this->payUserBillsV1($bills);
-        });
-
-        try {
-            $wxUser = WxUser::where('user_id', $this->id)->first();
-            if ($wxUser) {
-                $wechatService = new WeChatService();
-                $params = [
-                    'first' => ['value' => '支付成功'],
-                    'keyword1' => '',
-                    'keyword2' => ['value' => $amount],
-                    'keyword3' => [
-                        'value' => Carbon::now()->toDateTimeString(),
-                    ],
-                ];
-
-                $templateId = config('weixin.template.pay_notice');
-                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
-            }
-        } catch (\Exception $exception) {
-            Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
-        }
-    }
-
-    public function payUserBillsV1($bills)
-    {
-        if (!$bills) {
-            return;
-        }
-
-        $credit = $this->creditPlusAmount();
-
-        foreach ($bills as $bill) {
-            $beforeAmount = $this->balance;
-            $afterAmount = $this->balance - $bill->amount;
-
-            if ($credit < $bill->amount) {
-                continue;
-            }
-
-            $credit -= $bill->amount;
-
-            $bill->status = 1;
-            $bill->save();
-
-            $this->balance = $afterAmount;
-            $this->save();
-
-            $statement = new UserStatement();
-            $statement->beforeAmount = $beforeAmount;
-            $statement->afterAmount = $afterAmount;
-            $statement->out = $bill->amount;
-            $statement->remark = $bill->remark . '。欠费账单编号：' . $bill->id;
-            $statement->user_id = $this->id;
-            $statement->save();
         }
     }
 
@@ -634,7 +404,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         if ($user) {
             $user->addBalance(
                 50,
-                '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢'
+                '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢',
+                false
             );
             $this->recommend_reward_status = 1;
             $this->save();
@@ -655,5 +426,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+
+        self::created(function ($model) {
+            $panel = app('user_panel');
+            $panel->pushUser($model);
+        });
     }
 }

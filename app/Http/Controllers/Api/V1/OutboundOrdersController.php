@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Commodity;
 use Illuminate\Http\Request;
 use App\DirectOrder;
 use App\OrderAddress;
@@ -161,8 +162,14 @@ class OutboundOrdersController extends ApiController
     {
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
+        $orderData = $request->only(['ref_no', 'is_package', 'erp_name', 'erp_order_id', 'shop_name', 'shipping_channel_key', 'remark']);
+        $warehouseId = $request->input('warehouse_id');
 
-        $shippingChannel = ShippingChannel::get($request->json('shipping_channel_key'));
+        $shippingChannel = ShippingChannel::get(
+            $request->json('shipping_channel_key'),
+            Auth::user()->id,
+            $warehouseId
+        );
         $shippingChannel->mergeUserConfigChannels('outbound_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
@@ -172,9 +179,6 @@ class OutboundOrdersController extends ApiController
         if (!$shippingChannel->canUseChannel("outbound_order", Auth::user()->id)) {
             throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
-
-        $orderData = $request->only(['ref_no', 'is_package', 'erp_name', 'erp_order_id', 'shop_name', 'shipping_channel_key', 'remark']);
-        $warehouseId = $request->input('warehouse_id');
 
         if (!isset($orderData['erp_name']) || !isset($orderData['erp_order_id'])) {
             return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
@@ -309,7 +313,11 @@ class OutboundOrdersController extends ApiController
             return response()->json(['message' => 'warehouse_id required.'], 400);
         }
 
-        $channels =  ShippingChannel::channelsByKeys(DirectOrder::channelKeys())->map(function ($channel) {
+        $channels =  ShippingChannel::channelsByKeys(
+            DirectOrder::channelKeys(),
+            Auth::user()->id,
+            $warehouseId
+        )->map(function ($channel) {
             $obj = $channel->toArray();
             $obj['errors'] = [];
             return $obj;
@@ -323,7 +331,11 @@ class OutboundOrdersController extends ApiController
             }
         }
 
-        $shippingChannel = ShippingChannel::get($shippingChannelkey);
+        $shippingChannel = ShippingChannel::get(
+            $shippingChannelkey,
+            Auth::user()->id,
+            $warehouseId
+        );
         $shippingChannel->mergeUserConfigChannels('direct_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true' || $status == 0) {

@@ -22,6 +22,7 @@ class ChargeManager
     protected $selectNames = [];
     // 默认使用一次性收费项
     protected $chargeTerm = 'at_once';
+    protected $invoices = [];
     protected $priceTable = null;
     protected $meta = [];
 
@@ -78,6 +79,17 @@ class ChargeManager
 
     public function meta()
     {
+        return $this->meta;
+    }
+
+    public function setMeta($newArray)
+    {
+        if (empty($this->meta)) {
+            $this->meta = [];
+        }
+
+        $this->meta = array_merge($this->meta, $newArray);
+
         return $this->meta;
     }
 
@@ -172,12 +184,8 @@ class ChargeManager
     {
     }
 
-    public function doChargeFailed()
-    {
-    }
-
     // 执行完整的计扣费操作
-    public function doCharge($chargeType = null, $hasBill = false, $paidNow = true)
+    public function doCharge($chargeType = null)
     {
         $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
@@ -186,46 +194,25 @@ class ChargeManager
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
         }
 
-        \DB::transaction(function () use ($chargeType, $hasBill, $paidNow) {
+        \DB::transaction(function () use ($chargeType) {
             // 设置计费类型
             $this->setChargeTerm($chargeType);
 
             // 部分需要用到的数据(如:meta)在计费过程中才产生，先计一次费
             $totalPrice = $this->totalPrice();
-            $user = $this->getChargeOwner();
 
             if ($totalPrice == 0) {
                 return;
             }
 
-            // 只计费不扣费
-            if (!$paidNow) {
-                $this->syncChargeDetails($paidNow);
-                return;
-            }
+            // 保存ChargeDetail
+            $this->syncChargeDetails();
 
             // 尝试扣费
-            if (!$this->executeChargeSelected()) {
-                // 扣费失败副作用
-                $this->doChargeFailed();
-
-                // 扣费失败且无账单，抛出异常
-                if (!$hasBill) {
-                    $balance = $user->balance;
-                    $credit = $user->credit;
-
-                    throw new ChargeException("客户余额和信用额度不足，无法扣费，客户余额为：{$balance} ，信用额度：{$credit}，尝试扣款金额：{$totalPrice}");
-                }
-
-                // 扣费失败且有账单
-                $this->createUserBillSelected();
-                return;
-            }
+            $this->executeChargeSelected();
 
             // 扣费成功副作用
             $this->doChargeSuccess();
-            // 扣费成功，保存ChargeDetail
-            $this->syncChargeDetails($paidNow);
         });
 
         // 计扣费后必然执行
@@ -263,7 +250,7 @@ class ChargeManager
     }
 
     // 同步计费结果到 ChargeDetail
-    public function syncChargeDetails($paidNow = true)
+    public function syncChargeDetails()
     {
         $chargeItems = $this->chargeItemsSelected();
 
@@ -272,18 +259,30 @@ class ChargeManager
         }
 
         $userId = $this->getChargeOwner()->id;
+        $this->invoices = [];
 
         foreach ($chargeItems as $chargeItem) {
-            $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId, $paidNow);
+            $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
 
             if ($this->isAtOnce()) {
-                $this->chargeable->chargeDetails()->updateOrCreate([
+                $this->invoices[] = $this->chargeable->chargeDetails()->updateOrCreate([
                     'name' => $chargeItem->name(),
                     'user_id' => $userId,
                 ], $chargeDetail);
             } else {
-                $this->chargeable->chargeDetails()->create($chargeDetail);
+                $this->invoices[] = $this->chargeable->chargeDetails()->create($chargeDetail);
             }
+        }
+    }
+
+    public function getMode()
+    {
+        if ($this->isPeriodically()) {
+            return 'cycle';
+        } elseif ($this->isMutiple()) {
+            return 'muti';
+        } else {
+            return 'once';
         }
     }
 
@@ -316,15 +315,22 @@ class ChargeManager
         return false;
     }
 
-    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null)
+    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null, $force = false)
     {
-        $redis = Redis::connection();
-        $mutex = new PredisMutex([$redis], "execute-atomic-charge");
+        if (empty($this->invoices)) {
+            throw new ChargeException("Empty chargeDetails error.");
+        }
 
-        return $mutex->synchronized(function () use ($totalPrice, $message, $orderId, $meta) {
-            $chargeOwner = $this->getChargeOwner();
-            return $chargeOwner->deduceBalanceQuietly($totalPrice, $message, $orderId, $meta);
-        });
+        return $this->getChargeOwner()->deduceBalance(
+            $this->meta()['warehouse_id'],
+            $this->getMode(),
+            $this->invoices,
+            $totalPrice,
+            $message,
+            $orderId,
+            $meta,
+            $force
+        );
     }
 
     public function createUserBillSelected()
@@ -515,12 +521,6 @@ class ChargeManager
 
     // 自提费
     public function getPickUpSelfCharge()
-    {
-        return null;
-    }
-
-    // 滞纳金
-    public function getLatePaymentCharge()
     {
         return null;
     }

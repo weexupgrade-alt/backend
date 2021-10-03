@@ -133,24 +133,33 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->orderQuery()->find($id);
 
-        $order->load(
-            [
-                'deliveries.items.storageItems.box.container',
-                'deliveries.items.commodity.storageItems.box.container',
-                'deliveries.boxes.items.commodity',
-                'deliveries.boxes.packingMaterial',
-                'deliveries.shipTo',
-            ]
-        );
+        $order->load([
+            'deliveries.items.storageItems.box.container',
+            'deliveries.items.commodity.storageItems.box.container',
+            'deliveries.boxes.items.commodity',
+            'deliveries.boxes.packingMaterial',
+            'deliveries.shipTo',
+        ]);
 
         $order->deliveries->each(function ($delivery) use ($order) {
             $delivery->current_order = $order;
 
             $delivery->boxes->each(function ($box) use ($order, $delivery) {
-                $box->current_order    = $order;
+                $box->current_order = $order;
                 $box->current_delivery = $delivery;
             });
         });
+
+        if (isset($order->price_table['items'])) {
+            $priceTable = $order->price_table;
+            foreach ($priceTable['items'] as $key => $item) {
+                unset($item['base']);
+                unset($item['operation']);
+                $priceTable['items'][$key] = $item;
+            }
+            $order->price_table = $priceTable;
+        }
+
         $packingMaterials = PackingMaterial::all();
         return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }

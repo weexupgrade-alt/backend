@@ -84,7 +84,7 @@
     </table>
 @endcomponent
 
-@include('components.price-table', ['priceTable' => $order->userViewPriceTable()])
+@include('components.price-table', ['priceTable' => $order->userViewPriceTable(), 'hideDiscount' => true])
 
 @component('components.panel', ['title' => trans('outbound-orders.outbound-order-commodities')])
     <table style="word-break:break-word;width:100%;">

@@ -52,7 +52,7 @@ trait HasPriceTable
         if (isset($this->attributes['addtion_price_table']) && $this->attributes['addtion_price_table']) {
             $table = json_decode($this->attributes['addtion_price_table'], true);
             $res = [];
-            foreach($table as $key => $item) {
+            foreach ($table as $key => $item) {
                 $res[$key] = array_values($item);
             }
             return $res;

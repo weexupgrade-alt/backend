@@ -107,21 +107,7 @@ class RegisterController extends Controller
         ]);
 
         if ($user) {
-            $allShipChannels   = config('shipping.channels');
-            $default_discounts = [];
-
-            foreach ($allShipChannels as $channelKey => $value) {
-                $channel = ShippingChannel::get($channelKey);
-                if ($channelKey != "PAC_SS" && !$channel->isPlusPackage()) {
-                    $channelDiscount = ["processing_charge_discount" => 0.2];
-                    $default_discounts[$channelKey] = $channelDiscount;
-                }
-            }
-
-            $user->updateDiscount($default_discounts, 0);
-            $user->reviewDiscount(0);
             $url = route('home.verify-email', ['token' => $user->email_verify_token]);
-
             Mail::to($user->email)->send(new UserRegister($user, $url));
         }
 

@@ -16,7 +16,7 @@ class ShopifyService
             ->first();
 
         if (!$token) {
-            throw new \App\Http\Exceptions\LogicException('尚未绑定 Shopify');
+            throw new \App\Exceptions\LogicException('尚未绑定 Shopify');
         }
 
         $config = [

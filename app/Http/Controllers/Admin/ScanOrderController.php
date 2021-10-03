@@ -42,8 +42,6 @@ class ScanOrderController extends BaseController
 
         if ($orders->isNotEmpty()) {
             $collect = $orders->getCollection()->makeHidden([
-                'shipping_charge_discount',
-                'processing_charge_discount',
                 'fule_rate',
                 'service_charge_rate',
                 'price_table',

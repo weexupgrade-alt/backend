@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Message;
+use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Support\ServiceProvider;
 use PayPal\Auth\OAuthTokenCredential;
@@ -54,6 +55,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('message_server', function () {
             return new Message();
+        });
+
+        $this->app->singleton('user_panel', function () {
+            return new UserPanelService();
         });
 
         \Horizon::auth(function ($request) {

@@ -404,7 +404,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $log->commodity_name = $item->commodity->declareChineseName;
                 $log->commodity_barcode = $item->commodity->barCode;
                 $log->container_id = $container->id;
-                $log->container =$container->container_id;
+                $log->container = $container->container_id;
                 $log->user_id = $item->commodity->user_id;
 
 

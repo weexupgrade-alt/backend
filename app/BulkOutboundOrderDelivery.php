@@ -277,7 +277,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function getLabel()
     {
-
         $channel = $this->getShippingChannel();
 
         if (is_null($channel)) {
@@ -294,9 +293,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $channel->getApiClassInstance($adapter);
     }
 
-    public function getShippingChannel()
+    public function getShippingChannelKey()
     {
-        $order = $this->order;
         $channelKey = $this->shipping_channel_key;
 
         if ($channelKey == static::TYPE_SHIPPING_CHANNEL_UPS) {
@@ -307,11 +305,27 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             $channelKey = 'FedEx';
         }
 
+        return $channelKey;
+    }
+
+    public function getShippingChannel()
+    {
+        $order = $this->current_order;
+        if (!$order) {
+            $order = BulkOutboundOrder::find($this->order_id);
+        }
+        $channelKey = $this->getShippingChannelKey();
+
         if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $channelKey) {
             return $this->shipping_channel;
         }
 
-        $this->shipping_channel = ShippingChannel::get($channelKey, true);
+        $this->shipping_channel = ShippingChannel::get(
+            $channelKey,
+            $order->user_id,
+            $order->warehouse_id,
+            true
+        );
 
         if ($this->shipping_channel) {
             $this->shipping_channel->mergeUserConfigChannels("bulk_outbound_order", $order->user_id);

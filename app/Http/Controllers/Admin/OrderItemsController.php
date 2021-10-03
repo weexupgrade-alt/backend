@@ -58,6 +58,7 @@ class OrderItemsController extends Controller
             // 计扣费变更
             if ($item->orderable_type == ReturnOrder::class) {
                 $chargeManager = $order->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
                 $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
             }
 

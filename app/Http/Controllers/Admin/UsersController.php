@@ -30,11 +30,33 @@ class UsersController extends BaseController
             $user_id = is_numeric($userId) ? $userId : 0;
             $usersQuery = $usersQuery->where('id', $user_id);
         }
+
         if ($state) {
             $usersQuery = $usersQuery->where('state', $state);
         }
 
         $users = $usersQuery->paginate(request('perPage', 20));
+
+        $userIds = $users->getCollection()->pluck('id')->all();
+        $panel = app('user_panel');
+        $panelUsers = $panel->getUsers($userIds);
+
+        $collect = $users->getCollection()->transform(function ($value) use ($panelUsers) {
+            $currentKey = array_search($value->id, array_column($panelUsers, 'id'));
+            if ($currentKey !== false) {
+                $current = $panelUsers[$currentKey];
+                $value->balance = $current['balance'];
+                $value->credit = $current['credit'];
+                if ($current['status'] == 'disabled') {
+                    $value->state = 'disabled';
+                }
+                if ($current['status'] == 'limited') {
+                    $value->state = 'limited';
+                }
+            }
+            return $value;
+        });
+        $users->setCollection($collect);
 
         return $this->response($users);
     }

@@ -15,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\ERP\MaBangService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\UserPanel\UserPanelService;
 use OSS\OssClient;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -86,8 +87,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     ];
 
     protected $appends = [
-        'shipping_charge_discount',
-        'processing_charge_discount',
         'fule_rate',
         'service_charge_rate',
         'price_table',
@@ -660,7 +659,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     // 完成扫描
     public function checkFinish()
     {
-        $channel = ShippingChannel::get($this->shipping_channel_key);
+        $channel = ShippingChannel::get(
+            $this->shipping_channel_key,
+            $this->user_id,
+            $this->warehouse_id
+        );
 
         // $actualWeight = $this->actual_weight;
         // $weight = $this->itemsWeight();
@@ -674,7 +677,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 如果当前渠道是大包，则转小包
         if ($channel->isPlusPackage()) {
             $this->shipping_channel_key = $channel->transform2NormalPackage();
-            $channel = ShippingChannel::get($this->shipping_channel_key);
+            $channel = ShippingChannel::get(
+                $this->shipping_channel_key,
+                $this->user_id,
+                $this->warehouse_id
+            );
         }
 
         // 试试小包渠道是否符合要求
@@ -742,6 +749,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 计费以及扣费
             $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge();
 
             // 保存计费属性
@@ -1164,14 +1172,22 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     throw new LogicException(__('exceptions.invalid-shipping-price', ['price' => $newPrice['error']]));
                 }
 
+                $this->savePriceTable();
+                // TODO 这种费用调整不太好改 待优化
+                $this->getChargeManager()->syncChargeDetails();
+
                 $priceDifference = $newPrice['sum'] - $beforePrice['sum'];
 
                 if ($priceDifference > 0) {
                     //需要补扣金额
                     $this->user->deduceBalance(
+                        $this->warehouse_id,
+                        UserPanelService::CHARGE_MODE_MUTI,
+                        $this->chargeDetails,
                         $priceDifference,
                         '订单变更渠道',
-                        $this->orderId
+                        $this->orderId,
+                        $this->tracking_no
                     );
                 }
 
@@ -1179,13 +1195,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->user->addBalance(
                         $priceDifference,
                         '订单变更渠道',
+                        false,
                         $this->orderId
                     );
                 }
-
-                $this->savePriceTable();
-                // TODO 这种费用调整不太好改 待优化
-                $this->getChargeManager()->syncChargeDetails();
             }
 
             // 除去草稿状态之外的订单 变更时要获取新渠道的Label

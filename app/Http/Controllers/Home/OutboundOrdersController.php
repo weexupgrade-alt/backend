@@ -442,10 +442,36 @@ class OutboundOrdersController extends BaseController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
-            $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
+            $userId = Auth::user()->id;
+            $warehouseId = Auth::user()->default_warehouse;
+
+            if (!empty($shippingChannelKey)) {
+                $shippingChannel = ShippingChannel::get(
+                    $shippingChannelKey,
+                    $userId,
+                    $warehouseId,
+                    true
+                );
+
+                if (!$shippingChannel) {
+                    throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
+                }
+
+                $shippingChannelMeta = null;
+
+                if ($shippingChannel->getSigconPrice()) {
+                    $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_DELCON];
+
+                    if (isset($orderData['is_sigcon']) && $orderData['is_sigcon']) {
+                        $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_SIGCON];
+                    }
+                }
+
+                $shippingChannel->validateMeta($shippingChannelMeta);
+            }
 
             $orderData = array_merge($orderData, [
-                'warehouse_id' => Auth::user()->default_warehouse,
+                'warehouse_id' => $warehouseId,
                 'shipping_channel_meta' => $shippingChannelMeta,
             ]);
 
@@ -455,7 +481,7 @@ class OutboundOrdersController extends BaseController
                 $order = new OutboundOrder($orderData);
             }
 
-            $userId = Auth::user()->id;
+
             $order->user_id = $userId;
             $order->save();
 

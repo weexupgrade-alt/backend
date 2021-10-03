@@ -13,8 +13,10 @@ if (isset($sub)) {
             <thead class="ant-table-thead {{$class}}">
                 <tr>
                     <th>{{trans('app.item-name')}}</th>
+                    @if(!isset($hideDiscount) || !$hideDiscount)
                     <th>{{trans('app.base-price')}}</th>
                     <th>{{trans('app.discount')}}</th>
+                    @endif
                     <th>{{trans('app.sum-of-money')}}</th>
                 </tr>
             </thead>
@@ -29,6 +31,7 @@ if (isset($sub)) {
                 @endphp
                 <tr>
                     <td>{{ $item['name'] }}</td>
+                    @if(!isset($hideDiscount) || !$hideDiscount)
                     <td>{{ $item['base'] ?? '--'}}</td>
                     <td>
                         @if(isset($item['operation']['discount']['value']))
@@ -37,6 +40,7 @@ if (isset($sub)) {
                             --
                         @endif
                     </td>
+                    @endif
                     <td>
                         @if(!empty($item['addtion']))
                             {{ $item['price'] - $addtionPrice }}
@@ -49,8 +53,10 @@ if (isset($sub)) {
             <tr>
                 <!-- 附加费从各个费用中扣除，单独放一行显示 -->
                 <td>{{trans('app.additional-charge')}}</td>
+                @if(!isset($hideDiscount) || !$hideDiscount)
                 <td>{{$totalAddtion}}</td>
                 <td>--</td>
+                @endif
                 <td>{{$totalAddtion}}</td>
             </tr>
             </tbody>

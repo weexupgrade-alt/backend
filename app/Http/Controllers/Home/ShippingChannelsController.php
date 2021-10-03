@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Home;
 
+use DB;
+use Auth;
 use App\Commodity;
 use App\DirectOrder;
 use App\ShippingChannel;
@@ -11,11 +13,17 @@ use Illuminate\Support\Facades\Log;
 
 class ShippingChannelsController extends BaseController
 {
-    public function all()
+    public function all(Request $request)
     {
-        $channels = [];
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
-        foreach (ShippingChannel::all() as $key => $channel) {
+        $channels = [];
+        $all = ShippingChannel::all(
+            Auth::user()->id,
+            $warehouseId
+        );
+
+        foreach ($all as $key => $channel) {
             $config = $channel->toArray();
             $config['id'] = $key;
             $channels[] = (object) $config;
@@ -29,9 +37,14 @@ class ShippingChannelsController extends BaseController
         $queryData = $request->json('items');
         $country = $request->json('country');
         $orderType = $request->json('orderType');
+        $warehouseId = $request->json('warehouseId', Commodity::currentWarehouse());
 
         if ($orderType == "direct_order") {
-            $channels = ShippingChannel::channelsByKeys(DirectOrder::channelKeys());
+            $channels = ShippingChannel::channelsByKeys(
+                DirectOrder::channelKeys(),
+                Auth::user()->id,
+                $warehouseId
+            );
             $channels = $this->filterCanUseChannels($channels, $orderType)->map(function ($channel) {
                 $obj = $channel->toArray();
                 $obj['errors'] = [];
@@ -70,7 +83,10 @@ class ShippingChannelsController extends BaseController
         $width  = ShippingOrder::itemsSumWidth($items);
         $height = ShippingOrder::itemsSumHeight($items);
 
-        $channels = ShippingChannel::all();
+        $channels = ShippingChannel::all(
+            Auth::user()->id,
+            $warehouseId
+        );
 
         //筛选退件渠道
         if ($request->json('isReturnForm', false)) {

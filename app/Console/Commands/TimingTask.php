@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\BulkCommodity;
 use App\Helper;
 use App\WarehouseStorageRake;
 use App\ReturnPlanEntryError;
@@ -9,6 +10,7 @@ use App\BulkOutboundOrder;
 use App\BulkStorageHistory;
 use App\Warehouse;
 use App\Commodity;
+use App\User;
 use App\Exceptions\ChargeException;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\FakeBulkStorageHistoryManager;
@@ -40,21 +42,6 @@ class TimingTask extends Command
     public function __construct()
     {
         parent::__construct();
-    }
-
-    private function checkBulkLatePaymentCharge()
-    {
-        $orders = BulkOutboundOrder::query()
-            ->where('state', BulkOutboundOrder::STATE_UNCHARGED)
-            ->orWhere('state', BulkOutboundOrder::STATE_WAITING_FOR_SHIP)
-            ->get();
-
-        foreach ($orders as $order) {
-            \DB::transaction(function () use ($order) {
-                $chargeManager = $order->getChargeManager();
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
-            });
-        }
     }
 
     private function checkReturnErrorHandleTimeoutCharge()
@@ -89,6 +76,7 @@ class TimingTask extends Command
         foreach ($storages as $storage) {
             try {
                 $chargeManager = $storage->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
                 $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             } catch (\Exception $ex) {
                 Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
@@ -236,6 +224,61 @@ class TimingTask extends Command
         });
     }
 
+    private function disabledCommodities()
+    {
+        $service = app('user_panel');
+        $users = User::all();
+
+        foreach ($users as $user) {
+            \DB::transaction(function () use ($user, $service) {
+                // 60天内未出货的小包产品
+                $disabledCommodities = $service->getStatedProducts("disabled", $user->id, null, Commodity::class);
+                $commodityIds = collect($disabledCommodities)->pluck("product_id");
+                Helper::writeLog("sync-disabled-commodities", $user->id . " Try to disable commodity ids: " . json_encode($commodityIds));
+
+                // 在任意仓库有储位占用的小包产品ID集合
+                $hasCommodityStorageIds = Commodity::where('user_id', $user->id)
+                    ->whereIn("id", $commodityIds)->where(function ($query) {
+                        $query->whereHas("stacks", function ($q) {
+                            $q->where("count", ">", 0);
+                        })->orWhereHas("racks", function ($q) {
+                            $q->where("count", ">", 0);
+                        });
+                    })
+                    ->get()
+                    ->pluck("id");
+                Helper::writeLog("sync-disabled-commodities", $user->id . " Has commodity storage ids: " . json_encode($hasCommodityStorageIds));
+
+                // 在可禁用产品中且无储位的，可以禁用
+                Commodity::where('user_id', $user->id)
+                    ->whereIn("id", $commodityIds)
+                    ->whereNotIn("id", $hasCommodityStorageIds)
+                    ->update(["state" => "disabled"]);
+
+                // 60天内未出货的大宗产品
+                $disabledBulkCommodities = $service->getStatedProducts("disabled", $user->id, null, BulkCommodity::class);
+                $bulkCommodityIds = collect($disabledBulkCommodities)->pluck("product_id");
+                Helper::writeLog("init-userpanel-data", "Try to disable bulk commodity ids: " . json_encode($bulkCommodityIds));
+
+                // 在任意仓库有StorageCount的大宗产品ID集合
+                $hasBulkCommodityStorageIds = BulkCommodity::where('user_id', $user->id)
+                    ->whereIn("id", $commodityIds)
+                    ->whereHas("warehouses", function ($query) {
+                        $query->where("storage", ">", "0");
+                    })
+                    ->get()
+                    ->pluck("id");
+                Helper::writeLog("init-userpanel-data", "Has bulk commodity storage ids: " . json_encode($hasBulkCommodityStorageIds));
+
+                // 在可禁用产品中且无储位的，可以禁用
+                BulkCommodity::where('user_id', $user->id)
+                    ->whereIn("id", $bulkCommodityIds)
+                    ->whereNotIn("id", $hasBulkCommodityStorageIds)
+                    ->update(["state" => "disabled"]);
+            });
+        }
+    }
+
     /**
      * Execute the console command.
      *
@@ -249,11 +292,11 @@ class TimingTask extends Command
         $this->check81473BulkStorageCharge();
         // 特殊用户
         $this->check81197BulkStorageCharge();
-        // 大宗出库单 滞纳金
-        $this->checkBulkLatePaymentCharge();
         // 异常货物 延迟处理费
         $this->checkReturnErrorHandleTimeoutCharge();
         // 超过1个月没使用的库存为0的小包流通储位自动清空
         $this->clearEmptyWarehouseRake();
+        // 禁用不活跃产品
+        // $this->disabledCommodities();
     }
 }

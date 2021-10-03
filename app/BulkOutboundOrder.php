@@ -486,6 +486,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return 0;
     }
 
+    public function getShippingChannelKey()
+    {
+        $keys = [];
+
+        foreach ($this->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) continue;
+            $keys[] = $delivery->getShippingChannelKey();
+        }
+
+        $keys = collect($keys)->unique();
+        $count = $keys->count();
+
+        if ($count > 1) {
+            throw new LogicException("found {$count} != 1 deliveries in this order.");
+        }
+
+        return $keys->first();
+    }
+
     public function validateShippingChannel()
     {
         foreach ($this->deliveries as $delivery) {
@@ -514,26 +534,59 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function calcBaseShippingCharge()
     {
-        $deliveries = BulkOutboundOrderDelivery::where('order_id', $this->id)->get();
-        foreach ($deliveries as $delivery) {
+        $order = $this;
+        $this->deliveries->each(function ($delivery) use ($order) {
+            $delivery->current_order = $order;
+
+            $delivery->boxes->each(function ($box) use ($order, $delivery) {
+                $box->current_order    = $order;
+                $box->current_delivery = $delivery;
+            });
+        });
+
+        foreach ($this->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
 
-            if (!$channel) {
-                return null;
-            }
-
-            foreach ($delivery->boxes as $box) {
-                try {
+            try {
+                $updateBoxes = [];
+                foreach ($delivery->boxes as $box) {
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-                    $charge = $channel->getShippingPrice($order);
+
+                    $charge      = $channel->getShippingPrice($order);
                     $extraCharge = $channel->getExtraPrice($order);
                     Helper::WriteLog('zipto_charging', $channel->getChargeable());
-                    $box->base_shipping_charge = $charge;
+
+                    $box->base_shipping_charge            = $charge;
                     $box->base_shipping_additional_charge = $extraCharge;
-                    $box->save();
-                } catch (\Exception $e) {
-                    throw new LogicException($e->getMessage());
+
+                    for ($i = 0; $i <= count($updateBoxes) + 1; $i++) {
+                        if (!isset($updateBoxes[$i][0])) {
+                            $updateBoxes[][] = $box;
+                            break;
+                        }
+
+                        if (
+                            $updateBoxes[$i][0]->base_shipping_charge == $box->base_shipping_charge &&
+                            $updateBoxes[$i][0]->base_shipping_additional_charge == $box->base_shipping_additional_charge
+                        ) {
+                            $updateBoxes[$i][] = $box;
+                            break;
+                        }
+                    }
                 }
+
+                // 如果box更新的数据都一样的话，就做一个批量更新
+                foreach ($updateBoxes as $updateBox) {
+                    BulkOutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))
+                        ->update(
+                            [
+                                'base_shipping_charge'            => array_first($updateBox)->base_shipping_charge,
+                                'base_shipping_additional_charge' => array_first($updateBox)->base_shipping_additional_charge,
+                            ]
+                        );
+                }
+            } catch (\Exception $e) {
+                throw new LogicException($e->getMessage());
             }
         }
     }
@@ -646,7 +699,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery();
         if (!empty($deliveryData)) {
-            foreach($deliveryData as $key => $value) {
+            foreach ($deliveryData as $key => $value) {
                 $delivery->$key = $value;
             }
         }
@@ -1437,7 +1490,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             if (Redis::SISMEMBER('bulk_outbound_orders_watermarked', $box->id)) {
-                Helper::WriteLog('bulk_outbound_orders_watermark', $this->orderId . ',' . $this->warehouse_id. ", Alreay watermarked, Skip...");
+                Helper::WriteLog('bulk_outbound_orders_watermark', $this->orderId . ',' . $this->warehouse_id . ", Alreay watermarked, Skip...");
                 continue;
             }
 
@@ -1501,6 +1554,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
             // 保存价目明细
             $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge();
 
             // 推荐奖励

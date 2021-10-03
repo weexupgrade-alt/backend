@@ -158,21 +158,9 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
 
     public function charge()
     {
-        \DB::transaction(function () {
-            try {
-                if ($this->isCheckRepair()) {
-                    $this->savePriceTable();
-                }
-
-                $chargeManager = $this->getChargeManager();
-                $chargeManager->doCharge(
-                    ChargeManager::CHARGE_TERM_AT_ONCE,
-                    true
-                );
-            } catch (UserStatementException $exception) {
-                throw new LogicException($exception->getMessage());
-            }
-        });
+        if ($this->isCheckRepair()) {
+            $this->savePriceTable();
+        }
     }
 
     //保存价格表
@@ -180,31 +168,6 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     {
         $this->price_table = $this->getPriceTable();
         $this->save();
-    }
-
-    public function chargeItems()
-    {
-        return $this->getChargeManager()->chargeItemsSelected();
-    }
-
-    // IChargeable implements
-    public function getChargeManager()
-    {
-        if ($this->chargeManager) {
-            return $this->chargeManager;
-        }
-
-        if ($this->isCheckRepair()) {
-            $this->chargeManager = new Services\Charge\Manager\ReturnPlanCheckRepairManager(
-                $this
-            );
-        } else {
-            $this->chargeManager = new Services\Charge\Manager\ReturnPlanEntryBoxManager(
-                $this
-            );
-        }
-
-        return $this->chargeManager;
     }
 
     // IChargeable implements

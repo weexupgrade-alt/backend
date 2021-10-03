@@ -8,7 +8,7 @@
             'delivery' => $delivery
         ])
 
-        @include('components.price-table', ['priceTable' => $order->price_table])
+        @include('components.price-table', ['priceTable' => $order->price_table, 'hideDiscount' => true])
 
         @include('bulk.outbound-orders.partials.boxes', [
             'delivery' => $delivery
