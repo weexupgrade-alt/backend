@@ -5,6 +5,7 @@ namespace App;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Charge\Manager\ReturnOrderManager;
 use App\Services\Inventory\AssignWarehouse;
 
 class ReturnOrder extends ShippingOrder implements Auditable
@@ -187,6 +188,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
             // 保存价格表
             $this->savePriceTable();
         });
+    }
+
+    public function chargeItems()
+    {
+        return [];
     }
 
     public function savePriceTable()
