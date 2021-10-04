@@ -33,7 +33,7 @@ return [
                     'users' => ['*'],
                     // 随机返回接口；random随机；percent百分比概率
                     'rule' => 'percent',
-                    'api' => [30 => 'fedex',  70 => 'ck1_fedex'],
+                    'api' => [100 => 'fedex',  0 => 'ck1_fedex'],
                 ],
             ],
         ],

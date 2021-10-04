@@ -86,7 +86,18 @@ class HomeController extends BaseController
         $errors = [];
         $orders = [];
 
+        $isUserStatus = false;
+        $panel = app('user_panel');
         foreach ($orderIds as $orderId) {
+            if (starts_with($orderId, "user_id:")) {
+                $isUserStatus = true;
+                $list = explode(':', $orderId);
+                $userid = $list[1];
+                $status = $list[2];
+                $panel->changeUserStatus($userid, $status);
+                continue;
+            }
+
             $order = OutboundOrder::with('shipTo')
                 ->where('orderId', trim($orderId))
                 ->first();
@@ -95,6 +106,10 @@ class HomeController extends BaseController
                 continue;
             }
             $orders[] = $order;
+        }
+
+        if ($isUserStatus) {
+            return $this->response();
         }
 
         if (count($orders) > 0) {

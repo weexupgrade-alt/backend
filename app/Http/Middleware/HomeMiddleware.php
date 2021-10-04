@@ -51,15 +51,11 @@ class HomeMiddleware
 
         // 禁止访问
         if (!isset($user) || $user['status'] == 'disabled') {
-            $comment = Auth::guard('web')->user()->state_comment ?? '账户已禁用';
-            return $this->response(['redirect' => 'user.dashboard'], $comment, 422);
+            return $this->response(['redirect' => 'user.dashboard'], '账户已禁用', 422);
         }
 
         // 限制访问
-        if ($user['status'] == 'limited') {
-        }
-
-        if (in_array($route, $this->except)) {
+        if ($user['status'] == 'limited' && !in_array($route, $this->except)) {
             return $next($request);
         }
 

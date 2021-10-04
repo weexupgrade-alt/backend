@@ -200,6 +200,15 @@ class UserPanelService
         ]);
     }
 
+    public function changeUserStatus($userid, $status)
+    {
+        return $this->request("User", "POST", "/users/{$userid}/change_status", [
+            "json" => [
+                "status" => $status,
+            ],
+        ]);
+    }
+
     public function pushUser($user)
     {
         return $this->request("User", "POST", "/users", [
@@ -226,7 +235,7 @@ class UserPanelService
                 "warehouse_id" => $warehouseId,
                 "amount" => $amount,
                 "order_id" => $orderId,
-                "tracking_number" => $tracking,
+                "tracking_number" => "".$tracking,
                 "remark" => $remark,
                 "meta" => $meta,
                 "force_cost" => $forceCost
