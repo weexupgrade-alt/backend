@@ -19,7 +19,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     use Notifiable;
     use RoleUser;
 
-    const ERP_MABANG = 'MBang';
+    const ERP_MABANG = 'Mabang';
     const ERP_DIANXIAOMI = 'DXM';
     const ERP_SHOPELF = 'ShopElf';
     const ERP_SAIHE = 'IRBox';

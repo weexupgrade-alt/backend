@@ -13,16 +13,14 @@ class HomeController extends BaseController
 {
     public function index()
     {
-        $balance = Auth::user()->balance;
-        $credit = Auth::user()->credit;
+        $panel = app('user_panel');
+        $user = $panel->getUser(Auth::user()->id);
 
-        if ($balance + $credit < 0) {
-            return $this->response([], '余额不足，请充值。 ', 422);
-        }
+        $balance = $user['balance'];
+        $credit = $user['credit'];
 
         $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id);
         $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
-        $amount = UserBill::where('user_id', Auth::user()->id)->where('status', 0)->sum('amount');
 
         if (\App::getLocale() == 'zh_CN') {
             $notifications = [
@@ -64,7 +62,7 @@ class HomeController extends BaseController
             ];
         }
 
-        return $this->response(compact('unreadMessageCount', 'amount', 'balance', 'credit', 'notifications'));
+        return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications'));
     }
 
     public function personalTokens()
