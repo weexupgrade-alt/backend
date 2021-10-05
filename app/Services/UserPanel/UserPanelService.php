@@ -52,7 +52,7 @@ class UserPanelService
         try {
             Helper::WriteLog("user-service-api", "Request {$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
-            $body = (string) $response->getBody();
+            $body = (string)$response->getBody();
             Helper::WriteLog("user-service-api", "Response {$name}: " . $body);
 
             $res = json_decode($body, true);
@@ -61,10 +61,14 @@ class UserPanelService
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
+            $responseBody = (string)$exception->getResponse()->getBody();
             Helper::WriteLog("user-service-api", "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
 
             if ($default == "throw") {
+                $res = json_decode($responseBody, true);
+                if (isset($res['message'])) {
+                    $message = $res['message'];
+                }
                 throw new LogicException($message);
             }
 
