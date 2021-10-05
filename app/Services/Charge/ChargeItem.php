@@ -33,6 +33,7 @@ class ChargeItem
     {
         $operation = null;
         $amount = $this->base;
+        $addtionAmount = 0;
 
         if (isset($this->operation['discount'])) {
             $operation = $this->operation['discount'];
@@ -44,14 +45,14 @@ class ChargeItem
 
         if (isset($this->addtion) && is_array($this->addtion)) {
             foreach ($this->addtion as $addtion) {
-                $amount += (is_numeric($addtion['price']) ? $addtion['price'] : 0);
+                $addtionAmount += (is_numeric($addtion['price']) ? $addtion['price'] : 0);
             }
         }
 
         if ($operation && $operation['value']) {
-            return $this->calcPrice($amount, $operation['operator'], $operation['value']);
+            return $this->calcPrice($amount, $operation['operator'], $operation['value']) + $addtionAmount;
         } else {
-            return $amount;
+            return $amount + $addtionAmount;
         }
     }
 
