@@ -328,6 +328,7 @@ class ChargeManager
             $totalPrice,
             $message,
             $orderId,
+            null,
             $meta,
             $force
         );
