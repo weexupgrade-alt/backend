@@ -170,7 +170,7 @@ class BulkOutboundOrdersController extends BaseController
                         }
                         $storageItems .= $storageItem->box->tracking_no . ':' . $storageItem->box->container->container_id . ':' . $storageItem->count . '; ';
                     }
-                    $item->storage_items = $storageItems;
+                    $item->storage_infos = $storageItems;
                 });
 
                 $delivery->boxes->each(function ($box) use ($order, $delivery) {
