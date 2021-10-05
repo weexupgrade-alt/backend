@@ -54,20 +54,8 @@ class HomeMiddleware
             return $this->response(['redirect' => 'user.dashboard'], '账户已禁用', 422);
         }
 
-        // 限制访问
         if ($user['status'] == 'limited' && !in_array($route, $this->except)) {
-            return $next($request);
-        }
-
-        $fired = false;
-        $message = '';
-
-        if ($fired) {
-            if (!$message) {
-                $message = '您有未付欠费账单，请及时续费！';
-            } else {
-                $message .= "当前账户余额" . Auth::guard('web')->user()->balance . "，已无法正常发货，请尽快充值。";
-            }
+            $message = '您有未付欠费账单，请及时续费！';
 
             // 判断用户今日是否已发送过欠费站内信通知
             $res = UserArrearageNotice::where('user_id', $userId)->where('created_at', '>=', Carbon::now()->toDateString())->count();
