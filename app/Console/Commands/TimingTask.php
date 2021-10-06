@@ -57,6 +57,7 @@ class TimingTask extends Command
             } catch (ChargeException $ex) {
             } catch (\Exception $ex) {
                 \Log::error($ex->getMessage());
+                Helper::WriteLog('return-error-handle-timeout', $ex->getTraceAsString());
             }
         }
     }

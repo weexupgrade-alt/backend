@@ -55,7 +55,7 @@ class HomeMiddleware
         }
 
         if ($user['status'] == 'limited' && !in_array($route, $this->except)) {
-            $message = '您有未付欠费账单，请及时续费！';
+            $message = '您有未付账单，请及时续费！';
 
             // 判断用户今日是否已发送过欠费站内信通知
             $res = UserArrearageNotice::where('user_id', $userId)->where('created_at', '>=', Carbon::now()->toDateString())->count();

@@ -292,6 +292,14 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         }
     }
 
+    public function isLimited()
+    {
+        $panel = app('user_panel');
+        $user = $panel->getUser($this->id);
+
+        return isset($user['status']) && $user['status'] == 'limited';
+    }
+
     //扣减余额 生成流水记录
     public function deduceBalance(
         $warehouseId,

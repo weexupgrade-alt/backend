@@ -24,9 +24,9 @@ class ApiTokenMiddleware
             throw new LogicException('Token 必须填写');
         }
 
-        $user = \App\User::where('api_token', $token)->where('state', '!=', 'disabled')->first();
+        $user = \App\User::where('api_token', $token)->first();
 
-        if (!$user) {
+        if (!$user || $user->isLimited()) {
             throw new LogicException('Token 无效');
         }
 
