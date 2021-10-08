@@ -185,14 +185,14 @@ class ReturnOrder extends ShippingOrder implements Auditable
         \DB::transaction(function () {
             // 获取Label
             $this->getLabel();
+
             // 保存价格表
             $this->savePriceTable();
-        });
-    }
 
-    public function chargeItems()
-    {
-        return [];
+            // 计费以及扣费
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->doCharge();
+        });
     }
 
     public function savePriceTable()
@@ -200,6 +200,23 @@ class ReturnOrder extends ShippingOrder implements Auditable
         $this->price_table = $this->getPriceTable();
         $this->save();
     }
+
+    public function chargeItems()
+    {
+        return $this->getChargeManager()->chargeItemsSelected();
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new ReturnOrderManager($this);
+        }
+        return $this->chargeManager;
+    }
+
+    // IChargeable implements
+    // getOrderId在 ShippingOrder 中继承
 
     public function deduceMessage()
     {
