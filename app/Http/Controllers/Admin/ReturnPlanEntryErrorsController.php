@@ -60,4 +60,14 @@ class ReturnPlanEntryErrorsController extends BaseController
 
         return $this->response($error);
     }
+
+    public function destroy($id){
+        $error = ReturnPlanEntryError::query()->d($id);
+        if (!$error) {
+            return $this->response([], '记录不存在', 400);
+        }
+
+        $error->delete();
+        return $this->response([], '删除成功');
+    }
 }
