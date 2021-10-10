@@ -37,17 +37,22 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
-        $box->tracking_no = $request->input('tracking_no');
-        $box->base_shipping_charge = $request->input('base_shipping_charge');
-        $box->weight = $request->input('weight');
-
-        $label = $request->input('label_image_url');
+        $tracking_no = $request->input('tracking_number');
+        $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
-        if ($label) {
-            $box->label_image_url = $label;
+
+        $boxes = BulkOutboundOrderDeliveryBox::where('tracking_no', $tracking_no)->get();
+        if ($boxes) {
+            if (count($boxes) > 1 || array_first($boxes)->id != $id) {
+                return $this->response([], 'Duplicate tracking are used', 422);
+            }
         }
 
-        $box->packing_material_id = $request->input('packing_material_id');
+        $box->tracking_no          = $tracking_no;
+        $box->label_image_url      = $label ? : $box->label_image_url;
+        $box->base_shipping_charge = $request->input('base_shipping_charge');
+        $box->weight               = $request->input('weight');
+        $box->packing_material_id  = $request->input('packing_material_id');
         $box->save();
 
         return $this->response();
