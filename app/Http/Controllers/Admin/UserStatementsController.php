@@ -129,8 +129,21 @@ class UserStatementsController extends BaseController
         }
 
         try {
-            // amount大于0则正常充值，amount小于0则传负数，反向补充扣费
-            $user->addBalance($amount, $remark, false, $orderId);
+            if ($amount > 0) {
+                $user->addBalance($amount, $remark, false, $orderId);
+            } elseif ($amount < 0) {
+                $mode = UserPanelService::CHARGE_MODE_MUTI;
+                $planAmount = -$amount;
+                $invoices = [[
+                    "name" => "CHARGING_MANUAL",
+                    "plan_amount" => $planAmount,
+                    "charged_at" => Carbon::now("UTC"),
+                    "identifier_type" => "USER_CHARGING",
+                    "identifier" => $user->id,
+                    "mode" => $mode,
+                ]];
+                $user->deduceBalance(0, $mode, $invoices, $planAmount, $remark, $orderId, null);
+            }
         } catch (UserStatementException $exception) {
             throw new LogicException($exception->getMessage());
         }

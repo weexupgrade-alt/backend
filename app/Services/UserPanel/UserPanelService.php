@@ -6,6 +6,7 @@ use DB;
 use Helper;
 use Carbon\Carbon;
 use App\BulkCommodity;
+use App\ChargeDetail;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use GuzzleHttp\Client;
@@ -239,7 +240,7 @@ class UserPanelService
                 "warehouse_id" => $warehouseId,
                 "amount" => $amount,
                 "order_id" => $orderId,
-                "tracking_number" => "".$tracking,
+                "tracking_number" => "" . $tracking,
                 "remark" => $remark,
                 "meta" => $meta,
                 "force_cost" => $forceCost
@@ -265,6 +266,11 @@ class UserPanelService
         $invoices = [];
 
         foreach ($details as $detail) {
+            if (is_array($detail)) {
+                $invoices[] = $detail;
+                continue;
+            }
+
             $invoices[] = [
                 "name" => $this->toName($detail->name),
                 "plan_amount" => $detail->plan_amount,
