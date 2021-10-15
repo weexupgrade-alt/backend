@@ -9,6 +9,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
+    public $current_order;
+
+    public $current_delivery;
+
     protected $fillable = [
         'weight',
         'type',
