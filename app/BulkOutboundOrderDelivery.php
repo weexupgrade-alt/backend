@@ -11,6 +11,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
+    public $current_order;
+
     protected $shipping_channel;
 
     const TYPE_SHIPPING_CHANNEL_UPS = 'ups';
