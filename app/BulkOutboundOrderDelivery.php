@@ -280,7 +280,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $channel = $this->getShippingChannel();
 
         if (is_null($channel)) {
-            return null;
+            throw new LogicException("Cant found channel " . $this->getShippingChannelKey());
         }
 
         foreach ($this->boxes as $boxIndex => $box) {
