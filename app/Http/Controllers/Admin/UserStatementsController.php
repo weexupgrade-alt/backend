@@ -142,7 +142,7 @@ class UserStatementsController extends BaseController
                     "identifier" => $user->id,
                     "mode" => $mode,
                 ]];
-                $user->deduceBalance(0, $mode, $invoices, $planAmount, $remark, $orderId, null);
+                $user->deduceBalance(0, $mode, $invoices, $planAmount, $remark, $orderId, null, null, true);
             }
         } catch (UserStatementException $exception) {
             throw new LogicException($exception->getMessage());
