@@ -93,10 +93,10 @@ return [
     */
 
     'trim' => [
-        'recent' => 60,
-        'recent_failed' => 10080,
-        'failed' => 10080,
-        'monitored' => 10080,
+        'recent' => 10,
+        'recent_failed' => 10,
+        'failed' => 10,
+        'monitored' => 10,
     ],
 
     /*
@@ -125,7 +125,7 @@ return [
     |
     */
 
-    'memory_limit' => 2048,
+    'memory_limit' => 4096,
 
     /*
     |--------------------------------------------------------------------------
