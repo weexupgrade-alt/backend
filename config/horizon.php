@@ -79,6 +79,8 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'redis:charge' => 60,
+        'redis:message' => 60,
     ],
 
     /*
