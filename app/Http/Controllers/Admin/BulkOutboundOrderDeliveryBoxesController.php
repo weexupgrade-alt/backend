@@ -37,11 +37,17 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
-        $tracking_no = $request->input('tracking_number');
+        $tracking_no = $request->input('tracking_no');
         $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
 
-        $boxes = BulkOutboundOrderDeliveryBox::where('tracking_no', $tracking_no)->get();
+        $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking_no)
+            ->leftjoin('bulk_outbound_order_deliveries','bulk_outbound_order_delivery_boxes.delivery_id','=','bulk_outbound_order_deliveries.id')
+            ->leftjoin('bulk_outbound_orders','bulk_outbound_order_deliveries.order_id','=','bulk_outbound_orders.id')
+            ->where('bulk_outbound_orders.state','finished')
+            ->select("bulk_outbound_order_delivery_boxes.*")
+            ->get();
+
         if ($boxes) {
             if (count($boxes) > 1 || array_first($boxes)->id != $id) {
                 return $this->response([], 'Duplicate tracking are used', 422);
