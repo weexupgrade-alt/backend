@@ -20,6 +20,10 @@ use OSS\OssClient;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     use \OwenIt\Auditing\Auditable;
     use AssignWarehouse;
 
@@ -735,6 +739,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     // IChargeable implements
     public function runCharge()
     {
+        Helper::WriteLog('charging_queue', '[runCharge] OrderId: ' . $this->orderId);
+
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
                 throw new LogicException('订单无法计算价格');

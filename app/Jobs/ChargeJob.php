@@ -35,6 +35,11 @@ class ChargeJob implements ShouldQueue
      */
     public function handle()
     {
+        Helper::WriteLog('charging_queue', '[Handle] OrderId: ' . $this->chargeable->getOrderId());
+        if ($this->chargeable->state != "charging") {
+            Helper::WriteLog('charging_queue', '[Handle] OrderId: Rollback ' . $this->chargeable->state);
+            return;
+        }
         $this->chargeable->runCharge();
     }
 

@@ -18,6 +18,10 @@ use Carbon\Carbon;
 
 class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     use \OwenIt\Auditing\Auditable;
     use StateMachine, HasPriceTable, HasStateTable, SoftDeletes, AssignWarehouse;
 
@@ -1543,6 +1547,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     // IChargeable implements
     public function runCharge()
     {
+        Helper::WriteLog('charging_queue', '[runCharge] OrderId: ' . $this->orderId);
+
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
                 throw new LogicException('订单无法计算价格');
