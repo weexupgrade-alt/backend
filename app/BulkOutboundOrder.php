@@ -1547,7 +1547,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     // IChargeable implements
     public function runCharge()
     {
-        Helper::WriteLog('charging_queue', '[runCharge] OrderId: ' . $this->orderId);
+        Helper::WriteLog('charging_queue', '[runCharge] Start OrderId: ' . $this->orderId);
 
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
@@ -1571,6 +1571,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
             MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId());
         });
+
+        Helper::WriteLog('charging_queue', '[runCharge] End OrderId: ' . $this->orderId);
     }
 
     // IChargeable implements
