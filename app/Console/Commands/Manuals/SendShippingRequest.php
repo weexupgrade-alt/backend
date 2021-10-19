@@ -47,6 +47,13 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\BulkOutboundOrder::where('state', 'charging')->get();
+        foreach ($orders as $order) {
+            $this->line($order->orderId);
+            $order->state = 'uncharged';
+            $order->save();
+        }
+        exit();
         $order = \App\BulkOutboundOrder::find(429636);
         foreach ($order->deliveries as $deliveryIndex => $delivery) {
             try {
