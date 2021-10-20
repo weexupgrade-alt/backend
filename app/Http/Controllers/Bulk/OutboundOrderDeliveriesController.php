@@ -6,8 +6,6 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\OrderAddress;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
-use Illuminate\Validation\ValidationException;
 
 class OutboundOrderDeliveriesController extends BaseController
 {
@@ -65,9 +63,7 @@ class OutboundOrderDeliveriesController extends BaseController
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
             if ($boxes) {
-                if (count($boxes) > 1 || array_first($boxes)->id != $box->id) {
-                    return $this->response([], 'Duplicate tracking are used', 422);
-                }
+                return $this->response([], 'Duplicate tracking are used', 422);
             }
 
             if (!$box) {

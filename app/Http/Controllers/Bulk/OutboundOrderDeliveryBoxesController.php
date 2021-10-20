@@ -44,9 +44,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             ->get();
 
         if ($boxes) {
-            if (count($boxes) > 1 || array_first($boxes)->id != $id) {
-                return $this->response([], 'Duplicate tracking are used', 422);
-            }
+            return $this->response([], 'Duplicate tracking are used', 422);
         }
 
         $box->tracking_no     = $tracking_no;

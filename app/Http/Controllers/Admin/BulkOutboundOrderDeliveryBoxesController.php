@@ -2,19 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\Exceptions\LogicException;
-use App\Helper;
-use App\MessageHelper;
-use App\User;
-use App\UserBill;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Log;
-use Qiniu\Auth;
+use App\User;
+use Illuminate\Http\Request;
 
 class BulkOutboundOrderDeliveryBoxesController extends Controller
 {
@@ -49,9 +43,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
             ->get();
 
         if ($boxes) {
-            if (count($boxes) > 1 || array_first($boxes)->id != $id) {
-                return $this->response([], 'Duplicate tracking are used', 422);
-            }
+            return $this->response([], 'Duplicate tracking are used', 422);
         }
 
         $box->tracking_no          = $tracking_no;

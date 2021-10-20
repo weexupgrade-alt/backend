@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrderDeliveryBox;
-use App\OrderAddress;
 use App\BulkOutboundOrderDelivery;
-use Illuminate\Http\Request;
+use App\BulkOutboundOrderDeliveryBox;
 use App\Http\Controllers\Controller;
+use App\OrderAddress;
+use Illuminate\Http\Request;
 
 class BulkOutboundOrderDeliveriesController extends Controller
 {
@@ -39,9 +39,7 @@ class BulkOutboundOrderDeliveriesController extends Controller
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
             if ($boxes) {
-                if (count($boxes) > 1 || array_first($boxes)->id != $box->id) {
-                    return $this->response([], 'Duplicate tracking are used', 422);
-                }
+                return $this->response([], 'Duplicate tracking are used', 422);
             }
 
             if (!$box) {
