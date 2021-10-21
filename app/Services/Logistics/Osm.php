@@ -27,7 +27,8 @@ class Osm extends LogisticsService
         }
         $account = $account[$warehouseId];
 
-        if (in_array($this->order->shipping_channel_key, ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP_PLUS_SP', 'ZIPTO_PS'])) {
+        // TODO 2021-10-21 ZIPTO_EXP_PLUS_SP disabled
+        if (in_array($this->order->shipping_channel_key, ['ZIPTO_EXP_PLUS', 'ZIPTO_PS'])) {
             $mailClass = 1;
         } else {
             $mailClass = 2;

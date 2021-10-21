@@ -48,6 +48,7 @@ return [
         'use_warehouse_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
+        'disabled' => true,
     ],
     'ZIPTO_EXP' => [
         'name' => 'ZIPTO EXP',
