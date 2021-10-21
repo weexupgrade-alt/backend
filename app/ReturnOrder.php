@@ -191,6 +191,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
             // 计费以及扣费
             $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge();
         });
     }
