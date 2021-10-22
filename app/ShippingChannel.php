@@ -459,6 +459,8 @@ class ShippingChannel
         // 二维数组转一维,并给定特殊的键，并排序
         $zoneATable = array_flip(array_column($zoneTable, 'zonea'));
         $zoneBTable = array_flip(array_column($zoneTable, 'zoneb'));
+        unset($zoneATable['']);
+        unset($zoneBTable['']);
 
         array_walk($zoneATable, function (&$value) {
             $value = 'zonea';
@@ -466,7 +468,7 @@ class ShippingChannel
         array_walk($zoneBTable, function (&$value) {
             $value = 'zoneb';
         });
-        $zoneTable = array_merge($zoneATable, $zoneBTable);
+        $zoneTable = $zoneATable + $zoneBTable;
 
         $zoneCodeTable = array_keys($zoneTable);
         if (($key = array_search($shortPostalCode, $zoneCodeTable)) !== false) {

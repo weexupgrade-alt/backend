@@ -11,6 +11,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
+    public $current_order;
+
     protected $shipping_channel;
 
     const TYPE_SHIPPING_CHANNEL_UPS = 'ups';
@@ -280,7 +282,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $channel = $this->getShippingChannel();
 
         if (is_null($channel)) {
-            return null;
+            throw new LogicException("Cant found channel " . $this->getShippingChannelKey());
         }
 
         foreach ($this->boxes as $boxIndex => $box) {

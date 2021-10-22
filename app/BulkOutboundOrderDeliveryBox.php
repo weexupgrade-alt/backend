@@ -9,6 +9,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
+    public $current_order;
+
+    public $current_delivery;
+
     protected $fillable = [
         'weight',
         'type',
@@ -137,7 +141,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
         try {
             $result = $api->getLabel();
-        } catch (LogicException $exception) {
+        } catch (\Exception $exception) {
             throw new LogicException(
                 '箱子' . ($boxIndex + 1) . '：' . $exception->getMessage()
             );
@@ -145,7 +149,6 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
         $this->tracking_no = $result['trackingNumber'];
         $this->label_image_url = $result['labelUrl'];
-
         $this->meta = array_merge($this->meta ?? [], ['ups_label' => true]);
 
         $this->save();

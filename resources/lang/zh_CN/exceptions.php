@@ -16,7 +16,7 @@ return [
     'commodity-not-found-in-warehouse' => '仓库 :warehouseId 未找到产品 :commodityId',
 
     // 库存
-    'out-of-stock' => '库存数量不足，订单产品数 :needCount，库存总数 :totalCount',
+    'out-of-stock' => '产品 :SKU 库存数量不足，订单产品数 :needCount，库存总数 :totalCount',
     'not-enough-inventory' => '库存不足',
     'not-enough-inventory-for' => ':key 库存不足',
 

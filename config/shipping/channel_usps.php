@@ -103,5 +103,6 @@ return [
         'price_table' => 'usps_pm',
         'price' => 17.05,
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ]
 ];

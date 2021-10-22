@@ -181,8 +181,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $entryBoxIds = [];
             }
 
-            $entryId = BulkWarehouseEntryBox::query()->whereIn('id',$entryBoxIds)->pluck('entry_id');
-            $entryBoxIds = BulkWarehouseEntryBox::query()->whereIn('entry_id',$entryId)->pluck('id');
+            $entryId = BulkWarehouseEntryBox::query()->whereIn('id', $entryBoxIds)->pluck('entry_id');
+            $entryBoxIds = BulkWarehouseEntryBox::query()->whereIn('entry_id', $entryId)->pluck('id');
 
             $truckQuery = $truckQuery->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
                 $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
@@ -373,7 +373,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         if ($needCount > $totalCount) {
-            throw new InventoryException(__('exceptions.out-of-stock', ['needCount' => $needCount, 'totalCount' => $totalCount]));
+            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $totalCount]));
         }
 
         $remainNeedCount = $needCount;

@@ -20,6 +20,10 @@ use OSS\OssClient;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     use \OwenIt\Auditing\Auditable;
     use AssignWarehouse;
 
@@ -735,6 +739,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     // IChargeable implements
     public function runCharge()
     {
+        Helper::WriteLog('charging_queue', '[runCharge] OrderId: ' . $this->orderId);
+
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
                 throw new LogicException('订单无法计算价格');
@@ -1178,8 +1184,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 $priceDifference = $newPrice['sum'] - $beforePrice['sum'];
 
+                // 新渠道费用更高，补扣
                 if ($priceDifference > 0) {
-                    //需要补扣金额
                     $this->user->deduceBalance(
                         $this->warehouse_id,
                         UserPanelService::CHARGE_MODE_MUTI,
@@ -1191,9 +1197,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     );
                 }
 
+                // 新渠道费用更低，返还
                 if ($priceDifference < 0) {
                     $this->user->addBalance(
-                        $priceDifference,
+                        -$priceDifference,
                         '订单变更渠道',
                         false,
                         $this->orderId

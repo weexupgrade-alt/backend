@@ -16,7 +16,7 @@ return [
     'commodity-not-found-in-warehouse' => 'Unable to find product :commodityId in warehouse :warehouseId',
 
     // 库存
-    'out-of-stock' => 'Out of Stock. Order Qty :needCount, Total Qty in Stock :totalCount',
+    'out-of-stock' => 'Commodity SKU :SKU Out of Stock. Order Qty :needCount, Total Qty in Stock :totalCount',
     'not-enough-inventory' => 'Not enough inventory',
     'not-enough-inventory-for' => ':key Not enough inventory',
 

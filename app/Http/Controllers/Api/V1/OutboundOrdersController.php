@@ -155,6 +155,10 @@ class OutboundOrdersController extends ApiController
             }
         });
 
+        if (key_exists('orderIds',$res) === false) {
+            return response()->json(['message' => '取消失败'], 400);
+        }
+
         return response()->json($res, 200);
     }
 
