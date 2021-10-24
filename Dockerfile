@@ -8,7 +8,7 @@ RUN curl -sL https://deb.nodesource.com/setup_12.x | bash - \
     && curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
     && echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list
 
-RUN apt-get update && apt-get install -y libmcrypt-dev libjpeg62-turbo-dev libfreetype6-dev git zlib1g-dev libpq-dev libpng-dev libzip-dev libonig-dev nodejs yarn libmagickwand-dev imagemagick cron vim
+RUN apt-get update && apt-get install -y libmcrypt-dev libjpeg62-turbo-dev libfreetype6-dev git zlib1g-dev libpq-dev libpng-dev libzip-dev libonig-dev nodejs yarn libmagickwand-dev imagemagick cron vim procps
 RUN pecl install imagick mcrypt \
     && docker-php-ext-enable imagick mcrypt \
     && docker-php-ext-install -j$(nproc) pdo_pgsql zip bcmath pcntl \
@@ -31,6 +31,7 @@ RUN cd /tmp/composer-install && composer install --no-dev --no-scripts
 COPY ./resources/assets /tmp/yarn-install/resources/assets
 COPY ./webpack.mix.js /tmp/yarn-install
 COPY ./.babelrc /tmp/yarn-install
+COPY ./vimrc.local /etc/vim/
 RUN cd /tmp/yarn-install && yarn run production
 
 COPY . /var/www/webapp
@@ -43,5 +44,5 @@ RUN chmod +x /var/www/webapp/bin/supervisord_0.6.3_linux_amd64 \
     && mv /tmp/yarn-install/node_modules /var/www/webapp/ \
     && awk '{gsub("/public", "");print}' /tmp/yarn-install/mix-manifest.json > public/mix-manifest.json \
     && sed -i 's/rights=\"none\" pattern=\"PDF\"/rights=\"read|write\" pattern=\"PDF\"/g' /etc/ImageMagick-6/policy.xml \
-    && chown www-data -R /var/www/webapp
+    && chown -R www-data /var/www/webapp
 CMD bash /var/www/webapp/start-up.sh
