@@ -36,13 +36,15 @@ class RequestMiddleware
             }
 
             $insertData = [
-                'route'  => $request->route()->getName(),
-                'url'    => $request->fullUrl(),
-                'path'   => $request->decodedPath(),
-                'method' => $request->method(),
-                'body'   => json_encode($body),
-                'ip'     => $request->ip(),
-                'time'   => floor((microtime(true) - LARAVEL_START) * 1000),
+                'route'      => $request->route() ? $request->route()->getName() : '',
+                'url'        => $request->fullUrl(),
+                'path'       => $request->decodedPath(),
+                'method'     => $request->method(),
+                'body'       => json_encode($body),
+                'ip'         => $request->ip(),
+                'time'       => floor((microtime(true) - LARAVEL_START) * 1000),
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
             ];
 
             DB::table($table)->insert($insertData);
@@ -66,8 +68,8 @@ class RequestMiddleware
                     body json,
                     ip varchar(32),
                     time int,
-                    created_at   timestamp(0) default current_timestamp,
-                    updated_at   timestamp(0) default current_timestamp
+                    created_at   timestamp(0),
+                    updated_at   timestamp(0)
                 );
             ");
         }
