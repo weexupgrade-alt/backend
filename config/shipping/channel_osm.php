@@ -24,6 +24,7 @@ return [
         'price_table_weight_unit' => 'lb',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
+        'disabled' => true,
     ],
     'ZIPTO_LTWT' => [
         'name' => 'ZIPTO Lightweight Parcel',
@@ -42,5 +43,6 @@ return [
         'price_table_weight_unit' => 'oz',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
+        'disabled' => true,
     ],
 ];
