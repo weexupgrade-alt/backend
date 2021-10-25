@@ -35,6 +35,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     const ERP_JH = 'JH';
     const ERP_HLT = 'HLT';
     const ERP_LINGXING = 'LINGXING';
+    const ERP_S2 = 'S2';
 
     const SALES_WAYFAIR = 'wayfair';
     const SALES_WALMART = 'walmart';
@@ -179,6 +180,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             // static::ERP_JH,
             static::ERP_HLT,
             static::ERP_LINGXING,
+            static::ERP_S2,
         ];
 
         // 用户自建ERP
