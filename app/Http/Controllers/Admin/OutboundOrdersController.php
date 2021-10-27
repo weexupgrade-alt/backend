@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use DB;
+use Excel;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
@@ -10,7 +12,6 @@ use App\MessageHelper;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Excel;
 
 class OutboundOrdersController extends BaseController
 {
@@ -106,6 +107,7 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
+        $isOutOfStock = $request->input('isOutOfStock', false);
         $ids = $request->input('ids', null);
 
         $ordersQuery = OutboundOrder::query()
@@ -178,6 +180,37 @@ class OutboundOrdersController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
 
             $ordersQuery->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($isOutOfStock) {
+            $outOfStockQuery = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
+                ->leftJoin('order_items', function ($join) {
+                    $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
+                        ->where('orderable_type', '=', "App\OutboundOrder");
+                })
+                ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
+                    $join->on('commodity_warehouses.commodity_id', '=', 'order_items.commodity_id')
+                        ->where('commodity_warehouses.warehouse_id', $warehouseId);
+                })
+                ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
+                    $join->on('warehouse_storage_rakes.commodity_id', '=', 'order_items.commodity_id')
+                        ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
+                })
+                ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
+                    $join->on('warehouse_storage_stacks.commodity_id', '=', 'order_items.commodity_id')
+                        ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
+                })
+                ->whereIn('outbound_orders.state', [
+                    OutboundOrder::STATE_WAITING_FOR_SORT,
+                ])
+                ->where('order_items.count', '>', DB::raw('COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0) - COALESCE(commodity_warehouses.sorting_count, 0)'));
+
+            if ($queryUserId) {
+                $outOfStockQuery->where('outbound_orders.user_id', \Auth::user()->id);
+            }
+
+            $orderIds = $outOfStockQuery->groupBy(['outbound_orders.id'])->pluck('id');
+            $ordersQuery->whereIn('id', $orderIds);
         }
 
         if ($exportExcel) {

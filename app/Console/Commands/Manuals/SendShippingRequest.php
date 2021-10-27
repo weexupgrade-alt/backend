@@ -47,6 +47,90 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $warehouses = \App\Warehouse::all();
+        $res = [];
+        foreach ($warehouses as $warehouse) {
+            $warehouseId = $warehouse->id;
+            $orderIds = \App\OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
+                ->leftJoin('order_items', function ($join) {
+                    $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
+                        ->where('orderable_type', '=', "App\OutboundOrder");
+                })
+                ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
+                    $join->on('commodity_warehouses.commodity_id', '=', 'order_items.commodity_id')
+                        ->where('commodity_warehouses.warehouse_id', $warehouseId);
+                })
+                ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
+                    $join->on('warehouse_storage_rakes.commodity_id', '=', 'order_items.commodity_id')
+                        ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
+                })
+                ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
+                    $join->on('warehouse_storage_stacks.commodity_id', '=', 'order_items.commodity_id')
+                        ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
+                })
+                ->whereIn('outbound_orders.state', [
+                    OutboundOrder::STATE_WAITING_FOR_SORT,
+                ])
+                ->where('outbound_orders.created_at', '<', '2021-09-01 00:00:00')
+                ->where('order_items.count', '>', \DB::raw('COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0) - COALESCE(commodity_warehouses.sorting_count, 0)'))
+                ->groupBy(['outbound_orders.id'])->pluck('id');
+            $res[$warehouseId] = $orderIds;
+        }
+        foreach ($res as $warehouseId => $ids) {
+            foreach ($ids as $id) {
+                $order = \App\OutboundOrder::where('id', $id)->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)->first();
+                if (!$order) {
+                    $this->line($warehouseId . ',' . $id . ',notfound');
+                    continue;
+                }
+                try {
+                    $order->delete();
+                    $this->line($warehouseId . ',' . $order->id . ',' . $order->orderId . ',' . $order->created_at . ',deleted');
+                } catch (\Exception $ex) {
+                    $this->line($warehouseId . ',' . $order->id . ',' . $order->orderId . ',' . $order->created_at . ',' . $ex->getMessage());
+                }
+            }
+        }
+        exit();
+
+        $commodities = \App\Commodity::orderBy('id', 'asc')->get();
+        foreach ($commodities as $commodity) {
+            $barcode = $commodity->barCode;
+            $sku = $commodity->SKU;
+            $userId = $commodity->user_id;
+            $declareChineseName = $commodity->declareChineseName;
+            $declareEnglishName = $commodity->declareEnglishName;
+
+            $rack = $commodity->rackByWarehouse(1);
+            $rackCount = $rack ? $rack->count : 0;
+            $rackContainer = $rack->container_id ?? '无';
+            $stack = $commodity->stackByWarehouse(1);
+            $stackCount = $stack ? $stack->count : 0;
+            $stackContainer = $stack->container_id ?? '无';
+
+            $sortingCount = $commodity->sortingCountByWarehouse(1);
+
+            $inStockCount = $rackCount + $stackCount;
+            $needCount = \App\OrderItem::where('commodity_id', $commodity->id)
+                ->whereHasMorph('orderable', [\App\OutboundOrder::class], function ($q) {
+                    return $q->where('state', 'waiting_for_sort')->where('warehouse_id', 1);
+                })
+                ->sum('count');
+            $outOfStockCount = $inStockCount - $needCount;
+            if ($outOfStockCount < 0) {
+                $outOfStockCount = -$outOfStockCount;
+            }
+            $outOfStockCount = 0;
+
+            $res = [];
+            $list = [$barcode, $sku, $userId, $declareChineseName, $declareEnglishName, $inStockCount, $sortingCount, $outOfStockCount, $rackCount, $rackContainer, $stackCount, $stackContainer];
+            foreach ($list as $v) {
+                $res[] = str_replace([" ", "　", "\t", "\n", "\r", ","], [" ", " ", " ", " ", " ", " "], $v);
+            }
+            $this->line(implode(",", $res));
+        }
+
+        exit();
         $orders = \App\BulkOutboundOrder::where('state', 'charging')->get();
         foreach ($orders as $order) {
             $this->line($order->orderId);
