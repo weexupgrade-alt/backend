@@ -9,12 +9,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Helper;
 use App\MessageHelper;
 use App\SupportTicket;
 use App\User;
 use Carbon\Carbon;
-use App\Services\Charge\Manager\ChargeManager;
 use Illuminate\Http\Request;
 
 class SupportTicketsController extends BaseController
@@ -93,7 +91,10 @@ class SupportTicketsController extends BaseController
             'sender_id' => 'system',
             'receiver_id' => $ticket->user_id,
             'ticket_id' => $ticket->ticket_id,
-            'title' => $ticket->title
+            'title' => $ticket->title,
+            'tracking_number' => $ticket->tracking_number,
+            'order_number' => $ticket->order_number,
+            'serial_number' => $ticket->serial_number,
         ]);
 
         SupportTicket::create($data);

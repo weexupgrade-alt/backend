@@ -118,7 +118,10 @@ class SupportTicketsController extends BaseController
             'sender_id' => $ticket->user_id,
             'receiver_id' => 'system',
             'ticket_id' => $ticket->ticket_id,
-            'title' => $ticket->title
+            'title' => $ticket->title,
+            'tracking_number' => $ticket->tracking_number,
+            'order_number' => $ticket->order_number,
+            'serial_number' => $ticket->serial_number,
         ]);
 
         SupportTicket::create($data);
