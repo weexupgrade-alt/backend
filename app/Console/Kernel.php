@@ -5,6 +5,7 @@ namespace App\Console;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\UserPanel\InitUserPanelData;
+use App\Console\Commands\Manuals\ExportCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
@@ -63,6 +64,7 @@ class Kernel extends ConsoleKernel
 
         // 手动执行
         EmptyUserData::class,
+        ExportCommodityStorage::class,
         EmptyCommodityStorage::class,
         EmptyBulkCommodityStorage::class,
         ImportOSMOrder::class,
