@@ -48,6 +48,12 @@ return [
             'level' => 'debug',
             'days' => 7,
         ],
+        'db_local' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/db.log'),
+            'level' => 'debug',
+            'days' => 7,
+        ],
 
         'slack' => [
             'driver' => 'slack',

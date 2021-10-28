@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use Auth;
 use Closure;
 use DB;
 use Illuminate\Http\Request;
@@ -10,6 +11,13 @@ use Throwable;
 
 class RequestMiddleware
 {
+
+    public static $dbExecutionTime        = 0;
+    public static $dbExecutionCount       = 0;
+    public static $dbExecutionSelectCount = 0;
+    public static $dbExecutionUpdateCount = 0;
+    public static $dbExecutionMaxTime     = 0;
+
     /**
      * Handle an incoming request.
      *
@@ -36,15 +44,22 @@ class RequestMiddleware
             }
 
             $insertData = [
-                'route'      => $request->route() ? $request->route()->getName() : '',
-                'url'        => $request->fullUrl(),
-                'path'       => $request->decodedPath(),
-                'method'     => $request->method(),
-                'body'       => json_encode($body),
-                'ip'         => $request->ip(),
-                'time'       => floor((microtime(true) - LARAVEL_START) * 1000),
-                'created_at' => date('Y-m-d H:i:s'),
-                'updated_at' => date('Y-m-d H:i:s'),
+                'user_id'         => Auth::user() ? Auth::user()->id : 0,
+                'route'           => $request->route() ? $request->route()->getName() : '',
+                'url'             => $request->fullUrl(),
+                'path'            => $request->decodedPath(),
+                'method'          => $request->method(),
+                'body'            => json_encode($body),
+                'ip'              => $request->ip(),
+                'time'            => floor((microtime(true) - LARAVEL_START) * 1000),
+                'db_all_time'     => floor(self::$dbExecutionTime),
+                'db_all_count'    => self::$dbExecutionCount,
+                'db_select_count' => self::$dbExecutionSelectCount,
+                'db_update_count' => self::$dbExecutionUpdateCount,
+                'db_avg_time'     => floor(self::$dbExecutionTime / self::$dbExecutionCount),
+                'db_max_time'     => floor(self::$dbExecutionMaxTime),
+                'created_at'      => date('Y-m-d H:i:s'),
+                'updated_at'      => date('Y-m-d H:i:s'),
             ];
 
             DB::table($table)->insert($insertData);
@@ -61,6 +76,7 @@ class RequestMiddleware
             DB::statement("
                 create table if not exists {$table}(
                     id serial primary key,
+                    user_id int,
                     route varchar(128),
                     url text,
                     path varchar(128),
@@ -68,6 +84,12 @@ class RequestMiddleware
                     body json,
                     ip varchar(32),
                     time int,
+                    db_all_time int ,
+                    db_all_count int ,
+                    db_select_count int ,
+                    db_update_count int ,
+                    db_avg_time int ,
+                    db_max_time int ,
                     created_at   timestamp(0),
                     updated_at   timestamp(0)
                 );
