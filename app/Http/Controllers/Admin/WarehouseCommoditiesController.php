@@ -3,13 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\Exceptions\LogicException;
-use App\Helper;
-use App\WarehouseStorageRake;
-use Illuminate\Http\Request;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
-use Excel;
+use App\WarehouseStorageRake;
 use DB;
+use Illuminate\Http\Request;
 
 class WarehouseCommoditiesController extends BaseController
 {
@@ -66,26 +63,33 @@ class WarehouseCommoditiesController extends BaseController
         $containerId = isset($search['containerId']) ? $search['containerId'] : null;
 
         $commodityQuery = Commodity::query()
-            ->select(DB::raw("*,
-            (select COALESCE(SUM(count), 0) from order_items
-            left join outbound_orders on order_items.orderable_id = outbound_orders.id
-            where order_items.commodity_id = commodities.id
-            and order_items.orderable_type = 'App\OutboundOrder'
-            and outbound_orders.state = 'waiting_for_sort'
-            and outbound_orders.deleted_at IS NULL
-            and outbound_orders.warehouse_id = {$warehouseId}) as need_count,
-            (select COALESCE(SUM(count), 0) from warehouse_entry_box_items
-            left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
-            left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
-            where warehouse_entry_box_items.commodity_id = commodities.id
-            and warehouse_entries.state = 'shipping'
-            and warehouse_entries.deleted_at IS NULL
-            and warehouse_entries.warehouse_id = {$warehouseId}) as shipping_count,
-            (COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0)) as in_stock_count,
-            warehouse_storage_rakes.container_id as rack_container_id,
-            warehouse_storage_rakes.count as rack_count,
-            warehouse_storage_stacks.container_id as stack_container_id,
-            warehouse_storage_stacks.count as stack_count"))
+            ->select(DB::raw(
+                "
+                commodities.*,
+                (select SUM(count) from order_items
+                    left join outbound_orders
+                        on order_items.orderable_id = outbound_orders.id
+                        where order_items.commodity_id = commodities.id
+                        and order_items.orderable_type = 'App\OutboundOrder'
+                        and outbound_orders.state = 'waiting_for_sort'
+                        and outbound_orders.deleted_at IS NULL
+                        and outbound_orders.warehouse_id = {$warehouseId}) as need_count,
+                (select SUM(count) from warehouse_entry_box_items
+                    left join warehouse_entry_boxes
+                        on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
+                    left join warehouse_entries
+                        on warehouse_entries.id = warehouse_entry_boxes.entry_id
+                    where warehouse_entry_box_items.commodity_id = commodities.id
+                    and warehouse_entries.state = 'shipping'
+                    and warehouse_entries.deleted_at IS NULL
+                    and warehouse_entries.warehouse_id = {$warehouseId}) as shipping_count,
+                warehouse_storage_rakes.container_id as rack_container_id,
+                warehouse_storage_rakes.count as rack_count,
+                warehouse_storage_stacks.container_id as stack_container_id,
+                warehouse_storage_stacks.count as stack_count,
+                commodity_warehouses.sorting_count as sorting_count
+                "
+            ))
             ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
                 $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
                     ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
@@ -93,6 +97,10 @@ class WarehouseCommoditiesController extends BaseController
             ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
                 $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
                     ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
+            })
+            ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
+                $join->on('commodity_warehouses.commodity_id', '=', 'commodities.id')
+                    ->where('commodity_warehouses.warehouse_id', $warehouseId);
             });
 
         if ($barCode) {
@@ -122,15 +130,25 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($exportExcel) {
-            $resources  = $commodityQuery->get();
+            $resources = $commodityQuery->get();
+        } else {
+            $resources = $commodityQuery->paginate(request('perPage', 20));
+        }
 
+        foreach ($resources as $item) {
+            $item->need_count     = $item->need_count ?? 0;
+            $item->shipping_count = $item->shipping_count ?? 0;
+            $item->rack_count     = $item->rack_count ?? 0;
+            $item->stack_count    = $item->stack_count ?? 0;
+            $item->in_stock_count = $item->rack_count + $item->stack_count;
+        }
+
+        if ($exportExcel) {
             return (new WarehouseCommodityWriter(
                 ['resources' => $resources, 'warehouseId' => $warehouseId],
                 '仓库库存列表.csv'
             ))->download();
         }
-
-        $resources = $commodityQuery->paginate(request('perPage', 20));
 
         return $this->response($resources);
     }
