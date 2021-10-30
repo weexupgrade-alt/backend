@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\OrderAddress;
 use App\BulkOutboundOrderDelivery;
-use Illuminate\Http\Request;
+use App\BulkOutboundOrderDeliveryBox;
 use App\Http\Controllers\Controller;
+use App\OrderAddress;
+use Illuminate\Http\Request;
 
 class BulkOutboundOrderDeliveriesController extends Controller
 {
@@ -30,6 +31,16 @@ class BulkOutboundOrderDeliveriesController extends Controller
         foreach ($trackingList as $boxIndex => $tracking) {
             // 根据Tracking索引找到对应箱子
             $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
+
+            $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking)
+                ->leftjoin('bulk_outbound_order_deliveries','bulk_outbound_order_delivery_boxes.delivery_id','=','bulk_outbound_order_deliveries.id')
+                ->leftjoin('bulk_outbound_orders','bulk_outbound_order_deliveries.order_id','=','bulk_outbound_orders.id')
+                ->where('bulk_outbound_orders.state','finished')
+                ->select("bulk_outbound_order_delivery_boxes.*")
+                ->get();
+            if ($boxes) {
+                return $this->response([], 'Duplicate tracking are used', 422);
+            }
 
             if (!$box) {
                 continue;
