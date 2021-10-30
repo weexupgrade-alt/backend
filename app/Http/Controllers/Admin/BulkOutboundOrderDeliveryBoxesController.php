@@ -2,19 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\Exceptions\LogicException;
-use App\Helper;
-use App\MessageHelper;
-use App\User;
-use App\UserBill;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Log;
-use Qiniu\Auth;
+use App\User;
+use Illuminate\Http\Request;
 
 class BulkOutboundOrderDeliveryBoxesController extends Controller
 {
@@ -37,17 +31,26 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
-        $box->tracking_no = $request->input('tracking_no');
-        $box->base_shipping_charge = $request->input('base_shipping_charge');
-        $box->weight = $request->input('weight');
-
-        $label = $request->input('label_image_url');
+        $tracking_no = $request->input('tracking_no');
+        $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
-        if ($label) {
-            $box->label_image_url = $label;
+
+        $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking_no)
+            ->leftjoin('bulk_outbound_order_deliveries','bulk_outbound_order_delivery_boxes.delivery_id','=','bulk_outbound_order_deliveries.id')
+            ->leftjoin('bulk_outbound_orders','bulk_outbound_order_deliveries.order_id','=','bulk_outbound_orders.id')
+            ->where('bulk_outbound_orders.state','finished')
+            ->select("bulk_outbound_order_delivery_boxes.*")
+            ->get();
+
+        if ($boxes) {
+            return $this->response([], 'Duplicate tracking are used', 422);
         }
 
-        $box->packing_material_id = $request->input('packing_material_id');
+        $box->tracking_no          = $tracking_no;
+        $box->label_image_url      = $label ? : $box->label_image_url;
+        $box->base_shipping_charge = $request->input('base_shipping_charge');
+        $box->weight               = $request->input('weight');
+        $box->packing_material_id  = $request->input('packing_material_id');
         $box->save();
 
         return $this->response();

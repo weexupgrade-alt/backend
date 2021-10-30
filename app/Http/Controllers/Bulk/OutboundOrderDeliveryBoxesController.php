@@ -35,10 +35,23 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             return $this->response([], 'Label url must starts with label-of—pdfs/', 422);
         }
 
-        $box->tracking_no = $request->input('tracking_number');
+        $tracking_no = $request->input('tracking_number');
+        $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking_no)
+            ->leftjoin('bulk_outbound_order_deliveries','bulk_outbound_order_delivery_boxes.delivery_id','=','bulk_outbound_order_deliveries.id')
+            ->leftjoin('bulk_outbound_orders','bulk_outbound_order_deliveries.order_id','=','bulk_outbound_orders.id')
+            ->where('bulk_outbound_orders.state','finished')
+            ->select("bulk_outbound_order_delivery_boxes.*")
+            ->get();
+
+        if ($boxes) {
+            return $this->response([], 'Duplicate tracking are used', 422);
+        }
+
+        $box->tracking_no     = $tracking_no;
         $box->label_image_url = $label;
 
         $box->save();
+
         return $this->response();
     }
 }
