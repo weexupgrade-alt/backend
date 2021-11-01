@@ -133,6 +133,7 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
+        $isOutOfStock = $request->input('isOutOfStock', false);
         $ids = $request->input('ids', null);
 
         $ordersQuery = $this->baseQuery
@@ -197,7 +198,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        if (Route::currentRouteName() == 'home.outbound-orders.stock-out-index') {
+        if ($isOutOfStock) {
             $orderIds = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
                 ->leftJoin('order_items', function ($join) {
                     $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
