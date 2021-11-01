@@ -38,7 +38,7 @@ class BulkOutboundOrderDeliveriesController extends Controller
                 ->where('bulk_outbound_orders.state','finished')
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
-            if ($boxes) {
+            if ($boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
             }
 
