@@ -62,8 +62,9 @@ class UnloadingFullManager extends ChargeManager
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         $entryId = $this->chargeable->entryId;
+        $trackingNumber = $this->chargeable->trackingNumber;
         $message = '头程订单' . $entryId . '扣费, 货柜类型' . $this->containerStandard;
-        return $this->executeAtomicCharge($totalPrice, $message, $entryId, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $entryId, $trackingNumber, $meta);
     }
 
     public function doChargeSuccess()

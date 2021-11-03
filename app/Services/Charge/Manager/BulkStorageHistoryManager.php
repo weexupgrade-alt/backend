@@ -70,7 +70,7 @@ class BulkStorageHistoryManager extends ChargeManager
         $totalPrice = $this->totalPrice();
         $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
 
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, true);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
     }
 
     public function doChargeSuccess()

@@ -315,7 +315,7 @@ class ChargeManager
         return false;
     }
 
-    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $meta = null, $force = false)
+    public function executeAtomicCharge($totalPrice, $message, $orderId = null, $tracking = null, $meta = null, $force = false)
     {
         if (empty($this->invoices)) {
             throw new ChargeException("Empty chargeDetails error.");
@@ -328,7 +328,7 @@ class ChargeManager
             $totalPrice,
             $message,
             $orderId,
-            null,
+            $tracking,
             $meta,
             $force
         );

@@ -60,10 +60,11 @@ class ReturnPlanEntryErrorManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
+        $trackingNumber = $this->chargeable->tracking;
         $message = '退仓包裹' . $this->chargeable->tracking . '于' . $this->chargeable->created_at . '上架，其中的' .
             $this->chargeable->barcode . '为不可识别条码，由于未能及时处理，延迟处理费为' . $totalPrice;
 
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, true);
+        return $this->executeAtomicCharge($totalPrice, $message, null, $trackingNumber, null, true);
     }
 
     public function createUserBillPeriodically()
