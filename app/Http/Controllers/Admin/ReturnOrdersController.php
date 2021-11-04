@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use Illuminate\Http\Request;
@@ -116,17 +117,19 @@ class ReturnOrdersController extends BaseController
 
     public function aliCharge($id, Request $request)
     {
-        $order = ReturnOrder::withTrashed()->with('items.commodity')->find($id);
+        $item = OrderItem::find($id);
+
+        $order = $item->orderable;
 
         if (!$order) {
             throw new LogicException("Return order not found.");
         }
 
         // 获取商品重量，长宽高
-        $actualWeight = $request->json('actual_weight', '122');
-        $actualLength = $request->json('actual_length', '3');
-        $actualWidth  = $request->json('actual_width', '3');
-        $actualHeight = $request->json('actual_height', '3');
+        $actualWeight = $request->json('actual_weight', '1');
+        $actualLength = $request->json('actual_length', '1');
+        $actualWidth  = $request->json('actual_width', '1');
+        $actualHeight = $request->json('actual_height', '1');
         if (!$actualWeight || !$actualWidth || !$actualHeight) {
             $actualLength = $actualWidth = $actualHeight = null;
         }
@@ -157,7 +160,7 @@ class ReturnOrdersController extends BaseController
         $order->savePriceTable();
         // 计费以及扣费
         $chargeManager = $order->getChargeManager();
-        $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+        $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id,]);
         $chargeManager->doCharge();
 
         // todo 回调ali接口 2.12
