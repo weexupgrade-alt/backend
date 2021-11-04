@@ -5,12 +5,13 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\WarehouseManager;
-use App\Services\ERP\MaBangService;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable
 {
@@ -433,6 +434,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function addSortingCount($count, $warehouseId)
     {
+        DB::beginTransaction();
         $warehouse = $this->warehouses()
             ->where('warehouse_id', $warehouseId)
             ->lockForUpdate()
@@ -447,10 +449,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         $warehouse->sorting_count += $count;
         $warehouse->save();
+        DB::commit();
     }
 
     public function deduceSortingCount($count, $warehouseId)
     {
+        DB::beginTransaction();
         $warehouse = $this->warehouses()
             ->where('warehouse_id', $warehouseId)
             ->lockForUpdate()
@@ -468,6 +472,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $warehouse->sorting_count = 0;
         }
         $warehouse->save();
+        DB::commit();
     }
 
     public function printBarCode()
