@@ -55,19 +55,6 @@ class FakeBulkStorageHistoryManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
     }
 
-    public function createUserBillPeriodically()
-    {
-        $totalPrice = $this->totalPrice();
-        $message = '仓库' . $this->warehouseCode . ' 储位' . $this->containerId . ' ' . $this->meta['feeStartedAt'] . '至' . $this->meta['feeEndedAt'] . '存储费用';
-
-        UserBill::create([
-            'user_id' => $this->userId,
-            'order_id' => 0,
-            'remark' => $message,
-            'amount' =>  $totalPrice
-        ]);
-    }
-
     public function getStorageCharge()
     {
         $pricePerDay = 1;
@@ -97,6 +84,21 @@ class FakeBulkStorageHistoryManager extends ChargeManager
 
     public function syncChargeDetails($paidNow = true)
     {
+        $chargeItems = $this->chargeItemsSelected();
+
+        $userId = $this->getChargeOwner()->id;
+        $this->invoices = [];
+
+        foreach ($chargeItems as $chargeItem) {
+            $this->invoices[] = [
+                "name" => "STORAGE",
+                "plan_amount" => $chargeItem->price(),
+                "charged_at" => Carbon::now("UTC"),
+                "identifier_type" => "Fake\BulkStorageHistory",
+                "identifier" => $userId,
+                "mode" => $this->getMode(),
+            ];
+        }
     }
 
     public function getChargeOwner()

@@ -77,7 +77,13 @@ class SyncOrdersLogisticsStatus extends Command
 
     public function usps()
     {
-        $orders = OutboundOrder::whereIn('shipping_channel_key', ['ZIPTO_PS', 'ZIPTO_LTWT', 'ZIPTO_EXP_PLUS', 'ZIPTO_EXP', 'USPS_PM'])
+        $orders = OutboundOrder::whereIn('shipping_channel_key', [
+                'ZIPTO_PS',
+                'ZIPTO_LTWT',
+                'ZIPTO_EXP_PLUS',
+                'ZIPTO_EXP',
+                'USPS_PM'
+            ])
             ->where('delivered_time', null)
             ->where('state', 'finished')
             ->get();
@@ -192,7 +198,14 @@ class SyncOrdersLogisticsStatus extends Command
 
     public function dhl()
     {
-        $orders = OutboundOrder::whereIn('shipping_channel_key', ['DHL_EC_Expedited', 'DHL_EC_Expedited_PLUS', 'DHL_EC_Expedited_Max', 'DHL_GM_PACKET_PLUS', 'DHL_GM_Parcel_Priority', 'DHL_GM_Packet_Priority'])
+        $orders = OutboundOrder::whereIn('shipping_channel_key', [
+                'DHL_EC_Expedited',
+                'DHL_EC_Expedited_PLUS',
+                'DHL_EC_Expedited_Max',
+                'DHL_GM_PACKET_PLUS',
+                'DHL_GM_Parcel_Priority',
+                'DHL_GM_Packet_Priority'
+            ])
             ->where('delivered_time', null)
             ->where('state', 'finished')
             ->where('created_at', '>', '2019-02-01')

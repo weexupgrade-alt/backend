@@ -78,23 +78,6 @@ class BulkStorageHistoryManager extends ChargeManager
         $this->refreshPaidAt();
     }
 
-    public function createUserBillPeriodically()
-    {
-        $totalPrice = $this->totalPrice();
-        $message = '仓库' . $this->getWarehouseCode() . ' 储位' . $this->chargeable->container->container_id . ' ' . $this->meta['nextFeeStartedAt'] . '至' . $this->meta['nextFeeEndedAt'] . '存储费用';
-
-        UserBill::create([
-            'user_id' => $this->chargeable->user_id,
-            'order_id' => 0,
-            'remark' => $message,
-            'amount' =>  $totalPrice
-        ]);
-
-        // 扣费失败，创建账单后更新下次扣费时间
-        // 与 doChargeSuccess 互斥，不会都执行
-        $this->refreshPaidAt();
-    }
-
     // 大宗仓储费折扣
     public function getStorageChargeDiscount()
     {

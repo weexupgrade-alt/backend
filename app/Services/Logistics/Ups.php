@@ -62,6 +62,10 @@ class Ups extends LogisticsService
             ],
         ];
 
+        if ($this->order->getOrderType() == \App\ReturnOrder::class) {
+            $meta['default']['labelType'] = 'RETURN_ORDER';
+        }
+
         $meta['package'] = array_merge(
             $meta['package'],
             $this->getReferences()
