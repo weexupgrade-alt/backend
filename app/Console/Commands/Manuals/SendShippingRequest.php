@@ -69,7 +69,7 @@ class SendShippingRequest extends Command
                                 "tracking" => $order->tracking_no,
                             ],
                         ]);
-                        $this->line("update order " $key . "," . $orderId. ",".$statement["createdAt"]);
+                        $this->line("update order ". $key . "," . $orderId. ",".$statement["createdAt"]);
                     }
                 }
             }
