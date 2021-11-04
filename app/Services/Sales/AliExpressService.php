@@ -30,12 +30,10 @@ class AliExpressService
     const PASSWORD = 'Ali2@2@123';
 
     const ACTIONS = [
-        'login'                => 'v1/rest/authLogin.vc', // 1.1
-        'get-orders'           => 'v1/rest/returnOrders.vc', // 2.2
-        'get-logistics'        => 'v1/rest/logisticsInformation.vc', // 2.3
-        'report-order'         => 'v1/file/htmlUploadToService.vc', // 2.4
-        'void-orders'          => 'smt/v1/qryVoidOrReplaceOrder.vc',
-        'void-orders-callback' => 'smt/v1/qryVoidOrReplaceOrderCallBack.vc',
+        'login'                  => 'v1/rest/authLogin.vc', // 1.1
+        'get-orders'             => 'v1/smt/returnOrders.vc', // 2.11
+        'get-logistics'          => 'v1/rest/logisticsInformation.vc', // 2.3
+        'order-success-callback' => 'v1/smt/returnOrdersCall.vc', // 2.12
     ];
 
     public function setTokenCache($value, $expired)
@@ -115,8 +113,8 @@ class AliExpressService
         Helper::WriteLog('zipto_api_ali_request', "url: " . $fullUrl);
         Helper::WriteLog('zipto_api_ali_request', "header: " . json_encode($header));
         Helper::WriteLog('zipto_api_ali_request', "params: " . json_encode($params));
-        Helper::WriteLog('zipto_api_ali_request', "response status: " .  $response->status());
-        Helper::WriteLog('zipto_api_ali_request', "response body: " .  $response->body());
+        Helper::WriteLog('zipto_api_ali_request', "response status: " . $response->status());
+        Helper::WriteLog('zipto_api_ali_request', "response body: " . $response->body());
 
         if (!$response->ok()) {
             throw new LogicException('请求 ali 接口异常; status:' . $response->status());
@@ -160,16 +158,16 @@ class AliExpressService
 
     public function getOrders($params)
     {
-        $response = $this->httpRequest(static::ACTIONS['get-orders'], $params);
+        return $this->httpRequest(static::ACTIONS['get-orders'], $params);
     }
 
     public function getLogistics($params)
     {
-        $response = $this->httpRequest(static::ACTIONS['get-logistics'], $params);
+        return $this->httpRequest(static::ACTIONS['get-logistics'], $params);
     }
 
-//    public function reportOrder($params)
-//    {
-//        $response = $this->httpRequest(static::ACTIONS['report-order'], $params);
-//    }
+    public function orderSuccessCallback($params)
+    {
+        return $this->httpRequest(static::ACTIONS['order-success-callback'], $params);
+    }
 }

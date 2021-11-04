@@ -113,4 +113,56 @@ class ReturnOrdersController extends BaseController
 
         return $this->response($res);
     }
+
+    public function aliCharge($id, Request $request)
+    {
+        $order = ReturnOrder::withTrashed()->with('items.commodity')->find($id);
+
+        if (!$order) {
+            throw new LogicException("Return order not found.");
+        }
+
+        // 获取商品重量，长宽高
+        $actualWeight = $request->json('actual_weight', '122');
+        $actualLength = $request->json('actual_length', '3');
+        $actualWidth  = $request->json('actual_width', '3');
+        $actualHeight = $request->json('actual_height', '3');
+        if (!$actualWeight || !$actualWidth || !$actualHeight) {
+            $actualLength = $actualWidth = $actualHeight = null;
+        }
+
+        // 变更对应商品的长宽高和重量
+        $commodity = array_first($order->items)->commodity;
+
+        if ($actualWeight) {
+            $commodity->weight = $actualWeight;
+        }
+        if ($actualLength) {
+            $commodity->length = $actualLength;
+            $commodity->width  = $actualWidth;
+            $commodity->height = $actualHeight;
+        }
+        $commodity->save();
+
+        // 保存当次获取到的长宽高重量
+        $order->extend_info = array_merge(
+            $order->extend_info,
+            [
+                'actualWeight' => $actualWeight,
+                'actualLength' => $actualLength,
+                'actualWidth'  => $actualWidth,
+                'actualHeight' => $actualHeight,
+            ]);
+
+        $order->savePriceTable();
+        // 计费以及扣费
+        $chargeManager = $order->getChargeManager();
+        $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+        $chargeManager->doCharge();
+
+        // todo 回调ali接口 2.12
+
+
+        return $this->response();
+    }
 }

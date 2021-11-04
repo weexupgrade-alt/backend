@@ -44,7 +44,7 @@ class ReturnOrdersController extends ApiController
             'logisticsMode'
         );
 
-        if (Auth::user()->id != "82528") {
+        if (Auth::user()->id != "82528" && Auth::user()->id != "81115") {
             throw new LogicException('非法用户,禁止访问');
         }
 
@@ -99,6 +99,7 @@ class ReturnOrdersController extends ApiController
                         'shipping_channel_key' => $data['shipping_channel_key'],
                         'remark'               => $data['logisticsMode'],
                         'warehouse_id'         => $data['warehouse_id'],
+                        'source'               => 'ali',
                     ]
                 );
                 $order->user_id = Auth::user()->id;
