@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkCommodity;
 use App\Helper;
 use App\ReturnPlanEntryError;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Qiniu\Storage\UploadManager;
 
 class ReturnPlanEntryErrorsController extends BaseController
@@ -15,6 +18,8 @@ class ReturnPlanEntryErrorsController extends BaseController
     {
         $queryUserId = $request->input('queryUserId');
         $queryTrackingNo = $request->input('queryTrackingNo');
+        $queryDateRange = $request->input('queryDateRange');
+        $warehouseId = $request->input('warehouseId', 1);
 
         $errorsQuery = ReturnPlanEntryError::query();
 
@@ -26,10 +31,25 @@ class ReturnPlanEntryErrorsController extends BaseController
             $errorsQuery->where('user_id', $queryUserId);
         }
 
-        $errors = $errorsQuery->with('entry.boxes')
-            ->orderBy('created_at', 'desc')
-            ->paginate(request('perPage', 20));
+        if ($warehouseId) {
+            $errorsQuery->join('return_plan_entry_boxes', 'return_plan_entry_errors.tracking', '=', 'return_plan_entry_boxes.trackingNumber')
+                        ->join('return_plan_entries', 'return_plan_entry_boxes.entry_id', '=', 'return_plan_entries.id')
+                        ->where('return_plan_entries.warehouse_id', $warehouseId);
+        }
 
+
+        $startDate = null;
+        $endDate = null;
+
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $errorsQuery->whereBetween('return_plan_entry_errors.created_at', [$from, $to]);
+        }
+
+        $errors = $errorsQuery->select('return_plan_entry_errors.*')->orderBy('return_plan_entry_errors.created_at', 'desc')
+            ->paginate(request('perPage', 20));
         return $this->response($errors);
     }
 
