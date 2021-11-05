@@ -163,6 +163,11 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         }
     }
 
+    public function chargeItems()
+    {
+        return [];
+    }
+
     //保存价格表
     public function savePriceTable()
     {
