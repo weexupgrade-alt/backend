@@ -44,7 +44,11 @@ class ReturnOrdersController extends ApiController
             'logisticsMode'
         );
 
-        if (Auth::user()->id != "82528" && Auth::user()->id != "81115") {
+        $aliUser = ['82528'];
+        if (Helper::isStaging()) {
+            $aliUser[] = '81115';
+        }
+        if (!in_array(Auth::user()->id, $aliUser)) {
             throw new LogicException('非法用户,禁止访问');
         }
 
