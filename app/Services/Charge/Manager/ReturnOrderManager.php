@@ -14,10 +14,14 @@ class ReturnOrderManager extends ChargeManager
 
     public function chargeItemsAtOnce()
     {
-        return collect([
-            $this->getShippingCharge(),
-            $this->getFuelCharge(),
-        ])->filter(function ($item, $key) {
+        return collect(
+            [
+                $this->getShippingCharge(),
+                $this->getFuelCharge(),
+                $this->getHandleCharge(),
+                $this->getShippingAdditionalCharge(),
+            ]
+        )->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
     }
