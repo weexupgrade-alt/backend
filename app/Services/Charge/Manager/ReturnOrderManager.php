@@ -14,10 +14,14 @@ class ReturnOrderManager extends ChargeManager
 
     public function chargeItemsAtOnce()
     {
-        return collect([
-            $this->getShippingCharge(),
-            $this->getFuelCharge(),
-        ])->filter(function ($item, $key) {
+        return collect(
+            [
+                $this->getShippingCharge(),
+                $this->getFuelCharge(),
+                $this->getHandleCharge(),
+                $this->getShippingAdditionalCharge(),
+            ]
+        )->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
     }
@@ -66,5 +70,34 @@ class ReturnOrderManager extends ChargeManager
                 'operator' => '*'
             ]
         ]);
+    }
+
+    public function getShippingAdditionalCharge()
+    {
+        $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
+        $channel    = $this->chargeable->getShippingChannel();
+
+        $charge = $channel->getExtraPrice($this->chargeable);
+
+        return new ChargeItem($chargeName, $charge);
+    }
+
+    public function getHandleCharge()
+    {
+        $chargeName   = static::CHARGE_NAME_HANDLE;
+        $handleCharge = null;
+        $options      = [];
+
+        if ($this->chargeable->source == 'ali' && in_array($this->chargeable->user_id, [82528, 81115])) {
+            $handleCharge = 2;
+            $options      = [
+                'discount' => [
+                    'value'    => $this->chargeable->getProcessingChargeDiscount(),
+                    'operator' => "*",
+                ],
+            ];
+        }
+
+        return new ChargeItem($chargeName, $handleCharge, $options);
     }
 }

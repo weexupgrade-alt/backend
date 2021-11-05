@@ -2,11 +2,11 @@
 
 namespace App;
 
+use App\Services\Charge\Manager\ReturnOrderManager;
+use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\Manager\ReturnOrderManager;
-use App\Services\Inventory\AssignWarehouse;
 
 class ReturnOrder extends ShippingOrder implements Auditable
 {
@@ -21,10 +21,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     protected $table = 'return_orders';
 
-    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id'];
+    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id','source','extend_info'];
 
     protected $casts = [
         'price_table' => 'json',
+        'extend_info' => 'array',
     ];
 
     protected $appends = [
@@ -186,13 +187,16 @@ class ReturnOrder extends ShippingOrder implements Auditable
             // 获取Label
             $this->getLabel();
 
-            // 保存价格表
-            $this->savePriceTable();
+            // 阿里订单先不生成计费
+            if ($this->source != 'ali') {
+                // 保存价格表
+                $this->savePriceTable();
 
-            // 计费以及扣费
-            $chargeManager = $this->getChargeManager();
-            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
-            $chargeManager->doCharge();
+                // 计费以及扣费
+                $chargeManager = $this->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+                $chargeManager->doCharge();
+            }
         });
     }
 
