@@ -31,6 +31,7 @@ class AliExpressService
 
     const ACTIONS = [
         'login'                  => 'v1/rest/authLogin.vc', // 1.1
+//        'get-orders'             => 'v1/rest/returnOrders.vc', // 2.2
         'get-orders'             => 'v1/smt/returnOrders.vc', // 2.11
         'get-logistics'          => 'v1/rest/logisticsInformation.vc', // 2.3
         'order-success-callback' => 'v1/smt/returnOrdersCall.vc', // 2.12
