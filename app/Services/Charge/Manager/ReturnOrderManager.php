@@ -67,4 +67,33 @@ class ReturnOrderManager extends ChargeManager
             ]
         ]);
     }
+
+    public function getShippingAdditionalCharge()
+    {
+        $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
+        $channel    = $this->chargeable->getShippingChannel();
+
+        $charge = $channel->getExtraPrice($this->chargeable);
+
+        return new ChargeItem($chargeName, $charge);
+    }
+
+    public function getHandleCharge()
+    {
+        $chargeName   = static::CHARGE_NAME_HANDLE;
+        $handleCharge = null;
+        $options      = [];
+
+        if ($this->chargeable->source == 'ali' && in_array($this->chargeable->user_id, [82528, 81115])) {
+            $handleCharge = 2;
+            $options      = [
+                'discount' => [
+                    'value'    => $this->chargeable->getProcessingChargeDiscount(),
+                    'operator' => "*",
+                ],
+            ];
+        }
+
+        return new ChargeItem($chargeName, $handleCharge, $options);
+    }
 }
