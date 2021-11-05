@@ -88,14 +88,20 @@ class ReturnOrderManager extends ChargeManager
         $handleCharge = null;
         $options      = [];
 
-        if ($this->chargeable->source == 'ali' && in_array($this->chargeable->user_id, [82528, 81115])) {
-            $handleCharge = 2;
-            $options      = [
-                'discount' => [
-                    'value'    => $handleCharge,
-                    'operator' => "*",
-                ],
-            ];
+        if ($this->chargeable->source == 'ali') {
+            $aliUser = ['82528'];
+            if (Helper::isStaging()) {
+                $aliUser[] = '81115';
+            }
+            if (in_array($this->chargeable->user_id, $aliUser)) {
+                $handleCharge = 2;
+                $options      = [
+                    'discount' => [
+                        'value'    => $handleCharge,
+                        'operator' => "*",
+                    ],
+                ];
+            }
         }
 
         return new ChargeItem($chargeName, $handleCharge, $options);
