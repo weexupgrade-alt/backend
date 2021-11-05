@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1\AliExpress;
 
 use App\Commodity;
+use App\Exceptions\ChargeException;
+use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\V1\ApiController;
@@ -151,7 +153,15 @@ class ReturnOrdersController extends ApiController
                 $res['content']['documentUrl']           = $order->label_image_url;
                 $res['content']['extendInfo']['orderId'] = $order->orderId;
             });
+        } catch (LogicException | InventoryException | ChargeException $exception) {
+            $res['status']   = 'FAIL';
+            $res['failCode'] = $exception->getCode();
+            $res['failCode'] = $exception->getMessage();
         } catch (Exception $exception) {
+            $res['status']   = 'FAIL';
+            $res['failCode'] = $exception->getCode();
+            $res['failCode'] = 'Server Error';
+        } finally {
             Helper::WriteLog('zipto_api_ali_error',
                              json_encode(
                                  [
@@ -161,10 +171,6 @@ class ReturnOrdersController extends ApiController
                                      'trace'   => $exception->getTraceAsString(),
                                  ]
                              ));
-
-            $res['status']   = 'FAIL';
-            $res['failCode'] = $exception->getCode();
-            $res['failCode'] = 'Server Error';
         }
 
         return response()->json($res, 200);
