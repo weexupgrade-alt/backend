@@ -162,15 +162,19 @@ class ReturnOrdersController extends ApiController
             $res['failCode'] = $exception->getCode();
             $res['failCode'] = 'Server Error';
         } finally {
-            Helper::WriteLog('zipto_api_ali_error',
-                             json_encode(
-                                 [
-                                     'message' => $exception->getMessage(),
-                                     'file'    => $exception->getFile(),
-                                     'line'    => $exception->getLine(),
-                                     'trace'   => $exception->getTraceAsString(),
-                                 ]
-                             ));
+            if (isset($exception)) {
+                Helper::WriteLog(
+                    'zipto_api_ali_error',
+                    json_encode(
+                        [
+                            'message' => $exception->getMessage(),
+                            'file'    => $exception->getFile(),
+                            'line'    => $exception->getLine(),
+                            'trace'   => $exception->getTraceAsString(),
+                        ]
+                    )
+                );
+            }
         }
 
         return response()->json($res, 200);
