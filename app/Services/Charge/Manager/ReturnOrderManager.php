@@ -92,7 +92,7 @@ class ReturnOrderManager extends ChargeManager
             $handleCharge = 2;
             $options      = [
                 'discount' => [
-                    'value'    => $this->chargeable->getProcessingChargeDiscount(),
+                    'value'    => $handleCharge,
                     'operator' => "*",
                 ],
             ];
