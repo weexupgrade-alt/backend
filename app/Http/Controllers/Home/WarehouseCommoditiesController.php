@@ -95,19 +95,17 @@ group by warehouse_entry_box_items.commodity_id;
         foreach ($resources as $item) {
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
-            $item->rack_count     = $item->rack_count ?? 0;
-            $item->stack_count    = $item->stack_count ?? 0;
+            $item->rack_count     = $item->rack_count ? $item->rack_count : 0;
+            $item->stack_count    = $item->stack_count ? $item->stack_count : 0;
             $item->in_stock_count = $item->rack_count + $item->stack_count;
         }
 
         if ($exportExcel) {
             return (new WarehouseCommodityHomeWriter(
-                ['resources' => $commodityQuery->get(), 'warehouseId' => $warehouseId],
+                ['resources' => $resources, 'warehouseId' => $warehouseId],
                 Auth::user()->id . '库存列表.csv'
             ))->download();
         }
-
-        $resources = $commodityQuery->paginate(request('perPage', 20));
 
         return $this->response($resources);
     }
