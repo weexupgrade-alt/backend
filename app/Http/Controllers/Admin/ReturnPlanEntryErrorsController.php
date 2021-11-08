@@ -50,6 +50,12 @@ class ReturnPlanEntryErrorsController extends BaseController
 
         $errors = $errorsQuery->select('return_plan_entry_errors.*')->orderBy('return_plan_entry_errors.created_at', 'desc')
             ->paginate(request('perPage', 20));
+
+            $errors->transform(function ($value) use ($warehouseId) {
+                $value->warehouse_id =$warehouseId;
+                return $value;
+            });
+
         return $this->response($errors);
     }
 
@@ -82,7 +88,7 @@ class ReturnPlanEntryErrorsController extends BaseController
     }
 
     public function destroy($id){
-        $error = ReturnPlanEntryError::query()->d($id);
+        $error = ReturnPlanEntryError::query()->find($id);
         if (!$error) {
             return $this->response([], '记录不存在', 400);
         }
