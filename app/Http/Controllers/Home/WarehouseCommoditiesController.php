@@ -102,12 +102,10 @@ group by warehouse_entry_box_items.commodity_id;
 
         if ($exportExcel) {
             return (new WarehouseCommodityHomeWriter(
-                ['resources' => $commodityQuery->get(), 'warehouseId' => $warehouseId],
+                ['resources' => $resources, 'warehouseId' => $warehouseId],
                 Auth::user()->id . '库存列表.csv'
             ))->download();
         }
-
-        $resources = $commodityQuery->paginate(request('perPage', 20));
 
         return $this->response($resources);
     }
