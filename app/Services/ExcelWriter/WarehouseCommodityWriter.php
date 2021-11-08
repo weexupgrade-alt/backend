@@ -37,7 +37,6 @@ class WarehouseCommodityWriter extends DefaultWriter
     protected function transform(): array
     {
         $res = [];
-        $warehouseId = $this->data['warehouseId'];
 
         foreach ($this->data['resources'] as $item) {
             $res[] = [
@@ -47,7 +46,7 @@ class WarehouseCommodityWriter extends DefaultWriter
                 $item->declareChineseName,
                 $item->declareEnglishName,
                 $item->in_stock_count,
-                $item->sortingCountByWarehouse($warehouseId),
+                $item->sorting_count,
                 $this->getStockOutCount($item),
                 $item->rack_count,
                 ($item->rack_container_id ?? '无'),
