@@ -70,8 +70,10 @@ class WarehouseCommoditiesController extends BaseController
                     "warehouse_storage_rakes.count as rack_count",
                     "warehouse_storage_stacks.container_id as stack_container_id",
                     "warehouse_storage_stacks.count as stack_count",
+                    "commodity_warehouses.sorting_count as sorting_count"
                 ]
             )
+            ->orderBy('commodities.id')
             ->leftJoin('warehouse_storage_rakes',
                 function ($join) use ($warehouseId) {
                     $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
