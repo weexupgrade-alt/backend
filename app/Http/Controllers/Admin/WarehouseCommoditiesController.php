@@ -128,7 +128,6 @@ from order_items
      left join outbound_orders on order_items.orderable_id = outbound_orders.id
 where outbound_orders.deleted_at IS NULL
     and order_items.orderable_type = 'App\OutboundOrder'
-    and outbound_orders.user_id = {$userId}
     and outbound_orders.state = 'waiting_for_sort'
     and outbound_orders.warehouse_id = {$warehouseId}
 group by order_items.commodity_id;
@@ -142,8 +141,7 @@ select warehouse_entry_box_items.commodity_id,SUM(count) as shipping_count
 from warehouse_entry_box_items
          left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
          left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
-where warehouse_entries.user_id = {$userId}
-  and warehouse_entries.state = 'shipping'
+where warehouse_entries.state = 'shipping'
   and warehouse_entries.deleted_at IS NULL
   and warehouse_entries.warehouse_id = {$warehouseId}
 group by warehouse_entry_box_items.commodity_id;
