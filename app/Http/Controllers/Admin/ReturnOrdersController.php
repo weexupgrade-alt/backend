@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
+use App\Services\Sales\AliExpressService;
 use Illuminate\Http\Request;
 
 class ReturnOrdersController extends BaseController
@@ -163,8 +165,26 @@ class ReturnOrdersController extends BaseController
         $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id,]);
         $chargeManager->doCharge();
 
-        // todo 回调ali接口 2.12
+        // 回调ali接口 2.12
+        $info  = $order->extend_info;
+        $asnNo = isset($info['order']['asnNo']) ? $info['order']['asnNo'] : '';
+        if ($asnNo) {
+            $aliService = new AliExpressService();
 
+            $params = [
+                'storeCode'  => 'WMWHSE15',
+                'locationID' => 'IL1',
+                'asnlist'    => [
+                    [
+                        'asnNo' => $asnNo,
+                    ],
+                ],
+            ];
+
+            $aliService->orderSuccessCallback($params);
+        } else {
+            Helper::WriteLog('zipto_api_ali_error',"callback error: undefined asnNo, id:{$order->id}");
+        }
 
         return $this->response();
     }

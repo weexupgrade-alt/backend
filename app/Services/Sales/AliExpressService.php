@@ -12,6 +12,13 @@ use Illuminate\Support\Facades\Http;
 
 class AliExpressService
 {
+    const ALI_LOGISTICS_STATUS_SHIPPING = "SHIPPING"; // 已揽件
+    const ALI_LOGISTICS_STATUS_RECEIVECODE = "RECEIVECODE"; // 接收取件码
+    const ALI_LOGISTICS_STATUS_SENTOUT = "SENTOUT"; // 已出库
+    const ALI_LOGISTICS_STATUS_ONTHEWAY = "ONTHEWAY";   // 运输中
+    const ALI_LOGISTICS_STATUS_DISPATCHING = "DISPATCHING"; // 派件中
+    const ALI_LOGISTICS_STATUS_SIGNED = "SIGNED";   // 已签收
+
     protected static $cacheAccessTokenKey = 'aliexpress_access_token';
 
     // TEST
@@ -111,6 +118,7 @@ class AliExpressService
 
 //        dump($response->json());
         // 先记录一下请求日志
+        Helper::WriteLog('zipto_api_ali_request', "\n");
         Helper::WriteLog('zipto_api_ali_request', "url: " . $fullUrl);
         Helper::WriteLog('zipto_api_ali_request', "header: " . json_encode($header));
         Helper::WriteLog('zipto_api_ali_request', "params: " . json_encode($params));
