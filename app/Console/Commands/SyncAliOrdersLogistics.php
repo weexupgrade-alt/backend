@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\ReturnOrder;
+use App\Services\Sales\AliExpressService;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Http;
+
+class SyncAliOrdersLogistics extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'sync:ali-order-logistics';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '同步ali订单物流信息';
+
+    protected $UPSShippingStatus = [
+        'M' => AliExpressService::ALI_LOGISTICS_STATUS_SHIPPING,
+        'P' => AliExpressService::ALI_LOGISTICS_STATUS_RECEIVECODE,
+        'I' => AliExpressService::ALI_LOGISTICS_STATUS_ONTHEWAY,
+        'D' => AliExpressService::ALI_LOGISTICS_STATUS_SIGNED,
+    ];
+
+    protected $FedexShippingStatus = [
+        'OC' => AliExpressService::ALI_LOGISTICS_STATUS_SHIPPING,
+        'IT' => AliExpressService::ALI_LOGISTICS_STATUS_ONTHEWAY,
+        'OD' => AliExpressService::ALI_LOGISTICS_STATUS_DISPATCHING,
+        'DL' => AliExpressService::ALI_LOGISTICS_STATUS_SIGNED,
+    ];
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return void
+     */
+    public function handle()
+    {
+        $aliService = new AliExpressService();
+
+        // 获取ali 未上架订单，更新获取物流信息
+        $orders = ReturnOrder::where('source', 'ali')->where('state', 'confirmed')->get();
+
+        foreach ($orders as $order) {
+            $this->info("\n");
+            $this->info("order: id:{$order->id},tracking:{$order->tracking_no}");
+
+            // 获取物流信息
+            $response = $this->getLogistics($order);
+
+            $responseBody = $response->json();
+            if (!$response->ok()) {
+                $this->error("error: 获取物流信息异常: status:" . $response->status() . ",error:" . json_encode($responseBody));
+                continue;
+            }
+            $this->info("get logistics success: " . json_encode($responseBody));
+
+            $logisticsStatus = $responseBody['status'];
+
+            // 保存物流信息
+            $this->updateOrderLogistics($logisticsStatus, $order);
+
+            // 转换至ali的物流状态
+            $info               = $order->extend_info;
+            $aliLogisticsStatus = $this->getAliLogisticsStatus($logisticsStatus, $order->shipping_channel_key);
+            $traceList          = [];
+            foreach ($info['logistics'] as $item) {
+                $traceList[] = [
+                    "logisticsDate" => $item['updated_at'], // Y
+                    "traceStatus"   => $this->getAliLogisticsStatus($item['status'], $order->shipping_channel_key),
+                ];
+            }
+
+            // 推送物流信息给ali
+            $params   = [
+                [
+                    "waybillNo"       => $order->tracking_no, // tracking
+                    "Orderflag "      => "1",
+                    "storeCode "      => "WMWHSE15",//
+                    "logisticsStatus" => $aliLogisticsStatus, // Y
+                    "weight"          => "1",// Y
+                    "ReceivedDate"    => date("Y-m-d H:i:s"),// Y
+                    "traceList"       => $traceList,
+                ],
+            ];
+            $response = $aliService->getLogistics($params);
+
+            $this->info("sync ali logistics: " . json_encode($response));
+        }
+    }
+
+    protected function getLogistics($order)
+    {
+        // 获取物流信息
+        $channel = 'ups';
+        if ($order->shipping_channel_key == 'FedEx') {
+            $channel = 'fedex';
+        }
+
+        return Http::withHeaders(['Content-Type: application/json'])
+            ->post(
+                config('services.logistics.server_uri') . "/v1/{$channel}/track",
+                [
+                    'tracking' => $order->tracking_no,
+                    'meta'     => [
+                        'warehouse_id' => $order->warehouse_id,
+                    ],
+                ]
+            );
+    }
+
+    protected function updateOrderLogistics($status, $order)
+    {
+        // 更新order的物流信息
+        $info                = $order->extend_info;
+        $info['logistics'][] = [
+            'status'     => $status,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        $order->extend_info  = $info;
+        $order->save();
+    }
+
+    protected function getAliLogisticsStatus($status, $channel)
+    {
+        $aliStatus = '';
+        switch ($channel) {
+            case "FedEx" :
+                if (isset($this->FedexShippingStatus[$status])) {
+                    $aliStatus = $this->FedexShippingStatus[$status];
+                }
+                break;
+            case "UPS_Grd" :
+                if (isset($this->UPSShippingStatus[$status])) {
+                    $aliStatus = $this->UPSShippingStatus[$status];
+                }
+                break;
+        }
+
+        return $aliStatus;
+    }
+}
