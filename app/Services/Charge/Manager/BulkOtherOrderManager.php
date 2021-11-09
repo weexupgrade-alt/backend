@@ -44,19 +44,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
 
     public function getHandleCharge()
     {
-        $charge = 3.5;
-        $weightStart = 50;
-        $perBeyond = 0.5;
-        $totalWeight = 0;
-
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
-            $totalWeight += $box->weight;
-        }
-
-        $weightDiff = $totalWeight - $weightStart;
-        if ($weightDiff > 0) {
-            $charge += intval($weightDiff / 10) * $perBeyond;
-        }
+        $charge = 4 * $this->chargeable->deliveryBoxes()->count();
 
         //卡板（托盘）的处理费
         $perTrayCharge = 5;
