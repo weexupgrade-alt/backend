@@ -2,11 +2,16 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkWarehouseEntry;
 use App\InventoryLog;
 use App\OutboundOrder;
+use App\Services\Sales\WalmartService;
 use App\Services\Sales\WayfairService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use League\Csv\Reader;
 use LogicException;
 
 class SendShippingRequest extends Command
@@ -64,7 +69,7 @@ class SendShippingRequest extends Command
                                 "tracking" => $order->tracking_no,
                             ],
                         ]);
-                        $this->line("update order " . $key . "," . $orderId. ",".$statement["createdAt"]);
+                        $this->line("update order ". $key . "," . $orderId. ",".$statement["createdAt"]);
                     }
                 }
             }

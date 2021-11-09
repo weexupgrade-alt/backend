@@ -182,7 +182,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_HLT,
             static::ERP_LINGXING,
             static::ERP_S2,
-            static::IKAI,
+            static::ERP_IKAI,
         ];
 
         // 用户自建ERP
