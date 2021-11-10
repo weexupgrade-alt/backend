@@ -6,6 +6,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\UserStatement;
 use App\WarehouseStorageRake;
+use App\Services\Logistics\LogisticsService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Console\Command;
@@ -67,11 +68,95 @@ class SyncOrdersLogisticsStatus extends Command
     public function handle()
     {
         try {
+            $this->ups();
+            $this->fedex();
             $this->dhl();
             $this->usps();
             Helper::WriteLog('track_status', 'success');
         } catch (\Exception $exception) {
             Helper::WriteLog('track_status', $exception->getLine() . "----" . $exception->getMessage());
+        }
+    }
+
+    public function ups()
+    {
+        $channel = "ups";
+        $channelKey = "UPS_Grd";
+        $orders = OutboundOrder::where('shipping_channel_key', $channelKey)
+            ->where('delivered_time', null)
+            ->where('state', OutboundOrder::STATE_FINISHED)
+            ->get();
+
+        foreach ($orders as $order) {
+            if (!$order->tracking_no) {
+                continue;
+            }
+
+            $result = LogisticsService::getTrackingStatus($channel, $order->warehouse_id, $order->tracking_no);
+
+            if (!isset($result["status"])) {
+                continue;
+            }
+
+            $status = null;
+            $statusTime = isset($result["status_time"]) ? $result["status_time"] : null;
+
+            if ($result["status"] === "M") {
+                $status = '已取件';
+            } else if ($result["status"] === "P") {
+                $status = '已接受';
+            } else if ($result["status"] === "I") {
+                $status = '在途';
+            } else if ($result["status"] === "D") {
+                $status = '送达';
+            }
+
+            if ($status) {
+                $order->delivery_info = $status;
+                $order->delivered_time = $statusTime;
+                $order->save();
+            }
+        }
+    }
+
+    public function fedex()
+    {
+        $channel = "fedex";
+        $channelKey = "FedEx";
+        $orders = OutboundOrder::where('shipping_channel_key', $channelKey)
+            ->where('delivered_time', null)
+            ->where('state', OutboundOrder::STATE_FINISHED)
+            ->get();
+
+        foreach ($orders as $order) {
+            if (!$order->tracking_no) {
+                continue;
+            }
+
+            $result = LogisticsService::getTrackingStatus($channel, $order->warehouse_id, $order->tracking_no);
+
+            if (!isset($result["status"])) {
+                continue;
+            }
+
+            $status = null;
+            $statusTime = isset($result["status_time"]) ? $result["status_time"] : null;
+
+            if ($result["status"] === "OC") {
+                $status = '已取件';
+            } else if ($result["status"] === "IT") {
+                $status = '在途';
+            } else if ($result["status"] === "OD") {
+                $status = '外出投递';
+            } else if ($result["status"] === "DL") {
+                $status = '送达';
+            }
+
+            if ($status) {
+                $order->delivery_info = $status;
+                $order->delivered_time = $statusTime;
+                $order->save();
+            }
         }
     }
 
@@ -85,7 +170,7 @@ class SyncOrdersLogisticsStatus extends Command
                 'USPS_PM'
             ])
             ->where('delivered_time', null)
-            ->where('state', 'finished')
+            ->where('state', OutboundOrder::STATE_FINISHED)
             ->get();
 
         foreach ($orders as $order) {
@@ -207,7 +292,7 @@ class SyncOrdersLogisticsStatus extends Command
                 'DHL_GM_Packet_Priority'
             ])
             ->where('delivered_time', null)
-            ->where('state', 'finished')
+            ->where('state', OutboundOrder::STATE_FINISHED)
             ->where('created_at', '>', '2019-02-01')
             ->get();
 

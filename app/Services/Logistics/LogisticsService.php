@@ -24,10 +24,29 @@ class LogisticsService extends Carrier
     public function getLabel()
     {
         $response = $this->sendGetLabelRequest();
-        return $this->resolveResponse($response);
+        return static::resolveResponse($response);
     }
 
-    protected function resolveResponse($response)
+    public static function getTrackingStatus($channel, $warehouseId, $tracking)
+    {
+        $url = config('services.logistics.server_uri') . '/v1/' . $channel . '/track';
+        $requestJson = json_encode([
+            'tracking' => $tracking,
+            'meta' => [
+                'warehouse_id' => $warehouseId,
+            ]
+        ]);
+
+        $result = static::sendPostRequest(
+            $url,
+            ['Content-Type: application/json'],
+            $requestJson
+        );
+
+        return static::resolveResponse($response);
+    }
+
+    public static function resolveResponse($response)
     {
         $responseArray = json_decode($response, true);
 
