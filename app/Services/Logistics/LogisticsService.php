@@ -37,7 +37,7 @@ class LogisticsService extends Carrier
             ]
         ]);
 
-        $result = static::sendPostRequest(
+        $response = static::postRequest(
             $url,
             ['Content-Type: application/json'],
             $requestJson
