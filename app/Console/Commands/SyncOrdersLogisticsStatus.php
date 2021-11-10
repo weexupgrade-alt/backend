@@ -92,7 +92,11 @@ class SyncOrdersLogisticsStatus extends Command
                 continue;
             }
 
-            $result = LogisticsService::getTrackingStatus($channel, $order->warehouse_id, $order->tracking_no);
+            try {
+                $result = LogisticsService::getTrackingStatus($channel, $order->warehouse_id, $order->tracking_no);
+            } catch (\Exception $exception) {
+                Helper::WriteLog('track_status', $exception->getLine() . "----" . $exception->getMessage());
+            }
 
             if (!isset($result["status"])) {
                 continue;
@@ -133,7 +137,11 @@ class SyncOrdersLogisticsStatus extends Command
                 continue;
             }
 
-            $result = LogisticsService::getTrackingStatus($channel, $order->warehouse_id, $order->tracking_no);
+            try {
+                $result = LogisticsService::getTrackingStatus($channel, $order->warehouse_id, $order->tracking_no);
+            } catch (\Exception $exception) {
+                Helper::WriteLog('track_status', $exception->getLine() . "----" . $exception->getMessage());
+            }
 
             if (!isset($result["status"])) {
                 continue;
