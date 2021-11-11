@@ -111,8 +111,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
         // 同步阿里订单信息和物流信息
-        $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/crontab/SyncAliOrdersInfo.log"));
-        $schedule->command(SyncAliOrdersLogistics::class)->everyFourHours()->appendOutputTo(storage_path("logs/crontab/SyncAliOrdersLogistics.log"));
+        $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
+        $schedule->command(SyncAliOrdersLogistics::class)->everyFourHours()->appendOutputTo(storage_path("logs/cronSyncAliOrdersLogistics.log"));
     }
 
     /**

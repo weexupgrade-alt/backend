@@ -90,20 +90,22 @@ class SyncAliOrdersLogistics extends Command
             }
 
             // 推送物流信息给ali
-            $params   = [
-                [
-                    "waybillNo"       => $order->tracking_no, // tracking
-                    "Orderflag "      => "1",
-                    "storeCode "      => "WMWHSE15",//
-                    "logisticsStatus" => $aliLogisticsStatus, // Y
-                    "weight"          => "1",// Y
-                    "ReceivedDate"    => date("Y-m-d H:i:s"),// Y
-                    "traceList"       => $traceList,
-                ],
-            ];
-            $response = $aliService->getLogistics($params);
+            if ($aliLogisticsStatus) {
+                $params   = [
+                    [
+                        "waybillNo"       => $order->tracking_no, // tracking
+                        "Orderflag "      => "1",
+                        "storeCode "      => "WMWHSE15",//
+                        "logisticsStatus" => $aliLogisticsStatus, // Y
+                        "weight"          => "1",// Y
+                        "ReceivedDate"    => date("Y-m-d H:i:s"),// Y
+                        "traceList"       => $traceList,
+                    ],
+                ];
+                $response = $aliService->getLogistics($params);
 
-            $this->info("sync ali logistics: " . json_encode($response));
+                $this->info("sync ali logistics: " . json_encode($response));
+            }
         }
     }
 
