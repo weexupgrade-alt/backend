@@ -82,6 +82,7 @@ class SyncOrdersLogisticsStatus extends Command
     {
         $channel = "ups";
         $channelKey = "UPS_Grd";
+
         $orders = OutboundOrder::where('shipping_channel_key', $channelKey)
             ->where('delivered_time', null)
             ->where('state', OutboundOrder::STATE_FINISHED)
@@ -127,6 +128,7 @@ class SyncOrdersLogisticsStatus extends Command
     {
         $channel = "fedex";
         $channelKey = "FedEx";
+
         $orders = OutboundOrder::where('shipping_channel_key', $channelKey)
             ->where('delivered_time', null)
             ->where('state', OutboundOrder::STATE_FINISHED)
@@ -171,12 +173,12 @@ class SyncOrdersLogisticsStatus extends Command
     public function usps()
     {
         $orders = OutboundOrder::whereIn('shipping_channel_key', [
-                'ZIPTO_PS',
-                'ZIPTO_LTWT',
-                'ZIPTO_EXP_PLUS',
-                'ZIPTO_EXP',
-                'USPS_PM'
-            ])
+            'ZIPTO_PS',
+            'ZIPTO_LTWT',
+            'ZIPTO_EXP_PLUS',
+            'ZIPTO_EXP',
+            'USPS_PM'
+        ])
             ->where('delivered_time', null)
             ->where('state', OutboundOrder::STATE_FINISHED)
             ->get();
@@ -292,13 +294,13 @@ class SyncOrdersLogisticsStatus extends Command
     public function dhl()
     {
         $orders = OutboundOrder::whereIn('shipping_channel_key', [
-                'DHL_EC_Expedited',
-                'DHL_EC_Expedited_PLUS',
-                'DHL_EC_Expedited_Max',
-                'DHL_GM_PACKET_PLUS',
-                'DHL_GM_Parcel_Priority',
-                'DHL_GM_Packet_Priority'
-            ])
+            'DHL_EC_Expedited',
+            'DHL_EC_Expedited_PLUS',
+            'DHL_EC_Expedited_Max',
+            'DHL_GM_PACKET_PLUS',
+            'DHL_GM_Parcel_Priority',
+            'DHL_GM_Packet_Priority'
+        ])
             ->where('delivered_time', null)
             ->where('state', OutboundOrder::STATE_FINISHED)
             ->where('created_at', '>', '2019-02-01')
