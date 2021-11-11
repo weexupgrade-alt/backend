@@ -321,17 +321,8 @@ class ChargeManager
             throw new ChargeException("Empty chargeDetails error.");
         }
 
-        return $this->getChargeOwner()->deduceBalance(
-            $this->meta()['warehouse_id'],
-            $this->getMode(),
-            $this->invoices,
-            $totalPrice,
-            $message,
-            $orderId,
-            $tracking,
-            $meta,
-            $force
-        );
+        $owner = $this->getChargeOwner();
+        return $owner->deduceBalance($this->meta()['warehouse_id'], $this->getMode(), $this->invoices, $totalPrice, $message, $orderId, $tracking, $meta, $force);
     }
 
     public function createUserBillSelected()

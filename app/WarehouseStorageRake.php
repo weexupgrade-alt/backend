@@ -72,13 +72,8 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
         return static::rawConfig()['container_volume'];
     }
 
-    public static function putAway(
-        $commodityId,
-        $warehouseId,
-        $count,
-        $changeMethod,
-        $remark = null
-    ) {
+    public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null)
+    {
         try {
             $container = self::assignContainer($commodityId, $warehouseId, $count);
         } catch (InventoryException $e) {
@@ -90,9 +85,7 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
             ];
         }
 
-        $maxCountContainerCanHold = $container->remainingHoldCount(
-            $commodityId
-        );
+        $maxCountContainerCanHold = $container->remainingHoldCount($commodityId);
 
         $res = [
             'container_id' => $container->container_id,
@@ -136,9 +129,7 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
      */
     public static function assignContainer($commodityId, $warehouseId, $count = 0)
     {
-        $maxContainerCanHold = WarehouseStorageRake::maxContainerHoldCount(
-            $commodityId
-        );
+        $maxContainerCanHold = WarehouseStorageRake::maxContainerHoldCount($commodityId);
 
         if ($maxContainerCanHold == 0) {
             throw new InventoryException('容器放不下产品');

@@ -18,13 +18,8 @@ class WarehouseStorageStack extends WarehouseStorageArea implements Auditable
         return $this->belongsTo(Commodity::class);
     }
 
-    public static function putAway(
-        $commodityId,
-        $warehouseId,
-        $count,
-        $changeMethod,
-        $remark = null
-    ) {
+    public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null)
+    {
         $box = self::assignBox($commodityId, $warehouseId);
 
         $box->addCount($count, $changeMethod, $remark);

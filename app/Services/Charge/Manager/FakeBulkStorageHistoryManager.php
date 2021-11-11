@@ -90,14 +90,16 @@ class FakeBulkStorageHistoryManager extends ChargeManager
         $this->invoices = [];
 
         foreach ($chargeItems as $chargeItem) {
-            $this->invoices[] = [
+            $invoice = [
                 "name" => "STORAGE",
                 "plan_amount" => $chargeItem->price(),
                 "charged_at" => Carbon::now("UTC"),
                 "identifier_type" => "Fake\BulkStorageHistory",
-                "identifier" => $userId,
+                "identifier" => (string)$userId,
                 "mode" => $this->getMode(),
             ];
+            Helper::WriteLog('fake-bulk-storage-charge-15days', json_encode($invoice));
+            $this->invoices[] = $invoice;
         }
     }
 
