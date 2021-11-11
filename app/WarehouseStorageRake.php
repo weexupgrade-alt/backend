@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
-use DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
@@ -45,9 +44,8 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
     public function remainingHoldCount($commodityId)
     {
         $maxCount = static::maxContainerHoldCount($commodityId);
-        $count = $this->count;
 
-        return $maxCount - $count;
+        return $maxCount - $this->count <= 0 ? 0 : $maxCount - $this->count;
     }
 
     public function empty()

@@ -22,7 +22,7 @@ class ReturnOrderManager extends InventoryManager
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            InventoryLog::CHANGE_METHOD_RETURN_CLAIM
+            InventoryLog::CHANGE_METHOD_RETURN_ORDER
         );
 
         return $this->result;
