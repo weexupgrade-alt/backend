@@ -22,9 +22,10 @@ class ReturnOrderManager extends InventoryManager
         $remark     = null;
         $forceStack = false;
         // ali退件订单，强制上架密集区
-        if (isset($this->order)) {
-            $remark = $this->order->orderId;
-            if ($this->order->source == 'ali') {
+        if (isset($this->externalData['order'])) {
+            $order = $this->externalData['order'];
+            $remark = $order->orderId;
+            if ($order->source == 'ali') {
                 $forceStack = true;
             }
         }

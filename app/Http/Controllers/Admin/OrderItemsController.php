@@ -51,8 +51,12 @@ class OrderItemsController extends Controller
             // 库存变更
             $item->commodity->transferCount = $mountCount;
             $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
-            $manager->order = $order;
-            $manager->setExternalData(['warehouse_id' => $order->warehouse_id]);
+            $manager->setExternalData(
+                [
+                    'warehouse_id' => $order->warehouse_id,
+                    'order'        => $order,
+                ]
+            );
             $manager->doInventory();
             $res = $manager->result;
 
