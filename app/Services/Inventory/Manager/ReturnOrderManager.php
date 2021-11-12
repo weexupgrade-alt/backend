@@ -11,20 +11,27 @@ class ReturnOrderManager extends InventoryManager
     // 库存变更业务: 一般产品 退件认领
     public function __construct(Commodity $commidity)
     {
-        $this->inventoryable = $commidity;
+        $this->inventoryable        = $commidity;
         $this->inventoryChangeCount = $commidity->transferCount;
     }
 
     public function saveInventories()
     {
         $this->warehouseManager = new WarehouseManager();
-        $this->result = $this->warehouseManager->putAway(
+
+        $forceStack = false;
+        // ali退件订单，强制上架密集区
+        if (isset($this->order) && $this->order->source == 'ali') {
+            $forceStack = true;
+        }
+
+        return $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            InventoryLog::CHANGE_METHOD_RETURN_ORDER
+            InventoryLog::CHANGE_METHOD_RETURN_ORDER,
+            null,
+            $forceStack
         );
-
-        return $this->result;
     }
 }
