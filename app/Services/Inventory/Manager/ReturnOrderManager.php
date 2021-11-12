@@ -19,18 +19,22 @@ class ReturnOrderManager extends InventoryManager
     {
         $this->warehouseManager = new WarehouseManager();
 
+        $remark     = null;
         $forceStack = false;
         // ali退件订单，强制上架密集区
-        if (isset($this->order) && $this->order->source == 'ali') {
-            $forceStack = true;
+        if (isset($this->order)) {
+            $remark = $this->order->orderId;
+            if ($this->order->source == 'ali') {
+                $forceStack = true;
+            }
         }
 
-        $this->result =  $this->warehouseManager->putAway(
+        $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_RETURN_ORDER,
-            null,
+            $remark,
             $forceStack
         );
 
