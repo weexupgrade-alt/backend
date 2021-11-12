@@ -74,7 +74,7 @@ class SyncOrdersLogisticsStatus extends Command
             $this->usps();
             Helper::WriteLog('track_status', 'success');
         } catch (\Exception $exception) {
-            Helper::WriteLog('track_status', $exception->getLine() . "----" . $exception->getMessage());
+            Helper::WriteLog('track_status', $exception->getLine() . ", " . $exception->getMessage());
         }
     }
 
@@ -94,9 +94,10 @@ class SyncOrdersLogisticsStatus extends Command
             }
 
             try {
+                Helper::WriteLog('track_status', json_encode([$channel, $order->warehouse_id, $order->tracking_no]));
                 $result = LogisticsService::getTrackingStatus($channel, $order->warehouse_id, $order->tracking_no);
             } catch (\Exception $exception) {
-                Helper::WriteLog('track_status', $exception->getLine() . "----" . $exception->getMessage());
+                Helper::WriteLog('track_status', $channelKey . ", " . $exception->getLine() . ", " . $exception->getMessage());
             }
 
             if (!isset($result["status"])) {
@@ -140,9 +141,10 @@ class SyncOrdersLogisticsStatus extends Command
             }
 
             try {
+                Helper::WriteLog('track_status', json_encode([$channel, $order->warehouse_id, $order->tracking_no]));
                 $result = LogisticsService::getTrackingStatus($channel, $order->warehouse_id, $order->tracking_no);
             } catch (\Exception $exception) {
-                Helper::WriteLog('track_status', $exception->getLine() . "----" . $exception->getMessage());
+                Helper::WriteLog('track_status', $channelKey . ", " . $exception->getLine() . ", " . $exception->getMessage());
             }
 
             if (!isset($result["status"])) {
