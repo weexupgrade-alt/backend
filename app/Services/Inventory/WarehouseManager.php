@@ -53,11 +53,17 @@ class WarehouseManager
     {
         if ($forceStack === true) {
             $stackResult = WarehouseStorageStack::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);
-            $res['stack'] = [
-                'container_id' => $stackResult['container_id'],
-                'fitting_count' => $stackResult['fitting_count']
+
+            return [
+                'rack'  => [
+                    'fitting_count' => 0,
+                    'container_id'  => '',
+                ],
+                'stack' => [
+                    'fitting_count' => $stackResult['fitting_count'],
+                    'container_id'  => $stackResult['container_id'],
+                ],
             ];
-            return $res;
         }
 
         //优先上架rack
