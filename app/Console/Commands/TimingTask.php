@@ -155,6 +155,7 @@ class TimingTask extends Command
                 ]));
 
                 $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouseId);
+                $manager->setMeta(['warehouse_id' => $warehouseId,]);
                 $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             }
         }
@@ -205,6 +206,7 @@ class TimingTask extends Command
                     ]));
 
                     $manager = new FakeBulkStorageHistoryManager($fakeBulkStorage, $user['user_id'], $user['started_at'], $warehouseId);
+                    $manager->setMeta(['warehouse_id' => $warehouseId,]);
                     $manager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
                 }
             }
