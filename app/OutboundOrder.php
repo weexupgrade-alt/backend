@@ -2,25 +2,25 @@
 
 namespace App;
 
-use Carbon\Carbon;
-use DNS1D;
-use Storage;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
+use App\Services\Charge\IChargeable;
+use App\Services\ERP\MaBangService;
+use App\Services\Inventory\AssignWarehouse;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\StateMachine;
+use Carbon\Carbon;
+use DNS1D;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\ERP\MaBangService;
-use App\Services\Charge\IChargeable;
-use App\Services\Inventory\AssignWarehouse;
-use App\Services\UserPanel\UserPanelService;
-use OSS\OssClient;
+use Storage;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
@@ -928,7 +928,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return null;
         }
 
-
         $labelImage = $imageUrl . $this->labelParams();
         $labelImage = Helper::ossWaterMark($labelImage);
 
@@ -944,7 +943,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if (isset($this->attributes['cn22_form_url'])) {
             return Helper::ossUrl($this->attributes['cn22_form_url']);
         }
-
         return null;
     }
 
@@ -955,6 +953,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             return str_replace('|', '?', $url);
         } else {
+
             return $this->label_image_url;
         }
     }
@@ -965,12 +964,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getSortImageUrlsAttribute()
     {
         $images = [];
-        if ($this->sort_image_url) {
-            $images[] = $this->sort_image_url;
+        if ($sortImageUrl = $this->sort_image_url) {
+            $images[] = $sortImageUrl;
         }
 
-        if ($this->cn22_form_url) {
-            $images[] = $this->cn22_form_url;
+        if ($cn22FromUrl = $this->cn22_form_url) {
+            $images[] = $cn22FromUrl;
         }
 
         return $images;
