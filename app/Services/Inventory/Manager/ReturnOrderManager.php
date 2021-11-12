@@ -25,7 +25,7 @@ class ReturnOrderManager extends InventoryManager
             $forceStack = true;
         }
 
-        return $this->warehouseManager->putAway(
+        $this->result =  $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
@@ -33,5 +33,7 @@ class ReturnOrderManager extends InventoryManager
             null,
             $forceStack
         );
+
+        return $this->result;
     }
 }

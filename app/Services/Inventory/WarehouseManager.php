@@ -55,10 +55,6 @@ class WarehouseManager
             $stackResult = WarehouseStorageStack::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);
 
             return [
-                'rack'  => [
-                    'fitting_count' => 0,
-                    'container_id'  => '',
-                ],
                 'stack' => [
                     'fitting_count' => $stackResult['fitting_count'],
                     'container_id'  => $stackResult['container_id'],
