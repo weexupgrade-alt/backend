@@ -67,11 +67,16 @@ class SyncAliOrdersLogistics extends Command
             $response = $this->getLogistics($order);
 
             $responseBody = $response->json();
+            $this->info("get logistics success: " . json_encode($responseBody));
             if (!$response->ok()) {
                 $this->error("error: 获取物流信息异常: status:" . $response->status() . ",error:" . json_encode($responseBody));
                 continue;
             }
-            $this->info("get logistics success: " . json_encode($responseBody));
+
+            if (!key_exists('status', $responseBody)) {
+                $this->error("error2: 获取物流信息异常: undefined status error:" . json_encode($responseBody));
+                continue;
+            }
 
             $logisticsStatus = $responseBody['status'];
 
