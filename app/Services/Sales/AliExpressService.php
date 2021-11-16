@@ -137,7 +137,7 @@ class AliExpressService
             if (key_exists('status', $responseBody) && $responseBody['status'] == 'FAILED') {
                 if (key_exists('msg', $responseBody) && strpos($responseBody['msg'], 'token timeout') !== false) {
                     $this->forgetTokenCache();
-                    $this->httpRequest($url, $params, $method = 'post', $retry = false);
+                    return $this->httpRequest($url, $params, $method = 'post', $retry = false);
                 }
             }
         }
