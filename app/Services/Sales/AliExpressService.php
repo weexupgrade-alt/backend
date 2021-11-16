@@ -26,8 +26,8 @@ class AliExpressService
     const APP_KEY = '6f697a2f-b896-4851-a96a-6982c0b91344';
 
     // PRODUCTION
-    // const URL = 'https://140.143.178.21:8065/inforomNew/';
-    // const APP_KEY = '2f2695a2-3480-4032-a9a0-3324825caab5';
+    const PRODUCTION_URL = 'https://140.143.178.21:8065/inforomNew/';
+    const PRODUCTION_APP_KEY = '2f2695a2-3480-4032-a9a0-3324825caab5';
 
     const STORE_CODE = '';
     const LOCATION_ID = '';
@@ -78,7 +78,7 @@ class AliExpressService
     {
         $header = [
             'Content-Type' => 'application/json',
-            'KeyId'        => static::APP_KEY,
+            'KeyId'        => Helper::isStaging() ? static::APP_KEY : static::PRODUCTION_APP_KEY,
             'BusinessCode' => static::BUSINESS_CODE,
         ];
 
@@ -102,6 +102,9 @@ class AliExpressService
         $header = $this->getHeader($url);
 
         $fullUrl = static::URL . $url;
+        if (Helper::isStaging() == false) {
+            $fullUrl = static::PRODUCTION_APP_KEY . $url;
+        }
 
 //        dump($fullUrl);
 //        dump($header);
