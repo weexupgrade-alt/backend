@@ -107,6 +107,8 @@ class InventoryLog extends AppModel
                 return '库存盘点';
             case static::CHANGE_METHOD_RETURN_ORDER:
                 return '退件订单入库';
+            case static::CHANGE_METHOD_RETURN_CLAIM:
+                return '退件认领入库';
             case static::CHANGE_METHOD_OUTBOUND_ORDER:
                 return '订单出库';
             case static::MIGRATION:

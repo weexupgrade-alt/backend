@@ -2,13 +2,12 @@
 
 namespace App\Services\Inventory;
 
+use App\Commodity;
+use App\Exceptions\InventoryException;
 use App\InventoryLog;
+use App\MessageHelper;
 use App\WarehouseStorageRake;
 use App\WarehouseStorageStack;
-use App\Commodity;
-use App\MessageHelper;
-use App\Helper;
-use App\Exceptions\InventoryException;
 
 class WarehouseManager
 {
@@ -50,8 +49,19 @@ class WarehouseManager
     }
 
     // 库存上架
-    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null)
+    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $forceStack = false)
     {
+        if ($forceStack === true) {
+            $stackResult = WarehouseStorageStack::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);
+
+            return [
+                'stack' => [
+                    'fitting_count' => $stackResult['fitting_count'],
+                    'container_id'  => $stackResult['container_id'],
+                ],
+            ];
+        }
+
         //优先上架rack
         $rackResult = WarehouseStorageRake::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);
 

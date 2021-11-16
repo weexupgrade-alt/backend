@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\LogicException;
+use App\Http\Controllers\Controller;
 use App\InventoryLog;
 use App\OrderItem;
-use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\ChargeManager;
+use Illuminate\Http\Request;
 
 class OrderItemsController extends Controller
 {
@@ -51,7 +51,12 @@ class OrderItemsController extends Controller
             // 库存变更
             $item->commodity->transferCount = $mountCount;
             $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
-            $manager->setExternalData(['warehouse_id' => $order->warehouse_id]);
+            $manager->setExternalData(
+                [
+                    'warehouse_id' => $order->warehouse_id,
+                    'order'        => $order,
+                ]
+            );
             $manager->doInventory();
             $res = $manager->result;
 

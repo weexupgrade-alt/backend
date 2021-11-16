@@ -44,6 +44,7 @@ return [
         'outbound_channel' => true,
         'return_channel' => true,
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ],
     'USPS_PM' => [
         'name' => 'USPS Priority Mail',
@@ -85,6 +86,7 @@ return [
         'return_channel' => true,
         'outbound_channel' => true,
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ],
     'USPS_PM_FR_LB' => [
         'name' => 'United State Postal Service',

@@ -15,6 +15,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
             $this->getPackingCharge(),
             $this->getChangeBarcodeCharge(),
             $this->getCategoryCharge(),
+            $this->getPickUpSelfCharge()
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -43,19 +44,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
 
     public function getHandleCharge()
     {
-        $charge = 3.5;
-        $weightStart = 50;
-        $perBeyond = 0.5;
-        $totalWeight = 0;
-
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
-            $totalWeight += $box->weight;
-        }
-
-        $weightDiff = $totalWeight - $weightStart;
-        if ($weightDiff > 0) {
-            $charge += intval($weightDiff / 10) * $perBeyond;
-        }
+        $charge = 4 * $this->chargeable->deliveryBoxes()->count();
 
         //卡板（托盘）的处理费
         $perTrayCharge = 5;
@@ -64,6 +53,24 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [
                 'value' => $this->getProcessingChargeDiscount(),
+                'operator' => "*"
+            ]
+        ]);
+    }
+
+    public function getPickUpSelfCharge()
+    {
+        $charge = 0;
+
+        foreach ($this->chargeable->deliveries as $delivery) {
+            if ($delivery->shipping_channel_key == 'custom_channel') {
+                $charge += 2 * $delivery->boxes->count();
+            }
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_PICKUP_SELF, $charge, [
+            'discount' => [
+                'value' => $this->getPickupSelfChargeDiscount(),
                 'operator' => "*"
             ]
         ]);

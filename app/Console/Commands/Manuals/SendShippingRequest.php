@@ -47,35 +47,6 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
-        $panel = app("user_panel");
-
-        for($page=1001; $page <= 5000; $page++){
-            $this->line("page " . $page);
-            $response = $panel->request("statements", "GET", "/statements", [
-                "query" => [
-                    "page" => $page,
-                    "direction" => "out",
-                ],
-            ]);
-            $statements = $response["statements"];
-            foreach($statements as $key => $statement) {
-                $orderId = $statement["order_id"];
-                if ($orderId && strpos($orderId, 'O') === 0) {
-                    $order = \App\OutboundOrder::where('orderId', $orderId)->first();
-                    if ($order) {
-                        $panel->request("statements", "POST", "/statements/update_tracking", [
-                            "json" => [
-                                "statement_id" => $statement["statement_id"],
-                                "tracking" => $order->tracking_no,
-                            ],
-                        ]);
-                        $this->line("update order ". $key . "," . $orderId. ",".$statement["createdAt"]);
-                    }
-                }
-            }
-        }
-        exit();
-
         $orders = \App\OutboundOrder::query()
             ->where('state', 'uncharged')
             ->where('shipping_channel_key', 'ZIPTO_EXP')

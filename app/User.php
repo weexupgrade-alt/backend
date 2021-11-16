@@ -36,6 +36,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     const ERP_HLT = 'HLT';
     const ERP_LINGXING = 'LINGXING';
     const ERP_S2 = 'S2';
+    const ERP_IKAI = 'IKAI';
 
     const SALES_WAYFAIR = 'wayfair';
     const SALES_WALMART = 'walmart';
@@ -181,6 +182,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_HLT,
             static::ERP_LINGXING,
             static::ERP_S2,
+            static::ERP_IKAI,
         ];
 
         // 用户自建ERP
@@ -305,30 +307,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     }
 
     //扣减余额 生成流水记录
-    public function deduceBalance(
-        $warehouseId,
-        $mode,
-        $chargeDetails,
-        $amount,
-        $remark,
-        $orderId = null,
-        $tracking = null,
-        $meta = null,
-        $forceCost = false
-    ) {
+    public function deduceBalance($warehouseId, $mode, $chargeDetails, $amount, $remark, $orderId = null, $tracking = null, $meta = null, $forceCost = false)
+    {
         $panel = app('user_panel');
-        $panel->pay(
-            $this,
-            $warehouseId,
-            $mode,
-            $chargeDetails,
-            $amount,
-            $orderId,
-            $tracking,
-            $remark,
-            $meta,
-            $forceCost
-        );
+        $panel->pay($this, $warehouseId, $mode, $chargeDetails, $amount, $orderId, $tracking, $remark, $meta, $forceCost);
     }
 
     //增加余额 生成流水记录
