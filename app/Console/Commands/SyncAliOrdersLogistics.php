@@ -54,7 +54,7 @@ class SyncAliOrdersLogistics extends Command
      */
     public function handle()
     {
-        $this->info("start script time : " . date('Y-m-d H:i:s'));
+        $this->info("[" . date('Y-m-d H:i:s') . "] " . "start script time : " . date('Y-m-d H:i:s'));
 
         $aliService = new AliExpressService();
 
@@ -63,20 +63,20 @@ class SyncAliOrdersLogistics extends Command
 
         foreach ($orders as $order) {
             $this->info("\n");
-            $this->info("order: id:{$order->id},tracking:{$order->tracking_no}");
+            $this->info("[" . date('Y-m-d H:i:s') . "] " . "order: id:{$order->id},tracking:{$order->tracking_no}");
 
             // 获取物流信息
             $response = $this->getLogistics($order);
 
             $responseBody = $response->json();
-            $this->info("get logistics success: " . json_encode($responseBody));
+            $this->info("[" . date('Y-m-d H:i:s') . "] " . "get logistics success: " . json_encode($responseBody));
             if (!$response->ok()) {
-                $this->error("error: 获取物流信息异常: status:" . $response->status() . ",error:" . json_encode($responseBody));
+                $this->error("[" . date('Y-m-d H:i:s') . "] " . "error: 获取物流信息异常: status:" . $response->status() . ",error:" . json_encode($responseBody));
                 continue;
             }
 
             if (!key_exists('status', $responseBody)) {
-                $this->error("error2: 获取物流信息异常: undefined status error:" . json_encode($responseBody));
+                $this->error("[" . date('Y-m-d H:i:s') . "] " . "error2: 获取物流信息异常: undefined status error:" . json_encode($responseBody));
                 continue;
             }
 
@@ -111,7 +111,7 @@ class SyncAliOrdersLogistics extends Command
                 ];
                 $response = $aliService->getLogistics($params);
 
-                $this->info("sync ali logistics: " . json_encode($response));
+                $this->info("[" . date('Y-m-d H:i:s') . "] " . "sync ali logistics: " . json_encode($response));
             }
         }
     }
