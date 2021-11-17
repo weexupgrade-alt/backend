@@ -105,7 +105,7 @@ class ReturnOrdersController extends ApiController
                         'shipping_channel_key' => $data['shipping_channel_key'],
                         'remark'               => $data['logisticsMode'],
                         'warehouse_id'         => $data['warehouse_id'],
-                        'source'               => 'ali',
+                        'source'               => ReturnOrder::SOURCE_ALI,
                     ]
                 );
                 $order->user_id = Auth::user()->id;

@@ -127,7 +127,7 @@ class ReturnOrdersController extends BaseController
             throw new LogicException("Return order not found.");
         }
 
-        if ($order->source != 'ali') {
+        if ($order->source != ReturnOrder::SOURCE_ALI) {
             throw new LogicException("Not ali Return order.");
         }
 

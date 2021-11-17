@@ -59,7 +59,7 @@ class SyncAliOrdersLogistics extends Command
         $aliService = new AliExpressService();
 
         // 获取ali 未上架订单，更新获取物流信息
-        $orders = ReturnOrder::where('source', 'ali')->where('state', 'confirmed')->get();
+        $orders = ReturnOrder::where('source', ReturnOrder::SOURCE_ALI)->where('state', 'confirmed')->get();
 
         foreach ($orders as $order) {
             $this->info("\n");

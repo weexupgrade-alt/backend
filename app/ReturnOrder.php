@@ -19,6 +19,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
     const STATE_CONFIRMED = 'confirmed';
     const STATE_FINISHED = 'finished';
 
+    const SOURCE_ALI = 'ali';
+
     protected $table = 'return_orders';
 
     protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id','source','extend_info'];
@@ -188,7 +190,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
             $this->getLabel();
 
             // 阿里订单先不生成计费
-            if ($this->source != 'ali') {
+            if ($this->source != ReturnOrder::SOURCE_ALI) {
                 // 保存价格表
                 $this->savePriceTable();
 
