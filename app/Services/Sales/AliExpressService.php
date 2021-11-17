@@ -36,6 +36,9 @@ class AliExpressService
     const USERNAME = 'aliexpress2020';
     const PASSWORD = 'Ali2@2@123';
 
+    const PRODUCTION_USERNAME = 'smt_us_lt1';
+    const PRODUCTION_PASSWORD = 'Smt@lt1$';
+
     const ACTIONS = [
         'login'                  => 'v1/rest/authLogin.vc', // 1.1
 //        'get-orders'             => 'v1/rest/returnOrders.vc', // 2.2
@@ -154,6 +157,12 @@ class AliExpressService
             'username' => static::USERNAME,
             'password' => static::PASSWORD,
         ];
+        if (Helper::isStaging() == false) {
+            $params = [
+                'username' => static::PRODUCTION_USERNAME,
+                'password' => static::PRODUCTION_PASSWORD,
+            ];
+        }
 
         $response = $this->httpRequest(static::ACTIONS['login'], $params);
 
