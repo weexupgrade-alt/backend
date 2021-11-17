@@ -103,7 +103,7 @@ class AliExpressService
 
         $fullUrl = static::URL . $url;
         if (Helper::isStaging() == false) {
-            $fullUrl = static::PRODUCTION_APP_KEY . $url;
+            $fullUrl = static::PRODUCTION_URL . $url;
         }
 
 //        dump($fullUrl);
