@@ -34,6 +34,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
         'actions'
     ];
 
+    public $actualWeight;
+    public $actualLength;
+    public $actualWidth;
+    public $actualHeight;
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -274,6 +279,42 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 "return-orders"
             );
         }
+    }
+
+    public function getWeightAttribute()
+    {
+        if ($this->actualWeight) {
+            return $this->actualWeight;
+        }
+
+        return parent::getWeightAttribute();
+    }
+
+    public function getWidthAttribute()
+    {
+        if ($this->actualWidth) {
+            return $this->actualWidth;
+        }
+
+        return parent::getWidthAttribute();
+    }
+
+    public function getLengthAttribute()
+    {
+        if ($this->actualLength) {
+            return $this->actualLength;
+        }
+
+        return parent::getLengthAttribute();
+    }
+
+    public function getHeightAttribute()
+    {
+        if ($this->actualHeight) {
+            return $this->actualHeight;
+        }
+
+        return parent::getHeightAttribute();
     }
 
     public static function boot()

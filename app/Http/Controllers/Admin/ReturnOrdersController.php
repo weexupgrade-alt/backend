@@ -141,17 +141,10 @@ class ReturnOrdersController extends BaseController
         }
 
         // 变更对应商品的长宽高和重量
-        $commodity = array_first($order->items)->commodity;
-
-        if ($actualWeight) {
-            $commodity->weight = $actualWeight;
-        }
-        if ($actualLength) {
-            $commodity->length = $actualLength;
-            $commodity->width  = $actualWidth;
-            $commodity->height = $actualHeight;
-        }
-        $commodity->save();
+        $order->actualWeight = $actualWeight;
+        $order->actualLength = $actualLength;
+        $order->actualWidth = $actualWidth;
+        $order->actualHeight = $actualHeight;
 
         // 保存当次获取到的长宽高重量
         $order->extend_info = array_merge(
