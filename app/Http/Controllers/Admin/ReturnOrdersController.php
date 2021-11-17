@@ -127,6 +127,10 @@ class ReturnOrdersController extends BaseController
             throw new LogicException("Return order not found.");
         }
 
+        if ($order->source != 'ali') {
+            throw new LogicException("Not ali Return order.");
+        }
+
         // 获取商品重量，长宽高
         $actualWeight = $request->json('actual_weight', '1');
         $actualLength = $request->json('actual_length', '1');
@@ -183,7 +187,7 @@ class ReturnOrdersController extends BaseController
 
             $aliService->orderSuccessCallback($params);
         } else {
-            Helper::WriteLog('zipto_api_ali_error',"callback error: undefined asnNo, id:{$order->id}");
+            Helper::WriteLog('zipto_api_ali_request_error',"callback error: undefined asnNo, id:{$order->id}");
         }
 
         return $this->response();

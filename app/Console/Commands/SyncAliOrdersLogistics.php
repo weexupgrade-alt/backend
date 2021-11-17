@@ -54,6 +54,8 @@ class SyncAliOrdersLogistics extends Command
      */
     public function handle()
     {
+        $this->info("start script time : " . date('Y-m-d H:i:s'));
+
         $aliService = new AliExpressService();
 
         // 获取ali 未上架订单，更新获取物流信息
