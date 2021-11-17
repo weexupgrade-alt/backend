@@ -132,12 +132,12 @@ class ReturnOrdersController extends BaseController
         }
 
         // 获取商品重量，长宽高
-        $actualWeight = $request->json('actual_weight', '1');
-        $actualLength = $request->json('actual_length', '1');
-        $actualWidth  = $request->json('actual_width', '1');
-        $actualHeight = $request->json('actual_height', '1');
-        if (!$actualWeight || !$actualWidth || !$actualHeight) {
-            $actualLength = $actualWidth = $actualHeight = null;
+        $actualWeight = $request->json('actual_weight');
+        $actualLength = $request->json('actual_length');
+        $actualWidth  = $request->json('actual_width');
+        $actualHeight = $request->json('actual_height');
+        if (!$actualWeight || !$actualLength || !$actualWidth || !$actualHeight) {
+            throw new LogicException("actual_weight,actual_length,actual_width,actual_height is required.");
         }
 
         // 变更对应商品的长宽高和重量
