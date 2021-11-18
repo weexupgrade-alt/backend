@@ -60,7 +60,7 @@ class SyncAliOrdersLogistics extends Command
 
         // 获取ali 未上架订单，更新获取物流信息
         $orders = ReturnOrder::where('source', ReturnOrder::SOURCE_ALI)
-            ->where('state', 'confirmed')
+            ->where('state', ReturnOrder::STATE_CONFIRMED)
             ->orderBy('id')
             ->get();
 
