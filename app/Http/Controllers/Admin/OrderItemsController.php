@@ -9,6 +9,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Sales\AliExpressService;
 use Illuminate\Http\Request;
 
 class OrderItemsController extends Controller
@@ -27,30 +28,62 @@ class OrderItemsController extends Controller
 
     /**
      * 退件订单上架
+     *
+     * @param \Illuminate\Http\Request $request
+     * @param                          $id
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \App\Exceptions\LogicException
      */
     public function putAway(Request $request, $id)
     {
-        $mountCount = $request->json('mount_count');
+        $mountCount   = $request->json('mount_count');
+        $actualWeight = $request->json('actual_weight');
+        $actualLength = $request->json('actual_length');
+        $actualWidth  = $request->json('actual_width');
+        $actualHeight = $request->json('actual_height');
 
-        $res = null;
+        $item = OrderItem::find($id);
+        if (!$item) {
+            throw new LogicException("Invalid order item id");
+        }
 
-        \DB::transaction(function () use ($mountCount, $id, &$res) {
-            $item = OrderItem::find($id);
+        $order = $item->orderable;
+        if (!$order || ($item->orderable_type == OutboundOrder::class && $item->state == OutboundOrder::STATE_FINISHED)) {
+            throw new LogicException("未找到订单或订单未完成，无法认领");
+        }
 
-            $order = $item->orderable;
-            if (!$order || ($item->orderable_type == OutboundOrder::class && $item->state == OutboundOrder::STATE_FINISHED)) {
-                throw new LogicException("未找到订单或订单未完成，无法认领");
+        // 退件ali单
+        if ($item->orderable_type == ReturnOrder::class && $order->source == ReturnOrder::SOURCE_ALI) {
+            // ali 订单长宽高重量必填
+            if (!$actualWeight || !$actualLength || !$actualWidth || !$actualHeight) {
+                throw new LogicException("Ali order actual_weight,actual_length,actual_width,actual_height is required.");
             }
 
+            $order->actualWeight = $actualWeight;
+            $order->actualLength = $actualLength;
+            $order->actualWidth  = $actualWidth;
+            $order->actualHeight = $actualHeight;
+
+            // 保存当次获取到的长宽高重量
+            $extendInfo = $order->extend_info;
+            $extendInfo['actualWeight'] = $actualWeight;
+            $extendInfo['actualLength'] = $actualLength;
+            $extendInfo['actualWidth'] = $actualWidth;
+            $extendInfo['actualHeight'] = $actualHeight;
+            $order->extend_info = $extendInfo;
+
+            $order->savePriceTable();
+        }
+
+        $res = null;
+        \DB::transaction(function () use ($item, $order, $mountCount, &$res) {
             //记录上架数量
-            $item->meta = [
-                'mount_count' => $mountCount
-            ];
+            $item->meta = ['mount_count' => $mountCount];
             $item->save();
 
             // 库存变更
             $item->commodity->transferCount = $mountCount;
-            $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
+            $manager                        = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
             $manager->setExternalData(
                 [
                     'warehouse_id' => $order->warehouse_id,
@@ -60,11 +93,37 @@ class OrderItemsController extends Controller
             $manager->doInventory();
             $res = $manager->result;
 
-            // 计扣费变更
+            // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
             if ($item->orderable_type == ReturnOrder::class) {
+                $chargeType = '';
+                if ($order->source == ReturnOrder::SOURCE_ALI) {
+                    $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
+                }
+
                 $chargeManager = $order->getChargeManager();
                 $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+                $chargeManager->doCharge($chargeType);
+
+                // ali订单上架回调通知
+                if ($order->source == ReturnOrder::SOURCE_ALI) {
+                    $info  = $order->extend_info;
+                    $asnNo = isset($info['order']['asnNo']) ? $info['order']['asnNo'] : '';
+                    if ($asnNo) {
+                        $aliService = new AliExpressService();
+
+                        $params = [
+                            'storeCode'  => 'WMWHSE15',
+                            'locationID' => 'IL1',
+                            'asnlist'    => [
+                                [
+                                    'asnNo' => $asnNo,
+                                ],
+                            ],
+                        ];
+
+                        $aliService->orderSuccessCallback($params);
+                    }
+                }
             }
 
             if ($order->allMounted()) {
