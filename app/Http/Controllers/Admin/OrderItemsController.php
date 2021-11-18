@@ -96,7 +96,7 @@ class OrderItemsController extends Controller
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
             if ($item->orderable_type == ReturnOrder::class) {
                 $chargeType = '';
-                if ($order->source == ReturnOrder::SOURCE_ALI) {
+                if ($order->source != ReturnOrder::SOURCE_ALI) {
                     $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
                 }
 
