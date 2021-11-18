@@ -3,13 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\Exceptions\LogicException;
-use App\Helper;
 use App\InventoryLog;
-use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\Services\Sales\AliExpressService;
 use Illuminate\Http\Request;
 
 class ReturnOrdersController extends BaseController
@@ -115,74 +111,5 @@ class ReturnOrdersController extends BaseController
         });
 
         return $this->response($res);
-    }
-
-    public function aliCharge($id, Request $request)
-    {
-        $item = OrderItem::find($id);
-
-        $order = $item->orderable;
-
-        if (!$order) {
-            throw new LogicException("Return order not found.");
-        }
-
-        if ($order->source != ReturnOrder::SOURCE_ALI) {
-            throw new LogicException("Not ali Return order.");
-        }
-
-        // 获取商品重量，长宽高
-        $actualWeight = $request->json('actual_weight');
-        $actualLength = $request->json('actual_length');
-        $actualWidth  = $request->json('actual_width');
-        $actualHeight = $request->json('actual_height');
-        if (!$actualWeight || !$actualLength || !$actualWidth || !$actualHeight) {
-            throw new LogicException("actual_weight,actual_length,actual_width,actual_height is required.");
-        }
-
-        // 变更对应商品的长宽高和重量
-        $order->actualWeight = $actualWeight;
-        $order->actualLength = $actualLength;
-        $order->actualWidth = $actualWidth;
-        $order->actualHeight = $actualHeight;
-
-        // 保存当次获取到的长宽高重量
-        $order->extend_info = array_merge(
-            $order->extend_info,
-            [
-                'actualWeight' => $actualWeight,
-                'actualLength' => $actualLength,
-                'actualWidth'  => $actualWidth,
-                'actualHeight' => $actualHeight,
-            ]);
-
-        $order->savePriceTable();
-        // 计费以及扣费
-        $chargeManager = $order->getChargeManager();
-        $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id,]);
-        $chargeManager->doCharge();
-
-        // 回调ali接口 2.12
-        $info  = $order->extend_info;
-        $asnNo = isset($info['order']['asnNo']) ? $info['order']['asnNo'] : '';
-        if ($asnNo) {
-            $aliService = new AliExpressService();
-
-            $params = [
-                'storeCode'  => 'WMWHSE15',
-                'locationID' => 'IL1',
-                'asnlist'    => [
-                    [
-                        'asnNo' => $asnNo,
-                    ],
-                ],
-            ];
-
-            $aliService->orderSuccessCallback($params);
-        } else {
-            Helper::WriteLog('zipto_api_ali_request_error',"callback error: undefined asnNo, id:{$order->id}");
-        }
-
-        return $this->response();
     }
 }
