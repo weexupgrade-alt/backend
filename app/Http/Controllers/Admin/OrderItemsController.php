@@ -71,8 +71,6 @@ class OrderItemsController extends Controller
             $extendInfo['actualWidth'] = $actualWidth;
             $extendInfo['actualHeight'] = $actualHeight;
             $order->extend_info = $extendInfo;
-
-            $order->savePriceTable();
         }
 
         $res = null;
@@ -95,9 +93,10 @@ class OrderItemsController extends Controller
 
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
             if ($item->orderable_type == ReturnOrder::class) {
-                $chargeType = '';
-                if ($order->source != ReturnOrder::SOURCE_ALI) {
-                    $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
+                $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
+                if ($order->source == ReturnOrder::SOURCE_ALI) {
+                    $chargeType = '';
+                    $order->savePriceTable();
                 }
 
                 $chargeManager = $order->getChargeManager();
