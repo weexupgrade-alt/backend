@@ -59,10 +59,9 @@ class BulkOutboundOrdersController extends BaseController
                 $query->whereIn('id', explode(',', $ids));
             }
 
-            return (new BulkOutboundOrderWriter($query->get(), \Auth::user()->id . '大宗订单列表.csv'))->download();
-        }
-
-        $orders = $query->orderByRaw("
+            $orders = $query->get();
+        } else {
+            $orders = $query->orderByRaw("
              CASE state
                 WHEN 'waiting_for_sub_box' THEN 1
                 WHEN 'waiting_for_tracking' THEN 2
@@ -70,7 +69,8 @@ class BulkOutboundOrdersController extends BaseController
                 WHEN 'uncharged' THEN 4
                 ELSE 5
             END, created_at desc")
-            ->paginate(request('perPage', 20));
+                ->paginate(request('perPage', 20));
+        }
 
         if ($orders->isNotEmpty()) {
             $hiddenAttribute = [
@@ -88,12 +88,12 @@ class BulkOutboundOrdersController extends BaseController
                 $skus      = [];
                 foreach ($order->deliveries as $delivery) {
                     foreach ($delivery->boxes as $box) {
-                        if (in_array($box->tracking_no, $trackings)) {
+                        if (!in_array($box->tracking_no, $trackings)) {
                             $trackings[] = $box->tracking_no;
                         }
                     }
                     foreach ($delivery->items as $item) {
-                        if (in_array($item->commodity->SKU, $skus)) {
+                        if (!in_array($item->commodity->SKU, $skus)) {
                             $skus[] = $item->commodity->SKU;
                         }
                     }
@@ -101,7 +101,13 @@ class BulkOutboundOrdersController extends BaseController
 
                 $order->trackings = implode($trackings);
                 $order->skus      = implode($skus);
+            }
+        }
 
+        if ($exportExcel) {
+            return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
+        } else {
+            foreach($orders as $order) {
                 // 转化为前端使用的格式
                 $order->trackings = $order->trackings(true, 2, true, $order->trackings);
                 $order->skus      = $order->trackings(true, 2, true, $order->skus);
