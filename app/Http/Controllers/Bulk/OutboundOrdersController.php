@@ -62,11 +62,12 @@ class OutboundOrdersController extends BaseController
                 $query->whereIn('id', explode(',', $ids));
             }
 
-            return (new BulkOutboundOrderWriter($query->get(), \Auth::user()->id . '大宗订单列表.csv'))->download();
+            $orders = $query->get();
+        }else {
+            $orders = $query->orderBy('created_at', 'desc')
+                ->paginate(request('perPage', 20));
         }
 
-        $orders = $query->orderBy('created_at', 'desc')
-            ->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
             $hiddenAttribute = [
@@ -84,12 +85,12 @@ class OutboundOrdersController extends BaseController
                 $skus      = [];
                 foreach ($order->deliveries as $delivery) {
                     foreach ($delivery->boxes as $box) {
-                        if (!in_array($box->tracking_no, $trackings)) {
+                        if (in_array($box->tracking_no, $trackings)) {
                             $trackings[] = $box->tracking_no;
                         }
                     }
                     foreach ($delivery->items as $item) {
-                        if (!in_array($item->commodity->SKU, $skus)) {
+                        if (in_array($item->commodity->SKU, $skus)) {
                             $skus[] = $item->commodity->SKU;
                         }
                     }
@@ -97,7 +98,13 @@ class OutboundOrdersController extends BaseController
 
                 $order->trackings = implode($trackings);
                 $order->skus      = implode($skus);
+            }
+        }
 
+        if ($exportExcel) {
+            return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
+        } else {
+            foreach($orders as $order) {
                 // 转化为前端使用的格式
                 $order->trackings = $order->trackings(true, 2, true, $order->trackings);
                 $order->skus      = $order->trackings(true, 2, true, $order->skus);
