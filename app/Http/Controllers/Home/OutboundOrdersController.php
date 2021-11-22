@@ -2,24 +2,23 @@
 
 namespace App\Http\Controllers\Home;
 
-use DB;
-use Auth;
-use Excel;
 use App\Commodity;
 use App\DirectOrder;
+use App\Exceptions\LogicException;
+use App\Http\Controllers\Traits\PrintAction;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\ShippingChannel;
-use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
-use App\Exceptions\LogicException;
-use App\Http\Controllers\Traits\PrintAction;
 use App\Services\ExcelReader\DirectOrderReader;
-use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
+use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\OutboundOrderWriter;
+use App\ShippingChannel;
+use Auth;
+use Carbon\Carbon;
+use DB;
+use Excel;
+use Illuminate\Http\Request;
 
 class OutboundOrdersController extends BaseController
 {
@@ -177,7 +176,7 @@ class OutboundOrdersController extends BaseController
         $endDate = null;
 
         if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
 
@@ -243,6 +242,18 @@ class OutboundOrdersController extends BaseController
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
+
+        if ($orders->isNotEmpty()) {
+            $hiddenAttribute = [
+                'fule_rate',
+                'service_charge_rate',
+                'price_table',
+                'prices_table',
+                'has_volume_weight',
+                'label_image_url',
+            ];
+            $orders->makeHidden($hiddenAttribute);
+        }
 
         return $this->response($orders);
     }
