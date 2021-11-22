@@ -88,12 +88,12 @@ class BulkOutboundOrdersController extends BaseController
                 $skus      = [];
                 foreach ($order->deliveries as $delivery) {
                     foreach ($delivery->boxes as $box) {
-                        if (in_array($box->tracking_no, $trackings)) {
+                        if (!in_array($box->tracking_no, $trackings)) {
                             $trackings[] = $box->tracking_no;
                         }
                     }
                     foreach ($delivery->items as $item) {
-                        if (in_array($item->commodity->SKU, $skus)) {
+                        if (!in_array($item->commodity->SKU, $skus)) {
                             $skus[] = $item->commodity->SKU;
                         }
                     }
