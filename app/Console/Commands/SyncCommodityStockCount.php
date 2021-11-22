@@ -83,7 +83,7 @@ class SyncCommodityStockCount extends Command
      */
     public function handle()
     {
-        $cacheTake = 10;
+        $cacheTake = 5000;
         $currentSkipPos = $this->currentSkipPos();
 
         $latestCommodity = $this->getLatestCommodity();
