@@ -428,7 +428,6 @@ return [
                 'values' => [
                     'admin.order-items.put-away',
                     'admin.return-orders.put-away',
-                    'admin.return-orders.ali-charge',
                 ],
             ],
             [

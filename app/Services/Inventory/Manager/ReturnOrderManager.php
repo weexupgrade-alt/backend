@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\InventoryLog;
+use App\ReturnOrder;
 use App\Services\Inventory\WarehouseManager;
 
 class ReturnOrderManager extends InventoryManager
@@ -25,7 +26,7 @@ class ReturnOrderManager extends InventoryManager
         if (isset($this->externalData['order'])) {
             $order = $this->externalData['order'];
             $remark = $order->orderId;
-            if ($order->source == 'ali') {
+            if ($order->source == ReturnOrder::SOURCE_ALI) {
                 $forceStack = true;
             }
         }

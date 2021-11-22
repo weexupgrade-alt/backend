@@ -88,10 +88,10 @@ class ReturnOrderManager extends ChargeManager
         $chargeName   = static::CHARGE_NAME_HANDLE;
         $handleCharge = null;
 
-        if ($this->chargeable->source == 'ali') {
+        if ($this->chargeable->source == ReturnOrder::SOURCE_ALI) {
             $aliUser = ['82528'];
             if (Helper::isStaging()) {
-                $aliUser[] = '81115';
+                $aliUser = ['81115'];
             }
             if (in_array($this->chargeable->user_id, $aliUser)) {
                 $handleCharge = 2;
