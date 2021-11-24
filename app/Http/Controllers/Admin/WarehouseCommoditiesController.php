@@ -14,7 +14,7 @@ class WarehouseCommoditiesController extends BaseController
     public function transfer($id, Request $request)
     {
         $newContainerId = $request->input('containerId');
-        $warehouseId = $request->input('warehouseId');
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $newContainer = WarehouseStorageRake::where('container_id', $newContainerId)
             ->where("warehouse_id", $warehouseId)
@@ -74,21 +74,18 @@ class WarehouseCommoditiesController extends BaseController
                 ]
             )
             ->orderBy('commodities.id')
-            ->leftJoin('warehouse_storage_rakes',
-                function ($join) use ($warehouseId) {
-                    $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
-                        ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-                })
-            ->leftJoin('warehouse_storage_stacks',
-                function ($join) use ($warehouseId) {
-                    $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
-                        ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
-                })
-            ->leftJoin('commodity_warehouses',
-                function ($join) use ($warehouseId) {
-                    $join->on('commodity_warehouses.commodity_id', '=', 'commodities.id')
-                        ->where('commodity_warehouses.warehouse_id', $warehouseId);
-                });
+            ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
+                $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
+                    ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
+            })
+            ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
+                $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
+                    ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
+            })
+            ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
+                $join->on('commodity_warehouses.commodity_id', '=', 'commodities.id')
+                    ->where('commodity_warehouses.warehouse_id', $warehouseId);
+            });
 
         if ($barCode) {
             $commodityQuery->bySKU($barCode);
@@ -111,10 +108,9 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($containerId) {
-            $commodityQuery->whereHas('racks',
-                function ($query) use ($containerId) {
-                    return $query->where('warehouse_storage_rakes.container_id', $containerId);
-                });
+            $commodityQuery->whereHas('racks', function ($query) use ($containerId) {
+                return $query->where('warehouse_storage_rakes.container_id', $containerId);
+            });
         }
 
         if ($exportExcel) {
@@ -133,7 +129,8 @@ where outbound_orders.deleted_at IS NULL
     and outbound_orders.state = 'waiting_for_sort'
     and outbound_orders.warehouse_id = {$warehouseId}
 group by order_items.commodity_id;
-        ");
+"
+        );
         $need_counts = array_column($need_counts, 'need_count', "commodity_id");
 
         // 计算 shipping_count
@@ -147,7 +144,8 @@ where warehouse_entries.state = 'shipping'
   and warehouse_entries.deleted_at IS NULL
   and warehouse_entries.warehouse_id = {$warehouseId}
 group by warehouse_entry_box_items.commodity_id;
-        ");
+        "
+        );
 
         $shipping_counts = array_column($shipping_counts, 'shipping_count', "commodity_id");
 
