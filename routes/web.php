@@ -255,9 +255,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('return-orders/get-claim', 'ReturnOrdersController@getClaim')->name('admin.return-orders.claim');
     Route::post('return-orders/claim', 'ReturnOrdersController@claim');
 
-    // ali 退件订单单独扣费
-    Route::patch('return-orders/{id}/ali-charge', 'ReturnOrdersController@aliCharge')->name('admin.return-orders.ali-charge');
-
     Route::resource('return-orders', 'ReturnOrdersController', ['as' => 'admin']);
 
     // 仓库管理
