@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\Facades\Event;
+use App\BulkCommodity;
+use App\Commodity;
+use App\Observers\BulkCommodityObserver;
+use App\Observers\CommodityObserver;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
 class EventServiceProvider extends ServiceProvider
@@ -26,7 +29,7 @@ class EventServiceProvider extends ServiceProvider
     public function boot()
     {
         parent::boot();
-
-        //
+        Commodity::observe(CommodityObserver::class);
+        BulkCommodity::observe(BulkCommodityObserver::class);
     }
 }
