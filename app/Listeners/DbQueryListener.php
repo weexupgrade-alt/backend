@@ -27,7 +27,9 @@ class DbQueryListener
     public function handle(QueryExecuted $event)
     {
         $sql = str_replace("?", "'%s'", $event->sql);
-        $sql = vsprintf($sql, $event->bindings);
+        if ($event->bindings) {
+            $sql = vsprintf($sql, $event->bindings);
+        }
 
         if (strpos($sql, 'information_schema.columns')) {
             return;
