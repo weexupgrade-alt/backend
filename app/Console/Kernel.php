@@ -96,6 +96,7 @@ class Kernel extends ConsoleKernel
         Commands\Export\BulkStorageRecords::class,
         Commands\Fixtures\ProcessImageUrl::class,
         Commands\Fixtures\ProcessBulkStorageRecord::class,
+        Commands\Fixtures\ProcessAliOrdersCharge::class,
 
 
     ];
