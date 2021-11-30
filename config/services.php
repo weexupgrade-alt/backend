@@ -49,7 +49,7 @@ return [
     ],
 
     'userpanel' => [
-        'server_uri' => env("USERPANEL_URI", "https://staging.zipto.cn/api/user-portal")
+        'server_uri' => env("USERPANEL_URI", "http://127.0.0.1:8000/")
     ],
 
     'fedex' => [
