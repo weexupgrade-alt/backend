@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\ReturnOrderManager;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
@@ -23,7 +24,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     protected $table = 'return_orders';
 
-    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id','source','extend_info'];
+    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id', 'source', 'extend_info'];
 
     protected $casts = [
         'price_table' => 'json',
@@ -191,6 +192,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
         }
 
         \DB::transaction(function () {
+            if (!isset($this->priceTable['sum'])) {
+                throw new LogicException('订单无法计算价格');
+            }
+
             // 获取Label
             $this->getLabel();
 
