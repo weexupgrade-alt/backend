@@ -36,6 +36,9 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
             throw new LogicException("实到数" . $this->mounted_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
         }
 
+        //记录上架时间
+        $this->entry_time = date("Y-m-d H:i:s");
+
         $this->save();
 
         $this->box->check();
