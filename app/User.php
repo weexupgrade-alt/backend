@@ -303,7 +303,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         $panel = app('user_panel');
         $user = $panel->getUser($this->id);
 
-        return isset($user['status']) && $user['status'] == 'limited';
+        return isset($user['status']) && ($user['status'] == 'limited' || $user['status'] == 'disabled');
     }
 
     //扣减余额 生成流水记录
