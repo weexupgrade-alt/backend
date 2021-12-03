@@ -42,16 +42,19 @@ abstract class WarehouseStorageArea extends Model
 
     public function addCount($count, $changeMethod, $remark = null)
     {
+
         if ($count == 0) {
             return;
         }
 
         \DB::transaction(function () use ($count, $changeMethod, $remark) {
             // 密集区或流通区库存变化
-            $beforeQuantity = $this->count ?? 0;
+
+            $beforeQuantity = $this->storageCommidty->sum('count') ?? 0;
             $afterQuantity = $beforeQuantity + $count;
 
             // 总库存 = 密集区+流通区 库存变化
+
             $totalQuantity = $this->totalQuantity() + $count;
 
             $log = new InventoryLog([
@@ -70,9 +73,6 @@ abstract class WarehouseStorageArea extends Model
             ]);
 
             $log->save();
-
-            $this->count = $log->afterQuantity;
-            $this->save();
         });
     }
 
