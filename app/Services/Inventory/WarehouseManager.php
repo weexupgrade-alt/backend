@@ -93,7 +93,14 @@ class WarehouseManager
             return null;
         }
 
-        return $rackResult;
+        $res = [
+            'rack' => [
+                'fitting_count' => $rackResult['fitting_count'],
+                'container_id' => $rackResult['container_id']
+            ],
+        ];
+
+        return $res;
     }
 
     // 库存扣减
