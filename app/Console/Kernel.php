@@ -3,12 +3,12 @@
 namespace App\Console;
 
 use App\Console\Commands\CopyUserStatementRecord;
-use App\Console\Commands\ExportBulkOrder;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyUserData;
+use App\Console\Commands\Manuals\ExportBulkOrder;
 use App\Console\Commands\Manuals\ExportCommodityStorage;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\ImportOSMOrder;
