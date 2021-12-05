@@ -8,6 +8,7 @@ use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyUserData;
+use App\Console\Commands\Manuals\ExportBulkOrder;
 use App\Console\Commands\Manuals\ExportCommodityStorage;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\ImportOSMOrder;
@@ -67,6 +68,7 @@ class Kernel extends ConsoleKernel
         UpdateWechatOfficalMenu::class,
 
         ExportCode::class,
+        ExportBulkOrder::class,
         SystemReconcile::class,
 
         // 手动执行
