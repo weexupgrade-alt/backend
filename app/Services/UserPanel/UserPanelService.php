@@ -31,6 +31,7 @@ class UserPanelService
     const MODE_DEFAULT = "default";
     const MODE_BY_MONTH = "by_month";
     const MODE_BY_VENDOR = "by_vendor";
+    const MODE_BY_CARGO = "by_cargo";
 
     const TYPE_COMMODITY = "commodity";
     const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
@@ -130,7 +131,7 @@ class UserPanelService
         ], "data.0.config", []);
     }
 
-    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
+    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
     {
         $discount = $this->request("Discounts", "GET", "/discounts/u/{$userId}", [
             "query" => [
@@ -151,9 +152,11 @@ class UserPanelService
                 return isset($discount[$month]) ? $discount[$month] : null;
             }
 
-            if ($mode == static::MODE_BY_VENDOR) {
-                if (!$shippingChannelKey) return null;
-                return isset($discount[$shippingChannelKey]) ? $discount[$shippingChannelKey] : null;
+            // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
+            // cargo: {"T25": {"0_30": 0.8}}
+            if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
+                if (!$path) return null;
+                return Arr::get($discount, $path, null);
             }
         }
 

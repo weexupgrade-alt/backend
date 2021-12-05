@@ -5,7 +5,7 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\BulkStorageHistoryManager;
-use App\Services\Charge\IChargeable;
+use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
 
 class BulkStorageHistory extends Model implements Auditable
@@ -67,5 +67,15 @@ class BulkStorageHistory extends Model implements Auditable
     public function getOrderId()
     {
         return null;
+    }
+
+    public function getStorageChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_MONTH
+        );
     }
 }
