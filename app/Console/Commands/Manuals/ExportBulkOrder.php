@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\Manuals;
 
 use App\BulkOutboundOrder;
 use App\Http\Controllers\Traits\ChainQuerySearch;
