@@ -2,6 +2,7 @@
 
 namespace App;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 abstract class WarehouseStorageArea extends Model
@@ -73,6 +74,13 @@ abstract class WarehouseStorageArea extends Model
             ]);
 
             $log->save();
+
+            //产品上架 记录储位 数量 上架时间
+            WarehousesStorageCommodity::create([
+                'container_id' => $this->container_id,
+                'count' => $count,
+                'put_on_at' => Carbon::now(),
+            ]);
         });
     }
 
