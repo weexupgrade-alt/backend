@@ -16,6 +16,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'container_id',
         'count',
         'put_on_at',
+        'warehouse_id',
     ];
 
     public function container()

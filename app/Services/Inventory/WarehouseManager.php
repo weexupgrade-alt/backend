@@ -106,24 +106,36 @@ class WarehouseManager
     // 库存扣减
     public function outbound($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $noException = false)
     {
-        $rackContainer = WarehouseStorageRake::where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->first();
-        $stackContainer = WarehouseStorageStack::where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->first();
+        // $rackContainer = WarehouseStorageRake::where('commodity_id', $commodityId)
+        //     ->where('warehouse_id', $warehouseId)
+        //     ->first();
+        // $stackContainer = WarehouseStorageStack::where('commodity_id', $commodityId)
+        //     ->where('warehouse_id', $warehouseId)
+        //     ->first();
 
-        $rackCount = 0;
-        $totalCount = 0;
+        // $rackCount = 0;
+        // $totalCount = 0;
 
-        if ($rackContainer) {
-            $rackCount = $rackContainer->count;
-            $totalCount += $rackContainer->count;
+        // if ($rackContainer) {
+        //     $rackCount = $rackContainer->count;
+        //     $totalCount += $rackContainer->count;
+        // }
+
+        // if ($stackContainer) {
+        //     $totalCount += $stackContainer->count;
+        // }
+
+
+        //小包库存不再区分流通区及密集区，库存统一计算
+        $container = WarehousesStorage::where('commodity_id', $commodityId)
+        ->where('warehouse_id', $warehouseId)
+        ->first();
+
+        if (!$container) {
+            throw new InventoryException('未找到储位');
         }
 
-        if ($stackContainer) {
-            $totalCount += $stackContainer->count;
-        }
+        $totalCount = $container->storageCommidty->where('warehouse_id')->sum('count');
 
         //库存不足
         if ($totalCount < $count) {
@@ -137,24 +149,25 @@ class WarehouseManager
             }
         }
 
-        //扣减之后rack 货架上的数量
-        $remainRackCount = $rackCount - $count;
+        // //扣减之后rack 货架上的数量
+        // $remainRackCount = $rackCount - $count;
 
-        if ($remainRackCount >= 0) {
-            //从货架上扣除
-            $rackContainer->deduceCount($count, $changeMethod, $remark);
-        } else {
-            //货架全部扣除
-            if ($rackContainer) {
-                $rackContainer->deduceCount($rackCount, $changeMethod, $remark);
-            }
+        // if ($remainRackCount >= 0) {
+        //     //从货架上扣除
+        //     $rackContainer->deduceCount($count, $changeMethod, $remark);
+        // } else {
+        //     //货架全部扣除
+        //     if ($rackContainer) {
+        //         $rackContainer->deduceCount($rackCount, $changeMethod, $remark);
+        //     }
 
-            //扣除盒子里的
-            $stackContainer->deduceCount($count - $rackCount, $changeMethod, $remark);
-        }
+        //     //扣除盒子里的
+        //     $stackContainer->deduceCount($count - $rackCount, $changeMethod, $remark);
+        // }
 
-        $this->transferFromStackToRack($commodityId, $warehouseId);
+        // $this->transferFromStackToRack($commodityId, $warehouseId);
 
+        $container->deduceCount($count, $changeMethod, $remark);
         // 剩余数量
         $remainCount = $totalCount - $count;
         $commodity = Commodity::find($commodityId);
