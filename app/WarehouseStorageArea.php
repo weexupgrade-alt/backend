@@ -51,12 +51,20 @@ abstract class WarehouseStorageArea extends Model
         \DB::transaction(function () use ($count, $changeMethod, $remark) {
             // 密集区或流通区库存变化
 
+            //产品上架 记录储位 数量 上架时间
+            $storageCommodity = WarehousesStorageCommodity::create([
+                'container_id' => $this->container_id,
+                'count' => $count,
+                'put_on_at' => Carbon::now(),
+                'warehouse_id' => $this->warehouse_id
+            ]);
+
             $beforeQuantity = $this->storageCommidty->where('warehouse_id')->sum('count') ?? 0;
             $afterQuantity = $beforeQuantity + $count;
             $totalQuantity = $this->totalQuantity() + $count;
 
             $log = new InventoryLog([
-                'storage_area' => static::$rawConfig,
+                'storage_area' => $storageCommodity->id,
                 'changeMethod' => $changeMethod,
                 'beforeQuantity' => $beforeQuantity,
                 'afterQuantity' => $afterQuantity,
@@ -71,14 +79,6 @@ abstract class WarehouseStorageArea extends Model
             ]);
 
             $log->save();
-
-            //产品上架 记录储位 数量 上架时间
-            WarehousesStorageCommodity::create([
-                'container_id' => $this->container_id,
-                'count' => $count,
-                'put_on_at' => Carbon::now(),
-                'warehouse_id' => $this->warehouse_id
-            ]);
         });
     }
 
@@ -92,25 +92,25 @@ abstract class WarehouseStorageArea extends Model
 
             //遵循先进先出的原则 根据出库总数查找出库批次，一次扣除库存
 
-            $commodity = WarehousesStorageCommodity::where([
+            $storageCommodity = WarehousesStorageCommodity::where([
                 'container_id' => $this->containerId,
                 'warehouse_id' => $this->warehouseId
             ])->where('count' , '>', 0)->orderBy('id', 'asc')->first();
 
-            $beforeQuantity = $commodity->count;
+            $beforeQuantity = $storageCommodity->count;
 
             //本次实际扣减数量
             $deduceCount = $count - $beforeQuantity > 0 ? $beforeQuantity : $count;
             $afterQuantity = $beforeQuantity - $deduceCount;
 
-            $commodity->count = $afterQuantity;
-            $commodity->save();
+            $storageCommodity->count = $afterQuantity;
+            $storageCommodity->save();
 
 
             $totalQuantity = $this->totalQuantity() - $deduceCount;
 
             $log = new InventoryLog([
-                'storage_area' => static::$rawConfig,
+                'storage_area' => $storageCommodity->id,
                 'changeMethod' => $changeMethod,
                 'beforeQuantity' => $beforeQuantity,
                 'afterQuantity' => $afterQuantity,
@@ -125,8 +125,6 @@ abstract class WarehouseStorageArea extends Model
             ]);
 
             $log->save();
-
-
 
              //是否有剩余 如果有则继续寻找下一批次
             $leftCount = $count - $beforeQuantity > 0 ? $count - $beforeQuantity : 0;
