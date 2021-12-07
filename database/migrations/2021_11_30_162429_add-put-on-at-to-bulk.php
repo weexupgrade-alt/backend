@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * 大宗入库，增加上架时间
  */
-class AddEntryTimeToBulk extends Migration
+class AddPutOnAtToBulk extends Migration
 {
     /**
      * Run the migrations.
@@ -17,7 +17,7 @@ class AddEntryTimeToBulk extends Migration
     public function up()
     {
         Schema::table('bulk_warehouse_entry_box_items', function (Blueprint $table) {
-            $table->dateTime('entry_time')->nullable();
+            $table->dateTime('put_on_at')->nullable()->comment("上架时间");
         });
     }
 
@@ -29,7 +29,7 @@ class AddEntryTimeToBulk extends Migration
     public function down()
     {
         Schema::table('bulk_warehouse_entry_box_items', function (Blueprint $table) {
-            $table->dropColumn('entry_time');
+            $table->dropColumn('put_on_at');
         });
     }
 }

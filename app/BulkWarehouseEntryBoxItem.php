@@ -38,7 +38,7 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
         }
 
         //记录上架时间
-        $this->entry_time = date("Y-m-d H:i:s");
+        $this->put_on_at = Carbon::now();
 
         $this->save();
 
@@ -54,7 +54,7 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
         if (!$current_time) {
             $current_time = date("Y-m-d H:i:s");
         }
-        $seconds = Carbon::parse($this->entry_time)->diffInSeconds($current_time, true);
+        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
         return ceil($seconds / 86400);
     }
 }
