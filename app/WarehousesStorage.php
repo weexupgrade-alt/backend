@@ -164,15 +164,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         // $leftCount = $maxCountContainerCanHold - $count > 0 ? 0 : $count - $maxCountContainerCanHold;
 
         // $putOnCount =  $maxCountContainerCanHold - $count > 0 ? $count : $maxCountContainerCanHold;
-
-        //产品上架 记录储位 数量 上架时间
-        WarehousesStorageCommodity::create([
-            'container_id' => $rakeBox->container_id,
-            'count' => $count,
-            'put_on_at' => Carbon::now(),
-        ]);
-
-
         return $rakeBox;
     }
 
