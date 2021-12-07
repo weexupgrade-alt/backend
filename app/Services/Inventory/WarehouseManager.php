@@ -129,6 +129,7 @@ class WarehouseManager
         //小包库存不再区分流通区及密集区，库存统一计算
         $container = WarehousesStorage::where('commodity_id', $commodityId)
         ->where('warehouse_id', $warehouseId)
+        ->orderBy('id', 'asc')
         ->first();
 
         if (!$container) {
@@ -166,6 +167,7 @@ class WarehouseManager
         // }
 
         // $this->transferFromStackToRack($commodityId, $warehouseId);
+
 
         $container->deduceCount($count, $changeMethod, $remark);
         // 剩余数量

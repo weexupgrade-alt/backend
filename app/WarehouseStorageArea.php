@@ -93,8 +93,8 @@ abstract class WarehouseStorageArea extends Model
             //遵循先进先出的原则 根据出库总数查找出库批次，一次扣除库存
 
             $storageCommodity = WarehousesStorageCommodity::where([
-                'container_id' => $this->containerId,
-                'warehouse_id' => $this->warehouseId
+                'container_id' => $this->container_id,
+                'warehouse_id' => $this->warehouse_id
             ])->where('count' , '>', 0)->orderBy('id', 'asc')->first();
 
             $beforeQuantity = $storageCommodity->count;
@@ -118,7 +118,7 @@ abstract class WarehouseStorageArea extends Model
                 'deduceQuantity' => $count,
                 'containerId' => $this->container_id,
                 'commodityId' => $this->commodity_id,
-                'user_id' => $this->commodity->user_id,
+                'user_id' => $this->getCommodity()->user_id,
                 'warehouse_id' => $this->warehouse_id,
                 'remark' => $remark,
                 'total_quantity' => $totalQuantity
