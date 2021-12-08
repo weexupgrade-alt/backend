@@ -215,6 +215,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             return false;
         }
 
+        $user = User::find($id);
         $user->state = $state;
         $user->save();
 
