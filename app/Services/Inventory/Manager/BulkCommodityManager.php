@@ -2,15 +2,15 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\Commodity;
 use App\BulkCommodity;
 use App\BulkWarehouseBox;
-use App\BulkWarehouseStorage;
-use App\ModelLog;
+use App\Commodity;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\Services\Inventory\WarehouseManager;
+use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\WarehouseManager;
+use Carbon\Carbon;
 
 class BulkCommodityManager extends InventoryManager
 {
@@ -82,7 +82,10 @@ class BulkCommodityManager extends InventoryManager
             $this->commodity->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY
+            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+            null,
+            false,
+            Carbon::now()
         );
 
         return $res1 && $res2;

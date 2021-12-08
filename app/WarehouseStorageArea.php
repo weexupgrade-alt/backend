@@ -41,21 +41,21 @@ abstract class WarehouseStorageArea extends Model
         return $this->getCommodity()->totalCountByWarehouse($this->warehouse_id);
     }
 
-    public function addCount($count, $changeMethod, $remark = null)
+    public function addCount($count, $changeMethod, $remark = null, $putOnAt = null)
     {
 
         if ($count == 0) {
             return;
         }
 
-        \DB::transaction(function () use ($count, $changeMethod, $remark) {
+        \DB::transaction(function () use ($putOnAt, $count, $changeMethod, $remark) {
             // 密集区或流通区库存变化
 
             //产品上架 记录储位 数量 上架时间
             $storageCommodity = WarehousesStorageCommodity::create([
                 'container_id' => $this->container_id,
                 'count' => $count,
-                'put_on_at' => Carbon::now(),
+                'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
                 'warehouse_id' => $this->warehouse_id
             ]);
 
