@@ -209,13 +209,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public static function overwriteState($id, $state)
     {
-        $user = User::where('id', $id)->where('state', $state)->first();
+        $user = User::find($id);
 
-        if ($user) {
+        if ($user->state == $state) {
             return false;
         }
 
-        $user = User::find($id);
         $user->state = $state;
         $user->save();
 
