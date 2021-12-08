@@ -47,7 +47,7 @@ class ExchangeRate
             $response = $client->post('https://srh.bankofchina.com/search/whpj/search.jsp', ['form_params' => [
                 'erectDate' => '',
                 'nothing' => '',
-                'pjname' => '1316'
+                'pjname' => '美元'
             ]]);
 
             $body = (string) $response->getBody();
@@ -62,10 +62,15 @@ class ExchangeRate
                 ->getElementsByTagName('td')
                 ->item(3)
                 ->nodeValue;
+            $rate = trim($rate);
         } catch (Exception $exception) {
             return null;
         }
 
-        return $rate / 100;
+        if (!is_numeric($rate)) {
+            return null;
+        }
+
+        return floatval($rate) / 100;
     }
 }
