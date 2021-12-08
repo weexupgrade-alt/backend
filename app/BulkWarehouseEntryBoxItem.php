@@ -45,16 +45,4 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
         $this->box->check();
     }
 
-    /**
-     * 计算库龄（已经上架了多少天，向上取整）
-     * 如果不传时间，就按照当前时间来计算
-     */
-    public function entryDays($current_time = null)
-    {
-        if (!$current_time) {
-            $current_time = date("Y-m-d H:i:s");
-        }
-        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
-        return ceil($seconds / 86400);
-    }
 }
