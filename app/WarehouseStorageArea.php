@@ -95,7 +95,7 @@ abstract class WarehouseStorageArea extends Model
             $storageCommodity = WarehousesStorageCommodity::where([
                 'container_id' => $this->container_id,
                 'warehouse_id' => $this->warehouse_id
-            ])->where('count' , '>', 0)->orderBy('id', 'asc')->first();
+            ])->where('count' , '>', 0)->orderBy('put_on_at', 'asc')->first();
 
             $beforeQuantity = $storageCommodity->count;
 
