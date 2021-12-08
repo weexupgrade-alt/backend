@@ -44,7 +44,7 @@ class ExchangeRate
     {
         try {
             $client = new Client();
-            $response = $client->post('https://srh.bankofchina.com/search/whpj/search.jsp', ['form_params' => [
+            $response = $client->post('https://srh.bankofchina.com/search/whpj/search_cn.jsp', ['form_params' => [
                 'erectDate' => '',
                 'nothing' => '',
                 'pjname' => '美元'
