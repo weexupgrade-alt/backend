@@ -89,7 +89,7 @@ class EmptyBulkCommodityStorage extends Command
 
                 if ($this->option('save') != 0 && $this->option('clearcount') != 0) {
                     foreach ($commodities as $commodity) {
-                        $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
+                        $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
                         if (!$w) {
                             continue;
                         }

@@ -47,7 +47,8 @@ class BulkWarehouseManager
                 $count = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
 
-                $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
+                $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+                //$warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
 
                 if (!$warehouse) {
                     throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
@@ -94,7 +95,7 @@ class BulkWarehouseManager
                 $count = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
 
-                $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
+                $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
 
                 if (!$warehouse) {
                     throw new InventoryException("仓库{$warehouseId}未找到产品{$commodity->id}");
