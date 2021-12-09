@@ -19,6 +19,9 @@ class AddPutOnAtToBulk extends Migration
         Schema::table('bulk_warehouse_entry_box_items', function (Blueprint $table) {
             $table->dateTime('put_on_at')->nullable()->comment("上架时间");
         });
+        Schema::table('bulk_storage_box_items', function (Blueprint $table) {
+            $table->dateTime('put_on_at')->nullable()->comment("上架时间");
+        });
     }
 
     /**
@@ -29,6 +32,9 @@ class AddPutOnAtToBulk extends Migration
     public function down()
     {
         Schema::table('bulk_warehouse_entry_box_items', function (Blueprint $table) {
+            $table->dropColumn('put_on_at');
+        });
+        Schema::table('bulk_storage_box_items', function (Blueprint $table) {
             $table->dropColumn('put_on_at');
         });
     }

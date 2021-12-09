@@ -3,12 +3,9 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
-use Illuminate\Support\Arr;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Redis;
-use OwenIt\Auditing\Contracts\Auditable;
 use Carbon\Carbon;
-use App\BulkCommodity;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
 {
@@ -301,6 +298,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                         'commodity_type' => BulkCommodity::class,
                         'mounted_count' => $boxItem['count'],
                         'count' => $boxItem['count'],
+                        'put_on_at' => Carbon::now()
                     ];
 
                     $currentItem = $storageBox->items()
@@ -348,6 +346,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'commodity_type' => BulkCommodity::class,
                     'mounted_count' => $boxItem['count'],
                     'count' => $boxItem['count'],
+                    'put_on_at' => Carbon::now()
                 ]);
             }
         }

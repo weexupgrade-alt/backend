@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -9,6 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class BulkStorageBoxItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
@@ -21,6 +24,7 @@ class BulkStorageBoxItem extends Model implements Auditable
         'mounted_count',
         'tracking_id',
         'commodity_type',
+        'put_on_at'
     ];
 
     public function box()
@@ -48,5 +52,21 @@ class BulkStorageBoxItem extends Model implements Auditable
         }
 
         return $this->box->container->container_id;
+    }
+
+    /**
+     * 计算库龄（已经上架了多少天，向上取整）
+     * 如果不传时间，就按照当前时间来计算
+     */
+    public function putOnDays($current_time = null)
+    {
+        if ($this->put_on_at == null) {
+            throw  new LogicException("没有上架时间");
+        }
+        if (!$current_time) {
+            $current_time = date("Y-m-d H:i:s");
+        }
+        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
+        return ceil($seconds / 86400);
     }
 }

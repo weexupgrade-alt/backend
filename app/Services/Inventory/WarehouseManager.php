@@ -50,7 +50,7 @@ class WarehouseManager
     }
 
     // 库存上架
-    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $forceStack = false)
+    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $forceStack = false, $putOnAt = null)
     {
         // if ($forceStack === true) {
         //     $stackResult = WarehouseStorageStack::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);

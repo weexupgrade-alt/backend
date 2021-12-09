@@ -3,8 +3,6 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -70,7 +68,7 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
     // }
 
 
-    public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null)
+    public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null)
     {
         try {
 
@@ -90,7 +88,7 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             'fitting_count' => $count,
         ];
 
-        $container->addCount($count, $changeMethod, $remark);
+        $container->addCount($count, $changeMethod, $remark, $putOnAt);
         return $res;
     }
 
