@@ -9,7 +9,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 class WarehousesStorage extends WarehouseStorageArea implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
-    use SoftDeletes;
 
     public static $rawConfig = 'rack';
 

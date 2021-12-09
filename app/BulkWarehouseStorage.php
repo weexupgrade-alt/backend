@@ -134,7 +134,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->where('commodity_id', $commodityId)
             ->where('mounted_count', '>', 0)
             ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
-            ->orderBy('id', 'desc');
+            ->orderBy('bulk_storage_box_items.put_on_at', 'asc');
 
         // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
         if ($pickBefore) {

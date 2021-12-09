@@ -105,12 +105,15 @@ class UserPanelService
         return $this->getStatedProducts("active", $userId, $warehouseId, $productType, true);
     }
 
-    public function getUsers($userIds)
+    public function getUsers($userIds = null, $status = null)
     {
+        $json = [];
+
+        if ($userIds) $json["user_id"] = $userIds;
+        if ($status) $json["status"] = $status;
+
         return $this->request("Users", "POST", "/users/list", [
-            "json" => [
-                "user_id" => $userIds
-            ],
+            "json" => $json,
         ], "data", []);
     }
 

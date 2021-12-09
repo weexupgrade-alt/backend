@@ -248,7 +248,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $remark = null
     ) {
         $manager = new WarehouseManager();
-        $manager->putAway($this->id, $warehouseId, $count, $changeMethod);
+        return $manager->putAway($this->id, $warehouseId, $count, $changeMethod);
     }
 
     /**
@@ -269,7 +269,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
 
         $manager = new WarehouseManager();
-        $manager->outbound(
+        return $manager->outbound(
             $this->id,
             $warehouseId,
             $count,
