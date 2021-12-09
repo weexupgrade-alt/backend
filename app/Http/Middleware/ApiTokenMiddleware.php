@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
-use Closure;
-use App\Helper;
 use App\Exceptions\LogicException;
+use App\Helper;
+use Closure;
 
 class ApiTokenMiddleware
 {
@@ -17,6 +17,9 @@ class ApiTokenMiddleware
             $tokens = explode(' ', $authHeader);
             if (isset($tokens[1])) {
                 $token = $tokens[1];
+            }
+            if ($token && $tokens[0] != 'Bearer') {
+                throw new LogicException('仅支持 Bearer token 鉴权,请检查');
             }
         }
 

@@ -207,6 +207,20 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return in_array($name, static::supportERP());
     }
 
+    public static function overwriteState($id, $state)
+    {
+        $user = User::find($id);
+
+        if ($user->state == $state) {
+            return false;
+        }
+
+        $user->state = $state;
+        $user->save();
+
+        return true;
+    }
+
     public function changeableUserStates()
     {
         return ['unsubmit', 'disabled'];
