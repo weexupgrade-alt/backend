@@ -87,7 +87,7 @@ class WarehouseManager
         // }
 
 
-        $rackResult = WarehousesStorage::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);
+        $rackResult = WarehousesStorage::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark, $putOnAt);
 
         if (!$rackResult) {
             return null;

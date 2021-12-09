@@ -4,13 +4,13 @@ namespace App\Services\Inventory\Manager;
 
 use App\BulkCommodity;
 use App\BulkWarehouseBox;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
-use Carbon\Carbon;
 
 class BulkCommodityManager extends InventoryManager
 {
@@ -74,6 +74,13 @@ class BulkCommodityManager extends InventoryManager
             'count' => $this->inventoryChangeCount
         ], $this->externalData['warehouse_id']);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+
+        // 取出大宗上架的时间
+        // todo: 在这里取不够优雅，需要优化
+        $isTransport = $box->isTransport();
+        $entryBoxIds = $box->getMeta('entryBoxIds');
+        $items = BulkWarehouseStorage::getOrderedContainers($this->inventoryable->id, $this->inventoryable->warehouse_id, $isTransport, $entryBoxIds);
+
         $res1 = $this->bulkWarehouseManager->outbound();
 
         // 增加一般产品库存
@@ -85,7 +92,7 @@ class BulkCommodityManager extends InventoryManager
             InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
             null,
             false,
-            Carbon::now()
+            $items[0]->put_on_at
         );
 
         return $res1 && $res2;
