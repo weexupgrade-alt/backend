@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -22,5 +24,21 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public function container()
     {
         return $this->belongsTo(WarehousesStorage::class, 'container_id');
+    }
+
+    /**
+     * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
+     * 如果不传时间，就按照当前时间来计算
+     */
+    public function putOnDays($current_time = null)
+    {
+        if ($this->put_on_at == null) {
+            throw  new LogicException("没有上架时间");
+        }
+        if (!$current_time) {
+            $current_time = Carbon::now();
+        }
+        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
+        return ceil($seconds / 86400);
     }
 }

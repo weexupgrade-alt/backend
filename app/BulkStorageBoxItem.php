@@ -55,7 +55,7 @@ class BulkStorageBoxItem extends Model implements Auditable
     }
 
     /**
-     * 计算库龄（已经上架了多少天，向上取整）
+     * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
      * 如果不传时间，就按照当前时间来计算
      */
     public function putOnDays($current_time = null)
@@ -64,7 +64,7 @@ class BulkStorageBoxItem extends Model implements Auditable
             throw  new LogicException("没有上架时间");
         }
         if (!$current_time) {
-            $current_time = date("Y-m-d H:i:s");
+            $current_time = Carbon::now();
         }
         $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
         return ceil($seconds / 86400);
