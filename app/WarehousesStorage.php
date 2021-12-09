@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehousesStorage extends WarehouseStorageArea implements Auditable
@@ -21,7 +20,7 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
 
     public function storageCommidty()
     {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'container_id');
+        return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id');
     }
 
     public function warehouse() {
