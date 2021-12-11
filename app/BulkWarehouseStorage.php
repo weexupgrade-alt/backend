@@ -281,6 +281,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     public static function putAway(BulkWarehouseBox $box)
     {
         $storageBox = null;
+        $putOnAt = $box->getMeta("put_on_at") ? $box->getMeta("put_on_at") : Carbon::now(); //上架时间
 
         // 退仓占用的储位，同一个tracking可以继续往里填充货物（如异常货物上架时）
         // 往已有的箱子里装填货物
@@ -298,7 +299,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                         'commodity_type' => BulkCommodity::class,
                         'mounted_count' => $boxItem['count'],
                         'count' => $boxItem['count'],
-                        'put_on_at' => Carbon::now()
+                        'put_on_at' => $putOnAt
                     ];
 
                     $currentItem = $storageBox->items()
@@ -346,7 +347,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'commodity_type' => BulkCommodity::class,
                     'mounted_count' => $boxItem['count'],
                     'count' => $boxItem['count'],
-                    'put_on_at' => Carbon::now()
+                    'put_on_at' => $putOnAt
                 ]);
             }
         }
