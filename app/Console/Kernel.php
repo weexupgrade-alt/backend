@@ -30,6 +30,7 @@ use App\Console\Commands\SyncOrdersMaBang;
 use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\SyncProductsMabang;
 use App\Console\Commands\SyncWarehouseHandleItems;
+use App\Console\Commands\SyncUserState;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
@@ -53,6 +54,7 @@ class Kernel extends ConsoleKernel
         SyncOrdersLogisticsStatus::class,
         SyncCommodityStockCount::class,
         SyncWarehouseHandleItems::class,
+        SyncUserState::class,
         ValidateUserStatement::class,
 
         CopyUserStatementRecord::class,
@@ -116,6 +118,9 @@ class Kernel extends ConsoleKernel
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
         $schedule->command(SyncAliOrdersLogistics::class)->everyFourHours()->appendOutputTo(storage_path("logs/cronSyncAliOrdersLogistics.log"));
+
+        // 同步客户状态
+        $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));
     }
 
     /**
