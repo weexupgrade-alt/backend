@@ -16,7 +16,7 @@ class CreateWarehousesStorages extends Migration
         Schema::create('warehouses_storages', function (Blueprint $table) {
             $table->id();
             $table->integer('container_id')->comment('储位id');
-            $table->integer('commodity_id')->comment('商品id');
+            $table->integer('commodity_id')->nullable()->comment('商品id');
             $table->timestamp('release_at')->nullable()->comment('释放时间');
             $table->integer('warehouse_id')->default(1)->comment('仓库id');
             $table->timestamps();
