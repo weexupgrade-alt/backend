@@ -176,7 +176,7 @@ class OutboundOrdersController extends BaseController
         $endDate = null;
 
         if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
 
@@ -242,18 +242,6 @@ class OutboundOrdersController extends BaseController
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
-
-        if ($orders->isNotEmpty()) {
-            $hiddenAttribute = [
-                'fule_rate',
-                'service_charge_rate',
-                'price_table',
-                'prices_table',
-                'has_volume_weight',
-                'label_image_url',
-            ];
-            $orders->makeHidden($hiddenAttribute);
-        }
 
         return $this->response($orders);
     }
