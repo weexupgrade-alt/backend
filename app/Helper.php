@@ -3,12 +3,10 @@
 namespace App;
 
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use LogicException;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
-use Qiniu\Storage\UploadManager;
-use Illuminate\Support\Str;
 
 class Helper
 {
@@ -20,6 +18,11 @@ class Helper
     public static function isStaging()
     {
         return env('FRONTEND_URL') == 'https://staging.zipto.cn';
+    }
+
+    public static function isDevelop()
+    {
+        return env('APP_ENV') == 'develop';
     }
 
     public static function qiniuUrl($originUrl)

@@ -2,13 +2,15 @@
 
 namespace App\Providers;
 
+use App\Helper;
 use App\Message;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
-use Illuminate\Support\Facades\Validator;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,14 @@ class AppServiceProvider extends ServiceProvider
         Validator::extend('letters', function ($attribute, $value, $parameters, $validator) {
             return preg_match('/^[a-zA-Z\pN_-_-]+$/u', $value);
         });
+
+        if (Helper::isDevelop()) {
+            DB::listen(function ($query) {
+                Helper::writeLog("sql-log", $query->sql);
+                Helper::writeLog("sql-log", json_encode($query->bindings, JSON_UNESCAPED_UNICODE));
+                Helper::writeLog("sql-log", $query->time);
+            });
+        }
     }
 
     /**
