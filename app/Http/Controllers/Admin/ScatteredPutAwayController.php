@@ -27,6 +27,9 @@ class ScatteredPutAwayController extends BaseController
                 'stacks' => function ($query) use ($warehouseId) {
                     $query->where('warehouse_id', $warehouseId);
                 },
+                'warehouseStorage' => function ($query) use ($warehouseId) {
+                    $query->where('warehouse_id', $warehouseId);
+                },
             ])
                 ->where('barCode', $barCode)
                 ->whereHas('warehouses', function ($q) use ($warehouseId) {

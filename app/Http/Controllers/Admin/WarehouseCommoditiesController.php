@@ -87,10 +87,6 @@ class WarehouseCommoditiesController extends BaseController
                 $join->on('warehouses_storages.commodity_id', '=', 'commodities.id')
                     ->where('warehouses_storages.warehouse_id', $warehouseId);
             })
-            // ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
-            //     $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
-            //         ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
-            // })
             ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
                 $join->on('commodity_warehouses.commodity_id', '=', 'commodities.id')
                     ->where('commodity_warehouses.warehouse_id', $warehouseId);
@@ -163,7 +159,7 @@ group by warehouse_entry_box_items.commodity_id;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
             $item->rack_count     = $item->rack_count ? $item->rack_count : 0;
             $item->stack_count    = $item->stack_count ? $item->stack_count : 0;
-            $item->in_stock_count = $item->totalCountByWarehouse($warehouseId, $containerId);
+            $item->in_stock_count = $item->totalCountByWarehouse($warehouseId);
         }
 
         if ($exportExcel) {

@@ -319,16 +319,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $sum;
     }
 
-    public function totalCountByWarehouse($warehouseId, $containerId=null)
+    public function totalCountByWarehouse($warehouseId)
     {
 
         // return $this->stackCountByWarehouse($warehouseId) +
         //     $this->rackCountByWarehouse($warehouseId);
         $sum = 0;
         $query  =  $this->warehouseStorage()->where('warehouse_id', $warehouseId);
-        if ($containerId) {
-            $query->where('container_id', $containerId);
-        }
+
         $res = $query->get();
         foreach($res AS $val) {
             if($val) {
@@ -653,4 +651,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
         return $types[$typeIndex]['short_name'];
     }
+
+
 }
