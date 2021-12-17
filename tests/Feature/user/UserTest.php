@@ -35,8 +35,8 @@ class UserTest extends TestCase
         $response->assertStatus(200)->assertJsonPath("user.username", $user['username']);
         $responseUser = json_decode($response->content(), true);
         $userId = $responseUser['user']['id'];
-        $a = app("user_panel")->getUser($userId);
-        assert($a['id'] == $userId);
+        $userFromPanel = app("user_panel")->getUser($userId);
+        assert($userFromPanel['id'] == $userId);
 
     }
 }
