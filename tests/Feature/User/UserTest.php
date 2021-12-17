@@ -6,11 +6,12 @@
  * @since 2021-12-16
  */
 
-namespace Tests\Feature;
+namespace Tests\Feature\User;
 
-use Tests\TestCase;
 
-class UserTest extends TestCase
+use Tests\Feature\ZiptoTestCase;
+
+class UserTest extends ZiptoTestCase
 {
     /**
      * 测试用户注册并同步到用户面板

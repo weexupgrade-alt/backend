@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Feature\Unit;
 
 use PHPUnit\Framework\TestCase;
 

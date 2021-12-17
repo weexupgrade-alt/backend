@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\Feature\commodity;
+namespace Tests\Feature\Commodity;
 
 use App\Commodity;
 use App\User;
 use Faker\Factory;
-use Tests\TestCase;
+use Tests\Feature\ZiptoTestCase;
 
 
 /**
@@ -13,12 +13,11 @@ use Tests\TestCase;
  * @package Tests\Feature\commodity
  * 小包测试
  */
-class CommodityTest extends TestCase
+class CommodityTest extends ZiptoTestCase
 {
-    private $user;
+    public $user;
     private $faker;
     private $commodity;
-
 
     protected function setUp(): void
     {
@@ -36,16 +35,9 @@ class CommodityTest extends TestCase
      */
     public function testCreate()
     {
-        $token = auth()->login($this->user);
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token
-        ])->postJson("/home/commodities", $this->commodity->toArray());
+        $response = $this->requestWithUser($this->user)->postJson("/home/commodities", $this->commodity->toArray());
         $response->assertStatus(200);
     }
 
 
-
-    /**
-     * 测试上架
-     */
 }
