@@ -12,7 +12,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 class WarehousesStorageCommodity extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
-    use SoftDeletes;
 
     protected $fillable = [
         'container_id',
