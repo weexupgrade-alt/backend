@@ -210,9 +210,15 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public static function overwriteState($id, $state)
     {
         $user = User::find($id);
-        if (!$user || $user->state == $state) return;
+
+        if ($user->state == $state) {
+            return false;
+        }
+
         $user->state = $state;
         $user->save();
+
+        return true;
     }
 
     public function changeableUserStates()
@@ -274,10 +280,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->creditPlusAmount() >= $amount;
     }
 
-    public function getDiscount($warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
+    public function getDiscount($warehouseId, $name, $productType, $mode, $path = null)
     {
         $service = app('user_panel');
-        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $shippingChannelKey);
+        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $path);
     }
 
     public function updateDiscount($discounts, $submitterId)

@@ -36,7 +36,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
 
         return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge, [
             'discount' => [
-                'value' => $this->getChangeBarcodeChargeDiscount(),
+                'value' => $this->chargeable->getChangeBarcodeChargeDiscount(),
                 'operator' => "*"
             ]
         ]);
@@ -52,7 +52,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
 
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [
-                'value' => $this->getProcessingChargeDiscount(),
+                'value' => $this->chargeable->getProcessingChargeDiscount(),
                 'operator' => "*"
             ]
         ]);
@@ -70,7 +70,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
 
         return new ChargeItem(static::CHARGE_NAME_PICKUP_SELF, $charge, [
             'discount' => [
-                'value' => $this->getPickupSelfChargeDiscount(),
+                'value' => $this->chargeable->getPickupSelfChargeDiscount(),
                 'operator' => "*"
             ]
         ]);

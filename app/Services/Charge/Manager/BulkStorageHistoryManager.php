@@ -78,18 +78,6 @@ class BulkStorageHistoryManager extends ChargeManager
         $this->refreshPaidAt();
     }
 
-    // 大宗仓储费折扣
-    public function getStorageChargeDiscount()
-    {
-        $chargeable = $this->chargeable;
-        return $chargeable->user->getDiscount(
-            $chargeable->container->warehouse_id,
-            UserPanelService::NAME_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_MONTH
-        );
-    }
-
     public function getStorageCharge()
     {
         $releasedAt = $this->chargeable->released_at;
@@ -136,7 +124,7 @@ class BulkStorageHistoryManager extends ChargeManager
 
         Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
 
-        $discountPerItem = $this->getStorageChargeDiscount();
+        $discountPerItem = $this->chargeable->getStorageChargeDiscount();
         $operator = $discountPerItem > 0 ? "+"  : "-";
         $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
 

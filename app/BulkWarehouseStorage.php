@@ -3,12 +3,9 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
-use Illuminate\Support\Arr;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Redis;
-use OwenIt\Auditing\Contracts\Auditable;
 use Carbon\Carbon;
-use App\BulkCommodity;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
 {
@@ -137,7 +134,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->where('commodity_id', $commodityId)
             ->where('mounted_count', '>', 0)
             ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
-            ->orderBy('id', 'desc');
+            ->orderBy('bulk_storage_box_items.put_on_at', 'asc');
 
         // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
         if ($pickBefore) {
@@ -284,6 +281,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     public static function putAway(BulkWarehouseBox $box)
     {
         $storageBox = null;
+        $putOnAt = $box->getMeta("put_on_at") ? $box->getMeta("put_on_at") : Carbon::now(); //上架时间
 
         // 退仓占用的储位，同一个tracking可以继续往里填充货物（如异常货物上架时）
         // 往已有的箱子里装填货物
@@ -301,6 +299,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                         'commodity_type' => BulkCommodity::class,
                         'mounted_count' => $boxItem['count'],
                         'count' => $boxItem['count'],
+                        'put_on_at' => $putOnAt
                     ];
 
                     $currentItem = $storageBox->items()
@@ -348,6 +347,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'commodity_type' => BulkCommodity::class,
                     'mounted_count' => $boxItem['count'],
                     'count' => $boxItem['count'],
+                    'put_on_at' => $putOnAt
                 ]);
             }
         }

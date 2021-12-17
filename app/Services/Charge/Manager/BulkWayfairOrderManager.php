@@ -34,7 +34,7 @@ class BulkWayfairOrderManager extends BulkOutboundOrderManager
 
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [
-                'value' => $this->getProcessingChargeDiscount(),
+                'value' => $this->chargeable->getProcessingChargeDiscount(),
                 'operator' => "*"
             ]
         ]);

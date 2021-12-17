@@ -13,6 +13,7 @@ use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Sales\WayfairService;
 use App\Services\ZFilesService;
+use App\Services\UserPanel\UserPanelService;
 use Illuminate\Support\Facades\Redis;
 use Carbon\Carbon;
 
@@ -1657,6 +1658,62 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             static::TYPE_VE => new Services\Charge\Manager\BulkVEOrderManager($this),
             static::TYPE_OTHER => new Services\Charge\Manager\BulkOtherOrderManager($this),
         ];
+    }
+
+    // 大宗运费折扣
+    public function getShippingChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_SHIPPING,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_VENDOR,
+            $this->getShippingChannelKey()
+        );
+    }
+
+    // 大宗处理费折扣
+    public function getProcessingChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    // 大宗包材费折扣
+    public function getPackageChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_PACKING,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    // 大宗自提费折扣
+    public function getPickupSelfChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_PICKUP_SELF,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    // 大宗换标费折扣
+    public function getChangeBarcodeChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_CHANGE_BARCODE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
     }
 
     public function deduceMessage()
