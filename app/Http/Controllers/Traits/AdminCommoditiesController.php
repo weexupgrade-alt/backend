@@ -151,7 +151,10 @@ trait AdminCommoditiesController
                     throw new LogicException("新库存为{$newStorageCount}, 小于储位记录总库存{$mountedCount}, 修改失败");
                 }
 
-                $warehouse = $commodity->storageByWarehouseId($warehouseId);
+                $warehouse = $commodity->warehouses()
+                    ->where('warehouse_id', $warehouseId)
+                    ->lockForUpdate()
+                    ->first();
                 $warehouse->storage_count = $newStorageCount;
                 $warehouse->save();
             }
