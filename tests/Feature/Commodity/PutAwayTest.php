@@ -1,7 +1,8 @@
 <?php
 
-namespace Tests\Feature\commodity;
+namespace Tests\Feature\Commodity;
 
+use App\Commodity;
 use Tests\Feature\ZiptoTestCase;
 
 /**
@@ -9,22 +10,34 @@ use Tests\Feature\ZiptoTestCase;
  */
 class PutAwayTest extends ZiptoTestCase
 {
+    private $commodity;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->commodity = factory(Commodity::class)->create();
+    }
+
     /**
      * 测试创建头程
      */
     public function testCreateEntry()
     {
-        $this->postJson("/home/warehouse-entries", [
+        $response = $this->requestWithUser()->post("/home/warehouse-entries", [
             "data" => [
                 "isOfficialShipper" => false,
                 "entryType" => "express",
                 "trackingNumber" => "12345",
-                "boxes" => [
+                "boxes" => [[
                     "box_id" => 1,
-                    "items" => ["id" => 3407, "count" => 88]
-                ]
+                    "items" => [[
+                        "id" => $this->commodity->id, // 用刚刚构建的小包产品去上架
+                        "count" => 88
+                    ]]
+                ]]
             ]
         ]);
+        $response->assertStatus(200);
     }
 
 

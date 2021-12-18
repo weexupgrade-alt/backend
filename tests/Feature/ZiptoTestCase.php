@@ -4,7 +4,6 @@
 namespace Tests\Feature;
 
 
-use App\Commodity;
 use App\User;
 use Tests\TestCase;
 
@@ -19,7 +18,7 @@ class ZiptoTestCase extends TestCase
     public function requestWithUser(User $user = null)
     {
         if (empty($user)) {
-            $user = factory(Commodity::class)->create();
+            $user = factory(User::class)->create();
         }
         $this->user = $user;
         $token = auth()->login($this->user);
