@@ -5,26 +5,21 @@ namespace App\Http\Controllers\Bulk;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\PackingMaterial;
-use App\Exceptions\UserStatementException;
 use App\Exceptions\LogicException;
-use Exception;
-use App\Helper;
+use App\Exceptions\UserStatementException;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\OrderAddress;
+use App\PackingMaterial;
 use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
 use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
 use App\Services\ExcelReader\BulkOutboundOrderWayfairReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
-use Illuminate\Http\Request;
 use Carbon\Carbon;
-use Excel;
 use DB;
+use Excel;
+use Exception;
+use Illuminate\Http\Request;
 
 class OutboundOrdersController extends BaseController
 {

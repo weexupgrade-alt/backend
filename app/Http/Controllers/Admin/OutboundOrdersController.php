@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
-use DB;
-use Excel;
 use App\Commodity;
-use App\Exceptions\LogicException;
-use App\OutboundOrder;
 use App\DimensionWithUnit;
+use App\Exceptions\LogicException;
 use App\MessageHelper;
+use App\OutboundOrder;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use Carbon\Carbon;
+use DB;
 use Illuminate\Http\Request;
 
 class OutboundOrdersController extends BaseController

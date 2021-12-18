@@ -5,19 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\PackingMaterial;
-use App\Helper;
-use App\WxUser;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Helper;
+use App\PackingMaterial;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use App\Services\WeChatService;
 use App\Services\ZFilesService;
 use App\Traits\ImagesToPdf;
+use App\WxUser;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Exception;
 use DB;
+use Exception;
+use Illuminate\Http\Request;
 
 class BulkOutboundOrdersController extends BaseController
 {

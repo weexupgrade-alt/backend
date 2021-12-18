@@ -324,7 +324,9 @@ return [
                 'name' => '删除一件代发订单',
                 'values' => [
                     'admin.outbound-orders.destroy',
-                    'admin.direct-orders.destroy'
+                    'admin.direct-orders.destroy',
+                    'admin.shipping-orders.edit-order-manually',
+                    'admin.shipping-orders.update-order-manually'
                 ],
             ],
             [
