@@ -3,6 +3,7 @@
 namespace Tests\Feature\Commodity;
 
 use App\Commodity;
+use App\WarehouseEntry;
 use Tests\Feature\ZiptoTestCase;
 
 /**
@@ -10,20 +11,13 @@ use Tests\Feature\ZiptoTestCase;
  */
 class PutAwayTest extends ZiptoTestCase
 {
-    private $commodity;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->commodity = factory(Commodity::class)->create();
-    }
-
     /**
      * 测试创建头程
      */
     public function testCreateEntry()
     {
-        $response = $this->requestWithUser()->post("/home/warehouse-entries", [
+        $commodity = factory(Commodity::class)->create();
+        $response = $this->requestWithUser($commodity->user)->post("/home/warehouse-entries", [
             "data" => [
                 "isOfficialShipper" => false,
                 "entryType" => "express",
@@ -31,22 +25,28 @@ class PutAwayTest extends ZiptoTestCase
                 "boxes" => [[
                     "box_id" => 1,
                     "items" => [[
-                        "id" => $this->commodity->id, // 用刚刚构建的小包产品去上架
+                        "id" => $commodity->id, // 用刚刚构建的小包产品创建头程
                         "count" => 88
                     ]]
                 ]]
             ]
         ]);
-        $response->assertStatus(200);
+        $response->assertSuccessful();
     }
-
 
     /**
      * 确认头程
      */
     public function testConfirmEntry()
     {
-
+        //找到前面刚创建的头程
+        $entry = WarehouseEntry::latest()->first();
+        $response = $this->requestWithUser($entry->user)->patch(route('home.warehouse-entries.change-state', [
+            'id' => $entry->id,
+        ]), [
+            'event' => 'confirm'
+        ]);
+        $response->assertSuccessful();
     }
 
     /**

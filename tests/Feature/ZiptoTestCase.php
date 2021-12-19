@@ -9,19 +9,18 @@ use Tests\TestCase;
 
 class ZiptoTestCase extends TestCase
 {
-    public $user;
-
     /**
      * 携带用户的信息去请求
      * 如果没有传入用户，创建一个用户
      */
     public function requestWithUser(User $user = null)
     {
-        if (empty($user)) {
-            $user = factory(User::class)->create();
+        if (!empty($user)) { //如果有传user，则按照这个 user 登录
+            $loginUser = $user;
+        } else {
+            $loginUser = factory(User::class)->create();
         }
-        $this->user = $user;
-        $token = auth()->login($this->user);
+        $token = auth()->login($loginUser);
         return $this->withHeaders([
             'Authorization' => 'Bearer ' . $token
         ]);
