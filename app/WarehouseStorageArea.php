@@ -2,6 +2,7 @@
 
 namespace App;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 abstract class WarehouseStorageArea extends Model
@@ -40,22 +41,34 @@ abstract class WarehouseStorageArea extends Model
         return $this->getCommodity()->totalCountByWarehouse($this->warehouse_id);
     }
 
-    public function addCount($count, $changeMethod, $remark = null)
+    public function addCount($count, $changeMethod, $remark = null, $putOnAt = null)
     {
+
         if ($count == 0) {
             return;
         }
 
-        \DB::transaction(function () use ($count, $changeMethod, $remark) {
+        \DB::transaction(function () use ($putOnAt, $count, $changeMethod, $remark) {
             // 密集区或流通区库存变化
-            $beforeQuantity = $this->count ?? 0;
-            $afterQuantity = $beforeQuantity + $count;
 
-            // 总库存 = 密集区+流通区 库存变化
+
+
+            $beforeQuantity = $this->storageCommidty->where('warehouse_id')->sum('count') ?? 0;
+            $afterQuantity = $beforeQuantity + $count;
             $totalQuantity = $this->totalQuantity() + $count;
 
+
+
+            //产品上架 记录储位 数量 上架时间
+            $storageCommodity = WarehousesStorageCommodity::create([
+                'container_id' => $this->container_id,
+                'count' => $count,
+                'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
+                'warehouse_id' => $this->warehouse_id
+            ]);
+
             $log = new InventoryLog([
-                'storage_area' => static::$rawConfig,
+                'storage_area' => $storageCommodity->id,
                 'changeMethod' => $changeMethod,
                 'beforeQuantity' => $beforeQuantity,
                 'afterQuantity' => $afterQuantity,
@@ -70,9 +83,6 @@ abstract class WarehouseStorageArea extends Model
             ]);
 
             $log->save();
-
-            $this->count = $log->afterQuantity;
-            $this->save();
         });
     }
 
@@ -83,12 +93,28 @@ abstract class WarehouseStorageArea extends Model
         }
 
         \DB::transaction(function () use ($count, $changeMethod, $remark) {
-            $beforeQuantity = $this->count ?? 0;
-            $afterQuantity = $beforeQuantity - $count;
-            $totalQuantity = $this->totalQuantity() - $count;
+
+            //遵循先进先出的原则 根据出库总数查找出库批次，一次扣除库存
+
+            $storageCommodity = WarehousesStorageCommodity::where([
+                'container_id' => $this->container_id,
+                'warehouse_id' => $this->warehouse_id
+            ])->where('count' , '>', 0)->orderBy('put_on_at', 'asc')->first();
+
+            $beforeQuantity = $storageCommodity->count;
+
+            //本次实际扣减数量
+            $deduceCount = $count - $beforeQuantity > 0 ? $beforeQuantity : $count;
+            $afterQuantity = $beforeQuantity - $deduceCount;
+
+            $storageCommodity->count = $afterQuantity;
+            $storageCommodity->save();
+
+
+            $totalQuantity = $this->totalQuantity() - $deduceCount;
 
             $log = new InventoryLog([
-                'storage_area' => static::$rawConfig,
+                'storage_area' => $storageCommodity->id,
                 'changeMethod' => $changeMethod,
                 'beforeQuantity' => $beforeQuantity,
                 'afterQuantity' => $afterQuantity,
@@ -96,7 +122,7 @@ abstract class WarehouseStorageArea extends Model
                 'deduceQuantity' => $count,
                 'containerId' => $this->container_id,
                 'commodityId' => $this->commodity_id,
-                'user_id' => $this->commodity->user_id,
+                'user_id' => $this->getCommodity()->user_id,
                 'warehouse_id' => $this->warehouse_id,
                 'remark' => $remark,
                 'total_quantity' => $totalQuantity
@@ -104,8 +130,12 @@ abstract class WarehouseStorageArea extends Model
 
             $log->save();
 
-            $this->count = $log->afterQuantity;
-            $this->save();
+             //是否有剩余 如果有则继续寻找下一批次
+            $leftCount = $count - $beforeQuantity > 0 ? $count - $beforeQuantity : 0;
+            if ($leftCount > 0) {
+                return $this->deduceCount($leftCount, $changeMethod, $remark);
+            }
+
         });
     }
 

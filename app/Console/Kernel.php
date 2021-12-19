@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
+use App\Console\Commands\Fixtures\InitWarehousesStorage;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -101,6 +102,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessImageUrl::class,
         Commands\Fixtures\ProcessBulkStorageRecord::class,
         Commands\Fixtures\ProcessAliOrdersCharge::class,
+        Commands\Fixtures\InitWarehousesStorage::class,
 
 
     ];

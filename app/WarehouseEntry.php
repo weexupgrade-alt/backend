@@ -2,15 +2,14 @@
 
 namespace App;
 
+use App\Services\Inventory\AssignWarehouse;
+use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\Traits\StateMachine;
-use App\Services\Inventory\AssignWarehouse;
-use App\Reservation;
-use LogicException;
 use DB;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use LogicException;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntry extends AppModel implements Auditable
 {
@@ -138,6 +137,11 @@ class WarehouseEntry extends AppModel implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function boxes()
@@ -455,7 +459,7 @@ class WarehouseEntry extends AppModel implements Auditable
                 //退仓计划不处理
             } else {
                 // 创建完头程之后给管理员发消息
-                MessageHelper::notifyEntryCreated($model);
+//                MessageHelper::notifyEntryCreated($model);
             }
             $model->performWarehouseHandleItems();
         });

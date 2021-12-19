@@ -58,13 +58,13 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $itemCollect = $tempResult['boxMap'];
         $planTotalItemsCount = $tempResult['totalCount'];
 
-        // 货物按照卡板平均分配
-        if ($planTotalItemsCount < $arrivedTruckCount) {
-            // 卡车批次货物总数不能比卡板数小，否则不够分
-            throw new LogicException("Items total count must greater than arrived count.");
-        }
+        // // 货物按照卡板平均分配
+        // if ($planTotalItemsCount < $arrivedTruckCount) {
+        //     // 卡车批次货物总数不能比卡板数小，否则不够分
+        //     throw new LogicException("Items total count must greater than arrived count.");
+        // }
 
-        $arrivedItemsCountPerBox = ceil($planTotalItemsCount / $arrivedTruckCount);
+        $arrivedItemsCountPerBox = $isTransport == true ? $planTotalItemsCount :  ceil($planTotalItemsCount / $arrivedTruckCount);
         $tempBoxItemMap = [];
         $boxLoopKey = 0;
 

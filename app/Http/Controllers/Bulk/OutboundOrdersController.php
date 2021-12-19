@@ -16,6 +16,7 @@ use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use Carbon\Carbon;
+use DB;
 use Excel;
 use Exception;
 use Illuminate\Http\Request;
@@ -36,13 +37,32 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $search         = $request->all();
-        $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $search = $request->all();
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
-        $exportExcel    = $request->input('exportExcel', false);
-        $ids            = $request->input('ids', null);
+
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
 
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search)
+            ->select(DB::raw("*,
+            (select string_agg(tracking_no, ',') from bulk_outbound_order_delivery_boxes
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL) as trackings,
+            (select string_agg(\"SKU\", ',') from bulk_commodities
+            left join bulk_outbound_order_delivery_items on bulk_commodities.id = bulk_outbound_order_delivery_items.commodity_id
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_delivery_items.delivery_id = bulk_outbound_order_deliveries.id
+            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            and bulk_outbound_orders.is_mws = false
+            and bulk_outbound_orders.deleted_at IS NULL) as skus"))
+            // ,
+            // (select string_agg(\"reference_1\", ',') from bulk_outbound_order_deliveries
+            // left join bulk_outbound_orders on bulk_outbound_orders.id = bulk_outbound_order_deliveries.order_id
+            // where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
+            // and bulk_outbound_orders.is_mws = false
+            // and bulk_outbound_orders.deleted_at IS NULL) as references"))
             ->where('is_mws', false);
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
@@ -50,9 +70,9 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
-            $to   = Carbon::parse($endDate)->endOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
 
             $query->whereBetween('created_at', [$from, $to]);
         }
@@ -62,53 +82,26 @@ class OutboundOrdersController extends BaseController
                 $query->whereIn('id', explode(',', $ids));
             }
 
-            $orders = $query->get();
-        }else {
-            $orders = $query->orderBy('created_at', 'desc')
-                ->paginate(request('perPage', 20));
+            return (new BulkOutboundOrderWriter($query->get(), \Auth::user()->id . '大宗订单列表.csv'))->download();
         }
 
+        $orders = $query->orderBy('created_at', 'desc')
+            ->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
-            $hiddenAttribute = [
-                'price_table',
-                'state_table',
-                'addtion_price_table',
-                'deliveries',
-                'user',
-            ];
-
-            $orders->makeHidden($hiddenAttribute);
-
-            foreach($orders as $order) {
-                $trackings = [];
-                $skus      = [];
-                foreach ($order->deliveries as $delivery) {
-                    foreach ($delivery->boxes as $box) {
-                        if (in_array($box->tracking_no, $trackings)) {
-                            $trackings[] = $box->tracking_no;
-                        }
-                    }
-                    foreach ($delivery->items as $item) {
-                        if (in_array($item->commodity->SKU, $skus)) {
-                            $skus[] = $item->commodity->SKU;
-                        }
-                    }
-                }
-
-                $order->trackings = implode($trackings);
-                $order->skus      = implode($skus);
-            }
-        }
-
-        if ($exportExcel) {
-            return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
-        } else {
-            foreach($orders as $order) {
-                // 转化为前端使用的格式
+            $collect = $orders->getCollection()->map(function ($order, $key) {
+                $order = $order->makeHidden([
+                    'price_table',
+                    'state_table',
+                    'addtion_price_table',
+                    'deliveries',
+                    'user'
+                ]);
                 $order->trackings = $order->trackings(true, 2, true, $order->trackings);
-                $order->skus      = $order->trackings(true, 2, true, $order->skus);
-            }
+                $order->skus = $order->trackings(true, 2, true, $order->skus);
+                return $order;
+            });
+            $orders->setCollection($collect);
         }
 
         return $this->response($orders);
@@ -136,12 +129,12 @@ class OutboundOrdersController extends BaseController
         $order = $this->orderQuery()->find($id);
 
         $order->load([
-                         'deliveries.items.storageItems.box.container',
-                         'deliveries.items.commodity.storageItems.box.container',
-                         'deliveries.boxes.items.commodity',
-                         'deliveries.boxes.packingMaterial',
-                         'deliveries.shipTo',
-                     ]);
+            'deliveries.items.storageItems.box.container',
+            'deliveries.items.commodity.storageItems.box.container',
+            'deliveries.boxes.items.commodity',
+            'deliveries.boxes.packingMaterial',
+            'deliveries.shipTo',
+        ]);
 
         $order->deliveries->each(function ($delivery) use ($order) {
             $delivery->current_order = $order;

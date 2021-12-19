@@ -97,6 +97,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->hasMany(WarehouseStorageStack::class, 'commodity_id', 'id');
     }
 
+    public function warehouseStorage() {
+        return $this->hasMany(WarehousesStorage::class, 'commodity_id', 'id');
+    }
+
     public function rackByWarehouse($warehouseId)
     {
         return $this->racks()
@@ -317,8 +321,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function totalCountByWarehouse($warehouseId)
     {
-        return $this->stackCountByWarehouse($warehouseId) +
-            $this->rackCountByWarehouse($warehouseId);
+
+        // return $this->stackCountByWarehouse($warehouseId) +
+        //     $this->rackCountByWarehouse($warehouseId);
+        $sum = 0;
+        $query  =  $this->warehouseStorage()->where('warehouse_id', $warehouseId);
+
+        $res = $query->get();
+        foreach($res AS $val) {
+            if($val) {
+                $sum +=  $val->storageCommidty->where('warehouse_id', $warehouseId)->sum('count');
+            }
+        }
+        return $sum;
     }
 
     public function totalCount()
@@ -599,4 +614,43 @@ class Commodity extends AppModel implements PrintAble, Auditable
             }
         });
     }
+
+    /**
+     * 通过长宽高重量来获取当前货物类型
+     */
+    public function getCommodityType()
+    {
+
+        $types = config('commodity_type');
+        $lengthIndex = null;
+        $widthIndex = null;
+        $heightIndex = null;
+        $weightIndex = null;
+
+        foreach ($types as $index => $type) {
+            if ($this->width > $type['width'][0] && $this->width <= $type['width'][1]) {
+                $widthIndex = $index;
+            }
+            if ($this->length > $type['length'][0] && $this->length <= $type['length'][1]) {
+                $lengthIndex = $index;
+            }
+            if ($this->height > $type['height'][0] && $this->height <= $type['height'][1]) {
+                $heightIndex = $index;
+            }
+            if ($this->weight > $type['weight'][0] && $this->weight <= $type['weight'][1]) {
+                $weightIndex = $index;
+            }
+        }
+
+        //如果任意一个没有匹配到，则触发异常
+        if ($lengthIndex === null || $widthIndex === null || $heightIndex === null || $weightIndex === null) {
+            Helper::writeLog('commodity-type-error', json_encode(array($this->id, $this->length, $this->width, $this->height, $this->weight)));
+            throw new LogicException('长宽高重量无法匹配到货物类型，请检查是是否填写正确');
+        }
+
+        $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
+        return $types[$typeIndex]['short_name'];
+    }
+
+
 }
