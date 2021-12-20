@@ -5,7 +5,6 @@ namespace App;
 use App\Exceptions\LogicException;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 
@@ -22,8 +21,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
     public function container()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+        return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([
+            'warehouse_id' => $this->warehouse_id
+        ]);
     }
+
 
     /**
      * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）

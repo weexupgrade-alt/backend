@@ -4,7 +4,6 @@ namespace Tests\Feature\Commodity;
 
 use App\Commodity;
 use App\User;
-use Faker\Factory;
 use Tests\Feature\ZiptoTestCase;
 
 
@@ -25,7 +24,6 @@ class CommodityTest extends ZiptoTestCase
     {
         $this->commodity = factory(Commodity::class)->make();
         $this->user = User::find($this->commodity->user_id);
-        $this->faker = Factory::create();
         $response = $this->requestWithUser($this->user)->postJson("/home/commodities", $this->commodity->toArray());
         $response->assertSuccessful();
     }

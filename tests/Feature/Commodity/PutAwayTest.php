@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Commodity;
 
+use App\BulkCommodity;
 use App\Commodity;
 use App\Models\UserPanel\User;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Faker\Factory;
 use Tests\Feature\ZiptoTestCase;
 
 /**
@@ -100,5 +103,46 @@ class PutAwayTest extends ZiptoTestCase
             $this->assertNotNull($container->storageCommidty[0]['put_on_at']);
             $this->assertGreaterThanOrEqual(0, time() - strtotime($container->storageCommidty[0]->put_on_at));
         });
+    }
+
+
+    /**
+     * 小转大
+     */
+    public function testToBulk()
+    {
+        $this->withoutExceptionHandling();
+        $faker = Factory::create();
+        //1,找到最新的一个小包
+        $warehousesStorageCommodity = WarehousesStorageCommodity::latest()->first();
+        $commodity = $warehousesStorageCommodity->container->commodity;
+
+        //2, 发起小传大请求
+        $newBarcode = $faker->word();
+        $resp = $this->requestWithUser($commodity->user)->patch(route("home.commodities.change-type", [
+            'id' => $commodity->id
+        ]), [
+            'newBarCode' => $newBarcode,
+            'count' => 1,
+            'warehouseId' => 1,
+        ]);
+
+        //3, 判断请求成功
+        $resp->assertSuccessful();
+
+        //4, 判断有了一个对应的大宗商品
+        $bulkCommodity = BulkCommodity::where("barCode", $newBarcode)->first();
+        $this->assertNotNull($bulkCommodity);
+
+        //5， 判断大宗库存是否正确
+        $bulkWarehouse = $bulkCommodity->warehouseByWarehouseId(1);
+        $this->assertEquals(1, $bulkWarehouse->storage_count);
+
+
+        // 6，判断最新一条上架记录，写的是原小包的上架时间；
+        // todo: 这个例子构造不好，需要构造找出最老的上架记录，后面改进
+        $boxItem = $bulkCommodity->storageItems->sortByDesc('id')->first();
+        $this->assertEquals($boxItem->put_on_at, $warehousesStorageCommodity->put_on_at);
+
     }
 }

@@ -18,7 +18,20 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         'warehouse_id',
     ];
 
-    protected $appends=['count'];
+    protected $appends = ['count'];
+
+
+    public function storageCommidty()
+    {
+        return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
+            ->where('warehouse_id', $this->warehouse_id)
+            ->orderBy("put_on_at");
+    }
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class);
+    }
 
     /**
      * @param $commodityId
@@ -36,13 +49,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
     }
 
 
-
-    public function storageCommidty()
-    {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
-             ->where('warehouse_id', $this->warehouse_id)
-            ->orderBy("put_on_at");
-    }
 
     public function warehouse()
     {
