@@ -17,7 +17,7 @@ use LogicException;
 
 class CommodityStorageManager extends ChargeManager
 {
-    private $today;
+    private $isBusy = true;
 
     // 执行扣费的周期(天)
     private $costTerm;
@@ -61,6 +61,7 @@ class CommodityStorageManager extends ChargeManager
     {
         return collect([
             $this->getStorageCharge(),
+            // $this->extraCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -163,6 +164,25 @@ class CommodityStorageManager extends ChargeManager
         }
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
+            'discount' => [
+                'value' => $this->chargeable->getStorageChargeDiscount(),
+                'operator' => "*"
+            ]
+        ]);
+    }
+
+
+    /**
+     * 旺季附加费
+     *
+     * @return void
+     */
+    public function extraCharge() {
+        $volume = $this->chargeable->container->commodity->volume('m');
+
+        $charge = $this->isBusy == true ? ceil(1 * $volume * $this->chargeable->count) : 0;
+
+        return new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
                 'operator' => "*"
