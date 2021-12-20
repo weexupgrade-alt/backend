@@ -35,20 +35,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             ->first();
     }
 
-    /**
-     * @param $commodityId
-     * @param $warehouseId
-     * @return mixed
-     * @author wuhuaji
-     * 通过 $commodityId / $warehouseId 找到对应的储位, 并把小包存储详情查出
-     */
-    public static function findContainerWithCommodities($commodityId, $warehouseId)
-    {
-        return WarehousesStorage::with("storageCommidty")->where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->orderBy('id', 'asc')
-            ->first();
-    }
 
 
     public function storageCommidty()
