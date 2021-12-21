@@ -28,11 +28,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             ->orderBy("put_on_at");
     }
 
-    public function commodity()
-    {
-        return $this->belongsTo(Commodity::class);
-    }
-
     /**
      * @param $commodityId
      * @param $warehouseId

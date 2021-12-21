@@ -146,7 +146,6 @@ class CommodityStorageManager extends ChargeManager
         foreach ($priceTable as $record) {
             $dayRange = $record['days'];
 
-
             $mather = new RangeMatcher($dayRange);
 
             if ($mather->matching($putOndays)) {
@@ -158,7 +157,7 @@ class CommodityStorageManager extends ChargeManager
                     throw new LogicException('Cant find price of commodity type ' . $commodityType);
                 }
 
-                $charge = round($originPrice, 2);
+                $charge = round($originPrice, 2) * $this->chargeable->count;
 
             }
         }
