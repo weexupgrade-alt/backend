@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 
@@ -30,7 +29,9 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
     public function container()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+        return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([
+            'warehouse_id' => $this->warehouse_id
+        ]);
     }
 
 

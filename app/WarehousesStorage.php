@@ -18,7 +18,20 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         'warehouse_id',
     ];
 
-    protected $appends=['count'];
+    protected $appends = ['count'];
+
+
+    public function storageCommidty()
+    {
+        return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
+            ->where('warehouse_id', $this->warehouse_id)
+            ->orderBy("put_on_at");
+    }
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class);
+    }
 
     /**
      * @param $commodityId
@@ -35,28 +48,7 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             ->first();
     }
 
-    /**
-     * @param $commodityId
-     * @param $warehouseId
-     * @return mixed
-     * @author wuhuaji
-     * 通过 $commodityId / $warehouseId 找到对应的储位, 并把小包存储详情查出
-     */
-    public static function findContainerWithCommodities($commodityId, $warehouseId)
-    {
-        return WarehousesStorage::with("storageCommidty")->where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->orderBy('id', 'asc')
-            ->first();
-    }
 
-
-    public function storageCommidty()
-    {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
-             ->where('warehouse_id', $this->warehouse_id)
-            ->orderBy("put_on_at");
-    }
 
     public function warehouse()
     {

@@ -2,11 +2,10 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
 use App\Exceptions\InventoryException;
-use OwenIt\Auditing\Contracts\Auditable;
+use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\ChargeManager;
-use Carbon\Carbon;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkCommodity extends Commodity implements Auditable
 {
@@ -57,6 +56,14 @@ class BulkCommodity extends Commodity implements Auditable
     public function warehouses()
     {
         return $this->hasMany(BulkCommodityWarehouse::class, 'commodity_id');
+    }
+
+    /**
+     * 直接读取在某个仓库的记录
+     */
+    public function warehouseByWarehouseId($warehouse_id)
+    {
+        return $this->warehouses()->where("warehouse_id", $warehouse_id)->first();
     }
 
     public function logs()
