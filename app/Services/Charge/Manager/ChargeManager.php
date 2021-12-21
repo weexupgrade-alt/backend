@@ -41,6 +41,7 @@ class ChargeManager
     const CHARGE_NAME_LATE_PAYMENT = '滞纳金';
     const CHARGE_NAME_CATEGORY = '品类费';
     const CHARGE_NAME_STORAGE = '仓储费';
+    const CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL = '仓储旺季附加费';
     const CHARGE_NAME_DISCARD = '弃置费';
     const CHARGE_NAME_TAKE_PHOTO = '拍照费';
     const CHARGE_NAME_PICKUP_SELF = '自提费';
@@ -53,6 +54,8 @@ class ChargeManager
     const CHARGE_NAME_LIVE_UNLOADING = '当场卸柜费';
     const CHARGE_NAME_UNLOADING_BOXES = '卸柜箱数附加费';
     const CHARGE_NAME_UNLOADING_SKUS = '卸柜SKU附加费';
+
+    const CHARGE_NAME_BUSY_SEASON = '旺季附加费';
 
     public function __construct(ShippingOrder $shippingOrder)
     {

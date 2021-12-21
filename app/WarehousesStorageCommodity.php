@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\Charge\Manager\CommodityStorageManager;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -18,6 +19,13 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'put_on_at',
         'warehouse_id',
     ];
+
+    protected $appends = ['user_id'];
+
+
+    public function getUserIdAttribute() {
+        return $this->container->commodity->user_id;
+    }
 
     public function container()
     {
@@ -41,5 +49,26 @@ class WarehousesStorageCommodity extends Model implements Auditable
         }
         $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
         return ceil($seconds / 86400);
+    }
+
+
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new CommodityStorageManager($this);
+        }
+        return $this->chargeManager;
+    }
+
+    public function getStorageChargeDiscount()
+    {
+        //TODO 对接面板获取折扣信息
+        return 1;
     }
 }
