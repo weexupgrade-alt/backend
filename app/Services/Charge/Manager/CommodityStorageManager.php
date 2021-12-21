@@ -61,7 +61,7 @@ class CommodityStorageManager extends ChargeManager
     {
         return collect([
             $this->getStorageCharge(),
-            // $this->extraCharge(),
+            $this->extraCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -180,9 +180,9 @@ class CommodityStorageManager extends ChargeManager
     public function extraCharge() {
         $volume = $this->chargeable->container->commodity->volume('m');
 
-        $charge = $this->isBusy == true ? ceil(1 * $volume * $this->chargeable->count) : 0;
+        $charge = $this->isBusy == true ? ceil(0.1 * $volume * $this->chargeable->count) : 0;
 
-        return new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, $charge, [
+        return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
                 'operator' => "*"
