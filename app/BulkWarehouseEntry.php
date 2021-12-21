@@ -64,7 +64,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         //     throw new LogicException("Items total count must greater than arrived count.");
         // }
 
-        $arrivedItemsCountPerBox = $isTransport == true ? $planTotalItemsCount :  ceil($planTotalItemsCount / $arrivedTruckCount);
+        $arrivedItemsCountPerBox = ceil($planTotalItemsCount / $arrivedTruckCount);
         $tempBoxItemMap = [];
         $boxLoopKey = 0;
 
@@ -81,7 +81,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                         $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = 0;
                     }
                     // 构造出来被装填的箱子剩余可用空间
-                    $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
+                    $boxSpaceLeft = $isTransport == true ? $commodityCount - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum() : $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
 
                     if (!in_array($boxPrimaryId, $tempBoxItemMap[$boxLoopKey]['entryBoxIds'])) {
                         $tempBoxItemMap[$boxLoopKey]['entryBoxIds'][] = $boxPrimaryId;
@@ -107,6 +107,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         foreach ($tempBoxItemMap as $boxItems) {
             $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, true, $isTransport);
         }
+
+
         return $warehouseBoxes;
     }
 
