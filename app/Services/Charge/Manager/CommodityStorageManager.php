@@ -135,9 +135,6 @@ class CommodityStorageManager extends ChargeManager
          //小包库龄
          $putOndays = $this->chargeable->putOnDays();
 
-
-         //获取价格表
-
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
         $priceTable = Helper::readCsv($priceTableFilePath);
@@ -157,7 +154,8 @@ class CommodityStorageManager extends ChargeManager
                     throw new LogicException('Cant find price of commodity type ' . $commodityType);
                 }
 
-                $charge = round($originPrice, 2) * $this->chargeable->count;
+                $volume = $this->chargeable->container->commodity->volume('m');
+                $charge = round($originPrice, 2) * $volume * $this->chargeable->count;
 
             }
         }
