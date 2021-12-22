@@ -51,7 +51,6 @@ class SystemReconcile extends Command
         $this->end_date = now()->endOfDay();
 
         $this->checkUserStatement();
-        $this->checkUserBalance();
         $this->checkChargeDetai();
         $this->sendNotification();
     }
@@ -86,14 +85,6 @@ class SystemReconcile extends Command
     {
         User::chunk(300, function ($users) {
             foreach ($users as $user) {
-                //检查 statment 和 user 表记录是否相符
-                $lastStatment = UserStatement::getLastByUser($user->id);
-                if ($lastStatment && $user->balance != $lastStatment->afterAmount) {
-                    ReconcileLog::record($user, '余额不匹配', 'put');
-                    // $this->error('用户余额不匹配');
-                }
-
-                //检查区间余额累计
             }
         });
     }
@@ -118,7 +109,7 @@ class SystemReconcile extends Command
         foreach ($classes as $class) {
             $this->info('start process ' . $class);
             $query = $class::where('created_at', '>=', $this->start_date)
-            ->select(['id', 'user_id', 'created_at']);
+                ->select(['id', 'user_id', 'created_at']);
 
             if ($class == \App\OutboundOrder::class) {
                 $query->where('state', \App\OutboundOrder::STATE_FINISHED);
@@ -140,7 +131,7 @@ class SystemReconcile extends Command
                 $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
                 foreach ($items as $item) {
                     $query = ChargeDetail::where('chargeable_type', $class)
-                            ->where('chargeable_id', $item->id);
+                        ->where('chargeable_id', $item->id);
                     if (isset($item->user_id)) {
                         $query->where('user_id', $item->user_id);
                     }
