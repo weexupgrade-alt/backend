@@ -2,14 +2,9 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkStorageHistory;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\Services\Notify\Feishu;
 use App\Helper;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
-use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -83,57 +78,11 @@ class CommodityStorageManager extends ChargeManager
 
     public function getStorageCharge()
     {
-        // $releasedAt = $this->chargeable->released_at;
-        // if ($releasedAt) {
-        //     Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
-        // }
-
-        // // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
-        // $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
-
-        // // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
-        // $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
-        // $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
-
-        // $containerId = $this->chargeable->container_id;
-        // $divInHours = $this->lastPaidAt()->diffInHours($startPaidAt) % (15 * 24);
-
-        // $logMeta = [
-        //     'last_executed_at' => $this->today,
-        //     'last_paid_at' => $this->lastPaidAt(),
-        //     'next_paid_at' => $this->nextPaidAt(),
-        //     'start_paid_at' => $startPaidAt,
-        //     'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
-        //     'div_in_hours' => $divInHours,
-        //     'meta' => $this->meta,
-        //     'container_id' => $containerId,
-        // ];
-
-        // if ($divInHours != 0) {
-        //     // throw new ChargeException("Validate current paid % start paid != 0");
-        // }
-
-        // if (!$releasedAt) {
-        //     // 判断仓库是否存在库存
-        //     $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
-        //     $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
-        //         return $item->mounted_count >= 0;
-        //     })->sum("mounted_count");
-
-        //     if ($totalMountedCount <= 0) {
-        //         return null;
-        //     }
-        // }
-
-        // Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
-
-
-
-
-         //获取货物类型
-         $commodityType = $this->chargeable->container->commodity->getCommodityType();
-         //小包库龄
-         $putOndays = $this->chargeable->putOnDays();
+        $commodity = $this->chargeable->container->commodity;
+        //获取货物类型
+        $commodityType = $commodity->getCommodityType();
+        //小包库龄
+        $putOndays = $this->chargeable->putOnDays();
 
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
@@ -154,9 +103,8 @@ class CommodityStorageManager extends ChargeManager
                     throw new LogicException('Cant find price of commodity type ' . $commodityType);
                 }
 
-                $volume = $this->chargeable->container->commodity->volume('m');
+                $volume = $commodity->volume('m');
                 $charge = round($originPrice, 2) * $volume * $this->chargeable->count;
-
             }
         }
 
@@ -164,6 +112,15 @@ class CommodityStorageManager extends ChargeManager
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
                 'operator' => "*"
+            ],
+            'calc_process' => [
+                'commodity_type' => $commodityType,
+                'weight' => $commodity->weight,
+                'length' => $commodity->length,
+                'width' => $commodity->width,
+                'height' => $commodity->height,
+                'count' => $this->chargeable->count,
+                'volume' => $volume
             ]
         ]);
     }
@@ -183,7 +140,7 @@ class CommodityStorageManager extends ChargeManager
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
                 'operator' => "*"
-            ]
+            ],
         ]);
     }
 }
