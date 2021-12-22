@@ -315,6 +315,8 @@ class UserPanelService
                 return "CATEGORY";
             case "仓储费":
                 return "STORAGE";
+            case "仓储旺季附加费":
+                return "STORAGE_BUSY_SEASON_ADDITIONAL";
             case "弃置费":
                 return "DISCARD";
             case "拍照费":

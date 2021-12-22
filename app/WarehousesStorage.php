@@ -28,11 +28,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             ->orderBy("put_on_at");
     }
 
-    public function commodity()
-    {
-        return $this->belongsTo(Commodity::class);
-    }
-
     /**
      * @param $commodityId
      * @param $warehouseId
@@ -49,18 +44,21 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
     }
 
 
-
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class, 'warehouse_id');
     }
 
-    public function getCountAttribute() {
-            \Log::info('commodity:' .var_export($this->storageCommidty()->get()->toArray(), true));
-            return $this->storageCommidty()->sum('count');
+    public function getCountAttribute()
+    {
+        \Log::info('commodity:' . var_export($this->storageCommidty()->get()->toArray(), true));
+        return $this->storageCommidty()->sum('count');
     }
 
-
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
 
     // public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null)
     // {
