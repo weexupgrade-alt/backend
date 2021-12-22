@@ -49,14 +49,9 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
     }
 
 
-
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class, 'warehouse_id');
-    }
-
-    public function commodity() {
-        return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
     public function getCountAttribute() {
