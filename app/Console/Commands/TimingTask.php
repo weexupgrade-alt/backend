@@ -92,8 +92,6 @@ class TimingTask extends Command
      */
     private function checkCommodityCharge()
     {
-
-        // 取得现在哪个储位存了多少商品
         $records = WarehousesStorageCommodity::all();
 
         foreach ($records as $record) {

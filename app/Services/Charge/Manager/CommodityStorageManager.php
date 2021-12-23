@@ -115,12 +115,13 @@ class CommodityStorageManager extends ChargeManager
             ],
             'calc_process' => [
                 'commodity_type' => $commodityType,
+                'putOnDays' => $putOndays,
                 'weight' => $commodity->weight,
                 'length' => $commodity->length,
                 'width' => $commodity->width,
                 'height' => $commodity->height,
                 'count' => $this->chargeable->count,
-                'volume' => $volume
+                'volume' => $volume,
             ]
         ]);
     }

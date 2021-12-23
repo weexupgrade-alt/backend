@@ -2,15 +2,13 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\UserBill;
-use App\BulkStorageHistory;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\Services\Notify\Feishu;
+use App\BulkStorageHistory;
 use App\Helper;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Notify\Feishu;
 use App\Warehouse;
 use Carbon\Carbon;
 use LogicException;
@@ -129,9 +127,6 @@ class BulkStorageHistoryManager extends ChargeManager
 
         Helper::WriteLog('bulk-storage-charge', json_encode($logMeta));
 
-
-
-
         $charge = 0;
 
         //转运大宗储位，仓租按箱收取，即每箱固定N美金(暂定为一箱一美金)
@@ -140,13 +135,18 @@ class BulkStorageHistoryManager extends ChargeManager
                 return $item->mounted_count >= 0;
             })->groupBy("box_id")->count();
             \Log::info("boxIds:" . $boxIds);
-            $charge =  1 * $boxIds; //ids是当前储位下所有箱子
+            $charge = 1 * $boxIds; //ids是当前储位下所有箱子
+            $calc_process = [
+                'type' => $this->chargeable->type,
+                'boxIds' => $boxIds
+            ];
         }else {
             //价格表配置文件
             $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
             $priceTable = Helper::readCsv($priceTableFilePath);
 
             $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
+            $calc_process = [];
             foreach($items as $item) {
                 //获取货物类型
                 $commodityType = $item->commodity->getCommodityType();
@@ -155,6 +155,16 @@ class BulkStorageHistoryManager extends ChargeManager
                 //体积
                 $volume = $item->commodity->volume('m');
 
+                $calc_process[] = [
+                    'commodity_type' => $calc_process,
+                    'putOnDays' => $putOndays,
+                    'weight' => $item->commodity->weight,
+                    'length' => $item->commodity->length,
+                    'width' => $item->commodity->width,
+                    'height' => $item->commodity->height,
+                    'volume' => $volume,
+                    'count' => $item->mounted_count,
+                ];
 
                 foreach ($priceTable as $record) {
                     $dayRange = $record['days'];
@@ -177,8 +187,6 @@ class BulkStorageHistoryManager extends ChargeManager
             }
         }
 
-
-
         $discountPerItem = $this->chargeable->getStorageChargeDiscount();
         $operator = $discountPerItem > 0 ? "+"  : "-";
         $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
@@ -189,7 +197,8 @@ class BulkStorageHistoryManager extends ChargeManager
             'discount' => [
                 'value' => $discountPerItem,
                 'operator' => $operator
-            ]
+            ],
+            'calc_process' => $calc_process //计算过程的中间值
         ]);
     }
 
