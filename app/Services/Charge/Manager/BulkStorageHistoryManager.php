@@ -8,13 +8,17 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\Services\Notify\Feishu;
 use App\Helper;
+use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use Carbon\Carbon;
+use LogicException;
 
 class BulkStorageHistoryManager extends ChargeManager
 {
+    private $isBusy = true;
+
     private $today;
 
     // 执行扣费的周期(天)
@@ -24,7 +28,7 @@ class BulkStorageHistoryManager extends ChargeManager
     {
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
-        $this->costTerm = 15;
+        $this->costTerm = 1;
     }
 
     private function lastPaidAt()
@@ -60,6 +64,7 @@ class BulkStorageHistoryManager extends ChargeManager
     {
         return collect([
             $this->getStorageCharge(),
+            $this->extraCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -122,19 +127,95 @@ class BulkStorageHistoryManager extends ChargeManager
             }
         }
 
-        Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
+        Helper::WriteLog('bulk-storage-charge', json_encode($logMeta));
+
+
+
+
+        $charge = 0;
+
+        //转运大宗储位，仓租按箱收取，即每箱固定N美金(暂定为一箱一美金)
+        if ($this->chargeable->type == 'transport_truck' || $this->chargeable->type == 'transport_box') {
+            $boxIds = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
+                return $item->mounted_count >= 0;
+            })->groupBy("box_id")->count();
+            \Log::info("boxIds:" . $boxIds);
+            $charge =  1 * $boxIds; //ids是当前储位下所有箱子
+        }else {
+            //价格表配置文件
+            $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
+            $priceTable = Helper::readCsv($priceTableFilePath);
+
+            $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
+            foreach($items as $item) {
+                //获取货物类型
+                $commodityType = $item->commodity->getCommodityType();
+                //库龄
+                $putOndays = $item->putOnDays();
+                //体积
+                $volume = $item->commodity->volume('m');
+
+
+                foreach ($priceTable as $record) {
+                    $dayRange = $record['days'];
+
+                    $mather = new RangeMatcher($dayRange);
+
+                    if ($mather->matching($putOndays)) {
+
+                        try {
+                            $commodityType = trim(strtolower($commodityType));
+                            $originPrice = $record[$commodityType] ?? $record[$commodityType];
+                        } catch (\ErrorException $e) {
+                            throw new LogicException('Cant find price of bulk commodity type ' . $commodityType);
+                        }
+
+                        Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId .'[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . round($originPrice, 2) * $volume * $item->mounted_count);
+                        $charge += round($originPrice, 2) * $volume * $item->mounted_count;
+                    }
+                }
+            }
+        }
+
+
 
         $discountPerItem = $this->chargeable->getStorageChargeDiscount();
         $operator = $discountPerItem > 0 ? "+"  : "-";
         $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
 
-        $charge = 1 * $this->costTerm;
-        $discount = $discountPerItem * $this->costTerm;
-
+        // $charge = 1 * $this->costTerm;
+        // $discount = $discountPerItem * $this->costTerm;
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
-                'value' => $discount,
+                'value' => $discountPerItem,
                 'operator' => $operator
+            ]
+        ]);
+    }
+
+        /**
+     * 旺季附加费
+     *
+     * @return void
+     */
+    public function extraCharge() {
+
+        $ids = BulkStorageBox::where('container_id', $this->chargeable->container_id)->pluck('id');
+        $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
+        $charge = 0;
+        foreach($items as $item) {
+            //体积
+            $volume = $item->commodity->volume('m');
+
+            $charge += $this->isBusy == true ? ceil(0.1 * $volume * $item->mounted_count) : 0;
+            \Log::info("[volume]" . $volume . '[count]' .  $item->mounted_count . '[charge]' .  $charge);
+
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
+            'discount' => [
+                'value' => $this->chargeable->getStorageChargeDiscount(),
+                'operator' => "*"
             ]
         ]);
     }
