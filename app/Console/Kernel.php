@@ -103,6 +103,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessBulkStorageRecord::class,
         Commands\Fixtures\ProcessAliOrdersCharge::class,
         Commands\Fixtures\InitWarehousesStorage::class,
+        Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
 
     ];
