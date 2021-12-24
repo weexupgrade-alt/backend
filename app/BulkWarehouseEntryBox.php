@@ -19,12 +19,13 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
 
         self::updating(function (BulkWarehouseEntryBox $model) {
             if($model->getOriginal('state')===self::STATE_DISABLED) { //弃用的箱子一般不给update
-                if(!is_null($model->getOriginal('order_id')) && $model->order_id==null) {
-                    //如果是把箱子去除发货订单绑定，那么可以执行
+                if(!is_null($model->getOriginal('order_id'))
+                    && is_null($model->order_id)
+                    && $model->state===self::STATE_DISABLED) {
+                    //如果是把箱子去除发货订单绑定，并且保留弃用状态，那么就不阻止。
                 }else {
                     throw new LogicException('The entry box is disabled. ID:'.$model->id);
                 }
-
             }
         });
     }

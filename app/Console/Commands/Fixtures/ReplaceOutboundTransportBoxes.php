@@ -46,13 +46,17 @@ class ReplaceOutboundTransportBoxes extends Command
     {
         $testData=[
             'toDisableBoxes' => true, //是否把替换下来的头程箱子置为弃用状态
-            'orderId'=>'B810012112230002',
+            'orderId'=>'B810012112230002', //752 deli=789
             'userId'=>81001, //和orderId必须匹配，这样可以防止环境输错
-            'replaceBoxes'=>[
-                1453,
-                1454,
-                1455,
-                1456,
+            'replaceBoxes'=>[  //entryid=242
+                //1453,
+                //1454,
+                //1455,
+                //1456,
+                1457,
+                1458,
+                1459,
+                1460,
             ],
         ];
         $productionData=[
@@ -114,6 +118,9 @@ class ReplaceOutboundTransportBoxes extends Command
                 }
                 if($replaceBox['entryId']!==$oldBox['entryId']) {
                     throw new \Exception('box diff wrong| '.json_encode($replaceBox).''.json_encode($oldBox));
+                }
+                if(count($replaceBox['items']) !== count($oldBox['items'])) {
+                    throw new \Exception('items count not equal| '.count($replaceBox['items']));
                 }
 
                 Helper::writeLog('debug', 'REPLACING BOX old | '. json_encode($oldBox));
