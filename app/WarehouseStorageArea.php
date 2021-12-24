@@ -101,18 +101,17 @@ abstract class WarehouseStorageArea extends Model
                 'warehouse_id' => $this->warehouse_id
             ])->where('count' , '>', 0)->orderBy('put_on_at', 'asc')->first();
 
-            $beforeQuantity = $storageCommodity->count;
+            $storageCommodityCount = $storageCommodity->count; //当前批次库存
+            $beforeQuantity = $this->totalQuantity();  //储位下所有库存
 
             //本次实际扣减数量
-            $deduceCount = $count - $beforeQuantity > 0 ? $beforeQuantity : $count;
-            $afterQuantity = $beforeQuantity - $deduceCount;
-
-            $storageCommodity->count = $afterQuantity;
+            $deduceCount = $count - $storageCommodityCount > 0 ? $storageCommodityCount : $count;
+            $afterQuantity = $beforeQuantity - $deduceCount; //储位下所有库存减去出库数量
+            $storageCommodity->count = $storageCommodityCount-$deduceCount;  //当前批次减去出库数量
             $storageCommodity->save();
 
 
-            $totalQuantity = $this->totalQuantity() - $deduceCount;
-
+            $totalQuantity = $beforeQuantity - $deduceCount;  //储位下所有库存减去出库数量
             $log = new InventoryLog([
                 'storage_area' => $storageCommodity->id,
                 'changeMethod' => $changeMethod,
@@ -131,7 +130,7 @@ abstract class WarehouseStorageArea extends Model
             $log->save();
 
              //是否有剩余 如果有则继续寻找下一批次
-            $leftCount = $count - $beforeQuantity > 0 ? $count - $beforeQuantity : 0;
+            $leftCount = $count - $storageCommodityCount > 0 ? $count - $storageCommodityCount : 0;
             if ($leftCount > 0) {
                 return $this->deduceCount($leftCount, $changeMethod, $remark);
             }
