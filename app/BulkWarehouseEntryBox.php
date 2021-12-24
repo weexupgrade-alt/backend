@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
@@ -10,6 +11,24 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
 
     const STATE_WAIT = 'waiting_check';
     const STATE_CHECKED = 'checked';
+    const STATE_DISABLED = 'disabled';
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::updating(function (BulkWarehouseEntryBox $model) {
+            if($model->getOriginal('state')===self::STATE_DISABLED) { //弃用的箱子一般不给update
+                if(!is_null($model->getOriginal('order_id'))
+                    && is_null($model->order_id)
+                    && $model->state===self::STATE_DISABLED) {
+                    //如果是把箱子去除发货订单绑定，并且保留弃用状态，那么就不阻止。
+                }else {
+                    throw new LogicException('The entry box is disabled. ID:'.$model->id);
+                }
+            }
+        });
+    }
 
     public function items()
     {
@@ -62,4 +81,10 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
 
         return true;
     }
+
+    public function disable() {
+        $this->state = self::STATE_DISABLED;
+        $this->save();
+    }
+
 }
