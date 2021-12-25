@@ -2,11 +2,11 @@
 
 namespace App\Providers;
 
-use App\Helper;
+use App;
 use App\Message;
 use App\Services\UserPanel\UserPanelService;
+use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
 use Hashids\Hashids;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use PayPal\Auth\OAuthTokenCredential;
@@ -29,13 +29,6 @@ class AppServiceProvider extends ServiceProvider
             return preg_match('/^[a-zA-Z\pN_-_-]+$/u', $value);
         });
 
-        if (Helper::isDevelop()) {
-            DB::listen(function ($query) {
-                Helper::writeLog("sql-log", $query->sql);
-                Helper::writeLog("sql-log", json_encode($query->bindings, JSON_UNESCAPED_UNICODE));
-                Helper::writeLog("sql-log", $query->time);
-            });
-        }
     }
 
     /**
@@ -45,8 +38,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        if ($this->app->environment() !== 'production') {
-            $this->app->register(\Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class);
+        if (!App::environment('production')) {
+            $this->app->register(IdeHelperServiceProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
         }
 
         $this->app->singleton('hash_id', function () {
