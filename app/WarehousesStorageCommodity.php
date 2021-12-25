@@ -18,6 +18,10 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'count',
         'put_on_at',
         'warehouse_id',
+        'released_at',
+        'last_paid_at',
+        'next_paid_at',
+        'last_executed_at'
     ];
 
     protected $appends = ['user_id'];
