@@ -15,7 +15,6 @@ use DNS1D;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
-use Storage;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
@@ -205,7 +204,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     // 扣减库存
                     $this->deduceInventory();
                     // 计算是否要覆盖实重
-                    // $this->calCommodityWeight();
+                    $this->calCommodityWeight();
                 },
             ],
             [
@@ -842,35 +841,22 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //重新称重
     public function calCommodityWeight()
     {
-        //判断订单是否是单一SKU单件货物
+        //判断订单是否是单一SKU单件货物, 及数量是1
         $items = $this->items;
-        if (count($items) == 1) {
-            //如果是单一sku单件货物 ，则查找最新的相同sku的5个订单，同样也是要单一sku
-            $fromTimeStr = '2018-04-01 10:00:00';
-            $needDBCommodityIds[] = $items[0]->commodity_id;
-            $orders = OrderItem::getOnlyOneSKUSmallOutBoundOrders(
-                $fromTimeStr,
-                $needDBCommodityIds
-            );
-            $weight = [];
-            foreach ($orders as $val) {
-                $order = OutboundOrder::find($val->orderable_id);
-                $orderItems = isset($order->items) ? $order->items : [];
-                if (count($orderItems) == 1) {
-                    //计算商品的裸重 如果订单有包材则减去包材重量
-                    if ($order->packing_id) {
-                        $package = PackingMaterial::find($order->package_id);
-                        $weight[] = $order->actual_weight - $package->weight;
-                    } else {
-                        $weight[] = $order->actual_weight;
-                    }
-                }
-            }
-            if (!empty($weight)) {
-                $c = Commodity::where('id', $items[0]->commodity_id)->first();
-                $c->weight = max($weight);
-                $c->save();
-            }
+        if (count($items) != 1 || $items->first()->count != 1) {
+            return;
+        }
+        $orderItem = $items->first();
+        if ($this->package_id) {
+            $package = PackingMaterial::find($this->package_id);
+            $weight = $this->actual_weight - $package->weight;
+        } else {
+            $weight = $this->actual_weight;
+        }
+        $commodity = $orderItem->commodity;
+        if ($weight > $commodity->weight) { //更新重量
+            $commodity->weight = $weight;
+            $commodity->save();
         }
     }
 
