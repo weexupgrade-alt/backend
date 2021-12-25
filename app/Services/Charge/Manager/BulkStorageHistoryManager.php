@@ -129,9 +129,6 @@ class BulkStorageHistoryManager extends ChargeManager
 
         Helper::WriteLog('bulk-storage-charge', json_encode($logMeta));
 
-
-
-
         $charge = 0;
 
         //转运大宗储位，仓租按箱收取，即每箱固定N美金(暂定为一箱一美金)
@@ -139,7 +136,6 @@ class BulkStorageHistoryManager extends ChargeManager
             $boxIds = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
                 return $item->mounted_count >= 0;
             })->groupBy("box_id")->count();
-            \Log::info("boxIds:" . $boxIds);
             $charge =  1 * $boxIds; //ids是当前储位下所有箱子
         }else {
             //价格表配置文件

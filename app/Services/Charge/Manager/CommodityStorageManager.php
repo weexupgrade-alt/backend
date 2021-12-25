@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\Helper;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
+use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -14,13 +15,16 @@ class CommodityStorageManager extends ChargeManager
 {
     private $isBusy = true;
 
+    private $today;
+
     // 执行扣费的周期(天)
     private $costTerm;
 
     public function __construct(WarehousesStorageCommodity $currentStorage)
     {
         $this->chargeable = $currentStorage;
-
+        $this->today = Carbon::now();
+        $this->costTerm = 1;
     }
 
     private function lastPaidAt()
@@ -35,15 +39,16 @@ class CommodityStorageManager extends ChargeManager
 
     private function refreshPaidAt()
     {
+        $storage = WarehousesStorageCommodity::find($this->chargeable->id);
         // $lastExecuted = $this->chargeable->last_executed_at;
         // if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
         //     Feishu::sendNotifyText("last_paid_at was executed in 12 hours. " . json_encode([$this->chargeable->id, $lastExecuted]));
         // }
 
-        // $this->chargeable->last_executed_at = $this->today;
-        // $this->chargeable->last_paid_at = $this->lastPaidAt();
-        // $this->chargeable->next_paid_at = $this->nextPaidAt();
-        // $this->chargeable->save();
+        $storage->last_executed_at = $this->today;
+        $storage->last_paid_at = $this->lastPaidAt();
+        $storage->next_paid_at = $this->nextPaidAt();
+        $storage->save();
     }
 
     private function getWarehouseCode()
@@ -78,6 +83,31 @@ class CommodityStorageManager extends ChargeManager
 
     public function getStorageCharge()
     {
+
+        $releasedAt = $this->chargeable->released_at;
+        // if ($releasedAt) {
+        //     Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
+        // }
+
+        // 开始计仓储费的时间 = 开始占用储位的时间
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
+
+        // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
+        $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
+        $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
+
+        $logMeta = [
+            'last_executed_at' => $this->today,
+            'last_paid_at' => $this->lastPaidAt(),
+            'next_paid_at' => $this->nextPaidAt(),
+            'start_paid_at' => $startPaidAt,
+            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
+            'meta' => $this->meta,
+            'container_id' => $this->chargeable->container_id,
+        ];
+
+        Helper::WriteLog('storage-charge', json_encode($logMeta));
+
         $commodity = $this->chargeable->container->commodity;
         //获取货物类型
         $commodityType = $commodity->getCommodityType();
