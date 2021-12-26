@@ -40,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
     {
         if (!App::environment('production')) {
             $this->app->register(IdeHelperServiceProvider::class);
+        }
+
+        if (config('app.enable_telescope')) {
             $this->app->register(TelescopeServiceProvider::class);
         }
 
