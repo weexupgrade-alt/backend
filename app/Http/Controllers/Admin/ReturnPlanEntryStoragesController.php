@@ -10,7 +10,7 @@ use App\BulkStorageBoxItem;
 use App\InventoryLog;
 use App\ModelLog;
 use Illuminate\Http\Request;
-use LogicException;
+use App\Exceptions\LogicException;
 
 class ReturnPlanEntryStoragesController extends BaseController
 {
@@ -93,6 +93,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         } else {
             $trackings = $query->paginate(request('perPage', 20));
         }
+        BulkStorageBox::appendOrderProps($trackings);
 
         return $this->response($trackings);
     }
@@ -105,6 +106,11 @@ class ReturnPlanEntryStoragesController extends BaseController
         \DB::transaction(function () use ($ids) {
             foreach ($ids as $id) {
                 $box = BulkStorageBox::find($id);
+                //如果已被头程箱子关联，且client已经选择了该头程箱子来创建发货订单，那么就不能被删除
+                if(!is_null($box->occupiedbyOrder())) {
+                    throw new LogicException('The storage box is occupied by an order. ID:'.$box->id);
+                }
+
                 $container = $box->container;
                 $warehouseId = $container->warehouse_id;
 
@@ -164,6 +170,9 @@ class ReturnPlanEntryStoragesController extends BaseController
                         $box->entryBox->tryRevertEntry();
                     }
                 }
+
+                //#209 退仓计划删除的储位如果来源于大宗转运头程，在删除时要同时标记对应头程内的箱子为弃用
+                $box->disableChainedEntryBoxes();
 
                 $box->delete();
                 $container->tryRelease();
