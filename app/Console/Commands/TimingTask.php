@@ -210,8 +210,9 @@ class TimingTask extends Command
     public function handle()
     {
         $this->checkCommodityCharge();
+        $this->checkNewBulkCharge();
         // 大宗储位 仓储费
-        $this->checkBulkStorageCharge();
+//        $this->checkBulkStorageCharge();
         // 特殊用户 以小包库存数/20 收取仓储费
 //        $this->check81473BulkStorageCharge();
         // 特殊用户
