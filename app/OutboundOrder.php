@@ -849,11 +849,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $orderItem = $items->first();
         if ($this->package_id) {
             $package = PackingMaterial::find($this->package_id);
-            $weight = $this->actual_weight - $package->weight;
+            $actual_weight = $this->actual_weight - $package->weight;
         } else {
-            $weight = $this->actual_weight;
+            $actual_weight = $this->actual_weight;
         }
+
+        $weight = $actual_weight > $this->weight ? $actual_weight : $this->weight;
         $commodity = $orderItem->commodity;
+        dd($weight, $commodity->weight);
         if ($weight > $commodity->weight) { //更新重量
             $commodity->weight = $weight;
             $commodity->save();
