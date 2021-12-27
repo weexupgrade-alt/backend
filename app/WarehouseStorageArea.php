@@ -41,7 +41,7 @@ abstract class WarehouseStorageArea extends Model
         return $this->getCommodity()->totalCountByWarehouse($this->warehouse_id);
     }
 
-    public function addCount($count, $changeMethod, $remark = null, $putOnAt = null)
+    public function addCount($count, $changeMethod, $remark = null, $putOnAt = null, $source)
     {
 
         if ($count == 0) {
@@ -60,7 +60,8 @@ abstract class WarehouseStorageArea extends Model
                 'container_id' => $this->container_id,
                 'count' => $count,
                 'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
-                'warehouse_id' => $this->warehouse_id
+                'warehouse_id' => $this->warehouse_id,
+                'source' => $changeMethod
             ]);
 
             $log = new InventoryLog([
