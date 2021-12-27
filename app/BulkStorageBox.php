@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -20,6 +21,12 @@ class BulkStorageBox extends Model implements Auditable
         'tracking_no',
         'boxId',
     ];
+
+    public static function appendOrderProps($boxes) {
+        foreach($boxes as $_stBox) {
+            $_stBox->occupiedByOrder();
+        }
+    }
 
     public function items()
     {
@@ -54,6 +61,46 @@ class BulkStorageBox extends Model implements Auditable
         }
 
         return null;
+    }
+
+    public function occupiedByOrder() {
+        $this->occupiedByOrder = null;
+        foreach($this->chainedEntryBoxes() as $_entryBox) {
+            if(!is_null($_entryBox->order_id)
+                && !$_entryBox->order->isState(BulkOutboundOrder::STATE_FINISHED)) {
+                $this->occupiedByOrder = $_entryBox->order->id;
+            }
+        }
+        return $this->occupiedByOrder;
+    }
+
+    /**
+     * 弃用关联的转运头程箱子
+     */
+    public function disableChainedEntryBoxes() {
+        foreach($this->chainedEntryBoxes() as $_entryBox) {
+            $entry = $_entryBox->entry;
+            if($entry->is_transport && $entry->is_truck) {
+                //TODO 卡车转运批次暂时不处理
+            }else if($entry->is_transport) {
+                $_entryBox->disable();
+            }
+        }
+    }
+
+    /**
+     * 找出关联的转运头程箱子（如果有的话）
+     * @return array
+     */
+    public function chainedEntryBoxes() {
+        $chainedEntryBoxes = [];
+        foreach($this->boxMap as $_map) {
+            $entryBox = $_map->entryBox;
+            if(!empty($entryBox->entry) && $entryBox->entry->is_transport) {
+                $chainedEntryBoxes[] = $entryBox;
+            }
+        }
+        return $chainedEntryBoxes;
     }
 
     public function tryRelease()
