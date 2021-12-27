@@ -41,7 +41,7 @@ abstract class WarehouseStorageArea extends Model
         return $this->getCommodity()->totalCountByWarehouse($this->warehouse_id);
     }
 
-    public function addCount($count, $changeMethod, $remark = null, $putOnAt = null, $source)
+    public function addCount($count, $changeMethod, $remark = null, $putOnAt = null)
     {
 
         if ($count == 0) {

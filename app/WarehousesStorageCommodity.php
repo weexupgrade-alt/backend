@@ -13,6 +13,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
+
     protected $fillable = [
         'container_id',
         'count',
@@ -27,6 +28,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
     protected $appends = ['user_id'];
 
+    const FREE_DAYS = 31;
 
     public function getUserIdAttribute() {
         return $this->container->commodity->user_id;
