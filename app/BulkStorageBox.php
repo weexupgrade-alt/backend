@@ -24,7 +24,7 @@ class BulkStorageBox extends Model implements Auditable
 
     public static function appendOrderProps($boxes) {
         foreach($boxes as $_stBox) {
-            $_stBox->occupiedbyOrder();
+            $_stBox->occupiedByOrder();
         }
     }
 
@@ -63,7 +63,7 @@ class BulkStorageBox extends Model implements Auditable
         return null;
     }
 
-    public function occupiedbyOrder() {
+    public function occupiedByOrder() {
         $this->occupiedByOrder = null;
         foreach($this->chainedEntryBoxes() as $_entryBox) {
             if(!is_null($_entryBox->order_id)
