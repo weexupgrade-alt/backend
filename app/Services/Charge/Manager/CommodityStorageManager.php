@@ -3,6 +3,7 @@
 namespace App\Services\Charge\Manager;
 
 use App\Helper;
+use App\InventoryLog;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
@@ -16,7 +17,6 @@ class CommodityStorageManager extends ChargeManager
     private $isBusy = true;
 
     private $today;
-
     // 执行扣费的周期(天)
     private $costTerm;
 
@@ -85,14 +85,16 @@ class CommodityStorageManager extends ChargeManager
     {
 
         $releasedAt = $this->chargeable->released_at;
-        // if ($releasedAt) {
-        //     Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
-        // }
+        if ($releasedAt) {
+            Feishu::sendNotifyText("released_at coomodity storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
+        }
 
-        // 开始计仓储费的时间 = 开始占用储位的时间
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
+        //大转小商品有免租期，判断是否在免租期内
+        $freeDays =  $this->chargeable->source == InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY ? WarehousesStorageCommodity::FREE_DAYS : 0;
+        // 开始计仓储费的时间
+        $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour()->addDays($freeDays);
 
-        // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
+        // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
         $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
 
@@ -104,9 +106,16 @@ class CommodityStorageManager extends ChargeManager
             'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
             'meta' => $this->meta,
             'container_id' => $this->chargeable->container_id,
+            'storage_id' => $this->chargeable->id,
         ];
 
         Helper::WriteLog('storage-charge', json_encode($logMeta));
+
+        \Log::info('today:' . $this->today . '--start:' .  $startPaidAt);
+        //免租期内不计费
+        if ($this->today < $startPaidAt) {
+            return null;
+        }
 
         $commodity = $this->chargeable->container->commodity;
         //获取货物类型
@@ -134,10 +143,11 @@ class CommodityStorageManager extends ChargeManager
                     throw new LogicException('Cant find price of commodity type ' . $commodityType);
                 }
 
-                $charge = round($originPrice, 2) * $volume * $this->chargeable->count;
+                $charge = round($originPrice * $volume * $this->chargeable->count, 2);
             }
         }
 
+        \Log::info('charge:' . $charge);
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
@@ -167,6 +177,17 @@ class CommodityStorageManager extends ChargeManager
 
         $charge = $this->isBusy == true ? ceil(0.1 * $volume * $this->chargeable->count) : 0;
 
+         //大转小商品有免租期，判断是否在免租期内
+         $freeDays =  $this->chargeable->source == InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY ? WarehousesStorageCommodity::FREE_DAYS : 0;
+         // 开始计仓储费的时间
+         $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour()->addDays($freeDays);
+
+        //免租期内不计费
+
+        if ($this->today < $startPaidAt) {
+            return null;
+        }
+        \Log::info('busycharge:' . $charge);
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
