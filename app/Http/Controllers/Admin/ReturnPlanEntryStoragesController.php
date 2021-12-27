@@ -105,7 +105,7 @@ class ReturnPlanEntryStoragesController extends BaseController
 
         \DB::transaction(function () use ($ids) {
             foreach ($ids as $id) {
-                $box = BulkStorageBox::find($id);
+                $box = BulkStorageBox::findOrFail($id);
                 //如果已被头程箱子关联，且client已经选择了该头程箱子来创建发货订单，那么就不能被删除
                 if(!is_null($box->occupiedByOrder())) {
                     throw new LogicException('The storage box is occupied by an order. ID:'.$box->id);
