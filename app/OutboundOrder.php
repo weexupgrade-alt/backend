@@ -843,20 +843,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         //判断订单是否是单一SKU单件货物, 及数量是1
         $items = $this->items;
-        if (count($items) != 1 || $items->first()->count != 1) {
+        if (count($items) != 1) {
             return;
         }
         $orderItem = $items->first();
         if ($this->package_id) {
             $package = PackingMaterial::find($this->package_id);
-            $actual_weight = $this->actual_weight - $package->weight;
+            $actual_weight = ceil(($this->actual_weight - $package->weight) / $items->first()->count);
         } else {
-            $actual_weight = $this->actual_weight;
+            $actual_weight = ceil($this->actual_weight);
         }
 
         $weight = $actual_weight > $this->weight ? $actual_weight : $this->weight;
         $commodity = $orderItem->commodity;
-        dd($weight, $commodity->weight);
         if ($weight > $commodity->weight) { //更新重量
             $commodity->weight = $weight;
             $commodity->save();

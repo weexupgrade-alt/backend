@@ -2,15 +2,17 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\BulkStorageHistoryManager;
+use App\Services\Charge\Manager\NewBulkStorageHistoryManager;
 use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkStorageHistory extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
@@ -54,11 +56,31 @@ class BulkStorageHistory extends Model implements Auditable
         return Carbon::now()->diffInDays($this->held_at) <= static::FREE_DAYS;
     }
 
+    public function fromCommodity()
+    {
+        return $this->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
+    }
+
+    public function fromReturn()
+    {
+        return $this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+    }
+
+    public function fromEntry()
+    {
+        return $this->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY;
+    }
+
     // IChargeable implements
     public function getChargeManager()
     {
-        if (!$this->chargeManager) {
+        if ($this->chargeManager) {
+            return $this->chargeManager;
+        }
+        if ($this->fromReturn()) {
             $this->chargeManager = new BulkStorageHistoryManager($this);
+        } else {
+            $this->chargeManager = new NewBulkStorageHistoryManager($this);
         }
         return $this->chargeManager;
     }
