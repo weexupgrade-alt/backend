@@ -51,7 +51,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
 
     public function getCountAttribute()
     {
-        \Log::info('commodity:' . var_export($this->storageCommidty()->get()->toArray(), true));
         return $this->storageCommidty()->sum('count');
     }
 
