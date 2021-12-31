@@ -4,7 +4,6 @@ namespace App\Console;
 
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
-use App\Console\Commands\Fixtures\InitWarehousesStorage;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -30,8 +29,8 @@ use App\Console\Commands\SyncOrdersLogisticsStatus;
 use App\Console\Commands\SyncOrdersMaBang;
 use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\SyncProductsMabang;
-use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SyncUserState;
+use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
@@ -124,6 +123,9 @@ class Kernel extends ConsoleKernel
 
         // 同步客户状态
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));
+
+        # 清理 telescope 产生的数据
+        $schedule->command('telescope:prune')->daily();
     }
 
     /**

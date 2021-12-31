@@ -62,7 +62,7 @@ class TimingTask extends Command
 
 
     /**
-     * 大宗储位计费
+     * (旧的)大宗储位计费
      */
     private function checkBulkStorageCharge()
     {
@@ -87,14 +87,40 @@ class TimingTask extends Command
         }
     }
 
+
+    /**
+     * 新的大宗储位计费逻辑
+     */
+    private function checkNewBulkCharge()
+    {
+        /**
+         * 新版的计费规则下，因为每天计费，那么应读取未释放的储位( released_at is null )
+         * 及上一次(昨天)计费后，释放的储位
+         */
+        $storages = BulkStorageHistory::query()
+            ->where(function (Builder $query) {
+                return $query->whereNull('released_at')
+                    ->orWhere('released_at', '>', 'last_paid_at');
+            })
+            ->get();
+
+        foreach ($storages as $storage) {
+            try {
+                $chargeManager = $storage->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            } catch (\Exception $ex) {
+                Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
+            }
+        }
+    }
+
     /**
      * 小包储位计费
      */
     private function checkCommodityCharge()
     {
-
-        // 取得现在哪个储位存了多少商品
-        $records = WarehousesStorageCommodity::all();
+        $records = WarehousesStorageCommodity::where('count', '>', 0)->get();
 
         foreach ($records as $record) {
             try {
@@ -184,8 +210,9 @@ class TimingTask extends Command
     public function handle()
     {
         $this->checkCommodityCharge();
+        $this->checkNewBulkCharge();
         // 大宗储位 仓储费
-        $this->checkBulkStorageCharge();
+//        $this->checkBulkStorageCharge();
         // 特殊用户 以小包库存数/20 收取仓储费
 //        $this->check81473BulkStorageCharge();
         // 特殊用户

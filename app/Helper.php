@@ -20,10 +20,6 @@ class Helper
         return env('FRONTEND_URL') == 'https://staging.zipto.cn';
     }
 
-    public static function isDevelop()
-    {
-        return env('APP_ENV') == 'develop';
-    }
 
     public static function qiniuUrl($originUrl)
     {

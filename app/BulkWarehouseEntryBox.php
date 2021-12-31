@@ -83,6 +83,9 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
     }
 
     public function disable() {
+        if($this->state !== self::STATE_CHECKED) {
+            throw new LogicException('Only checked box can be disabled. ID='.$this->id);
+        }
         $this->state = self::STATE_DISABLED;
         $this->save();
     }

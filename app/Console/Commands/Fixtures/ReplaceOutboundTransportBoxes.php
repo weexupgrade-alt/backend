@@ -46,17 +46,11 @@ class ReplaceOutboundTransportBoxes extends Command
     {
         $testData=[
             'toDisableBoxes' => true, //是否把替换下来的头程箱子置为弃用状态
-            'orderId'=>'B810012112230002', //752 deli=789
+            'orderId'=>'B810012112250003', //
             'userId'=>81001, //和orderId必须匹配，这样可以防止环境输错
-            'replaceBoxes'=>[  //entryid=242
+            'replaceBoxes'=>[  //
                 //1453,
-                //1454,
-                //1455,
-                //1456,
-                1457,
-                1458,
-                1459,
-                1460,
+                1465,
             ],
         ];
         $productionData=[

@@ -51,20 +51,17 @@ abstract class WarehouseStorageArea extends Model
         \DB::transaction(function () use ($putOnAt, $count, $changeMethod, $remark) {
             // 密集区或流通区库存变化
 
-
-
             $beforeQuantity = $this->storageCommidty->where('warehouse_id')->sum('count') ?? 0;
             $afterQuantity = $beforeQuantity + $count;
             $totalQuantity = $this->totalQuantity() + $count;
-
-
 
             //产品上架 记录储位 数量 上架时间
             $storageCommodity = WarehousesStorageCommodity::create([
                 'container_id' => $this->container_id,
                 'count' => $count,
                 'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
-                'warehouse_id' => $this->warehouse_id
+                'warehouse_id' => $this->warehouse_id,
+                'source' => $changeMethod
             ]);
 
             $log = new InventoryLog([
