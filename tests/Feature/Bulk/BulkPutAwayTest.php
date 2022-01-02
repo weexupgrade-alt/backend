@@ -6,6 +6,7 @@ use App\BulkCommodityWarehouse;
 use App\BulkStorageBoxItem;
 use App\Commodity;
 use App\WarehousesStorage;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\ZiptoTestCase;
 
 /**
@@ -13,6 +14,7 @@ use Tests\Feature\ZiptoTestCase;
  */
 class BulkPutAwayTest extends ZiptoTestCase
 {
+    use RefreshDatabase;
     /**
      * 大转小
      */
@@ -23,6 +25,7 @@ class BulkPutAwayTest extends ZiptoTestCase
         // 1,找到最新的一个大包上架记录
         $bulkBoxItem = BulkStorageBoxItem::latest()->where("count", ">", 0)
             ->first();
+
         $warehouseId = $bulkBoxItem->box->container->warehouse_id;
         $bulkCommodity = $bulkBoxItem->commodity;
         //读取到转换前的库存；

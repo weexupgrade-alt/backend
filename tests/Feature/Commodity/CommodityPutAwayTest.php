@@ -9,6 +9,7 @@ use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Faker\Factory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\ZiptoTestCase;
 
 /**
@@ -16,6 +17,7 @@ use Tests\Feature\ZiptoTestCase;
  */
 class CommodityPutAwayTest extends ZiptoTestCase
 {
+    use RefreshDatabase;
     /**
      * 测试创建头程
      */

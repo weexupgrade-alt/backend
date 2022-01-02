@@ -9,10 +9,13 @@
 namespace Tests\Feature\User;
 
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\ZiptoTestCase;
 
 class UserTest extends ZiptoTestCase
 {
+    use RefreshDatabase;
+
     /**
      * 测试用户注册并同步到用户面板
      */
