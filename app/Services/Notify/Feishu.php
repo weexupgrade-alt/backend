@@ -4,6 +4,7 @@ namespace App\Services\Notify;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 
 class Feishu
@@ -58,6 +59,9 @@ class Feishu
 
     public static function sendNotifyText($content)
     {
+        if (App::environment("local")){
+            return ;
+        }
         try {
             $client = new Client([
                 'base_uri' => 'https://open.feishu.cn/open-apis/'
