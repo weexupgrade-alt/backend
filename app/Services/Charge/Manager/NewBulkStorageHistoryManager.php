@@ -22,6 +22,8 @@ class NewBulkStorageHistoryManager extends ChargeManager
     // 执行扣费的周期(天)
     private $costTerm;
 
+    private $newMessage = [];
+
     public function __construct(BulkStorageHistory $currentStorage)
     {
         $this->chargeable = $currentStorage;
@@ -71,7 +73,11 @@ class NewBulkStorageHistoryManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
-        $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
+        if (count($this->newMessage) > 0){
+            $message = implode(";",$this->newMessage);
+        }else{
+            $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
+        }
 
         return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
     }
@@ -142,7 +148,7 @@ class NewBulkStorageHistoryManager extends ChargeManager
             ];
         }else {
             //价格表配置文件
-            $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
+            $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
             $priceTable = Helper::readCsv($priceTableFilePath);
 
             $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
@@ -182,6 +188,9 @@ class NewBulkStorageHistoryManager extends ChargeManager
 
                         Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId .'[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . round($originPrice, 2) * $volume * $item->mounted_count);
                         $charge += round($originPrice, 2) * $volume * $item->mounted_count;
+
+                        //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
+                        $this->newMessage[$item->commodity->id] = "{$item->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$item->mounted_count},仓租{$charge}";
                     }
                 }
             }
