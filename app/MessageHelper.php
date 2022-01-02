@@ -2,6 +2,8 @@
 
 namespace App;
 
+use Illuminate\Support\Facades\App;
+
 class MessageHelper
 {
     public static function createInsufficientBalanceMessage($toUser)
@@ -314,11 +316,17 @@ class MessageHelper
 
     public static function sendMessageToAdmin($template, $params)
     {
+        if (App::environment('local')){
+            return;
+        }
         static::sendMessage($template, static::adminIds(), $params);
     }
 
     public static function sendMessage($template, $userId, $params)
     {
+        if (App::environment('local')){
+            return;
+        }
         \App\Jobs\SendMessage::dispatch($template, $userId, $params)->onQueue('message');
     }
 
