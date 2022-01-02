@@ -316,7 +316,7 @@ class MessageHelper
 
     public static function sendMessageToAdmin($template, $params)
     {
-        if (App::environment('local')){
+        if (App::environment('local') or App::environment("testing")){
             return;
         }
         static::sendMessage($template, static::adminIds(), $params);

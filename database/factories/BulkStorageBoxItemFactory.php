@@ -13,7 +13,7 @@ $factory->define(BulkStorageBoxItem::class, function (Faker $faker) {
         'count' => $faker->randomNumber(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
-        'mounted_count' => $faker->randomNumber(),
+        'mounted_count' => 100,
         'put_on_at' => Carbon::now(),
 
         'commodity_id' => function () {
