@@ -2,24 +2,10 @@
 
 namespace App;
 
-use DB;
-use OwenIt\Auditing\Models\Audit as BaseAudit;
+use Illuminate\Database\Eloquent\Model;
 
-class Audit extends BaseAudit
+class Audit extends Model
 {
-    public static $tableExist = null;
-
-    protected $casts = [
-        'old_values' => 'json',
-        'new_values' => 'json',
-        // Note: Please do not add 'auditable_id' in here, as it will break non-integer PK models
-    ];
-
-    public function getTable(): string
-    {
-        return 'audits_month_' . date('Ym');
-    }
-
     public function getOldValuesAttribute()
     {
         return json_encode(
@@ -35,50 +21,4 @@ class Audit extends BaseAudit
             JSON_UNESCAPED_UNICODE
         );
     }
-
-    protected static function booted()
-    {
-        static::creating(function ($audit) {
-            $table = $audit->getTable();
-
-            if (Audit::$tableExist === null) {
-                $tableExists = DB::selectOne("select to_regclass('{$table}')");
-
-                Audit::$tableExist = $tableExists->to_regclass;
-            }
-
-            if (Audit::$tableExist === null) {
-                DB::statement("
-                    create table {$table}
-                    (
-                        id serial primary key,
-                        user_type      varchar(255),
-                        user_id        int8,
-                        event          varchar(255)                                    not null,
-                        auditable_id   varchar(255)                                    not null,
-                        auditable_type varchar(255)                                    not null,
-                        old_values     text,
-                        new_values     text,
-                        url            text,
-                        ip_address     inet,
-                        user_agent     varchar(1024),
-                        tags           varchar(255),
-                        created_at     timestamp(0),
-                        updated_at     timestamp(0)
-                    );
-                ");
-                DB::statement("
-                    create index {$table}_auditable_id_auditable_type_index
-                        on {$table} (auditable_id, auditable_type);
-                ");
-                DB::statement("
-                    create index {$table}_user_id_user_type_index
-                        on {$table} (user_id, user_type);
-                ");
-
-                Audit::$tableExist = true;
-            }
-        });
-    }
-
 }
