@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Helper;
+use App\User;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
 
@@ -43,8 +43,16 @@ class SyncUserState extends Command
         $users = $panel->getUsers();
 
         foreach ($users as $user) {
-            $this->line("->" . $user['id'] . ', ' . $user['status']);
-            \App\User::overwriteState($user['id'], $user['status']);
+            $info = "[" . date('Y-m-d H:i:s') . "] " . $user['id'] . ', ' . $user['status'];
+            $result = User::overwriteState($user['id'], $user['status']);
+
+            if ($result === false) {
+                $info .= ' - skipped';
+            } else {
+                $info .= ' - updated';
+            }
+
+            $this->info($info);
         }
     }
 }

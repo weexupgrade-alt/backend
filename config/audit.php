@@ -1,5 +1,7 @@
 <?php
 
+use App\Audit;
+
 return [
 
     /*
@@ -11,7 +13,7 @@ return [
     |
     */
 
-    'implementation' => OwenIt\Auditing\Models\Audit::class,
+    'implementation' => Audit::class,
 
     /*
     |--------------------------------------------------------------------------
