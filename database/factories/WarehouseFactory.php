@@ -1,6 +1,7 @@
 <?php
 
 use App\Warehouse;
+use App\WarehousesStorage;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -21,4 +22,14 @@ $factory->define(Warehouse::class, function (Faker $faker) {
         'type' => $faker->word(),
         'gmt_offset' => $faker->word(),
     ];
+})->afterCreating(Warehouse::class, function (Warehouse $warehouse, $faker){
+    for ($i = 1; $i <= 100 ; $i++){
+        factory(WarehousesStorage::class)->create(
+            [
+                'warehouse_id' => $warehouse->id,
+                'container_id' =>  $i
+            ]
+        );
+    }
+
 });

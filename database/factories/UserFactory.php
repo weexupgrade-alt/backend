@@ -16,3 +16,9 @@ $factory->define(User::class, function (Faker $faker) {
         "address" => "13542"
     ];
 });
+
+//->afterCreating(User::class, function (User  $user, $faker){
+//    factory(\App\Models\UserPanel\User::class)->create([
+//        'id' => $user->id
+//    ]);
+//});

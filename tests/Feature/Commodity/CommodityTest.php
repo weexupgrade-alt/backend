@@ -4,6 +4,7 @@ namespace Tests\Feature\Commodity;
 
 use App\Commodity;
 use App\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\ZiptoTestCase;
 
 
@@ -14,6 +15,8 @@ use Tests\Feature\ZiptoTestCase;
  */
 class CommodityTest extends ZiptoTestCase
 {
+    use RefreshDatabase;
+
     public $user;
     private $commodity;
 

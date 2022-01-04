@@ -19,6 +19,7 @@ class CommodityStorageManager extends ChargeManager
     private $today;
     // 执行扣费的周期(天)
     private $costTerm;
+    private $message;
 
     public function __construct(WarehousesStorageCommodity $currentStorage)
     {
@@ -71,9 +72,9 @@ class CommodityStorageManager extends ChargeManager
     {
         $totalPrice = $this->totalPrice();
 
-        $message = '仓库' . $this->getWarehouseCode() . ' 小包仓租扣费' . $this->chargeable->container->container_id;
+//        $message = '仓库' . $this->getWarehouseCode() . ' 小包仓租扣费' . $this->chargeable->container->container_id;
 
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
+        return $this->executeAtomicCharge($totalPrice, $this->message, null, null, null, true);
     }
 
     public function doChargeSuccess()
@@ -146,6 +147,9 @@ class CommodityStorageManager extends ChargeManager
                 $charge = round($originPrice * $volume * $this->chargeable->count, 2);
             }
         }
+
+        //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
+        $this->message = "{$commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$this->chargeable->count},仓租{$charge}";
 
         \Log::info('charge:' . $charge);
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
