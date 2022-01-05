@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\CommodityTypeTestCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
@@ -105,6 +106,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
 
+        CommodityTypeTestCommand::class,
     ];
 
     /**
