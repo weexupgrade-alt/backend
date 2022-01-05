@@ -19,13 +19,26 @@ class WarehouseEntryManager extends InventoryManager
     public function saveInventories()
     {
         $this->warehouseManager = new WarehouseManager();
-        $this->result = $this->warehouseManager->putAway(
-            $this->inventoryable->id,
-            $this->externalData['warehouse_id'],
-            $this->inventoryChangeCount,
-            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-            $this->meta
-        );
+         //TODO 灰度发布 功能是否上线的开关
+        $flag = true;
+        if($flag) {
+            $this->result = $this->warehouseManager->putAway(
+                $this->inventoryable->id,
+                $this->externalData['warehouse_id'],
+                $this->inventoryChangeCount,
+                InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+                $this->meta
+            );
+        }else {
+            $this->result = $this->warehouseManager->oldPutAway(
+                $this->inventoryable->id,
+                $this->externalData['warehouse_id'],
+                $this->inventoryChangeCount,
+                InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+                $this->meta
+            );
+        }
+
 
         return $this->result;
     }

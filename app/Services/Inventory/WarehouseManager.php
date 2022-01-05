@@ -103,6 +103,8 @@ class WarehouseManager
         return $res;
     }
 
+
+
     // 库存扣减
     public function outbound($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $noException = false)
     {
@@ -170,6 +172,109 @@ class WarehouseManager
 
 
         $container->deduceCount($count, $changeMethod, $remark);
+        // 剩余数量
+        $remainCount = $totalCount - $count;
+        $commodity = Commodity::find($commodityId);
+        if ($remainCount < $commodity->lower_than) {
+            MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than);
+        }
+
+        return true;
+    }
+
+
+    // 库存上架
+    public function oldPutAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $forceStack = false)
+    {
+        if ($forceStack === true) {
+            $stackResult = WarehouseStorageStack::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);
+
+            return [
+                'stack' => [
+                    'fitting_count' => $stackResult['fitting_count'],
+                    'container_id'  => $stackResult['container_id'],
+                ],
+            ];
+        }
+
+        //优先上架rack
+        $rackResult = WarehouseStorageRake::putAway($commodityId, $warehouseId, $count, $changeMethod, $remark);
+
+        if (!$rackResult) {
+            return null;
+        }
+
+        $res = [
+            'rack' => [
+                'fitting_count' => $rackResult['fitting_count'],
+                'container_id' => $rackResult['container_id']
+            ],
+        ];
+
+        //有未上架的商品
+        if (isset($rackResult['unfitting_count'])) {
+            $stackResult = WarehouseStorageStack::putAway($commodityId, $warehouseId, $rackResult['unfitting_count'], $changeMethod, $remark);
+            $res['stack'] = [
+                'container_id' => $stackResult['container_id'],
+                'fitting_count' => $stackResult['fitting_count']
+            ];
+        }
+
+        return $res;
+    }
+
+    // 库存扣减
+    public function oldOutbound($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $noException = false)
+    {
+        $rackContainer = WarehouseStorageRake::where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId)
+            ->first();
+        $stackContainer = WarehouseStorageStack::where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId)
+            ->first();
+
+        $rackCount = 0;
+        $totalCount = 0;
+
+        if ($rackContainer) {
+            $rackCount = $rackContainer->count;
+            $totalCount += $rackContainer->count;
+        }
+
+        if ($stackContainer) {
+            $totalCount += $stackContainer->count;
+        }
+
+        //库存不足
+        if ($totalCount < $count) {
+            $commodity = Commodity::find($commodityId);
+            MessageHelper::createInsufficientStorageMessage($commodity->user_id, $commodity->SKU);
+
+            if ($noException) {
+                return false;
+            } else {
+                throw new InventoryException('库存不足');
+            }
+        }
+
+        //扣减之后rack 货架上的数量
+        $remainRackCount = $rackCount - $count;
+
+        if ($remainRackCount >= 0) {
+            //从货架上扣除
+            $rackContainer->deduceCount($count, $changeMethod, $remark);
+        } else {
+            //货架全部扣除
+            if ($rackContainer) {
+                $rackContainer->deduceCount($rackCount, $changeMethod, $remark);
+            }
+
+            //扣除盒子里的
+            $stackContainer->deduceCount($count - $rackCount, $changeMethod, $remark);
+        }
+
+        $this->transferFromStackToRack($commodityId, $warehouseId);
+
         // 剩余数量
         $remainCount = $totalCount - $count;
         $commodity = Commodity::find($commodityId);
