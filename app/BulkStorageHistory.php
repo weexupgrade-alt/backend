@@ -56,17 +56,17 @@ class BulkStorageHistory extends Model implements Auditable
         return Carbon::now()->diffInDays($this->held_at) <= static::FREE_DAYS;
     }
 
-    public function fromCommodity()
+    public function isFromCommodity()
     {
         return $this->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
     }
 
-    public function fromReturn()
+    public function isFromReturn()
     {
         return $this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
     }
 
-    public function fromEntry()
+    public function isFromEntry()
     {
         return $this->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY;
     }
@@ -77,11 +77,12 @@ class BulkStorageHistory extends Model implements Auditable
         if ($this->chargeManager) {
             return $this->chargeManager;
         }
-        if ($this->fromReturn()) {
+        if ($this->isFromReturn()) {
             $this->chargeManager = new BulkStorageHistoryManager($this);
         } else {
             $this->chargeManager = new NewBulkStorageHistoryManager($this);
         }
+
         return $this->chargeManager;
     }
 

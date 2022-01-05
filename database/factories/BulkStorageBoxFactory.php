@@ -16,8 +16,6 @@ $factory->define(BulkStorageBox::class, function (Faker $faker) {
         'container_id' => function () {
             return factory(BulkWarehouseStorage::class)->create()->id;
         },
-        'tracking_no' => function () {
-            return factory(ReturnPlanEntryBox::class)->create()->trackingNumber;
-        },
+        'tracking_no' => $faker->word,
     ];
 });

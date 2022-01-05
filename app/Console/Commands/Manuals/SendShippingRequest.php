@@ -47,6 +47,21 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        $orders = \App\ReturnOrder::query()
+            ->where('state', 'confirmed')
+            ->where('created_at', '>=', '2021-01-01 00:00:00')
+            ->where('source', '!=', 'ali')
+            ->where('user_id', '!=', 82528)
+            ->get();
+        foreach ($orders as $order) {
+            $pricetable = $order->price_table;
+            if (isset($pricetable['error'])) continue;
+            if (!isset($pricetable['sum']) || $pricetable['sum'] <= 0) {
+                $this->line("{$order->id},{$order->orderId},{$order->created_at}没有价格");
+            }
+        }
+        exit();
+
         $orders = \App\OutboundOrder::query()
             ->where('state', 'uncharged')
             ->where('shipping_channel_key', 'ZIPTO_EXP')

@@ -58,6 +58,33 @@ class WarehousesStorageCommodity extends Model implements Auditable
         return ceil($seconds / 86400);
     }
 
+    /*
+     * 根据当前库龄，及货物类型，到价格表中查找当天单价
+     */
+    public function getCurrentPrice(){
+
+        //获取货物类型
+        $commodityType = $this->container->commodity->getCommodityType();
+
+        //价格表配置文件
+        $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
+        $priceTable = Helper::readCsv($priceTableFilePath);
+        foreach ($priceTable as $record) {
+            $dayRange = $record['days'];
+            $mather = new RangeMatcher($dayRange);
+
+            if ($mather->matching($this->putOnDays())) {
+                try {
+                    $commodityType = trim(strtolower($commodityType));
+                    $originPrice = $record[$commodityType] ?? $record[$commodityType];
+                    return $originPrice;
+                } catch (\ErrorException $e) {
+                    throw new LogicException('Cant find price of commodity type ' . $commodityType);
+                }
+            }
+        }
+        return 0;
+    }
 
     public function chargeDetails()
     {

@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Console\Commands\Charge20;
+
+use App\BulkCommodity;
+use App\Commodity;
+use App\Helper;
+use Illuminate\Console\Command;
+
+/**
+ * Class CommodityTypeTestCommand
+ * @package App\Console\Commands
+ * 随机货物类型测试脚本
+ */
+class CommodityTypeTestCommand extends Command
+{
+    protected $signature = 'commodity-type:run';
+
+    protected $description = '测试货物类型';
+
+
+    public function handle()
+    {
+        Helper::writeLog('commodity-type-test', '----随机测试100个小包产品-----');
+        for ($i = 0 ; $i < 100 ; $i ++ ){
+            $commodity = factory(Commodity::class)->make([
+                'user_id' => 81001,
+            ]);
+            $type = $commodity->getCommodityType();
+            $log = "weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
+            Helper::writeLog('commodity-type-test', $log);
+        }
+
+        Helper::writeLog('commodity-type-test', '----随机测试100个大包产品-----');
+        for ($i = 0 ; $i < 100 ; $i ++ ){
+            $commodity = factory(BulkCommodity::class)->make([
+                'user_id' => 81001,
+            ]);
+            $type = $commodity->getCommodityType();
+            $log = "weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
+            Helper::writeLog('commodity-type-test', $log);
+        }
+
+    }
+}
