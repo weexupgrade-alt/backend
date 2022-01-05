@@ -4,13 +4,11 @@ namespace App\Services\Charge\Manager;
 
 use App\Helper;
 use App\InventoryLog;
-use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
-use LogicException;
 
 class CommodityStorageManager extends ChargeManager
 {
@@ -82,9 +80,9 @@ class CommodityStorageManager extends ChargeManager
         $this->refreshPaidAt();
     }
 
+
     public function getStorageCharge()
     {
-
         $releasedAt = $this->chargeable->released_at;
         if ($releasedAt) {
             Feishu::sendNotifyText("released_at coomodity storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
@@ -124,29 +122,11 @@ class CommodityStorageManager extends ChargeManager
         //小包库龄
         $putOndays = $this->chargeable->putOnDays();
 
-        //价格表配置文件
-        $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
-        $priceTable = Helper::readCsv($priceTableFilePath);
-        $charge = null;
         $volume = $commodity->volume('m');
 
-        foreach ($priceTable as $record) {
-            $dayRange = $record['days'];
+        $originPrice = $this->chargeable->getCurrentPrice();
 
-            $mather = new RangeMatcher($dayRange);
-
-            if ($mather->matching($putOndays)) {
-
-                try {
-                    $commodityType = trim(strtolower($commodityType));
-                    $originPrice = $record[$commodityType] ?? $record[$commodityType];
-                } catch (\ErrorException $e) {
-                    throw new LogicException('Cant find price of commodity type ' . $commodityType);
-                }
-
-                $charge = round($originPrice * $volume * $this->chargeable->count, 2);
-            }
-        }
+        $charge = round($originPrice * $volume * $this->chargeable->count, 2);
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
         $this->message = "{$commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$this->chargeable->count},仓租{$charge}";
