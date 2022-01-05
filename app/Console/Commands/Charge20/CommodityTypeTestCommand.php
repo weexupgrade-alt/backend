@@ -23,7 +23,7 @@ class CommodityTypeTestCommand extends Command
     public function handle()
     {
         Helper::writeLog('commodity-type-test', '----随机测试100个小包产品-----');
-        for ($i = 0 ; $i < 1 ; $i ++ ){
+        for ($i = 0 ; $i < 100 ; $i ++ ){
             $commodity = factory(Commodity::class)->create([
                 'user_id' => 81001,
                 'SKU' => 'STORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
@@ -35,7 +35,7 @@ class CommodityTypeTestCommand extends Command
         }
 
         Helper::writeLog('commodity-type-test', '----随机测试100个大包产品-----');
-        for ($i = 0 ; $i < 1 ; $i ++ ){
+        for ($i = 0 ; $i < 100 ; $i ++ ){
             $commodity = factory(BulkCommodity::class)->create([
                 'user_id' => 81001,
                 'SKU' => 'STORAGE_20_BULK_TEST_'. Carbon::now()->toDateString()  . '_' .  $i,
