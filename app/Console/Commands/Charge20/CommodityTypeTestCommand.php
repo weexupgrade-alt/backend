@@ -5,6 +5,7 @@ namespace App\Console\Commands\Charge20;
 use App\BulkCommodity;
 use App\Commodity;
 use App\Helper;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 /**
@@ -22,24 +23,26 @@ class CommodityTypeTestCommand extends Command
     public function handle()
     {
         Helper::writeLog('commodity-type-test', '----随机测试100个小包产品-----');
-        for ($i = 0 ; $i < 100 ; $i ++ ){
-            $commodity = factory(Commodity::class)->make([
+        for ($i = 0 ; $i < 1 ; $i ++ ){
+            $commodity = factory(Commodity::class)->create([
                 'user_id' => 81001,
+                'SKU' => 'STORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
+
             ]);
             $type = $commodity->getCommodityType();
-            $log = "weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
+            $log = "sku: {$commodity->SKU}, weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}, 小包";
             Helper::writeLog('commodity-type-test', $log);
         }
 
         Helper::writeLog('commodity-type-test', '----随机测试100个大包产品-----');
-        for ($i = 0 ; $i < 100 ; $i ++ ){
-            $commodity = factory(BulkCommodity::class)->make([
+        for ($i = 0 ; $i < 1 ; $i ++ ){
+            $commodity = factory(BulkCommodity::class)->create([
                 'user_id' => 81001,
+                'SKU' => 'STORAGE_20_BULK_TEST_'. Carbon::now()->toDateString()  . '_' .  $i,
             ]);
             $type = $commodity->getCommodityType();
-            $log = "weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
+            $log = "sku: {$commodity->SKU},  weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}, 大宗";
             Helper::writeLog('commodity-type-test', $log);
         }
-
     }
 }
