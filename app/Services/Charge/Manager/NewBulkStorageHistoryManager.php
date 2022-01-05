@@ -6,12 +6,10 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\Helper;
-use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
 use Carbon\Carbon;
-use LogicException;
 
 class NewBulkStorageHistoryManager extends ChargeManager
 {
@@ -147,10 +145,6 @@ class NewBulkStorageHistoryManager extends ChargeManager
                 'boxIds' => $boxIds
             ];
         }else {
-            //价格表配置文件
-            $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
-            $priceTable = Helper::readCsv($priceTableFilePath);
-
             $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
             $calc_process = [];
             foreach($items as $item) {
@@ -172,27 +166,12 @@ class NewBulkStorageHistoryManager extends ChargeManager
                     'count' => $item->mounted_count,
                 ];
 
-                foreach ($priceTable as $record) {
-                    $dayRange = $record['days'];
+                $originPrice = $item->getCurrentPrice();
+                Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId .'[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . round($originPrice, 2) * $volume * $item->mounted_count);
+                $charge += round($originPrice, 2) * $volume * $item->mounted_count;
 
-                    $mather = new RangeMatcher($dayRange);
-
-                    if ($mather->matching($putOndays)) {
-
-                        try {
-                            $commodityType = trim(strtolower($commodityType));
-                            $originPrice = $record[$commodityType] ?? $record[$commodityType];
-                        } catch (\ErrorException $e) {
-                            throw new LogicException('Cant find price of bulk commodity type ' . $commodityType);
-                        }
-
-                        Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId .'[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . round($originPrice, 2) * $volume * $item->mounted_count);
-                        $charge += round($originPrice, 2) * $volume * $item->mounted_count;
-
-                        //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
-                        $this->newMessage[$item->commodity->id] = "{$item->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$item->mounted_count},仓租{$charge}";
-                    }
-                }
+                //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
+                $this->newMessage[$item->commodity->id] = "{$item->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$item->mounted_count},仓租{$charge}";
             }
         }
 

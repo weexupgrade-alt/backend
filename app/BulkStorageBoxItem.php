@@ -69,4 +69,35 @@ class BulkStorageBoxItem extends Model implements Auditable
         $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
         return ceil($seconds / 86400);
     }
+
+    /*
+     * 根据当前库龄，及货物类型，到价格表中查找当天单价
+    */
+    public function getCurrentPrice()
+    {
+        //价格表配置文件
+        $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
+        $priceTable = Helper::readCsv($priceTableFilePath);
+        $commodityType = $this->commodity->getCommodityType();
+
+        foreach ($priceTable as $record) {
+            $dayRange = $record['days'];
+
+            $mather = new RangeMatcher($dayRange);
+
+            if ($mather->matching($this->putOnDays())) {
+
+                try {
+
+                    $commodityType = trim(strtolower($commodityType));
+                    $originPrice = $record[$commodityType] ?? $record[$commodityType];
+                    return $originPrice;
+                } catch (\ErrorException $e) {
+                    throw new LogicException('Cant find price of bulk commodity type ' . $commodityType);
+                }
+            }
+        }
+        return 0;
+    }
+
 }
