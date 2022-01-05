@@ -10,7 +10,7 @@ $factory->define(WarehousesStorageCommodity::class, function (Faker $faker) {
     $now = Carbon::now();
     return [
         'count' => $faker->randomNumber(),
-        'put_on_at' => $faker->randomElement([ //根据价格表，从几个库龄区间中选择
+        'put_on_at' => $faker->randomElement([ //根据价格表，从几个库龄区间中随机选择一个
             $now->subDays($faker->numberBetween(0,30)),
             $now->subDays($faker->numberBetween(31,60)),
             $now->subDays($faker->numberBetween(61,90)),
