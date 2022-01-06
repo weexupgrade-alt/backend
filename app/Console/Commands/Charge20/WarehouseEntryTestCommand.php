@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Charge20;
 
+use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Helper;
 use App\WarehouseEntry;
@@ -19,7 +20,7 @@ class WarehouseEntryTestCommand extends Command
 {
     protected $signature = 'test:warehouse-entry';
 
-    protected $description = '测试头程上架';
+    protected $description = '测试小包头程上架';
 
 
     public function handle()
@@ -32,8 +33,10 @@ class WarehouseEntryTestCommand extends Command
             $warehouseEntry = factory(WarehouseEntry::class)->create([
                 'user_id' => 81001,
                 'warehouse_id' => $commodity->warehouse_id,
-                'state' => 'sorted'
             ]);
+
+            $warehouseEntry->state = 'on_shelves';
+            $warehouseEntry->save();
 
             $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
                 'entry_id' => $warehouseEntry->id
@@ -47,9 +50,10 @@ class WarehouseEntryTestCommand extends Command
 
             try {
                 $containerStandard = null;
+                // $temp =  json_encode();
                 $params = [
                     [
-                        'id' => 5,
+                        'id' => $commodity->id,
                         'count' => 10,
                         'unqualified_count' => 0,
                         'boxid' => $warehouseEntryBox->id
@@ -60,10 +64,10 @@ class WarehouseEntryTestCommand extends Command
 
                 $res = current($res);
                 $time = Carbon::now()->toDateTimeString();
-                $log = "entryId: {$warehouseEntry->entryId}, 上架时间: {$time}, 上架储位: {$res->container_id}, 上架数量: {$res->fitting_count}";
+                $log = "entryId: {$warehouseEntry->entryId}, 上架商品: 上架时间: {$time}, 上架储位: {$res['rack']['container_id']}, 上架数量: {$res['rack']['fitting_count']}";
                 Helper::writeLog('warehouse-entry-test', $log);
             } catch (\Exception $exception) {
-                Helper::writeLog('warehouse-entry-test-error', $exception->getMessage());
+                Helper::writeLog('warehouse-entry-test-error', $exception->getFile() . ':' . $exception->getLine() . ':' . $exception->getMessage());
             }
         }
     }
