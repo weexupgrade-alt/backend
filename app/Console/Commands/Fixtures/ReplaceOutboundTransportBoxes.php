@@ -18,7 +18,7 @@ class ReplaceOutboundTransportBoxes extends Command
      *
      * @var string
      */
-    protected $signature = 'fixtures:replace-outbound-transport-boxes  {--envIn=0} ';
+    protected $signature = 'fixtures:replace-outbound-transport-boxes  {--envIn=0} {--toSave=0}';
 
     /**
      * The console command description.
@@ -44,46 +44,61 @@ class ReplaceOutboundTransportBoxes extends Command
      */
     public function handle()
     {
-        /*$testData=[
+        $testData=[
             'toDisableBoxes' => true, //是否把替换下来的头程箱子置为弃用状态
-            'orderId'=>'B810012201050001', //
-            'userId'=>81001, //和orderId必须匹配，这样可以防止环境输错
+            'orderId'=>'B810012201060002', //
+            'orderNumId'=>763, //和orderId必须匹配，防止环境错误
+            'userId'=>81001,
+            'originBoxes'=>[
+                1492,
+                1493,
+                1494,
+                1495,
+                1504,
+                1505,
+                1506,
+            ],
             'replaceBoxes'=>[  //
-                1479,
-                1480,
-                1481,
             ],
         ];
-        $productionData=[
+        /*$productionData=[
             'toDisableBoxes' => true, //是否把替换下来的头程箱子置为弃用状态
-            'orderId'=>'B823732110280003',
-            'userId'=>82373, //和orderId必须匹配，这样可以防止环境输错
+            'orderId'=>'B823732112030002',
+            'orderNumId'=>482560, //和orderId必须匹配，防止环境错误
+            'userId'=>82373,
+            'originBoxes'=>[
+                316135,316136,316137,316138,316139,316140,316141,316142,316143,316144,316145,316146,316147,316148,316149,316150,316151,316152,316153,316154,316155,316156,
+                312758,312759,312760,312761,312762,312763,312764,312765,312766,312767,312768,312769,312770,312771,312772,312773,312774,312775,312776,312777,312778,312779,312780,312781,312782,312643,312644,312645,312646,312647,312648,312649,312650,312651,315589,315590,315591,315592,315593,315594,315595,315596,315597,315598,315599,315600,315601,315602,315603,
+            ],
             'replaceBoxes'=>[
-                314350,
-                314327,
-                314338,
-                314339,
-                314340,
-                314341,
-                314342,
-                314343,
-                314344,
-                314345,
-                314346,
-                314347,
-                314348,
-                314349
+                315155,315156,315157,315158,315159,315160,315161,315162,315163,315142,315143,315144,315145,315146,315147,315148,315149,315150,315151,315152,315153,315154,
+                315840,315841,315842,315843,315844,315845,315846,315847,315848,315849,315850,315851,315852,315853,315854,315855,315856,315857,315858,315859,315860,315861,315862,315863,315864,315865,315866,315867,315868,315869,315870,315871,315872,315873,315874,315875,315876,315877,315878,315879,315880,315881,315882,315883,315884,315885,315886,315887,315888,
             ],
         ];*/
         $data = $this->option('envIn') === 'production' ? $productionData : $testData;
+        $toSave = $this->option('toSave') === 'SaveSaveSave' ? true : false;
+        if (count($data['replaceBoxes']) !== count(array_unique($data['replaceBoxes']))) {
+            throw new \Exception('data replaceBoxes not unique.');
+        }
+        if (count($data['originBoxes']) !== count(array_unique($data['originBoxes']))) {
+            throw new \Exception('data originBoxes not unique.');
+        }
+        if(!empty(array_intersect($data['replaceBoxes'], $data['originBoxes']))) {
+            throw new \Exception('replaceBoxes and originBoxes has intersection.');
+        }
+        if(count($data['replaceBoxes']) !== count($data['originBoxes'])) {
+            throw new \Exception('replaceBoxes count not equal to originBoxes count.');
+        }
 
-
-        \DB::transaction(function () use ($data) {
+        \DB::transaction(function () use ($data, $toSave) {
             $order = BulkOutboundOrder::where('orderId', $data['orderId'])->first();
             $this->comment('START to deal with order:'.json_encode([$order->orderId, $order->user_id, $order->transport_meta]));
-            Helper::writeLog('debug', 'START to deal with order:'.json_encode([$order->orderId, $order->user_id, $order->transport_meta]));
+            Helper::writeLog('replaceOutboundTransportBoxes', 'START to deal with order:'.json_encode([$order->orderId, $order->user_id, $order->transport_meta]));
             if (!$order || (!$order->isState(BulkOutboundOrder::STATE_UNCHARGED) && !$order->isState(BulkOutboundOrder::STATE_CHARGING))) {
                 throw new \Exception('order state not right.'.$order->id);
+            }
+            if ($order->id !== $data['orderNumId']) {
+                throw new \Exception('order numeric ID not matched.'.$order->id);
             }
             if ($order->user_id !== $data['userId']) {
                 throw new \Exception('order userId not right.'.$order->user_id);
@@ -102,19 +117,24 @@ class ReplaceOutboundTransportBoxes extends Command
             }
 
             foreach($replaceBoxes as $_b) {
-                Helper::writeLog('debug', 'REPLACE BOX get|'. $_b->id);
-            }
-            if(count($replaceBoxes) !== count($oldTransportMeta['boxes'])) {
-                throw new \Exception('$replaceBoxes not equal to $oldTransportMeta count.'.count($oldTransportMeta['boxes']));
+                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACE BOX get|'. $_b->id);
             }
 
             $newTransportMeta = $oldTransportMeta;
             $newTransportMeta['boxes'] = [];
+            $replaceIndex = 0;
+            $oldBoxesIds = [];
             for($i=0;$i<count($oldTransportMeta['boxes']);$i++) {
-                $_rpBoxOrig = $replaceBoxes[$i]->toArray();
                 $oldBox = $oldTransportMeta['boxes'][$i];
-                Helper::writeLog('debug', 'start re BOX old | '. json_encode($oldBox));
-                Helper::writeLog('debug', 'start re BOX new | '.$_rpBoxOrig['id']);
+                $oldBoxesIds[] = $oldBox['box_id'];
+                if(!in_array($oldBox['box_id'], $data['originBoxes'])) {
+                    $newTransportMeta['boxes'][$i]=$oldBox;
+                    continue;
+                }
+
+                $_rpBoxOrig = $replaceBoxes[$replaceIndex]->toArray();
+                //Helper::writeLog('replaceOutboundTransportBoxes', 'start re BOX old | '. json_encode($oldBox));
+                //Helper::writeLog('replaceOutboundTransportBoxes', 'start re BOX new | '.$_rpBoxOrig['id']);
 
                 $replaceBox = ['items'=>[]]; //TODO 目前只做一个items的box，以后有多个要改代码
                 $replaceBox['items'][]=[
@@ -134,16 +154,16 @@ class ReplaceOutboundTransportBoxes extends Command
                     throw new \Exception('items diff wrong| '.json_encode($itemsDiff));
                 }
                 if($replaceBox['entryId']!==$oldBox['entryId']) {
-                    throw new \Exception('box diff wrong| '.json_encode($replaceBox).''.json_encode($oldBox));
+                    //throw new \Exception('box diff wrong| '.json_encode($replaceBox).''.json_encode($oldBox));
                 }
                 if(count($replaceBox['items']) !== count($oldBox['items'])) {
                     throw new \Exception('items count not equal| '.count($replaceBox['items']));
                 }
 
-                Helper::writeLog('debug', 'REPLACING BOX old | '. json_encode($oldBox));
-                Helper::writeLog('debug', 'REPLACING BOX new | '.json_encode($replaceBox));
+                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACING BOX old | '. json_encode($oldBox));
+                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACING BOX new | '.json_encode($replaceBox));
 
-                $this->_checkReplaceBox($replaceBoxes[$i], $order);
+                $this->_checkReplaceBox($replaceBoxes[$replaceIndex], $order);
 
                 if($data['toDisableBoxes']===true) {
                     if($replaceBox['box_id'] != $oldBox['box_id']) { //没有实际替换的就不必弃用
@@ -151,15 +171,25 @@ class ReplaceOutboundTransportBoxes extends Command
                     }
                 }
                 $newTransportMeta['boxes'][$i]=$replaceBox;
+                $replaceIndex++;
+            }
+
+            if(!empty(array_intersect($data['replaceBoxes'], $oldBoxesIds))) {
+                throw new \Exception('replaceBoxes and oldBoxesIds has intersection.');
+            }
+            if(count(array_intersect($data['originBoxes'], $oldBoxesIds)) !== count($data['originBoxes'])) {
+                throw new \Exception('target originBoxes not all in oldBoxesIds.');
             }
 
             $tmpMeta = $order->transport_meta;
             $tmpMeta[0] = $newTransportMeta;
             $order->transport_meta = $tmpMeta;
-            $order->save();
-
             $this->comment('END to deal with order:'.json_encode($order->transport_meta));
-            Helper::writeLog('debug', 'END to deal with order:'.json_encode($order->transport_meta));
+            Helper::writeLog('replaceOutboundTransportBoxes', 'END to deal with order:'.json_encode($order->transport_meta));
+
+            if(true !== $toSave) throw new \Exception('End but No Save.');
+            $order->save();
+            Helper::writeLog('replaceOutboundTransportBoxes', 'REALLY SAVED!');
         });
     }
 
@@ -191,6 +221,6 @@ class ReplaceOutboundTransportBoxes extends Command
             }
         }
 
-        Helper::writeLog('debug', 'REPLACING storage | '.json_encode($stBox));
+        Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACING storage | '.json_encode($stBox));
     }
 }
