@@ -6,6 +6,7 @@ use App\BulkWarehouseEntry;
 use App\Console\Commands\Charge20\BulkWarehouseEntryTestCommand;
 use App\Console\Commands\Charge20\CommodityChargeTestCommand;
 use App\Console\Commands\Charge20\CommodityTypeTestCommand;
+use App\Console\Commands\Charge20\OutboundOrderTestCommand;
 use App\Console\Commands\Charge20\WarehouseEntryTestCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
@@ -113,7 +114,8 @@ class Kernel extends ConsoleKernel
         CommodityTypeTestCommand::class,
         CommodityChargeTestCommand::class,
         WarehouseEntryTestCommand::class,
-        BulkWarehouseEntryTestCommand::class
+        BulkWarehouseEntryTestCommand::class,
+        OutboundOrderTestCommand::class
     ];
 
     /**

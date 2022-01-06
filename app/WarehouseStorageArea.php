@@ -132,6 +132,8 @@ abstract class WarehouseStorageArea extends Model
                 return $this->deduceCount($leftCount, $changeMethod, $remark);
             }
 
+        $log = "{$remark}, 出库数量 : {$count},  出库时间: {$log->created_at->format('Y-m-d H:i:s')}, 出库位置: {$log->containerId} : {$log->storage_area}, 上架时间: {$storageCommodity->put_on_at}";
+        Helper::writeLog('outbound-order-test', $log);
         });
     }
 

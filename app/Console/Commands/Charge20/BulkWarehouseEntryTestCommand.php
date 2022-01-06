@@ -17,7 +17,7 @@ use Illuminate\Console\Command;
 /**
  * Class CommodityTypeTestCommand
  * @package App\Console\Commands
- * 随机货物类型测试脚本
+ * 大宗头程上架测试脚本
  */
 class BulkWarehouseEntryTestCommand extends Command
 {
