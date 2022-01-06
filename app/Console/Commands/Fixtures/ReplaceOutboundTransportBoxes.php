@@ -44,13 +44,14 @@ class ReplaceOutboundTransportBoxes extends Command
      */
     public function handle()
     {
-        $testData=[
+        /*$testData=[
             'toDisableBoxes' => true, //是否把替换下来的头程箱子置为弃用状态
-            'orderId'=>'B810012112250003', //
+            'orderId'=>'B810012201050001', //
             'userId'=>81001, //和orderId必须匹配，这样可以防止环境输错
             'replaceBoxes'=>[  //
-                //1453,
-                1465,
+                1479,
+                1480,
+                1481,
             ],
         ];
         $productionData=[
@@ -58,9 +59,22 @@ class ReplaceOutboundTransportBoxes extends Command
             'orderId'=>'B823732110280003',
             'userId'=>82373, //和orderId必须匹配，这样可以防止环境输错
             'replaceBoxes'=>[
-                0,
+                314350,
+                314327,
+                314338,
+                314339,
+                314340,
+                314341,
+                314342,
+                314343,
+                314344,
+                314345,
+                314346,
+                314347,
+                314348,
+                314349
             ],
-        ];
+        ];*/
         $data = $this->option('envIn') === 'production' ? $productionData : $testData;
 
 
@@ -79,11 +93,18 @@ class ReplaceOutboundTransportBoxes extends Command
             }
 
             $oldTransportMeta = $order->transport_meta[0]; //TODO 目前只替换第一个delivery,后面有需要再改代码
-            $query = BulkWarehouseEntryBox::query()->with('entry')->with('items')->with('items.commodity')
-                ->whereIn('id', $data['replaceBoxes']);
-            $replaceBoxes = $query->get();
-            //Helper::writeLog('debug', 'REPLACE BOXES |'. json_encode($replaceBoxes));
-            if($replaceBoxes->count() !== count($oldTransportMeta['boxes'])) {
+
+            $replaceBoxes = [];
+            foreach($data['replaceBoxes'] as $_bid) { //保证顺序
+                $query = BulkWarehouseEntryBox::query()->with('entry')->with('items')->with('items.commodity')
+                    ->where('id', $_bid);
+                $replaceBoxes[] = $query->first();
+            }
+
+            foreach($replaceBoxes as $_b) {
+                Helper::writeLog('debug', 'REPLACE BOX get|'. $_b->id);
+            }
+            if(count($replaceBoxes) !== count($oldTransportMeta['boxes'])) {
                 throw new \Exception('$replaceBoxes not equal to $oldTransportMeta count.'.count($oldTransportMeta['boxes']));
             }
 
@@ -92,6 +113,8 @@ class ReplaceOutboundTransportBoxes extends Command
             for($i=0;$i<count($oldTransportMeta['boxes']);$i++) {
                 $_rpBoxOrig = $replaceBoxes[$i]->toArray();
                 $oldBox = $oldTransportMeta['boxes'][$i];
+                Helper::writeLog('debug', 'start re BOX old | '. json_encode($oldBox));
+                Helper::writeLog('debug', 'start re BOX new | '.$_rpBoxOrig['id']);
 
                 $replaceBox = ['items'=>[]]; //TODO 目前只做一个items的box，以后有多个要改代码
                 $replaceBox['items'][]=[
