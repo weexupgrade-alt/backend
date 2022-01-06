@@ -408,6 +408,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $log->user_id = $item->commodity->user_id;
 
 
+
+
                 // 满足扣减条件
                 if ($itemRemainCount >= 0) {
                     $logMeta['count'] = $remainNeedCount;
@@ -434,6 +436,11 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $box->tryRelease();
                     }
                     $container->tryRelease();
+
+                    $log = "出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
+                        上架时间: {$item->put_on_at}
+                    ";
+                    Helper::writeLog('bulk-outbound-order-test', $log);
                     break;
                 } else {
                     $logMeta['count'] = $item->mounted_count;
@@ -462,6 +469,11 @@ class BulkWarehouseStorage extends Model implements Auditable
                     // 尝试释放tracking和container
                     $box->tryRelease();
                     $container->tryRelease();
+
+                    $log = "出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
+                        上架时间: {$item->put_on_at}
+                    ";
+                    Helper::writeLog('bulk-outbound-order-test', $log);
                     continue;
                 }
             }
