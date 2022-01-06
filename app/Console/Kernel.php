@@ -2,6 +2,8 @@
 
 namespace App\Console;
 
+use App\BulkWarehouseEntry;
+use App\Console\Commands\Charge20\BulkWarehouseEntryTestCommand;
 use App\Console\Commands\Charge20\CommodityChargeTestCommand;
 use App\Console\Commands\Charge20\CommodityTypeTestCommand;
 use App\Console\Commands\Charge20\WarehouseEntryTestCommand;
@@ -110,7 +112,8 @@ class Kernel extends ConsoleKernel
         //测试脚本
         CommodityTypeTestCommand::class,
         CommodityChargeTestCommand::class,
-        WarehouseEntryTestCommand::class
+        WarehouseEntryTestCommand::class,
+        BulkWarehouseEntryTestCommand::class
     ];
 
     /**
