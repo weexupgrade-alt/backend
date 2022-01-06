@@ -1,13 +1,13 @@
 <?php
 
-use App\BulkWarehouseEntry;
 use App\User;
 use App\Warehouse;
+use App\WarehouseEntry;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(BulkWarehouseEntry::class, function (Faker $faker) {
+$factory->define(WarehouseEntry::class, function (Faker $faker) {
     return [
         'entryId' => $faker->word(),
         'trackingNumber' => $faker->word(),

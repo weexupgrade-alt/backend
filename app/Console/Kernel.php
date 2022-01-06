@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Console\Commands\Charge20\CommodityChargeTestCommand;
 use App\Console\Commands\Charge20\CommodityTypeTestCommand;
+use App\Console\Commands\Charge20\WarehouseEntryTestCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
@@ -106,9 +107,10 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\InitWarehousesStorage::class,
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
-
+        //测试脚本
         CommodityTypeTestCommand::class,
-        CommodityChargeTestCommand::class
+        CommodityChargeTestCommand::class,
+        WarehouseEntryTestCommand::class
     ];
 
     /**
