@@ -47,27 +47,28 @@ class SendShippingRequest extends Command
      */
     public function handle()
     {
+        ini_set('memory_limit', '8G');
+
         $orders = \App\OutboundOrder::query()
-            ->where('state', 'uncharged')
-            ->where('shipping_channel_key', 'ZIPTO_EXP')
-            ->orderBy('charged_failed_at', 'desc')
+            ->where('state', 'finished')
+            ->whereNotNull('actual_weight')
+            ->where('created_at', '>=', '2021-01-01 00:00:00')
+            ->where('created_at', '<', '2022-01-01 00:00:00')
             ->orderBy('id', 'desc')
+            ->skip(0)
+            ->take(150000)
             ->get();
 
-        foreach ($orders as $order) {
-            try {
-                $order->charge();
-            } catch (\Exception $ex) {
-                $order->charged_error = $ex->getMessage();
+        foreach ($orders as $key => $order) {
+            $actualWeight = new \App\WeightConverter($order->actual_weight, 'g');
+            $itemsWeight = new \App\WeightConverter($order->itemsWeight(), 'g');
+
+            if ($actualWeight->getWeightInUnit('lb') > 50 && $itemsWeight->getWeightInUnit('lb') < 50) {
+                $this->line($order->id . ',' . $order->orderId . ',' . $actualWeight->getWeightInUnit('lb') . ',' . $itemsWeight->getWeightInUnit('lb') . ',少收超重附加费');
             }
-            if (!$order->charged_failed_at) {
-                try {
-                    $order->getShippingPrice();
-                } catch (\Exception $ex) {
-                    $order->charged_error = $ex->getMessage();
-                }
+            if ($actualWeight->getWeightInUnit('lb') < 50 && $itemsWeight->getWeightInUnit('lb') > 50) {
+                $this->line($order->id . ',' . $order->orderId . ',' . $actualWeight->getWeightInUnit('lb') . ',' . $itemsWeight->getWeightInUnit('lb') . ',多收超重附加费');
             }
-            $this->line($order->id . ',' . $order->orderId . ',' . $order->shipping_channel_key . ',' . $order->user_id . ',' . $order->charged_error . ',' . $order->state . ',' . $order->created_at . ',' . $order->warehouse_id);
         }
         exit();
 
