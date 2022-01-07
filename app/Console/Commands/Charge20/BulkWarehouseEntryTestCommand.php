@@ -48,7 +48,8 @@ class BulkWarehouseEntryTestCommand extends Command
             $WarehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
                 'commodity_id' => $commodity->id,
                 'box_id' => $warehouseEntryBox->id,
-                'mounted_count' => 10
+                'mounted_count' => 0,
+                'count' => 10,
             ]);
 
             try {
@@ -69,6 +70,7 @@ class BulkWarehouseEntryTestCommand extends Command
                 $log = "大宗头程 entryId: {$warehouseEntry->entryId}, 上架时间: {$time}, 上架储位: {$res->container_id}, 上架数量: 10";
                 Helper::writeLog('charge-20-test-log', $log);
             } catch (\Exception $exception) {
+                dd($exception);
                 Helper::writeLog('bulk-warehouse-entry-test-error', $exception->getFile() . ':' . $exception->getLine() . ':' . $exception->getMessage());
             }
         }
