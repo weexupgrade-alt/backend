@@ -30,8 +30,8 @@ class CommodityTypeTestCommand extends Command
                 'SKU' => 'STORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
             ]);
             $type = $commodity->getCommodityType();
-            $log = "小包, created_at:{$commodity->created_at},sku: {$commodity->SKU}, weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
-            Helper::writeLog('commodity-type-test', $log);
+            $log = "创建小包商品: sku: {$commodity->SKU}, weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}, 小包";
+            Helper::writeLog('charge-20-test-log', $log);
         }
 
         Helper::writeLog($logfile, '----随机测试100个大包产品-----');
@@ -41,8 +41,8 @@ class CommodityTypeTestCommand extends Command
                 'SKU' => 'STORAGE_20_BULK_TEST_'. Carbon::now()->toDateString()  . '_' .  $i,
             ]);
             $type = $commodity->getCommodityType();
-            $log = "大宗,created_at:{$commodity->created_at},sku: {$commodity->SKU},  weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
-            Helper::writeLog('commodity-type-test', $log);
+            $log = "创建大宗商品: sku: {$commodity->SKU},  weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
+            Helper::writeLog('charge-20-test-log', $log);
         }
     }
 }
