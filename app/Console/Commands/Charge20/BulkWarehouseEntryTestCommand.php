@@ -6,11 +6,7 @@ use App\BulkCommodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
-use App\Commodity;
 use App\Helper;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
@@ -21,7 +17,7 @@ use Illuminate\Console\Command;
  */
 class BulkWarehouseEntryTestCommand extends Command
 {
-    protected $signature = 'test:bulk-warehouse-entry';
+    protected $signature = 'test:4-bulk-warehouse-entry';
 
     protected $description = '测试大宗头程上架';
 

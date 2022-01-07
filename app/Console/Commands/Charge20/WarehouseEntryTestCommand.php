@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Charge20;
 
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Helper;
 use App\WarehouseEntry;
@@ -18,7 +17,7 @@ use Illuminate\Console\Command;
  */
 class WarehouseEntryTestCommand extends Command
 {
-    protected $signature = 'test:warehouse-entry';
+    protected $signature = 'test:4-warehouse-entry';
 
     protected $description = '测试小包头程上架';
 

@@ -2,17 +2,12 @@
 
 namespace App\Console\Commands\Charge20;
 
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Helper;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\PackingMaterial;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 /**
@@ -22,7 +17,7 @@ use Illuminate\Console\Command;
  */
 class OutboundOrderTestCommand extends Command
 {
-    protected $signature = 'test:outbound-order';
+    protected $signature = 'test:5-outbound-order';
 
     protected $description = '测试小包出库单';
 
@@ -52,8 +47,6 @@ class OutboundOrderTestCommand extends Command
             $orderAddress = factory(OrderAddress::class)->create([
                 'orderable_id' => $outboundOrder->id,
             ]);
-
-
 
             try {
                 $order = OutboundOrder::decideTrashed()->find($outboundOrder->id);

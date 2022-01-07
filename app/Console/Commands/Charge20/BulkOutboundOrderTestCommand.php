@@ -8,17 +8,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkWarehouseEntry;
-use App\Commodity;
 use App\Helper;
-use App\OrderAddress;
-use App\OrderItem;
-use App\OutboundOrder;
-use App\PackingMaterial;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 /**
@@ -28,7 +18,7 @@ use Illuminate\Console\Command;
  */
 class BulkOutboundOrderTestCommand extends Command
 {
-    protected $signature = 'test:bulk-outbound-order';
+    protected $signature = 'test:5-bulk-outbound-order';
 
     protected $description = '测试大宗出库单';
 
@@ -36,7 +26,6 @@ class BulkOutboundOrderTestCommand extends Command
     public function handle()
     {
         //获取测试小包商品
-
         $commodities = BulkCommodity::where('SKU', 'like', 'STORAGE_20_BULK_TEST_' . '%')->get();
         foreach ($commodities  as $commodity) {
             try {

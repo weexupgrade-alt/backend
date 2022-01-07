@@ -8,7 +8,6 @@ use App\Commodity;
 use App\Helper;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 /**
@@ -18,19 +17,16 @@ use Illuminate\Console\Command;
  */
 class CommodityChargeTestCommand extends Command
 {
-    protected $signature = 'commodity-charge:run';
+    protected $signature = 'test:2-commodity-charge';
 
     protected $description = '根据库龄及货物类型，来判断当天应收取多少仓租';
 
     public function handle()
     {
-        Helper::writeLog('commodity-charge-test', '----随机测试100个小包产品-----');
-        for ($i = 0 ; $i < 100 ; $i ++ ){
-            $commodity = factory(Commodity::class)->create([
-                'SKU' => 'STORAGE_20_TEST_charge_'. Carbon::now()->toDateString() . $i,
-                'user_id' => 81001,
-            ]);
+        Helper::writeLog('commodity-charge-test', '----读取100个创建的小包产品-----');
 
+        $commodities = Commodity::where('SKU', 'like', 'STORAGE_20_TEST_' . '%')->get();
+        foreach ($commodities as $commodity){
             //构建储位数据
             $warehouse_id = 88;
             $warehouseStorage = factory(WarehousesStorage::class)->create([
@@ -48,16 +44,16 @@ class CommodityChargeTestCommand extends Command
             $price = $warehouseStorageCommodity->getCurrentPrice();
             $log = "SKU:{$commodity->SKU} weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$commodityType} putOnDays: {$putOnDays} price: {$price}";
             Helper::writeLog('commodity-charge-test', $log);
+
+            //输出日志完成，把构建的数据删除
+            $warehouseStorage->delete();
+            $warehouseStorageCommodity->delete();
         }
 
 
-        Helper::writeLog('commodity-charge-test', '----随机测试100个大宗产品-----');
-        for ($i = 0 ; $i < 100 ; $i ++ ){
-
-            $commodity = factory(BulkCommodity::class)->create([
-                'SKU' => 'STORAGE_20_TEST_charge_'. Carbon::now()->toDateString() . $i,
-                'user_id' => 81001,
-            ]);
+        Helper::writeLog('commodity-charge-test', '----读取100个创建的大宗产品-----');
+        $commodities = BulkCommodity::where('SKU', 'like', 'STORAGE_20_BULK_TEST_' . '%')->get();
+        foreach ($commodities as $commodity){
             $commodityType = $commodity->getCommodityType();
 
             // 构建上架批次
@@ -65,13 +61,14 @@ class CommodityChargeTestCommand extends Command
                 'commodity_id' => $commodity->id,
                 'box_id' => 1111,
             ]);
-
             $putOnDays = $box_item->putOnDays();
             $price = $box_item->getCurrentPrice();
 
             $log = "SKU:{$commodity->SKU} weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height},type: {$commodityType} putOnDays: {$putOnDays} price: {$price}";
             Helper::writeLog('commodity-charge-test', $log);
 
+            //输出日志完成，把构建的数据删除
+            $box_item->delete();
         }
     }
 }

@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class CommodityTypeTestCommand extends Command
 {
-    protected $signature = 'commodity-type:run';
+    protected $signature = 'test:1-commodity-type';
 
     protected $description = '测试货物类型';
 
@@ -27,7 +27,6 @@ class CommodityTypeTestCommand extends Command
             $commodity = factory(Commodity::class)->create([
                 'user_id' => 81001,
                 'SKU' => 'STORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
-
             ]);
             $type = $commodity->getCommodityType();
             $log = "sku: {$commodity->SKU}, weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}, 小包";
