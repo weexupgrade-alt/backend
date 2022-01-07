@@ -155,12 +155,12 @@ class Ups extends LogisticsService
     {
         $priceList = [0];
 
-        $actualWeight = $this->order->actual_weight ?: $this->order->itemsWeight();
+        $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
         $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
 
-        $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width =  DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
+        $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
+        $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);
