@@ -154,7 +154,9 @@ class Ups extends LogisticsService
     public function extraPrice($withOverResults = false)
     {
         $priceList = [0];
-        $weight = (new WeightConverter($this->order->itemsWeight(), 'g'))->getWeightInUnit('lb');
+
+        $actualWeight = $this->order->actual_weight ?: $this->order->itemsWeight();
+        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
 
         $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
         $width =  DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
