@@ -132,21 +132,24 @@ class CommodityStorageManager extends ChargeManager
         $this->message = "{$commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$this->chargeable->count},仓租{$charge}";
 
         \Log::info('charge:' . $charge);
+
+        $calc_process = [
+            'commodity_type' => $commodityType,
+            'putOnDays' => $putOndays,
+            'weight' => $commodity->weight,
+            'length' => $commodity->length,
+            'width' => $commodity->width,
+            'height' => $commodity->height,
+            'count' => $this->chargeable->count,
+            'volume' => $volume,
+        ];
+        Helper::writeLog("charge-20-test-log", $this->message . "计费明细:" . json_encode($calc_process));
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
                 'operator' => "*"
             ],
-            'calc_process' => [
-                'commodity_type' => $commodityType,
-                'putOnDays' => $putOndays,
-                'weight' => $commodity->weight,
-                'length' => $commodity->length,
-                'width' => $commodity->width,
-                'height' => $commodity->height,
-                'count' => $this->chargeable->count,
-                'volume' => $volume,
-            ]
+            'calc_process' => $calc_process
         ]);
     }
 

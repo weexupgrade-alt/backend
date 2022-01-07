@@ -10,6 +10,7 @@ use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 class NewBulkStorageHistoryManager extends ChargeManager
 {
@@ -156,7 +157,7 @@ class NewBulkStorageHistoryManager extends ChargeManager
                 $volume = $item->commodity->volume('m');
 
                 $calc_process[] = [
-                    'commodity_type' => $calc_process,
+                    'commodity_type' => $commodityType,
                     'putOnDays' => $putOndays,
                     'weight' => $item->commodity->weight,
                     'length' => $item->commodity->length,
@@ -172,6 +173,9 @@ class NewBulkStorageHistoryManager extends ChargeManager
 
                 //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
                 $this->newMessage[$item->commodity->id] = "{$item->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$item->mounted_count},仓租{$charge}";
+                if (Str::contains($item->commodity->SKU, 'STORAGE_20_')){
+                    Helper::writeLog("charge-20-test-log", $this->newMessage[$item->commodity->id] . "计费明细:" . json_encode($calc_process));
+                }
             }
         }
 

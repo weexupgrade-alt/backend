@@ -97,10 +97,9 @@ class TimingTask extends Command
          * 新版的计费规则下，因为每天计费，那么应读取未释放的储位( released_at is null )
          * 及上一次(昨天)计费后，释放的储位
          */
-        $storages = BulkStorageHistory::query()
-            ->where(function (Builder $query) {
+        $storages = BulkStorageHistory::query()->where(function ($query) {
                 return $query->whereNull('released_at')
-                    ->orWhere('released_at', '>', 'last_paid_at');
+                    ->orWhere('released_at', '>', \DB::raw("last_paid_at"));
             })
             ->get();
 
@@ -209,8 +208,9 @@ class TimingTask extends Command
      */
     public function handle()
     {
-        $this->checkCommodityCharge();
-        $this->checkNewBulkCharge();
+//        $this->checkCommodityCharge();
+//        $this->checkNewBulkCharge();
+
         // 大宗储位 仓储费
 //        $this->checkBulkStorageCharge();
         // 特殊用户 以小包库存数/20 收取仓储费
