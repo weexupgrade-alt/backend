@@ -437,10 +437,10 @@ class BulkWarehouseStorage extends Model implements Auditable
                     }
                     $container->tryRelease();
 
-                    $log = "出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
+                    $log = "大宗出库， 出库商品：{$item->commodity->SKU},  出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
                         上架时间: {$item->put_on_at}
                     ";
-                    Helper::writeLog('bulk-outbound-order-test', $log);
+                    Helper::writeLog('charge-20-test-log', $log);
                     break;
                 } else {
                     $logMeta['count'] = $item->mounted_count;
@@ -470,10 +470,10 @@ class BulkWarehouseStorage extends Model implements Auditable
                     $box->tryRelease();
                     $container->tryRelease();
 
-                    $log = "出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
+                    $log = "大宗出库， 出库商品：{$item->commodity->SKU}, 出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
                         上架时间: {$item->put_on_at}
                     ";
-                    Helper::writeLog('bulk-outbound-order-test', $log);
+                    Helper::writeLog('charge-20-test-log', $log);
                     continue;
                 }
             }
