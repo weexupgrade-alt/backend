@@ -22,25 +22,26 @@ class CommodityTypeTestCommand extends Command
 
     public function handle()
     {
-        Helper::writeLog('commodity-type-test', '----随机测试100个小包产品-----');
+        $logfile = "charge-20-test-log";
+        Helper::writeLog($logfile, '----随机测试100个小包产品-----');
         for ($i = 0 ; $i < 100 ; $i ++ ){
             $commodity = factory(Commodity::class)->create([
                 'user_id' => 81001,
                 'SKU' => 'STORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
             ]);
             $type = $commodity->getCommodityType();
-            $log = "sku: {$commodity->SKU}, weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}, 小包";
+            $log = "小包, created_at:{$commodity->created_at},sku: {$commodity->SKU}, weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
             Helper::writeLog('commodity-type-test', $log);
         }
 
-        Helper::writeLog('commodity-type-test', '----随机测试100个大包产品-----');
+        Helper::writeLog($logfile, '----随机测试100个大包产品-----');
         for ($i = 0 ; $i < 100 ; $i ++ ){
             $commodity = factory(BulkCommodity::class)->create([
                 'user_id' => 81001,
                 'SKU' => 'STORAGE_20_BULK_TEST_'. Carbon::now()->toDateString()  . '_' .  $i,
             ]);
             $type = $commodity->getCommodityType();
-            $log = "sku: {$commodity->SKU},  weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}, 大宗";
+            $log = "大宗,created_at:{$commodity->created_at},sku: {$commodity->SKU},  weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";
             Helper::writeLog('commodity-type-test', $log);
         }
     }

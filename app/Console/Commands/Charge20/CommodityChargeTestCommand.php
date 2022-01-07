@@ -23,7 +23,8 @@ class CommodityChargeTestCommand extends Command
 
     public function handle()
     {
-        Helper::writeLog('commodity-charge-test', '----读取100个创建的小包产品-----');
+        $logfile = "charge-20-test-log";
+        Helper::writeLog($logfile, '----小包库龄仓租测试-----');
 
         $commodities = Commodity::where('SKU', 'like', 'STORAGE_20_TEST_' . '%')->get();
         foreach ($commodities as $commodity){
@@ -42,8 +43,8 @@ class CommodityChargeTestCommand extends Command
             $putOnDays = $warehouseStorageCommodity->putOnDays();
 
             $price = $warehouseStorageCommodity->getCurrentPrice();
-            $log = "SKU:{$commodity->SKU} weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$commodityType} putOnDays: {$putOnDays} price: {$price}";
-            Helper::writeLog('commodity-charge-test', $log);
+            $log = "type: commodity, SKU:{$commodity->SKU} weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$commodityType} putOnDays: {$putOnDays} price: {$price}";
+            Helper::writeLog($logfile, $log);
 
             //输出日志完成，把构建的数据删除
             $warehouseStorage->delete();
@@ -51,7 +52,7 @@ class CommodityChargeTestCommand extends Command
         }
 
 
-        Helper::writeLog('commodity-charge-test', '----读取100个创建的大宗产品-----');
+        Helper::writeLog($logfile, '----小包库龄仓租测试-----');
         $commodities = BulkCommodity::where('SKU', 'like', 'STORAGE_20_BULK_TEST_' . '%')->get();
         foreach ($commodities as $commodity){
             $commodityType = $commodity->getCommodityType();
@@ -64,8 +65,8 @@ class CommodityChargeTestCommand extends Command
             $putOnDays = $box_item->putOnDays();
             $price = $box_item->getCurrentPrice();
 
-            $log = "SKU:{$commodity->SKU} weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height},type: {$commodityType} putOnDays: {$putOnDays} price: {$price}";
-            Helper::writeLog('commodity-charge-test', $log);
+            $log = "type: bulk,SKU:{$commodity->SKU} weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height},type: {$commodityType} putOnDays: {$putOnDays} price: {$price}";
+            Helper::writeLog($logfile, $log);
 
             //输出日志完成，把构建的数据删除
             $box_item->delete();
