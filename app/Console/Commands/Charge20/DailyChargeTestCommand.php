@@ -10,6 +10,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
+
 /**
  * Class DailyChargeTestCommand
  * @package App\Console\Commands
@@ -31,7 +32,7 @@ class DailyChargeTestCommand extends Command
         $storages = BulkStorageHistory::query()
             ->where(function (Builder $query) {
                 return $query->whereNull('released_at')
-                    ->orWhere('released_at', '>', 'last_paid_at');
+                    ->orWhere('released_at', '>', \DB::raw("last_paid_at"));
             })
             ->get();
         foreach ($storages as $storage) {
@@ -48,8 +49,8 @@ class DailyChargeTestCommand extends Command
         $records = WarehousesStorageCommodity::where('count', '>', 0)->get();
         foreach ($records as $record) {
             //只记录测试产品
-            if (!Str::contains($record->container->commodity->SKU, 'STORAGE_20_')){
-                return ;
+            if (!$record->container->commodity || ! Str::contains($record->container->commodity->SKU, 'STORAGE_20_')){
+                continue;
             }
             try {
                 $chargeManager = $record->getChargeManager();

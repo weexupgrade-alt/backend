@@ -143,7 +143,7 @@ class CommodityStorageManager extends ChargeManager
             'count' => $this->chargeable->count,
             'volume' => $volume,
         ];
-        Helper::writeLog("charge-20-test-log", $this->message . "计费明细:" . json_encode($calc_process));
+        Helper::writeLog("charge-20-test-log", "小包: {$commodity->SKU}". $this->message . "计费明细:" . json_encode($calc_process));
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
