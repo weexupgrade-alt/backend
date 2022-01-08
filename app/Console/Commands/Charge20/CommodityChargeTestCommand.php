@@ -26,7 +26,7 @@ class CommodityChargeTestCommand extends Command
         $logfile = "charge-20-test-log";
         Helper::writeLog($logfile, '----小包库龄仓租测试-----');
 
-        $commodities = Commodity::where('SKU', 'like', 'STORAGE_20_TEST_' . '%')->get();
+        $commodities = Commodity::where('SKU', 'like', 'STORAGE_20_TEST_2022-01-07' . '%')->get();
         foreach ($commodities as $commodity){
             //构建储位数据
             $warehouse_id = 88;
@@ -52,8 +52,8 @@ class CommodityChargeTestCommand extends Command
         }
 
 
-        Helper::writeLog($logfile, '----小包库龄仓租测试-----');
-        $commodities = BulkCommodity::where('SKU', 'like', 'STORAGE_20_BULK_TEST_' . '%')->get();
+        Helper::writeLog($logfile, '----大宗库龄仓租测试-----');
+        $commodities = BulkCommodity::where('SKU', 'like', 'STORAGE_20_BULK_TEST_2022-01-07' . '%')->get();
         foreach ($commodities as $commodity){
             $commodityType = $commodity->getCommodityType();
 
