@@ -16,16 +16,18 @@ use Illuminate\Support\Str;
  */
 class ChangeCommodityPutOnDayTestCommand extends Command
 {
-    protected $signature = 'test:7-commodity-put-on-at  {--days=1}';
+    protected $signature = 'test:7-commodity-put-on-at  {--days=1} {--created_at="2022-01-07 14:00:00"}';
 
     protected $description = '修改上架时间测试脚本';
 
 
     public function handle()
     {
-        $logfile = "charge-20-test-log";
+        $created_at = $this->option('created_at');
 
-        $storages = WarehousesStorageCommodity::where('created_at', '>', '2022-01-07')->get();
+        $logfile = "change-commodity-put-on-at-test-log";
+
+        $storages = WarehousesStorageCommodity::where('created_at', '>', $created_at)->get();
         foreach($storages AS $storage) {
             // 只修改特定商品
             if (!$storage->container->commodity || ! Str::contains($storage->container->commodity->SKU, 'STORAGE_20_TEST_2022-01-07')){
@@ -39,7 +41,7 @@ class ChangeCommodityPutOnDayTestCommand extends Command
             Helper::writeLog($logfile, $log);
         }
 
-        $storages = BulkStorageBoxItem::where('created_at', '>', '2022-01-07')->get();
+        $storages = BulkStorageBoxItem::where('created_at', '>', $created_at)->get();
         foreach($storages AS $storage) {
             // 只修改特定商品
             if (!$storage->commodity || ! Str::contains($storage->commodity->SKU, 'STORAGE_20_BULK_TEST_2022-01-07')){
