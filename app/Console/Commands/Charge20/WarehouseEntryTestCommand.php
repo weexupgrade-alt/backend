@@ -17,13 +17,14 @@ use Illuminate\Console\Command;
  */
 class WarehouseEntryTestCommand extends Command
 {
-    protected $signature = 'test:4-warehouse-entry';
+    protected $signature = 'test:4-warehouse-entry {--count=10}';
 
     protected $description = '测试小包头程上架';
 
 
     public function handle()
     {
+        $count = $this->option("count");
         //获取测试小包商品
 
         $commodities = Commodity::where('SKU', 'like', 'STORAGE_20_TEST_2022-01-07' . '%')->get();
@@ -44,16 +45,15 @@ class WarehouseEntryTestCommand extends Command
             $WarehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
                 'commodity_id' => $commodity->id,
                 'box_id' => $warehouseEntryBox->id,
-                'mounted_count' => 10
+                'mounted_count' => $count
             ]);
 
             try {
                 $containerStandard = null;
-                // $temp =  json_encode();
                 $params = [
                     [
                         'id' => $commodity->id,
-                        'count' => 10,
+                        'count' => $count,
                         'unqualified_count' => 0,
                         'boxid' => $warehouseEntryBox->id
                     ]

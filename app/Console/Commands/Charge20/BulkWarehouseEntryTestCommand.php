@@ -17,13 +17,15 @@ use Illuminate\Console\Command;
  */
 class BulkWarehouseEntryTestCommand extends Command
 {
-    protected $signature = 'test:4-bulk-warehouse-entry';
+    protected $signature = 'test:4-bulk-warehouse-entry {--count=10}';
 
     protected $description = '测试大宗头程上架';
 
 
     public function handle()
     {
+
+        $count = $this->option("count");
         //获取测试大宗商品
 
         $commodities = BulkCommodity::where('SKU', 'like', 'STORAGE_20_BULK_TEST_2022-01-07' . '%')->get();
@@ -49,7 +51,7 @@ class BulkWarehouseEntryTestCommand extends Command
                 'commodity_id' => $commodity->id,
                 'box_id' => $warehouseEntryBox->id,
                 'mounted_count' => 0,
-                'count' => 10,
+                'count' => $count,
             ]);
 
             try {
@@ -57,7 +59,7 @@ class BulkWarehouseEntryTestCommand extends Command
                 $boxItems = [
                     [
                         'id' => $WarehouseEntryBoxItem->id,
-                        'count' => 10,
+                        'count' => $count,
                         'commodity_id' => $commodity->id,
                         'box_id' => $warehouseEntryBox->id
                     ]
@@ -67,7 +69,7 @@ class BulkWarehouseEntryTestCommand extends Command
 
                 $res = current($res);
                 $time = Carbon::now()->toDateTimeString();
-                $log = "大宗头程 entryId: {$warehouseEntry->entryId}, 上架时间: {$time}, 上架储位: {$res->container_id}, 上架数量: 10";
+                $log = "大宗头程 entryId: {$warehouseEntry->entryId}, 上架时间: {$time}, 上架储位: {$res->container_id}, 上架数量: {$count}";
                 Helper::writeLog('charge-20-test-log', $log);
             } catch (\Exception $exception) {
                 dd($exception);
