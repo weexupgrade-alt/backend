@@ -55,24 +55,27 @@ class OrderAddress extends Model implements Auditable
         return $this->morphTo('orderable');
     }
 
-    public static function warehouse($user)
+    public static function warehouse($user, $forceid = null)
     {
-        return array_merge(static::warehouseAddress($user), [
+        return array_merge(static::warehouseAddress($user, $forceid), [
             'contact_name' => $user->nameToString() . '-' . $user->id,
         ]);
     }
 
-    public static function custom($user, $custom)
+    public static function custom($user, $custom, $forceid = null)
     {
-        return array_merge(static::warehouseAddress($user), [
+        return array_merge(static::warehouseAddress($user, $forceid), [
             'contact_name' => $custom['contact_name'],
             'phone' => $custom['phone'],
         ]);
     }
 
-    public static function warehouseAddress($user)
+    // 强制指定仓库ID时，使用强制仓库
+    // 没强制指定仓库ID时，使用用户当前所在仓库
+    public static function warehouseAddress($user, $forceid = null)
     {
-        return Warehouse::find($user->default_warehouse)->toArray();
+        $warehouseId = $forceid ?: $user->default_warehouse;
+        return Warehouse::find($warehouseId)->toArray();
     }
 
     public static function boot()
