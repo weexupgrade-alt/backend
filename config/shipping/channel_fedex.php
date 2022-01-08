@@ -16,8 +16,8 @@ return [
             'Service' => [
                 'Code' => 'ULC',
                 // 自有FedEx渠道，支持签名费
-                // 'sigconPrice' => 3.25,
-                // 'requiredMeta' => ['service'],
+                'sigconPrice' => 5.5,
+                'requiredMeta' => ['service'],
             ],
             'switch' => [
                 [
@@ -50,7 +50,7 @@ return [
         'use_warehouse_zone' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
-            'zonea' => 4,
+            'zonea' => 4.5,
             'zoneb' => 5.5,
         ],
         'price_table' => 'fedex_ground',

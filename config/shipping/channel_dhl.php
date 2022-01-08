@@ -111,6 +111,7 @@ return [
         'price_table' => 'dhl_gm_packet_plus',
         'price_table_weight_unit' => 'g',
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ],
     'DHL_GM_Parcel_Priority' => [
         'name' => 'DHL GM Parcel Priority',
@@ -132,7 +133,8 @@ return [
         'tracking_url' => $trackingUrl,
         'zone_table' => 'dhl_gm_zone',
         'price_table' => 'dhl_gm_parcel_priority',
-        'price_table_weight_unit' => 'g'
+        'price_table_weight_unit' => 'g',
+        'disabled' => true,
     ],
     'DHL_GM_Packet_Priority' => [
         'name' => 'DHL GM Packet Priority',
@@ -155,5 +157,6 @@ return [
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $globalWatermarkParams,
         'tracking_url' => $trackingUrl,
+        'disabled' => true,
     ],
 ];

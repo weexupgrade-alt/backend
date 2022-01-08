@@ -10,10 +10,6 @@ class Warehouse extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-    use QueryCacheable;
-    public $cacheFor = 3600;
-    protected static $flushCacheOnUpdate = true;
-
     const TYPE_OFFICIAL = 'official';
     const TYPE_JOINED = 'joined';
 

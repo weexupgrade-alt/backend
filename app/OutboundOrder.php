@@ -1144,7 +1144,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function fromAddress()
     {
-        return OrderAddress::warehouse($this->user);
+        return OrderAddress::warehouse($this->user, $this->warehouse_id);
     }
 
     public function changeShippingChannel($newChannel)

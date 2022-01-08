@@ -12,7 +12,7 @@ return [
             'Service' => [
                 'Code' => '03'
             ],
-            'sigconPrice' => 5,
+            'sigconPrice' => 5.5,
             'requiredMeta' => ['service'],
         ],
         'vol_weight_parameter' => 6000,
@@ -26,7 +26,7 @@ return [
         'weight_limit_unit' => 'lb',
         'remote_extra_table' => 'ups_zone',
         'remote_extra_price' => [
-            'zonea' => 4,
+            'zonea' => 4.5,
             'zoneb' => 5.5,
         ],
         'label_image_params' => [

@@ -118,11 +118,12 @@ class FedEx extends LogisticsService
     {
         $priceList = [0];
 
-        $weight = (new WeightConverter($this->order->itemsWeight(), 'g'))->getWeightInUnit('lb');
+        $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
+        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
 
-        $length =  DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width =  DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height =  DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
+        $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
+        $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);
@@ -136,16 +137,19 @@ class FedEx extends LogisticsService
         $calcWeight = max($weight, $overlengthWeight);
         $overWeight = $calcWeight > 50;
 
+        // 超长超重附加费；虽然和重量没关系，但就叫这个名字；
         if ($overlength || $lengthArr[0] > 243) {
-            $priceList[] = 105;
+            $priceList[] = 80;
         }
 
+        // 超长附加费
         if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-            $priceList[] = 13;
+            $priceList[] = 10;
         }
 
+        // 超重附加费
         if ($overWeight) {
-            $priceList[] = 16.5;
+            $priceList[] = 15;
         }
 
         $price = max($priceList);

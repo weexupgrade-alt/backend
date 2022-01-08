@@ -166,7 +166,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     public function shipToAddress()
     {
-        return (object) OrderAddress::warehouse($this->user);
+        return (object) OrderAddress::warehouse($this->user, $this->warehouse_id);
     }
 
     public function shipItems()

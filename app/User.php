@@ -136,9 +136,27 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->belongsTo(AdminUser::class);
     }
 
+    public function getUserFromPanel()
+    {
+        $panel = app('user_panel');
+        return $panel->getUser($this->id);
+    }
+
     public function getNameToStringAttribute()
     {
         return $this->nameToString();
+    }
+
+    public function getBalanceAttribute()
+    {
+        $user = $this->getUserFromPanel();
+        return $user['balance'];
+    }
+
+    public function getCreditAttribute()
+    {
+        $user = $this->getUserFromPanel();
+        return $user['credit'];
     }
 
     /**
@@ -314,9 +332,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function isLimited()
     {
-        $panel = app('user_panel');
-        $user = $panel->getUser($this->id);
-
+        $user = $this->getUserFromPanel();
         return isset($user['status']) && ($user['status'] == 'limited' || $user['status'] == 'disabled');
     }
 
