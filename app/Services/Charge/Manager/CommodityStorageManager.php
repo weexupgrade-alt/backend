@@ -9,6 +9,7 @@ use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 class CommodityStorageManager extends ChargeManager
 {
@@ -160,7 +161,8 @@ class CommodityStorageManager extends ChargeManager
      * @return void
      */
     public function extraCharge() {
-        $volume = $this->chargeable->container->commodity->volume('m');
+        $commodity = $this->chargeable->container->commodity;
+        $volume = $commodity->volume('m');
 
         $charge = $this->isBusy == true ? ceil(0.1 * $volume * $this->chargeable->count) : 0;
 
@@ -175,6 +177,9 @@ class CommodityStorageManager extends ChargeManager
             return null;
         }
         \Log::info('busycharge:' . $charge);
+        if (Str::contains($commodity->SKU, 'STORAGE_20_TEST_2022-01-07')){
+            Helper::writeLog("charge-20-test-log", "小包：{$commodity->SKU}".  "体积：{$volume}, 数量:{$this->chargeable->count} 旺季附加费:" . $charge);
+        }
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
