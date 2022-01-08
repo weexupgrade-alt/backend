@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Console\Commands\Charge20\BulkOutboundOrderTestCommand;
 use App\Console\Commands\Charge20\BulkWarehouseEntryTestCommand;
+use App\Console\Commands\Charge20\ChangeCommodityPutOnDayTestCommand;
 use App\Console\Commands\Charge20\CommodityChargeTestCommand;
 use App\Console\Commands\Charge20\CommodityTypeTestCommand;
 use App\Console\Commands\Charge20\DailyChargeTestCommand;
@@ -118,7 +119,8 @@ class Kernel extends ConsoleKernel
         BulkWarehouseEntryTestCommand::class,
         OutboundOrderTestCommand::class,
         BulkOutboundOrderTestCommand::class,
-        DailyChargeTestCommand::class
+        DailyChargeTestCommand::class,
+        ChangeCommodityPutOnDayTestCommand::class
     ];
 
     /**
