@@ -49,7 +49,7 @@ class DailyChargeTestCommand extends Command
         $records = WarehousesStorageCommodity::where('count', '>', 0)->get();
         foreach ($records as $record) {
             //只记录测试产品
-            if (!$record->container->commodity || ! Str::contains($record->container->commodity->SKU, 'STORAGE_20_TEST_2022-01-09')){
+            if (!$record->container->commodity || ! Str::contains($record->container->commodity->SKU, 'STORAGE_20_NEW_TEST_2022-01-09')){
                 continue;
             }
             try {
