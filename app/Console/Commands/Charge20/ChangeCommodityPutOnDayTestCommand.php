@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
  */
 class ChangeCommodityPutOnDayTestCommand extends Command
 {
-    protected $signature = 'test:7-commodity-put-on-at  {--days=1} {--created_at="2022-01-07 14:00:00"}';
+    protected $signature = 'test:7-commodity-put-on-at  {--days=1} {--created_at="2022-01-09 14:00:00"}';
 
     protected $description = '修改上架时间测试脚本';
 
@@ -30,7 +30,7 @@ class ChangeCommodityPutOnDayTestCommand extends Command
         $storages = WarehousesStorageCommodity::where('created_at', '>', $created_at)->get();
         foreach($storages AS $storage) {
             // 只修改特定商品
-            if (!$storage->container->commodity || ! Str::contains($storage->container->commodity->SKU, 'STORAGE_20_TEST_2022-01-07')){
+            if (!$storage->container->commodity || ! Str::contains($storage->container->commodity->SKU, 'STORAGE_20_TEST_2022-01-09')){
                 continue;
             }
             $oldPutOnAt = $storage->put_on_at ;
@@ -44,7 +44,7 @@ class ChangeCommodityPutOnDayTestCommand extends Command
         $storages = BulkStorageBoxItem::where('created_at', '>', $created_at)->get();
         foreach($storages AS $storage) {
             // 只修改特定商品
-            if (!$storage->commodity || ! Str::contains($storage->commodity->SKU, 'STORAGE_20_BULK_TEST_2022-01-07')){
+            if (!$storage->commodity || ! Str::contains($storage->commodity->SKU, 'STORAGE_20_BULK_TEST_2022-01-09')){
                 continue;
             }
             $oldPutOnAt = $storage->put_on_at ;
