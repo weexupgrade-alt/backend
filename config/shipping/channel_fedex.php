@@ -15,10 +15,10 @@ return [
         'api_params' => [
             'Service' => [
                 'Code' => 'ULC',
-                // 自有FedEx渠道，支持签名费
-                'sigconPrice' => 5.5,
-                'requiredMeta' => ['service'],
             ],
+            // 自有FedEx渠道，支持签名费
+            'sigconPrice' => 5.5,
+            'requiredMeta' => ['service'],
             'switch' => [
                 [
                     'class' => ['App\DirectOrder'],
