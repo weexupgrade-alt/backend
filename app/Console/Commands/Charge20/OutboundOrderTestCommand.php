@@ -123,8 +123,6 @@ class OutboundOrderTestCommand extends Command
                 });
 
                 $order->charge();
-                // $log = "entryId: {$warehouseEntry->entryId}, 上架商品: 上架时间: {$time}, 上架储位: {$res['rack']['container_id']}, 上架数量: {$res['rack']['fitting_count']}";
-                // Helper::writeLog('warehouse-entry-test', $log);
             } catch (\Exception $exception) {
                 Helper::writeLog('outbound-order-test-error', $exception->getFile() . ':' . $exception->getLine() . ':' . $exception->getMessage());
             }
