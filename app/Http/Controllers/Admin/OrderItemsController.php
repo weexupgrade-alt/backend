@@ -48,8 +48,13 @@ class OrderItemsController extends Controller
         }
 
         $order = $item->orderable;
-        if (!$order || ($item->orderable_type == OutboundOrder::class && $item->state == OutboundOrder::STATE_FINISHED)) {
-            throw new LogicException("未找到订单或订单未完成，无法认领");
+
+        if (!$order) {
+            throw new LogicException("未找到订单，无法认领");
+        }
+
+        if ($order->state == OutboundOrder::STATE_FINISHED) {
+            throw new LogicException("订单已完成，无法认领");
         }
 
         // 退件ali单
@@ -81,13 +86,11 @@ class OrderItemsController extends Controller
 
             // 库存变更
             $item->commodity->transferCount = $mountCount;
-            $manager                        = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
-            $manager->setExternalData(
-                [
-                    'warehouse_id' => $order->warehouse_id,
-                    'order'        => $order,
-                ]
-            );
+            $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
+            $manager->setExternalData([
+                'warehouse_id' => $order->warehouse_id,
+                'order' => $order,
+            ]);
             $manager->doInventory();
             $res = $manager->result;
 
