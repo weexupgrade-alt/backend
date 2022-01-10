@@ -93,21 +93,20 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $queryOrderId = $request->input('queryOrderId');
-        $queryUserId = $request->input('queryUserId');
-        $queryState = $request->input('queryState');
-        $queryChannel = $request->input('queryChannel');
-        $queryShopName = $request->input('queryShopName');
-        $queryIsMultiOrder = $request->input('queryIsMultiOrder');
-        $queryDateRange = $request->input('queryDateRange');
-        $queryRefNo = $request->input('queryRefNo');
+        $queryOrderId        = $request->input('queryOrderId');
+        $queryUserId         = $request->input('queryUserId');
+        $queryState          = $request->input('queryState');
+        $queryChannel        = $request->input('queryChannel');
+        $queryShopName       = $request->input('queryShopName');
+        $queryIsMultiOrder   = $request->input('queryIsMultiOrder');
+        $queryDateRange      = $request->input('queryDateRange');
+        $queryRefNo          = $request->input('queryRefNo');
         $queryTrackingStatus = $request->input('queryTrackingStatus', null);
-        $SKU = $request->input('SKU');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-
-        $exportExcel = $request->input('exportExcel', false);
-        $isOutOfStock = $request->input('isOutOfStock', false);
-        $ids = $request->input('ids', null);
+        $SKU                 = $request->input('SKU');
+        $warehouseId         = $request->input('warehouseId', Commodity::currentWarehouse());
+        $exportExcel         = $request->input('exportExcel', false);
+        $isOutOfStock        = $request->input('isOutOfStock', false);
+        $ids                 = $request->input('ids', null);
 
         $ordersQuery = OutboundOrder::query()
             ->orderBy('deleted_at', 'desc')
@@ -118,9 +117,10 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {
-                $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
-            });
+            $ordersQuery->whereHas('items.commodity',
+                function ($query) use ($SKU) {
+                    $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+                });
         }
 
         if ($queryOrderId) {
@@ -136,7 +136,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryUserId) {
-            $ordersQuery->where('user_id', $queryUserId);
+            $ordersQuery->where('user_id', (int)$queryUserId);
         }
 
         if ($queryState) {
@@ -167,42 +167,61 @@ class OutboundOrdersController extends BaseController
 
         if ($queryTrackingStatus) {
             $date = Carbon::now()->subDays(3)->toDateString();
-            $ordersQuery->where('state', 'finished')->where('delivery_info', '!=', '送达')->where('scan_order_at', '<', $date);
+            $ordersQuery->where('state', 'finished')
+                ->where('delivery_info', '!=', '送达')
+                ->where('scan_order_at', '<', $date);
         }
 
         $startDate = null;
-        $endDate = null;
+        $endDate   = null;
 
         if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+            $to   = Carbon::parse($endDate)->endOfDay();
 
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
 
         if ($isOutOfStock) {
-            $outOfStockQuery = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
-                ->leftJoin('order_items', function ($join) {
-                    $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
-                        ->where('orderable_type', '=', "App\OutboundOrder");
-                })
-                ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
-                    $join->on('commodity_warehouses.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('commodity_warehouses.warehouse_id', $warehouseId);
-                })
-                ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
-                    $join->on('warehouse_storage_rakes.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-                })
-                ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
-                    $join->on('warehouse_storage_stacks.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
-                })
-                ->whereIn('outbound_orders.state', [
-                    OutboundOrder::STATE_WAITING_FOR_SORT,
-                ])
-                ->where('order_items.count', '>', DB::raw('COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0) - COALESCE(commodity_warehouses.sorting_count, 0)'));
+            $outOfStockQuery = OutboundOrder::select(
+                [
+                    'outbound_orders.orderId',
+                    'outbound_orders.id',
+                    'outbound_orders.user_id',
+                    'outbound_orders.shipping_channel_key',
+                ]
+            )
+                ->leftJoin('order_items',
+                    function ($join) {
+                        $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
+                            ->where('orderable_type', '=', "App\OutboundOrder");
+                    })
+                ->leftJoin('commodity_warehouses',
+                    function ($join) use ($warehouseId) {
+                        $join->on('commodity_warehouses.commodity_id', '=', 'order_items.commodity_id')
+                            ->where('commodity_warehouses.warehouse_id', $warehouseId);
+                    })
+                ->leftJoin('warehouse_storage_rakes',
+                    function ($join) use ($warehouseId) {
+                        $join->on('warehouse_storage_rakes.commodity_id', '=', 'order_items.commodity_id')
+                            ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
+                    })
+                ->leftJoin('warehouse_storage_stacks',
+                    function ($join) use ($warehouseId) {
+                        $join->on('warehouse_storage_stacks.commodity_id', '=', 'order_items.commodity_id')
+                            ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
+                    })
+                ->whereIn('outbound_orders.state',
+                          [
+                              OutboundOrder::STATE_WAITING_FOR_SORT,
+                          ]
+                )
+                ->where(
+                    'order_items.count',
+                    '>',
+                    DB::raw('COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0) - COALESCE(commodity_warehouses.sorting_count, 0)')
+                );
 
             if ($queryUserId) {
                 $outOfStockQuery->where('outbound_orders.user_id', \Auth::user()->id);
@@ -223,14 +242,15 @@ class OutboundOrdersController extends BaseController
         $orders = $ordersQuery->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
-            $collect = $orders->getCollection()->makeHidden([
+            $hiddenAttribute = [
                 'fule_rate',
                 'service_charge_rate',
                 'price_table',
                 'prices_table',
                 'has_volume_weight',
-            ]);
-            $orders = $orders->setCollection($collect);
+                'label_image_url',
+            ];
+            $orders->makeHidden($hiddenAttribute);
         }
 
         return $this->response($orders);
