@@ -3,6 +3,7 @@
 namespace App\Services\ExcelWriter;
 
 use Illuminate\Http\Response;
+use League\Csv\Reader;
 use League\Csv\Writer;
 
 abstract class DefaultWriter
@@ -25,6 +26,7 @@ abstract class DefaultWriter
         $writer = Writer::createFromString();
         $writer->insertOne($this->header());
         $writer->insertAll($this->transform($this->data));
+        $writer->setOutputBOM(Reader::BOM_UTF8);
 
         return new Response($writer->getContent(), 200, [
             'Content-Encoding' => 'none',
