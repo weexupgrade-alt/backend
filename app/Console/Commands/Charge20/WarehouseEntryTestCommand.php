@@ -63,7 +63,7 @@ class WarehouseEntryTestCommand extends Command
 
                 $res = current($res);
                 $time = Carbon::now()->toDateTimeString();
-                $log = "小包头程, entryId: {$warehouseEntry->entryId}, 上架商品: 上架时间: {$time}, 上架储位: {$res['rack']['container_id']}, 上架数量: {$res['rack']['fitting_count']}";
+                $log = "小包头程, entryId: {$warehouseEntry->entryId}, 上架商品: {$commodity->SKU} ,上架时间: {$time}, 上架储位: {$res['rack']['container_id']}, 上架数量: {$res['rack']['fitting_count']}";
                 Helper::writeLog('charge-20-test-log', $log);
             } catch (\Exception $exception) {
                 Helper::writeLog('warehouse-entry-test-error', $exception->getFile() . ':' . $exception->getLine() . ':' . $exception->getMessage());

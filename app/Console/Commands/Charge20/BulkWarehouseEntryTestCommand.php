@@ -71,7 +71,7 @@ class BulkWarehouseEntryTestCommand extends Command
 
                 $res = current($res);
                 $time = Carbon::now()->toDateTimeString();
-                $log = "大宗头程 entryId: {$warehouseEntry->entryId}, 上架时间: {$time}, 上架储位: {$res->container_id}, 上架数量: {$count}";
+                $log = "大宗头程 entryId: {$warehouseEntry->entryId},上架商品: {$commodity->SKU} , 上架时间: {$time}, 上架储位: {$res->container_id}, 上架数量: {$count}";
                 Helper::writeLog('charge-20-test-log', $log);
             } catch (\Exception $exception) {
                 dd($exception);

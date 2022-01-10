@@ -19,7 +19,7 @@ class CommodityWriter extends DefaultWriter
             '产品英文名',
             '产品描述',
             '申报价值',
-            '重量（g）',
+            '重量(g)',
             '长*宽*高',
             '平台SKU',
             '海关编码',
