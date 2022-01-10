@@ -48,8 +48,13 @@ class OrderItemsController extends Controller
         }
 
         $order = $item->orderable;
-        if (!$order || ($item->orderable_type == OutboundOrder::class && $order->state == OutboundOrder::STATE_FINISHED)) {
-            throw new LogicException("未找到订单或订单未完成，无法认领");
+
+        if (!$order) {
+            throw new LogicException("未找到订单，无法认领");
+        }
+
+        if ($order->state == OutboundOrder::STATE_FINISHED) {
+            throw new LogicException("订单已完成，无法认领");
         }
 
         // 退件ali单
