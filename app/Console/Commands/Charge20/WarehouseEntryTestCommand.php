@@ -31,7 +31,7 @@ class WarehouseEntryTestCommand extends Command
         foreach ($commodities  as $commodity) {
 
             $warehouseEntry = factory(WarehouseEntry::class)->create([
-                'user_id' => 81001,
+                'user_id' => 81121,
                 'warehouse_id' => $commodity->warehouse_id,
             ]);
 

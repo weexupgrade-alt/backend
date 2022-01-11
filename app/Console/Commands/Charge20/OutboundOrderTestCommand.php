@@ -29,7 +29,7 @@ class OutboundOrderTestCommand extends Command
         $commodities = Commodity::where('SKU', 'like', 'STORAGE_20_TEST_2022-01-11' . '%')->get();
         foreach ($commodities  as $commodity) {
             $outboundOrder = factory(OutboundOrder::class)->create([
-                'user_id' => 81001,
+                'user_id' => 81121,
                 'warehouse_id' => $commodity->warehouse_id,
                 'shipping_channel_key' => 'FedEx'
             ]);

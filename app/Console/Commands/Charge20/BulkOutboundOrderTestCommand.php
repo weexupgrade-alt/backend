@@ -31,7 +31,7 @@ class BulkOutboundOrderTestCommand extends Command
             try {
 
                 $outboundOrder = factory(BulkOutboundOrder::class)->create([
-                    'user_id' => 81001,
+                    'user_id' => 81121,
                     'warehouse_id' => $commodity->warehouse_id,
                     'type' => 'fba'
                 ]);
