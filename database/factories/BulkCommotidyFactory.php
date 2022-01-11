@@ -17,7 +17,7 @@ $factory->define(BulkCommodity::class, function (Faker $faker) {
         'weight' => $faker->randomElement([
             $faker->numberBetween(1,10000),
             $faker->numberBetween(10001, 55000),
-            $faker->numberBetween(55001, 9999999),
+            $faker->numberBetween(55001, 999999),
         ]),
         'length' => $faker->randomElement([
             $faker->numberBetween(1, 50),
