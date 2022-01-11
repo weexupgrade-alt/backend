@@ -52,7 +52,7 @@ class ProcessBulkStorageRecord extends Command
 
        set_time_limit(0);
 
-
+       exit;
 
     //    $storages = BulkStorageHistory::query()
     //            ->where(function (Builder $query) {
@@ -82,15 +82,12 @@ class ProcessBulkStorageRecord extends Command
 
        foreach($records AS $record) {
         try {
-            $chargeManager = $record->getChargeManager();
-            $chargeManager->setMeta(['warehouse_id' => $record->container->warehouse_id,]);
-            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
-            exit;
+            $record->getCurrentPrice();
+
         } catch (\Exception $ex) {
             Helper::WriteLog('commodity-storage-charge-15days', $ex->getMessage());
         }
 
-        exit;
        }
        exit;
        $records =  ModelLog::where('order_id', '>', 0)->orderBy('id', 'desc')->limit(30000)->get();
