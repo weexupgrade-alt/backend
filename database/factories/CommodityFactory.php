@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(Commodity::class, function (Faker $faker) {
+
     return [
         'SKU' => $faker->numberBetween(500000, 50000000),
         'barCode' => $faker->word(),
@@ -15,32 +16,24 @@ $factory->define(Commodity::class, function (Faker $faker) {
         'description' => $faker->text(),
         'declareValue' => $faker->numberBetween(100, 2000),
         'weight' => $faker->randomElement([
-            $faker->numberBetween(1,450),
-            $faker->numberBetween(451,6750),
-            $faker->numberBetween(6751,31500),
-            $faker->numberBetween(31501,40000),
-            $faker->numberBetween(40001,100000),
+            $faker->numberBetween(1,10000),
+            $faker->numberBetween(10001, 55000),
+            $faker->numberBetween(55001, 9999999),
         ]),
         'length' => $faker->randomElement([
-            $faker->numberBetween(1,25),
-            $faker->numberBetween(26,50),
-            $faker->numberBetween(51,120),
-            $faker->numberBetween(121,240),
-            $faker->numberBetween(241,300),
+            $faker->numberBetween(1, 50),
+            $faker->numberBetween(51, 200),
+            $faker->numberBetween(201, 9999),
         ]),
         'width' => $faker->randomElement([
-            $faker->numberBetween(1,20),
-            $faker->numberBetween(21,40),
-            $faker->numberBetween(41,100),
-            $faker->numberBetween(101,160),
-            $faker->numberBetween(160,240),
+            $faker->numberBetween(1, 40),
+            $faker->numberBetween(41, 150),
+            $faker->numberBetween(151, 9999),
         ]),
         'height' => $faker->randomElement([
-            $faker->numberBetween(1,2.5),
-            $faker->numberBetween(2.6,25),
-            $faker->numberBetween(26,80),
-            $faker->numberBetween(81,100),
-            $faker->numberBetween(101,200),
+            $faker->numberBetween(1, 25),
+            $faker->numberBetween(25, 100),
+            $faker->numberBetween(101, 9999),
         ]),
         'platformSKU' => $faker->word(),
         'hsCode' => $faker->word(),
@@ -49,7 +42,7 @@ $factory->define(Commodity::class, function (Faker $faker) {
         'state' => "enabled",
         'image' => "",
         'url' => $faker->url(),
-        'category_id' => $faker->randomNumber(),
+        'category_id' => $faker->randomElement(config('commodity_categories'))['id'],
         'sorting_count' => $faker->randomNumber(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),

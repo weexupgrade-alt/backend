@@ -620,21 +620,22 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function getCommodityType()
     {
-
         $types = config('commodity_type');
         $lengthIndex = null;
         $widthIndex = null;
         $heightIndex = null;
         $weightIndex = null;
 
+        list($commodityLengh,$commodityWdith, $commodityHeight) = collect([$this->length,$this->width,$this->height])->sortDesc();
+
         foreach ($types as $index => $type) {
-            if ($this->width > $type['width'][0] && $this->width <= $type['width'][1]) {
-                $widthIndex = $index;
-            }
-            if ($this->length > $type['length'][0] && $this->length <= $type['length'][1]) {
+            if ($commodityLengh > $type['length'][0] && $this->length <= $type['length'][1]) {
                 $lengthIndex = $index;
             }
-            if ($this->height > $type['height'][0] && $this->height <= $type['height'][1]) {
+            if ($commodityWdith > $type['width'][0] && $this->width <= $type['width'][1]) {
+                $widthIndex = $index;
+            }
+            if ($commodityHeight > $type['height'][0] && $this->height <= $type['height'][1]) {
                 $heightIndex = $index;
             }
             if ($this->weight > $type['weight'][0] && $this->weight <= $type['weight'][1]) {
