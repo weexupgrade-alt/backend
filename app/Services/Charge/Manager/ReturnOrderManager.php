@@ -78,7 +78,7 @@ class ReturnOrderManager extends ChargeManager
         $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
         $channel    = $this->chargeable->getShippingChannel();
 
-        $charge = $channel->getExtraPrice($this->chargeable);
+        $charge = $channel->getExtraPriceWithRemote($this->chargeable);
 
         return new ChargeItem($chargeName, $charge);
     }
