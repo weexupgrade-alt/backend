@@ -156,6 +156,11 @@ class NewBulkStorageHistoryManager extends ChargeManager
                 //体积
                 $volume = $item->commodity->volume('m');
 
+                $originPrice = $item->getCurrentPrice();
+                $todayCharge = round($originPrice, 2) * $volume * $item->mounted_count;
+                Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId .'[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . $todayCharge);
+                $charge += $todayCharge;
+
                 $calc_process[] = [
                     'commodity_type' => $commodityType,
                     'putOnDays' => $putOndays,
@@ -165,12 +170,8 @@ class NewBulkStorageHistoryManager extends ChargeManager
                     'height' => $item->commodity->height,
                     'volume' => $volume,
                     'count' => $item->mounted_count,
+                    'charge' => $todayCharge
                 ];
-
-                $originPrice = $item->getCurrentPrice();
-                Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId .'[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . round($originPrice, 2) * $volume * $item->mounted_count);
-                $charge += round($originPrice, 2) * $volume * $item->mounted_count;
-
                 //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
                 $this->newMessage[$item->commodity->id] = "{$item->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$item->mounted_count},仓租{$charge}";
                 if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_2022-01-11')){
