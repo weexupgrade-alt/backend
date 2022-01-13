@@ -25,6 +25,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     use \OwenIt\Auditing\Auditable;
     use StateMachine, HasPriceTable, HasStateTable, SoftDeletes, AssignWarehouse;
 
+    private static $deliveryOrderMap = [];
     private $chargeManager = null;
 
     protected $casts = [
@@ -222,6 +223,25 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function getOrderIdPrefix()
     {
         return 'B';
+    }
+
+    public static function deliveryOrderMap($deliveryId) {
+        if(!isset(self::$deliveryOrderMap[$deliveryId])) {
+            $de = BulkOutboundOrderDelivery::find($deliveryId);
+            if($de) {
+                self::$deliveryOrderMap[$deliveryId] = $de->order_id;
+            }
+            //TODO 验证后删除日志代码
+            info('deliveryOrderMap', [$deliveryId, self::$deliveryOrderMap[$deliveryId]]);
+
+        }
+        return isset(self::$deliveryOrderMap[$deliveryId]) ? self::$deliveryOrderMap[$deliveryId] : null;
+    }
+
+    public static function markBoxesTrackingNew($deliveryId) {
+        if ($orderId = self::deliveryOrderMap($deliveryId)) {
+            DataVersions::markForUpdate(BulkOutboundOrder::class, $orderId, 'cached_boxes_tracking_no', true);
+        }
     }
 
     public function deliveries()
@@ -1920,6 +1940,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 );
             }
         }
+    }
+
+    public function makeBoxesTrackings() {
+        $versionField = 'cached_boxes_tracking_no';
+        list($dataVersion, $mark) = DataVersions::getMark(self::class, $this->id, $versionField);
+        if(false !== $mark) {
+            $trackings = [];
+            foreach ($this->deliveries as $delivery) {
+                foreach ($delivery->boxes as $box) {
+                    if (strlen($box->tracking_no)>0 && !in_array($box->tracking_no, $trackings)) {
+                        $trackings[] = $box->tracking_no;
+                    }
+                }
+            }
+            $this->cached_boxes_tracking_no = join(',', $trackings); //用逗号分割的字符串存储，是因为实际场景多数这样用。
+            Helper::writeLog('debug', 'BulkOutboundOrder remake BoxesTrackings:'.$this->id);
+            $this->save();
+            $dataVersion->markUpdated($versionField, false);
+        }
+        return $this->cached_boxes_tracking_no;
     }
 
     private function releaseEntryBox()

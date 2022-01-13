@@ -74,6 +74,7 @@ class BulkOutboundOrdersController extends BaseController
 
         if ($orders->isNotEmpty()) {
             $hiddenAttribute = [
+                'transport_meta', //有些order在这里有大量数据
                 'price_table',
                 'state_table',
                 'addtion_price_table',
@@ -84,23 +85,17 @@ class BulkOutboundOrdersController extends BaseController
             $orders->makeHidden($hiddenAttribute);
 
             foreach($orders as $order) {
-                $trackings = [];
                 $skus      = [];
                 foreach ($order->deliveries as $delivery) {
-                    foreach ($delivery->boxes as $box) {
-                        if (!in_array($box->tracking_no, $trackings)) {
-                            $trackings[] = $box->tracking_no;
-                        }
-                    }
                     foreach ($delivery->items as $item) {
                         if (!in_array($item->commodity->SKU, $skus)) {
                             $skus[] = $item->commodity->SKU;
                         }
                     }
                 }
-
-                $order->trackings = implode($trackings);
                 $order->skus      = implode($skus);
+
+                $order->trackings = $order->makeBoxesTrackings();
             }
         }
 
