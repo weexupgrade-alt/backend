@@ -7,7 +7,7 @@
 return [
     [
         'sku_type' => '标准件',
-        'short_name' => 'T_Standard',
+        'short_name' => 'T_STD',
         'weight' => [0, 10000],
         'length' => [0, 50],
         'width' => [0, 40],
@@ -15,7 +15,7 @@ return [
     ],
     [
         'sku_type' => '大件',
-        'short_name' => 'T_Bigger',
+        'short_name' => 'T_LRG',
         'weight' => [10000, 55000],
         'length' => [50, 200],
         'width' => [40, 150],
@@ -23,7 +23,7 @@ return [
     ],
     [
         'sku_type' => '超大件',
-        'short_name' => 'T_Huge',
+        'short_name' => 'T_Oversize',
         'weight' => [55000, 9999999],
         'length' => [200, 9999],
         'width' => [150, 9999],
