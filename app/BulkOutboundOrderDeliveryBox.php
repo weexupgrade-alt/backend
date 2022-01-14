@@ -34,18 +34,18 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
         self::created(function (BulkOutboundOrderDeliveryBox $model) {
             if(strlen($model->tracking_no)>0) { //通知order重新生成冗余信息
-                BulkOutboundOrder::markBoxesTrackingNew($model->delivery_id);
+                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }
         });
         self::updated(function (BulkOutboundOrderDeliveryBox $model) {
             if($model->wasChanged($model->tracking_no)) { //TODO 重点测试多种情况
                 //通知order重新生成冗余信息
-                BulkOutboundOrder::markBoxesTrackingNew($model->delivery_id);
+                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }
         });
         self::deleting(function (BulkOutboundOrderDeliveryBox $model) {
             //通知order重新生成冗余信息
-            BulkOutboundOrder::markBoxesTrackingNew($model->delivery_id);
+            BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
         });
     }
 

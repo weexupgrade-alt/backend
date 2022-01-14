@@ -65,6 +65,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const STATE_CHARGING = 'charging';
     const STATE_FINISHED = 'finished';
 
+    const CACHE_FIELD_TRACKINGS = 'cached_trackings';
+    const CACHE_FIELD_COMMODITIES = 'cached_commodities';
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -238,9 +241,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return isset(self::$deliveryOrderMap[$deliveryId]) ? self::$deliveryOrderMap[$deliveryId] : null;
     }
 
-    public static function markBoxesTrackingNew($deliveryId) {
+    public static function markBoxesTrackingUpdate($deliveryId) {
         if ($orderId = self::deliveryOrderMap($deliveryId)) {
-            DataVersions::markForUpdate(BulkOutboundOrder::class, $orderId, 'cached_boxes_tracking_no', true);
+            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_TRACKINGS, true);
+        }
+    }
+
+    public static function markCommoditiesUpdate($deliveryId) {
+        if ($orderId = self::deliveryOrderMap($deliveryId)) {
+            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_COMMODITIES, true);
         }
     }
 
@@ -1804,6 +1813,68 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
+    public function makeCachedTrackings($returnArray=false) {
+        $field = self::CACHE_FIELD_TRACKINGS;
+        list($dataCache, $mark) = DataCaches::getMark(self::class, $this->id, $field);
+        if(false !== $mark) {
+            $trackings = '';
+            foreach ($this->deliveries as $delivery) {
+                foreach ($delivery->boxes as $box) {
+                    if (strlen($box->tracking_no)>0) {
+                        $trackings .= $box->tracking_no .';'; //这个格式是为了让CSV导出可以直接使用
+                    }
+                }
+            }
+            $dataCache->updateCache($field, $trackings, false);
+        }
+
+        $this->cached_trackings = $dataCache->getCache($field);
+        if($returnArray) {
+            return explode(';', rtrim($this->cached_trackings, ';'));
+        }
+    }
+
+    public function makeCachedCommodities() {
+        $field = self::CACHE_FIELD_COMMODITIES;
+        list($dataCache, $mark) = DataCaches::getMark(self::class, $this->id, $field);
+        if(false !== $mark) {
+            $data = [];
+            foreach ($this->deliveries as $delivery) {
+                foreach ($delivery->items as $item) {
+                    $data[] = [$item->commodity_id, $item->count];
+                }
+            }
+            $dataCache->updateCache($field, $data, false);
+        }
+
+        $this->cached_commodities = $dataCache->getCache($field);
+    }
+
+    /**
+     * 从缓存中生成SKU的组合。（因为暂不排除SKU被改的可能，这里没做到极致的缓存，后面有需要再做。）
+     * @param bool $insertBr
+     * @param int $brCount
+     * @param bool $withCount
+     */
+    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false) {
+        $this->makeCachedCommodities();
+        $commoditiesMap = [];
+        $ret = [];
+        for($i=0; $i<count($this->cached_commodities); $i++) {
+            list($cId, $cCount) = $this->cached_commodities[$i];
+            //TODO 验证下面没有重复的读取commodity.
+            if(!isset($commoditiesMap[$cId])) {
+                $commoditiesMap[$cId] = BulkCommodity::where('id', $cId)->value('SKU');//TODO 验证真的只select了一个字段
+            }
+            $sku = $commoditiesMap[$cId];
+            if ($withCount) {
+                $sku .= '*' . $cCount;
+            }
+            $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
+        }
+        return implode('', $ret);
+    }
+
     public function getDeliveryAttributesBy($name)
     {
         $s = [];
@@ -1940,26 +2011,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 );
             }
         }
-    }
-
-    public function makeBoxesTrackings() {
-        $versionField = 'cached_boxes_tracking_no';
-        list($dataVersion, $mark) = DataVersions::getMark(self::class, $this->id, $versionField);
-        if(false !== $mark) {
-            $trackings = [];
-            foreach ($this->deliveries as $delivery) {
-                foreach ($delivery->boxes as $box) {
-                    if (strlen($box->tracking_no)>0 && !in_array($box->tracking_no, $trackings)) {
-                        $trackings[] = $box->tracking_no;
-                    }
-                }
-            }
-            $this->cached_boxes_tracking_no = join(',', $trackings); //用逗号分割的字符串存储，是因为实际场景多数这样用。
-            Helper::writeLog('debug', 'BulkOutboundOrder remake BoxesTrackings:'.$this->id);
-            $this->save();
-            $dataVersion->markUpdated($versionField, false);
-        }
-        return $this->cached_boxes_tracking_no;
     }
 
     private function releaseEntryBox()

@@ -2,6 +2,7 @@
 
 namespace App\Services\ExcelWriter;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\BulkCommodity;
 use Illuminate\Http\Response;
@@ -29,13 +30,15 @@ class BulkOutboundOrderWriter extends DefaultWriter
         $res = [];
 
         foreach ($this->data as $item) {
+            $item->makeCachedTrackings();
+
             $res[] = [
                 $item->orderId,
                 $item->type,
                 $item->getDeliveryAttributesBy('reference_1'),
                 $item->getDeliveryAttributesBy('reference_2'),
-                $item->trackings(),
-                $item->skus(false, 2, true),
+                $item->cached_trackings,
+                $item->getCachedSkus(false, 2, true),
                 $item->state,
                 $item->warehouse_id,
                 $item->created_at,

@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateDataVersionsTable extends Migration
+class CreateDataCachesTable extends Migration
 {
     /**
      * Run the migrations.
@@ -13,9 +13,14 @@ class CreateDataVersionsTable extends Migration
      */
     public function up()
     {
-        Schema::create('data_versions', function (Blueprint $table) {
+        Schema::create('data_caches', function (Blueprint $table) {
             $table->string('id', 64)->unique();
             $table->jsonb('version')->nullable();
+            $table->text('field1')->nullable();
+            $table->text('field2')->nullable();
+            $table->jsonb('field3')->nullable();
+            $table->jsonb('field4')->nullable();
+            $table->jsonb('field5')->nullable();
             $table->timestamps();
             $table->primary('id');
         });
@@ -28,6 +33,6 @@ class CreateDataVersionsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('data_versions');
+        Schema::dropIfExists('data_caches');
     }
 }

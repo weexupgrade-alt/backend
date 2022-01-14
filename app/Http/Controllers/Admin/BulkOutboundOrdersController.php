@@ -81,31 +81,17 @@ class BulkOutboundOrdersController extends BaseController
                 'deliveries',
                 'user',
             ];
-
             $orders->makeHidden($hiddenAttribute);
-
-            foreach($orders as $order) {
-                $skus      = [];
-                foreach ($order->deliveries as $delivery) {
-                    foreach ($delivery->items as $item) {
-                        if (!in_array($item->commodity->SKU, $skus)) {
-                            $skus[] = $item->commodity->SKU;
-                        }
-                    }
-                }
-                $order->skus      = implode($skus);
-
-                $order->trackings = $order->makeBoxesTrackings();
-            }
         }
 
         if ($exportExcel) {
             return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
         } else {
             foreach($orders as $order) {
+                $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
-                $order->trackings = $order->trackings(true, 2, true, $order->trackings);
-                $order->skus      = $order->trackings(true, 2, true, $order->skus);
+                $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
+                $order->skus      = $order->getCachedSkus(true, 2);
             }
         }
 
