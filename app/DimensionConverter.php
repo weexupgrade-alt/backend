@@ -34,7 +34,7 @@ class DimensionConverter
             throw new \Exception("Unsupported unit conversion {$this->originUnit} to {$unit}");
         }
 
-        return round($this->originDimension * $factor, 1);
+        return round($this->originDimension * $factor, 2);
     }
 
     public function __toString()

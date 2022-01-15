@@ -157,7 +157,7 @@ class NewBulkStorageHistoryManager extends ChargeManager
                 $volume = $item->commodity->volume('m');
 
                 $originPrice = $item->getCurrentPrice();
-                $todayCharge = round($originPrice, 2) * $volume * $item->mounted_count;
+                $todayCharge = round($originPrice * $volume * $item->mounted_count , 2);
                 Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId .'[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . $todayCharge);
                 $charge += $todayCharge;
 
@@ -168,7 +168,7 @@ class NewBulkStorageHistoryManager extends ChargeManager
                     'length' => $item->commodity->length,
                     'width' => $item->commodity->width,
                     'height' => $item->commodity->height,
-                    'volume' => $volume,
+                    'volume' => number_format($volume, 2),
                     'count' => $item->mounted_count,
                     'charge' => $todayCharge
                 ];
