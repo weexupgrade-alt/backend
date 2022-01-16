@@ -93,8 +93,9 @@ class NewBulkStorageHistoryManager extends ChargeManager
             Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
         }
 
-        // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+        // 开始计仓储费的时间 = 开始占用储位的时间(免租期通过price table 控制)
+//        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
@@ -210,8 +211,14 @@ class NewBulkStorageHistoryManager extends ChargeManager
             $volume = $item->commodity->volume('m');
 
             $busyCharge = $this->isBusy == true ? ceil(0.1 * $volume * $item->mounted_count) : 0;
-            $charge += $busyCharge;
-            \Log::info("[volume]" . $volume . '[count]' .  $item->mounted_count . '[charge]' .  $charge);
+
+            $originPrice = $item->getCurrentPrice();
+
+            //如果originPrice等于0表示商品出于免租期，不收取旺季附加费
+            if ($originPrice > 0) {
+                $charge += $busyCharge;
+                \Log::info("[volume]" . $volume . '[count]' .  $item->mounted_count . '[charge]' .  $charge);
+            }
 
             if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_2022-01-11')){
                 Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}".  "体积：{$volume}, 数量:{$item->mounted_count} 旺季附加费:" . $busyCharge);

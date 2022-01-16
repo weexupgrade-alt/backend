@@ -90,9 +90,9 @@ class CommodityStorageManager extends ChargeManager
         }
 
         //大转小商品有免租期，判断是否在免租期内
-        $freeDays =  $this->chargeable->source == InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY ? WarehousesStorageCommodity::FREE_DAYS : 0;
+        // $freeDays =  $this->chargeable->source == InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY ? WarehousesStorageCommodity::FREE_DAYS : 0;
         // 开始计仓储费的时间
-        $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour()->addDays($freeDays);
+        $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
@@ -112,10 +112,10 @@ class CommodityStorageManager extends ChargeManager
         Helper::WriteLog('storage-charge', json_encode($logMeta));
 
         \Log::info('today:' . $this->today . '--start:' .  $startPaidAt);
-        //免租期内不计费
-        if ($this->today < $startPaidAt) {
-            return null;
-        }
+        // //免租期内不计费
+        // if ($this->today < $startPaidAt) {
+        //     return null;
+        // }
 
         $commodity = $this->chargeable->container->commodity;
         //获取货物类型
@@ -165,19 +165,14 @@ class CommodityStorageManager extends ChargeManager
         $commodity = $this->chargeable->container->commodity;
         $volume = $commodity->volume('m');
 
-        $charge = $this->isBusy == true ? ceil(0.1 * $volume * $this->chargeable->count) : 0;
 
-         //大转小商品有免租期，判断是否在免租期内
-         $freeDays =  $this->chargeable->source == InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY ? WarehousesStorageCommodity::FREE_DAYS : 0;
-         // 开始计仓储费的时间
-         $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour()->addDays($freeDays);
-
-        //免租期内不计费
-
-        if ($this->today < $startPaidAt) {
+        $originPrice = $this->chargeable->getCurrentPrice();
+        //如果originPrice等于0表示出于免租期。不收取旺季附加仓费
+        if ($originPrice == 0) {
             return null;
         }
-        \Log::info('busycharge:' . $charge);
+
+        $charge = $this->isBusy == true ? ceil(0.1 * $volume * $this->chargeable->count) : 0;
         if (Str::contains($commodity->SKU, 'STORAGE_20_TEST_2022-01-11')){
             Helper::writeLog("charge-20-test-log", "小包：{$commodity->SKU}".  "体积：{$volume}, 数量:{$this->chargeable->count} 旺季附加费:" . $charge);
         }
