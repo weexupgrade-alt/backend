@@ -28,7 +28,7 @@ class BulkWarehouseEntryTestCommand extends Command
         $count = $this->option("count");
         //获取测试大宗商品
 
-        $commodities = BulkCommodity::where('SKU', 'like', 'STORAGE_20_BULK_TEST_2022-01-11' . '%')->get();
+        $commodities = BulkCommodity::where('SKU', 'like', 'STORAGE_20_BULK_TEST_2022-01-16' . '%')->get();
 
         foreach ($commodities  as $commodity) {
 

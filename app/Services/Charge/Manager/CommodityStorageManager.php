@@ -3,7 +3,6 @@
 namespace App\Services\Charge\Manager;
 
 use App\Helper;
-use App\InventoryLog;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
@@ -173,7 +172,7 @@ class CommodityStorageManager extends ChargeManager
         }
 
         $charge = $this->isBusy == true ? ceil(0.1 * $volume * $this->chargeable->count) : 0;
-        if (Str::contains($commodity->SKU, 'STORAGE_20_TEST_2022-01-11')){
+        if (Str::contains($commodity->SKU, 'STORAGE_20_TEST_2022-01-16')){
             Helper::writeLog("charge-20-test-log", "小包：{$commodity->SKU}".  "体积：{$volume}, 数量:{$this->chargeable->count} 旺季附加费:" . $charge);
         }
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
