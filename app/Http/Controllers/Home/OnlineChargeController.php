@@ -69,7 +69,10 @@ class OnlineChargeController extends Controller
 
     public function joinpayCallback(Request $request)
     {
+        $url = Helper::frontendUrl();
         $params = $request->all();
+        \Log::info('----> joinpay callback' . json_encode($params));
+
         $hmac = $params['hmac'];
 
         unset($params['hmac']);
@@ -89,36 +92,38 @@ class OnlineChargeController extends Controller
             return response('false');
         }
 
-        # find order
-        $orderNumber = $params['r2_OrderNo'];
+        try {
+            \DB::transaction(function () use ($params, $request, $url) {
+                $orderNumber = $params['r2_OrderNo'];
 
-        $order = AccountChargeOrder::query()->where('payment_id', $orderNumber)->first();
+                $order = AccountChargeOrder::query()->where('payment_id', $orderNumber)->first();
 
-        $data = explode('|', $params['r5_Mp']);
+                $data = explode('|', $params['r5_Mp']);
 
-        if (is_null($order)) {
-            $order = new AccountChargeOrder([
-                'amount' => $data[0],
-                'currency' => 'USD',
-                'payment' => 'joinpay',
-                'user_id' => $data[1],
-                'payment_id' => $orderNumber,
-                'meta' => $params
-            ]);
+                if (is_null($order)) {
+                    $order = new AccountChargeOrder([
+                        'amount' => $data[0],
+                        'currency' => 'USD',
+                        'payment' => 'joinpay',
+                        'user_id' => $data[1],
+                        'payment_id' => $orderNumber,
+                        'meta' => $params
+                    ]);
 
-            $order->save();
-            $order->pay();
-        }
+                    $order->save();
+                    $order->pay();
+                }
 
-        if ($request->method() == 'GET') {
-            if (\Auth::user()) {
-                $url = Helper::frontendUrl();
-                return redirect()->to($url . route('home.online-charge.index', [], false));
-            } else {
-                return 'charge success';
-            }
-        } else {
-            return 'success';
+                if ($request->method() == 'GET' && \Auth::user()) {
+                    return redirect()->to($url . route('home.online-charge.index', [], false));
+                }
+                return 'success';
+            });
+        } catch (\Exception $exception) {
+            $message = $exception->getMessage();
+            \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+
+            return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
     }
 
