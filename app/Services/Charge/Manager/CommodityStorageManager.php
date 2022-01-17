@@ -39,11 +39,6 @@ class CommodityStorageManager extends ChargeManager
     private function refreshPaidAt()
     {
         $storage = WarehousesStorageCommodity::find($this->chargeable->id);
-        // $lastExecuted = $this->chargeable->last_executed_at;
-        // if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-        //     Feishu::sendNotifyText("last_paid_at was executed in 12 hours. " . json_encode([$this->chargeable->id, $lastExecuted]));
-        // }
-
         $storage->last_executed_at = $this->today;
         $storage->last_paid_at = $this->lastPaidAt();
         $storage->next_paid_at = $this->nextPaidAt();
@@ -86,6 +81,14 @@ class CommodityStorageManager extends ChargeManager
         $releasedAt = $this->chargeable->released_at;
         if ($releasedAt) {
             Feishu::sendNotifyText("released_at coomodity storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
+            return null;
+        }
+
+
+        $lastExecuted = $this->chargeable->last_executed_at;
+        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
+            Feishu::sendNotifyText("last_paid_at was executed in 12 hours. " . json_encode([$this->chargeable->id, $lastExecuted]));
+            return null;
         }
 
         //大转小商品有免租期，判断是否在免租期内
