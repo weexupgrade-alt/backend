@@ -27,7 +27,7 @@ class WarehouseEntryTestCommand extends Command
         $count = $this->option("count");
         //获取测试小包商品
 
-        $commodities = Commodity::where('SKU', 'like', 'STORAGE_20_TEST_2022-01-16' . '%')->get();
+        $commodities = Commodity::where('SKU', 'like', 'STORAGE_20_TEST_' . '%')->get();
         foreach ($commodities  as $commodity) {
 
             $warehouseEntry = factory(WarehouseEntry::class)->create([
