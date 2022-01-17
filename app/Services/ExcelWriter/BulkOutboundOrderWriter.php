@@ -10,6 +10,10 @@ use League\Csv\Writer;
 
 class BulkOutboundOrderWriter extends DefaultWriter
 {
+    public static function selectFields() {
+        return ['orderId', 'type', 'state', 'warehouse_id', 'created_at'];
+    }
+
     protected function header(): array
     {
         return [

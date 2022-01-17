@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Exceptions\InventoryException;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\ChargeManager;
 use Carbon\Carbon;
@@ -53,6 +54,24 @@ class BulkCommodity extends Commodity implements Auditable
         'height' => 'required|numeric',
         'width' => 'required|numeric',
     ];
+
+    protected static $miniPool=[];
+    //项目中有一些地方需要批量根据商品id获取商品的SKU等，所以用这个提高批量读取效率。
+    public static function miniSingleton($id) {
+        //TODO 验证下面没有重复的读取commodity.
+        if(!isset(static::$miniPool[$id])) {
+            $instance = BulkCommodity::withTrashed()
+                ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
+                ->setEagerLoads([])
+                ->selectRaw('"SKU"')
+                ->where('id', $id)
+                ->first()
+                ->setAppends([]);
+            static::$miniPool[$id] = $instance;
+            info('commoidty new singleton:', [$id, static::$miniPool[$id]]);
+        }
+        return static::$miniPool[$id];
+    }
 
     public function warehouses()
     {

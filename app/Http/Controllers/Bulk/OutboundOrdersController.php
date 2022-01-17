@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Helper;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
 use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
@@ -19,6 +20,7 @@ use Carbon\Carbon;
 use Excel;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OutboundOrdersController extends BaseController
 {
@@ -36,6 +38,8 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
+        DB::enableQueryLog();
+
         $search         = $request->all();
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
@@ -57,53 +61,36 @@ class OutboundOrdersController extends BaseController
             $query->whereBetween('created_at', [$from, $to]);
         }
 
+        $query->setEagerLoads([]);
+
         if ($exportExcel) {
             if ($ids) {
                 $query->whereIn('id', explode(',', $ids));
             }
 
             $orders = $query->get();
-        }else {
+            return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
+
+        } else {
             $orders = $query->orderBy('created_at', 'desc')
                 ->paginate(request('perPage', 20));
-        }
-
-
-        if ($orders->isNotEmpty()) {
-            $hiddenAttribute = [
-                'price_table',
-                'state_table',
-                'addtion_price_table',
-                'deliveries',
-                'user',
-            ];
-
-            $orders->makeHidden($hiddenAttribute);
-
-            foreach($orders as $order) {
-                $skus      = [];
-                foreach ($order->deliveries as $delivery) {
-                    foreach ($delivery->items as $item) {
-                        if (!in_array($item->commodity->SKU, $skus)) {
-                            $skus[] = $item->commodity->SKU;
-                        }
-                    }
-                }
-
-                $order->trackings = implode($trackings);
-                $order->skus      = implode($skus);
+            if ($orders->isNotEmpty()) {
+                $hiddenAttribute = [
+                    'transport_meta', //有些order在这里有大量数据
+                    'price_table',
+                    'state_table',
+                    'addtion_price_table',
+                ];
+                $orders->makeHidden($hiddenAttribute);
             }
-        }
-
-        if ($exportExcel) {
-            return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
-        } else {
             foreach($orders as $order) {
+                $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
-                $order->trackings = $order->trackings(true, 2, true, $order->trackings);
-                $order->skus      = $order->trackings(true, 2, true, $order->skus);
+                $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
+                $order->skus      = $order->getCachedSkus(true, 2);
             }
         }
+        Helper::logTest(DB::getQueryLog());
 
         return $this->response($orders);
     }

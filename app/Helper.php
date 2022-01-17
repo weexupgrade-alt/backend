@@ -3,6 +3,7 @@
 namespace App;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 use Qiniu\Auth;
@@ -257,6 +258,12 @@ class Helper
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
         $log->addRecord($level, $message);
+    }
+
+    public static function logTest($msg, array $context=[]) {
+        if (App::environment('local', 'develop')) {
+            info($msg, $context);
+        }
     }
 
     public static function curl($url, $params = false, $ispost = 0, $https = 0)

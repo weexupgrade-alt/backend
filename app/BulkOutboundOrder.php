@@ -234,9 +234,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if($de) {
                 self::$deliveryOrderMap[$deliveryId] = $de->order_id;
             }
-            //TODO 验证后删除日志代码
-            info('deliveryOrderMap', [$deliveryId, self::$deliveryOrderMap[$deliveryId]]);
-
         }
         return isset(self::$deliveryOrderMap[$deliveryId]) ? self::$deliveryOrderMap[$deliveryId] : null;
     }
@@ -1848,6 +1845,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         $this->cached_commodities = $dataCache->getCache($field);
+        info('get cached_commodities', [$this->cached_commodities]);
     }
 
     /**
@@ -1858,15 +1856,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
      */
     public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false) {
         $this->makeCachedCommodities();
-        $commoditiesMap = [];
         $ret = [];
         for($i=0; $i<count($this->cached_commodities); $i++) {
             list($cId, $cCount) = $this->cached_commodities[$i];
-            //TODO 验证下面没有重复的读取commodity.
-            if(!isset($commoditiesMap[$cId])) {
-                $commoditiesMap[$cId] = BulkCommodity::where('id', $cId)->value('SKU');//TODO 验证真的只select了一个字段
-            }
-            $sku = $commoditiesMap[$cId];
+            $sku = BulkCommodity::miniSingleton($cId)->SKU;
             if ($withCount) {
                 $sku .= '*' . $cCount;
             }

@@ -38,7 +38,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
         self::updated(function (BulkOutboundOrderDeliveryBox $model) {
-            if($model->wasChanged($model->tracking_no)) { //TODO 重点测试多种情况
+            if($model->wasChanged('tracking_no')) { //TODO 重点测试多种情况
                 //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }

@@ -13,6 +13,14 @@ class DataCaches extends Model
         'version' => 'array',
     ];
 
+    private static $tableFields = [
+        'field1' => ['type'=>'text'],
+        'field2' => ['type'=>'text'],
+        'field3' => ['type'=>'jsonb'],
+        'field4' => ['type'=>'jsonb'],
+        'field5' => ['type'=>'jsonb'],
+    ];
+
     // mapFieldNum=对应table的几个预留字段：field1，field2, etc.. 其中有不同的数据类型
     private static $types = [
         BulkOutboundOrder::class => [
@@ -36,13 +44,16 @@ class DataCaches extends Model
         return self::$types[$type]['name'] . ':' . $typeId;
     }
 
-    public static function singleton($type, $typeId) {
+    protected static function singleton($type, $typeId) {
         $id = self::generateId($type, $typeId);
         if(!isset(self::$pool[$id])) {
             $instance = DataCaches::findOrNew($id);
+            if(!$instance->exists) {
+                $instance->id = $id;
+                $instance->version = [];
+            }
             $instance->type = $type;
             self::$pool[$id] = $instance;
-            info('singleton read'.$type.'|'.$typeId); //TODO 验证只会读一次，验证通过删除写日志的代码。
         }
 
         return self::$pool[$id];
@@ -57,10 +68,11 @@ class DataCaches extends Model
      */
     public static function markForUpdate($type, $typeId, $field, $markValue=true) {
         $d = self::singleton($type, $typeId);
-        if($markValue !== $d->version[$field]) {
-            $d->version[$field] = $markValue;
+        if(!isset($d->version[$field]) || $markValue !== $d->version[$field]) {
+            $versions = $d->version;
+            $versions[$field] = $markValue;
+            $d->version = $versions;
             $d->save();
-            info('markForUpdate', [$d]);   //TODO 验证只会写一次，验证通过删除写日志的代码。
         }
     }
 
@@ -80,20 +92,38 @@ class DataCaches extends Model
         return [$dataVersion, $mark];
     }
 
-    protected function getTableField($field) {
-        return 'cache.'.self::$types[$this->type]['fields'][$field]['mapFieldNum'];
+    /** protected to prevent cloning */
+    protected function __clone(){
+    }
+
+    /** protected to prevent instantiation from outside of the class */
+    protected function __construct(){
+        parent::__construct();
+    }
+
+    protected function tableField($field) {
+        return 'field'.self::$types[$this->type]['fields'][$field]['mapFieldNum'];
     }
 
     public function updateCache($field, $cacheValue, $markValue=false) {
-        $tableField = $this->getTableField($field);
+        $tableField = $this->tableField($field);
         $this->{$tableField} = $cacheValue;
-        $this->version[$field] = $markValue;
+        info('updateCache', [$tableField, $cacheValue, $this->{$tableField}]);
+        $versions = $this->version;
+        $versions[$field] = $markValue;
+        $this->version = $versions;
         $this->save();
         Helper::writeLog('debug', 'DataCaches updated cache:'.$this->id .'|'.$field);
     }
 
     public function getCache($field) {
-        $tableField = $this->getTableField($field);
+        $tableField = $this->tableField($field);
+        if(self::$tableFields[$tableField]['type'] == 'jsonb') {
+            //强制使用到的字段才转换成数组
+            if(!is_array($this->{$tableField})) {
+                $this->{$tableField} = json_decode($this->{$tableField}, true);
+            }
+        }
         return $this->{$tableField};
     }
 }
