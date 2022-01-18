@@ -1818,7 +1818,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             foreach ($this->deliveries as $delivery) {
                 foreach ($delivery->boxes as $box) {
                     if (strlen($box->tracking_no)>0) {
-                        $trackings .= $box->tracking_no .';'; //这个格式是为了让CSV导出可以直接使用
+                        $trackings .= $box->tracking_no .'; '; //这个格式是为了让CSV导出可以直接使用
                     }
                 }
             }
@@ -1827,7 +1827,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $this->cached_trackings = $dataCache->getCache($field);
         if($returnArray) {
-            return explode(';', rtrim($this->cached_trackings, ';'));
+            return explode('; ', rtrim($this->cached_trackings, ';'));
         }
     }
 

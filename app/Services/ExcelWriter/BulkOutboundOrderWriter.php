@@ -49,6 +49,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
                 $item->warehouse_id,
                 $item->created_at,
             ];
+
         }
         //Helper::logTest(DB::getQueryLog());
         return $res;
