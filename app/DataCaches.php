@@ -73,6 +73,7 @@ class DataCaches extends Model
             $versions[$field] = $markValue;
             $d->version = $versions;
             $d->save();
+            Helper::writeLog('cache_debug', 'DataCaches markForUpdate:'.$d->id .'|'.$field);
         }
     }
 
@@ -108,12 +109,11 @@ class DataCaches extends Model
     public function updateCache($field, $cacheValue, $markValue=false) {
         $tableField = $this->tableField($field);
         $this->{$tableField} = $cacheValue;
-        info('updateCache', [$tableField, $cacheValue, $this->{$tableField}]);
         $versions = $this->version;
         $versions[$field] = $markValue;
         $this->version = $versions;
         $this->save();
-        Helper::writeLog('debug', 'DataCaches updated cache:'.$this->id .'|'.$field);
+        Helper::writeLog('cache_debug', 'DataCaches updated cache:'.$this->id .'|'.$field);
     }
 
     public function getCache($field) {

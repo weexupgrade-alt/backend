@@ -1845,7 +1845,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         $this->cached_commodities = $dataCache->getCache($field);
-        info('get cached_commodities', [$this->cached_commodities]);
     }
 
     /**
