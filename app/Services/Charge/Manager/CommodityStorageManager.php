@@ -127,7 +127,7 @@ class CommodityStorageManager extends ChargeManager
         $putOndays = $this->chargeable->putOnDays();
 
         //体积换算
-        $originVolume = $commodity->volume('m', 4); //体积换算 cm转换成m. 精度取小数4位
+        $originVolume = sprintf("%f", $commodity->volume('m', 4)); //体积换算 cm转换成m. 精度取小数4位
         $volume = ceil($originVolume *1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
 
         $originPrice = $this->chargeable->getCurrentPrice();
@@ -151,7 +151,7 @@ class CommodityStorageManager extends ChargeManager
             'width_m'  =>(new DimensionConverter($commodity->width, 'cm'))->getDimensionInUnit('m', 4),
             'height_m'  =>(new DimensionConverter($commodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'count' => $this->chargeable->count,
-            'originVolume' => (string)$originVolume,
+            'originVolume' => sprintf("%f",$originVolume),
             'volume' => $volume,
             'totalVolume' =>  $totalVolume,
             'originPrice' => $originPrice,
@@ -185,7 +185,7 @@ class CommodityStorageManager extends ChargeManager
         }
 
         //体积换算
-        $originVolume = $commodity->volume('m', 4); //体积换算 cm转换成m. 精度取小数4位
+        $originVolume = sprintf("%f", $commodity->volume('m', 4)); //体积换算 cm转换成m. 精度取小数4位
         $volume = ceil($originVolume *1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
 
         $count = $this->chargeable->count;

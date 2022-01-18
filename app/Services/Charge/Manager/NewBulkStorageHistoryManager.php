@@ -161,7 +161,7 @@ class NewBulkStorageHistoryManager extends ChargeManager
                 $count = $item->mounted_count;
 
                 //体积换算
-                $originVolume =  $item->commodity->volume('m', 4); //体积换算 cm转换成m. 精度取小数4位
+                $originVolume = sprintf("%f", $item->commodity->volume('m', 4));//体积换算 cm转换成m. 精度取小数4位
                 $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
                 $totalVolume = ceil($volume * $count); //计算总体积 ，不足1立方米的按1立方米算
 
@@ -231,7 +231,7 @@ class NewBulkStorageHistoryManager extends ChargeManager
             //如果originPrice等于0表示商品出于免租期，不收取旺季附加费
             if ($originPrice > 0) {
                 //体积换算
-                $originVolume =  $item->commodity->volume('m', 4); //体积换算 cm转换成m. 精度取小数4位
+                $originVolume = sprintf("%f", $item->commodity->volume('m', 4));//体积换算 cm转换成m. 精度取小数4位
                 $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
                 $totalVolume = ceil($volume * $item->mounted_count); //计算总体积 ，不足1立方米的按1立方米算
 
