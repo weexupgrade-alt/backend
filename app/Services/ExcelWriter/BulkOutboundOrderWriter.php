@@ -5,13 +5,15 @@ namespace App\Services\ExcelWriter;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\BulkCommodity;
+use App\Helper;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use League\Csv\Writer;
 
 class BulkOutboundOrderWriter extends DefaultWriter
 {
     public static function selectFields() {
-        return ['orderId', 'type', 'state', 'warehouse_id', 'created_at'];
+        return ['id', 'orderId', 'type', 'state', 'warehouse_id', 'created_at'];
     }
 
     protected function header(): array
@@ -33,7 +35,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
     {
         $res = [];
 
-        foreach ($this->data as $item) {
+        foreach ($this->data as &$item) {
             $item->makeCachedTrackings();
 
             $res[] = [
@@ -48,7 +50,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
                 $item->created_at,
             ];
         }
-
+        //Helper::logTest(DB::getQueryLog());
         return $res;
     }
 }

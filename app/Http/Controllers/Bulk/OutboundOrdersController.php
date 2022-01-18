@@ -38,7 +38,7 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        DB::enableQueryLog();
+        //DB::enableQueryLog();
 
         $search         = $request->all();
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
@@ -67,7 +67,7 @@ class OutboundOrdersController extends BaseController
             if ($ids) {
                 $query->whereIn('id', explode(',', $ids));
             }
-
+            $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
             return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
 
@@ -90,7 +90,6 @@ class OutboundOrdersController extends BaseController
                 $order->skus      = $order->getCachedSkus(true, 2);
             }
         }
-        Helper::logTest(DB::getQueryLog());
 
         return $this->response($orders);
     }

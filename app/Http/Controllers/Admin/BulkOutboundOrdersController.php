@@ -25,8 +25,6 @@ class BulkOutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        DB::enableQueryLog();
-
         $search         = $request->all();
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
@@ -92,7 +90,6 @@ class BulkOutboundOrdersController extends BaseController
                 $order->skus      = $order->getCachedSkus(true, 2);
             }
         }
-        Helper::logTest(DB::getQueryLog());
 
         return $this->response($orders);
     }
