@@ -223,11 +223,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
     /**
      * 计算体积
      */
-    public function volume($unit = 'in')
+    public function volume($unit = 'in', $prec=1)
     {
-        $height = (new DimensionConverter($this->height, 'cm'))->getDimensionInUnit($unit);
-        $width = (new DimensionConverter($this->width, 'cm'))->getDimensionInUnit($unit);
-        $length = (new DimensionConverter($this->length, 'cm'))->getDimensionInUnit($unit);
+        $height = (new DimensionConverter($this->height, 'cm'))->getDimensionInUnit($unit, $prec);
+        $width = (new DimensionConverter($this->width, 'cm'))->getDimensionInUnit($unit, $prec);
+        $length = (new DimensionConverter($this->length, 'cm'))->getDimensionInUnit($unit, $prec);
+
         $volume = $height * $width * $length;
 
         // 如果体积为0

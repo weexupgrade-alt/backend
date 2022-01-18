@@ -23,7 +23,7 @@ class DimensionConverter
         $this->originUnit = $unit;
     }
 
-    public function getDimensionInUnit($unit)
+    public function getDimensionInUnit($unit, $prec=1)
     {
         if ($this->originUnit == $unit) {
             return $this->originDimension;
@@ -34,7 +34,7 @@ class DimensionConverter
             throw new \Exception("Unsupported unit conversion {$this->originUnit} to {$unit}");
         }
 
-        return round($this->originDimension * $factor, 2);
+        return round($this->originDimension * $factor, $prec);
     }
 
     public function __toString()

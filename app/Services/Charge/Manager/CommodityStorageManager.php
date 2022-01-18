@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\DimensionConverter;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
@@ -125,16 +126,19 @@ class CommodityStorageManager extends ChargeManager
         //小包库龄
         $putOndays = $this->chargeable->putOnDays();
 
-        $volume = $commodity->volume('m');
+        //体积换算
+        $originVolume = $commodity->volume('m', 4); //体积换算 cm转换成m. 精度取小数4位
+        $volume = ceil($originVolume *1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
 
         $originPrice = $this->chargeable->getCurrentPrice();
 
-        $charge = round($originPrice * $volume * $this->chargeable->count, 2);
+        $count = $this->chargeable->count;
+        //计算总体积 ，不足1立方米的按1立方米算
+        $totalVolume = ceil($volume * $count);
+        $charge = round($originPrice * $totalVolume, 2);
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
-        $this->message = "{$commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$this->chargeable->count},仓租{$charge}";
-
-        \Log::info('charge:' . $charge);
+        $this->message = "{$commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$count},仓租{$charge}";
 
         $calc_process = [
             'commodity_type' => $commodityType,
@@ -143,11 +147,19 @@ class CommodityStorageManager extends ChargeManager
             'length' => $commodity->length,
             'width' => $commodity->width,
             'height' => $commodity->height,
+            'length_m' => (new DimensionConverter($commodity->length, 'cm'))->getDimensionInUnit('m', 4),
+            'width_m'  =>(new DimensionConverter($commodity->width, 'cm'))->getDimensionInUnit('m', 4),
+            'height_m'  =>(new DimensionConverter($commodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'count' => $this->chargeable->count,
-            'volume' => number_format($volume ,2),
-            'charge' => $charge
+            'originVolume' => (string)$originVolume,
+            'volume' => $volume,
+            'totalVolume' =>  $totalVolume,
+            'originPrice' => $originPrice,
+            'charge' => $charge,
+            'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000) = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
         ];
-        Helper::writeLog("charge-20-test-log", "小包: {$commodity->SKU}". $this->message . "计费明细:" . json_encode($calc_process));
+
+        Helper::writeLog("charge-20-test-log", "小包: {$commodity->SKU}". $this->message . "计费明细:" . json_encode($calc_process, JSON_UNESCAPED_SLASHES));
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
@@ -165,8 +177,6 @@ class CommodityStorageManager extends ChargeManager
      */
     public function extraCharge() {
         $commodity = $this->chargeable->container->commodity;
-        $volume = $commodity->volume('m');
-
 
         $originPrice = $this->chargeable->getCurrentPrice();
         //如果originPrice等于0表示出于免租期。不收取旺季附加仓费
@@ -174,9 +184,17 @@ class CommodityStorageManager extends ChargeManager
             return null;
         }
 
-        $charge = $this->isBusy == true ? ceil(0.1 * $volume * $this->chargeable->count) : 0;
+        //体积换算
+        $originVolume = $commodity->volume('m', 4); //体积换算 cm转换成m. 精度取小数4位
+        $volume = ceil($originVolume *1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
+
+        $count = $this->chargeable->count;
+        //计算总体积 ，不足1立方米的按1立方米算
+        $totalVolume = ceil($volume * $count);
+
+        $charge = $this->isBusy == true ? round(0.1 * $totalVolume, 2) : 0;
         if (Str::contains($commodity->SKU, 'STORAGE_20_TEST_')){
-            Helper::writeLog("charge-20-test-log", "小包：{$commodity->SKU}".  "体积：{$volume}, 数量:{$this->chargeable->count} 旺季附加费:" . $charge);
+            Helper::writeLog("charge-20-test-log", "小包：{$commodity->SKU}".  "体积：{$totalVolume}, 数量:{$this->chargeable->count} 旺季附加费:" . $charge);
         }
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [

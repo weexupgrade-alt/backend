@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
+use App\DimensionConverter;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
@@ -67,9 +68,9 @@ class NewBulkStorageHistoryManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
-        if (count($this->newMessage) > 0){
-            $message = implode(";",$this->newMessage);
-        }else{
+        if (count($this->newMessage) > 0) {
+            $message = implode(";", $this->newMessage);
+        } else {
             $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
         }
 
@@ -96,7 +97,7 @@ class NewBulkStorageHistoryManager extends ChargeManager
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间(免租期通过price table 控制)
-//        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+        // $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
         $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
@@ -148,20 +149,27 @@ class NewBulkStorageHistoryManager extends ChargeManager
                 'type' => $this->chargeable->type,
                 'boxIds' => $boxIds
             ];
-        }else {
+        } else {
             $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
             $calc_process = [];
-            foreach($items as $item) {
+            foreach ($items as $item) {
                 //获取货物类型
                 $commodityType = $item->commodity->getCommodityType();
                 //库龄
                 $putOndays = $item->putOnDays();
-                //体积
-                $volume = $item->commodity->volume('m');
+                //库存数
+                $count = $item->mounted_count;
+
+                //体积换算
+                $originVolume =  $item->commodity->volume('m', 4); //体积换算 cm转换成m. 精度取小数4位
+                $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
+                $totalVolume = ceil($volume * $count); //计算总体积 ，不足1立方米的按1立方米算
 
                 $originPrice = $item->getCurrentPrice();
-                $todayCharge = round($originPrice * $volume * $item->mounted_count , 2);
-                Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId .'[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . $todayCharge);
+                $todayCharge = round($originPrice * $totalVolume, 2);
+
+                Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId . '[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . $todayCharge);
+
                 $charge += $todayCharge;
 
                 $calc_process[] = [
@@ -171,15 +179,24 @@ class NewBulkStorageHistoryManager extends ChargeManager
                     'length' => $item->commodity->length,
                     'width' => $item->commodity->width,
                     'height' => $item->commodity->height,
-                    'volume' => number_format($volume, 2),
+                    'length_m' => (new DimensionConverter($item->commodity->length, 'cm'))->getDimensionInUnit('m', 4),
+                    'width_m'  => (new DimensionConverter($item->commodity->width, 'cm'))->getDimensionInUnit('m', 4),
+                    'height_m'  => (new DimensionConverter($item->commodity->height, 'cm'))->getDimensionInUnit('m', 4),
+                    'originVolume' => (string)$originVolume,
+                    'volume' => $volume,
+                    'totalVolume' =>  $totalVolume,
                     'count' => $item->mounted_count,
-                    'charge' => $todayCharge
+                    'originPrice' => $originPrice,
+                    'charge' => $todayCharge,
+                    'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000) = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
                 ];
                 //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
                 $this->newMessage[$item->commodity->id] = "{$item->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$item->mounted_count},仓租{$charge}";
-                if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_')){
-                    Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}".$this->newMessage[$item->commodity->id] . "仓租计费明细:" . json_encode($calc_process));
+                if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_')) {
+                    Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}" . $this->newMessage[$item->commodity->id] . ", 仓租计费明细:" . json_encode($calc_process,JSON_UNESCAPED_SLASHES));
                 }
+
+                 Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}" . $this->newMessage[$item->commodity->id] . ", 仓租计费明细:" . json_encode($calc_process,JSON_UNESCAPED_SLASHES));
             }
         }
 
@@ -198,33 +215,36 @@ class NewBulkStorageHistoryManager extends ChargeManager
         ]);
     }
 
-        /**
+    /**
      * 旺季附加费
      *
      * @return void
      */
-    public function extraCharge() {
+    public function extraCharge()
+    {
 
         $ids = BulkStorageBox::where('container_id', $this->chargeable->container_id)->pluck('id');
         $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
         $charge = 0;
-        foreach($items as $item) {
-            //体积
-            $volume = $item->commodity->volume('m');
-
-            $busyCharge = $this->isBusy == true ? ceil(0.1 * $volume * $item->mounted_count) : 0;
-
+        foreach ($items as $item) {
             $originPrice = $item->getCurrentPrice();
-
             //如果originPrice等于0表示商品出于免租期，不收取旺季附加费
             if ($originPrice > 0) {
+                //体积换算
+                $originVolume =  $item->commodity->volume('m', 4); //体积换算 cm转换成m. 精度取小数4位
+                $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
+                $totalVolume = ceil($volume * $item->mounted_count); //计算总体积 ，不足1立方米的按1立方米算
+
+                $busyCharge = $this->isBusy == true ? round(0.1 * $totalVolume, 2) : 0;
                 $charge += $busyCharge;
                 \Log::info("[volume]" . $volume . '[count]' .  $item->mounted_count . '[charge]' .  $charge);
             }
 
-            if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_')){
-                Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}".  "体积：{$volume}, 数量:{$item->mounted_count} 旺季附加费:" . $busyCharge);
+            if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_')) {
+                Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}" .  "体积：{$totalVolume}, 数量:{$item->mounted_count} 旺季附加费:" . $busyCharge);
             }
+
+
         }
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
