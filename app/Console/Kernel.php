@@ -2,14 +2,14 @@
 
 namespace App\Console;
 
-use App\Console\Commands\Charge20\BulkOutboundOrderTestCommand;
-use App\Console\Commands\Charge20\BulkWarehouseEntryTestCommand;
-use App\Console\Commands\Charge20\ChangeCommodityPutOnDayTestCommand;
-use App\Console\Commands\Charge20\CommodityChargeTestCommand;
-use App\Console\Commands\Charge20\CommodityTypeTestCommand;
-use App\Console\Commands\Charge20\DailyChargeTestCommand;
-use App\Console\Commands\Charge20\OutboundOrderTestCommand;
-use App\Console\Commands\Charge20\WarehouseEntryTestCommand;
+use App\Console\Commands\Charge20_1\BulkOutboundOrderTestCommand;
+use App\Console\Commands\Charge20_1\BulkWarehouseEntryTestCommand;
+use App\Console\Commands\Charge20_1\ChangeCommodityPutOnDayTestCommand;
+use App\Console\Commands\Charge20_1\CommodityChargeTestCommand;
+use App\Console\Commands\Charge20_1\CommodityTypeTestCommand;
+use App\Console\Commands\Charge20_1\DailyChargeTestCommand;
+use App\Console\Commands\Charge20_1\OutboundOrderTestCommand;
+use App\Console\Commands\Charge20_1\WarehouseEntryTestCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;

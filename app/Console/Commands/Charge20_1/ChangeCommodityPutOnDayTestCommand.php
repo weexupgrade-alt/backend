@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands\Charge20;
+namespace App\Console\Commands\Charge20_1;
 
 use App\BulkStorageBoxItem;
 use App\Helper;
