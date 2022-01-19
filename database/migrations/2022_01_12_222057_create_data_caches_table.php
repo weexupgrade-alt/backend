@@ -13,17 +13,19 @@ class CreateDataCachesTable extends Migration
      */
     public function up()
     {
-        Schema::create('data_caches', function (Blueprint $table) {
-            $table->string('id', 64)->unique();
-            $table->jsonb('version')->nullable();
-            $table->text('field1')->nullable();
-            $table->text('field2')->nullable();
-            $table->jsonb('field3')->nullable();
-            $table->jsonb('field4')->nullable();
-            $table->jsonb('field5')->nullable();
-            $table->timestamps();
-            $table->primary('id');
-        });
+        if (!Schema::hasTable('data_caches')) {
+            Schema::create('data_caches', function (Blueprint $table) {
+                $table->string('id', 64)->primary();
+                $table->jsonb('version')->nullable();
+                $table->text('field1')->nullable();
+                $table->text('field2')->nullable();
+                $table->jsonb('field3')->nullable();
+                $table->jsonb('field4')->nullable();
+                $table->jsonb('field5')->nullable();
+                $table->timestamps();
+                //$table->primary('id');
+            });
+        }
     }
 
     /**
