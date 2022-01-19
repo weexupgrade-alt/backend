@@ -136,17 +136,12 @@ class BulkStorageHistoryManager extends ChargeManager
 
         Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
 
-        $discountPerItem = $this->getStorageChargeDiscount();
-        $operator = $discountPerItem > 0 ? "+"  : "-";
-        $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
-
         $charge = 1 * $this->costTerm;
-        $discount = $discountPerItem * $this->costTerm;
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
-                'value' => $discount,
-                'operator' => $operator
+                'value' => $this->getStorageChargeDiscount(),
+                'operator' => "*"
             ]
         ]);
     }
