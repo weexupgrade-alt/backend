@@ -15,6 +15,25 @@
             <td>{{ $order->humanState() }}</td>
         </tbody>
     </table>
+    <?php $extendInfo = $order->extend_info; ?>
+    @if($extendInfo)
+    <table style="word-break:break-word;width:100%;">
+        <thead class="ant-table-thead wrapline">
+            <tr>
+            <th>计费重(g)</th>
+            <th>计费长(cm)</th>
+            <th>计费宽(cm)</th>
+            <th>计费高(cm)</th>
+            </tr>
+        </thead>
+        <tbody class="ant-table-tbody wrapline">
+            <td>{{ isset($extendInfo['actualWeight']) ? (float)$extendInfo['actualWeight'] : '-' }}</td>
+            <td>{{ isset($extendInfo['actualLength']) ? (float)$extendInfo['actualLength'] : '-' }}</td>
+            <td>{{ isset($extendInfo['actualWidth']) ? (float)$extendInfo['actualWidth'] : '-' }}</td>
+            <td>{{ isset($extendInfo['actualHeight']) ? (float)$extendInfo['actualHeight'] : '-' }}</td>
+        </tbody>
+    </table>
+    @endif
 @endcomponent
 
 @component('components.panel', ['title' => trans('return-orders.sender-information')])
