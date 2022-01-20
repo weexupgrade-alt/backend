@@ -18,7 +18,7 @@ use Illuminate\Support\Arr;
  */
 class BulkToCommodityEntryTestCommand extends Command
 {
-    protected $signature = 'test_2:2_0-bulk-to-commodity {--count=10}';
+    protected $signature = 'test_2:2_0-bulk-to-commodity-entry {--count=10}';
 
     protected $description = '大转小测试需要先上架';
 

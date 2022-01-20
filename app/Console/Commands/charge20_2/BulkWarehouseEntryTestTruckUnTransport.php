@@ -39,7 +39,7 @@ class BulkWarehouseEntryTestTruckUnTransport extends Command
         foreach ($commodities  as $commodity) {
 
             $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
-                'user_id' => 81001,
+                'user_id' => $commodity->user_id,
                 'warehouse_id' => $commodity->warehouse_id,
                 'entry_type' => 'express',
                 'is_official_shipper' => false,

@@ -20,7 +20,6 @@ class CommonCommodityToBulkTest extends Command
 
     protected $description = '测试小转大';
 
-
     public function handle()
     {
 

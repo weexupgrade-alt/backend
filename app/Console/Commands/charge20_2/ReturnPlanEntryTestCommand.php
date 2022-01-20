@@ -38,7 +38,7 @@ class ReturnPlanEntryTestCommand extends Command
         foreach ($commodities as $commodity){
             // 1,先创建 entry
             $entry = factory(ReturnPlanEntry::class)->create([
-                'user_id' => 81001,
+                'user_id' => $commodity->user_id,
                 'warehouse_id' => 1,
             ]);
 
