@@ -12,7 +12,7 @@ $factory->define(ReturnPlanEntryBox::class, function (Faker $faker) {
         'boxId' => 1,
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
-        'trackingNumber' => $faker->word(),
+        'trackingNumber' => "t" . microtime(true),
         'state' => 'checked',
         'price_table' => null,
         'entry_id' => function () {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands\Charge20_1;
+namespace App\Console\Commands\Charge20_2;
 
 use App\BulkCommodity;
 use App\Commodity;
@@ -13,11 +13,11 @@ use Illuminate\Console\Command;
  * @package App\Console\Commands
  * 随机货物类型测试脚本
  */
-class CommodityTypeTestCommand extends Command
+class CommodityTypeTestCommand2 extends Command
 {
     protected $signature = 'test_2:1-commodity-type';
 
-    protected $description = '二阶段测试货物类型';
+    protected $description = '二阶段测试创建货物，并验证货物类型';
 
     public function handle()
     {
@@ -25,7 +25,7 @@ class CommodityTypeTestCommand extends Command
         Helper::writeLog($logfile, '----随机测试100个小包产品-----');
         for ($i = 0 ; $i < 100 ; $i ++ ){
             $commodity = factory(Commodity::class)->create([
-                'user_id' => 81121,
+                'user_id' => 81001,
                 'SKU' => 'XSTORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
                 'barCode' => 'XSTORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
             ]);
@@ -37,7 +37,7 @@ class CommodityTypeTestCommand extends Command
         Helper::writeLog($logfile, '----随机测试100个大包产品-----');
         for ($i = 0 ; $i < 100 ; $i ++ ){
             $commodity = factory(BulkCommodity::class)->create([
-                'user_id' => 81121,
+                'user_id' => 81001,
                 'SKU' => 'XSTORAGE_20_BULK_TEST_'. Carbon::now()->toDateString()  . '_' .  $i,
                 'barCode' => 'XSTORAGE_20_BULK_TEST_'. Carbon::now()->toDateString()  . '_' .  $i,
             ]);

@@ -3,17 +3,18 @@
 namespace App\Console;
 
 use App\Console\Commands\Charge20_1\BulkOutboundOrderTestCommand;
-use App\Console\Commands\Charge20_1\BulkWarehouseEntryTestCommand;
 use App\Console\Commands\Charge20_1\ChangeCommodityPutOnDayTestCommand;
 use App\Console\Commands\Charge20_1\CommodityChargeTestCommand;
 use App\Console\Commands\Charge20_1\CommodityTypeTestCommand;
 use App\Console\Commands\Charge20_1\DailyChargeTestCommand;
 use App\Console\Commands\Charge20_1\OutboundOrderTestCommand;
 use App\Console\Commands\Charge20_1\WarehouseEntryTestCommand;
-use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTransport;
-use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTruckTransport;
-use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTruckUnTransport;
-use App\Console\Commands\Charge20_2\CommonCommodityToBulkTest;
+use App\Console\Commands\charge20_2\BulkWarehouseEntryTestTransport;
+use App\Console\Commands\charge20_2\BulkWarehouseEntryTestTruckTransport;
+use App\Console\Commands\charge20_2\BulkWarehouseEntryTestTruckUnTransport;
+use App\Console\Commands\charge20_2\CommodityTypeTestCommand2;
+use App\Console\Commands\charge20_2\CommonCommodityToBulkTest;
+use App\Console\Commands\charge20_2\ReturnPlanEntryTestCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
@@ -116,15 +117,18 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\InitWarehousesStorage::class,
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
-        //测试脚本
+        //测试脚本 ，1阶段
         CommodityTypeTestCommand::class,
         CommodityChargeTestCommand::class,
         WarehouseEntryTestCommand::class,
-        BulkWarehouseEntryTestCommand::class,
+        ReturnPlanEntryTestCommand::class,
         OutboundOrderTestCommand::class,
         BulkOutboundOrderTestCommand::class,
         DailyChargeTestCommand::class,
         ChangeCommodityPutOnDayTestCommand::class,
+
+        //测试脚本 ，2阶段
+        CommodityTypeTestCommand2::class,
         BulkWarehouseEntryTestTruckUnTransport::class,
         BulkWarehouseEntryTestTruckTransport::class,
         BulkWarehouseEntryTestTransport::class,
