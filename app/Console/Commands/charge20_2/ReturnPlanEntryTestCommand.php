@@ -89,10 +89,9 @@ class ReturnPlanEntryTestCommand extends Command
                 $time = Carbon::now()->toDateTimeString();
                 $log = "退仓上架 entryId: {$entry->entryId},上架商品: {$commodity->SKU} , 上架时间: {$time}, 上架储位: {$container->container_id}, 上架数量: {$count}";
                 Helper::writeLog('charge-20-test-log', $log);
-                dd(1);
             } catch (\Exception $exception) {
                 dd($exception);
-//                Helper::writeLog('bulk-warehouse-entry-test-error', $exception->getFile() . ':' . $exception->getLine() . ':' . $exception->getMessage());
+                Helper::writeLog('bulk-warehouse-entry-test-error', $exception->getFile() . ':' . $exception->getLine() . ':' . $exception->getMessage());
             }
 
         }
