@@ -9,6 +9,7 @@ use App\Console\Commands\Charge20_1\CommodityTypeTestCommand;
 use App\Console\Commands\Charge20_1\DailyChargeTestCommand;
 use App\Console\Commands\Charge20_1\OutboundOrderTestCommand;
 use App\Console\Commands\Charge20_1\WarehouseEntryTestCommand;
+use App\Console\Commands\Charge20_2\BulkToCommodityEntryTestCommand;
 use App\Console\Commands\Charge20_2\BulkToCommodityTest;
 use App\Console\Commands\charge20_2\BulkWarehouseEntryTestTransport;
 use App\Console\Commands\charge20_2\BulkWarehouseEntryTestTruckTransport;
@@ -134,7 +135,8 @@ class Kernel extends ConsoleKernel
         BulkWarehouseEntryTestTruckTransport::class,
         BulkWarehouseEntryTestTransport::class,
         CommonCommodityToBulkTest::class,
-        BulkToCommodityTest::class
+        BulkToCommodityTest::class,
+        BulkToCommodityEntryTestCommand::class,
     ];
 
     /**

@@ -6,7 +6,6 @@ use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\UserStatementException;
 use App\Helper;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 
@@ -25,13 +24,12 @@ class CommonCommodityToBulkTest extends Command
     public function handle()
     {
 
-        //获取测试大宗商品
+        //获取测试小包商品
         $commodities = Commodity::where('SKU', 'like', 'XSTORAGE_20_TEST_' . '%')
             ->get()->filter(function ($commodity) {
                 $arr = explode("_", $commodity->SKU);
                 return Arr::last($arr) >= 81 && Arr::last($arr) <= 90;
             });
-
 
         foreach ($commodities  as $commodity) {
 
