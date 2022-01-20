@@ -1155,6 +1155,17 @@ class ShippingChannel
         return new ShippingChannel(array_merge($channelConfig, $panelConfig));
     }
 
+    private static $panelConfigPool = [];
+    
+    public static function getFromPool($key, $userId, $warehouseId) {
+        if(empty($userId) || empty($warehouseId)) throw new \Exception('getFromPool expect userId and warehouseId.');
+        $poolId = $key.'|'.$userId.'|'.$warehouseId;
+        if(!array_key_exists($poolId, self::$panelConfigPool)) {
+            self::$panelConfigPool[$poolId] = self::get($key, $userId, $warehouseId, true);
+        }
+        return self::$panelConfigPool[$poolId];
+    }
+
     public static function all($userId = null, $warehouseId = null)
     {
         $service = app('user_panel');

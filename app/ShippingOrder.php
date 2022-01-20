@@ -575,18 +575,27 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      * @return \App\ShippingChannel ShippingChannel
      * @throws LogicException
      */
-    public function getShippingChannel()
+    public function getShippingChannel($usePool=false)
     {
         if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $this->shipping_channel_key) {
             return $this->shipping_channel;
         }
 
-        $this->shipping_channel = ShippingChannel::get(
-            $this->shipping_channel_key,
-            $this->user_id,
-            $this->warehouse_id,
-            true
-        );
+        if($usePool && !empty($this->user_id) && !empty($this->warehouse_id)) {
+            $this->shipping_channel = ShippingChannel::getFromPool(
+                $this->shipping_channel_key,
+                $this->user_id,
+                $this->warehouse_id
+            );
+        }else {
+            $this->shipping_channel = ShippingChannel::get(
+                $this->shipping_channel_key,
+                $this->user_id,
+                $this->warehouse_id,
+                true
+            );
+        }
+
 
         if (!$this->shipping_channel) {
             return null;

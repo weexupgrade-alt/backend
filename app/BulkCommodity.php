@@ -58,7 +58,7 @@ class BulkCommodity extends Commodity implements Auditable
     protected static $miniPool=[];
     //项目中有一些地方需要批量根据商品id获取商品的SKU等，所以用这个提高批量读取效率。
     public static function miniSingleton($id) {
-        if(!isset(static::$miniPool[$id])) {
+        if(!isset(self::$miniPool[$id])) {
             $instance = BulkCommodity::withTrashed()
                 ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                 ->setEagerLoads([])
@@ -66,9 +66,9 @@ class BulkCommodity extends Commodity implements Auditable
                 ->where('id', $id)
                 ->first()
                 ->setAppends([]);
-            static::$miniPool[$id] = $instance;
+            self::$miniPool[$id] = $instance;
         }
-        return static::$miniPool[$id];
+        return self::$miniPool[$id];
     }
 
     public function warehouses()

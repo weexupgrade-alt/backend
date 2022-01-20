@@ -220,17 +220,19 @@ class OutboundOrdersController extends BaseController
             return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv'))->download();
         }
 
+        //$orders = $ordersQuery->without('items.commodity')->paginate(request('perPage', 20));
         $orders = $ordersQuery->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
-            $collect = $orders->getCollection()->makeHidden([
+            $hiddenAttribute = [
                 'fule_rate',
                 'service_charge_rate',
                 'price_table',
                 'prices_table',
                 'has_volume_weight',
-            ]);
-            $orders = $orders->setCollection($collect);
+                'label_image_url'
+            ];
+            $orders->makeHidden($hiddenAttribute);
         }
 
         return $this->response($orders);

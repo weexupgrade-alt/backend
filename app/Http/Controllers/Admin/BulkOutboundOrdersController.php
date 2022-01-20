@@ -62,7 +62,7 @@ class BulkOutboundOrdersController extends BaseController
             }
             $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
-            return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
+            return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
 
         } else {
             $orders = $query->orderByRaw("
