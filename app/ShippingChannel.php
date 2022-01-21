@@ -120,6 +120,27 @@ class ShippingChannel
         return null;
     }
 
+    public function getExtraPriceWithRemote($order)
+    {
+        $class = get_class($order);
+        $address = $order->shipToAddress();
+
+        if (!$address) {
+            throw new LogicException('Cant find order address...', 100);
+        }
+
+        if ($class == ReturnOrder::class) {
+            $address = $order->shipFromAddress();
+        }
+
+        $customPostalCode = $address->postal_code;
+
+        $extraCharge = $this->getExtraPrice($order, true);
+        $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
+
+        return $extraCharge + $remoteExtraCharge;
+    }
+
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
     {
         $api = $this->getApiClassInstance($order);
@@ -238,7 +259,6 @@ class ShippingChannel
 
             $extraCharge = $this->getExtraPrice($order, true);
             $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
-            $shippingCharge += $remoteExtraCharge;
         }
 
         $this->setChargeable(array_merge($this->getChargeable(), [
