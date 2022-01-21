@@ -86,7 +86,7 @@ class ChangeCommodityPutOnDayTestCommand extends Command
             $this->call('test_2:2_3-bulk-warehouse-entry-truck-transport', [
                 '--start' => 41,
                 '--end' => 60,
-                '----count' => $count
+                '--count' => $count
             ]);
             $this->call('test_2:2_4-bulk-return-entry', [
                 '--start' => 61,
