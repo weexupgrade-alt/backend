@@ -1156,7 +1156,7 @@ class ShippingChannel
     }
 
     private static $panelConfigPool = [];
-    
+
     public static function getFromPool($key, $userId, $warehouseId) {
         if(empty($userId) || empty($warehouseId)) throw new \Exception('getFromPool expect userId and warehouseId.');
         $poolId = $key.'|'.$userId.'|'.$warehouseId;

@@ -196,6 +196,10 @@ class Helper
         return $min + mt_rand() / mt_getrandmax() * ($max - $min);
     }
 
+    public static function isIntNum ($x) {
+        return (is_numeric($x) ? intval($x) == $x : false);
+    }
+
     public static function divideMonths($start, $end)
     {
         $startMonth = Carbon::parse($start);

@@ -113,7 +113,7 @@ class DataCaches extends Model
         $versions[$field] = $markValue;
         $this->version = $versions;
         $this->save();
-        Helper::writeLog('cache_debug', 'DataCaches updated cache:'.$this->id .'|'.$field);
+        Helper::writeLog('cache_debug', 'DataCaches updated cache:'.$this->id .'|'.$field.'|'.json_encode($cacheValue));
     }
 
     public function getCache($field) {
