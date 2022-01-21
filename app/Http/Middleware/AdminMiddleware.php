@@ -21,7 +21,7 @@ class AdminMiddleware
 
         // 没有切换仓库的权限，则不接受修改仓库的传参
         $warehouseId = $request->input("warehouseId");
-        if ($warehouseId && !$currentAdmin->can("admin.warehouse-address.set-default", $warehouseId)) {
+        if ($warehouseId && !$currentAdmin->can("admin.warehouse-address.set-default", $warehouseId) && $currentAdmin->default_warehouse != $warehouseId) {
             return $this->response(['redirect' => 'admin.dashboard', 'err' => 'set-warehouse'], '无权限，操作被拒绝，请联系管理员。', 422);
         }
 

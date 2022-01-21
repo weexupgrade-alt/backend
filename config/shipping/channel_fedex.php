@@ -48,6 +48,7 @@ return [
         'vol_weight_parameter' => 7000,
         'zone_table' => 'fedex_zone',
         'use_warehouse_zone' => 'true',
+        'use_remote_zone' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
             'zonea' => 4.5,
