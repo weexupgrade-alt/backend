@@ -292,16 +292,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
             return $this->actualWeight;
         }
 
-        return parent::getWeightAttribute();
-    }
-
-    public function getWidthAttribute()
-    {
-        if ($this->actualWidth) {
-            return $this->actualWidth;
+        if (isset($this->extend_info['actualWeight'])) {
+            return $this->extend_info['actualWeight'];
         }
 
-        return parent::getWidthAttribute();
+        return parent::getWeightAttribute();
     }
 
     public function getLengthAttribute()
@@ -310,13 +305,34 @@ class ReturnOrder extends ShippingOrder implements Auditable
             return $this->actualLength;
         }
 
+        if (isset($this->extend_info['actualLength'])) {
+            return $this->extend_info['actualLength'];
+        }
+
         return parent::getLengthAttribute();
+    }
+
+    public function getWidthAttribute()
+    {
+        if ($this->actualWidth) {
+            return $this->actualWidth;
+        }
+
+        if (isset($this->extend_info['actualWidth'])) {
+            return $this->extend_info['actualWidth'];
+        }
+
+        return parent::getWidthAttribute();
     }
 
     public function getHeightAttribute()
     {
         if ($this->actualHeight) {
             return $this->actualHeight;
+        }
+
+        if (isset($this->extend_info['actualHeight'])) {
+            return $this->extend_info['actualHeight'];
         }
 
         return parent::getHeightAttribute();

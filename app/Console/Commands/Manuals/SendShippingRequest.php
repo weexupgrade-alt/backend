@@ -49,25 +49,40 @@ class SendShippingRequest extends Command
     {
         ini_set('memory_limit', '8G');
 
-        $orders = \App\OutboundOrder::query()
-            ->where('state', 'finished')
-            ->whereNotNull('actual_weight')
-            ->where('created_at', '>=', '2021-01-01 00:00:00')
-            ->where('created_at', '<', '2022-01-01 00:00:00')
-            ->orderBy('id', 'desc')
-            ->skip(0)
-            ->take(150000)
+        $orderitems = \App\OrderItem::query()
+            ->where('orderable_type', 'App\ReturnOrder')
+            ->where('commodity_id', 129051)
             ->get();
 
-        foreach ($orders as $key => $order) {
-            $actualWeight = new \App\WeightConverter($order->actual_weight, 'g');
-            $itemsWeight = new \App\WeightConverter($order->itemsWeight(), 'g');
+        $this->line("orderitems: " . count($orderitems));
+        $this->line("ID,OrderID,UserID,ActualWeight,ActualLength,ActualWidth,ActualHeight,LogBody,LogCreatedAt,RequestUser");
 
-            if ($actualWeight->getWeightInUnit('lb') > 50 && $itemsWeight->getWeightInUnit('lb') < 50) {
-                $this->line($order->id . ',' . $order->orderId . ',' . $actualWeight->getWeightInUnit('lb') . ',' . $itemsWeight->getWeightInUnit('lb') . ',少收超重附加费');
+        foreach ($orderitems as $orderitem) {
+            $order = $orderitem->orderable;
+            $extendInfo = $order->extend_info;
+            $url = "http://api.zipto.cn/admin/order-items/" . $orderitem->id . "/put-away";
+
+            $requestLogs = \DB::table('log_request_month_202111')->where('url', $url)->get();
+            if ($requestLogs->isEmpty()) {
+                $requestLogs = \DB::table('log_request_month_202112')->where('url', $url)->get();
             }
-            if ($actualWeight->getWeightInUnit('lb') < 50 && $itemsWeight->getWeightInUnit('lb') > 50) {
-                $this->line($order->id . ',' . $order->orderId . ',' . $actualWeight->getWeightInUnit('lb') . ',' . $itemsWeight->getWeightInUnit('lb') . ',多收超重附加费');
+            if ($requestLogs->isEmpty()) {
+                $requestLogs = \DB::table('log_request_month_202201')->where('url', $url)->get();
+            }
+            if ($requestLogs->isEmpty()) {
+                if ($order->state == 'finished') {
+                    $this->line($order->id . "," . $order->orderId . "," . $order->user_id . "," . "no request log: " . $url);
+                }
+                continue;
+            }
+
+            $actualWeight = !empty($extendInfo["actualWeight"]) ? $extendInfo["actualWeight"] : 0;
+            $actualLength = !empty($extendInfo["actualLength"]) ? $extendInfo["actualLength"] : 0;
+            $actualWidth = !empty($extendInfo["actualWidth"]) ? $extendInfo["actualWidth"] : 0;
+            $actualHeight = !empty($extendInfo["actualHeight"]) ? $extendInfo["actualHeight"] : 0;
+
+            foreach ($requestLogs as $log) {
+                $this->line($order->id . "," . $order->orderId . "," . $order->user_id . "," . $actualWeight . "," . $actualLength . "," . $actualWidth . "," . $actualHeight . "," . $log->body . "," . $log->created_at . "," . $log->user_id);
             }
         }
         exit();

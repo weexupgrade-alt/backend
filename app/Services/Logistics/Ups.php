@@ -10,7 +10,7 @@ use App\DimensionWithUnit;
 class Ups extends LogisticsService
 {
     const CHANNEL_NAME = 'ups';
-    const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939', 11 => '04W674'];
+    const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939', 8 => '14XF86', 11 => '04W674'];
 
     protected $billThirdParty = false;
     protected $billThirdPartyAccount = null;
@@ -176,17 +176,17 @@ class Ups extends LogisticsService
 
         // 超长超重附加费；虽然和重量没关系，但就叫这个名字；
         if ($overlength || $lengthArr[0] > 243) {
-            $priceList[] = 80;
+            $priceList[] = 110;
         }
 
         // 超长附加费
         if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-            $priceList[] = 10;
+            $priceList[] = 13;
         }
 
         // 超重附加费
         if ($overWeight) {
-            $priceList[] = 15;
+            $priceList[] = 18;
         }
 
         $price = max($priceList);

@@ -560,11 +560,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 foreach ($delivery->boxes as $box) {
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
-                    $charge      = $channel->getShippingPrice($order);
-                    $extraCharge = $channel->getExtraPrice($order);
+                    $charge = $channel->getShippingPrice($order);
+                    $extraCharge = $channel->getExtraPriceWithRemote($order);
                     Helper::WriteLog('zipto_charging', $channel->getChargeable());
 
-                    $box->base_shipping_charge            = $charge;
+                    $box->base_shipping_charge = $charge;
                     $box->base_shipping_additional_charge = $extraCharge;
 
                     for ($i = 0; $i <= count($updateBoxes) + 1; $i++) {
@@ -585,13 +585,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
                 // 如果box更新的数据都一样的话，就做一个批量更新
                 foreach ($updateBoxes as $updateBox) {
-                    BulkOutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))
-                        ->update(
-                            [
-                                'base_shipping_charge'            => array_first($updateBox)->base_shipping_charge,
-                                'base_shipping_additional_charge' => array_first($updateBox)->base_shipping_additional_charge,
-                            ]
-                        );
+                    BulkOutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))->update([
+                        'base_shipping_charge' => array_first($updateBox)->base_shipping_charge,
+                        'base_shipping_additional_charge' => array_first($updateBox)->base_shipping_additional_charge,
+                    ]);
                 }
             } catch (\Exception $e) {
                 throw new LogicException($e->getMessage());

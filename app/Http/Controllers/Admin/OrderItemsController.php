@@ -76,6 +76,7 @@ class OrderItemsController extends Controller
             $extendInfo['actualWidth'] = $actualWidth;
             $extendInfo['actualHeight'] = $actualHeight;
             $order->extend_info = $extendInfo;
+            $order->save();
         }
 
         $res = null;
