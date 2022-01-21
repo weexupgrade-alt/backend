@@ -18,19 +18,21 @@ use Illuminate\Support\Arr;
  */
 class CommodityToBulkEntryTestCommand extends Command
 {
-    protected $signature = 'test_2:2_0-commodity-to-bulk-entry {--count=10}';
+    protected $signature = 'test_2:2_0-commodity-to-bulk-entry {--count=10} {--start=81} {--end=90}';
 
     protected $description = '小转大测试需要先上架';
 
     public function handle()
     {
         $count = $this->option("count");
+        $start = $this->option("start");
+        $end = $this->option("end");
 
         //获取测试小包商品
         $commodities = Commodity::where('SKU', 'like', 'XSTORAGE_20_TEST_' . '%')
-            ->get()->filter(function ($commodity) {
+            ->get()->filter(function ($commodity) use ($start,$end) {
                 $arr = explode("_", $commodity->SKU);
-                return Arr::last($arr) >= 81 && Arr::last($arr) <= 90;
+                return Arr::last($arr) >= $start && Arr::last($arr) <= $end;
             });
 
         foreach ($commodities  as $commodity) {

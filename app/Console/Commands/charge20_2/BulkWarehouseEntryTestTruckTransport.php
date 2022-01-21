@@ -18,7 +18,7 @@ use Illuminate\Support\Arr;
  */
 class BulkWarehouseEntryTestTruckTransport extends Command
 {
-    protected $signature = 'test_2:2_3-bulk-warehouse-entry-truck-transport {--count=10}';
+    protected $signature = 'test_2:2_3-bulk-warehouse-entry-truck-transport {--count=10} {--start=41} {--end=60}';
 
     protected $description = '测试大宗卡车批次头程上架，转运';
 
@@ -27,12 +27,14 @@ class BulkWarehouseEntryTestTruckTransport extends Command
     {
 
         $count = $this->option("count");
+        $start = $this->option("start");
+        $end = $this->option("end");
 
         //获取测试大宗商品
         $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_' . '%')
-            ->get()->filter(function ($commodity){
+            ->get()->filter(function ($commodity) use ($start,$end){
                  $arr = explode("_", $commodity->SKU);
-                 return Arr::last($arr) >= 41 && Arr::last($arr) <= 60;
+                 return Arr::last($arr) >= $start && Arr::last($arr) <= $end;
             });
 
 

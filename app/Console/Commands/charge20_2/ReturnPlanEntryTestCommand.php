@@ -22,17 +22,20 @@ use stdClass;
  */
 class ReturnPlanEntryTestCommand extends Command
 {
-    protected $signature = 'test_2:2_4-bulk-return-entry {--count=10}';
+    protected $signature = 'test_2:2_4-bulk-return-entry {--count=10} {--start=61} {--end=80}';
 
     protected $description = '测试退仓上架';
 
     public function handle()
     {
         $count = $this->option("count");
+        $start = $this->option("start");
+        $end = $this->option("end");
+
         $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_' . '%')
-            ->get()->filter(function ($commodity){
+            ->get()->filter(function ($commodity) use ($start, $end){
                  $arr = explode("_", $commodity->SKU);
-                 return Arr::last($arr) >= 61 && Arr::last($arr) <= 80;
+                 return Arr::last($arr) >= $start && Arr::last($arr) <= $end;
             });
 
         foreach ($commodities as $commodity){

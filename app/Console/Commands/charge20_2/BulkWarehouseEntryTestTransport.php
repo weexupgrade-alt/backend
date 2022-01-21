@@ -18,21 +18,21 @@ use Illuminate\Support\Arr;
  */
 class BulkWarehouseEntryTestTransport extends Command
 {
-    protected $signature = 'test_2:2_2-bulk-warehouse-entry-transport {--count=10}';
+    protected $signature = 'test_2:2_2-bulk-warehouse-entry-transport {--count=10} {--start=21} {--end=40}';
 
     protected $description = '测试大宗普通批次头程上架，转运';
 
-
     public function handle()
     {
-
         $count = $this->option("count");
+        $start = $this->option("start");
+        $end = $this->option("end");
 
         //获取测试大宗商品
         $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_' . '%')
-            ->get()->filter(function ($commodity){
+            ->get()->filter(function ($commodity) use ($start, $end){
                  $arr = explode("_", $commodity->SKU);
-                 return Arr::last($arr) >= 21 && Arr::last($arr) <= 40;
+                 return Arr::last($arr) >= $start && Arr::last($arr) <= $end;
             });
 
 

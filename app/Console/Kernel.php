@@ -17,6 +17,8 @@ use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTruckUnTransport;
 use App\Console\Commands\Charge20_2\CommodityToBulkEntryTestCommand;
 use App\Console\Commands\Charge20_2\CommodityTypeTestCommand2;
 use App\Console\Commands\Charge20_2\CommonCommodityToBulkTest;
+use App\Console\Commands\Charge20_2\DailyChargeTestCommand2;
+use App\Console\Commands\Charge20_2\PutawayAgain;
 use App\Console\Commands\Charge20_2\ReturnPlanEntryTestCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
@@ -138,7 +140,11 @@ class Kernel extends ConsoleKernel
         CommonCommodityToBulkTest::class,
         BulkToCommodityTest::class,
         BulkToCommodityEntryTestCommand::class,
-        CommodityToBulkEntryTestCommand::class
+        CommodityToBulkEntryTestCommand::class,
+        Commands\Charge20_2\BulkOutboundOrderTestCommand::class,
+        Commands\Charge20_2\OutboundOrderTestCommand::class,
+        DailyChargeTestCommand2::class,
+        PutawayAgain::class,
     ];
 
     /**
