@@ -135,7 +135,7 @@ class ShippingChannel
 
         $customPostalCode = $address->postal_code;
 
-        $extraCharge = $this->getExtraPrice($order, true);
+        $extraCharge = $this->getExtraPrice($order);
         $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
 
         return $extraCharge + $remoteExtraCharge;
