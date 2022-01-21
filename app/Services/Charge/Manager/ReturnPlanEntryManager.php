@@ -15,7 +15,8 @@ class ReturnPlanEntryManager extends ChargeManager
     public function chargeItemsAtOnce()
     {
         return collect([
-            $this->getInboundFirstCharge()
+            $this->getInboundFirstCharge(),
+            $this->getCheckCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -39,5 +40,17 @@ class ReturnPlanEntryManager extends ChargeManager
         }
 
         return new ChargeItem(static::CHARGE_NAME_INBOUND_FIRST, $charge);
+    }
+
+    public function getCheckCharge()
+    {
+        $pricePerItem = 0.3;
+        $charge = 0;
+
+        foreach ($this->chargeable->items as $item) {
+            $charge += $pricePerItem * $item->count;
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_CHECK, $charge);
     }
 }

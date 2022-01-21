@@ -169,7 +169,7 @@ class BulkOutboundOrderManager extends ChargeManager
     public function getChangeBarcodeCharge()
     {
         $charge = 0;
-        $perTagCharge = 0.3;
+        $perTagCharge = 0.2;
 
         foreach ($this->chargeable->deliveries as $delivery) {
             foreach ($delivery->items as $item) {
