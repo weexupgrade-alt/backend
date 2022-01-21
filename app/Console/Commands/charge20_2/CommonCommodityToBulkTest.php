@@ -16,12 +16,13 @@ use Illuminate\Support\Arr;
  */
 class CommonCommodityToBulkTest extends Command
 {
-    protected $signature = 'test_2:2_5-common-commodity-to-bulk  {--start=81} {--end=90}';
+    protected $signature = 'test_2:2_5-common-commodity-to-bulk  {--count=1} {--start=81} {--end=90}';
 
     protected $description = '测试小转大';
 
     public function handle()
     {
+        $count = $this->option("count");
         $start = $this->option("start");
         $end = $this->option("end");
 
@@ -35,7 +36,7 @@ class CommonCommodityToBulkTest extends Command
         foreach ($commodities  as $commodity) {
 
             $barCode = $commodity->barCode;
-            $changeCount = 1;
+            $changeCount = $count;
             $warehouseId = 1;
 
             $newBarCode = str_replace('TEST' , 'BULK_TEST', $barCode);
