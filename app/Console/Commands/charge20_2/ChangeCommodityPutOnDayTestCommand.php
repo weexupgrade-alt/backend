@@ -29,7 +29,7 @@ class ChangeCommodityPutOnDayTestCommand extends Command
         $storages = WarehousesStorageCommodity::where('created_at', '>=', $created_at)->get();
         foreach($storages AS $storage) {
             // 只修改特定商品
-            if (!$storage->container->commodity || ! Str::contains($storage->container->commodity->SKU, 'XSTORAGE_20_TEST_')){
+            if (!$storage->container->commodity || ! Str::contains($storage->container->commodity->SKU, 'XSTORAGE_20_TEST_2022-01-22')){
                 continue;
             }
             $oldPutOnAt = $storage->put_on_at ;
@@ -43,7 +43,7 @@ class ChangeCommodityPutOnDayTestCommand extends Command
         $storages = BulkStorageBoxItem::where('created_at', '>=', $created_at)->get();
         foreach($storages AS $storage) {
             // 只修改特定商品
-            if (!$storage->commodity || ! Str::contains($storage->commodity->SKU, 'XSTORAGE_20_BULK_TEST_')){
+            if (!$storage->commodity || ! Str::contains($storage->commodity->SKU, 'XSTORAGE_20_BULK_TEST_2022-01-22')){
                 continue;
             }
             $oldPutOnAt = $storage->put_on_at ;

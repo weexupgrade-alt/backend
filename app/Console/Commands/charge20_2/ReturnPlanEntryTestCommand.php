@@ -32,7 +32,7 @@ class ReturnPlanEntryTestCommand extends Command
         $start = $this->option("start");
         $end = $this->option("end");
 
-        $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_' . '%')
+        $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_2022-01-22' . '%')
             ->get()->filter(function ($commodity) use ($start, $end){
                  $arr = explode("_", $commodity->SKU);
                  return Arr::last($arr) >= $start && Arr::last($arr) <= $end;

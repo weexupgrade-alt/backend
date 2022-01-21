@@ -29,7 +29,7 @@ class CommodityToBulkEntryTestCommand extends Command
         $end = $this->option("end");
 
         //获取测试小包商品
-        $commodities = Commodity::where('SKU', 'like', 'XSTORAGE_20_TEST_' . '%')
+        $commodities = Commodity::where('SKU', 'like', 'XSTORAGE_20_TEST_2022-01-22' . '%')
             ->get()->filter(function ($commodity) use ($start,$end) {
                 $arr = explode("_", $commodity->SKU);
                 return Arr::last($arr) >= $start && Arr::last($arr) <= $end;

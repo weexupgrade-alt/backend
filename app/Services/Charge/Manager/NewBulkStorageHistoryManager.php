@@ -149,6 +149,8 @@ class NewBulkStorageHistoryManager extends ChargeManager
                 'type' => $this->chargeable->type,
                 'boxIds' => $boxIds
             ];
+            $detail = BulkStorageBoxItem::select(['commodity_id', 'count', 'box_id', 'mounted_count', 'put_on_at'])->whereIn("box_id", $ids)->get()->toArray();
+            Helper::writeLog("charge-20-test-log", "大宗转运仓租：类型{$this->chargeable->type}" . "箱子数{$boxIds}" . ", 仓租:{$charge}, 储位详情：" . json_encode($detail));
         } else {
             $items = BulkStorageBoxItem::whereIn('box_id', $ids)->get();
             $calc_process = [];
@@ -195,8 +197,6 @@ class NewBulkStorageHistoryManager extends ChargeManager
                 if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_')) {
                     Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}" . $this->newMessage[$item->commodity->id] . ", 仓租计费明细:" . json_encode($calc_process,JSON_UNESCAPED_SLASHES));
                 }
-
-                 Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}" . $this->newMessage[$item->commodity->id] . ", 仓租计费明细:" . json_encode($calc_process,JSON_UNESCAPED_SLASHES));
             }
         }
 

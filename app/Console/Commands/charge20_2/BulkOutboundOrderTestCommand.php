@@ -26,7 +26,7 @@ class BulkOutboundOrderTestCommand extends Command
     public function handle()
     {
         //获取测试大宗商品
-        $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_' . '%')->get();
+        $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_2022-01-22' . '%')->get();
         foreach ($commodities  as $commodity) {
             try {
 

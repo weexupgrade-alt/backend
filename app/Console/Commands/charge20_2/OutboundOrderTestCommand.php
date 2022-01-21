@@ -26,7 +26,7 @@ class OutboundOrderTestCommand extends Command
     {
         //获取测试小包商品
 
-        $commodities = Commodity::where('SKU', 'like', 'XSTORAGE_20_TEST_' . '%')->get();
+        $commodities = Commodity::where('SKU', 'like', 'XSTORAGE_20_TEST_2022-01-22' . '%')->get();
         foreach ($commodities  as $commodity) {
             $outboundOrder = factory(OutboundOrder::class)->create([
                 'user_id' => $commodity->user_id,

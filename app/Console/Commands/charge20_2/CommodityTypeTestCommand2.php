@@ -26,8 +26,8 @@ class CommodityTypeTestCommand2 extends Command
         for ($i = 0 ; $i < 100 ; $i ++ ){
             $commodity = factory(Commodity::class)->create([
                 'user_id' => 81001,
-                'SKU' => 'XSTORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
-                'barCode' => 'XSTORAGE_20_TEST_'. Carbon::now()->toDateString() . '_' . $i,
+                'SKU' => 'XSTORAGE_20_TEST_2022-01-22'. Carbon::now()->toDateString() . '_' . $i,
+                'barCode' => 'XSTORAGE_20_TEST_2022-01-22'. Carbon::now()->toDateString() . '_' . $i,
             ]);
             $type = $commodity->getCommodityType();
             $log = "创建小包商品: sku: {$commodity->SKU}, weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}, 小包";
@@ -38,8 +38,8 @@ class CommodityTypeTestCommand2 extends Command
         for ($i = 0 ; $i < 100 ; $i ++ ){
             $commodity = factory(BulkCommodity::class)->create([
                 'user_id' => 81001,
-                'SKU' => 'XSTORAGE_20_BULK_TEST_'. Carbon::now()->toDateString()  . '_' .  $i,
-                'barCode' => 'XSTORAGE_20_BULK_TEST_'. Carbon::now()->toDateString()  . '_' .  $i,
+                'SKU' => 'XSTORAGE_20_BULK_TEST_2022-01-22'. Carbon::now()->toDateString()  . '_' .  $i,
+                'barCode' => 'XSTORAGE_20_BULK_TEST_2022-01-22'. Carbon::now()->toDateString()  . '_' .  $i,
             ]);
             $type = $commodity->getCommodityType();
             $log = "创建大宗商品: sku: {$commodity->SKU},  weight: {$commodity->weight}, length: {$commodity->length}, width: {$commodity->width}, height: {$commodity->height}, type: {$type}";

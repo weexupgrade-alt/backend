@@ -29,7 +29,7 @@ class BulkWarehouseEntryTestTransport extends Command
         $end = $this->option("end");
 
         //获取测试大宗商品
-        $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_' . '%')
+        $commodities = BulkCommodity::where('SKU', 'like', 'XSTORAGE_20_BULK_TEST_2022-01-22' . '%')
             ->get()->filter(function ($commodity) use ($start, $end){
                  $arr = explode("_", $commodity->SKU);
                  return Arr::last($arr) >= $start && Arr::last($arr) <= $end;
