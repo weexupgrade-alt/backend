@@ -3,11 +3,10 @@
 
 namespace App\Console\Commands\Charge20_2;
 
-
-use App\Commodity;
 use App\Helper;
+use Illuminate\Console\Command;
 
-class PutawayAgain extends Commodity
+class PutawayAgain extends Command
 {
     protected $signature = 'test_2:5-putaway-again';
 

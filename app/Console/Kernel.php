@@ -145,6 +145,7 @@ class Kernel extends ConsoleKernel
         Commands\Charge20_2\OutboundOrderTestCommand::class,
         DailyChargeTestCommand2::class,
         PutawayAgain::class,
+        Commands\Charge20_2\ChangeCommodityPutOnDayTestCommand::class
     ];
 
     /**
