@@ -123,20 +123,17 @@ class ShippingChannel
     public function getExtraPriceWithRemote($order)
     {
         $class = get_class($order);
-        $address = $order->shipToAddress();
+        $isReturnOrder = $class == ReturnOrder::class;
 
+        $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
             throw new LogicException('Cant find order address...', 100);
-        }
-
-        if ($class == ReturnOrder::class) {
-            $address = $order->shipFromAddress();
         }
 
         $customPostalCode = $address->postal_code;
 
         $extraCharge = $this->getExtraPrice($order);
-        $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
+        $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
 
         return $extraCharge + $remoteExtraCharge;
     }
@@ -191,6 +188,7 @@ class ShippingChannel
 
         $shippingCharge = null;
         $class = get_class($order);
+        $isReturnOrder = $class == ReturnOrder::class;
         $key = $class . "-" . ($order->getOrderId() ?: $order->id);
 
         // 固定价格
@@ -199,14 +197,10 @@ class ShippingChannel
             return $res;
         }
 
-        $address = $order->shipToAddress();
+        // 退件订单，运费邮编以发件人为准
+        $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
             throw new LogicException('Cant find order address...', 100);
-        }
-
-        // 退件订单，运费邮编以发件人为准
-        if ($class == ReturnOrder::class) {
-            $address = $order->shipFromAddress();
         }
 
         $customPostalCode = $address->postal_code;
@@ -258,7 +252,8 @@ class ShippingChannel
             }
 
             $extraCharge = $this->getExtraPrice($order, true);
-            $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
+            // 退件订单不收取zonea/zoneb附加费
+            $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
         }
 
         $this->setChargeable(array_merge($this->getChargeable(), [
