@@ -4,10 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Exceptions\InventoryException;
-use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\ChargeManager;
-use Carbon\Carbon;
 
 class BulkCommodity extends Commodity implements Auditable
 {

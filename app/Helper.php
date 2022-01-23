@@ -4,11 +4,9 @@ namespace App;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Storage;
 use LogicException;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
-use Qiniu\Storage\UploadManager;
 use Illuminate\Support\Str;
 
 class Helper
