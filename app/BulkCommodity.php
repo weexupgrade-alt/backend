@@ -53,6 +53,8 @@ class BulkCommodity extends Commodity implements Auditable
         'width' => 'required|numeric',
     ];
 
+    protected static $miniPool=[];
+
     public function warehouses()
     {
         return $this->hasMany(BulkCommodityWarehouse::class, 'commodity_id');

@@ -476,7 +476,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     protected function getUserActions()
     {
         $actions = [];
-        $channel = $this->getShippingChannel();
+        $channel = $this->getShippingChannel(true);
 
         if ($this->deleted_at) {
             return ['view'];

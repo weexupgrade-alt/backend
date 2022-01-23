@@ -28,6 +28,27 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     protected $hidden = ['current_order', 'current_delivery'];
 
+    public static function boot()
+    {
+        parent::boot();
+
+        self::created(function (BulkOutboundOrderDeliveryBox $model) {
+            if(strlen($model->tracking_no)>0) { //通知order重新生成冗余信息
+                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
+            }
+        });
+        self::updated(function (BulkOutboundOrderDeliveryBox $model) {
+            if($model->wasChanged('tracking_no')) {
+                //通知order重新生成冗余信息
+                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
+            }
+        });
+        self::deleting(function (BulkOutboundOrderDeliveryBox $model) {
+            //通知order重新生成冗余信息
+            BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
+        });
+    }
+
     public function items()
     {
         return $this->hasMany(BulkOutboundOrderDeliveryBoxItem::class, 'box_id');

@@ -27,6 +27,24 @@ class BulkOutboundOrderDeliveryItem extends Model implements Auditable
         'key',
     ];
 
+    public static function boot()
+    {
+        parent::boot();
+
+        self::created(function (BulkOutboundOrderDeliveryItem $model) {
+            //通知order重新生成冗余信息
+            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
+        });
+        self::updated(function (BulkOutboundOrderDeliveryItem $model) {
+            //通知order重新生成冗余信息
+            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
+        });
+        self::deleting(function (BulkOutboundOrderDeliveryItem $model) {
+            //通知order重新生成冗余信息
+            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
+        });
+    }
+
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class)->withTrashed();

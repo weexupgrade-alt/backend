@@ -15,9 +15,9 @@ use App\Services\ZFilesService;
 use App\Traits\ImagesToPdf;
 use App\WxUser;
 use Carbon\Carbon;
-use DB;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BulkOutboundOrdersController extends BaseController
 {
@@ -25,27 +25,14 @@ class BulkOutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $search = $request->all();
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $search         = $request->all();
+        $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
-        $SKU = $request->input('SKU');
-
-        $exportExcel = $request->input('exportExcel', false);
-        $ids = $request->input('ids', null);
+        $SKU            = $request->input('SKU');
+        $exportExcel    = $request->input('exportExcel', false);
+        $ids            = $request->input('ids', null);
 
         $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
-            ->select(DB::raw("*,
-            (select string_agg(tracking_no, ',') from bulk_outbound_order_delivery_boxes
-            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_boxes.delivery_id
-            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
-            and bulk_outbound_orders.is_mws = false
-            and bulk_outbound_orders.deleted_at IS NULL) as trackings,
-            (select string_agg(\"SKU\", ',') from bulk_commodities
-            left join bulk_outbound_order_delivery_items on bulk_commodities.id = bulk_outbound_order_delivery_items.commodity_id
-            left join bulk_outbound_order_deliveries on bulk_outbound_order_delivery_items.delivery_id = bulk_outbound_order_deliveries.id
-            where bulk_outbound_order_deliveries.order_id = bulk_outbound_orders.id
-            and bulk_outbound_orders.is_mws = false
-            and bulk_outbound_orders.deleted_at IS NULL) as skus"))
             ->where('is_mws', false);
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
@@ -53,28 +40,32 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $query->whereHas('items.commodity', function ($q) use ($SKU) {
-                $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
-            });
+            $query->whereHas('items.commodity',
+                function ($q) use ($SKU) {
+                    $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+                });
         }
 
         if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+            $to   = Carbon::parse($endDate)->endOfDay();
 
             $query->whereBetween('created_at', [$from, $to]);
         }
+
+        $query->setEagerLoads([]);
 
         if ($exportExcel) {
             if ($ids) {
                 $query->whereIn('id', explode(',', $ids));
             }
+            $query->select(BulkOutboundOrderWriter::selectFields());
+            $orders = $query->get();
+            return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
 
-            return (new BulkOutboundOrderWriter($query->get(), \Auth::user()->id . '大宗订单列表.csv'))->download();
-        }
-
-        $orders = $query->orderByRaw("
+        } else {
+            $orders = $query->orderByRaw("
              CASE state
                 WHEN 'waiting_for_sub_box' THEN 1
                 WHEN 'waiting_for_tracking' THEN 2
@@ -82,22 +73,22 @@ class BulkOutboundOrdersController extends BaseController
                 WHEN 'uncharged' THEN 4
                 ELSE 5
             END, created_at desc")
-            ->paginate(request('perPage', 20));
-
-        if ($orders->isNotEmpty()) {
-            $collect = $orders->getCollection()->map(function ($order, $key) {
-                $order = $order->makeHidden([
+                ->paginate(request('perPage', 20));
+            if ($orders->isNotEmpty()) {
+                $hiddenAttribute = [
+                    'transport_meta', //有些order在这里有大量数据
                     'price_table',
                     'state_table',
                     'addtion_price_table',
-                    'deliveries',
-                    'user'
-                ]);
-                $order->trackings = $order->trackings(true, 2, true, $order->trackings);
-                $order->skus = $order->trackings(true, 2, true, $order->skus);
-                return $order;
-            });
-            $orders = $orders->setCollection($collect);
+                ];
+                $orders->makeHidden($hiddenAttribute);
+            }
+            foreach($orders as $order) {
+                $trackingsArr = $order->makeCachedTrackings(true);
+                // 转化为前端使用的格式
+                $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
+                $order->skus      = $order->getCachedSkus(true, 2);
+            }
         }
 
         return $this->response($orders);

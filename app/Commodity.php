@@ -62,6 +62,23 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     protected $appends = ['imageUrl'];
 
+    protected static $miniPool=[];
+    //项目中有一些地方需要批量根据商品id获取商品的SKU等，所以用这个提高批量读取效率。
+    public static function miniSingleton($id) {
+        if(!array_key_exists($id, static::$miniPool)) {
+            //Helper::logTest('LOAD COM', [$id, static::class, json_encode(static::$miniPool)]);
+            $instance = static::withTrashed()
+                ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
+                ->setEagerLoads([])
+                ->selectRaw('"SKU"')
+                ->where('id', $id)
+                ->first();
+            if($instance) $instance->setAppends([]);
+            static::$miniPool[$id] = $instance;
+        }
+        return static::$miniPool[$id];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

@@ -91,6 +91,9 @@ class Kernel extends ConsoleKernel
         ExportBulkOrder::class,
         SystemReconcile::class,
 
+        // 缓存相关
+        Commands\Caches\RefreshBulkOutboundOrderCaches::class,
+
         // 手动执行
         EmptyUserData::class,
         CreateWarehouseEntry::class,

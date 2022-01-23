@@ -26,6 +26,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     use \OwenIt\Auditing\Auditable;
     use StateMachine, HasPriceTable, HasStateTable, SoftDeletes, AssignWarehouse;
 
+    private static $deliveryOrderMap = [];
     private $chargeManager = null;
 
     protected $casts = [
@@ -64,6 +65,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const STATE_UNCHARGED = 'uncharged';
     const STATE_CHARGING = 'charging';
     const STATE_FINISHED = 'finished';
+
+    const CACHE_FIELD_TRACKINGS = 'cached_trackings';
+    const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
     public function __construct(array $attributes = [])
     {
@@ -223,6 +227,28 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function getOrderIdPrefix()
     {
         return 'B';
+    }
+
+    public static function deliveryOrderMap($deliveryId) {
+        if(!isset(self::$deliveryOrderMap[$deliveryId])) {
+            $de = BulkOutboundOrderDelivery::find($deliveryId);
+            if($de) {
+                self::$deliveryOrderMap[$deliveryId] = $de->order_id;
+            }
+        }
+        return isset(self::$deliveryOrderMap[$deliveryId]) ? self::$deliveryOrderMap[$deliveryId] : null;
+    }
+
+    public static function markBoxesTrackingUpdate($deliveryId) {
+        if ($orderId = self::deliveryOrderMap($deliveryId)) {
+            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_TRACKINGS, true);
+        }
+    }
+
+    public static function markCommoditiesUpdate($deliveryId) {
+        if ($orderId = self::deliveryOrderMap($deliveryId)) {
+            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_COMMODITIES, true);
+        }
     }
 
     public function deliveries()
@@ -1836,6 +1862,63 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         return implode('', $s);
+    }
+
+    public function makeCachedTrackings($returnArray=false) {
+        $field = self::CACHE_FIELD_TRACKINGS;
+        list($dataCache, $mark) = DataCaches::getMark(self::class, $this->id, $field);
+        if(false !== $mark) {
+            $trackings = '';
+            foreach ($this->deliveries as $delivery) {
+                foreach ($delivery->boxes as $box) {
+                    if (strlen($box->tracking_no)>0) {
+                        $trackings .= $box->tracking_no .'; '; //这个格式是为了让CSV导出可以直接使用
+                    }
+                }
+            }
+            $dataCache->updateCache($field, $trackings, false);
+        }
+
+        $this->cached_trackings = $dataCache->getCache($field);
+        if($returnArray) {
+            return explode('; ', rtrim($this->cached_trackings, ';'));
+        }
+    }
+
+    public function makeCachedCommodities() {
+        $field = self::CACHE_FIELD_COMMODITIES;
+        list($dataCache, $mark) = DataCaches::getMark(self::class, $this->id, $field);
+        if(false !== $mark) {
+            $data = [];
+            foreach ($this->deliveries as $delivery) {
+                foreach ($delivery->items as $item) {
+                    $data[] = [$item->commodity_id, $item->count];
+                }
+            }
+            $dataCache->updateCache($field, $data, false);
+        }
+
+        $this->cached_commodities = $dataCache->getCache($field);
+    }
+
+    /**
+     * 从缓存中生成SKU的组合。（因为暂不排除SKU被改的可能，这里没做到极致的缓存，后面有需要再做。）
+     * @param bool $insertBr
+     * @param int $brCount
+     * @param bool $withCount
+     */
+    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false) {
+        $this->makeCachedCommodities();
+        $ret = [];
+        for($i=0; $i<count($this->cached_commodities); $i++) {
+            list($cId, $cCount) = $this->cached_commodities[$i];
+            $sku = BulkCommodity::miniSingleton($cId)->SKU;
+            if ($withCount) {
+                $sku .= '*' . $cCount;
+            }
+            $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
+        }
+        return implode('', $ret);
     }
 
     public function getDeliveryAttributesBy($name)
