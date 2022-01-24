@@ -33,7 +33,7 @@ class DailyChargeTestCommand2 extends Command
             ->where(function (Builder $query) {
                 return $query->whereNull('released_at')
                     ->orWhere('released_at', '>', \DB::raw("last_paid_at"));
-            })->where('updated_at', '>=', "2022-01-22 00:00:00")
+            })->where('created_at', '>=', "2022-01-22 02:13:00")
             ->get();
         foreach ($storages as $storage) {
             try {
@@ -47,7 +47,7 @@ class DailyChargeTestCommand2 extends Command
 
         // -------- 小包计费 ---------
         $records = WarehousesStorageCommodity::where('count', '>', 0)
-            ->where('updated_at', '>=', "2022-01-22 00:00:00")->get();
+            ->where('updated_at', '>=', "2022-01-22 02:13:00")->get();
         foreach ($records as $record) {
             //只记录测试产品
             if (!$record->container->commodity || ! Str::contains($record->container->commodity->SKU, 'XSTORAGE_20_TEST_2022-01-22')){
