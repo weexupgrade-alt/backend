@@ -14,7 +14,10 @@ class AddIndexCommodityIdToBulkOutboundOrderDeliveryItemsTable extends Migration
     public function up()
     {
         Schema::table('bulk_outbound_order_delivery_items', function (Blueprint $table) {
-            $table->index('commodity_id');
+            $indexBaseName = 'commodity_id';
+            if(!\App\Helper::tableIndexExists(Schema::getConnection(), $table, $indexBaseName)) {
+                $table->index($indexBaseName);
+            }
         });
     }
 

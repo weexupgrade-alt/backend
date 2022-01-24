@@ -14,7 +14,10 @@ class AddIndexCreatedAtToBulkOutboundOrdersTable extends Migration
     public function up()
     {
         Schema::table('bulk_outbound_orders', function (Blueprint $table) {
-            $table->index('created_at');
+            $indexBaseName = 'created_at';
+            if(!\App\Helper::tableIndexExists(Schema::getConnection(), $table, $indexBaseName)) {
+                $table->index($indexBaseName);
+            }
         });
     }
 
