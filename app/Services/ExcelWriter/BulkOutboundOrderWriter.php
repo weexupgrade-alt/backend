@@ -2,13 +2,20 @@
 
 namespace App\Services\ExcelWriter;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\BulkCommodity;
+use App\Helper;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use League\Csv\Writer;
 
 class BulkOutboundOrderWriter extends DefaultWriter
 {
+    public static function selectFields() {
+        return ['id', 'orderId', 'type', 'state', 'warehouse_id', 'created_at'];
+    }
+
     protected function header(): array
     {
         return [
@@ -28,20 +35,23 @@ class BulkOutboundOrderWriter extends DefaultWriter
     {
         $res = [];
 
-        foreach ($this->data as $item) {
+        foreach ($this->data as &$item) {
+            $item->makeCachedTrackings();
+
             $res[] = [
                 $item->orderId,
                 $item->type,
                 $item->getDeliveryAttributesBy('reference_1'),
                 $item->getDeliveryAttributesBy('reference_2'),
-                $item->trackings(),
-                $item->skus(false, 2, true),
+                $item->cached_trackings,
+                $item->getCachedSkus(false, 2, true),
                 $item->state,
                 $item->warehouse_id,
                 $item->created_at,
             ];
-        }
 
+        }
+        //Helper::logTest(DB::getQueryLog());
         return $res;
     }
 }

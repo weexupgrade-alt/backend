@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 use App\Exceptions\InventoryException;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\ChargeManager;
-use Carbon\Carbon;
 
 class BulkCommodity extends Commodity implements Auditable
 {
@@ -53,6 +52,8 @@ class BulkCommodity extends Commodity implements Auditable
         'height' => 'required|numeric',
         'width' => 'required|numeric',
     ];
+
+    protected static $miniPool=[];
 
     public function warehouses()
     {

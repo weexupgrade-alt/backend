@@ -3,11 +3,10 @@
 namespace App;
 
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\App;
 use LogicException;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
-use Qiniu\Storage\UploadManager;
 use Illuminate\Support\Str;
 
 class Helper
@@ -195,6 +194,10 @@ class Helper
         return $min + mt_rand() / mt_getrandmax() * ($max - $min);
     }
 
+    public static function isIntNum ($x) {
+        return (is_numeric($x) ? intval($x) == $x : false);
+    }
+
     public static function divideMonths($start, $end)
     {
         $startMonth = Carbon::parse($start);
@@ -257,6 +260,12 @@ class Helper
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
         $log->addRecord($level, $message);
+    }
+
+    public static function logTest($msg, array $context=[]) {
+        if (App::environment('local', 'develop')) {
+            info($msg, $context);
+        }
     }
 
     public static function curl($url, $params = false, $ispost = 0, $https = 0)
@@ -350,5 +359,21 @@ class Helper
     {
         $uuid = (string) Str::uuid();
         return  $uuid;
+    }
+
+    /**
+     * @param $connection
+     * @param $table
+     * @param $indexBaseName  string 注意这个只是migrate里面写的基础索引名，和实际生成的索引名不一样
+     */
+    public static function tableIndexExists($connection, $table, $indexBaseName) {
+        $sm = $connection->getDoctrineSchemaManager();
+        $indexesFound = $sm->listTableIndexes($table->getTable());
+        $indexFullName = $table->getTable().'_'.$indexBaseName.'_index';
+        //Helper::writeLog('debug', 'table indexes found | '.json_encode($indexesFound).' | '.$indexFullName);
+        if(array_key_exists($indexFullName, $indexesFound)) {
+            return true;
+        }
+        return false;
     }
 }
