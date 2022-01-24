@@ -3,11 +3,11 @@
 namespace App;
 
 use Carbon\Carbon;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\App;
 use LogicException;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
+use Illuminate\Support\Str;
 
 class Helper
 {
@@ -20,7 +20,6 @@ class Helper
     {
         return env('FRONTEND_URL') == 'https://staging.zipto.cn';
     }
-
 
     public static function qiniuUrl($originUrl)
     {
@@ -360,5 +359,21 @@ class Helper
     {
         $uuid = (string) Str::uuid();
         return  $uuid;
+    }
+
+    /**
+     * @param $connection
+     * @param $table
+     * @param $indexBaseName  string 注意这个只是migrate里面写的基础索引名，和实际生成的索引名不一样
+     */
+    public static function tableIndexExists($connection, $table, $indexBaseName) {
+        $sm = $connection->getDoctrineSchemaManager();
+        $indexesFound = $sm->listTableIndexes($table->getTable());
+        $indexFullName = $table->getTable().'_'.$indexBaseName.'_index';
+        //Helper::writeLog('debug', 'table indexes found | '.json_encode($indexesFound).' | '.$indexFullName);
+        if(array_key_exists($indexFullName, $indexesFound)) {
+            return true;
+        }
+        return false;
     }
 }

@@ -14,7 +14,10 @@ class AddIndexTrackingNoToBulkOutboundOrderDeliveryBoxesTable extends Migration
     public function up()
     {
         Schema::table('bulk_outbound_order_delivery_boxes', function (Blueprint $table) {
-            $table->index('tracking_no');
+            $indexBaseName = 'tracking_no';
+            if(!\App\Helper::tableIndexExists(Schema::getConnection(), $table, $indexBaseName)) {
+                $table->index($indexBaseName);
+            }
         });
     }
 
