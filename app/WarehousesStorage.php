@@ -201,16 +201,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         return is_null($this->commodity_id) || $this->count == 0;
     }
 
-    public function releaseContainer()
-    {
-        $count = $this->storageCommidty->sum('count');
-        if ($count > 0) {
-            throw new InventoryException('还有货物 无法释放');
-        }
-
-        $this->storageCommidty->update(['commodity_id' => null, 'count' => null]);
-    }
-
     /**
      * 容器容量
      */
@@ -222,7 +212,7 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
 
     public function tryRelease()
     {
-        if ($this->storageCommidty->sum('mounted_count') > 0) {
+        if ($this->storageCommidty()->sum('count') > 0) {
             return;
         }
 

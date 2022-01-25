@@ -144,6 +144,8 @@ abstract class WarehouseStorageArea extends Model
 
             $log = "小包出库， {$remark}, 出库商品: {$this->getCommodity()->SKU},  出库数量 : {$count},  出库时间: {$log->created_at->format('Y-m-d H:i:s')}, 出库位置: {$log->containerId} : {$log->storage_area}, 上架时间: {$storageCommodity->put_on_at}";
             Helper::writeLog('charge-20-test-log', $log);
+
+            $this->tryRelease();
         });
     }
 
