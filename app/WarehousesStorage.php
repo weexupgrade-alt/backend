@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehousesStorage extends WarehouseStorageArea implements Auditable
@@ -58,42 +59,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
     {
         return $this->belongsTo(Commodity::class, 'commodity_id');
     }
-
-    // public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null)
-    // {
-    //     try {
-    //         $container = self::assignContainer($commodityId, $warehouseId, $count);
-    //     } catch (InventoryException $e) {
-    //         return [
-    //             'container_id' => null,
-    //             'attempt_count' => $count,
-    //             'unfitting_count' => $count,
-    //             'fitting_count' => 0,
-    //         ];
-    //     }
-
-    //     $maxCountContainerCanHold = $container->remainingHoldCount($commodityId, $count);
-
-    //     $res = [
-    //         'container_id' => $container->container_id,
-    //         'attempt_count' => $count,
-    //     ];
-
-    //     if ($count > $maxCountContainerCanHold) {
-    //         //要上架的数量大于能放置的总数量
-    //         $unfitting_count = $count - $maxCountContainerCanHold;
-    //         $fitting_count = $maxCountContainerCanHold;
-
-    //         $res['unfitting_count'] = $unfitting_count;
-    //         $res['fitting_count'] = $fitting_count;
-    //     } else {
-    //         $res['fitting_count'] = $count;
-    //     }
-
-    //     $container->addCount($res['fitting_count'], $changeMethod, $remark);
-
-    //     return $res;
-    // }
 
 
     public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null)
@@ -252,5 +217,17 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
     public static function volumeOfContainer()
     {
         return static::rawConfig()['container_volume'];
+    }
+
+
+    public function tryRelease()
+    {
+        if ($this->storageCommidty->sum('mounted_count') > 0) {
+            return;
+        }
+
+        $this->release_at = Carbon::now();
+        $this->commodity_id = null;
+        $this->save();
     }
 }

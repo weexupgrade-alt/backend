@@ -104,10 +104,18 @@ abstract class WarehouseStorageArea extends Model
 
             //本次实际扣减数量
             $deduceCount = $count - $storageCommodityCount > 0 ? $storageCommodityCount : $count;
-            $afterQuantity = $beforeQuantity - $deduceCount; //储位下所有库存减去出库数量
-            $storageCommodity->count = $storageCommodityCount-$deduceCount;  //当前批次减去出库数量
-            $storageCommodity->save();
 
+            //储位下所有库存减去出库数量
+            $afterQuantity = $beforeQuantity - $deduceCount;
+
+            //当前批次减去出库数量
+            $storageCommodity->count = $storageCommodityCount-$deduceCount;
+
+            //如果库存为0，则释放当前库存位置
+            if ($storageCommodity->count == 0) {
+                $storageCommodity->released_at = Carbon::now();
+            }
+            $storageCommodity->save();
 
             $totalQuantity = $beforeQuantity - $deduceCount;  //储位下所有库存减去出库数量
             $log = new InventoryLog([
@@ -129,8 +137,8 @@ abstract class WarehouseStorageArea extends Model
 
              //是否有剩余 如果有则继续寻找下一批次
             $leftCount = $count - $storageCommodityCount > 0 ? $count - $storageCommodityCount : 0;
+
             if ($leftCount > 0) {
-                //释放当前批次库存所占位置
                 return $this->deduceCount($leftCount, $changeMethod, $remark);
             }
 
@@ -159,6 +167,4 @@ abstract class WarehouseStorageArea extends Model
     {
         parent::boot();
     }
-
-
 }
