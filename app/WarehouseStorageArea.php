@@ -58,10 +58,11 @@ abstract class WarehouseStorageArea extends Model
             //产品上架 记录储位 数量 上架时间
             $storageCommodity = WarehousesStorageCommodity::create([
                 'container_id' => $this->container_id,
-                'count' => $count,
+                'mounted_count' => $count,
                 'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
                 'warehouse_id' => $this->warehouse_id,
-                'source' => $changeMethod
+                'source' => $changeMethod,
+                'count' => $count,
             ]);
 
             $log = new InventoryLog([
@@ -129,11 +130,12 @@ abstract class WarehouseStorageArea extends Model
              //是否有剩余 如果有则继续寻找下一批次
             $leftCount = $count - $storageCommodityCount > 0 ? $count - $storageCommodityCount : 0;
             if ($leftCount > 0) {
+                //释放当前批次库存所占位置
                 return $this->deduceCount($leftCount, $changeMethod, $remark);
             }
 
-        $log = "小包出库， {$remark}, 出库商品: {$this->getCommodity()->SKU},  出库数量 : {$count},  出库时间: {$log->created_at->format('Y-m-d H:i:s')}, 出库位置: {$log->containerId} : {$log->storage_area}, 上架时间: {$storageCommodity->put_on_at}";
-        Helper::writeLog('charge-20-test-log', $log);
+            $log = "小包出库， {$remark}, 出库商品: {$this->getCommodity()->SKU},  出库数量 : {$count},  出库时间: {$log->created_at->format('Y-m-d H:i:s')}, 出库位置: {$log->containerId} : {$log->storage_area}, 上架时间: {$storageCommodity->put_on_at}";
+            Helper::writeLog('charge-20-test-log', $log);
         });
     }
 
@@ -157,4 +159,6 @@ abstract class WarehouseStorageArea extends Model
     {
         parent::boot();
     }
+
+
 }
