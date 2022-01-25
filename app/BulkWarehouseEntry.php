@@ -54,9 +54,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
 
-        //TODO 灰度发布 功能是否上线的开关
-        $flag = true;
-
         $tempResult = $this->mapBoxesByPrimaryId($boxItems, true);
 
         $itemCollect = $tempResult['boxMap'];
@@ -85,7 +82,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                         $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = 0;
                     }
                     // 构造出来被装填的箱子剩余可用空间
-                    $boxSpaceLeft = $isTransport == true && $flag == true ? $commodityCount - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum() : $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
+                    $boxSpaceLeft = $isTransport == true ? $commodityCount - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum() : $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
 
                     if (!in_array($boxPrimaryId, $tempBoxItemMap[$boxLoopKey]['entryBoxIds'])) {
                         $tempBoxItemMap[$boxLoopKey]['entryBoxIds'][] = $boxPrimaryId;
