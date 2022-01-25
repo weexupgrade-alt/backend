@@ -124,7 +124,7 @@ abstract class WarehouseStorageArea extends Model
                 'beforeQuantity' => $beforeQuantity,
                 'afterQuantity' => $afterQuantity,
                 'addQuantity' => 0,
-                'deduceQuantity' => $count,
+                'deduceQuantity' => $deduceCount,
                 'containerId' => $this->container_id,
                 'commodityId' => $this->commodity_id,
                 'user_id' => $this->getCommodity()->user_id,
