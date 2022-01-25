@@ -61,7 +61,7 @@ abstract class WarehouseStorageArea extends Model
                 'mounted_count' => $count,
                 'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
                 'warehouse_id' => $this->warehouse_id,
-                'source' => $changeMethod,
+                'source' => $changeMethod . '-' .  $remark,
                 'count' => $count,
             ]);
 

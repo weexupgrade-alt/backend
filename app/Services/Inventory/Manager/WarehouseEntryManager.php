@@ -23,7 +23,7 @@ class WarehouseEntryManager extends InventoryManager
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . "-" . $this->meta,
+            InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             $this->meta
         );
 
