@@ -114,13 +114,8 @@ class CommodityStorageManager extends ChargeManager
 
         Helper::WriteLog('storage-charge', json_encode($logMeta));
 
-        \Log::info('today:' . $this->today . '--start:' .  $startPaidAt);
-        // //免租期内不计费
-        // if ($this->today < $startPaidAt) {
-        //     return null;
-        // }
 
-        $commodity = $this->chargeable->container->commodity;
+        $commodity = $this->chargeable->commodity;
         //获取货物类型
         $commodityType = $commodity->getCommodityType();
         //小包库龄
@@ -176,7 +171,7 @@ class CommodityStorageManager extends ChargeManager
      * @return void
      */
     public function extraCharge() {
-        $commodity = $this->chargeable->container->commodity;
+        $commodity = $this->chargeable->commodity;
 
         $originPrice = $this->chargeable->getCurrentPrice();
         //如果originPrice等于0表示出于免租期。不收取旺季附加仓费

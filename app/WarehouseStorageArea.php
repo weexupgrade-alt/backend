@@ -63,6 +63,8 @@ abstract class WarehouseStorageArea extends Model
                 'warehouse_id' => $this->warehouse_id,
                 'source' => $changeMethod . '-' .  $remark,
                 'count' => $count,
+                'commodity_id' => $this->commodity_id,
+                'user_id' => $this->getCommodity()->user_id
             ]);
 
             $log = new InventoryLog([

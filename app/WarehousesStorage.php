@@ -216,7 +216,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             return;
         }
 
-        $this->release_at = Carbon::now();
         $this->commodity_id = null;
         $this->save();
     }

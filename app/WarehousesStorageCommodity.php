@@ -25,6 +25,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'last_executed_at',
         'source',
         'mounted_count',
+        'commodity_id',
+        'user_id'
     ];
 
     protected $appends = ['user_id'];
@@ -32,7 +34,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
     const FREE_DAYS = 31;
 
     public function getUserIdAttribute() {
-        return $this->container->commodity->user_id;
+        return $this->user_id;
     }
 
     public function container()
@@ -40,6 +42,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
         return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([
             'warehouse_id' => $this->warehouse_id
         ]);
+    }
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
 
@@ -65,7 +72,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public function getCurrentPrice(){
 
         //获取货物类型
-        $commodityType = $this->container->commodity->getCommodityType();
+        $commodityType = $this->commodity->getCommodityType();
 
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
