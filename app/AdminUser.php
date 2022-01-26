@@ -5,12 +5,14 @@ namespace App;
 use App\Interfaces\RoleUserContract;
 use App\Traits\RoleUser;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class AdminUser extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     use RoleUser;
 

@@ -14,12 +14,13 @@ use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
-use Storage;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
 
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;

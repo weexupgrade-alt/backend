@@ -3,10 +3,11 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
-use Carbon\Carbon;
+use Kra8\Snowflake\HasSnowflakePrimary;
 
 class ReconcileLog extends Model
 {
+    use HasSnowflakePrimary;
     protected $table = 'reconcile_logs';
 
     const STATUS_IGNORED = 'ignored';

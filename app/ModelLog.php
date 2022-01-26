@@ -3,10 +3,11 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use Kra8\Snowflake\HasSnowflakePrimary;
 
 class ModelLog extends Model
 {
-
+    use HasSnowflakePrimary;
 
     protected $casts = [
         'meta' => 'array',

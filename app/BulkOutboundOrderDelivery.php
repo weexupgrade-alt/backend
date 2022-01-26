@@ -5,11 +5,13 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Services\Logistics\Carrier;
 use App\Services\Logistics\Ups;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     public $current_order;
 

@@ -2,14 +2,16 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ChargeDetail extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     protected $fillable = [
         'name',

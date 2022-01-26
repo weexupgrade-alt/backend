@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Schema;
  * import_tasks - uuid
  * warehouse_storage_rakes -- 需要迁移数据进新表的
  * warehouse_storage_stacks -- 需要迁移数据进新表的
+ * commodity_categories -- 没有用到这个表
  */
 
 class SnowflakeIdToAllTables extends Migration
@@ -105,9 +106,9 @@ class SnowflakeIdToAllTables extends Migration
         Schema::table('commodities', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->change();
         });
-        Schema::table('commodity_categories', function (Blueprint $table) {
-            $table->bigInteger('id')->unsigned()->change();
-        });
+//        Schema::table('commodity_categories', function (Blueprint $table) {
+//            $table->bigInteger('id')->unsigned()->change();
+//        });
         Schema::table('commodity_warehouses', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->change();
         });
@@ -187,9 +188,9 @@ class SnowflakeIdToAllTables extends Migration
         Schema::table('support_tickets', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->change();
         });
-        Schema::table('timing_tasks', function (Blueprint $table) {
-            $table->bigInteger('id')->unsigned()->change();
-        });
+//        Schema::table('timing_tasks', function (Blueprint $table) {
+//            $table->bigInteger('id')->unsigned()->change();
+//        });
         Schema::table('user_arrearage_notices', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->change();
         });

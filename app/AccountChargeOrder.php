@@ -5,11 +5,13 @@ namespace App;
 use App\Exceptions\LogicException;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class AccountChargeOrder extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     protected $casts = [
         'meta' => 'array',

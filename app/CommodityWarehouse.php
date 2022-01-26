@@ -3,11 +3,13 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class CommodityWarehouse extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use SoftDeletes;
 
     const CACHE_STOCK_COUNT_SKIP_NAME = 'cache-commodity-stock-count-skip';

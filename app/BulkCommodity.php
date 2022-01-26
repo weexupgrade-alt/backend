@@ -2,14 +2,16 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
 use App\Exceptions\InventoryException;
-use OwenIt\Auditing\Contracts\Auditable;
+use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\ChargeManager;
+use Kra8\Snowflake\HasSnowflakePrimary;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkCommodity extends Commodity implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     private $chargeManager = null;
     private $inventoryManager = null;

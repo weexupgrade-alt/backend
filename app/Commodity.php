@@ -11,12 +11,14 @@ use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes, CurrentWarehouse;
+    use HasSnowflakePrimary;
 
     private $chargeManager = null;
     private $inventoryManager = null;

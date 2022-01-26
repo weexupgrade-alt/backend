@@ -2,18 +2,17 @@
 
 namespace App;
 
-use OwenIt\Auditing\Contracts\Auditable;
-use Carbon\Carbon;
-use App\Traits\HasStateTable;
-use Illuminate\Support\Facades\Storage;
 use App\Services\Inventory\AssignWarehouse;
+use App\Traits\HasStateTable;
+use Carbon\Carbon;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use LogicException;
-use DB;
-use OSS\OssClient;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use HasStateTable, AssignWarehouse;
 
     protected $casts = [

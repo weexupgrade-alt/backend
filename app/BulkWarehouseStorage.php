@@ -3,16 +3,15 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
-use Illuminate\Support\Arr;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Redis;
-use OwenIt\Auditing\Contracts\Auditable;
 use Carbon\Carbon;
-use App\BulkCommodity;
+use Illuminate\Database\Eloquent\Model;
+use Kra8\Snowflake\HasSnowflakePrimary;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     // 装箱批次
     const TYPE_BOX = 'box';

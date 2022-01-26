@@ -4,14 +4,16 @@ namespace App;
 
 use App\Services\Logistics\Dhl;
 use App\Traits\WordToPdf;
-use Illuminate\Database\Eloquent\Model;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Manifest extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use WordToPdf;
+    use HasSnowflakePrimary;
 
     public function hasUrl()
     {
