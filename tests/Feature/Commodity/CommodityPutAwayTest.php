@@ -117,7 +117,7 @@ class CommodityPutAwayTest extends ZiptoTestCase
         $faker = Factory::create();
         //1,找到最新的一个小包
         $warehousesStorageCommodity = WarehousesStorageCommodity::latest()->first();
-        $commodity = $warehousesStorageCommodity->container->commodity;
+        $commodity = $warehousesStorageCommodity->commodity;
 
         //2, 发起小传大请求
         $newBarcode = $faker->word();

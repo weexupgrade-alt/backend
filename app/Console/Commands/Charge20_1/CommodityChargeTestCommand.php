@@ -39,7 +39,7 @@ class CommodityChargeTestCommand extends Command
                 'warehouse_id' => $warehouse_id,
                 'container_id' => $warehouseStorage->container_id,
             ]);
-            $commodityType = $warehouseStorageCommodity->container->commodity->getCommodityType();
+            $commodityType = $warehouseStorageCommodity->commodity->getCommodityType();
             $putOnDays = $warehouseStorageCommodity->putOnDays();
 
             $price = $warehouseStorageCommodity->getCurrentPrice();

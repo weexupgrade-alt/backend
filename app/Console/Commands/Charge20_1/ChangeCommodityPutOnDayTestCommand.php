@@ -31,14 +31,14 @@ class ChangeCommodityPutOnDayTestCommand extends Command
         $storages = WarehousesStorageCommodity::where('created_at', '>=', $created_at)->get();
         foreach($storages AS $storage) {
             // 只修改特定商品
-            if (!$storage->container->commodity || ! Str::contains($storage->container->commodity->SKU, 'STORAGE_20_TEST_')){
+            if (!$storage->commodity || ! Str::contains($storage->commodity->SKU, 'STORAGE_20_TEST_')){
                 continue;
             }
             $oldPutOnAt = $storage->put_on_at ;
             $storage->put_on_at = Carbon::parse($storage->put_on_at)->subDays($days);
             $storage->save();
 
-            $log = "小包上架时间修改,SKU {$storage->container->commodity->SKU},储位: {$storage->container_id} - {$storage->id} , 原上架时间：$oldPutOnAt, 现上架时间： $storage->put_on_at";
+            $log = "小包上架时间修改,SKU {$storage->commodity->SKU},储位: {$storage->container_id} - {$storage->id} , 原上架时间：$oldPutOnAt, 现上架时间： $storage->put_on_at";
             Helper::writeLog($logfile, $log);
         }
 

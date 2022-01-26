@@ -50,7 +50,7 @@ class DailyChargeTestCommand2 extends Command
             ->where('updated_at', '>=', "2022-01-22 02:13:00")->get();
         foreach ($records as $record) {
             //只记录测试产品
-            if (!$record->container->commodity || ! Str::contains($record->container->commodity->SKU, 'XSTORAGE_20_TEST_2022-01-22')){
+            if (!$record->commodity || ! Str::contains($record->commodity->SKU, 'XSTORAGE_20_TEST_2022-01-22')){
                 continue;
             }
             try {
