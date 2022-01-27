@@ -67,6 +67,10 @@ class AddSnowflakeForeighKey extends Migration
             $table->bigInteger('box_id')->unsigned()->change();
             $table->bigInteger('commodity_id')->unsigned()->change();
         });
+        Schema::table('bulk_storage_box_maps', function (Blueprint $table) {
+            $table->bigInteger('bulk_storage_box_id')->unsigned()->change();
+            $table->bigInteger('bulk_warehouse_entry_box_id')->unsigned()->change();
+        });
 
         Schema::table('bulk_storage_boxes', function (Blueprint $table) {
             $table->bigInteger('container_id')->unsigned()->change();
@@ -90,6 +94,7 @@ class AddSnowflakeForeighKey extends Migration
         });
         Schema::table('bulk_warehouse_storages', function (Blueprint $table) {
             $table->bigInteger('warehouse_id')->unsigned()->change();
+            $table->bigInteger('numeric_container_id')->unsigned()->change();
         });
         Schema::table('charge_details', function (Blueprint $table) {
             $table->bigInteger('chargeable_id')->unsigned()->change();
@@ -134,6 +139,9 @@ class AddSnowflakeForeighKey extends Migration
             $table->bigInteger('package_id')->unsigned()->change();
             $table->bigInteger('warehouse_id')->unsigned()->change();
         });
+        Schema::table('reconcile_logs', function (Blueprint $table) {
+            $table->bigInteger('logable_id')->unsigned()->change();
+        });
         Schema::table('reservations', function (Blueprint $table) {
             $table->bigInteger('warehouse_id')->unsigned()->change();
             $table->bigInteger('reservable_id')->unsigned()->change();
@@ -154,7 +162,6 @@ class AddSnowflakeForeighKey extends Migration
         });
         Schema::table('return_plan_entry_errors', function (Blueprint $table) {
             $table->bigInteger('entry_id')->unsigned()->change();
-            $table->bigInteger('warehouse_id')->unsigned()->change();
         });
         Schema::table('state_machine_logs', function (Blueprint $table) {
             $table->bigInteger('logable_id')->unsigned()->change();
@@ -192,6 +199,7 @@ class AddSnowflakeForeighKey extends Migration
         });
         Schema::table('warehouse_handle_items', function (Blueprint $table) {
             $table->bigInteger('warehouse_id')->unsigned()->change();
+            $table->bigInteger('handleable_id')->unsigned()->change();
         });
         Schema::table('warehouse_storage_rakes', function (Blueprint $table) {
             $table->bigInteger('commodity_id')->unsigned()->change();
