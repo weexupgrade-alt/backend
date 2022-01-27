@@ -66,23 +66,12 @@ class WarehouseCommoditiesController extends BaseController
             ->select(
                 [
                     "commodities.*",
-                    // "warehouse_storage_rakes.container_id as rack_container_id",
-                    // "warehouse_storage_rakes.count as rack_count",
-                    // "warehouse_storage_stacks.container_id as stack_container_id",
-                    // "warehouse_storage_stacks.count as stack_count",
                     "warehouses_storages.container_id",
                     "commodity_warehouses.sorting_count as sorting_count"
                 ]
             )
             ->orderBy('commodities.id')
-            // ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
-            //     $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
-            //         ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-            // })
-            // ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
-            //     $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
-            //         ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
-            // })
+
             ->leftJoin('warehouses_storages', function ($join) use ($warehouseId) {
                 $join->on('warehouses_storages.commodity_id', '=', 'commodities.id')
                     ->where('warehouses_storages.warehouse_id', $warehouseId);
@@ -157,8 +146,6 @@ group by warehouse_entry_box_items.commodity_id;
         foreach ($resources as $item) {
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
-            $item->rack_count     = $item->rack_count ? $item->rack_count : 0;
-            $item->stack_count    = $item->stack_count ? $item->stack_count : 0;
             $item->in_stock_count = $item->totalCountByWarehouse($warehouseId);
         }
 

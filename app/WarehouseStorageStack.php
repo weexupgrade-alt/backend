@@ -4,7 +4,7 @@ namespace App;
 
 use OwenIt\Auditing\Contracts\Auditable;
 
-class WarehouseStorageStack extends OldWarehouseStorageArea implements Auditable
+class WarehouseStorageStack extends WarehouseStorageArea implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
