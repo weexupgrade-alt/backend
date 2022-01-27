@@ -8,7 +8,7 @@ use App\Helper;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\OutboundOrder;
 use Illuminate\Http\Request;
-use Auth;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class CommoditiesController extends ApiController
@@ -17,21 +17,22 @@ class CommoditiesController extends ApiController
     {
         $res = $request->json();
         $data = [];
-        foreach ($res as $key => $val) {
-            $row['SKU']    = $val['Number'];
-            $row['width']  = $val['Size']['Width'];
-            $row['height'] = $val['Size']['Height'];
-            $row['length'] = $val['Size']['Length'];
-            $row['weight'] = $val['Weight']['Value'];
-            $row['declareChineseName'] = $val['CustomsDeclaration']['DeclaredName'];
-            $row['declareEnglishName'] = $val['CustomsDeclaration']['DeclaredName'];
-            $row['declareValue'] = $val['CustomsDeclaration']['DeclaredValue']['Amount'];
-            $row['user_id'] = Auth::user()->id;
-            $data[]  = $row;
-        }
         try {
-            DB::transaction(function () use ($data) {
-                DB::table('commodities')->insert($data);
+            DB::transaction(function () use ($data, $res) {
+                foreach ($res as $key => $val) {
+                    $commodity = new Commodity([
+                        'SKU' => $val['Number'],
+                        'width' => $val['Size']['Width'],
+                        'height' => $val['Size']['Height'],
+                        'length' => $val['Size']['Length'],
+                        'weight' => $val['Weight']['Value'],
+                        'declareChineseName' => $val['CustomsDeclaration']['DeclaredName'],
+                        'declareEnglishName' => $val['CustomsDeclaration']['DeclaredName'],
+                        'declareValue' => $val['CustomsDeclaration']['DeclaredValue']['Amount'],
+                        'user_id' => Auth::user()->id,
+                    ]);
+                    $commodity->save();
+                }
             }, 1);
         } catch (\Exception $exception) {
             Helper::WriteLog('chukouyi_error', "SKU推送失败:" . $exception->getMessage());
