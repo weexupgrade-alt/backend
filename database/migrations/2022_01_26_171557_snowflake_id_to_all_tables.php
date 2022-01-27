@@ -37,9 +37,9 @@ class SnowflakeIdToAllTables extends Migration
         Schema::table('admin_users', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->change();
         });
-        Schema::table('audits', function (Blueprint $table) {
-            $table->bigInteger('id')->unsigned()->change();
-        });
+//        Schema::table('audits', function (Blueprint $table) {
+//            $table->bigInteger('id')->unsigned()->change();
+//        });
         Schema::table('batch_outbound_orders', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->change();
         });
@@ -230,12 +230,12 @@ class SnowflakeIdToAllTables extends Migration
         Schema::table('warehouses', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->change();
         });
-        Schema::table('warehouses_storage_commodities', function (Blueprint $table) {
-            $table->bigInteger('id')->unsigned()->change();
-        });
-        Schema::table('warehouses_storages', function (Blueprint $table) {
-            $table->bigInteger('id')->unsigned()->change();
-        });
+//        Schema::table('warehouses_storage_commodities', function (Blueprint $table) {
+//            $table->bigInteger('id')->unsigned()->change();
+//        });
+//        Schema::table('warehouses_storages', function (Blueprint $table) {
+//            $table->bigInteger('id')->unsigned()->change();
+//        });
         Schema::table('wx_users', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->change();
         });
