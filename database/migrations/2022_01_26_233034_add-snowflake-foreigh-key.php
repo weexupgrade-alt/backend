@@ -208,7 +208,6 @@ class AddSnowflakeForeighKey extends Migration
         });
         Schema::table('warehouse_storage_stacks', function (Blueprint $table) {
             $table->bigInteger('commodity_id')->unsigned()->change();
-            $table->bigInteger('container_id')->unsigned()->change();
             $table->bigInteger('warehouse_id')->unsigned()->change();
         });
 
