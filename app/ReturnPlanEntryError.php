@@ -10,7 +10,7 @@ use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
 use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntryError extends Model implements Auditable

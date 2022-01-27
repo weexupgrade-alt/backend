@@ -5,7 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable

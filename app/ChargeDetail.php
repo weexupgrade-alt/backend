@@ -5,7 +5,7 @@ namespace App;
 use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ChargeDetail extends Model implements Auditable

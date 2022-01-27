@@ -7,7 +7,7 @@ use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 

@@ -5,7 +5,7 @@ namespace App;
 use App\Interfaces\RoleUserContract;
 use App\Traits\RoleUser;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 

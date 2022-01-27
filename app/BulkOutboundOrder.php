@@ -13,7 +13,7 @@ use App\Traits\StateMachine;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Redis;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 

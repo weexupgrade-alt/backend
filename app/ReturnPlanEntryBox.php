@@ -5,7 +5,7 @@ namespace App;
 use App\Traits\HasPriceTable;
 use App\Traits\StateMachine;
 use DB;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable

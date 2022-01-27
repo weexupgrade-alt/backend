@@ -11,7 +11,7 @@ use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable

@@ -3,10 +3,10 @@
 namespace App;
 
 use App\Services\Logistics\Dhl;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\WordToPdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Kra8\Snowflake\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Manifest extends Model implements Auditable

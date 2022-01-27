@@ -7,7 +7,7 @@ use App\Services\Charge\Manager\ReturnOrderManager;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnOrder extends ShippingOrder implements Auditable

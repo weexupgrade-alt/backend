@@ -4,7 +4,7 @@ namespace App;
 
 use App\Interfaces\RoleContract;
 use App\Traits\Role;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class UserEmployeeRole extends AppModel implements RoleContract, Auditable

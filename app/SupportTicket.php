@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Services\Charge\Manager\SupportTicketManager;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class SupportTicket extends AppModel implements Auditable

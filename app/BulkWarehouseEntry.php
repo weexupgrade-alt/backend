@@ -5,7 +5,7 @@ namespace App;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 

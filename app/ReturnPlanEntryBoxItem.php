@@ -2,7 +2,7 @@
 
 namespace App;
 
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntryBoxItem extends WarehouseEntryBoxItem implements Auditable

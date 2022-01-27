@@ -3,7 +3,7 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class CommodityWarehouse extends AppModel implements Auditable

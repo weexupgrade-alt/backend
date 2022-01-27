@@ -4,7 +4,7 @@ namespace App;
 
 use App\Interfaces\RoleUserContract;
 use App\Traits\RoleUser;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class UserEmployee extends AuthenticatableUser implements

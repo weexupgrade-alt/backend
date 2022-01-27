@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable

@@ -14,7 +14,7 @@ use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
-use Kra8\Snowflake\HasSnowflakePrimary;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
