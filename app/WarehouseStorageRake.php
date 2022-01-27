@@ -5,7 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class WarehouseStorageRake extends OldWarehouseStorageArea implements Auditable
+class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
