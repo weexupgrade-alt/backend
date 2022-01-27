@@ -20,7 +20,7 @@ class CommoditiesController extends ApiController
         try {
             DB::transaction(function () use ($data, $res) {
                 foreach ($res as $key => $val) {
-                    new Commodity([
+                    $commodity = new Commodity([
                         'SKU' => $val['Number'],
                         'width' => $val['Size']['Width'],
                         'height' => $val['Size']['Height'],
@@ -31,6 +31,7 @@ class CommoditiesController extends ApiController
                         'declareValue' => $val['CustomsDeclaration']['DeclaredValue']['Amount'],
                         'user_id' => Auth::user()->id,
                     ]);
+                    $commodity->save();
                 }
             }, 1);
         } catch (\Exception $exception) {
