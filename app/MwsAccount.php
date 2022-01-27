@@ -10,11 +10,13 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class MwsAccount extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     protected $fillable = [
         'aws_access_key_id',

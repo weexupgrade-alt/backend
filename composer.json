@@ -17,6 +17,7 @@
         "felixkiss/uniquewith-validator": "^3.1",
         "fideloper/proxy": "^4.0",
         "fruitcake/laravel-cors": "^2.0",
+        "godruoyi/php-snowflake": "^2.0",
         "graham-campbell/markdown": "^12.0",
         "guzzlehttp/guzzle": "^6.2",
         "iidestiny/laravel-filesystem-oss": "^2.1",

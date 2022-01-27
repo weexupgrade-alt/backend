@@ -8,6 +8,7 @@ use Cache;
 use Carbon\Carbon;
 use DB;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\HasSnowflakePrimary;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -17,6 +18,7 @@ class WarehouseEntry extends AppModel implements Auditable
     use StateMachine;
     use SoftDeletes;
     use AssignWarehouse;
+    use HasSnowflakePrimary;
 
     const TYPE_SHIPPER_OFFICIAL = 'official';
     const TYPE_SHIPPER_THIRDPARTY = 'thirdparty';
@@ -459,7 +461,7 @@ class WarehouseEntry extends AppModel implements Auditable
                 //退仓计划不处理
             } else {
                 // 创建完头程之后给管理员发消息
-//                MessageHelper::notifyEntryCreated($model);
+                MessageHelper::notifyEntryCreated($model);
             }
             $model->performWarehouseHandleItems();
         });

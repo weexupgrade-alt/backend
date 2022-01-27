@@ -5,11 +5,13 @@ namespace App;
 use App\Exceptions\InventoryException;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     // 装箱批次
     const TYPE_BOX = 'box';
