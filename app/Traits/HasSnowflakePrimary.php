@@ -11,7 +11,7 @@ trait HasSnowflakePrimary
     public static function bootHasSnowflakePrimary()
     {
         static::saving(function ($model) {
-            $snowflake = new Snowflake;
+            $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
             $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
 
             if (is_null($model->getKey())) {
