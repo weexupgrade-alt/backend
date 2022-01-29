@@ -2,17 +2,17 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\BulkStorageHistoryManager;
-use App\Services\Charge\Manager\NewBulkStorageHistoryManager;
-use App\Services\UserPanel\UserPanelService;
-use Carbon\Carbon;
+use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Charge\Manager\BulkStorageHistoryManager;
+use App\Services\Charge\IChargeable;
+use Carbon\Carbon;
 
 class BulkStorageHistory extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
-
+    use HasSnowflakePrimary;
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
@@ -56,33 +56,12 @@ class BulkStorageHistory extends Model implements Auditable
         return Carbon::now()->diffInDays($this->held_at) <= static::FREE_DAYS;
     }
 
-    public function isFromCommodity()
-    {
-        return $this->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
-    }
-
-    public function isFromReturn()
-    {
-        return $this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
-    }
-
-    public function isFromEntry()
-    {
-        return $this->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY;
-    }
-
     // IChargeable implements
     public function getChargeManager()
     {
-        if ($this->chargeManager) {
-            return $this->chargeManager;
-        }
-        if ($this->isFromReturn()) {
+        if (!$this->chargeManager) {
             $this->chargeManager = new BulkStorageHistoryManager($this);
-        } else {
-            $this->chargeManager = new NewBulkStorageHistoryManager($this);
         }
-
         return $this->chargeManager;
     }
 
@@ -90,15 +69,5 @@ class BulkStorageHistory extends Model implements Auditable
     public function getOrderId()
     {
         return null;
-    }
-
-    public function getStorageChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->container->warehouse_id,
-            UserPanelService::NAME_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_MONTH
-        );
     }
 }
