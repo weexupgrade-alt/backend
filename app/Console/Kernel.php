@@ -40,6 +40,7 @@ use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
+use App\Console\Commands\RecoverPutOnAtCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -148,7 +149,11 @@ class Kernel extends ConsoleKernel
         Commands\Charge20_2\OutboundOrderTestCommand::class,
         DailyChargeTestCommand2::class,
         PutawayAgain::class,
-        Commands\Charge20_2\ChangeCommodityPutOnDayTestCommand::class
+        Commands\Charge20_2\ChangeCommodityPutOnDayTestCommand::class,
+
+        //仓租 2.0 还原上架时间
+        RecoverPutOnAtCommand::class
+
     ];
 
     /**
