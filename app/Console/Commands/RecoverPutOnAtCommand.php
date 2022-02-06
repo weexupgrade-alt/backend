@@ -32,17 +32,22 @@ class RecoverPutOnAtCommand extends Command
                 $logs = InventoryLog::where('warehouse_id', $warehouse->id)
                     ->where("commodityId", $commodityId)
                     ->where('created_at', '<=', $before)
-                    ->latest()->get()->toArray();
+                    ->latest("id")->get()->toArray();
                 $calc_logs = [];  //截取的用来还原的数组
                 foreach ($logs as $key => $log){
-                    if ($log['beforeQuantity'] == 0){
+                    if ($log['total_quantity'] == 0){ //如果是出库之后，总数量为0，则这一条记录不追溯
+                        $calc_logs = array_slice($logs,0,$key);
+                        break;
+                    }
+                    if ($log['total_quantity'] == $log['addQuantity']){  //如果总数量刚好等于入库数量，则说明更早的一条记录总数量为0，则追溯这条记录
                         $calc_logs = array_slice($logs,0,$key + 1);
                         break;
                     }
                 }
 
                 if (empty($calc_logs)){
-                    \App\Helper::writeLog("recover-putonat", "如果追溯不到最近为0的记录");
+                    //todo: 如何处理 ？
+                    \App\Helper::writeLog("recover-putonat", "追溯不到最近为0的记录");
                     \App\Helper::writeLog("recover-putonat", $logs);
                     continue;
                 }else{
@@ -60,20 +65,32 @@ class RecoverPutOnAtCommand extends Command
                             'put_on_at' => $log['created_at']
                         ];
                     }else{ //如果下架，往批次数组中依次减去，如果某一项为0，则删除某一项记录
-                        $putOnAtBatch[0]['count'] -= $log['deduceQuantity'];
-                        if ($putOnAtBatch[0]['count'] <= 0 || count($putOnAtBatch) == 0){
+                        if (count($putOnAtBatch) == 0){
                             //如果发生此情况，则数据有异常，记录一下
-                            \App\Helper::writeLog("recover-putonat", "数据异常");
+                            \App\Helper::writeLog("recover-putonat", "上架批次数量为0");
                             \App\Helper::writeLog("recover-putonat", $calc_logs);
+                            break;
+                        }
+
+                        $needDeduce = $log['deduceQuantity'];
+                        foreach ($putOnAtBatch as $key => $putOnAtRecord){
+                            if ($putOnAtRecord['count'] >= $needDeduce){
+                                $putOnAtRecord['count'] -= $needDeduce;
+                                $needDeduce = 0;
+                            }else{
+                                $putOnAtRecord['count'] = 0;
+                                $needDeduce = $needDeduce - $putOnAtRecord['count'];
+                            }
+                            //如果某个批次数量减为0了，则删除该批次
+                            if ($putOnAtRecord['count'] == 0){
+                                array_splice($putOnAtRecord, $key,1);
+                            }
                         }
                     }
                 }
                 \App\Helper::writeLog("recover-putonat", "成功追溯到记录");
                 \App\Helper::writeLog("recover-putonat", $putOnAtBatch);
             }
-
         }
-
-
     }
 }
