@@ -13,6 +13,7 @@ use App\BulkOutboundOrderDeliveryTempItem;
 use App\BulkPackingMaterial;
 use App\BulkWarehouseStorage;
 use App\EventLog;
+use App\Http\Controllers\Home\UserEmployeeRolesController;
 use App\InventoryCheck;
 use App\Manifest;
 use App\MwsAccount;
@@ -25,6 +26,8 @@ use App\SmsCode;
 use App\StatisticalData;
 use App\UserArrearageNotice;
 use App\UserBill;
+use App\UserEmployee;
+use App\UserEmployeeRole;
 use App\UserManagerProfit;
 use App\UserStatement;
 use App\Warehouse;
@@ -70,10 +73,10 @@ class SnowFlakeIdTest extends TestCase
     }
 
     public function testBulkWarehouseStorage(){
-//        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-//            'warehouse_id' => 1,
-//            'type' => 'truck'
-//        ]);
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => 'truck'
+        ]);
     }
 
 
@@ -152,6 +155,12 @@ class SnowFlakeIdTest extends TestCase
     public function testWarehousesStorageCommodities(){
         $item = factory(WarehousesStorageCommodity::class)->create(['commodity_id' => 32845034822342]);
         $item = factory(WarehousesStorage::class)->create(['commodity_id' => 32845034822342]);
+    }
+
+    public function testUserEmployee()
+    {
+        $role = factory(UserEmployeeRole::class)->create(['user_id' => 81001]);
+        $item = factory(UserEmployee::class)->create(['role_id' => $role->id, 'user_id' => 81001]);
     }
 
 }
