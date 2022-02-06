@@ -23,13 +23,12 @@ $factory->define(Warehouse::class, function (Faker $faker) {
         'gmt_offset' => $faker->word(),
     ];
 })->afterCreating(Warehouse::class, function (Warehouse $warehouse, $faker){
-    for ($i = 1; $i <= 100 ; $i++){
-        factory(WarehousesStorage::class)->create(
-            [
-                'warehouse_id' => $warehouse->id,
-                'container_id' =>  $i
-            ]
-        );
-    }
-
+//    for ($i = 1; $i <= 100 ; $i++){
+//        factory(WarehousesStorage::class)->create(
+//            [
+//                'warehouse_id' => $warehouse->id,
+//                'container_id' =>  $i
+//            ]
+//        );
+//    }
 });

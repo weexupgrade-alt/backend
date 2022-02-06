@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -12,6 +13,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class WarehousesStorageCommodity extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
 
     protected $fillable = [

@@ -13,7 +13,7 @@ $factory->define(WarehousesStorage::class, function (Faker $faker) {
         'release_at' => Carbon::now(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
-        'commodity_id' => null,
+        'commodity_id' => $faker->randomNumber(),
         'warehouse_id' => $faker->randomNumber()
     ];
 });

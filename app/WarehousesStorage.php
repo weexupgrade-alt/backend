@@ -3,12 +3,14 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehousesStorage extends WarehouseStorageArea implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     public static $rawConfig = 'rack';
 
