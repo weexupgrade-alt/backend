@@ -34,6 +34,13 @@ class RecoverPutOnAtCommand extends Command
                     ->where('created_at', '<=', $before)
                     ->latest("id")->get()->toArray();
                 $calc_logs = [];  //截取的用来还原的数组
+
+                if ($logs[0]['afterQuantity'] == 0 && $logs[0]['total_quantity'] == 0){
+                    \App\Helper::writeLog("recover-putonat", "最新库存为0，无需追溯");
+                    \App\Helper::writeLog("recover-putonat", $logs);
+                    break;
+                }
+
                 foreach ($logs as $key => $log){
                     if ($log['total_quantity'] == 0){ //如果是出库之后，总数量为0，则这一条记录不追溯
                         $calc_logs = array_slice($logs,0,$key);
