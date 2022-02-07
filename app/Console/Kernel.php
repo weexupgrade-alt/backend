@@ -20,6 +20,8 @@ use App\Console\Commands\Charge20_2\CommonCommodityToBulkTest;
 use App\Console\Commands\Charge20_2\DailyChargeTestCommand2;
 use App\Console\Commands\Charge20_2\PutawayAgain;
 use App\Console\Commands\Charge20_2\ReturnPlanEntryTestCommand;
+use App\Console\Commands\Charge20_Recover\RecoverBulkPutOnAtCommand;
+use App\Console\Commands\Charge20_Recover\RecoverPutOnAtCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
@@ -40,7 +42,6 @@ use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
-use App\Console\Commands\RecoverPutOnAtCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -152,7 +153,8 @@ class Kernel extends ConsoleKernel
         Commands\Charge20_2\ChangeCommodityPutOnDayTestCommand::class,
 
         //仓租 2.0 还原上架时间
-        RecoverPutOnAtCommand::class
+        RecoverPutOnAtCommand::class,
+        RecoverBulkPutOnAtCommand::class
 
     ];
 
