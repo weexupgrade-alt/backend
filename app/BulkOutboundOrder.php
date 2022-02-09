@@ -244,13 +244,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public static function markBoxesTrackingUpdate($deliveryId) {
         if ($orderId = self::deliveryOrderMap($deliveryId)) {
-            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_TRACKINGS, true);
+            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_TRACKINGS);
         }
     }
 
     public static function markCommoditiesUpdate($deliveryId) {
         if ($orderId = self::deliveryOrderMap($deliveryId)) {
-            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_COMMODITIES, true);
+            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_COMMODITIES);
         }
     }
 
