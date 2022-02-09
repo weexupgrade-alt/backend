@@ -600,6 +600,12 @@ return [
                 ],
             ],
             [
+                'name' => '大宗订单列表导出',
+                'values' => [
+                    'admin.bulk-outbound-orders.index.export-excel'
+                ],
+            ],
+            [
                 'name' => '大宗订单详情',
                 'values' => [
                     'admin.bulk-outbound-orders.show'
