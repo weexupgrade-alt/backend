@@ -87,7 +87,7 @@ class BulkOutboundOrdersController extends ApiController
     public function updateTracking(Request $request)
     {
         $tracking = $request->input('tracking_no');
-        if(strlen($tracking)<1) return response()->json(['message' => '请输入Tracking'], 400);
+        if (strlen($tracking) < 1) return response()->json(['message' => '请输入Tracking'], 400);
 
         $box = BulkOutboundOrderDeliveryBox::query()
             ->whereHas('delivery.order', function ($query) {
@@ -197,7 +197,7 @@ class BulkOutboundOrdersController extends ApiController
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
-        if ($type != BulkOutboundOrder::TYPE_WAYFAIR) {
+        if ($type != BulkOutboundOrder::SOURCE_WAYFAIR) {
             return response()->json(['message' => '不支持的大宗订单类型'], 400);
         }
 
@@ -227,18 +227,11 @@ class BulkOutboundOrdersController extends ApiController
 
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \Auth::user()->id;
-                $order->type = $type;
+                $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
                 $order->save();
 
-                if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                    $order->createWayfairOrderFromData($boxes, $packingSlip);
-                } else {
-                    $order->createOrderFromData($deliveries);
-                }
-
-                if ($order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                    $order->runEvent('waiting_for_ship_confirm');
-                }
+                $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
+                $order->runEvent('waiting_for_ship_confirm');
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {

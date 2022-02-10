@@ -42,16 +42,22 @@ class MatchBulkOutboundOrderWatermark extends Command
     public function handle()
     {
         Helper::writeLog('bulk_outbound_orders_watermark', 'started........');
-        $types = [
-            \App\BulkOutboundOrder::TYPE_WAYFAIR,
-            \App\BulkOutboundOrder::TYPE_HOMEDEPOT,
-            \App\BulkOutboundOrder::TYPE_OVERSTOCK,
-        ];
+
+        // TODO 2022-02-10 过渡阶段，历史订单中还在使用wayfair/homedepot/overstock作为订单类型
+        $types = array_merge([
+            \App\BulkOutboundOrder::SOURCE_WAYFAIR,
+            \App\BulkOutboundOrder::SOURCE_HOMEDEPOT,
+            \App\BulkOutboundOrder::SOURCE_OVERSTOCK,
+        ], [
+            \App\BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+
         $query = \App\BulkOutboundOrder::whereIn('type', $types)
             ->where('state', 'waiting_for_ship');
-            // ->whereHas('boxes', function ($query) {
-            //     return $query->where('label_image_url', 'like', '%label-image-of-%');
-            // });
+        // ->whereHas('boxes', function ($query) {
+        //     return $query->where('label_image_url', 'like', '%label-image-of-%');
+        // });
 
         if ($this->option('userid') != 0) {
             $query = $query->where('user_id', $this->option('userid'));
@@ -66,11 +72,11 @@ class MatchBulkOutboundOrderWatermark extends Command
         }
 
         $orders = $query->get();
-        foreach($orders as $order) {
+        foreach ($orders as $order) {
             try {
                 Helper::writeLog('bulk_outbound_orders_watermark', $order->orderId . ',' . $order->warehouse_id);
                 $order->markBarcodesToPDF();
-            } catch(\Exception $ex) {
+            } catch (\Exception $ex) {
                 Helper::writeLog('bulk_outbound_orders_watermark', $ex->getTraceAsString());
             }
         }

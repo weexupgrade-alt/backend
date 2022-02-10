@@ -40,10 +40,12 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $query->whereHas('items.commodity',
+            $query->whereHas(
+                'items.commodity',
                 function ($q) use ($SKU) {
                     $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
-                });
+                }
+            );
         }
 
         if ($queryDateRange) {
@@ -63,7 +65,6 @@ class BulkOutboundOrdersController extends BaseController
             $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
             return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
-
         } else {
             $orders = $query->orderByRaw("
              CASE state
@@ -83,7 +84,7 @@ class BulkOutboundOrdersController extends BaseController
                 ];
                 $orders->makeHidden($hiddenAttribute);
             }
-            foreach($orders as $order) {
+            foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
                 $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
@@ -398,10 +399,6 @@ class BulkOutboundOrdersController extends BaseController
 
         if ($eventName == 'confirm-ship') {
             try {
-                if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {
-                    throw new LogicException("Unsupport MWS FBA");
-                }
-
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());
