@@ -7,10 +7,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntryBox extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = ['boxId'];

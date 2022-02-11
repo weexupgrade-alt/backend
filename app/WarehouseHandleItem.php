@@ -8,10 +8,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseHandleItem extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
 
     private $inventoryManager = null;

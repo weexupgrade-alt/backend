@@ -19,11 +19,6 @@ use Storage;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
     use AssignWarehouse;
 

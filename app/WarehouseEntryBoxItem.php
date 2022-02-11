@@ -8,10 +8,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntryBoxItem extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
@@ -74,7 +70,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         return $this->mounted_count > 0;
     }
 
-    public function check($count, $unqualifiedCount=null)
+    public function check($count, $unqualifiedCount = null)
     {
         if ($unqualifiedCount) {
             $this->unqualified_count += $unqualifiedCount;

@@ -4,7 +4,6 @@ namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
-use Rennokki\QueryCache\Traits\QueryCacheable;
 
 class Warehouse extends Model implements Auditable
 {
