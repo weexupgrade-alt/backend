@@ -1810,10 +1810,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
-    public function makeCachedTrackings($returnArray=false) {
+    public function makeCachedTrackings($returnArray=false, $forceRefresh=false) {
         $field = self::CACHE_FIELD_TRACKINGS;
         list($dataCache, $mark) = DataCaches::getMark(self::class, $this->id, $field);
-        if(false !== $mark) {
+        if(false !== $mark || $forceRefresh) {
             $trackings = '';
             foreach ($this->deliveries as $delivery) {
                 foreach ($delivery->boxes as $box) {
@@ -1831,10 +1831,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function makeCachedCommodities() {
+    public function makeCachedCommodities($forceRefresh=false) {
         $field = self::CACHE_FIELD_COMMODITIES;
         list($dataCache, $mark) = DataCaches::getMark(self::class, $this->id, $field);
-        if(false !== $mark) {
+        if(false !== $mark || $forceRefresh) {
             $data = [];
             foreach ($this->deliveries as $delivery) {
                 foreach ($delivery->items as $item) {
