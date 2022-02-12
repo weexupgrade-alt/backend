@@ -13,10 +13,19 @@ class Helper
             ->latest("id")->get()->toArray();
         $calc_logs = [];  //截取的用来还原的数组
 
+
+        //如果最新的记录产生后，total_quantity 为0，那么表示更早之前的数据都已经出库完了，无需追溯了
         if ($logs[0]['afterQuantity'] == 0 && $logs[0]['total_quantity'] == 0){
             \App\Helper::writeLog("recover-putonat", "最新库存为0，无需追溯");
             \App\Helper::writeLog("recover-putonat", $logs);
-            return [];
+            return [
+                [
+                    'warehouse_id' => $warehouse_id,
+                    'commodity_id' => $commodityId,
+                    'count' => $logs[0]['addQuantity'],
+                    'put_on_at' => $logs[0]['created_at']
+                ]
+            ]; //返回最新的时间，如果小转大需要追溯小包的时间的话
         }
 
         foreach ($logs as $key => $log){

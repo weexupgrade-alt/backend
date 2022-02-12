@@ -17,52 +17,51 @@ class RecoverBulkPutOnAtCommand extends Command
         $logfile = "recover-putonat";
 
         $before = $this->option("before");
-        //1，遍历所有的大宗上架记录
-        BulkStorageBoxItem::where('created_at', '<=', $before)->chunk(1000,function ($items) use($before,$logfile){
-            foreach ($items as $item){
-                $box = $item->box;
-                if (!$box){
-                    continue;
-                }
-                //如果是从小包转过来的
-                if (strpos($box->tracking_no, "from_commodity") !== false){
 
-                    \App\Helper::writeLog($logfile, "当前上架批次是由小转大，准备查找");
-                    \App\Helper::writeLog($logfile, $item);
+        // 找到所有的小传大的上架记录
+        ModelLog::where("created_at", "<=", $before)
+            ->where('change_method', 'change-to-bulk-commodity')
+            ->where('created_at', '>=', "2021-08-16 00:00:00")
+            ->chunk(1000,function ($items) use($before,$logfile){
+                foreach ($items as $log){
 
-                    //查找在同一时间有没有一条小转大的记录，因为写入时间可能不在同一秒，前后多留一秒
-                    $fromTime = date("Y-m-d H:i:s", strtotime($box->created_at) - 1);
-                    $toTime = date("Y-m-d H:i:s", strtotime($box->created_at) + 1);
-                    $logs = ModelLog::where('logable_id', $item->commodity_id)
+                    $warehouseId = $log->warehouse_id;
+                    $bulkCommodityId = $log->logable_id;
+
+                    $fromTime = date("Y-m-d H:i:s", strtotime($log->created_at) - 1);
+                    $toTime = date("Y-m-d H:i:s", strtotime($log->created_at) + 1);
+
+
+                    // 尝试找到这条这条记录的对应的上架批次
+                    $batchs = BulkStorageBoxItem::where('commodity_id', $bulkCommodityId)
                         ->where("created_at", ">=", $fromTime)
-                        ->where("created_at", "<=", $toTime)->get();
+                        ->where("created_at", "<=", $toTime)
+                        ->withTrashed()
+                        ->get();
 
-                    if (count($logs) == 0){
-                        \App\Helper::writeLog($logfile, "找不到对应的小包上架记录");
-                        \App\Helper::writeLog($logfile, $item);
+                    if (count($batchs) == 0){ //如果找不到，可能是对应的批次删除了，跳过
+                        \App\Helper::writeLog($logfile, "找不到大宗对应的上架批次");
+                        \App\Helper::writeLog($logfile, $log);
                         continue;
                     }
-                    if (count($logs) > 1){
-                        \App\Helper::writeLog($logfile, "找到多条记录,取第一条");
-                        \App\Helper::writeLog($logfile, $logs);
+                    if (count($batchs) > 1){
+                        \App\Helper::writeLog($logfile, "找到多个上架批次");
                     }
-                    $log = $logs[0];
-                    \App\Helper::writeLog($logfile, "找到对应的小转大记录，即将开始追溯");
-                    \App\Helper::writeLog($logfile, $log);
+                    \App\Helper::writeLog($logfile, $batchs);
+                    $batch = $batchs[0];
 
-                    $result = Helper::retrospect($log->meta['from_commmodity_id'], $log->warehouse_id, $before);
+                    //根据上架记录追溯小包上架时间
+                    $result = Helper::retrospect($log->meta['from_commmodity_id'], $log->warehouse_id, $log->created_at);
 
                     if (count($result) == 0 ){
-                        \App\Helper::writeLog($logfile, "追溯不到小包上架记录 {$log->meta['from_commmodity_id']}, {$log->warehouse_id}, {$before}");
+                        \App\Helper::writeLog($logfile, "追溯不到小包上架记录 {$log->meta['from_commmodity_id']}, {$log->warehouse_id}, $log->created_at");
                     }else{
                         \App\Helper::writeLog($logfile, "追溯到小包上架记录，按照先进先出原则，取第一条");
                         \App\Helper::writeLog($logfile, $result);
+
+                        \App\Helper::writeLog($logfile, "批次".$batch->id."的上架时间追溯为".$result[0]['put_on_at']);
                     }
                 }
-            }
-        });
-
-
-        //2，找到上架记录里面，是从小包来的
+            });
     }
 }
