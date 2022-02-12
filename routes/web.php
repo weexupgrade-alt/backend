@@ -1,10 +1,5 @@
 <?php
 
-Route::get('/id', function () {
-    $m = new \App\Manifest([
-    ]);
-    $m->save();
-});
 Route::get('/', function () {
     return redirect('/home');
 });
