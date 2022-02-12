@@ -57,8 +57,8 @@ class RefreshBulkOutboundOrderCaches extends Command
             $order = BulkOutboundOrder::find($_id);
             try {
                 if(empty($order)) continue;
-                $order->makeCachedTrackings();
-                $order->makeCachedCommodities();
+                $order->makeCachedTrackings(false, true);
+                $order->makeCachedCommodities(true);
             }catch(\Exception $e) {
                 $this->comment('ERROR:'.$e->getMessage());
                 Helper::writeLog('cache_debug', 'BulkOutboundOrder refresh ERROR:'.$_id.'|'.$e->getMessage());
