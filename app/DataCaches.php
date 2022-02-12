@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Services\SingletonPool\PoolDataCaches;
+use App\Services\SingletonPool\SingletonPoolService;
 use Illuminate\Database\Eloquent\Model;
 
 class DataCaches extends Model
@@ -36,7 +38,6 @@ class DataCaches extends Model
         ],
     ];
 
-    protected static $pool = [];
     protected static $doubleMarkList = [];
 
     protected $type = null;
@@ -47,17 +48,18 @@ class DataCaches extends Model
 
     protected static function singleton($type, $typeId) {
         $id = static::generateId($type, $typeId);
-        if(!isset(static::$pool[$id])) {
+        $sPool = SingletonPoolService::pool(PoolDataCaches::class);
+        if(!$sPool->get($id)) {
             $instance = DataCaches::findOrNew($id);
             if(!$instance->exists) {
                 $instance->id = $id;
                 $instance->version = [];
             }
             $instance->type = $type;
-            static::$pool[$id] = $instance;
+            $sPool->set($id, $instance);
         }
 
-        return static::$pool[$id];
+        return $sPool->get($id);
     }
 
     /**
@@ -90,7 +92,7 @@ class DataCaches extends Model
     public static function doubleMarkAndClear() {
         if(!empty(static::$doubleMarkList)) {
             foreach(static::$doubleMarkList as $_id=>$_v) {
-                $model = DataCaches::find($_id); //不从单例读取，是为了不覆盖中途其它进程的写入。
+                $model = DataCaches::find($_id); //绝不从单例读取，1是为了不覆盖中途其它进程的写入，2是此时单例池可能已经清空了！
                 if(!$model) continue;
                 $versions = $model->version;
                 foreach($_v as $_field=>$_markValue) {
@@ -103,8 +105,12 @@ class DataCaches extends Model
         }
 
         //清空静态池
+        static::clear();
+    }
+
+    public static function clear() {
         static::$doubleMarkList = [];
-        static::$pool = [];
+        if(isset(static::$pool)) static::$pool = [];
     }
 
     /**
