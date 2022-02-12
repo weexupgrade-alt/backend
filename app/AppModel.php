@@ -7,10 +7,6 @@ use Illuminate\Support\Facades\Validator;
 
 abstract class AppModel extends Model
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
-
     public function modelName()
     {
         $modelName = $this->getTable();

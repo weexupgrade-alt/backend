@@ -6,10 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 abstract class WarehouseStorageArea extends Model
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
-
     public static $rawConfig;
 
     /**

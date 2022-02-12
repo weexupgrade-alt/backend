@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\DataCaches;
 use App\Message;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\ServiceProvider;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
@@ -12,6 +14,10 @@ use Illuminate\Support\Facades\Validator;
 
 class AppServiceProvider extends ServiceProvider
 {
+
+    public static function appAfter() {
+        DataCaches::doubleMarkAndClear();
+    }
     /**
      * Bootstrap any application services.
      *
@@ -25,6 +31,16 @@ class AppServiceProvider extends ServiceProvider
 
         Validator::extend('letters', function ($attribute, $value, $parameters, $validator) {
             return preg_match('/^[a-zA-Z\pN_-_-]+$/u', $value);
+        });
+
+        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating
+            AppServiceProvider::appAfter();
+        });
+        \Queue::failing(function (JobFailed $event) {
+            AppServiceProvider::appAfter();
+        });
+        \Queue::after(function () {
+            AppServiceProvider::appAfter();
         });
     }
 

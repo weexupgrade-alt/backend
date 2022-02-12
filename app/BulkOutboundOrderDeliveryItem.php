@@ -8,6 +8,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDeliveryItem extends Model implements Auditable
 {
+
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 

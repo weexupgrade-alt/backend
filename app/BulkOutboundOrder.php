@@ -19,6 +19,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 {
+
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
@@ -231,25 +232,28 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return 'B';
     }
 
-    public static function deliveryOrderMap($deliveryId) {
-        if(!isset(self::$deliveryOrderMap[$deliveryId])) {
+    public static function deliveryOrderMap($deliveryId)
+    {
+        if (!isset(self::$deliveryOrderMap[$deliveryId])) {
             $de = BulkOutboundOrderDelivery::find($deliveryId);
-            if($de) {
+            if ($de) {
                 self::$deliveryOrderMap[$deliveryId] = $de->order_id;
             }
         }
         return isset(self::$deliveryOrderMap[$deliveryId]) ? self::$deliveryOrderMap[$deliveryId] : null;
     }
 
-    public static function markBoxesTrackingUpdate($deliveryId) {
+    public static function markBoxesTrackingUpdate($deliveryId)
+    {
         if ($orderId = self::deliveryOrderMap($deliveryId)) {
-            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_TRACKINGS, true);
+            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_TRACKINGS);
         }
     }
 
-    public static function markCommoditiesUpdate($deliveryId) {
+    public static function markCommoditiesUpdate($deliveryId)
+    {
         if ($orderId = self::deliveryOrderMap($deliveryId)) {
-            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_COMMODITIES, true);
+            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_COMMODITIES);
         }
     }
 
@@ -1813,15 +1817,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
-    public function makeCachedTrackings($returnArray=false) {
+    public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
+    {
         $field = self::CACHE_FIELD_TRACKINGS;
         list($dataCache, $mark) = DataCaches::getMark(self::class, $this->id, $field);
-        if(false !== $mark) {
+        if (false !== $mark || $forceRefresh) {
             $trackings = '';
             foreach ($this->deliveries as $delivery) {
                 foreach ($delivery->boxes as $box) {
-                    if (strlen($box->tracking_no)>0) {
-                        $trackings .= $box->tracking_no .'; '; //这个格式是为了让CSV导出可以直接使用
+                    if (strlen($box->tracking_no) > 0) {
+                        $trackings .= $box->tracking_no . '; '; //这个格式是为了让CSV导出可以直接使用
                     }
                 }
             }
@@ -1829,15 +1834,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         $this->cached_trackings = $dataCache->getCache($field);
-        if($returnArray) {
+        if ($returnArray) {
             return explode('; ', rtrim($this->cached_trackings, ';'));
         }
     }
 
-    public function makeCachedCommodities() {
+    public function makeCachedCommodities($forceRefresh = false)
+    {
         $field = self::CACHE_FIELD_COMMODITIES;
         list($dataCache, $mark) = DataCaches::getMark(self::class, $this->id, $field);
-        if(false !== $mark) {
+        if (false !== $mark || $forceRefresh) {
             $data = [];
             foreach ($this->deliveries as $delivery) {
                 foreach ($delivery->items as $item) {
@@ -1856,10 +1862,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
      * @param int $brCount
      * @param bool $withCount
      */
-    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false) {
+    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false)
+    {
         $this->makeCachedCommodities();
         $ret = [];
-        for($i=0; $i<count($this->cached_commodities); $i++) {
+        for ($i = 0; $i < count($this->cached_commodities); $i++) {
             list($cId, $cCount) = $this->cached_commodities[$i];
             $sku = BulkCommodity::miniSingleton($cId)->SKU;
             if ($withCount) {

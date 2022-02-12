@@ -87,6 +87,7 @@ class BulkOutboundOrdersController extends ApiController
     public function updateTracking(Request $request)
     {
         $tracking = $request->input('tracking_no');
+        if(strlen($tracking)<1) return response()->json(['message' => '请输入Tracking'], 400);
 
         $box = BulkOutboundOrderDeliveryBox::query()
             ->whereHas('delivery.order', function ($query) {

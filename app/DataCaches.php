@@ -13,7 +13,7 @@ class DataCaches extends Model
         'version' => 'array',
     ];
 
-    private static $tableFields = [
+    protected static $tableFields = [
         'field1' => ['type'=>'text'],
         'field2' => ['type'=>'text'],
         'field3' => ['type'=>'jsonb'],
@@ -22,7 +22,7 @@ class DataCaches extends Model
     ];
 
     // mapFieldNum=对应table的几个预留字段：field1，field2, etc.. 其中有不同的数据类型
-    private static $types = [
+    protected static $types = [
         BulkOutboundOrder::class => [
             'name'=>'bulk_order',
             'fields' => [
@@ -36,27 +36,28 @@ class DataCaches extends Model
         ],
     ];
 
-    private static $pool = [];
+    protected static $pool = [];
+    protected static $doubleMarkList = [];
 
     protected $type = null;
 
-    private static function generateId($type, $typeId) {
-        return self::$types[$type]['name'] . ':' . $typeId;
+    protected static function generateId($type, $typeId) {
+        return static::$types[$type]['name'] . ':' . $typeId;
     }
 
     protected static function singleton($type, $typeId) {
-        $id = self::generateId($type, $typeId);
-        if(!isset(self::$pool[$id])) {
+        $id = static::generateId($type, $typeId);
+        if(!isset(static::$pool[$id])) {
             $instance = DataCaches::findOrNew($id);
             if(!$instance->exists) {
                 $instance->id = $id;
                 $instance->version = [];
             }
             $instance->type = $type;
-            self::$pool[$id] = $instance;
+            static::$pool[$id] = $instance;
         }
 
-        return self::$pool[$id];
+        return static::$pool[$id];
     }
 
     /**
@@ -66,15 +67,44 @@ class DataCaches extends Model
      * @param $field
      * @param bool $markValue
      */
-    public static function markForUpdate($type, $typeId, $field, $markValue=true) {
-        $d = self::singleton($type, $typeId);
+    public static function markForUpdate($type, $typeId, $field) {
+        $markValue=true;
+        $d = static::singleton($type, $typeId);
         if(!isset($d->version[$field]) || $markValue !== $d->version[$field]) {
             $versions = $d->version;
             $versions[$field] = $markValue;
             $d->version = $versions;
             $d->save();
+
+            if(true === $markValue) {
+                if(!isset(static::$doubleMarkList[$d->id])) static::$doubleMarkList[$d->id] = [];
+                static::$doubleMarkList[$d->id][$field] = $markValue;
+            }
             Helper::writeLog('cache_debug', 'DataCaches markForUpdate:'.$d->id .'|'.$field);
         }
+    }
+
+    /**
+     * 防止进程中途mark被另一个进程冲掉（比如用户开了另一个浏览器tab来刷新列表），所以头尾双写。
+     */
+    public static function doubleMarkAndClear() {
+        if(!empty(static::$doubleMarkList)) {
+            foreach(static::$doubleMarkList as $_id=>$_v) {
+                $model = DataCaches::find($_id); //不从单例读取，是为了不覆盖中途其它进程的写入。
+                if(!$model) continue;
+                $versions = $model->version;
+                foreach($_v as $_field=>$_markValue) {
+                    $versions[$_field] = $_markValue;
+                }
+                $model->version = $versions;
+                $model->save();
+                Helper::writeLog('cache_debug', 'DataCaches doubleMark:'.$model->id .'|'.json_encode($_v));
+            }
+        }
+
+        //清空静态池
+        static::$doubleMarkList = [];
+        static::$pool = [];
     }
 
     /**
@@ -85,7 +115,7 @@ class DataCaches extends Model
      * @return array
      */
     public static function getMark($type, $typeId, $field) {
-        $dataVersion = self::singleton($type, $typeId);
+        $dataVersion = static::singleton($type, $typeId);
         $mark = null;
         if(isset($dataVersion->version[$field])) {
             $mark = $dataVersion->version[$field];
@@ -103,7 +133,7 @@ class DataCaches extends Model
     }
 
     protected function tableField($field) {
-        return 'field'.self::$types[$this->type]['fields'][$field]['mapFieldNum'];
+        return 'field'.static::$types[$this->type]['fields'][$field]['mapFieldNum'];
     }
 
     public function updateCache($field, $cacheValue, $markValue=false) {
@@ -118,7 +148,7 @@ class DataCaches extends Model
 
     public function getCache($field) {
         $tableField = $this->tableField($field);
-        if(self::$tableFields[$tableField]['type'] == 'jsonb') {
+        if(static::$tableFields[$tableField]['type'] == 'jsonb') {
             //强制使用到的字段才转换成数组
             if(!is_array($this->{$tableField})) {
                 $this->{$tableField} = json_decode($this->{$tableField}, true);
