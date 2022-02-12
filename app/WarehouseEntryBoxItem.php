@@ -3,11 +3,16 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
-use LogicException;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntryBoxItem extends Model implements Auditable
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+    public $cacheFor = 3600 * 6;
+    protected static $flushCacheOnUpdate = true;
+  
     use \OwenIt\Auditing\Auditable;
 
     protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];

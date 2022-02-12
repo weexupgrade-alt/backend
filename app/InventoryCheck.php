@@ -2,13 +2,19 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\Model;
-use Carbon\Carbon;
 use Cache;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class InventoryCheck extends Model implements Auditable
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+    public $cacheFor = 3600 * 6;
+    protected static $flushCacheOnUpdate = true;
+
     use \OwenIt\Auditing\Auditable;
 
     protected $casts = [

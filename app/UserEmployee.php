@@ -4,6 +4,7 @@ namespace App;
 
 use App\Interfaces\RoleUserContract;
 use App\Traits\RoleUser;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class UserEmployee extends AuthenticatableUser implements
@@ -11,6 +12,7 @@ class UserEmployee extends AuthenticatableUser implements
     Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use RoleUser;
 
     protected $fillable = [

@@ -3,21 +3,29 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Traits\StateMachine;
-use App\Traits\HasPriceTable;
-use App\Traits\HasStateTable;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Mockery\Exception;
-use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Sales\WayfairService;
 use App\Services\ZFilesService;
-use Illuminate\Support\Facades\Redis;
+use App\Traits\HasPriceTable;
+use App\Traits\HasStateTable;
+use App\Traits\StateMachine;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Redis;
+use App\Traits\HasSnowflakePrimary;
+use Mockery\Exception;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 {
+
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     use \OwenIt\Auditing\Auditable;
     use StateMachine, HasPriceTable, HasStateTable, SoftDeletes, AssignWarehouse;
 

@@ -2,19 +2,17 @@
 
 namespace App;
 
-use DB;
-use App\Traits\StateMachine;
 use App\Traits\HasPriceTable;
-use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
+use App\Traits\StateMachine;
+use DB;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\IChargeable;
-use App\Services\Charge\Manager\ChargeManager;
 
 class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use StateMachine, HasPriceTable;
+    use HasSnowflakePrimary;
 
     private $chargeManager = null;
     public $unExistsBarcodes = [];

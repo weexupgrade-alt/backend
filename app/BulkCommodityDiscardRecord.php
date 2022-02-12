@@ -2,11 +2,13 @@
 
 namespace App;
 
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkCommodityDiscardRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     protected $fillable = [
         'entry_id',

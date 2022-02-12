@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\BulkStorageHistoryManager;
@@ -10,6 +11,11 @@ use Carbon\Carbon;
 
 class BulkStorageHistory extends Model implements Auditable
 {
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+    public $cacheFor = 3600 * 6;
+    protected static $flushCacheOnUpdate = true;
+
     use \OwenIt\Auditing\Auditable;
 
     const FREE_DAYS = 31;

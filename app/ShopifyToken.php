@@ -3,9 +3,11 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
 
 class ShopifyToken extends Model
 {
+    use HasSnowflakePrimary;
     protected $table = 'shopify_tokens';
     protected $fillable = [
         'user_id',

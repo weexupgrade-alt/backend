@@ -2,17 +2,18 @@
 
 namespace App;
 
-use App\Traits\StateMachine;
-use App\Traits\HasPriceTable;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
-use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Inventory\AssignWarehouse;
+use App\Traits\HasPriceTable;
+use App\Traits\StateMachine;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\HasSnowflakePrimary;
 use LogicException;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use StateMachine;
     use HasPriceTable;
     use SoftDeletes;
