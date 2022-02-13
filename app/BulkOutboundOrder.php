@@ -19,7 +19,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 {
-
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 

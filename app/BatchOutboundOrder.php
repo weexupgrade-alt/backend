@@ -10,7 +10,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BatchOutboundOrder extends Model implements Auditable
 {
-
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
