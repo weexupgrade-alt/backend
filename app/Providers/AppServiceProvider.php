@@ -40,17 +40,21 @@ class AppServiceProvider extends ServiceProvider
             return preg_match('/^[a-zA-Z\pN_-_-]+$/u', $value);
         });
 
-        \Queue::looping(function() {
-            AppServiceProvider::appBusinessStart(); //TODO 待测试
-        });
 
         \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating
+            info('App terminating'); //TODO 务必删除
             AppServiceProvider::appBusinessEnd();
         });
+        \Queue::before(function() {
+            info('Queue before'); //TODO 务必删除
+            AppServiceProvider::appBusinessStart();
+        });
         \Queue::failing(function (JobFailed $event) {
+            info('Queue failing'); //TODO 务必删除
             AppServiceProvider::appBusinessEnd();
         });
         \Queue::after(function () {
+            info('Queue after'); //TODO 务必删除
             AppServiceProvider::appBusinessEnd();
         });
     }

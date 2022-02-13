@@ -30,8 +30,8 @@ final class SingletonPoolService
     }
 
     public function init() {
-        Helper::writeLog('singleton_debug', 'SERVICE init.'.$this->sid);
         $this->clear();
+        Helper::writeLog('singleton_debug', 'SERVICE inited.'.$this->sid);
     }
 
     /**
@@ -40,9 +40,8 @@ final class SingletonPoolService
      */
     public function getPool($poolClassName) {
         if(!isset($this->poolInstance[$poolClassName]) || !is_object($this->poolInstance[$poolClassName])) {
-            $fullClassName = "\\App\\Services\\SingletonPool\\$poolClassName";
-            $this->poolInstance[$poolClassName] = new $fullClassName($this);
-            Helper::writeLog('singleton_debug', 'SERVICE add pool : '.$fullClassName.' |'.$this->sid);
+            $this->poolInstance[$poolClassName] = new $poolClassName($this);
+            Helper::writeLog('singleton_debug', 'SERVICE add pool : '.$poolClassName.' |'.$this->sid);
         }
         return $this->poolInstance[$poolClassName];
     }

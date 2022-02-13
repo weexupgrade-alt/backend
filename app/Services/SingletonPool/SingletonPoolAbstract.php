@@ -10,7 +10,7 @@ abstract class SingletonPoolAbstract
 {
     protected $poolService;
 
-    public $poolMapName = '';
+    //public $poolMapName = '';
 
     protected $poolData = [];
 
@@ -19,7 +19,7 @@ abstract class SingletonPoolAbstract
         if(true !== $poolService->isConstructedAsSingleton) throw new \Exception('invalid construct.');
         Helper::writeLog('singleton_debug', static::class.' construct.'.' |'.$poolService->sid);
         $this->poolService = $poolService;
-        $this->poolMapName = static::class;
+        //$this->poolMapName = static::class;
     }
 
     final protected function __clone(){
@@ -33,44 +33,54 @@ abstract class SingletonPoolAbstract
         $this->poolService->setSingleton($this, $singletonId, $value);
     }*/
 
-    public function get($singletonId) {
-        if(isset($this->poolData[$singletonId])) {
+    final public function exists($singletonId) {
+        if(array_key_exists($singletonId, $this->poolData)) {
+            return true;
+        }
+        return false;
+    }
+
+    final public function get($singletonId) {
+        if($this->exists($singletonId)) {
             Helper::writeLog('singleton_debug', static::class.' get:'.$singletonId.' |'.$this->poolService->sid);
             return $this->poolData[$singletonId];
         }
         return null;
     }
 
-    public function set($singletonId, $value) {
+    final public function set($singletonId, $value) {
         Helper::writeLog('singleton_debug', static::class.' set:'.$singletonId.' |'.$this->poolService->sid);
-        $errMsg = $this->verifySet($value);
+        $errMsg = $this->verifySetting($value);
         if(null !== $errMsg) {
             throw new \Exception('Singleton set failed: '.(string)$errMsg);
         }
         $this->poolData[$singletonId] = $value;
     }
 
-    abstract protected function verifySet($value) :?string;
+    abstract protected function verifySetting($value) :?string;
 
     protected function verifyClass($validClass, $inputValue) {
         $errMsg = null;
         $inputClass = get_class($inputValue);
         if($validClass !== $inputClass) {
-            $errMsg = 'only accept '.$validClass.'. now input |'.$inputClass;
+            $errMsg = 'Only accept '.$validClass.'. now input | '.$inputClass;
         }
         return $errMsg;
     }
 
     public function delete($singletonId) {
+        $this->poolData[$singletonId] = null;
         unset($this->poolData[$singletonId]);
     }
 
     final public function clear() {
-        Helper::writeLog('singleton_debug', static::class.' clear.'.' |'.$this->poolService->sid);
-        Helper::logTest('singleton_debug SERVICE clearing data:', $this->poolData); //TODO 上线前务必删除
+        Helper::logTest('singleton_debug SERVICE clearing data:', array_keys($this->poolData)); //TODO 上线前务必删除
+
         $this->poolData = null;
         unset($this->poolData);
         $this->poolData = [];
+        Helper::writeLog('singleton_debug', static::class.' cleared.'.' | '.$this->poolService->sid);
+
         $this->afterClear();
     }
 

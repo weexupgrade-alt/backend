@@ -7,7 +7,7 @@ use Exception;
 
 class PoolDataCaches extends SingletonPoolAbstract
 {
-    protected function verifySet($value) :?string {
+    protected function verifySetting($value) :?string {
         return $this->verifyClass(DataCaches::class, $value);
     }
 }

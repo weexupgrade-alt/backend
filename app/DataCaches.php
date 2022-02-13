@@ -49,7 +49,7 @@ class DataCaches extends Model
     protected static function singleton($type, $typeId) {
         $id = static::generateId($type, $typeId);
         $sPool = SingletonPoolService::pool(PoolDataCaches::class);
-        if(!$sPool->get($id)) {
+        if(!$sPool->exists($id)) {
             $instance = DataCaches::findOrNew($id);
             if(!$instance->exists) {
                 $instance->id = $id;
@@ -114,13 +114,28 @@ class DataCaches extends Model
     }
 
     /**
+     * 获取某个字段是否需要更新缓存（false=不需要）。同时返回一个model单例（有需要时用来更新缓存）。
+     * @param $type
+     * @param $typeId
+     * @param $field
+     * @return array
+     */
+    public static function getRefreshFlag($type, $typeId, $field) {
+        list($dataCache, $mark) = static::getMark($type, $typeId, $field);
+        if(false === $mark) {
+            return [$dataCache, false];
+        }
+        return [$dataCache, true];
+    }
+
+    /**
      * 获取某个字段的最新标记（用来判断是否需要更新缓存）。同时返回一个model单例（有需要时用来更新缓存）。
      * @param $type
      * @param $typeId
      * @param $field
      * @return array
      */
-    public static function getMark($type, $typeId, $field) {
+    protected static function getMark($type, $typeId, $field) {
         $dataVersion = static::singleton($type, $typeId);
         $mark = null;
         if(isset($dataVersion->version[$field])) {
