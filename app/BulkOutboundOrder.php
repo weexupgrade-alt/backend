@@ -53,8 +53,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const SOURCE_OVERSTOCK = 'overstock';
     const SOURCE_OTHER = 'other';
 
+    // 批量中转
     const TYPE_TRANSFER = 'transfer';
+    // 三方面单（上传）
     const TYPE_CUSTOMER_LABEL = 'customer_label';
+    // 三方面单（直连）
     const TYPE_BILL_TO_THIRD = 'bill_to_third';
 
     const STATE_DRAFT = 'draft';
