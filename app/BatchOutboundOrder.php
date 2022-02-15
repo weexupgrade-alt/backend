@@ -23,6 +23,10 @@ class BatchOutboundOrder extends Model implements Auditable
     const STATE_SORTING = 'sorting';
     const STATE_SORTED = 'sorted';
 
+    const CACHE_FIELD_SKU_COUNT = 'cached_sku_count';
+    const CACHE_FIELD_COMMODITY_COUNT = 'cached_commodity_count';
+    const CACHE_FIELD_ORDER_COUNT = 'cached_order_count';
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
