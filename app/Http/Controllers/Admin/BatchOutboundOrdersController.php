@@ -170,12 +170,19 @@ class BatchOutboundOrdersController extends BaseController
             $orders = OutboundOrder::whereIn('id', $ids)->get();
             $batch->orders()->saveMany($orders);
 
+            $warehouseId = null;
             foreach ($orders as $order) {
+                if(is_null($warehouseId)) $warehouseId = $order->warehouse_id;
+                if($warehouseId !== $order->warehouse->id) {
+                    throw new LogicException('批次只能从同一个仓库的订单中来创建。'.$warehouseId.' | '.$order->warehouse->id);
+                }
                 if ($order->stockOut()) {
                     throw new LogicException(__("exceptions.not-enough-inventory-for", ['key' => $order->orderId]));
                 }
                 $order->runEvent('sort');
             }
+            $batch->warehouse_id = $warehouseId;
+            $batch->save();
 
             $orderShippingChannelKeys = $orders->map(function ($order) {
                 return $order->shipping_channel_key;

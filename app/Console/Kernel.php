@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
@@ -94,6 +95,7 @@ class Kernel extends ConsoleKernel
         SendShippingRequest::class,
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
+        AddWIdToBatchOutboundOrders::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
