@@ -23,9 +23,7 @@ class BatchOutboundOrder extends Model implements Auditable
     const STATE_SORTING = 'sorting';
     const STATE_SORTED = 'sorted';
 
-    const CACHE_FIELD_SKU_COUNT = 'cached_sku_count';
-    const CACHE_FIELD_COMMODITY_COUNT = 'cached_commodity_count';
-    const CACHE_FIELD_ORDER_COUNT = 'cached_order_count';
+    const CACHE_FIELD_ORDER_ITEMS_COUNT = 'cached_order_items_count';
 
     public function __construct(array $attributes = [])
     {
@@ -57,51 +55,50 @@ class BatchOutboundOrder extends Model implements Auditable
         return $this->hasMany(OutboundOrder::class, 'batch_id')->withTrashed();
     }
 
-    protected $appends = ['sku_count', 'commodity_count', 'order_count'];
+    /*public static function markOrderItemsCountUpdate($orderId) {
+        //要做一个单例池，根据orderId获取batchId
+        DataCaches::markForUpdate(static::class, $batchId, static::CACHE_FIELD_ORDER_ITEMS_COUNT);
+    }*/
 
-    public function getSkuCountAttribute()
-    {
-        $count = \Redis::get('batch:outboundorders:' . $this->attributes['id'] . ':skucount');
-        if (empty($count)) {
-            $count = \DB::select("select COALESCE(COUNT(DISTINCT(order_items.commodity_id)), 0) as count from order_items
-                left join outbound_orders on order_items.orderable_id = outbound_orders.id
-                left join batch_outbound_orders on outbound_orders.batch_id = batch_outbound_orders.id
-                where order_items.orderable_type = 'App\OutboundOrder'
-                and outbound_orders.deleted_at IS NULL
-                and batch_outbound_orders.id = ?", [$this->attributes['id']]);
-            $count = $count[0]->count;
-            \Redis::set('batch:outboundorders:' . $this->attributes['id'] . ':skucount', $count);
+    public function makeCachedOrderItemsCount($appendFields=false, $forceRefresh = false) {
+        $field = static::CACHE_FIELD_ORDER_ITEMS_COUNT;
+        list($dataCache, $mark) = DataCaches::getMark(static::class, $this->id, $field);
+        if (false !== $mark || $forceRefresh) {
+            $dataCache->updateCache($field, $this->countOrderItems(), false);
         }
-        return $count;
+        $this->{$field} = $dataCache->getCache($field);
+
+        if($appendFields) {
+            $this->order_count = $this->{$field}['order_count'];
+            $this->sku_count = $this->{$field}['sku_count'];
+            $this->commodity_count = $this->{$field}['commodity_count'];
+        }
     }
 
-    public function getCommodityCountAttribute()
-    {
-        $count = \Redis::get('batch:outboundorders:' . $this->attributes['id'] . ':commoditycount');
-        if (empty($count)) {
-            $count = \DB::select("select COALESCE(SUM(count), 0) as count from order_items
-                left join outbound_orders on order_items.orderable_id = outbound_orders.id
-                left join batch_outbound_orders on outbound_orders.batch_id = batch_outbound_orders.id
-                where order_items.orderable_type = 'App\OutboundOrder'
-                and outbound_orders.deleted_at IS NULL
-                and batch_outbound_orders.id = ?", [$this->attributes['id']]);
-            $count = $count[0]->count;
-            \Redis::set('batch:outboundorders:' . $this->attributes['id'] . ':commoditycount', $count);
+    public function countOrderItems() {
+        $orderCount = 0;
+        $commodityCount = 0;
+        $commodityList = [];
+        $orders = OutboundOrder::query()
+            ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
+            ->setEagerLoads([])
+            ->where('batch_id', $this->id)
+            ->get();
+        foreach($orders as $order) {
+            $order->setAppends([]);
+            foreach($order->items as $item) {
+                if(!isset($commodityList[$item->commodity_id])) {
+                    $commodityList[$item->commodity_id] = true;
+                }
+                $commodityCount += $item->count;
+            }
+            $orderCount ++;
         }
-        return $count;
-    }
-
-    public function getOrderCountAttribute()
-    {
-        $count = \Redis::get('batch:outboundorders:' . $this->attributes['id'] . ':ordercount');
-        if (empty($count)) {
-            $count = \DB::select("select COALESCE(COUNT(*), 0) as count from outbound_orders
-                left join batch_outbound_orders on outbound_orders.batch_id = batch_outbound_orders.id
-                where outbound_orders.deleted_at IS NULL
-                and batch_outbound_orders.id = ?", [$this->attributes['id']]);
-            $count = $count[0]->count;
-            \Redis::set('batch:outboundorders:' . $this->attributes['id'] . ':ordercount', $count);
-        }
-        return $count;
+        $skuCount = count($commodityList);
+        return [
+            'order_count'=>$orderCount,
+            'sku_count'=>$skuCount,
+            'commodity_count'=>$commodityCount
+        ];
     }
 }

@@ -41,15 +41,16 @@ class BatchOutboundOrdersController extends BaseController
     {
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
-        $batchQuery = BatchOutboundOrder::whereHas('orders', function ($query) use ($warehouseId) {
-            return $query->where('outbound_orders.warehouse_id', $warehouseId);
-        })->orderBy('id', 'desc');
+        $batchQuery = BatchOutboundOrder::where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
 
         if ($queryState) {
             $batchQuery = $batchQuery->where('state', $queryState);
         }
 
         $batchOrders = $batchQuery->paginate(request('perPage', 20));
+        foreach($batchOrders as $b) {
+            $b->makeCachedOrderItemsCount(true);
+        }
         return $this->response($batchOrders);
     }
 
