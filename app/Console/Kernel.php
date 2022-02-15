@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Charge20_1\BulkOutboundOrderTestCommand;
 use App\Console\Commands\Charge20_1\ChangeCommodityPutOnDayTestCommand;
 use App\Console\Commands\Charge20_1\CommodityChargeTestCommand;
@@ -114,6 +115,7 @@ class Kernel extends ConsoleKernel
         SendShippingRequest::class,
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
+        AddWIdToBatchOutboundOrders::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,

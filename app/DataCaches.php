@@ -19,6 +19,7 @@ class DataCaches extends Model
         'field3' => ['type'=>'jsonb'],
         'field4' => ['type'=>'jsonb'],
         'field5' => ['type'=>'jsonb'],
+        'field6' => ['type'=>'text'],
     ];
 
     // mapFieldNum=对应table的几个预留字段：field1，field2, etc.. 其中有不同的数据类型
@@ -31,6 +32,20 @@ class DataCaches extends Model
                 ],
                 BulkOutboundOrder::CACHE_FIELD_COMMODITIES=>[
                     'mapFieldNum'=>3
+                ],
+            ]
+        ],
+        BatchOutboundOrder::class => [
+            'name'=>'batch_orders',
+            'fields' => [
+                BatchOutboundOrder::CACHE_FIELD_SKU_COUNT=>[
+                    'mapFieldNum'=>1
+                ],
+                BatchOutboundOrder::CACHE_FIELD_COMMODITY_COUNT=>[
+                    'mapFieldNum'=>2
+                ],
+                BatchOutboundOrder::CACHE_FIELD_ORDER_COUNT=>[
+                    'mapFieldNum'=>6
                 ],
             ]
         ],
