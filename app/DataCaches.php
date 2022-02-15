@@ -11,6 +11,9 @@ class DataCaches extends Model
     public $incrementing = false;
     protected $casts = [
         'version' => 'array',
+        'field3' => 'array',
+        'field4' => 'array',
+        'field5' => 'array',
     ];
 
     protected static $tableFields = [
@@ -38,14 +41,8 @@ class DataCaches extends Model
         BatchOutboundOrder::class => [
             'name'=>'batch_orders',
             'fields' => [
-                BatchOutboundOrder::CACHE_FIELD_SKU_COUNT=>[
-                    'mapFieldNum'=>1
-                ],
-                BatchOutboundOrder::CACHE_FIELD_COMMODITY_COUNT=>[
-                    'mapFieldNum'=>2
-                ],
-                BatchOutboundOrder::CACHE_FIELD_ORDER_COUNT=>[
-                    'mapFieldNum'=>6
+                BatchOutboundOrder::CACHE_FIELD_ORDER_ITEMS_COUNT=>[
+                    'mapFieldNum'=>3
                 ],
             ]
         ],
@@ -164,7 +161,7 @@ class DataCaches extends Model
     public function getCache($field) {
         $tableField = $this->tableField($field);
         if(static::$tableFields[$tableField]['type'] == 'jsonb') {
-            //强制使用到的字段才转换成数组
+            //[现在应该是没有这个逻辑了，都cast了] 强制使用到的字段才转换成数组
             if(!is_array($this->{$tableField})) {
                 $this->{$tableField} = json_decode($this->{$tableField}, true);
             }
