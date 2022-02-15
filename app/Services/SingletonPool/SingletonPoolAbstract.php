@@ -2,7 +2,6 @@
 
 namespace App\Services\SingletonPool;
 
-use App\DataCaches;
 use App\Helper;
 use Exception;
 
@@ -10,9 +9,24 @@ abstract class SingletonPoolAbstract
 {
     protected $poolService;
 
-    //public $poolMapName = '';
-
     protected $poolData = [];
+
+    /**
+     * @param $poolClassName
+     * @return SingletonPoolAbstract
+     */
+    public static function i() {
+        return app(SingletonPoolService::class)->getPool(static::class);
+    }
+
+    /*public static function findOrSet($singletonId, $settingClosure) {
+        $sPool = SingletonPoolService::pool(static::class);
+        if(!$sPool->exists($singletonId)) {
+            $s = $settingClosure();
+            $sPool->set($singletonId, $s);
+        }
+        return $sPool->get($singletonId);
+    }*/
 
     final public function __construct(SingletonPoolService $poolService)
     {
@@ -24,14 +38,6 @@ abstract class SingletonPoolAbstract
 
     final protected function __clone(){
     }
-
-    /*public function get($singletonId) {
-        return $this->poolService->getSingleton($this, $singletonId);
-    }
-
-    public function set($singletonId, $value) {
-        $this->poolService->setSingleton($this, $singletonId, $value);
-    }*/
 
     final public function exists($singletonId) {
         if(array_key_exists($singletonId, $this->poolData)) {

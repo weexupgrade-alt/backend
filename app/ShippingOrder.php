@@ -585,7 +585,8 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             $this->shipping_channel = ShippingChannel::getFromPool(
                 $this->shipping_channel_key,
                 $this->user_id,
-                $this->warehouse_id
+                $this->warehouse_id,
+                true
             );
         }else {
             $this->shipping_channel = ShippingChannel::get(

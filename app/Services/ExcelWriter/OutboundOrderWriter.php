@@ -61,7 +61,8 @@ class OutboundOrderWriter extends DefaultWriter
             $shippingChannel = \App\ShippingChannel::getFromPool(
                 $item->shipping_channel_key,
                 $item->user_id,
-                $item->warehouse_id
+                $item->warehouse_id,
+                true
             );
 
             if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {

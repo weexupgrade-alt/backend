@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\SingletonPool\PoolShippingChannel;
+use App\Services\SingletonPool\SingletonPoolService;
 use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel
@@ -1155,15 +1157,13 @@ class ShippingChannel
         return new ShippingChannel(array_merge($channelConfig, $panelConfig));
     }
 
-    private static $panelConfigPool = [];
-
-    public static function getFromPool($key, $userId, $warehouseId) {
-        if(empty($userId) || empty($warehouseId)) throw new \Exception('getFromPool expect userId and warehouseId.');
-        $poolId = $key.'|'.$userId.'|'.$warehouseId;
-        if(!array_key_exists($poolId, self::$panelConfigPool)) {
-            self::$panelConfigPool[$poolId] = self::get($key, $userId, $warehouseId, true);
+    public static function getFromPool($key, $userId=null, $warehouseId=null, $noException = false) {
+        $singletonId = $key.'|'.(string)$userId.'|'.(string)$warehouseId;
+        $sPool = PoolShippingChannel::i();
+        if(!$sPool->exists($singletonId)) {
+            $sPool->set($singletonId, static::get($key, $userId, $warehouseId, $noException));
         }
-        return self::$panelConfigPool[$poolId];
+        return $sPool->get($singletonId);
     }
 
     public static function all($userId = null, $warehouseId = null)

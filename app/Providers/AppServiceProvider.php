@@ -41,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
 
-        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating
+        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
             info('App terminating'); //TODO 务必删除
             AppServiceProvider::appBusinessEnd();
         });

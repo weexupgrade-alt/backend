@@ -48,7 +48,7 @@ class DataCaches extends Model
 
     protected static function singleton($type, $typeId) {
         $id = static::generateId($type, $typeId);
-        $sPool = SingletonPoolService::pool(PoolDataCaches::class);
+        $sPool = PoolDataCaches::i();
         if(!$sPool->exists($id)) {
             $instance = DataCaches::findOrNew($id);
             if(!$instance->exists) {

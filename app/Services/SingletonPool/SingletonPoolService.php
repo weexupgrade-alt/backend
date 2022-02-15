@@ -9,14 +9,6 @@ final class SingletonPoolService
 {
     public $sid;
 
-    /**
-     * @param $poolClassName
-     * @return SingletonPoolAbstract
-     */
-    public static function pool($poolClassName) {
-        return app(SingletonPoolService::class)->getPool($poolClassName);
-    }
-
     protected $poolInstance = [];
 
     public function __construct()
