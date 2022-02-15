@@ -203,7 +203,7 @@ trait AdminWarehouseEntriesController
                     $q->orderBy('id', 'asc');
                 },
                 'boxes.items',
-                'boxex.items.commodity'
+                'boxes.items.commodity'
             ])
             ->where(['id' => $id])
             ->first();
