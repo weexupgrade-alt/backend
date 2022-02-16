@@ -40,6 +40,43 @@ return [
         'outbound_channel' => true,
         'return_channel' => true,
     ],
+    'UPS_Mail_Innovations_Return' => [
+        'name' => 'UPS Mail Innovations Return',
+        'chinese_name' => '邮政退件渠道',
+        'english_name' => 'UPS Mail Innovations Return',
+        'api' => 'ups',
+        'api_params' => [
+            'Service' => [
+                'Code' => '03'
+            ],
+            'sigconPrice' => 5.5,
+            'requiredMeta' => ['service'],
+        ],
+        'vol_weight_parameter' => 6000,
+        'zone_table' => 'ups_ground',
+        // 'remote_zone_table' => 'ups_ground',
+        'use_warehouse_zone' => 'true',
+        // 'use_remote_zone' => 'true',
+        'price_table' => 'ups_ground',
+        'price_table_weight_unit' => 'g',
+        'weight_limit' => '0-150',
+        'weight_limit_unit' => 'lb',
+        'remote_extra_table' => 'ups_zone',
+        'remote_extra_price' => [
+            'zonea' => 4.5,
+            'zoneb' => 5.5,
+        ],
+        'label_image_params' => [
+            'rotate' => '90'
+        ],
+        'label_watermark_params' => [
+            'g' => 'sw',
+            'y' => '85'
+        ],
+        'tracking_url' => $trackingUrl,
+        'outbound_channel' => false,
+        'return_channel' => true,
+    ],
     // 'UPS_Express' => [
     //     'name' => 'UPS Express',
     //     'chinese_name' => 'UPS Express',
