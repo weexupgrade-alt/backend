@@ -14,7 +14,7 @@ final class SingletonPoolService
     public function __construct()
     {
         $this->sid = uniqid("", true);
-        Helper::writeLog('singleton_debug', 'SERVICE construct.'.$this->sid);
+        //Helper::writeLog('singleton_debug', 'SERVICE construct.'.$this->sid);
         $this->init();
     }
 
@@ -23,7 +23,7 @@ final class SingletonPoolService
 
     public function init() {
         $this->clear();
-        Helper::writeLog('singleton_debug', 'SERVICE inited.'.$this->sid);
+        //Helper::writeLog('singleton_debug', 'SERVICE inited.'.$this->sid);
     }
 
     /**
@@ -33,13 +33,13 @@ final class SingletonPoolService
     public function getPool($poolClassName) {
         if(!isset($this->poolInstance[$poolClassName]) || !is_object($this->poolInstance[$poolClassName])) {
             $this->poolInstance[$poolClassName] = new $poolClassName($this);
-            Helper::writeLog('singleton_debug', 'SERVICE add pool : '.$poolClassName.' |'.$this->sid);
+            //Helper::writeLog('singleton_debug', 'SERVICE add pool : '.$poolClassName.' |'.$this->sid);
         }
         return $this->poolInstance[$poolClassName];
     }
 
     public function clear() {
-        Helper::writeLog('singleton_debug', 'SERVICE clear.'.$this->sid);
+        //Helper::writeLog('singleton_debug', 'SERVICE clear.'.$this->sid);
         foreach($this->poolInstance as $key=>&$_v) {
             $_v->clear();
             $_v = null;

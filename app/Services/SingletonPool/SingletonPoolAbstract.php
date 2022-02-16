@@ -31,7 +31,7 @@ abstract class SingletonPoolAbstract
     final public function __construct(SingletonPoolService $poolService)
     {
         if(true !== $poolService->isConstructedAsSingleton) throw new \Exception('invalid construct.');
-        Helper::writeLog('singleton_debug', static::class.' construct.'.' |'.$poolService->sid);
+        //Helper::writeLog('singleton_debug', static::class.' construct.'.' |'.$poolService->sid);
         $this->poolService = $poolService;
         //$this->poolMapName = static::class;
     }
@@ -85,7 +85,7 @@ abstract class SingletonPoolAbstract
         $this->poolData = null;
         unset($this->poolData);
         $this->poolData = [];
-        Helper::writeLog('singleton_debug', static::class.' cleared.'.' | '.$this->poolService->sid);
+        //Helper::writeLog('singleton_debug', static::class.' cleared.'.' | '.$this->poolService->sid);
 
         $this->afterClear();
     }
