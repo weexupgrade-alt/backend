@@ -107,11 +107,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
      */
     public static function assignContainer($commodityId, $warehouseId, $count = 0, $changeMethod, $remark)
     {
-        // $maxContainerCanHold = static::maxContainerHoldCount($commodityId);
-
-        // if ($maxContainerCanHold == 0) {
-        //     throw new InventoryException('容器放不下产品');
-        // }
 
         $commodity = Commodity::find($commodityId);
         if (!$commodity) {
@@ -123,13 +118,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             ->orderBy('id', 'desc')
             ->first();
 
-        // //储位中的商品数量
-        // $storageCount = $rakeBox->storageCommidty->sum('count') ?? 0;
-        // //储位剩余最大存储量
-        // $maxCountContainerCanHold = $maxContainerCanHold -$storageCount;
-
-        //box不存在或者储位剩余最大存储量为0则分配新储位
-        // if (is_null($rakeBox) || $maxCountContainerCanHold <= 0) {
         if (is_null($rakeBox)) {
 
             if ($count == 0) {
@@ -144,19 +132,12 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             if (is_null($rakeBox)) {
                 throw new InventoryException('没有更多的容器了');
             }
-
-            // //分配新储位后 重置储位剩余最大存储量
-            // $maxCountContainerCanHold = $maxContainerCanHold;
         }
 
 
         $rakeBox->commodity_id = $commodity->id;
         $rakeBox->save();
 
-        // //计算剩余量
-        // $leftCount = $maxCountContainerCanHold - $count > 0 ? 0 : $count - $maxCountContainerCanHold;
-
-        // $putOnCount =  $maxCountContainerCanHold - $count > 0 ? $count : $maxCountContainerCanHold;
         return $rakeBox;
     }
 
