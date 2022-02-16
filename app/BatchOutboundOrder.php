@@ -62,8 +62,8 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public function makeCachedOrderItemsCount($appendFields=false, $forceRefresh = false) {
         $field = static::CACHE_FIELD_ORDER_ITEMS_COUNT;
-        list($dataCache, $mark) = DataCaches::getMark(static::class, $this->id, $field);
-        if (false !== $mark || $forceRefresh) {
+        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
+        if (false !== $flag || $forceRefresh) {
             $dataCache->updateCache($field, $this->countOrderItems(), false);
         }
         $this->{$field} = $dataCache->getCache($field);

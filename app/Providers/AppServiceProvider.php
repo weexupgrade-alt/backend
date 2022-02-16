@@ -13,12 +13,20 @@ use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
 use Illuminate\Queue\Events\JobFailed;
 use App\DataCaches;
+use App\Helper;
+use App\Services\SingletonPool\SingletonPoolService;
 
 class AppServiceProvider extends ServiceProvider
 {
 
-    public static function appAfter() {
+    public static function appBusinessStart() {
+        DataCaches::clear();
+        app(SingletonPoolService::class)->init();
+    }
+
+    public static function appBusinessEnd() {
         DataCaches::doubleMarkAndClear();
+        app(SingletonPoolService::class)->clear();
     }
     /**
      * Bootstrap any application services.
@@ -35,14 +43,22 @@ class AppServiceProvider extends ServiceProvider
             return preg_match('/^[a-zA-Z\pN_-_-]+$/u', $value);
         });
 
-        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating
-            AppServiceProvider::appAfter();
+
+        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
+            //Helper::logTest('App terminating');
+            AppServiceProvider::appBusinessEnd();
+        });
+        \Queue::before(function() {
+            //Helper::logTest('Queue before');
+            AppServiceProvider::appBusinessStart();
         });
         \Queue::failing(function (JobFailed $event) {
-            AppServiceProvider::appAfter();
+            //Helper::logTest('Queue failing');
+            AppServiceProvider::appBusinessEnd();
         });
         \Queue::after(function () {
-            AppServiceProvider::appAfter();
+            //Helper::logTest('Queue after');
+            AppServiceProvider::appBusinessEnd();
         });
     }
 
@@ -53,9 +69,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        if (!App::environment('production')) {
-            $this->app->register(IdeHelperServiceProvider::class);
+        if ($this->app->environment() !== 'production') {
+            $this->app->register(\Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class);
         }
+
 
         if (config('app.enable_telescope')) {
             $this->app->register(TelescopeServiceProvider::class);
@@ -81,6 +98,12 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('user_panel', function () {
             return new UserPanelService();
+        });
+
+        $this->app->singleton(SingletonPoolService::class, function () {
+            $s = new SingletonPoolService();
+            $s->isConstructedAsSingleton = true;
+            return $s;
         });
 
         \Horizon::auth(function ($request) {
