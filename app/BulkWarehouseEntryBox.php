@@ -3,11 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     const STATE_WAIT = 'waiting_check';
     const STATE_CHECKED = 'checked';

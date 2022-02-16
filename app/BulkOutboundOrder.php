@@ -15,10 +15,14 @@ use App\Services\Sales\WayfairService;
 use App\Services\ZFilesService;
 use Illuminate\Support\Facades\Redis;
 use Carbon\Carbon;
+use App\Traits\HasSnowflakePrimary;
+
 
 class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 

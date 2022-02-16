@@ -35,7 +35,7 @@ class OutboundOrderManager extends ChargeManager
         if ($this->chargeable->isUserDefinedChannelOrder()) {
             $priceTable = $this->chargeable->getRawOriginal('price_table');
 
-            if (!$priceTable) {
+            if ($this->chargeable->hasScanOrderAt() && !$priceTable) {
                 throw new ChargeException("Undefined price table of PAC_SS.");
             }
 

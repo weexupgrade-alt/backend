@@ -2,18 +2,17 @@
 
 namespace App;
 
-use OwenIt\Auditing\Contracts\Auditable;
-use Carbon\Carbon;
-use App\Traits\HasStateTable;
-use Illuminate\Support\Facades\Storage;
 use App\Services\Inventory\AssignWarehouse;
+use App\Traits\HasStateTable;
+use Carbon\Carbon;
+use App\Traits\HasSnowflakePrimary;
 use LogicException;
-use DB;
-use OSS\OssClient;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use HasStateTable, AssignWarehouse;
 
     protected $casts = [
@@ -267,22 +266,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport) = $params;
 
         \DB::transaction(function ()  use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport) {
-            // 保存货柜规格，执行扣费
-            // 入库单可重复上架，只有第一次上架需要执行扣费
-            if ($this->canRunEvent('finished')) {
-                $this->setChargeType(static::CHARGE_UNLOADING);
-                $this->container_standard = $containerStandard;
-                $this->save();
-
-                $manager = $this->getChargeManager();
-                $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
-                $manager->doCharge();
-            }
-
             $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
 
             foreach ($warehouseBoxCollect as $warehouseBox) {
-
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
                 $manager->setMeta(["entry_no" => $this->entryId, 'entry_id' => $this->id]);
                 $manager->doInventory();
@@ -291,7 +277,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
                 // TODO 卡车批次不打印label
                 if (!$isTruck) {
-
                     $container->sort_image_url = $this->sortImageUrl(
                         $warehouseBox->getMeta('key'),
                         $warehouseBox->getMeta('box'),
@@ -300,6 +285,19 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 }
 
                 $labels[] = $container;
+            }
+
+            // 保存货柜规格，执行扣费
+            // 入库单可重复上架，只有第一次上架需要执行扣费
+            // 确保库存被正确扣除，异步扣费置于库存扣减之后
+            if ($this->canRunEvent('finished')) {
+                $this->setChargeType(static::CHARGE_UNLOADING);
+                $this->container_standard = $containerStandard;
+                $this->save();
+
+                $manager = $this->getChargeManager();
+                $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+                $manager->doCharge();
             }
 
             // 只更新已选择且已上架的箱子中的货物数

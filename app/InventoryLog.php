@@ -2,8 +2,11 @@
 
 namespace App;
 
+use App\Traits\HasSnowflakePrimary;
+
 class InventoryLog extends AppModel
 {
+    use HasSnowflakePrimary;
     // 小包头程上架
     const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
     // 小包出库
