@@ -10,7 +10,6 @@
             <th>申报英文名称</th>
             <th>需求数量</th>
             <th>库存总数</th>
-            {{-- <th>密集区数量</th> --}}
         </tr>
         </thead>
         <tbody class="ant-table-tbody wrapline">
@@ -25,7 +24,6 @@
                     <td>{{ $item->commodity->declareEnglishName }}</td>
                     <td>{{ $item->count }}</td>
                     <td>{{ $item->commodity->totalCountByWarehouse($order->warehouse_id) }}</td>
-                    {{-- <td>{{ $item->commodity->stackCountByWarehouse($order->warehouse_id) }}</td> --}}
                 </tr>
             @endforeach
         @endforeach

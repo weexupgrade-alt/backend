@@ -459,7 +459,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $item = $this->items->first();
 
-        return $item->commodity->rackContainerId();
+        return $item->commodity->storageContainerId();
     }
 
     public function getHasVolumeWeightAttribute()

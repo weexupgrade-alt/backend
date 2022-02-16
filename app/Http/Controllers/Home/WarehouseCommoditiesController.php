@@ -25,24 +25,10 @@ class WarehouseCommoditiesController extends BaseController
             ->select(
                 [
                     "commodities.*",
-                    // "warehouse_storage_rakes.container_id as rack_container_id",
-                    // "warehouse_storage_rakes.count as rack_count",
-                    // "warehouse_storage_stacks.container_id as stack_container_id",
-                    // "warehouse_storage_stacks.count as stack_count",
                     "warehouses_storages.container_id",
                 ]
             )
             ->where('commodities.user_id', $userId)
-            // ->leftJoin('warehouse_storage_rakes',
-            //     function ($join) use ($warehouseId) {
-            //         $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
-            //             ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-            //     })
-            // ->leftJoin('warehouse_storage_stacks',
-            //     function ($join) use ($warehouseId) {
-            //         $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
-            //             ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
-            //     });
             ->leftJoin('warehouses_storages', function ($join) use ($warehouseId) {
                 $join->on('warehouses_storages.commodity_id', '=', 'commodities.id')
                     ->where('warehouses_storages.warehouse_id', $warehouseId);

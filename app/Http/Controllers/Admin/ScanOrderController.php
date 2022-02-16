@@ -235,10 +235,9 @@ class ScanOrderController extends BaseController
                 $storage = '';
                 foreach ($items as $item) {
                     $commodity = Commodity::find($item->commodity_id);
-
                     $product .= $commodity->declareChineseName . ",";
-                    $count .= $item->count . ",";
-                    $storage .= $commodity->stackCountByWarehouse($order->warehouse_id) + $commodity->rackCountByWarehouse($order->warehouse_id) . ",";
+                    $count   .= $item->count . ",";
+                    $storage .=  $commodity->totalCountByWarehouse($order->warehouse_id) . ",";
                 }
 
                 $params = [

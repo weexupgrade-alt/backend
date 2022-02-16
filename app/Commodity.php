@@ -120,6 +120,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->hasMany(WarehousesStorage::class, 'commodity_id', 'id');
     }
 
+    public function storageByWarehouse($warehouseId) {
+        return $this->warehouseStorage()
+        ->where('warehouse_id', $warehouseId)
+        ->first();
+    }
+
     public function rackByWarehouse($warehouseId)
     {
         return $this->racks()
@@ -231,11 +237,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $desc = '';
 
-        $rack = $this->rackByWarehouse($warehouseId);
-        if ($rack) {
-            $desc .= $rack->container_id;
+        $storage = $this->storageByWarehouse($warehouseId);
+        if ($storage) {
+            $desc .= $storage->container_id;
         }
-
         return $desc;
     }
 
@@ -341,9 +346,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function totalCountByWarehouse($warehouseId)
     {
-
-        // return $this->stackCountByWarehouse($warehouseId) +
-        //     $this->rackCountByWarehouse($warehouseId);
         $sum = 0;
         $query  =  $this->warehouseStorage()->where('warehouse_id', $warehouseId);
 
@@ -451,6 +453,23 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         return null;
     }
+
+
+    public function storageContainerId()
+    {
+        $containers = [];
+        $warehouses = Warehouse::all();
+
+        foreach ($warehouses as $warehouse) {
+            $storage = $this->storageByWarehouse($warehouse->id);
+            if ($storage) {
+                $containers[] = $storage->container_id;
+            }
+        }
+
+        return implode(", ", $containers);
+    }
+
 
     public function rackContainerId()
     {

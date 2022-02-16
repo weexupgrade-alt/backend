@@ -207,19 +207,15 @@ class OutboundOrdersController extends BaseController
                     $join->on('commodity_warehouses.commodity_id', '=', 'order_items.commodity_id')
                         ->where('commodity_warehouses.warehouse_id', $warehouseId);
                 })
-                ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
-                    $join->on('warehouse_storage_rakes.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-                })
-                ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
-                    $join->on('warehouse_storage_stacks.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
+                ->leftJoin('warehouses_storage_commodities', function ($join) use ($warehouseId) {
+                    $join->on('warehouses_storage_commodities.commodity_id', '=', 'order_items.commodity_id')
+                        ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
                 })
                 ->where('outbound_orders.user_id', \Auth::user()->id)
                 ->whereIn('outbound_orders.state', [
                     OutboundOrder::STATE_WAITING_FOR_SORT,
                 ])
-                ->where('order_items.count', '>', DB::raw('COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0) - COALESCE(commodity_warehouses.sorting_count, 0)'))
+                ->where('order_items.count', '>', DB::raw('COALESCE((select sum(count) from warehouses_storage_commodities where commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId.'), 0) - COALESCE(commodity_warehouses.sorting_count, 0)'))
                 ->groupBy(['outbound_orders.id'])
                 ->pluck('id');
 
