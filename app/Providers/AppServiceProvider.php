@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\DataCaches;
+use App\Helper;
 use App\Message;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\UserPanel\UserPanelService;
@@ -42,19 +43,19 @@ class AppServiceProvider extends ServiceProvider
 
 
         \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
-            info('App terminating'); //TODO 务必删除
+            //Helper::logTest('App terminating');
             AppServiceProvider::appBusinessEnd();
         });
         \Queue::before(function() {
-            info('Queue before'); //TODO 务必删除
+            //Helper::logTest('Queue before');
             AppServiceProvider::appBusinessStart();
         });
         \Queue::failing(function (JobFailed $event) {
-            info('Queue failing'); //TODO 务必删除
+            //Helper::logTest('Queue failing');
             AppServiceProvider::appBusinessEnd();
         });
         \Queue::after(function () {
-            info('Queue after'); //TODO 务必删除
+            //Helper::logTest('Queue after');
             AppServiceProvider::appBusinessEnd();
         });
     }

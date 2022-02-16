@@ -233,24 +233,24 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     }
 
     public static function deliveryOrderMap($deliveryId) {
-        if(!isset(self::$deliveryOrderMap[$deliveryId])) {
+        if(!isset(static::$deliveryOrderMap[$deliveryId])) {
             $de = BulkOutboundOrderDelivery::find($deliveryId);
             if($de) {
-                self::$deliveryOrderMap[$deliveryId] = $de->order_id;
+                static::$deliveryOrderMap[$deliveryId] = $de->order_id;
             }
         }
-        return isset(self::$deliveryOrderMap[$deliveryId]) ? self::$deliveryOrderMap[$deliveryId] : null;
+        return isset(static::$deliveryOrderMap[$deliveryId]) ? static::$deliveryOrderMap[$deliveryId] : null;
     }
 
     public static function markBoxesTrackingUpdate($deliveryId) {
-        if ($orderId = self::deliveryOrderMap($deliveryId)) {
-            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_TRACKINGS);
+        if ($orderId = static::deliveryOrderMap($deliveryId)) {
+            DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_TRACKINGS);
         }
     }
 
     public static function markCommoditiesUpdate($deliveryId) {
-        if ($orderId = self::deliveryOrderMap($deliveryId)) {
-            DataCaches::markForUpdate(self::class, $orderId, self::CACHE_FIELD_COMMODITIES);
+        if ($orderId = static::deliveryOrderMap($deliveryId)) {
+            DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_COMMODITIES);
         }
     }
 
@@ -1815,8 +1815,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     }
 
     public function makeCachedTrackings($returnArray=false, $forceRefresh=false) {
-        $field = self::CACHE_FIELD_TRACKINGS;
-        list($dataCache, $flag) = DataCaches::getRefreshFlag(self::class, $this->id, $field);
+        $field = static::CACHE_FIELD_TRACKINGS;
+        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
         if(false !== $flag || $forceRefresh) {
             $trackings = '';
             foreach ($this->deliveries as $delivery) {
@@ -1836,8 +1836,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     }
 
     public function makeCachedCommodities($forceRefresh=false) {
-        $field = self::CACHE_FIELD_COMMODITIES;
-        list($dataCache, $flag) = DataCaches::getRefreshFlag(self::class, $this->id, $field);
+        $field = static::CACHE_FIELD_COMMODITIES;
+        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
         if(false !== $flag || $forceRefresh) {
             $data = [];
             foreach ($this->deliveries as $delivery) {

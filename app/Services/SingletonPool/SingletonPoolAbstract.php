@@ -48,14 +48,14 @@ abstract class SingletonPoolAbstract
 
     final public function get($singletonId) {
         if($this->exists($singletonId)) {
-            Helper::writeLog('singleton_debug', static::class.' get:'.$singletonId.' |'.$this->poolService->sid);
+            //Helper::writeLog('singleton_debug', static::class.' get:'.$singletonId.' |'.$this->poolService->sid);
             return $this->poolData[$singletonId];
         }
         return null;
     }
 
     final public function set($singletonId, $value) {
-        Helper::writeLog('singleton_debug', static::class.' set:'.$singletonId.' |'.$this->poolService->sid);
+        //Helper::writeLog('singleton_debug', static::class.' set:'.$singletonId.' |'.$this->poolService->sid);
         $errMsg = $this->verifySetting($value);
         if(null !== $errMsg) {
             throw new \Exception('Singleton set failed: '.(string)$errMsg);
@@ -80,7 +80,7 @@ abstract class SingletonPoolAbstract
     }
 
     final public function clear() {
-        Helper::logTest('singleton_debug SERVICE clearing data:', array_keys($this->poolData)); //TODO 上线前务必删除
+        //Helper::logTest('singleton_debug SERVICE clearing data:', array_keys($this->poolData));
 
         $this->poolData = null;
         unset($this->poolData);
