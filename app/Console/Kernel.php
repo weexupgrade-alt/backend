@@ -76,6 +76,7 @@ class Kernel extends ConsoleKernel
 
         // 缓存相关
         Commands\Caches\RefreshBulkOutboundOrderCaches::class,
+        Commands\Caches\RefreshBatchOrderCaches::class,
 
         // 手动执行
         EmptyUserData::class,
