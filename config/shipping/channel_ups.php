@@ -112,19 +112,19 @@ return [
                     $lengthArr = [$length, $width, $height];
                     rsort($lengthArr);
 
-                    if ($lengthArr[0] > 40 && $lengthArr[1] > 40) {
+                    if ($lengthArr[0] >= 40 && $lengthArr[1] >= 40) {
                         $priceList[] = 15;
                     }
 
-                    if ($length > 65 || $width > 65 || $height > 65) {
+                    if ($length >= 65 || $width >= 65 || $height >= 65) {
                         $priceList[] = 15;
                     }
                 } else {
-                    if ($length > 50 || $width > 50 || $height > 50) {
+                    if ($length >= 50 || $width >= 50 || $height >= 50) {
                         $priceList[] = 5;
                     }
 
-                    if ($length > 70 || $width > 70 || $height > 70) {
+                    if ($length >= 70 || $width >= 70 || $height >= 70) {
                         $priceList[] = 15;
                     }
                 }
