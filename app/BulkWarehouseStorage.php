@@ -76,11 +76,6 @@ class BulkWarehouseStorage extends Model implements Auditable
             throw new InventoryException('储位历史记录当前占用用户与储位占用用户不一致');
         }
 
-
-        //通知dispatch service释放储位
-        $service = app('dispatch_service');
-        $service->bulkStorageRelease($this->warehouse_id, $this->container_id, $this->type);
-
         // 释放储位
         $this->user_id = null;
         $this->source = null;
@@ -90,6 +85,10 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->currentHistory->update([
             'released_at' => Carbon::now(),
         ]);
+
+        //通知dispatch service释放储位
+        $service = app('dispatch_service');
+        $service->bulkStorageRelease($this->warehouse_id, $this->container_id, $this->type);
     }
 
     // 尝试占用储位
@@ -98,10 +97,6 @@ class BulkWarehouseStorage extends Model implements Auditable
         if ($this->user_id) {
             return;
         }
-
-        //通知dispatch service占用储位
-        $service = app('dispatch_service');
-        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
 
         // 保存储位
         $this->user_id = $userId;
@@ -122,6 +117,10 @@ class BulkWarehouseStorage extends Model implements Auditable
             // 下次扣费时间 当前时间（精确到小时）加上免租期
             'next_paid_at' => $nextPaidAt
         ]);
+
+        //通知dispatch service占用储位
+        $service = app('dispatch_service');
+        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
     }
 
     public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null)

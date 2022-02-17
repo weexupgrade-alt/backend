@@ -59,13 +59,13 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
             throw new InventoryException('还有货物 无法释放');
         }
 
-        //通知dispatch-service释放小包储位
-        $service = app('dispatch_service');
-        $service->commodityStorageRelease($this->warehouse_id, $this->container_id);
-
         $this->commodity_id = null;
         $this->count = null;
         $this->save();
+
+        //通知dispatch-service释放小包储位
+        $service = app('dispatch_service');
+        $service->commodityStorageRelease($this->warehouse_id, $this->container_id);
     }
 
     /**
@@ -169,12 +169,12 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
                 throw new InventoryException('没有更多的容器了');
             }
 
-            //通知DispatchService储位已占用
-            $commmodityStorage = $service->commodityStorageHold($warehouseId, $commodityId, $rakeBox->container_id);
-
             //保存储位占用信息
             $rakeBox->commodity_id = $commodity->id;
             $rakeBox->save();
+
+            //通知DispatchService储位已占用
+            $commmodityStorage = $service->commodityStorageHold($warehouseId, $commodityId, $rakeBox->container_id);
         }
 
         return $rakeBox;
