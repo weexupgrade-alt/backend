@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Services\SingletonPool\PoolDataCaches;
+use App\Services\SingletonPool\SingletonPoolService;
 use Illuminate\Database\Eloquent\Model;
 
 class DataCaches extends Model
@@ -25,51 +27,41 @@ class DataCaches extends Model
         'field6' => ['type'=>'text'],
     ];
 
-    // mapFieldNum=对应table的几个预留字段：field1，field2, etc.. 其中有不同的数据类型
-    protected static $types = [
-        BulkOutboundOrder::class => [
-            'name'=>'bulk_order',
-            'fields' => [
-                BulkOutboundOrder::CACHE_FIELD_TRACKINGS=>[
-                    'mapFieldNum'=>1
-                ],
-                BulkOutboundOrder::CACHE_FIELD_COMMODITIES=>[
-                    'mapFieldNum'=>3
-                ],
-            ]
-        ],
-        BatchOutboundOrder::class => [
-            'name'=>'batch_orders',
-            'fields' => [
-                BatchOutboundOrder::CACHE_FIELD_ORDER_ITEMS_COUNT=>[
-                    'mapFieldNum'=>3
-                ],
-            ]
-        ],
-    ];
+    protected static $types = [];
 
-    protected static $pool = [];
     protected static $doubleMarkList = [];
 
     protected $type = null;
 
-    protected static function generateId($type, $typeId) {
-        return static::$types[$type]['name'] . ':' . $typeId;
+    protected static function types() {
+        if(empty(static::$types)) {
+            static::$types = config('data_caches.types');
+        }
+        return static::$types;
     }
 
-    protected static function singleton($type, $typeId) {
+    protected static function generateId($type, $typeId)
+    {
+        return static::types()[$type]['name'] . ':' . $typeId;
+    }
+
+    protected static function singleton($type, $typeId)
+    {
+        if(!array_key_exists($type, static::types())) throw new \Exception('No such type defined in DataCaches: '.$type);
         $id = static::generateId($type, $typeId);
-        if(!isset(static::$pool[$id])) {
+        $sPool = PoolDataCaches::i();
+        if(!$sPool->exists($id)) {
             $instance = DataCaches::findOrNew($id);
             if(!$instance->exists) {
                 $instance->id = $id;
                 $instance->version = [];
+                $instance->type_name = static::types()[$type]['name'];
             }
             $instance->type = $type;
-            static::$pool[$id] = $instance;
+            $sPool->set($id, $instance);
         }
 
-        return static::$pool[$id];
+        return $sPool->get($id);
     }
 
     /**
@@ -102,7 +94,7 @@ class DataCaches extends Model
     public static function doubleMarkAndClear() {
         if(!empty(static::$doubleMarkList)) {
             foreach(static::$doubleMarkList as $_id=>$_v) {
-                $model = DataCaches::find($_id); //不从单例读取，是为了不覆盖中途其它进程的写入。
+                $model = DataCaches::find($_id); //绝不从单例读取，1是为了不覆盖中途其它进程的写入，2是此时单例池可能已经清空了！
                 if(!$model) continue;
                 $versions = $model->version;
                 foreach($_v as $_field=>$_markValue) {
@@ -115,8 +107,27 @@ class DataCaches extends Model
         }
 
         //清空静态池
+        static::clear();
+    }
+
+    public static function clear() {
         static::$doubleMarkList = [];
-        static::$pool = [];
+        if(isset(static::$pool)) static::$pool = [];
+    }
+
+    /**
+     * 获取某个字段是否需要更新缓存（false=不需要）。同时返回一个model单例（有需要时用来更新缓存）。
+     * @param $type
+     * @param $typeId
+     * @param $field
+     * @return array
+     */
+    public static function getRefreshFlag($type, $typeId, $field) {
+        list($dataCache, $mark) = static::getMark($type, $typeId, $field);
+        if(false === $mark) {
+            return [$dataCache, false];
+        }
+        return [$dataCache, true];
     }
 
     /**
@@ -126,7 +137,7 @@ class DataCaches extends Model
      * @param $field
      * @return array
      */
-    public static function getMark($type, $typeId, $field) {
+    protected static function getMark($type, $typeId, $field) {
         $dataVersion = static::singleton($type, $typeId);
         $mark = null;
         if(isset($dataVersion->version[$field])) {
@@ -145,7 +156,7 @@ class DataCaches extends Model
     }
 
     protected function tableField($field) {
-        return 'field'.static::$types[$this->type]['fields'][$field]['mapFieldNum'];
+        return 'field'.static::types()[$this->type]['fields'][$field]['mapFieldNum'];
     }
 
     public function updateCache($field, $cacheValue, $markValue=false) {
