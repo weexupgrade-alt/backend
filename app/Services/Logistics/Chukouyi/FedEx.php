@@ -29,59 +29,19 @@ class FedEx extends DirectOrder
      * @return mixed
      * @throws \App\Exceptions\LogicException
      */
-    public function extraPrice($withOverResults = false)
+    public function extraPrice($params, $withOverResults = false)
     {
-        $priceList = [0];
-
-        $weight = (new WeightConverter($this->order->itemsWeight(), 'g'))->getWeightInUnit('lb');
+        $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
+        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
 
         $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
         $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
         $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
-        $lengthArr = [$length, $width, $height];
-        rsort($lengthArr);
-
-        $calcLength = $length + ($width + $height) * 2;
-
-        $overlength = $calcLength > 330 && $calcLength <= 419;
-        $overlength2 = $calcLength > 267 && $calcLength <= 330;
-        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
-
-        $calcWeight = max($weight, $overlengthWeight);
-        $overWeight = $calcWeight > 50;
-
-        if ($overlength || $lengthArr[0] > 243) {
-            $priceList[] = 105;
+        if (!isset($params['extra_price_func'])) {
+            return parent::extraPrice($params, $withOverResults);
         }
 
-        if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-            $priceList[] = 13;
-        }
-
-        if ($overWeight) {
-            $priceList[] = 16.5;
-        }
-
-        $price = max($priceList);
-
-        if ($withOverResults) {
-            return [
-                "extra_price" => $price,
-                "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
-                "over_long_weight" => $overlengthWeight,
-                "over_weight" => $overWeight,
-                "meta" => [
-                    'weight' => $weight,
-                    'calc_weight' => $calcWeight,
-                    'length' => $length,
-                    'width' => $width,
-                    'height' => $height,
-                    'calc_length' => $calcLength,
-                ],
-            ];
-        }
-
-        return $price;
+        return call_user_func_array($params['extra_price_func'], [$weight, $length, $width, $height, $withOverResults]);
     }
 }
