@@ -54,6 +54,7 @@ class Ups extends LogisticsService
                 ],
                 "serviceCode" => $this->params['Service']['Code'],
                 "shipperNumber" => static::ACCOUNT_ID[$warehouseId],
+                "costCenter" => 1234,
             ],
             'shipFrom' => [],
             'shipTo' => [],
@@ -63,7 +64,7 @@ class Ups extends LogisticsService
         ];
 
         if ($this->order->getOrderType() == \App\ReturnOrder::class) {
-            $meta['default']['labelType'] = 'RETURN_ORDER';
+            $meta['default']['labelType'] = $this->params['Service']['ReturnLabelType'];
         }
 
         $meta['package'] = array_merge(

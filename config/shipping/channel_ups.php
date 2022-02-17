@@ -10,7 +10,8 @@ return [
         'api' => 'ups',
         'api_params' => [
             'Service' => [
-                'Code' => '03'
+                'Code' => '03',
+                'ReturnLabelType' => 'RETURN_ORDER',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false) {
                 $priceList = [0];
@@ -98,7 +99,8 @@ return [
         'api' => 'ups',
         'api_params' => [
             'Service' => [
-                'Code' => 'M7'
+                'Code' => 'M7',
+                'ReturnLabelType' => 'SINGLE_MAIL_INNOVATIONS_RETURN',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false) {
                 $priceList = [0];
