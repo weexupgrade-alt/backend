@@ -54,7 +54,7 @@ class Ups extends LogisticsService
                 ],
                 "serviceCode" => $this->params['Service']['Code'],
                 "shipperNumber" => static::ACCOUNT_ID[$warehouseId],
-                "costCenter" => 1234,
+                "costCenter" => 1234, // 随意4位数字
             ],
             'shipFrom' => [],
             'shipTo' => [],
