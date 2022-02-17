@@ -76,6 +76,11 @@ class BulkWarehouseStorage extends Model implements Auditable
             throw new InventoryException('储位历史记录当前占用用户与储位占用用户不一致');
         }
 
+
+        //通知dispatch service释放储位
+        $service = app('dispatch_service');
+        $service->bulkStorageRelease($this->warehouse_id, $this->container_id, $this->type);
+
         // 释放储位
         $this->user_id = null;
         $this->source = null;
@@ -93,6 +98,10 @@ class BulkWarehouseStorage extends Model implements Auditable
         if ($this->user_id) {
             return;
         }
+
+        //通知dispatch service占用储位
+        $service = app('dispatch_service');
+        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
 
         // 保存储位
         $this->user_id = $userId;
@@ -210,14 +219,23 @@ class BulkWarehouseStorage extends Model implements Auditable
         $container = null;
         $existsContainer = null;
 
+
+        //通过dispatch-service获取可用储位
+        $service = app('dispatch_service');
+        $bulkStorage = $service->getBulkStorage($warehouseId, $storageType);
+        if (empty($bulkStorage)) {
+            return $container;
+        }
+
         $containerQuery = BulkWarehouseStorage::query()
             ->where('warehouse_id', $warehouseId)
             ->where('type', $storageType)
             ->orderBy('numeric_container_id', 'asc');
 
+
         if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
             // 卡车储位，每个卡板占一个储位，每次都分配一个新的储位
-            $container = $containerQuery->whereNull('user_id')->first();
+            $container = $containerQuery->whereNull('user_id')->where('container_id', $bulkStorage[0]['container_id'])->first();
         }
 
         if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {
@@ -270,7 +288,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->first();
             }
 
-            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->first();
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->where('container_id', $bulkStorage[0]['container_id'])->first();
         }
 
         if (is_null($container)) {
@@ -279,6 +297,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         return $container;
     }
+
 
     public static function putAway(BulkWarehouseBox $box)
     {

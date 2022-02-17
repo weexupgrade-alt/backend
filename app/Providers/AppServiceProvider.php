@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\DataCaches;
 use App\Message;
+use App\Services\DispatchService;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Queue\Events\JobFailed;
@@ -75,6 +76,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('user_panel', function () {
             return new UserPanelService();
+        });
+
+        $this->app->singleton('dispatch_service', function () {
+            return new DispatchService();
         });
 
         \Horizon::auth(function ($request) {
