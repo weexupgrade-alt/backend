@@ -102,13 +102,31 @@ return [
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false) {
                 $priceList = [0];
+                $aliUser = ['82528'];
 
-                if ($length > 50 || $width > 50 || $height > 50) {
-                    $priceList[] = 5;
+                if (Helper::isStaging()) {
+                    $aliUser = ['81115'];
                 }
 
-                if ($length > 70 || $width > 70 || $height > 70) {
-                    $priceList[] = 15;
+                if (in_array(Auth::user()->id, $aliUser)) {
+                    $lengthArr = [$length, $width, $height];
+                    rsort($lengthArr);
+
+                    if ($lengthArr[0] > 40 && $lengthArr[1] > 40) {
+                        $priceList[] = 15;
+                    }
+
+                    if ($length > 65 || $width > 65 || $height > 65) {
+                        $priceList[] = 15;
+                    }
+                } else {
+                    if ($length > 50 || $width > 50 || $height > 50) {
+                        $priceList[] = 5;
+                    }
+
+                    if ($length > 70 || $width > 70 || $height > 70) {
+                        $priceList[] = 15;
+                    }
                 }
 
                 $price = max($priceList);
