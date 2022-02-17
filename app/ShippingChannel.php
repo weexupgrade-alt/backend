@@ -143,7 +143,8 @@ class ShippingChannel
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
     {
         $api = $this->getApiClassInstance($order);
-        return $api->extraPrice($withOverResults);
+        $apiParams = $this->getAttribute('api_params');
+        return $api->extraPrice($apiParams, $withOverResults);
     }
 
     public function getRemoteExtraPrice($customPostalCode)
@@ -1172,10 +1173,11 @@ class ShippingChannel
         return new ShippingChannel(array_merge($channelConfig, $panelConfig));
     }
 
-    public static function getFromPool($key, $userId=null, $warehouseId=null, $noException = false) {
-        $singletonId = $key.'|'.(string)$userId.'|'.(string)$warehouseId;
+    public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
+    {
+        $singletonId = $key . '|' . (string)$userId . '|' . (string)$warehouseId;
         $sPool = PoolShippingChannel::i();
-        if(!$sPool->exists($singletonId)) {
+        if (!$sPool->exists($singletonId)) {
             $sPool->set($singletonId, static::get($key, $userId, $warehouseId, $noException));
         }
         return $sPool->get($singletonId);

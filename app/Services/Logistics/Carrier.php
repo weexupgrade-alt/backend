@@ -46,10 +46,11 @@ abstract class Carrier
 
     /**
      * 计算渠道额外的价格
+     * @param array $params
      * @param bool $withOverResults
      * @return mixed
      */
-    public function extraPrice($withOverResults = false)
+    public function extraPrice($params, $withOverResults = false)
     {
         if ($withOverResults) {
             return [
