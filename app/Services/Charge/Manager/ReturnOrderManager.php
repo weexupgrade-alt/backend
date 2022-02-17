@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\Helper;
 use App\ReturnOrder;
 use App\Services\Charge\ChargeItem;
+use PHPUnit\TextUI\Help;
 
 class ReturnOrderManager extends ChargeManager
 {
@@ -89,11 +90,7 @@ class ReturnOrderManager extends ChargeManager
         $handleCharge = null;
 
         if ($this->chargeable->source == ReturnOrder::SOURCE_ALI) {
-            $aliUser = ['82528'];
-            if (Helper::isStaging()) {
-                $aliUser = ['81115'];
-            }
-            if (in_array($this->chargeable->user_id, $aliUser)) {
+            if (Helper::isAliUser($this->chargeable->user_id)) {
                 $handleCharge = 2;
             }
         }

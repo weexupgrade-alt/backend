@@ -166,7 +166,14 @@ class Ups extends LogisticsService
             return parent::extraPrice($params, $withOverResults);
         }
 
-        return call_user_func_array($params['extra_price_func'], [$weight, $length, $width, $height, $withOverResults]);
+        return call_user_func_array($params['extra_price_func'], [
+            $weight,
+            $length,
+            $width,
+            $height,
+            $withOverResults,
+            $this->order->user_id
+        ]);
     }
 
     // 1号仓不需要支付到三方
