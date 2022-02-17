@@ -27,38 +27,27 @@ class DataCaches extends Model
         'field6' => ['type'=>'text'],
     ];
 
-    // mapFieldNum=对应table的几个预留字段：field1，field2, etc.. 其中有不同的数据类型
-    protected static $types = [
-        BulkOutboundOrder::class => [
-            'name'=>'bulk_order',
-            'fields' => [
-                BulkOutboundOrder::CACHE_FIELD_TRACKINGS=>[
-                    'mapFieldNum'=>1
-                ],
-                BulkOutboundOrder::CACHE_FIELD_COMMODITIES=>[
-                    'mapFieldNum'=>3
-                ],
-            ]
-        ],
-        BatchOutboundOrder::class => [
-            'name'=>'batch_orders',
-            'fields' => [
-                BatchOutboundOrder::CACHE_FIELD_ORDER_ITEMS_COUNT=>[
-                    'mapFieldNum'=>3
-                ],
-            ]
-        ],
-    ];
+    protected static $types = [];
 
     protected static $doubleMarkList = [];
 
     protected $type = null;
 
-    protected static function generateId($type, $typeId) {
-        return static::$types[$type]['name'] . ':' . $typeId;
+    protected static function types() {
+        if(empty(static::$types)) {
+            static::$types = config('data_caches.types');
+        }
+        return static::$types;
     }
 
-    protected static function singleton($type, $typeId) {
+    protected static function generateId($type, $typeId)
+    {
+        return static::types()[$type]['name'] . ':' . $typeId;
+    }
+
+    protected static function singleton($type, $typeId)
+    {
+        if(!array_key_exists($type, static::types())) throw new \Exception('No such type defined in DataCaches: '.$type);
         $id = static::generateId($type, $typeId);
         $sPool = PoolDataCaches::i();
         if(!$sPool->exists($id)) {
@@ -66,6 +55,7 @@ class DataCaches extends Model
             if(!$instance->exists) {
                 $instance->id = $id;
                 $instance->version = [];
+                $instance->type_name = static::types()[$type]['name'];
             }
             $instance->type = $type;
             $sPool->set($id, $instance);
@@ -166,7 +156,7 @@ class DataCaches extends Model
     }
 
     protected function tableField($field) {
-        return 'field'.static::$types[$this->type]['fields'][$field]['mapFieldNum'];
+        return 'field'.static::types()[$this->type]['fields'][$field]['mapFieldNum'];
     }
 
     public function updateCache($field, $cacheValue, $markValue=false) {
