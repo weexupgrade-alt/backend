@@ -7,7 +7,8 @@ use Exception;
 
 class PoolShippingChannel extends SingletonPoolAbstract
 {
-    protected function verifySetting($value) :?string {
+    protected function verifySetting($value) :?string
+    {
         return $this->verifyClass(ShippingChannel::class, $value);
     }
 }
