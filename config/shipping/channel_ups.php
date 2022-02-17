@@ -13,7 +13,7 @@ return [
                 'Code' => '03',
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
                 $priceList = [0];
 
                 $lengthArr = [$length, $width, $height];
@@ -102,15 +102,10 @@ return [
                 'Code' => 'M7',
                 'ReturnLabelType' => 'SINGLE_MAIL_INNOVATIONS_RETURN',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
                 $priceList = [0];
-                $aliUser = ['82528'];
 
-                if (Helper::isStaging()) {
-                    $aliUser = ['81115'];
-                }
-
-                if (in_array(Auth::user()->id, $aliUser)) {
+                if (Helper::isAliUser($userId)) {
                     $lengthArr = [$length, $width, $height];
                     rsort($lengthArr);
 

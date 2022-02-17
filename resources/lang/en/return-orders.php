@@ -65,6 +65,7 @@ return [
      * */
 
     'return-order-list' => 'Return Order List',
+    'sender-information' => 'Sender Information',
     'return-order-commodities' => 'Return Order Commodities',
     'order-id' => 'Order Id',
     'search' => 'Search',
