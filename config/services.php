@@ -52,6 +52,10 @@ return [
         'server_uri' => env("USERPANEL_URI", "http://127.0.0.1:8000/")
     ],
 
+    'dispatch_service' => [
+        'server_uri' => env("DISPATCHSERVICE_URI", "http://127.0.0.1:8000/")
+    ],
+
     'fedex' => [
         'client_id' => env('FEDEX_CLIENT_ID'),
         'secret_id' => env('FEDEX_SECRET_ID'),

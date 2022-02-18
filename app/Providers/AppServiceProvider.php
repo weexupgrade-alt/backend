@@ -14,6 +14,7 @@ use PayPal\Rest\ApiContext;
 use Illuminate\Queue\Events\JobFailed;
 use App\DataCaches;
 use App\Helper;
+use App\Services\DispatchService;
 use App\Services\SingletonPool\SingletonPoolService;
 
 class AppServiceProvider extends ServiceProvider
@@ -98,6 +99,9 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('user_panel', function () {
             return new UserPanelService();
+        });
+        $this->app->singleton('dispatch_service', function () {
+            return new DispatchService();
         });
 
         $this->app->singleton(SingletonPoolService::class, function () {

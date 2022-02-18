@@ -113,32 +113,44 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             throw new InventoryException('找不到产品' . $commodityId);
         }
 
-        $rakeBox = self::where('commodity_id', $commodity->id)
+        $container = self::where('commodity_id', $commodity->id)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->first();
 
-        if (is_null($rakeBox)) {
+        if (is_null($container)) {
 
             if ($count == 0) {
                 throw new InventoryException('货物数量为0, 不占用储位');
             }
 
-            $rakeBox = self::whereNull('commodity_id')
+            //通过dispatch-service获取可用储位
+            $service = app('dispatch_service');
+            $commodityStorage = $service->getCommodityStorage($warehouseId);
+
+            if (empty($commodityStorage)) {
+                throw new InventoryException('没有更多的容器了');
+            }
+
+            $container = self::whereNull('commodity_id')
                 ->where('warehouse_id', $warehouseId)
-                ->orderBy('container_id', 'asc')
+                ->where('container_id', $commodityStorage[0]['container_id'])
                 ->first();
 
-            if (is_null($rakeBox)) {
+            if (is_null($container)) {
                 throw new InventoryException('没有更多的容器了');
             }
         }
 
 
-        $rakeBox->commodity_id = $commodity->id;
-        $rakeBox->save();
+        $container->commodity_id = $commodity->id;
+        $container->save();
 
-        return $rakeBox;
+        //通知dispatch-service储位已占用
+
+        $service = app('dispatch_service');
+        $service->commodityStorageHold($warehouseId, $commodityId, $container->container_id);
+        return $container;
     }
 
 
@@ -201,5 +213,9 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
 
         $this->commodity_id = null;
         $this->save();
+
+        //通知dispatch-service释放储位
+        $service = app('dispatch_service');
+        $service->commodityStorageRelease($this->warehouse_id, $this->container_id);
     }
 }

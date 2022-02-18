@@ -85,6 +85,10 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->currentHistory->update([
             'released_at' => Carbon::now(),
         ]);
+
+        //通知dispatch service释放储位
+        $service = app('dispatch_service');
+        $service->bulkStorageRelease($this->warehouse_id, $this->container_id, $this->type);
     }
 
     // 尝试占用储位
@@ -113,6 +117,9 @@ class BulkWarehouseStorage extends Model implements Auditable
             // 下次扣费时间 当前时间（精确到小时）加上免租期
             'next_paid_at' => $nextPaidAt
         ]);
+
+        $service = app('dispatch_service');
+        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
     }
 
     public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null)
@@ -215,9 +222,15 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->where('type', $storageType)
             ->orderBy('numeric_container_id', 'asc');
 
+        $service = app('dispatch_service');
+        $bulkStorage = $service->getBulkStorage($warehouseId, $storageType);
+        if (empty($bulkStorage)) {
+            return $container;
+        }
+
         if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
             // 卡车储位，每个卡板占一个储位，每次都分配一个新的储位
-            $container = $containerQuery->whereNull('user_id')->first();
+            $container = $containerQuery->whereNull('user_id')->where('container_id', $bulkStorage[0]['container_id'])->first();
         }
 
         if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {
@@ -270,7 +283,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->first();
             }
 
-            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->first();
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->where('container_id', $bulkStorage[0]['container_id'])->first();
         }
 
         if (is_null($container)) {
