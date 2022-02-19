@@ -5,15 +5,11 @@ Route::get('/', function () {
 });
 
 Route::get('/docs.html', function () {
-    $html = view('docs.index')->render();
-
-    return response($html);
+    return response(view('docs.index')->render());
 })->name('api-doc');
 
 Route::get('/chukouyi-docs.html', function () {
-    $html = view('docs.chukouyi')->render();
-
-    return response($html);
+    return response(view('docs.chukouyi')->render());
 })->name('chukouyi-api-doc');
 
 Route::get('/set-lang/{lang}', function ($lang) {
