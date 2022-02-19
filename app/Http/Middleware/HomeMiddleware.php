@@ -28,6 +28,9 @@ class HomeMiddleware
     protected $except = [
         'user.dashboard',
         'home.me',
+    ];
+
+    protected $limitedExcept = array_merge($this->except, [
         'home.user-statements.bill',
         'home.online-charge.index',
         'home.online-charge.create',
@@ -35,7 +38,7 @@ class HomeMiddleware
         'home.commodities.index',
         'bulk.commodities.index',
         'bulk.index'
-    ];
+    ]);
 
     public function handle($request, Closure $next)
     {
@@ -44,12 +47,11 @@ class HomeMiddleware
         }
 
         $userId = Auth::guard('web')->user()->id;
+        $route = $request->route()->getName();
 
-        if (!Auth::guard('web')->user()->confirmed_clause) {
+        if (!Auth::guard('web')->user()->confirmed_clause && !in_array($route, $this->except)) {
             return $this->response(['redirect' => 'user.dashboard', 'confirmed_clause' => false], '您还未确认用户协议，请先确认。', 422);
         }
-
-        $route = $request->route()->getName();
 
         $panel = app('user_panel');
         $user = $panel->getUser($userId);
@@ -59,7 +61,7 @@ class HomeMiddleware
             return $this->response(['redirect' => 'user.dashboard'], '账户已禁用', 422);
         }
 
-        if ($user['status'] == 'limited' && !in_array($route, $this->except) && !$request->isMethod('get')) {
+        if ($user['status'] == 'limited' && !in_array($route, $this->limitedExcept) && !$request->isMethod('get')) {
             $message = '您有未付账单，请及时续费！';
 
             // 判断用户今日是否已发送过欠费站内信通知
