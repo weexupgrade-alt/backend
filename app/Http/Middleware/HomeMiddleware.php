@@ -27,6 +27,7 @@ class HomeMiddleware
 
     protected $except = [
         'user.dashboard',
+        'home.account.confirmed-clause',
         'home.me',
     ];
 
