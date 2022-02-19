@@ -73,6 +73,15 @@ class HomeController extends BaseController
         return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications'));
     }
 
+    public function confirmClause()
+    {
+        $user = \Auth::user();
+        $user->confirmed_clause = true;
+        $user->save();
+
+        $this->response();
+    }
+
     public function personalTokens()
     {
         $erpAccounts = [

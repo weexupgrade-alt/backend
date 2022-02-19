@@ -44,6 +44,11 @@ class HomeMiddleware
         }
 
         $userId = Auth::guard('web')->user()->id;
+
+        if (!Auth::guard('web')->user()->confirmed_clause) {
+            return $this->response(['redirect' => 'user.dashboard', 'confirmed_clause' => false], '您还未确认用户协议，请先确认。', 422);
+        }
+
         $route = $request->route()->getName();
 
         $panel = app('user_panel');

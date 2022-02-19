@@ -98,7 +98,8 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
 
     Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
-    // Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('home.qiniu-token');
+    Route::post('/confirm-clause', 'HomeController@confirmClause')->name('home.account.confirmed-clause');
+
     Route::get('/', 'HomeController@index')->name('user.dashboard');
 
     Route::namespace('Home')->group(function () {
@@ -115,7 +116,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::patch('commodities/{id}/enable', 'CommoditiesController@enable')->name('home.commodities.enable');
         Route::patch('commodities/{id}/change-type', 'CommoditiesController@changeType')->name('home.commodities.change-type');
         Route::get('commodities/print', 'CommoditiesController@print')->name('home.commodities.print');
-        Route::patch('commodities/confirm-caluse', 'CommoditiesController@confirmClause')->name('home.commodities.confirm-caluse');
         Route::resource('commodities', 'CommoditiesController', ['as' => 'home']);
 
         // 入库单
