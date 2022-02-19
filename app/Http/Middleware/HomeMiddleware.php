@@ -47,10 +47,11 @@ class HomeMiddleware
         }
 
         $userId = Auth::guard('web')->user()->id;
+        $confirmed = Auth::guard('web')->user()->confirmed_clause;
         $route = $request->route()->getName();
 
-        if (!Auth::guard('web')->user()->confirmed_clause && !in_array($route, $this->except)) {
-            return $this->response(['redirect' => 'user.dashboard', 'confirmed_clause' => false], '您还未确认用户协议，请先确认。', 422);
+        if (!$confirmed && !in_array($route, $this->except)) {
+            return $this->response(['redirect' => 'user.dashboard', 'route' => $route, 'confirmed_clause' => $confirmed], '您还未确认用户协议，请先确认。', 422);
         }
 
         $panel = app('user_panel');
@@ -58,7 +59,7 @@ class HomeMiddleware
 
         // 禁止访问
         if (!isset($user) || $user['status'] == 'disabled') {
-            return $this->response(['redirect' => 'user.dashboard'], '账户已禁用', 422);
+            return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '账户已禁用', 422);
         }
 
         if ($user['status'] == 'limited' && !in_array($route, $this->limitedExcept) && !$request->isMethod('get')) {
