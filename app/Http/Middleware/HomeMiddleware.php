@@ -31,7 +31,10 @@ class HomeMiddleware
         'home.me',
     ];
 
-    protected $limitedExcept = array_merge($this->except, [
+    protected $limitedExcept = [
+        'user.dashboard',
+        'home.account.confirmed-clause',
+        'home.me',
         'home.user-statements.bill',
         'home.online-charge.index',
         'home.online-charge.create',
@@ -39,7 +42,7 @@ class HomeMiddleware
         'home.commodities.index',
         'bulk.commodities.index',
         'bulk.index'
-    ]);
+    ];
 
     public function handle($request, Closure $next)
     {
