@@ -48,7 +48,7 @@ class ReturnOrdersController extends ApiController
 
         $supportChannels = ['FedEx', 'UPS_Grd', 'UPS_Mail_Innovations_Return'];
 
-        if (Helper::isAliUser(Auth::user()->id)) {
+        if (!Helper::isAliUser(Auth::user()->id)) {
             throw new LogicException('非法用户,禁止访问');
         }
 
