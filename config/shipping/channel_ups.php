@@ -10,9 +10,10 @@ return [
         'api' => 'ups',
         'api_params' => [
             'Service' => [
-                'Code' => '03'
+                'Code' => '03',
+                'ReturnLabelType' => 'RETURN_ORDER',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
                 $priceList = [0];
 
                 $lengthArr = [$length, $width, $height];
@@ -98,17 +99,31 @@ return [
         'api' => 'ups',
         'api_params' => [
             'Service' => [
-                'Code' => 'M7'
+                'Code' => 'M7',
+                'ReturnLabelType' => 'SINGLE_MAIL_INNOVATIONS_RETURN',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
                 $priceList = [0];
 
-                if ($length > 50 || $width > 50 || $height > 50) {
-                    $priceList[] = 5;
-                }
+                if (Helper::isAliUser($userId)) {
+                    $lengthArr = [$length, $width, $height];
+                    rsort($lengthArr);
 
-                if ($length > 70 || $width > 70 || $height > 70) {
-                    $priceList[] = 15;
+                    if ($lengthArr[0] >= 40 && $lengthArr[1] >= 40) {
+                        $priceList[] = 15;
+                    }
+
+                    if ($length >= 65 || $width >= 65 || $height >= 65) {
+                        $priceList[] = 15;
+                    }
+                } else {
+                    if ($length >= 50 || $width >= 50 || $height >= 50) {
+                        $priceList[] = 5;
+                    }
+
+                    if ($length >= 70 || $width >= 70 || $height >= 70) {
+                        $priceList[] = 15;
+                    }
                 }
 
                 $price = max($priceList);

@@ -16,7 +16,7 @@ return [
             'Service' => [
                 'Code' => 'ULC',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
                 $priceList = [0];
 
                 $lengthArr = [$length, $width, $height];

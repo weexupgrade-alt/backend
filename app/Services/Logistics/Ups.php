@@ -54,6 +54,7 @@ class Ups extends LogisticsService
                 ],
                 "serviceCode" => $this->params['Service']['Code'],
                 "shipperNumber" => static::ACCOUNT_ID[$warehouseId],
+                "costCenter" => 1234, // 随意4位数字
             ],
             'shipFrom' => [],
             'shipTo' => [],
@@ -63,7 +64,7 @@ class Ups extends LogisticsService
         ];
 
         if ($this->order->getOrderType() == \App\ReturnOrder::class) {
-            $meta['default']['labelType'] = 'RETURN_ORDER';
+            $meta['default']['labelType'] = $this->params['Service']['ReturnLabelType'];
         }
 
         $meta['package'] = array_merge(
@@ -165,7 +166,14 @@ class Ups extends LogisticsService
             return parent::extraPrice($params, $withOverResults);
         }
 
-        return call_user_func_array($params['extra_price_func'], [$weight, $length, $width, $height, $withOverResults]);
+        return call_user_func_array($params['extra_price_func'], [
+            $weight,
+            $length,
+            $width,
+            $height,
+            $withOverResults,
+            $this->order->user_id
+        ]);
     }
 
     // 1号仓不需要支付到三方
