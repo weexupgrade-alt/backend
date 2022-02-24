@@ -14,6 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
 use Illuminate\Support\Facades\Validator;
+use URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        URL::forceRootUrl(config('app.url'));
+
         if (!env('http')) {
             app('url')->forceScheme('https');
         }
