@@ -33,7 +33,8 @@ class DataCaches extends Model
 
     protected $type = null;
 
-    protected static function types() {
+    protected static function types()
+    {
         if(empty(static::$types)) {
             static::$types = config('data_caches.types');
         }
@@ -65,15 +66,17 @@ class DataCaches extends Model
     }
 
     /**
-     * 标记某个字段需要更新缓存。同样的标记只写入一次。
-     * @param $type
-     * @param $typeId
-     * @param $field
-     * @param bool $markValue
+     * 标记某个字段需要更新缓存。
+     * @param $type string 接入的实体类型
+     * @param $typeId mixed 该类实体的实体id
+     * @param $field string 实体类中定义的缓存字段
+     * @throws
      */
-    public static function markForUpdate($type, $typeId, $field) {
-        $markValue=true;
+    public static function markForUpdate($type, $typeId, $field)
+    {
+        $markValue = true; //暂时只支持布尔值，有需要再改
         $d = static::singleton($type, $typeId);
+        //同样的标记在一个进程内会写入两次：第一次更新通知（后续相同通知都不写入）、以及进程尾会自动再写入一次
         if(!isset($d->version[$field]) || $markValue !== $d->version[$field]) {
             $versions = $d->version;
             $versions[$field] = $markValue;
@@ -90,8 +93,10 @@ class DataCaches extends Model
 
     /**
      * 防止进程中途mark被另一个进程冲掉（比如用户开了另一个浏览器tab来刷新列表），所以头尾双写。
+     * 必须在进程的尾部调用。如果有子类继承了本类，那么必须也在进程尾部调用。
      */
-    public static function doubleMarkAndClear() {
+    public static function doubleMarkAndClear()
+    {
         if(!empty(static::$doubleMarkList)) {
             foreach(static::$doubleMarkList as $_id=>$_v) {
                 $model = DataCaches::find($_id); //绝不从单例读取，1是为了不覆盖中途其它进程的写入，2是此时单例池可能已经清空了！
@@ -110,7 +115,8 @@ class DataCaches extends Model
         static::clear();
     }
 
-    public static function clear() {
+    public static function clear()
+    {
         static::$doubleMarkList = [];
         if(isset(static::$pool)) static::$pool = [];
     }
@@ -122,7 +128,8 @@ class DataCaches extends Model
      * @param $field
      * @return array
      */
-    public static function getRefreshFlag($type, $typeId, $field) {
+    public static function getRefreshFlag($type, $typeId, $field)
+    {
         list($dataCache, $mark) = static::getMark($type, $typeId, $field);
         if(false === $mark) {
             return [$dataCache, false];
@@ -137,7 +144,8 @@ class DataCaches extends Model
      * @param $field
      * @return array
      */
-    protected static function getMark($type, $typeId, $field) {
+    protected static function getMark($type, $typeId, $field)
+    {
         $dataVersion = static::singleton($type, $typeId);
         $mark = null;
         if(isset($dataVersion->version[$field])) {
@@ -147,19 +155,23 @@ class DataCaches extends Model
     }
 
     /** protected to prevent cloning */
-    protected function __clone(){
+    protected function __clone()
+    {
     }
 
     /** protected to prevent instantiation from outside of the class */
-    protected function __construct(){
+    protected function __construct()
+    {
         parent::__construct();
     }
 
-    protected function tableField($field) {
+    protected function tableField($field)
+    {
         return 'field'.static::types()[$this->type]['fields'][$field]['mapFieldNum'];
     }
 
-    public function updateCache($field, $cacheValue, $markValue=false) {
+    public function updateCache($field, $cacheValue, $markValue=false)
+    {
         $tableField = $this->tableField($field);
         $this->{$tableField} = $cacheValue;
         $versions = $this->version;
@@ -169,7 +181,8 @@ class DataCaches extends Model
         Helper::writeLog('cache_debug', 'DataCaches updated cache:'.$this->id .'|'.$field.'|'.json_encode($cacheValue));
     }
 
-    public function getCache($field) {
+    public function getCache($field)
+    {
         $tableField = $this->tableField($field);
         if(static::$tableFields[$tableField]['type'] == 'jsonb') {
             //[现在应该是没有这个逻辑了，都cast了] 强制使用到的字段才转换成数组
