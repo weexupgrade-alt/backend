@@ -293,7 +293,7 @@ abstract class DirectOrder extends Carrier
      * @param bool $withOverResults
      * @return mixed
      */
-    public function extraPrice($withOverResults=false)
+    public function extraPrice($params, $withOverResults = false)
     {
         if ($withOverResults) {
             return [

@@ -143,7 +143,8 @@ class ShippingChannel
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
     {
         $api = $this->getApiClassInstance($order);
-        return $api->extraPrice($withOverResults);
+        $apiParams = $this->getAttribute('api_params');
+        return $api->extraPrice($apiParams, $withOverResults);
     }
 
     public function getRemoteExtraPrice($customPostalCode)
@@ -265,7 +266,7 @@ class ShippingChannel
             "zone" => $zone,
             "api_params" => $this->getAttribute('api_params'),
             // 扫描实重
-            "actual_weight" => (isset($order->actual_weight) ? $order->actual_weight : 0),
+            "actual_weight" => data_get($order, 'actual_weight', 0),
             // 产品总重
             "items_weight" => $order->itemsWeight(),
             // 体积重
@@ -273,14 +274,14 @@ class ShippingChannel
             // 计费重 = max(扫描实重, 体积重, 产品总重)
             "weight" => $shippingWeight,
             "weight_unit" => $priceTableUnit,
-            "length" => (isset($order->length) ? $order->length : 0),
-            "width" => (isset($order->width) ? $order->width : 0),
-            "height" => (isset($order->height) ? $order->height : 0),
-            "over_long" => $extraCharge['over_long'],
-            "over_long_weight" => $extraCharge['over_long_weight'],
-            "over_weight" => $extraCharge['over_weight'],
+            "length" => data_get($order, 'length', 0),
+            "width" => data_get($order, 'width', 0),
+            "height" => data_get($order, 'height', 0),
             "base_shipping_charge" => $baseCharge,
-            "extra_shipping_charge" => $extraCharge['extra_price'],
+            "over_long" => data_get($extraCharge, 'over_long'),
+            "over_long_weight" => data_get($extraCharge, 'over_long_weight'),
+            "over_weight" => data_get($extraCharge, 'over_weight'),
+            "extra_shipping_charge" => data_get($extraCharge, 'extra_price'),
             "remote_extra_shipping_charge" => $remoteExtraCharge,
             "shipping_charge" => $shippingCharge,
             "cal_price_without_zone" => $calPriceWithoutZone,
@@ -1172,10 +1173,11 @@ class ShippingChannel
         return new ShippingChannel(array_merge($channelConfig, $panelConfig));
     }
 
-    public static function getFromPool($key, $userId=null, $warehouseId=null, $noException = false) {
-        $singletonId = $key.'|'.(string)$userId.'|'.(string)$warehouseId;
+    public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
+    {
+        $singletonId = $key . '|' . (string)$userId . '|' . (string)$warehouseId;
         $sPool = PoolShippingChannel::i();
-        if(!$sPool->exists($singletonId)) {
+        if (!$sPool->exists($singletonId)) {
             $sPool->set($singletonId, static::get($key, $userId, $warehouseId, $noException));
         }
         return $sPool->get($singletonId);

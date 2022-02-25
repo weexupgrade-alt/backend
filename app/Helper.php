@@ -21,6 +21,17 @@ class Helper
         return env('FRONTEND_URL') == 'https://staging.zipto.cn';
     }
 
+    public static function isAliUser($userId)
+    {
+        $aliUser = ['82528'];
+
+        if (Helper::isStaging()) {
+            $aliUser = ['81115'];
+        }
+
+        return in_array($userId, $aliUser);
+    }
+
     public static function qiniuUrl($originUrl)
     {
         $qiniuDomains = [
@@ -194,7 +205,8 @@ class Helper
         return $min + mt_rand() / mt_getrandmax() * ($max - $min);
     }
 
-    public static function isIntNum ($x) {
+    public static function isIntNum($x)
+    {
         return (is_numeric($x) ? intval($x) == $x : false);
     }
 
@@ -262,7 +274,8 @@ class Helper
         $log->addRecord($level, $message);
     }
 
-    public static function logTest($msg, array $context=[]) {
+    public static function logTest($msg, array $context = [])
+    {
         if (App::environment('local', 'develop')) {
             info($msg, $context);
         }
@@ -366,12 +379,13 @@ class Helper
      * @param $table
      * @param $indexBaseName  string 注意这个只是migrate里面写的基础索引名，和实际生成的索引名不一样
      */
-    public static function tableIndexExists($connection, $table, $indexBaseName) {
+    public static function tableIndexExists($connection, $table, $indexBaseName)
+    {
         $sm = $connection->getDoctrineSchemaManager();
         $indexesFound = $sm->listTableIndexes($table->getTable());
-        $indexFullName = $table->getTable().'_'.$indexBaseName.'_index';
+        $indexFullName = $table->getTable() . '_' . $indexBaseName . '_index';
         //Helper::writeLog('debug', 'table indexes found | '.json_encode($indexesFound).' | '.$indexFullName);
-        if(array_key_exists($indexFullName, $indexesFound)) {
+        if (array_key_exists($indexFullName, $indexesFound)) {
             return true;
         }
         return false;

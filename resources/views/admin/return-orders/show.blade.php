@@ -68,7 +68,6 @@
     </table>
 @endcomponent
 
-
 @include('components.price-table', ['priceTable' => $order->priceTable ])
 
 @component('components.panel', ['title' => '退货货物信息'])

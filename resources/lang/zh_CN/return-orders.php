@@ -64,6 +64,7 @@ return [
      * */
 
     'return-order-list' => '退件订单列表',
+    'sender-information' => '发件人信息',
     'return-order-commodities' => '退货货物信息',
     'order-id' => '订单号',
     'search' => '查询',
