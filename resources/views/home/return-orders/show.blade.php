@@ -57,6 +57,8 @@
     </table>
 @endcomponent
 
+@include('components.price-table', ['priceTable' => $order->priceTable ])
+
 @component('components.panel', ['title' => trans('return-orders.return-order-commodities')])
     <table style="word-break:break-word;width:100%;">
         <thead class="ant-table-thead wrapline">

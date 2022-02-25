@@ -345,7 +345,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope);
 
-        self::created(function (ReturnOrder $model) {
+        self::creating(function (ReturnOrder $model) {
+            if (Helper::isAliUser($model->user_id)) {
+                $model->source = static::SOURCE_ALI;
+            }
         });
     }
 }
