@@ -31,7 +31,7 @@ class DataAccessScope implements Scope
             return;
         }
 
-        $userIDs = AdminUser::ownUsers();
+        $userIDs = AdminUser::ownUsersFromPool();
         $currentWarehouse = $this->currentWarehouse($builder);
         $isUserClass = get_class($model) == User::class;
         $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class, BulkCommodity::class]);

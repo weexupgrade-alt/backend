@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Interfaces\RoleUserContract;
+use App\Services\SingletonPool\PoolAdminUserOwnUsers;
 use App\Traits\RoleUser;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Traits\HasSnowflakePrimary;
@@ -68,6 +69,17 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public function getJWTCustomClaims()
     {
         return [];
+    }
+
+    public static function ownUsersFromPool($current = null)
+    {
+        $id = 'ownUsers_';
+        $id .= $current ? $current->id : \Auth::guard('admin')->user()->id;
+        $sPool = PoolAdminUserOwnUsers::i();
+        if (!$sPool->exists($id)) {
+            $sPool->set($id, static::ownUsers($current));
+        }
+        return $sPool->get($id);
     }
 
     public static function ownUsers($current = null)
