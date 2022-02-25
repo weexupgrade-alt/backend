@@ -3,12 +3,13 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
-use Rennokki\QueryCache\Traits\QueryCacheable;
 
 class Warehouse extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     const TYPE_OFFICIAL = 'official';
     const TYPE_JOINED = 'joined';

@@ -2,12 +2,14 @@
 
 namespace App;
 
-use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\SupportTicketManager;
+use App\Traits\HasSnowflakePrimary;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class SupportTicket extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     private $chargeManager = null;
     public $imageCount = 0;

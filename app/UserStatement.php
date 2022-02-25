@@ -4,11 +4,13 @@ namespace App;
 
 use Cache;
 use Carbon\Carbon;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class UserStatement extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     protected $fillable = ['remark', 'in', 'out'];
 

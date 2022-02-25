@@ -3,11 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     public $current_order;
 
@@ -38,7 +40,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
         self::updated(function (BulkOutboundOrderDeliveryBox $model) {
-            if($model->wasChanged('tracking_no')) {
+            if($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
                 //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }

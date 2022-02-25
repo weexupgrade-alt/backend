@@ -2,15 +2,14 @@
 
 namespace App;
 
+use App\Services\Inventory\AssignWarehouse;
+use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\Traits\StateMachine;
-use App\Services\Inventory\AssignWarehouse;
-use App\Reservation;
+use App\Traits\HasSnowflakePrimary;
 use LogicException;
-use DB;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntry extends AppModel implements Auditable
 {
@@ -18,6 +17,7 @@ class WarehouseEntry extends AppModel implements Auditable
     use StateMachine;
     use SoftDeletes;
     use AssignWarehouse;
+    use HasSnowflakePrimary;
 
     const TYPE_SHIPPER_OFFICIAL = 'official';
     const TYPE_SHIPPER_THIRDPARTY = 'thirdparty';

@@ -3,12 +3,14 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
-use LogicException;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntryBoxItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
@@ -74,7 +76,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         return $this->mounted_count > 0;
     }
 
-    public function check($count, $unqualifiedCount=null)
+    public function check($count, $unqualifiedCount = null)
     {
         if ($unqualifiedCount) {
             $this->unqualified_count += $unqualifiedCount;

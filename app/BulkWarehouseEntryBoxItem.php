@@ -2,12 +2,14 @@
 
 namespace App;
 
+use App\Traits\HasSnowflakePrimary;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     protected $appends = [
         // 'is_in_order'

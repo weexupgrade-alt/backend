@@ -41,39 +41,16 @@ class BatchOutboundOrdersController extends BaseController
     {
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
-        $batchQuery = BatchOutboundOrder::select(DB::raw("*,
-            (
-                select COALESCE(COUNT(DISTINCT(order_items.commodity_id)), 0) from order_items
-                left join outbound_orders on order_items.orderable_id = outbound_orders.id
-                where order_items.orderable_type = 'App\OutboundOrder'
-                and outbound_orders.batch_id = batch_outbound_orders.id
-                and outbound_orders.deleted_at IS NULL
-                and outbound_orders.warehouse_id = " . $warehouseId . "
-            ) as sku_count,
-            (
-                select COALESCE(SUM(count), 0) from order_items
-                left join outbound_orders on order_items.orderable_id = outbound_orders.id
-                where order_items.orderable_type = 'App\OutboundOrder'
-                and outbound_orders.batch_id = batch_outbound_orders.id
-                and outbound_orders.deleted_at IS NULL
-                and outbound_orders.warehouse_id = " . $warehouseId . "
-            ) as commodity_count,
-            (
-                select COALESCE(COUNT(*), 0) from outbound_orders
-                where outbound_orders.batch_id = batch_outbound_orders.id
-                and outbound_orders.deleted_at IS NULL
-                and outbound_orders.warehouse_id = " . $warehouseId . "
-            ) as order_count"))
-            ->whereHas('orders', function ($query) use ($warehouseId) {
-                return $query->where('outbound_orders.warehouse_id', $warehouseId);
-            })
-            ->orderBy('id', 'desc');
+        $batchQuery = BatchOutboundOrder::where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
 
         if ($queryState) {
             $batchQuery = $batchQuery->where('state', $queryState);
         }
 
         $batchOrders = $batchQuery->paginate(request('perPage', 20));
+        foreach($batchOrders as $b) {
+            $b->makeCachedOrderItemsCount(true);
+        }
         return $this->response($batchOrders);
     }
 
@@ -194,12 +171,19 @@ class BatchOutboundOrdersController extends BaseController
             $orders = OutboundOrder::whereIn('id', $ids)->get();
             $batch->orders()->saveMany($orders);
 
+            $warehouseId = null;
             foreach ($orders as $order) {
+                if(is_null($warehouseId)) $warehouseId = $order->warehouse_id;
+                if($warehouseId !== $order->warehouse->id) {
+                    throw new LogicException('批次只能从同一个仓库的订单中来创建。'.$warehouseId.' | '.$order->warehouse->id);
+                }
                 if ($order->stockOut()) {
                     throw new LogicException(__("exceptions.not-enough-inventory-for", ['key' => $order->orderId]));
                 }
                 $order->runEvent('sort');
             }
+            $batch->warehouse_id = $warehouseId;
+            $batch->save();
 
             $orderShippingChannelKeys = $orders->map(function ($order) {
                 return $order->shipping_channel_key;

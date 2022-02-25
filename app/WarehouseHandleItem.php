@@ -3,12 +3,15 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseHandleItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 

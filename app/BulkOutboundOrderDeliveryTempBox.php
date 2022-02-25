@@ -10,9 +10,11 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
 
 class BulkOutboundOrderDeliveryTempBox extends Model
 {
+    use HasSnowflakePrimary;
     protected $fillable = [
         'delivery_id',
         'packing_material_id',

@@ -28,9 +28,6 @@ class ReturnPlanEntryStoragesController extends BaseController
 
         if ($request->has('commit')) {
             $query = BulkCommodity::query()
-                ->whereHas('warehouses', function ($query) use ($warehouseId) {
-                    return $query->where('warehouse_id', $warehouseId);
-                })
                 ->whereHas('storageItems.box.container', function ($query) use ($warehouseId) {
                     return $query->whereNotNull('user_id')
                         ->where('warehouse_id', $warehouseId)
@@ -107,8 +104,8 @@ class ReturnPlanEntryStoragesController extends BaseController
             foreach ($ids as $id) {
                 $box = BulkStorageBox::findOrFail($id);
                 //如果已被头程箱子关联，且client已经选择了该头程箱子来创建发货订单，那么就不能被删除
-                if(!is_null($box->occupiedByOrder())) {
-                    throw new LogicException('The storage box is occupied by an order. ID:'.$box->id);
+                if (!is_null($box->occupiedByOrder())) {
+                    throw new LogicException('The storage box is occupied by an order. ID:' . $box->id);
                 }
 
                 $container = $box->container;
