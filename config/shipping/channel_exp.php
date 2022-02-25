@@ -78,7 +78,7 @@ return [
         'api' => 'void',
         'api_params' => [],
         'vol_weight_parameter' => 6700, // 体积重=长*宽*高/6700，实重与体积重取大值
-        'fule_rate' => 0.37,
+        'fule_rate' => 0.4,
         'price_table' => 'zipto_ltl',
         'price_table_weight_unit' => 'lb',
         'zone_table' => 'zipto_ltl_zone',
