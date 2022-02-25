@@ -59,17 +59,16 @@ class ReturnPlanEntryStoragesController extends BaseController
         }
 
         foreach ($items as $k => $item) {
-            $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId);
+            $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
             $rows = [];
             foreach ($storageItems as $key => $val) {
-                $rows[$key]['container_id'] = $val->box->container->container_id;
-                $rows[$key]['tracking_no'] = $val->box->tracking_no;
+                $rows[$key]['container_id'] = $val->storage_container_id;
+                $rows[$key]['tracking_no'] = $val->box_tracking_no;
                 $rows[$key]['mounted_count'] = $val->mounted_count;
                 $rows[$key]['time'] = $val->created_at->format('Y-m-d H:i:s');
             }
             $items[$k]->storageItems = $rows;
         }
-
         return $this->response(['data' => $items, 'meta' => compact('commodityTotal')]);
     }
 

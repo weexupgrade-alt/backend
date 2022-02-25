@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\SingletonPool\PoolWarehouse;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -27,6 +28,15 @@ class Warehouse extends Model implements Auditable
         'type',
         'gmt_offset',
     ];
+
+    public static function singleton($id)
+    {
+        $sPool = PoolWarehouse::i();
+        if (!$sPool->exists($id)) {
+            $sPool->set($id, static::findOrFail($id));
+        }
+        return $sPool->get($id);
+    }
 
     public static function isSupported($id)
     {
