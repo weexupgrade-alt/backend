@@ -29,6 +29,10 @@ class ApiTokenMiddleware
 
         $user = \App\User::where('api_token', $token)->first();
 
+        if (!$user->confirmed_clause) {
+            throw new LogicException('您还未确认用户协议，请先确认。');
+        }
+
         if (!$user || $user->isLimited()) {
             throw new LogicException('Token 无效');
         }

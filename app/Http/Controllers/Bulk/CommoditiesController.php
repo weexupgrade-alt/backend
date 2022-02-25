@@ -33,18 +33,6 @@ class CommoditiesController extends BaseController
         return 'bulk.commodities';
     }
 
-    protected function confirmedClause()
-    {
-        return Auth::user()->confirmed_bulk_clause;
-    }
-
-    protected function userConfirmClause()
-    {
-        $user = Auth::user();
-        $user->confirmed_bulk_clause = true;
-        $user->save();
-    }
-
     // 大转小
     public function changeType($id, Request $request)
     {
