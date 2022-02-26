@@ -59,7 +59,7 @@ class SyncAliOrdersLogistics extends Command
         $aliService = new AliExpressService();
 
         // 获取ali 未上架订单，更新获取物流信息
-        $orders = ReturnOrder::where('source', ReturnOrder::SOURCE_ALI)
+        $orders = ReturnOrder::dontCache()->where('source', ReturnOrder::SOURCE_ALI)
             ->where('state', ReturnOrder::STATE_CONFIRMED)
             ->orderBy('id')
             ->get();
@@ -84,34 +84,33 @@ class SyncAliOrdersLogistics extends Command
             }
 
             $logisticsStatus = $responseBody['status'];
+            $logisticsStatusTime = $responseBody['status_time'];
 
             // 保存物流信息
-            $this->updateOrderLogistics($logisticsStatus, $order);
+            $this->updateOrderLogistics($logisticsStatus, $logisticsStatusTime, $order);
 
             // 转换至ali的物流状态
-            $info               = $order->extend_info;
+            $info = $order->extend_info;
             $aliLogisticsStatus = $this->getAliLogisticsStatus($logisticsStatus, $order->shipping_channel_key);
-            $traceList          = [];
+            $traceList = [];
             foreach ($info['logistics'] as $item) {
                 $traceList[] = [
                     "logisticsDate" => $item['updated_at'], // Y
-                    "traceStatus"   => $this->getAliLogisticsStatus($item['status'], $order->shipping_channel_key),
+                    "traceStatus" => $this->getAliLogisticsStatus($item['status'], $order->shipping_channel_key),
                 ];
             }
 
             // 推送物流信息给ali
             if ($aliLogisticsStatus) {
-                $params   = [
-                    [
-                        "waybillNo"       => $order->tracking_no, // tracking
-                        "Orderflag "      => "1",
-                        "storeCode "      => "WMWHSE15",//
-                        "logisticsStatus" => $aliLogisticsStatus, // Y
-                        "weight"          => "1",// Y
-                        "ReceivedDate"    => date("Y-m-d H:i:s"),// Y
-                        "traceList"       => $traceList,
-                    ],
-                ];
+                $params   = [[
+                    "waybillNo" => $order->tracking_no, // tracking
+                    "Orderflag" => "1",
+                    "storeCode" => "WMWHSE15", //
+                    "logisticsStatus" => $aliLogisticsStatus, // Y
+                    "weight" => "1", // Y
+                    "ReceivedDate" => date("Y-m-d H:i:s"), // Y
+                    "traceList" => $traceList,
+                ]];
                 $response = $aliService->getLogistics($params);
 
                 $this->info("[" . date('Y-m-d H:i:s') . "] " . "sync ali logistics: " . json_encode($response));
@@ -128,23 +127,21 @@ class SyncAliOrdersLogistics extends Command
         }
 
         return Http::withHeaders(['Content-Type: application/json'])
-            ->post(
-                config('services.logistics.server_uri') . "/v1/{$channel}/track",
-                [
-                    'tracking' => $order->tracking_no,
-                    'meta'     => [
-                        'warehouse_id' => $order->warehouse_id,
-                    ],
-                ]
-            );
+            ->post(config('services.logistics.server_uri') . "/v1/{$channel}/track", [
+                'tracking' => $order->tracking_no,
+                'meta'     => [
+                    'warehouse_id' => $order->warehouse_id,
+                ],
+            ]);
     }
 
-    protected function updateOrderLogistics($status, $order)
+    protected function updateOrderLogistics($status, $logisticsStatusTime, $order)
     {
         // 更新order的物流信息
-        $info                = $order->extend_info;
+        $info = $order->extend_info;
         $info['logistics'][] = [
-            'status'     => $status,
+            'status' => $status,
+            'status_time' => $logisticsStatusTime,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
         $order->extend_info  = $info;
@@ -155,12 +152,12 @@ class SyncAliOrdersLogistics extends Command
     {
         $aliStatus = '';
         switch ($channel) {
-            case "FedEx" :
+            case "FedEx":
                 if (isset($this->FedexShippingStatus[$status])) {
                     $aliStatus = $this->FedexShippingStatus[$status];
                 }
                 break;
-            case "UPS_Grd" :
+            case "UPS_Grd":
                 if (isset($this->UPSShippingStatus[$status])) {
                     $aliStatus = $this->UPSShippingStatus[$status];
                 }

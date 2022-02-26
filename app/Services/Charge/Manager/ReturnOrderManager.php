@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\Helper;
 use App\ReturnOrder;
 use App\Services\Charge\ChargeItem;
+use PHPUnit\TextUI\Help;
 
 class ReturnOrderManager extends ChargeManager
 {
@@ -78,7 +79,7 @@ class ReturnOrderManager extends ChargeManager
         $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
         $channel    = $this->chargeable->getShippingChannel();
 
-        $charge = $channel->getExtraPrice($this->chargeable);
+        $charge = $channel->getExtraPriceWithRemote($this->chargeable);
 
         return new ChargeItem($chargeName, $charge);
     }
@@ -89,11 +90,7 @@ class ReturnOrderManager extends ChargeManager
         $handleCharge = null;
 
         if ($this->chargeable->source == ReturnOrder::SOURCE_ALI) {
-            $aliUser = ['82528'];
-            if (Helper::isStaging()) {
-                $aliUser = ['81115'];
-            }
-            if (in_array($this->chargeable->user_id, $aliUser)) {
+            if (Helper::isAliUser($this->chargeable->user_id)) {
                 $handleCharge = 2;
             }
         }

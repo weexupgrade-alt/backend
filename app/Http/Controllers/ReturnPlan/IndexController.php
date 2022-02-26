@@ -24,6 +24,47 @@ class IndexController extends Controller
         }
 
         //计算用户已清点退仓计划
+        $rpCounts = ReturnPlanEntry::selectRaw("COUNT(*) as count, COUNT(is_truck) FILTER (where is_truck) as is_truck_count")
+            ->where('user_id', $user->id)
+            ->where('state', 'checked')
+            ->get();
+        $returnPlansCount = $rpCounts[0]->count;
+        $isTruck = $rpCounts[0]->is_truck_count;
+
+        //计算用户已清点在库的产品总数
+        $total = ReturnPlanEntry::query()
+            ->leftJoin('return_plan_entry_boxes as box', 'box.entry_id', '=', 'return_plan_entries.id')
+            ->leftJoin('return_plan_entry_box_items as items', 'items.box_id','=', 'box.id')
+            ->where('return_plan_entries.user_id', $user->id)
+            ->where('return_plan_entries.state', 'checked')
+            ->count();
+
+        //占用的储位数量
+        $storagesCount = BulkWarehouseStorage::where('user_id', $user->id)->count();
+        $containers = '目前，您的退仓货物在仓库中占用了' . $storagesCount . '个储位'; //，分别为';
+        $detail = '';
+
+        $messages = [
+            '目前，我们已收到并清点' . $returnPlansCount . '批次您的退仓货物，其中有' . $isTruck . '批次为卡车运输',
+            '目前，系统中已清点' . $total . '件您的退仓货物', //，其中有' . $error . '件因条码问题而不能被直接处理，请查看‘异常货物处理’',
+            $containers,
+            $detail
+        ];
+
+        return $this->response([
+            'meta' => compact('user', 'messages')
+        ]);
+    }
+
+    /*public function index()
+    {
+        $user = \Auth::user();
+
+        if (!$user->can_use_return_plan) {
+            return $this->response(['redirect' => 'user.dashboard'], __("exceptions.unactivated-inventory-transfer-service"), 422);
+        }
+
+        //计算用户已清点退仓计划
         $returnPlans = ReturnPlanEntry::where('state', 'checked')->where('user_id', $user->id)->get();
 
         $isTruck = ReturnPlanEntry::where('state', 'checked')
@@ -83,7 +124,7 @@ class IndexController extends Controller
         return $this->response([
             'meta' => compact('user', 'messages')
         ]);
-    }
+    }*/
 
 
     private function storageDetail($warehouseCode, $storage)

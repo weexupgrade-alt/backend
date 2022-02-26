@@ -15,7 +15,8 @@ abstract class SingletonPoolAbstract
      * @param $poolClassName
      * @return SingletonPoolAbstract
      */
-    public static function i() {
+    public static function i()
+    {
         return app(SingletonPoolService::class)->getPool(static::class);
     }
 
@@ -36,17 +37,20 @@ abstract class SingletonPoolAbstract
         //$this->poolMapName = static::class;
     }
 
-    final protected function __clone(){
+    final protected function __clone()
+    {
     }
 
-    final public function exists($singletonId) {
+    final public function exists($singletonId)
+    {
         if(array_key_exists($singletonId, $this->poolData)) {
             return true;
         }
         return false;
     }
 
-    final public function get($singletonId) {
+    final public function get($singletonId)
+    {
         if($this->exists($singletonId)) {
             //Helper::writeLog('singleton_debug', static::class.' get:'.$singletonId.' |'.$this->poolService->sid);
             return $this->poolData[$singletonId];
@@ -54,7 +58,8 @@ abstract class SingletonPoolAbstract
         return null;
     }
 
-    final public function set($singletonId, $value) {
+    final public function set($singletonId, $value)
+    {
         //Helper::writeLog('singleton_debug', static::class.' set:'.$singletonId.' |'.$this->poolService->sid);
         $errMsg = $this->verifySetting($value);
         if(null !== $errMsg) {
@@ -65,7 +70,8 @@ abstract class SingletonPoolAbstract
 
     abstract protected function verifySetting($value) :?string;
 
-    protected function verifyClass($validClass, $inputValue) {
+    protected function verifyClass($validClass, $inputValue)
+    {
         $errMsg = null;
         $inputClass = get_class($inputValue);
         if($validClass !== $inputClass) {
@@ -74,12 +80,14 @@ abstract class SingletonPoolAbstract
         return $errMsg;
     }
 
-    public function delete($singletonId) {
+    public function delete($singletonId)
+    {
         $this->poolData[$singletonId] = null;
         unset($this->poolData[$singletonId]);
     }
 
-    final public function clear() {
+    final public function clear()
+    {
         //Helper::logTest('singleton_debug SERVICE clearing data:', array_keys($this->poolData));
 
         $this->poolData = null;
@@ -90,7 +98,8 @@ abstract class SingletonPoolAbstract
         $this->afterClear();
     }
 
-    protected function afterClear() {
+    protected function afterClear()
+    {
         //一般没啥事
     }
 }

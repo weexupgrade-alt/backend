@@ -21,27 +21,6 @@ class BulkFBAOrderManager extends BulkOutboundOrderManager
         })->toArray();
     }
 
-    public function getChangeBarcodeCharge()
-    {
-        $charge = 0;
-        $perTagCharge = 0.5;
-
-        foreach ($this->chargeable->deliveries as $delivery) {
-            foreach ($delivery->items as $item) {
-                if ($item->new_barcode) {
-                    $charge += $perTagCharge * $item->count;
-                }
-            }
-        }
-
-        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge, [
-            'discount' => [
-                'value' => $this->getChangeBarcodeChargeDiscount(),
-                'operator' => "*"
-            ]
-        ]);
-    }
-
     public function getHandleCharge()
     {
         $charge = 4 * $this->chargeable->deliveryBoxes()->count();
