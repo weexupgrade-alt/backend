@@ -25,7 +25,7 @@ class ReturnPlanEntryManager extends ChargeManager
     public function executeChargeAtOnce()
     {
         $totalPrice = $this->totalPrice();
-        $message = $this->chargeable->entryId . '退仓优先入库费用';
+        $message = $this->chargeable->entryId . '费用';
 
         return $this->executeAtomicCharge($totalPrice, $message);
     }

@@ -231,6 +231,10 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         \DB::transaction(function () use ($unExistsBarCode) {
             // 所有box都checked时收费
             if ($this->isAllChecked()) {
+                // 保存价格表
+                $this->savePriceTable();
+
+                // 计费以及扣费
                 $chargeManager = $this->getChargeManager();
                 $chargeManager->setMeta([
                     'warehouse_id' => $this->warehouse_id,
@@ -251,6 +255,12 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 }
             }
         });
+    }
+
+    public function savePriceTable()
+    {
+        $this->price_table = $this->getPriceTable();
+        $this->save();
     }
 
     public function chargeItems()
