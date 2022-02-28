@@ -32,6 +32,10 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getInboundFirstCharge()
     {
+        if (!isset($this->meta['is_inbound_first']) || !$this->meta['is_inbound_first']) {
+            return null;
+        }
+
         $pricePerItem = 0.2;
         $charge = 0;
 

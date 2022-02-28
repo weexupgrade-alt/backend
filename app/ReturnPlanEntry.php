@@ -229,10 +229,13 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     public function charge($unExistsBarCode = [])
     {
         \DB::transaction(function () use ($unExistsBarCode) {
-            // 所有box都checked时，勾选优先入库另收费
-            if ($this->isAllChecked() && $this->is_inbound_first) {
+            // 所有box都checked时收费
+            if ($this->isAllChecked()) {
                 $chargeManager = $this->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+                $chargeManager->setMeta([
+                    'warehouse_id' => $this->warehouse_id,
+                    'is_inbound_first' => $this->is_inbound_first,
+                ]);
                 $chargeManager->doCharge();
             }
 
