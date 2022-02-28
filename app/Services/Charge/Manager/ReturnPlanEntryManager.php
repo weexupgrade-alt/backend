@@ -51,7 +51,9 @@ class ReturnPlanEntryManager extends ChargeManager
         $pricePerItem = 0.3;
         $charge = 0;
 
-        foreach ($this->chargeable->items as $item) {
+        $items = $this->chargeable->items()->get();
+
+        foreach ($items as $item) {
             $charge += $pricePerItem * $item->count;
         }
 
