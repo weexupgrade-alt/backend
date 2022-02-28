@@ -265,7 +265,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function chargeItems()
     {
-        return [];
+        return $this->getChargeManager()->chargeItemsSelected();
     }
 
     // IChargeable implements
