@@ -10,7 +10,6 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::post('commodities/add-barcodes', 'CommoditiesController@addBarcodes')->name('commodities.add-barcodes');
     Route::post('commodities/batch-create', 'CommoditiesController@batchStore')->name('commodities.batch-store');
     Route::get('commodities/print', 'CommoditiesController@print')->name('commodities.print');
-    Route::patch('commodities/confirm-caluse', 'CommoditiesController@confirmClause')->name('commodities.confirm-caluse');
     Route::patch('commodities/{id}/enable', 'CommoditiesController@enable')->name('commodities.enable');
     Route::resource('commodities', 'CommoditiesController');
     Route::get('commodities/storage/records', 'CommoditiesController@storageRecords')->name('commodities.storage-records');

@@ -41,7 +41,7 @@ class AliExpressService
 
     const ACTIONS = [
         'login'                  => 'v1/rest/authLogin.vc', // 1.1
-//        'get-orders'             => 'v1/rest/returnOrders.vc', // 2.2
+        //        'get-orders'             => 'v1/rest/returnOrders.vc', // 2.2
         'get-orders'             => 'v1/smt/returnOrders.vc', // 2.11
         'get-logistics'          => 'v1/rest/logisticsInformation.vc', // 2.3
         'order-success-callback' => 'v1/smt/returnOrdersCall.vc', // 2.12
@@ -109,11 +109,6 @@ class AliExpressService
             $fullUrl = static::PRODUCTION_URL . $url;
         }
 
-//        dump($fullUrl);
-//        dump($header);
-//        dump($params);
-
-        // todo log
         try {
             $response = Http::withHeaders($header)->withoutVerifying()->$method($fullUrl, $params);
         } catch (RequestException $e) {
@@ -122,7 +117,6 @@ class AliExpressService
             throw new LogicException('请求 ali 接口失败. ' . $e->getMessage());
         }
 
-//        dump($response->json());
         // 先记录一下请求日志
         Helper::WriteLog('zipto_api_ali_request', "\n");
         Helper::WriteLog('zipto_api_ali_request', "url: " . $fullUrl);
@@ -137,7 +131,6 @@ class AliExpressService
 
         $responseBody = $response->json();
 
-//        dump($responseBody);
         // 如果缓存过期,删除cache中的token缓存,并重试该接口
         if ($retry) {
             if (key_exists('status', $responseBody) && $responseBody['status'] == 'FAILED') {

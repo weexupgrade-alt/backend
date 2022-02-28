@@ -83,13 +83,15 @@ class LogisticsService extends Carrier
 
     protected function getLabelRequest()
     {
-        return [
+        $requestBody = [
             'shipFrom' => $this->getShipFrom(),
             'shipTo' => $this->getShipTo(),
             'package' => $this->getPackage(),
             'payment' => $this->getPayment(),
             'meta' => $this->getMeta()['default'],
         ];
+
+        return $requestBody;
     }
 
     protected function getShipFrom()
