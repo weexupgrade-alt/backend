@@ -123,7 +123,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
     }
 
-    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null)
+    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null, $useOtherAttributeName = false)
     {
         $items = collect([]);
 
@@ -136,10 +136,11 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         $sources = BulkWarehouseStorage::outboundOrderBySource();
+        $selectSpecific1 = $useOtherAttributeName ? 'bulk_warehouse_storages.container_id as storage_container_id' : 'bulk_warehouse_storages.container_id';
         $query = BulkStorageBoxItem::query()
             ->join('bulk_storage_boxes', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
             ->join('bulk_warehouse_storages', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
-            ->select('bulk_storage_box_items.*', 'bulk_warehouse_storages.container_id', 'bulk_warehouse_storages.source')
+            ->select('bulk_storage_box_items.*', $selectSpecific1, 'bulk_warehouse_storages.source', 'bulk_storage_boxes.tracking_no as box_tracking_no')
             ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
             ->where('commodity_id', $commodityId)
             ->where('mounted_count', '>', 0)
