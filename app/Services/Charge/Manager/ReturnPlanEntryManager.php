@@ -24,10 +24,12 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function executeChargeAtOnce()
     {
+        $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
-        $message = $this->chargeable->entryId . '费用';
+        $entryId = $this->chargeable->entryId;
+        $message = '退仓入库' . $entryId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message);
+        return $this->executeAtomicCharge($totalPrice, $message, $entryId, null, $meta);
     }
 
     public function getInboundFirstCharge()
