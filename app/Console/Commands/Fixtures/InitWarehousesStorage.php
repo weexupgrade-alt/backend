@@ -53,10 +53,10 @@ class InitWarehousesStorage extends Command
 
 
         \DB::transaction(function () {
-             //同步流通区数据
+            同步流通区数据
             $res = WarehouseStorageRake::whereNotNull('commodity_id')->orderBy('id', 'asc')->get();
             foreach ($res as $val) {
-                \Log::info('val:' . var_export($val->toArray(), true));
+
                 //查找warehousesStorage是否有数据
 
                 if ($val->count != NULL) {
@@ -76,22 +76,57 @@ class InitWarehousesStorage extends Command
                         $storage->save();
                     }
 
-                    $storageCommodity = WarehousesStorageCommodity::create([
-                        'container_id' => $storage->container_id,
+                    /*根据inventory_logs恢复批次数据，按照先进先出原则增减库存数*/
+
+                    //先添加库存
+                    $inventoryLogs = InventoryLog::where([
+                        'commodityId' => $val->commodity_id,
                         'warehouse_id' => $val->warehouse_id,
-                        'put_on_at' => $val->created_at->format('Y-m-d H:i:s'),
-                        'count' => $val->count,
-                    ]);
-                    Helper::WriteLog(
-                        'rake_trans_records',
-                        "[old_container_id] " . $val->old_container_id . " [new_container_id] " .  $storage->container_id
-                            . " [commodity_id] " .  $storage->commodity_id . " [count] " .  $val->count . '-' . $storageCommodity->count . " [put_on] " .  $storageCommodity->put_on_at
-                            . " [storage_commodity_id] " .  $storageCommodity->id
-                    );
+                        'storage_area' => 'rack',
+                        'containerId' => $val->container_id
+                    ])
+                        ->where('addQuantity', '>', 0)
+                        ->orderBy('id', 'asc')
+                        ->get();
+
+                    foreach ($inventoryLogs as $log) {
+                        $storageCommodity = WarehousesStorageCommodity::create([
+                            'container_id' => $storage->container_id,
+                            'warehouse_id' => $val->warehouse_id,
+                            'put_on_at' => $log->created_at->format('Y-m-d H:i:s'),
+                            'count' => $log->addQuantity,
+                            'source' => $log->changeMethod,
+                            'mounted_count' => $log->addQuantity,
+                            'commodity_id' => $val->commodity_id
+                        ]);
+
+                        Helper::WriteLog(
+                            'rake_trans_records',
+                            "addcount : [old_container_id] " . $val->old_container_id . " [new_container_id] " .  $storage->container_id
+                                . " [commodity_id] " .  $storage->commodity_id . " [count] " .  $val->count . '-' . $storageCommodity->count . " [put_on] " .  $storageCommodity->put_on_at
+                                . " [storage_commodity_id] " .  $storageCommodity->id
+                        );
+                    }
+
+                    //扣减库存
+                    $inventoryLogs = InventoryLog::where([
+                        'commodityId' => $val->commodity_id,
+                        'warehouse_id' => $val->warehouse_id,
+                        'storage_area' => 'rack',
+                        'containerId' => $val->container_id
+                    ])
+                        ->where('deduceQuantity', '>', 0)
+                        ->orderBy('id', 'asc')
+                        ->get();
+
+                    foreach ($inventoryLogs as $log) {
+                        $deduceQuantity = $log->deduceQuantity;
+                        $this->deduceCount($deduceQuantity, $val);
+                    }
                 }
             }
 
-            //同步密集区数据
+            // //同步密集区数据
             $res = WarehouseStorageStack::whereNotNull('commodity_id')->get();
             foreach ($res as $val) {
                 \Log::info('val:' . var_export($val->toArray(), true));
@@ -112,25 +147,79 @@ class InitWarehousesStorage extends Command
                         $storage->save();
                     }
 
-                    $storageCommodity = WarehousesStorageCommodity::create([
-                        'container_id' => $storage->container_id,
+                    /*根据inventory_logs恢复批次数据，按照先进先出原则增减库存数*/
+                    //先添加库存
+                    $inventoryLogs = InventoryLog::where([
+                        'commodityId' => $val->commodity_id,
                         'warehouse_id' => $val->warehouse_id,
-                        'put_on_at' => $val->created_at->format('Y-m-d H:i:s'),
-                        'count' => $val->count,
-                    ]);
-                    Helper::WriteLog(
-                        'stack_trans_records',
-                        "[old_container_id] " . $val->old_container_id . " [new_container_id] " .  $storage->container_id
-                            . " [commodity_id] " .  $storage->commodity_id . " [count] " .  $val->count . '-' . $storageCommodity->count . " [put_on] " .  $storageCommodity->put_on_at
-                            . " [storage_commodity_id] " .  $storageCommodity->id
-                    );
+                        'storage_area' => 'stack',
+                        'containerId' => $val->container_id
+                    ])
+                        ->where('addQuantity', '>', 0)
+                        ->orderBy('id', 'asc')
+                        ->get();
+
+                    foreach ($inventoryLogs as $log) {
+                        $storageCommodity = WarehousesStorageCommodity::create([
+                            'container_id' => $storage->container_id,
+                            'warehouse_id' => $val->warehouse_id,
+                            'put_on_at' => $log->created_at->format('Y-m-d H:i:s'),
+                            'count' => $log->addQuantity,
+                            'source' => $log->changeMethod,
+                            'mounted_count' => $log->addQuantity,
+                            'commodity_id' => $val->commodity_id
+                        ]);
+
+                        Helper::WriteLog(
+                            'rake_trans_records',
+                            "addcount : [old_container_id] " . $val->old_container_id . " [new_container_id] " .  $storage->container_id
+                                . " [commodity_id] " .  $storage->commodity_id . " [count] " .  $val->count . '-' . $storageCommodity->count . " [put_on] " .  $storageCommodity->put_on_at
+                                . " [storage_commodity_id] " .  $storageCommodity->id
+                        );
+                    }
+
+                    //扣减库存
+                    $inventoryLogs = InventoryLog::where([
+                        'commodityId' => $val->commodity_id,
+                        'warehouse_id' => $val->warehouse_id,
+                        'storage_area' => 'stack',
+                        'containerId' => $val->container_id
+                    ])
+                        ->where('deduceQuantity', '>', 0)
+                        ->orderBy('id', 'asc')
+                        ->get();
+
+                    foreach ($inventoryLogs as $log) {
+                        $deduceQuantity = $log->deduceQuantity;
+                        $this->deduceCount($deduceQuantity, $val);
+                    }
                 }
             }
         });
 
-
-
-
         echo 'end:'  . date('H:i:s');
+    }
+
+    public function deduceCount($deduceQuantity, $val) {
+
+        $storage = WarehousesStorageCommodity::where([
+            'warehouse_id' => $val->warehouse_id,
+            'commodity_id' => $val->commodity_id,
+            // 'container_id' => $val->container_id
+        ])
+        ->where('count', '>', 0)
+        ->orderBy('id','asc')->first();
+
+        $storageCommodity = $storage->count;
+
+        $storage->count = $deduceQuantity > $storageCommodity ? 0 : $storageCommodity - $deduceQuantity;
+        $storage->save();
+
+         //是否有剩余 如果有则继续寻找下一批次
+         $leftCount = $deduceQuantity  > $storageCommodity ? $deduceQuantity - $storageCommodity : 0;
+
+         if ($leftCount > 0) {
+             return $this->deduceCount($leftCount, $val);
+         }
     }
 }
