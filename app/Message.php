@@ -53,11 +53,16 @@ class Message
     }
 
     //获取用户未读站内信数量
-    public function getUnreadMessageCount($userId, $namespace = 'main')
+    public function getUnreadMessageCount($userId, $namespace = 'main', $maxCount=null, $ignoreTime=false)
     {
         $url = $this->buildRequestBaseUrl(
             '/users/{user_id}/unread_messages_count',
-            ['user_id' => $userId, 'namespace' => $namespace]
+            [
+                'user_id' => $userId,
+                'namespace' => $namespace,
+                'maxCount' => $maxCount,
+                'ignoreTime' => $ignoreTime,
+            ]
         );
 
         return $this->sendGetRequest($url);

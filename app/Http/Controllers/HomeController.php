@@ -19,7 +19,7 @@ class HomeController extends BaseController
         $balance = $user['balance'];
         $credit = $user['credit'];
 
-        $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id);
+        $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id, 'main', 999, true);
         $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
 
         $notifications = [
