@@ -5,6 +5,7 @@ namespace App\Scopes;
 use App\AdminUser;
 use App\BulkCommodity;
 use App\Commodity;
+use App\DataSchema;
 use App\User;
 use App\Warehouse;
 use App\WarehouseHandleItem;
@@ -30,16 +31,13 @@ class DataAccessScope implements Scope
             return;
         }
 
-        $userIDs = AdminUser::ownUsers();
+        $userIDs = AdminUser::ownUsersFromPool();
         $currentWarehouse = $this->currentWarehouse($builder);
         $isUserClass = get_class($model) == User::class;
         $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class, BulkCommodity::class]);
         $key = $isUserClass ? "id" : "user_id";
 
-        $schema = $model->getConnection()->getSchemaBuilder();
-        $table = $model->getTable();
-
-        $hasUserID = $schema->hasColumn($table, "user_id");
+        $hasUserID = DataSchema::hasColumn($model, "user_id", true);
 
         // 非客户表，且不关联客户id，无筛选，直接返回
         if (!$isUserClass && !$hasUserID) {
@@ -89,7 +87,7 @@ class DataAccessScope implements Scope
                 break;
             }
         }
-        return Warehouse::find($current);
+        return Warehouse::singleton($current);
     }
 
     private function warehouseDataFilters($warehouse)

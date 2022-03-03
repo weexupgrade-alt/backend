@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
+use App\Services\DispatchService;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
@@ -13,6 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
 use Illuminate\Support\Facades\Validator;
+use URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        URL::forceRootUrl(config('app.url'));
+
         if (!env('http')) {
             app('url')->forceScheme('https');
         }
@@ -91,6 +95,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('user_panel', function () {
             return new UserPanelService();
+        });
+
+        $this->app->singleton('dispatch_service', function () {
+            return new DispatchService();
         });
 
         $this->app->singleton(SingletonPoolService::class, function () {

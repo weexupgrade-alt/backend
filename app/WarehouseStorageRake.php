@@ -62,6 +62,10 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
         $this->commodity_id = null;
         $this->count = null;
         $this->save();
+
+        //通知dispatch-service释放小包储位
+        $service = app('dispatch_service');
+        $service->commodityStorageRelease($this->warehouse_id, $this->container_id);
     }
 
     /**
@@ -149,17 +153,28 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
                 throw new InventoryException('货物数量为0, 不占用储位');
             }
 
+             //如果没有找到已存在储位，则通过DispatchService申请新储位
+             $service = app('dispatch_service');
+             $commmodityStorage = $service->getCommodityStorage($warehouseId);
+             if (empty($commmodityStorage)) {
+                throw new InventoryException('没有更多的容器了');
+             }
+
             $rakeBox = self::whereNull('commodity_id')
                 ->where('warehouse_id', $warehouseId)
-                ->orderBy('container_id', 'asc')
+                ->where('container_id', $commmodityStorage[0]['container_id'])
                 ->first();
 
             if (is_null($rakeBox)) {
                 throw new InventoryException('没有更多的容器了');
             }
 
+            //保存储位占用信息
             $rakeBox->commodity_id = $commodity->id;
             $rakeBox->save();
+
+            //通知DispatchService储位已占用
+            $commmodityStorage = $service->commodityStorageHold($warehouseId, $commodityId, $rakeBox->container_id);
         }
 
         return $rakeBox;

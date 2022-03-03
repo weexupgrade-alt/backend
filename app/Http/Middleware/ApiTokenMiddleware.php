@@ -29,12 +29,16 @@ class ApiTokenMiddleware
 
         $user = \App\User::where('api_token', $token)->first();
 
-        if (!$user->confirmed_clause) {
-            throw new LogicException('您还未确认用户协议，请先确认。');
+        if (!$user) {
+            throw new LogicException('Token 无效');
         }
 
-        if (!$user || $user->isLimited()) {
-            throw new LogicException('Token 无效');
+        if ($user->isLimited()) {
+            throw new LogicException('您有未付账单，请及时续费');
+        }
+
+        if (!$user->confirmed_clause) {
+            throw new LogicException('您还未确认用户协议，请先确认');
         }
 
         $request->setUserResolver(function () use ($user) {

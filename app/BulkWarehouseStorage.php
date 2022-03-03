@@ -85,6 +85,10 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->currentHistory->update([
             'released_at' => Carbon::now(),
         ]);
+
+        //通知dispatch service释放储位
+        $service = app('dispatch_service');
+        $service->bulkStorageRelease($this->warehouse_id, $this->container_id, $this->type);
     }
 
     // 尝试占用储位
@@ -113,9 +117,13 @@ class BulkWarehouseStorage extends Model implements Auditable
             // 下次扣费时间 当前时间（精确到小时）加上免租期
             'next_paid_at' => $nextPaidAt
         ]);
+
+        //通知dispatch service占用储位
+        $service = app('dispatch_service');
+        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
     }
 
-    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null)
+    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null, $useOtherAttributeName = false)
     {
         $items = collect([]);
 
@@ -128,10 +136,11 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         $sources = BulkWarehouseStorage::outboundOrderBySource();
+        $selectSpecific1 = $useOtherAttributeName ? 'bulk_warehouse_storages.container_id as storage_container_id' : 'bulk_warehouse_storages.container_id';
         $query = BulkStorageBoxItem::query()
             ->join('bulk_storage_boxes', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
             ->join('bulk_warehouse_storages', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
-            ->select('bulk_storage_box_items.*', 'bulk_warehouse_storages.container_id', 'bulk_warehouse_storages.source')
+            ->select('bulk_storage_box_items.*', $selectSpecific1, 'bulk_warehouse_storages.source', 'bulk_storage_boxes.tracking_no as box_tracking_no')
             ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
             ->where('commodity_id', $commodityId)
             ->where('mounted_count', '>', 0)
@@ -210,14 +219,23 @@ class BulkWarehouseStorage extends Model implements Auditable
         $container = null;
         $existsContainer = null;
 
+
+        //通过dispatch-service获取可用储位
+        $service = app('dispatch_service');
+        $bulkStorage = $service->getBulkStorage($warehouseId, $storageType);
+        if (empty($bulkStorage)) {
+            return $container;
+        }
+
         $containerQuery = BulkWarehouseStorage::query()
             ->where('warehouse_id', $warehouseId)
             ->where('type', $storageType)
             ->orderBy('numeric_container_id', 'asc');
 
+
         if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
             // 卡车储位，每个卡板占一个储位，每次都分配一个新的储位
-            $container = $containerQuery->whereNull('user_id')->first();
+            $container = $containerQuery->whereNull('user_id')->where('container_id', $bulkStorage[0]['container_id'])->first();
         }
 
         if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {
@@ -270,7 +288,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->first();
             }
 
-            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->first();
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->where('container_id', $bulkStorage[0]['container_id'])->first();
         }
 
         if (is_null($container)) {
@@ -279,6 +297,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         return $container;
     }
+
 
     public static function putAway(BulkWarehouseBox $box)
     {
