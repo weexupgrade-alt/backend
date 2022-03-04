@@ -4,6 +4,7 @@ namespace App\Services\Notify;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use App\Helper;
 use Illuminate\Support\Facades\Cache;
 
 class Feishu
@@ -11,11 +12,7 @@ class Feishu
     const APP_ID = "cli_9f868a75e46c500e";
     const APP_SECRET = "WlNzJE0jEL0QULbaUyRdhb1zEUmh77r8";
 
-    const OPEN_ID = "ou_7a88d1abc860bf55305a91876e91f476";
-    const USER_ID = "6bggcdgg";
-
-    const ENCRYPT_KEY = "6e5KOToZmQg489LEjWQm1fmMkZZQsA2e";
-    const VERIFY_TOKEN = "88RwE3oaLfahkL7GhVWAJhwqZETpKXSD";
+    const CHAT_ID = "oc_48ba7b42b4137d3fa5f2bdf5eb39a696";
 
     const FEISHU_TOKEN_KEY = "feishu_access_token";
 
@@ -47,7 +44,7 @@ class Feishu
             $data = json_decode((string) $response->getBody(), true);
             $token = $data["tenant_access_token"];
 
-            Cache::put(static::FEISHU_TOKEN_KEY, $token, $data["expire"]/60);
+            Cache::put(static::FEISHU_TOKEN_KEY, $token, $data["expire"] / 60);
         }
 
         return [
@@ -59,20 +56,34 @@ class Feishu
     public static function sendNotifyText($content)
     {
         try {
+            $from = Helper::isStaging() ? "Staging" : "Production";
             $client = new Client([
                 'base_uri' => 'https://open.feishu.cn/open-apis/'
             ]);
 
             $client->request(
                 'POST',
-                'message/v4/send/',
+                'im/v1/messages',
                 [
                     'json' => [
-                        "open_id" => static::OPEN_ID,
-                        "msg_type" => "text",
-                        "content" => [
-                            "text" => (string)$content
-                        ],
+                        "receive_id" => static::CHAT_ID,
+                        "msg_type" => "post",
+                        "content" => json_encode([
+                            "zh_cn" => [
+                                "title" => $from . " Server Message",
+                                "content" => [
+                                    [
+                                        [
+                                            "tag" => "text",
+                                            "text" => $content,
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ])
+                    ],
+                    'query' => [
+                        'receive_id_type' => 'chat_id'
                     ],
                     'headers' => static::getTokenHeader()
                 ]
