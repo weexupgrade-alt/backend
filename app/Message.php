@@ -67,7 +67,13 @@ class Message
             $params
         );
 
-        return $this->sendGetRequest($url);
+        try {
+            $res = $this->sendGetRequest($url);
+        } catch (\Exception $e) {
+            \APP\Helper::writeLog('debug', 'Message response Error:'.$e->getMessage());
+            $res = null;
+        }
+        return $res;
     }
 
     //获取用户已读站内信
