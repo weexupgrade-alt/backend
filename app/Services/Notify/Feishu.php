@@ -64,7 +64,7 @@ class Feishu
                 'im/v1/messages',
                 [
                     'json' => [
-                        "receive_id" => CHAT_ID,
+                        "receive_id" => static::CHAT_ID,
                         "msg_type" => "text",
                         "content" => json_encode([
                             "text" => (string)$content
