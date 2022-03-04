@@ -55,7 +55,7 @@ class BulkCommodity extends Commodity implements Auditable
         'width' => 'required|numeric',
     ];
 
-    protected static $miniPool=[];
+    protected static $miniPool = [];
 
     public function warehouses()
     {
@@ -261,11 +261,6 @@ class BulkCommodity extends Commodity implements Auditable
         \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity) {
             $this->transferCount = $changeCount;
 
-            // 保存价目明细
-            $chargeManager = $this->getChargeManager();
-            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
-            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
-
             // 转移库存，扣减大宗库存，增加一般库存
             $inventoryManager = $this->getInventoryManager(
                 InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY
@@ -273,6 +268,11 @@ class BulkCommodity extends Commodity implements Auditable
             $inventoryManager->setCommodity($commonCommodity);
             $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
             $inventoryManager->doInventory();
+
+            // 保存价目明细
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
+            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
         });
     }
 

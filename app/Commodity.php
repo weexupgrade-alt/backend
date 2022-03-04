@@ -64,10 +64,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     protected $appends = ['imageUrl'];
 
-    protected static $miniPool=[];
+    protected static $miniPool = [];
     //项目中有一些地方需要批量根据商品id获取商品的SKU等，所以用这个提高批量读取效率。
-    public static function miniSingleton($id) {
-        if(!array_key_exists($id, static::$miniPool)) {
+    public static function miniSingleton($id)
+    {
+        if (!array_key_exists($id, static::$miniPool)) {
             //Helper::logTest('LOAD COM', [$id, static::class, json_encode(static::$miniPool)]);
             $instance = static::withTrashed()
                 ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
@@ -75,7 +76,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->selectRaw('"SKU"')
                 ->where('id', $id)
                 ->first();
-            if($instance) $instance->setAppends([]);
+            if ($instance) $instance->setAppends([]);
             static::$miniPool[$id] = $instance;
         }
         return static::$miniPool[$id];
@@ -539,11 +540,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         \DB::transaction(function () use ($changeCount, $warehouseId, $bulkCommodity) {
             $this->transferCount = $changeCount;
 
-            // 保存价目明细
-            $chargeManager = $this->getChargeManager();
-            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
-            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
-
             // 转移库存，扣减一般库存，增加大宗库存
             $inventoryManager = $this->getInventoryManager(
                 InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
@@ -551,6 +547,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $inventoryManager->setBulkCommodity($bulkCommodity);
             $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
             $inventoryManager->doInventory();
+
+            // 保存价目明细
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
+            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
         });
     }
 
