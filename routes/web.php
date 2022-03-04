@@ -92,6 +92,7 @@ Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
+    Route::get('bar', 'HomeController@bar')->name('home.bar');
 
     Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
     Route::post('/confirm-clause', 'HomeController@confirmClause')->name('home.account.confirmed-clause');
