@@ -58,9 +58,14 @@ class HomeController extends BaseController
 
     public function bar()
     {
+        $panel = app('user_panel');
+        $user = $panel->getUser(Auth::user()->id);
+        $balance = $user['balance'];
+        $credit = $user['credit'];
+
         $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id, 'main', 99, true);
         $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
-        return $this->response(compact('unreadMessageCount'));
+        return $this->response(compact('unreadMessageCount', 'balance', 'credit'));
     }
 
     public function confirmClause()
