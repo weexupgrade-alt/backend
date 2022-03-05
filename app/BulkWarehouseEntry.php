@@ -196,7 +196,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $boxMap[$boxItem['box_id']] = [];
             }
 
-            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = $boxItem['count'];
+            if (!isset($boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']])) {
+                $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = 0;
+            }
+
+            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] += $boxItem['count'];
             $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
             $boxMap[$boxItem['box_id']]['entryBoxIds'] = [$boxItem['box_id']];
 
