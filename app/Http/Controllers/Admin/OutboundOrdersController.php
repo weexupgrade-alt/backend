@@ -205,7 +205,7 @@ class OutboundOrdersController extends BaseController
                 ->where('order_items.count', '>', DB::raw('COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0) - COALESCE(commodity_warehouses.sorting_count, 0)'));
 
             if ($queryUserId) {
-                $outOfStockQuery->where('outbound_orders.user_id', \Auth::user()->id);
+                $outOfStockQuery->where('outbound_orders.user_id', $queryUserId);
             }
 
             $orderIds = $outOfStockQuery->groupBy(['outbound_orders.id'])->pluck('id');
