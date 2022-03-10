@@ -91,13 +91,9 @@ class BulkWarehouseStorage extends Model implements Auditable
         $service = app('dispatch_service');
         $service->bulkStorageTouch($this->id);
 
-
         //记录释放储位信息待复检请求使用
         $data = [
-            'container_id' => $this->container_id,
-            'warehouse_id' => $this->warehouse_id,
-            'user_id' => $this->user_id,
-            'type' => $this->type
+            'id' => $this->id,
         ];
         BusinessEventsContainer::addBulkReleases($data);
     }
@@ -122,7 +118,11 @@ class BulkWarehouseStorage extends Model implements Auditable
         //通知dispatch service占用储位
         $service = app('dispatch_service');
         $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
-
+        //记录占用储位信息待复检请求使用
+        $data = [
+            'id' => $this->id,
+        ];
+        BusinessEventsContainer::addBulkHold($data);
 
         // 保存储位
         $this->user_id = $userId;
@@ -143,15 +143,6 @@ class BulkWarehouseStorage extends Model implements Auditable
             // 下次扣费时间 当前时间（精确到小时）加上免租期
             'next_paid_at' => $nextPaidAt
         ]);
-
-        //记录占用储位信息待复检请求使用
-        $data = [
-            'container_id' => $this->container_id,
-            'warehouse_id' => $this->warehouse_id,
-            'user_id' => $userId,
-            'type' => $this->type
-        ];
-        BusinessEventsContainer::addBulkReleases($data);
     }
 
     public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null, $useOtherAttributeName = false)

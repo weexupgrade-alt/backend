@@ -171,21 +171,18 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
                 throw new InventoryException('没有更多的容器了');
             }
 
+            //通知DispatchService储位已占用
+            $commmodityStorage = $service->commodityStorageHold($warehouseId, $commodityId, $rakeBox->container_id);
+            //记录占用储位信息待复检请求使用
+            $data = [
+                'id' => $rakeBox->id,
+            ];
+            BusinessEventsContainer::addCommodityHold($data);
+
             //保存储位占用信息
             $rakeBox->commodity_id = $commodity->id;
             $rakeBox->save();
 
-            //通知DispatchService储位已占用
-            $commmodityStorage = $service->commodityStorageHold($warehouseId, $commodityId, $rakeBox->container_id);
-
-            //记录占用储位信息待复检请求使用
-            $data = [
-                'id' => $rakeBox->id,
-                'container_id' => $rakeBox->container_id,
-                'warehouse_id' => $rakeBox->warehouse_id,
-                'commodity_id' => $rakeBox->commodity_id,
-            ];
-            BusinessEventsContainer::addCommodityHold($data);
         }
 
         return $rakeBox;

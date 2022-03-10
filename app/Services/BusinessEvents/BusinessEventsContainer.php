@@ -111,12 +111,7 @@ class BusinessEventsContainer extends BusinessEventsAbstract
     {
         $containers = [];
         foreach ($data as $k => $c) {
-            $_container = BulkWarehouseStorage::where(
-                [
-                    'container_id' => $c['container_id'],
-                    'warehouse_id' => $c['warehouse_id'],
-                ]
-            )->first();
+            $_container = BulkWarehouseStorage::find($c['id']);
             $containers[$k] = [
                 'id' =>   $_container->id,
                 'container_id' => $_container->container_id,
@@ -139,12 +134,7 @@ class BusinessEventsContainer extends BusinessEventsAbstract
     private static function getRakeStorage($data) {
         $containers = [];
         foreach ($data as $k => $c) {
-            $_container = WarehouseStorageRake::where(
-                [
-                    'container_id' => $c['container_id'],
-                    'warehouse_id' => $c['warehouse_id'],
-                ]
-            )->first();
+            $_container = WarehouseStorageRake::find($c['id']);
             $containers[$k] = [
                 'id' =>   $_container->id,
                 'container_id' => $_container->container_id,
