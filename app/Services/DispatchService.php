@@ -12,13 +12,9 @@ class DispatchService
 {
     protected $client;
 
-
-
     public function __construct()
     {
-        $this->client = new Client([
-            "base_uri" => config("services.dispatch_service.server_uri")
-        ]);
+        $this->client = new Client(["base_uri" => config("services.dispatch_service.server_uri")]);
     }
 
     public function request($name, $method, $url, $data, $key = "data", $default = null)
@@ -30,7 +26,6 @@ class DispatchService
             Helper::WriteLog("dispatch-service-api", "Response {$name}: " . $body);
 
             $res = json_decode($body, true);
-
             return Arr::get($res, $key, $default);
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
@@ -150,5 +145,54 @@ class DispatchService
     }
 
 
+    /**
+     * 大宗储位复检
+     *
+     * @param [type] $data
+     * @return void
+     */
+    public function bulkStorageCheck($data) {
+
+        return $this->request("Bulk Storage Check", "POST", "/bulk-storage/check", [
+            "json" => [
+                "containers" => $data
+            ],
+        ], 'data', 'throw');
+    }
+
+    /**
+     *小包储位复检
+     */
+    public function commodityStorageCheck($data) {
+        return $this->request("Commodity Storage Check", "POST", "/commodity-storage/check", [
+            "json" => [
+                "containers" => $data
+            ],
+        ], 'data', 'throw');
+    }
+
+
+    /**
+     *大宗储位touch
+     */
+    public function bulkStorageTouch($data) {
+        return $this->request("Bulk Storage Touch", "POST", "/bulk-storage/touch", [
+            "json" => [
+                "id" => $data
+            ],
+        ], 'data', 'throw');
+    }
+
+
+    /**
+     *小包储位touch
+     */
+    public function commodityStorageTouch($data) {
+        return $this->request("Commodity Storage Touch", "POST", "/commodity-storage/touch", [
+            "json" => [
+                "id" => $data
+            ],
+        ], 'data', 'throw');
+    }
 
 }
