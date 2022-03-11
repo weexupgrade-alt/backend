@@ -87,15 +87,16 @@ class BulkWarehouseStorage extends Model implements Auditable
             'released_at' => Carbon::now(),
         ]);
 
-        //通知dispatch service释放储位
-        $service = app('dispatch_service');
-        $service->bulkStorageTouch($this->id);
 
         //记录释放储位信息待复检请求使用
         $data = [
             'id' => $this->id,
         ];
         BusinessEventsContainer::addBulkReleases($data);
+
+        //通知dispatch service释放储位
+        $service = app('dispatch_service');
+        $service->bulkStorageTouch($this->id);
     }
 
     // 尝试占用储位

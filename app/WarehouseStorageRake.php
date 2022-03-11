@@ -64,9 +64,15 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
         $this->count = null;
         $this->save();
 
-        //通知dispatch-service释放小包储位
-        $service = app('dispatch_service');
-        $service->commodityStorageRelease($this->warehouse_id, $this->container_id);
+        //记录释放储位信息待复检请求使用
+       $data = [
+        'id' => $this->id,
+        ];
+        BusinessEventsContainer::addCommodityReleases($data);
+
+       //通知dispatch service释放储位
+       $service = app('dispatch_service');
+       $service->commodityStorageTouch($this->id);
     }
 
     /**
