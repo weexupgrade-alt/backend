@@ -191,19 +191,9 @@ trait CommoditiesController
 
     public function create()
     {
-        if ($this->confirmedClause()) {
-            return $this->response([
-                'commodity' => $this->getResourceModel()
-            ]);
-        } else {
-            return $this->response();
-        }
-    }
-
-    public function confirmClause()
-    {
-        $this->userConfirmClause();
-        return $this->response();
+        return $this->response([
+            'commodity' => $this->getResourceModel()
+        ]);
     }
 
     public function edit($id)
@@ -256,17 +246,5 @@ trait CommoditiesController
     protected function findCommodity($id)
     {
         return $this->findResourceById($id);
-    }
-
-    protected function confirmedClause()
-    {
-        return \Auth::user()->confirmed_clause;
-    }
-
-    protected function userConfirmClause()
-    {
-        $user = \Auth::user();
-        $user->confirmed_clause = true;
-        $user->save();
     }
 }

@@ -60,14 +60,20 @@ class BatchOutboundOrder extends Model implements Auditable
         DataCaches::markForUpdate(static::class, $batchId, static::CACHE_FIELD_ORDER_ITEMS_COUNT);
     }*/
 
-    public function makeCachedOrderItemsCount($appendFields=false, $forceRefresh = false) {
+    //从缓存中读取批次的三个数据：订单数、sku数、商品数；如果检查到缓存需要更新，则更新后再读取
+    public function makeCachedOrderItemsCount($appendFields=false, $forceRefresh = false)
+    {
         $field = static::CACHE_FIELD_ORDER_ITEMS_COUNT;
+        //获取关联的dataCache实例用来存取缓存，以及缓存是否需要更新的flag。如果flag不为false，则需要更新缓存。
         list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
         if (false !== $flag || $forceRefresh) {
+            //更新缓存
             $dataCache->updateCache($field, $this->countOrderItems(), false);
         }
+        //读取最新的缓存
         $this->{$field} = $dataCache->getCache($field);
 
+        //根据业务需要的其它逻辑
         if($appendFields) {
             $this->order_count = $this->{$field}['order_count'];
             $this->sku_count = $this->{$field}['sku_count'];
@@ -75,7 +81,9 @@ class BatchOutboundOrder extends Model implements Auditable
         }
     }
 
-    public function countOrderItems() {
+    //实时计算批次的三个数据：订单数、sku数、商品数
+    public function countOrderItems()
+    {
         $orderCount = 0;
         $commodityCount = 0;
         $commodityList = [];

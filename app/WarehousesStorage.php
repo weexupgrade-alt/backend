@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -131,10 +132,11 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             if (empty($commodityStorage)) {
                 throw new InventoryException('没有更多的容器了');
             }
-
+            $commmodityStorageIds = array_column($commodityStorage, 'container_id');
             $container = self::whereNull('commodity_id')
                 ->where('warehouse_id', $warehouseId)
-                ->where('container_id', $commodityStorage[0]['container_id'])
+                ->whereIn('container_id', $commmodityStorageIds)
+                ->orderBy('id', 'asc')
                 ->first();
 
             if (is_null($container)) {
@@ -146,8 +148,13 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         $container->commodity_id = $commodity->id;
         $container->save();
 
-        //通知dispatch-service储位已占用
+        //记录占用储位信息待复检请求使用
+        $data = [
+            'id' => $container->id,
+        ];
+        BusinessEventsContainer::addCommodityHold($data);
 
+        //通知dispatch-service储位已占用
         $service = app('dispatch_service');
         $service->commodityStorageHold($warehouseId, $commodityId, $container->container_id);
         return $container;
@@ -214,8 +221,13 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         $this->commodity_id = null;
         $this->save();
 
-        //通知dispatch-service释放储位
+        //记录释放储位信息待复检请求使用
+        $data = [
+            'id' => $this->id,
+            ];
+        BusinessEventsContainer::addCommodityReleases($data);
+        //通知dispatch service释放储位
         $service = app('dispatch_service');
-        $service->commodityStorageRelease($this->warehouse_id, $this->container_id);
+        $service->commodityStorageTouch($this->id);
     }
 }

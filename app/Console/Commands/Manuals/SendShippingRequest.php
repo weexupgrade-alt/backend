@@ -49,6 +49,33 @@ class SendShippingRequest extends Command
     {
         ini_set('memory_limit', '8G');
 
+        $users = \App\User::where('state', '!=', 'disabled')->get();
+        $warehouses = \App\Warehouse::all();
+
+        foreach ($warehouses as $warehouse) {
+            $warehouseId = $warehouse->id;
+            foreach ($users as $user) {
+                $userId = $user->id;
+                $hasRakeCount = \App\WarehouseStorageRake::where('warehouse_id', $warehouseId)->where('count', '>', 0)->whereHas('commodity', function ($query) use ($userId) {
+                    return $query->where('user_id', $userId);
+                })->count();
+                $hasStackCount = \App\WarehouseStorageStack::where('warehouse_id', $warehouseId)->where('count', '>', 0)->whereHas('commodity', function ($query) use ($userId) {
+                    return $query->where('user_id', $userId);
+                })->count();
+
+                if ($hasRakeCount > 0 || $hasStackCount > 0) {
+                    $this->line(implode(',', [
+                        $userId,
+                        $hasRakeCount,
+                        $hasStackCount,
+                        $warehouse->code
+                    ]));
+                }
+            }
+        }
+
+        exit();
+
         $orderitems = \App\OrderItem::query()
             ->where('orderable_type', 'App\ReturnOrder')
             ->where('commodity_id', 129051)

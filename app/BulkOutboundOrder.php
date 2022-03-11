@@ -233,23 +233,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return 'B';
     }
 
-    public static function deliveryOrderMap($deliveryId) {
-        if(!isset(static::$deliveryOrderMap[$deliveryId])) {
+    public static function deliveryOrderMap($deliveryId)
+    {
+        if (!isset(static::$deliveryOrderMap[$deliveryId])) {
             $de = BulkOutboundOrderDelivery::find($deliveryId);
-            if($de) {
+            if ($de) {
                 static::$deliveryOrderMap[$deliveryId] = $de->order_id;
             }
         }
         return isset(static::$deliveryOrderMap[$deliveryId]) ? static::$deliveryOrderMap[$deliveryId] : null;
     }
 
-    public static function markBoxesTrackingUpdate($deliveryId) {
+    public static function markBoxesTrackingUpdate($deliveryId)
+    {
         if ($orderId = static::deliveryOrderMap($deliveryId)) {
             DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_TRACKINGS);
         }
     }
 
-    public static function markCommoditiesUpdate($deliveryId) {
+    public static function markCommoditiesUpdate($deliveryId)
+    {
         if ($orderId = static::deliveryOrderMap($deliveryId)) {
             DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_COMMODITIES);
         }
@@ -1587,14 +1590,17 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             // 保存计费价目明细、保存PriceTable、减库存
+            Helper::WriteLog('charging_queue', '[runCharge] DeduceSuccess OrderId: ' . $this->orderId);
             $this->runEvent('deduce_success');
 
             // 保存价目明细
+            Helper::WriteLog('charging_queue', '[runCharge] DoCharge OrderId: ' . $this->orderId);
             $chargeManager = $this->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge();
 
             // 推荐奖励
+            Helper::WriteLog('charging_queue', '[runCharge] SendMessage OrderId: ' . $this->orderId);
             $this->user->sendRecommendRewardIfNeeded();
 
             MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId());
@@ -1868,15 +1874,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return implode('', $s);
     }
 
-    public function makeCachedTrackings($returnArray=false, $forceRefresh=false) {
+    public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
+    {
         $field = static::CACHE_FIELD_TRACKINGS;
         list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
-        if(false !== $flag || $forceRefresh) {
+        if (false !== $flag || $forceRefresh) {
             $trackings = '';
             foreach ($this->deliveries as $delivery) {
                 foreach ($delivery->boxes as $box) {
-                    if (strlen($box->tracking_no)>0) {
-                        $trackings .= $box->tracking_no .'; '; //这个格式是为了让CSV导出可以直接使用
+                    if (strlen($box->tracking_no) > 0) {
+                        $trackings .= $box->tracking_no . '; '; //这个格式是为了让CSV导出可以直接使用
                     }
                 }
             }
@@ -1884,15 +1891,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         $this->cached_trackings = $dataCache->getCache($field);
-        if($returnArray) {
+        if ($returnArray) {
             return explode('; ', rtrim($this->cached_trackings, ';'));
         }
     }
 
-    public function makeCachedCommodities($forceRefresh=false) {
+    public function makeCachedCommodities($forceRefresh = false)
+    {
         $field = static::CACHE_FIELD_COMMODITIES;
         list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
-        if(false !== $flag || $forceRefresh) {
+        if (false !== $flag || $forceRefresh) {
             $data = [];
             foreach ($this->deliveries as $delivery) {
                 foreach ($delivery->items as $item) {
@@ -1911,10 +1919,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
      * @param int $brCount
      * @param bool $withCount
      */
-    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false) {
+    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false)
+    {
         $this->makeCachedCommodities();
         $ret = [];
-        for($i=0; $i<count($this->cached_commodities); $i++) {
+        for ($i = 0; $i < count($this->cached_commodities); $i++) {
             list($cId, $cCount) = $this->cached_commodities[$i];
             $sku = BulkCommodity::miniSingleton($cId)->SKU;
             if ($withCount) {

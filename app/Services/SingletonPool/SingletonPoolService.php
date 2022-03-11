@@ -18,10 +18,12 @@ final class SingletonPoolService
         $this->init();
     }
 
-    final protected function __clone(){
+    final protected function __clone()
+    {
     }
 
-    public function init() {
+    public function init()
+    {
         $this->clear();
         //Helper::writeLog('singleton_debug', 'SERVICE inited.'.$this->sid);
     }
@@ -30,7 +32,8 @@ final class SingletonPoolService
      * @param string $poolClassName
      * @return SingletonPoolAbstract
      */
-    public function getPool($poolClassName) {
+    public function getPool($poolClassName)
+    {
         if(!isset($this->poolInstance[$poolClassName]) || !is_object($this->poolInstance[$poolClassName])) {
             $this->poolInstance[$poolClassName] = new $poolClassName($this);
             //Helper::writeLog('singleton_debug', 'SERVICE add pool : '.$poolClassName.' |'.$this->sid);
@@ -38,7 +41,8 @@ final class SingletonPoolService
         return $this->poolInstance[$poolClassName];
     }
 
-    public function clear() {
+    public function clear()
+    {
         //Helper::writeLog('singleton_debug', 'SERVICE clear.'.$this->sid);
         foreach($this->poolInstance as $key=>&$_v) {
             $_v->clear();

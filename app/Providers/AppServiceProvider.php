@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App;
 use App\Message;
+use App\Services\BusinessEvents\BusinessEventsContainer;
+use App\Services\DispatchService;
+use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\UserPanel\UserPanelService;
 use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
 use Hashids\Hashids;
@@ -14,8 +17,7 @@ use PayPal\Rest\ApiContext;
 use Illuminate\Queue\Events\JobFailed;
 use App\DataCaches;
 use App\Helper;
-use App\Services\DispatchService;
-use App\Services\SingletonPool\SingletonPoolService;
+use URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     public static function appBusinessEnd() {
+        BusinessEventsContainer::appEnd();
         DataCaches::doubleMarkAndClear();
         app(SingletonPoolService::class)->clear();
     }
@@ -36,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        URL::forceRootUrl(config('app.url'));
+
         if (!env('http')) {
             app('url')->forceScheme('https');
         }

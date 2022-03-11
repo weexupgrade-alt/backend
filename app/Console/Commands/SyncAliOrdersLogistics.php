@@ -93,10 +93,20 @@ class SyncAliOrdersLogistics extends Command
             $info = $order->extend_info;
             $aliLogisticsStatus = $this->getAliLogisticsStatus($logisticsStatus, $order->shipping_channel_key);
             $traceList = [];
-            foreach ($info['logistics'] as $item) {
+
+            // TODO 2022-03-03 不再发送所有轨迹信息，只发最新的一条
+            // foreach ($info['logistics'] as $item) {
+            //     $traceList[] = [
+            //         "logisticsDate" => $item['updated_at'], // Y
+            //         "traceStatus" => $this->getAliLogisticsStatus($item['status'], $order->shipping_channel_key),
+            //     ];
+            // }
+
+            if (isset($info['logistics'])) {
+                $last = collect($info['logistics'])->sortByDesc('updated_at')->first();
                 $traceList[] = [
-                    "logisticsDate" => $item['updated_at'], // Y
-                    "traceStatus" => $this->getAliLogisticsStatus($item['status'], $order->shipping_channel_key),
+                    "logisticsDate" => $last['updated_at'],
+                    "traceStatus" => $this->getAliLogisticsStatus($last['status'], $order->shipping_channel_key),
                 ];
             }
 

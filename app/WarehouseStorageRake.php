@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Services\BusinessEvents\BusinessEventsContainer;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
@@ -62,6 +63,16 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
         $this->commodity_id = null;
         $this->count = null;
         $this->save();
+
+        //记录释放储位信息待复检请求使用
+       $data = [
+        'id' => $this->id,
+        ];
+        BusinessEventsContainer::addCommodityReleases($data);
+
+       //通知dispatch service释放储位
+       $service = app('dispatch_service');
+       $service->commodityStorageTouch($this->id);
     }
 
     /**
@@ -149,17 +160,35 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
                 throw new InventoryException('货物数量为0, 不占用储位');
             }
 
+            //如果没有找到已存在储位，则通过DispatchService申请新储位
+            $service = app('dispatch_service');
+            $commmodityStorage = $service->getCommodityStorage($warehouseId);
+            if (empty($commmodityStorage)) {
+                throw new InventoryException('没有更多的容器了');
+            }
+
+            $commmodityStorageIds = array_column($commmodityStorage, 'container_id');
             $rakeBox = self::whereNull('commodity_id')
                 ->where('warehouse_id', $warehouseId)
-                ->orderBy('container_id', 'asc')
+                ->whereIn('container_id', $commmodityStorageIds)
                 ->first();
 
             if (is_null($rakeBox)) {
                 throw new InventoryException('没有更多的容器了');
             }
 
+            //通知DispatchService储位已占用
+            $commmodityStorage = $service->commodityStorageHold($warehouseId, $commodityId, $rakeBox->container_id);
+            //记录占用储位信息待复检请求使用
+            $data = [
+                'id' => $rakeBox->id,
+            ];
+            BusinessEventsContainer::addCommodityHold($data);
+
+            //保存储位占用信息
             $rakeBox->commodity_id = $commodity->id;
             $rakeBox->save();
+
         }
 
         return $rakeBox;

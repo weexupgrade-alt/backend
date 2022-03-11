@@ -68,7 +68,7 @@ class ChargeItem
             'base' => $this->base,
             'operation' => $this->operation,
             'addtion' => $this->addtion,
-            'price' => $this->price()
+            'price' => round($this->price(), 2),
         ];
     }
 
