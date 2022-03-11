@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Services\BusinessEvents\BusinessEventsContainer;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -86,17 +87,43 @@ class BulkWarehouseStorage extends Model implements Auditable
             'released_at' => Carbon::now(),
         ]);
 
+
+        //记录释放储位信息待复检请求使用
+        $data = [
+            'id' => $this->id,
+        ];
+        BusinessEventsContainer::addBulkReleases($data);
+
         //通知dispatch service释放储位
         $service = app('dispatch_service');
-        $service->bulkStorageRelease($this->warehouse_id, $this->container_id, $this->type);
+        $service->bulkStorageTouch($this->id);
     }
 
     // 尝试占用储位
     public function tryHold($userId, $source)
     {
-        if ($this->user_id) {
+
+        //进行必要性检查，有错就抛错; 如果已经同样的占用了，就return，不需要再做占用操作
+        if ($this->user_id && $this->user_id != $userId) {
+            throw new InventoryException('储位当前占用用户与储位占用用户不一致');
+        }
+
+        if ($this->source && $this->source != $source) {
+            throw new InventoryException('储位当前占用来源与储位占用来源不一致');
+        }
+
+        if ($this->user_id == $userId) {
             return;
         }
+
+        //通知dispatch service占用储位
+        $service = app('dispatch_service');
+        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
+        //记录占用储位信息待复检请求使用
+        $data = [
+            'id' => $this->id,
+        ];
+        BusinessEventsContainer::addBulkHold($data);
 
         // 保存储位
         $this->user_id = $userId;
@@ -117,10 +144,6 @@ class BulkWarehouseStorage extends Model implements Auditable
             // 下次扣费时间 当前时间（精确到小时）加上免租期
             'next_paid_at' => $nextPaidAt
         ]);
-
-        //通知dispatch service占用储位
-        $service = app('dispatch_service');
-        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
     }
 
     public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null, $useOtherAttributeName = false)
@@ -227,6 +250,8 @@ class BulkWarehouseStorage extends Model implements Auditable
             return $container;
         }
 
+        $bulkStorageIds = array_column($bulkStorage, 'container_id');
+
         $containerQuery = BulkWarehouseStorage::query()
             ->where('warehouse_id', $warehouseId)
             ->where('type', $storageType)
@@ -235,7 +260,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
             // 卡车储位，每个卡板占一个储位，每次都分配一个新的储位
-            $container = $containerQuery->whereNull('user_id')->where('container_id', $bulkStorage[0]['container_id'])->first();
+            $container = $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
         }
 
         if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {
@@ -288,7 +313,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->first();
             }
 
-            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->where('container_id', $bulkStorage[0]['container_id'])->first();
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
         }
 
         if (is_null($container)) {
