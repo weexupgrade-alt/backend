@@ -53,7 +53,7 @@ class InitWarehousesStorage extends Command
 
 
         \DB::transaction(function () {
-            同步流通区数据
+            //同步流通区数据
             $res = WarehouseStorageRake::whereNotNull('commodity_id')->orderBy('id', 'asc')->get();
             foreach ($res as $val) {
 
