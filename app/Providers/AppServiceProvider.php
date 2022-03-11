@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
+use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\DispatchService;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\UserPanel\UserPanelService;
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     public static function appBusinessEnd() {
+        BusinessEventsContainer::appEnd();
         DataCaches::doubleMarkAndClear();
         app(SingletonPoolService::class)->clear();
     }

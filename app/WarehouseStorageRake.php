@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Services\BusinessEvents\BusinessEventsContainer;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
@@ -153,28 +154,35 @@ class WarehouseStorageRake extends WarehouseStorageArea implements Auditable
                 throw new InventoryException('货物数量为0, 不占用储位');
             }
 
-             //如果没有找到已存在储位，则通过DispatchService申请新储位
-             $service = app('dispatch_service');
-             $commmodityStorage = $service->getCommodityStorage($warehouseId);
-             if (empty($commmodityStorage)) {
+            //如果没有找到已存在储位，则通过DispatchService申请新储位
+            $service = app('dispatch_service');
+            $commmodityStorage = $service->getCommodityStorage($warehouseId);
+            if (empty($commmodityStorage)) {
                 throw new InventoryException('没有更多的容器了');
-             }
+            }
 
+            $commmodityStorageIds = array_column($commmodityStorage, 'container_id');
             $rakeBox = self::whereNull('commodity_id')
                 ->where('warehouse_id', $warehouseId)
-                ->where('container_id', $commmodityStorage[0]['container_id'])
+                ->whereIn('container_id', $commmodityStorageIds)
                 ->first();
 
             if (is_null($rakeBox)) {
                 throw new InventoryException('没有更多的容器了');
             }
 
+            //通知DispatchService储位已占用
+            $commmodityStorage = $service->commodityStorageHold($warehouseId, $commodityId, $rakeBox->container_id);
+            //记录占用储位信息待复检请求使用
+            $data = [
+                'id' => $rakeBox->id,
+            ];
+            BusinessEventsContainer::addCommodityHold($data);
+
             //保存储位占用信息
             $rakeBox->commodity_id = $commodity->id;
             $rakeBox->save();
 
-            //通知DispatchService储位已占用
-            $commmodityStorage = $service->commodityStorageHold($warehouseId, $commodityId, $rakeBox->container_id);
         }
 
         return $rakeBox;
