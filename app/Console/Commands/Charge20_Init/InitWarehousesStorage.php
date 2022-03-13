@@ -1,20 +1,16 @@
 <?php
 
-namespace App\Console\Commands\Fixtures;
+namespace App\Console\Commands\Charge20_Init;
 
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
-use App\BulkWarehouseStorage;
 use App\Helper;
 use App\InventoryLog;
-use App\ModelLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use App\WarehouseStorageRake;
 use App\WarehouseStorageStack;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 
 class InitWarehousesStorage extends Command
 {
@@ -23,7 +19,7 @@ class InitWarehousesStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'init:warehouses-storage';
+    protected $signature = 'init:warehouses-storage {--user_id=""}';
 
     /**
      * The console command description.
@@ -49,14 +45,20 @@ class InitWarehousesStorage extends Command
      */
     public function handle()
     {
-
         set_time_limit(0);
+        $user_id = $this->option('user_id');
+        if (!$user_id){
+            echo "没有传入用户id";
+            return;
+        }
 
-
-
-        \DB::transaction(function () {
+        \DB::transaction(function () use ($user_id) {
             //同步流通区数据
-            $res = WarehouseStorageRake::whereNotNull('commodity_id')->orderBy('id', 'asc')->get();
+            $res = WarehouseStorageRake::whereNotNull('commodity_id')
+                ->whereHas('commodity', function (Builder $query) use ($user_id){
+                    $query->where('user_id', $user_id);
+                })
+                ->orderBy('id', 'asc')->get();
             foreach ($res as $val) {
                 //查找warehousesStorage是否有数据
                 if ($val->count != NULL) {

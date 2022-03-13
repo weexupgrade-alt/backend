@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Charge20_Init;
 
 use App\BulkStorageBoxItem;
+use App\Commodity;
 use App\Helper;
 use App\ModelLog;
 use Illuminate\Console\Command;
@@ -27,15 +28,20 @@ class Migrate extends Command
         $redis_key = 'migrated_user';
 
         foreach ($users as $user){
-
             if (Redis::SISMEMBER($redis_key, $user)) {
                 Helper::WriteLog($logfile, "用户已经迁移过数据 {$user}");
                 continue;
             }
             Helper::WriteLog($logfile, "开始迁移用户 {$user}");
+
             DB::beginTransaction();
             try {
-                //todo：迁移小包，调用李昊的脚本
+                Helper::WriteLog($logfile, "开始迁移小包 {$user}");
+                $this->call('init:warehouses-storage', [
+                    '--user_id' => $user,
+                ]);
+
+                Helper::WriteLog($logfile, "开始迁移大宗 {$user}");
 
                 // 大宗上架时间追溯
                 $bulkBoxItems = BulkStorageBoxItem::whereHas('commodity', function (Builder $query) use ($user){
@@ -58,7 +64,18 @@ class Migrate extends Command
 
                     // 如果存在 $log，则为大转小
                     if ($log){
-                        $putOnAtBatch = \App\Console\Commands\Charge20_Init\Helper::retrospect($bulkBoxItem->commodity_id, $log->warehouse_id,$bulkBoxItem->created_at);
+                        $commodity_id = null;
+                        if (isset($log->meta['from_commmodity_id'])){
+                            $commodity_id = $log->meta['from_commmodity_id'];
+                        }else{
+                            $commodity = Commodity::firstWhere(['SKU' => $bulkBoxItem->commodity->SKU ]);
+                            if ($commodity){
+                                $commodity_id = $commodity->id;
+                            }else{
+                                \App\Helper::writeLog($logfile, "无法找到对应的小包, {$bulkBoxItem->commodity_id}");
+                            }
+                        }
+                        $putOnAtBatch = \App\Console\Commands\Charge20_Init\Helper::retrospect($commodity_id, $log->warehouse_id,$bulkBoxItem->created_at);
                         if (count($putOnAtBatch) == 0){
                             \App\Helper::writeLog($logfile, "追溯不到小包上架记录, {$bulkBoxItem->commodity_id}");
                         }else{
