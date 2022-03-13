@@ -13,6 +13,7 @@ use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use App\WarehouseStorageRake;
 use App\WarehouseStorageStack;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 class InitWarehousesStorage extends Command
@@ -52,13 +53,12 @@ class InitWarehousesStorage extends Command
         set_time_limit(0);
 
 
+
         \DB::transaction(function () {
             //同步流通区数据
             $res = WarehouseStorageRake::whereNotNull('commodity_id')->orderBy('id', 'asc')->get();
             foreach ($res as $val) {
-
                 //查找warehousesStorage是否有数据
-
                 if ($val->count != NULL) {
                     $storage = WarehousesStorage::where([
                         'commodity_id' => $val->commodity_id,
@@ -72,8 +72,9 @@ class InitWarehousesStorage extends Command
                         ])
                             ->whereNull('commodity_id')
                             ->orderBy('id', 'asc')->first();
-                        $storage->commodity_id =  $val->commodity_id;
-                        $storage->save();
+
+                            $storage->commodity_id =  $val->commodity_id;
+                            $storage->save();
                     }
 
                     /*根据inventory_logs恢复批次数据，按照先进先出原则增减库存数*/
@@ -90,6 +91,8 @@ class InitWarehousesStorage extends Command
                         ->get();
 
                     foreach ($inventoryLogs as $log) {
+
+
                         $storageCommodity = WarehousesStorageCommodity::create([
                             'container_id' => $storage->container_id,
                             'warehouse_id' => $val->warehouse_id,
@@ -99,6 +102,12 @@ class InitWarehousesStorage extends Command
                             'mounted_count' => $log->addQuantity,
                             'commodity_id' => $val->commodity_id
                         ]);
+
+                        //记录迁移日志
+                        $newLog= $log->replicate();
+                        $newLog->storage_area = $storageCommodity->id;
+                        $newLog->remark = '新仓租储位迁移';
+                        $newLog->save();
 
                         Helper::WriteLog(
                             'rake_trans_records',
@@ -122,14 +131,17 @@ class InitWarehousesStorage extends Command
                     foreach ($inventoryLogs as $log) {
                         $deduceQuantity = $log->deduceQuantity;
                         $this->deduceCount($deduceQuantity, $val);
+                        //记录迁移日志
+                        $newLog= $log->replicate();
+                        $newLog->remark = '新仓租储位迁移';
+                        $newLog->save();
                     }
                 }
             }
 
-            // //同步密集区数据
+            //同步密集区数据
             $res = WarehouseStorageStack::whereNotNull('commodity_id')->get();
             foreach ($res as $val) {
-                \Log::info('val:' . var_export($val->toArray(), true));
                 //查找warehousesStorage是否有数据
 
                 if ($val->count != NULL) {
@@ -170,6 +182,13 @@ class InitWarehousesStorage extends Command
                             'commodity_id' => $val->commodity_id
                         ]);
 
+                        //记录迁移日志
+
+                        $newLog= $log->replicate();
+                        $newLog->storage_area = $storageCommodity->id;
+                        $newLog->remark = '新仓租储位迁移';
+                        $newLog->save();
+
                         Helper::WriteLog(
                             'rake_trans_records',
                             "addcount : [old_container_id] " . $val->old_container_id . " [new_container_id] " .  $storage->container_id
@@ -192,6 +211,11 @@ class InitWarehousesStorage extends Command
                     foreach ($inventoryLogs as $log) {
                         $deduceQuantity = $log->deduceQuantity;
                         $this->deduceCount($deduceQuantity, $val);
+
+                        $newLog= $log->replicate();
+                        $newLog->storage_area = $storageCommodity->id;
+                        $newLog->remark = '新仓租储位迁移';
+                        $newLog->save();
                     }
                 }
             }
@@ -212,6 +236,7 @@ class InitWarehousesStorage extends Command
 
         $storageCommodity = $storage->count;
 
+
         $storage->count = $deduceQuantity > $storageCommodity ? 0 : $storageCommodity - $deduceQuantity;
         $storage->save();
 
@@ -220,6 +245,11 @@ class InitWarehousesStorage extends Command
 
          if ($leftCount > 0) {
              return $this->deduceCount($leftCount, $val);
+         }
+
+         if($storage->container->storageCommidty()->sum('count') == 0) {
+            $storage->container->commodity_id = null;
+            $storage->container->save();
          }
     }
 }
