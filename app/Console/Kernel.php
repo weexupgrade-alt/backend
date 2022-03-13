@@ -20,6 +20,7 @@ use App\Console\Commands\Charge20_2\CommonCommodityToBulkTest;
 use App\Console\Commands\Charge20_2\DailyChargeTestCommand2;
 use App\Console\Commands\Charge20_2\PutawayAgain;
 use App\Console\Commands\Charge20_2\ReturnPlanEntryTestCommand;
+use App\Console\Commands\Charge20_Init\Migrate;
 use App\Console\Commands\Charge20_Init\RecoverBulkPutOnAtCommand;
 use App\Console\Commands\Charge20_Init\RecoverPutOnAtCommand;
 use App\Console\Commands\CopyUserStatementRecord;
@@ -158,7 +159,8 @@ class Kernel extends ConsoleKernel
 
         //仓租 2.0 还原上架时间
         RecoverPutOnAtCommand::class,
-        RecoverBulkPutOnAtCommand::class
+        RecoverBulkPutOnAtCommand::class,
+        Migrate::class,
 
     ];
 
