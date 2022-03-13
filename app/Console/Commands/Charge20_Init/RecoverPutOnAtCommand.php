@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands\Charge20_Recover;
+namespace App\Console\Commands\Charge20_Init;
 
 use App\InventoryLog;
 use App\Warehouse;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands\Charge20_Recover;
+namespace App\Console\Commands\Charge20_Init;
 
 use App\BulkStorageBoxItem;
 use App\ModelLog;
@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class RecoverBulkPutOnAtCommand extends Command
 {
-    protected $signature = 'recover:bulk-put-on-at {--before="2022-11-26 12:03:18"}';
+    protected $signature = 'recover:bulk-put-on-at {--before="2022-11-26 12:03:18"} {--user_id=""}';
 
     protected $description = '大宗上架时间还原';
 

@@ -2,7 +2,6 @@
 
 namespace App\Console;
 
-use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Charge20_1\BulkOutboundOrderTestCommand;
 use App\Console\Commands\Charge20_1\ChangeCommodityPutOnDayTestCommand;
 use App\Console\Commands\Charge20_1\CommodityChargeTestCommand;
@@ -21,10 +20,11 @@ use App\Console\Commands\Charge20_2\CommonCommodityToBulkTest;
 use App\Console\Commands\Charge20_2\DailyChargeTestCommand2;
 use App\Console\Commands\Charge20_2\PutawayAgain;
 use App\Console\Commands\Charge20_2\ReturnPlanEntryTestCommand;
-use App\Console\Commands\Charge20_Recover\RecoverBulkPutOnAtCommand;
-use App\Console\Commands\Charge20_Recover\RecoverPutOnAtCommand;
+use App\Console\Commands\Charge20_Init\RecoverBulkPutOnAtCommand;
+use App\Console\Commands\Charge20_Init\RecoverPutOnAtCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
+use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -128,7 +128,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessImageUrl::class,
         Commands\Fixtures\ProcessBulkStorageRecord::class,
         Commands\Fixtures\ProcessAliOrdersCharge::class,
-        Commands\Fixtures\InitWarehousesStorage::class,
+        Commands\Charge20_Init\InitWarehousesStorage::class,
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
         //测试脚本 ，1阶段
