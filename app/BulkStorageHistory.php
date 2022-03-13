@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Services\Charge\Manager\NewBulkStorageHistoryManager;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -57,12 +59,33 @@ class BulkStorageHistory extends Model implements Auditable
         return Carbon::now()->diffInDays($this->held_at) <= static::FREE_DAYS;
     }
 
+    public function isFromCommodity()
+    {
+        return $this->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
+    }
+
+    public function isFromReturn()
+    {
+        return $this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+    }
+
+    public function isFromEntry()
+    {
+        return $this->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY;
+    }
+
     // IChargeable implements
     public function getChargeManager()
     {
-        if (!$this->chargeManager) {
-            $this->chargeManager = new BulkStorageHistoryManager($this);
+        if ($this->chargeManager) {
+            return $this->chargeManager;
         }
+        if ($this->isFromReturn()) {
+            $this->chargeManager = new BulkStorageHistoryManager($this);
+        } else {
+            $this->chargeManager = new NewBulkStorageHistoryManager($this);
+        }
+
         return $this->chargeManager;
     }
 
@@ -70,5 +93,15 @@ class BulkStorageHistory extends Model implements Auditable
     public function getOrderId()
     {
         return null;
+    }
+
+    public function getStorageChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_MONTH
+        );
     }
 }
