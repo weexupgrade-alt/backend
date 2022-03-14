@@ -102,7 +102,8 @@ class InitWarehousesStorage extends Command
                             'count' => $log->addQuantity,
                             'source' => $log->changeMethod,
                             'mounted_count' => $log->addQuantity,
-                            'commodity_id' => $val->commodity_id
+                            'commodity_id' => $val->commodity_id,
+                            'user_id' => $log->user_id
                         ]);
 
                         //记录迁移日志
@@ -181,7 +182,8 @@ class InitWarehousesStorage extends Command
                             'count' => $log->addQuantity,
                             'source' => $log->changeMethod,
                             'mounted_count' => $log->addQuantity,
-                            'commodity_id' => $val->commodity_id
+                            'commodity_id' => $val->commodity_id,
+                            'user_id' => $log->user_id
                         ]);
 
                         //记录迁移日志
