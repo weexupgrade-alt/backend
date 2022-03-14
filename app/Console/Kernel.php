@@ -23,6 +23,7 @@ use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
+use App\Console\Commands\MainSplit\Split0;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -110,6 +111,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessAliOrdersCharge::class,
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
+        Split0::class,
     ];
 
     /**
