@@ -669,13 +669,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
         list($commodityLengh,$commodityWdith, $commodityHeight) = collect([$this->length,$this->width,$this->height])->sortDesc();
 
         foreach ($types as $index => $type) {
-            if ($commodityLengh > $type['length'][0] && $this->length <= $type['length'][1]) {
+            if ($commodityLengh > $type['length'][0] && $commodityLengh <= $type['length'][1]) {
                 $lengthIndex = $index;
             }
-            if ($commodityWdith > $type['width'][0] && $this->width <= $type['width'][1]) {
+            if ($commodityWdith > $type['width'][0] && $commodityWdith <= $type['width'][1]) {
                 $widthIndex = $index;
             }
-            if ($commodityHeight > $type['height'][0] && $this->height <= $type['height'][1]) {
+            if ($commodityHeight > $type['height'][0] && $commodityHeight <= $type['height'][1]) {
                 $heightIndex = $index;
             }
             if ($this->weight > $type['weight'][0] && $this->weight <= $type['weight'][1]) {

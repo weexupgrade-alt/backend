@@ -142,7 +142,10 @@ class InitWarehousesStorage extends Command
             }
 
             //同步密集区数据
-            $res = WarehouseStorageStack::whereNotNull('commodity_id')->get();
+            $res = WarehouseStorageStack::whereNotNull('commodity_id')
+                ->whereHas('commodity', function (Builder $query) use ($user_id){
+                $query->where('user_id', $user_id);
+            })->get();
             foreach ($res as $val) {
                 //查找warehousesStorage是否有数据
 
