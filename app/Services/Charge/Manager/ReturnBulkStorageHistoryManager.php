@@ -51,7 +51,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
 
     private function getWarehouseCode()
     {
-        $warehouse = Warehouse::find($this->meta['warehouse_id']);
+        $warehouse = Warehouse::singleton($this->meta['warehouse_id']);
         return $warehouse->code;
     }
 
