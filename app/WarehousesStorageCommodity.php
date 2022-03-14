@@ -31,13 +31,9 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'user_id'
     ];
 
-    protected $appends = ['user_id'];
 
     const FREE_DAYS = 31;
 
-    public function getUserIdAttribute() {
-        return $this->user_id;
-    }
 
     public function container()
     {
@@ -64,6 +60,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         if (!$current_time) {
             $current_time = Carbon::now();
         }
+
         $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
         return ceil($seconds / 86400);
     }
