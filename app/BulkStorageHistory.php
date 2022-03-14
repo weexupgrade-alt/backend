@@ -2,13 +2,13 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\NewBulkStorageHistoryManager;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\BulkStorageHistoryManager;
 use App\Services\Charge\IChargeable;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use Carbon\Carbon;
 
 class BulkStorageHistory extends Model implements Auditable
@@ -81,9 +81,9 @@ class BulkStorageHistory extends Model implements Auditable
             return $this->chargeManager;
         }
         if ($this->isFromReturn()) {
-            $this->chargeManager = new BulkStorageHistoryManager($this);
+            $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
         } else {
-            $this->chargeManager = new NewBulkStorageHistoryManager($this);
+            $this->chargeManager = new BulkStorageHistoryManager($this);
         }
 
         return $this->chargeManager;
