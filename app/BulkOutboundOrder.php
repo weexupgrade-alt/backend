@@ -1598,13 +1598,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $chargeManager = $this->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge();
-
-            // 推荐奖励
             Helper::WriteLog('charging_queue', '[runCharge] SendMessage OrderId: ' . $this->orderId);
-            $this->user->sendRecommendRewardIfNeeded();
-
-            MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId());
         });
+
+        // 推荐奖励
+        $this->user->sendRecommendRewardIfNeeded();
+        MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId());
 
         Helper::WriteLog('charging_queue', '[runCharge] End OrderId: ' . $this->orderId);
     }

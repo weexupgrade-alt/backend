@@ -48,7 +48,7 @@ class CommodityStorageManager extends ChargeManager
 
     private function getWarehouseCode()
     {
-        $warehouse = Warehouse::find($this->chargeable->warehouse_id);
+        $warehouse = Warehouse::singleton($this->chargeable->warehouse_id);
         return $warehouse->code;
     }
 
