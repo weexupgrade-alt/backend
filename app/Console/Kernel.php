@@ -26,6 +26,7 @@ use App\Console\Commands\Charge20_Init\RecoverPutOnAtCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\GreySplit\Combination;
 use App\Console\Commands\GreySplit\Split0;
 use App\Console\Commands\GreySplit\Split1;
 use App\Console\Commands\GreySplit\Split2_1;
@@ -171,6 +172,7 @@ class Kernel extends ConsoleKernel
         Split2_1::class,
         Split2_2::class,
 
+        Combination::class,
     ];
 
     /**
