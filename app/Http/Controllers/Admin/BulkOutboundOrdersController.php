@@ -40,10 +40,12 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $query->whereHas('items.commodity',
+            $query->whereHas(
+                'items.commodity',
                 function ($q) use ($SKU) {
                     $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
-                });
+                }
+            );
         }
 
         if ($queryDateRange) {
@@ -63,7 +65,6 @@ class BulkOutboundOrdersController extends BaseController
             $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
             return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
-
         } else {
             $orders = $query->orderByRaw("
              CASE state
@@ -83,7 +84,7 @@ class BulkOutboundOrdersController extends BaseController
                 ];
                 $orders->makeHidden($hiddenAttribute);
             }
-            foreach($orders as $order) {
+            foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
                 $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
@@ -380,11 +381,10 @@ class BulkOutboundOrdersController extends BaseController
 
         if ($eventName == 'confirm-tracking') {
             foreach ($order->deliveries as $deliveryIndex => $delivery) {
-                $channel = $delivery->shipping_channel_key;
                 foreach ($delivery->boxes()->get() as $boxIndex => $box) {
-                    // 没填Tracking
                     if (is_null($box->tracking_no)) {
-                        if ($channel == 'truck' && $boxIndex != 0) {
+                        if ($delivery->isTruckChannel() && $boxIndex != 0) {
+                            // 卡车渠道只要求第一个箱子tracking不为空
                         } else {
                             $message = '发货信息' . ($deliveryIndex + 1) . '中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
                             throw new LogicException($message);
