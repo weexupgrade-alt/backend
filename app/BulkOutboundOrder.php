@@ -337,13 +337,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $target = Carbon::now();
                 }
 
-                $datetime = isset($time["date"]) ? $time["date"] : $time;
-                $timezone = isset($time["timezone"]) ? $time["timezone"] : null;
-                $tmp = Carbon::parse($datetime, $timezone);
+                $tmp = Carbon::parse($time);
                 if ($target->isAfter($tmp)) {
                     $target = $tmp;
                 }
             }
+        }
+
+        if ($target) {
+            // 指定时区
+            $target = $target->setTimezone(config('app.timezone'));
         }
 
         return $target;
