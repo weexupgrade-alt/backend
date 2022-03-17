@@ -3,6 +3,8 @@
 namespace App\Services\Charge\Manager;
 
 use App\Exceptions\LogicException;
+use App\Models\ChargeSchedules;
+use App\Services\Charge\Schedule\ScheduleServer;
 use App\User;
 use App\ShippingOrder;
 use App\ChargeDetail;
@@ -17,6 +19,15 @@ class ChargeManager
     public $chargeable = null;
     public $callBeforeFn = null;
     public $callAfterFn = null;
+
+    /**
+     * @var ScheduleServer
+     */
+    protected $scheduleService = null; //当使用扣费计划来配合的时候，才需要
+    /**
+     * @var ChargeSchedules
+     */
+    protected $schedule = null; //当使用扣费计划来配合的时候，才需要
 
     // 默认使用全部收费项
     protected $selectNames = [];
@@ -62,6 +73,35 @@ class ChargeManager
     public function setChargeType($chargeType)
     {
         $this->selectNames = (array) $chargeType;
+    }
+
+    /**
+     * @param ScheduleServer $scheduleService
+     * @return $this
+     */
+    public function setScheduleService(ScheduleServer $scheduleService)
+    {
+        $this->scheduleService = $scheduleService;
+        return $this;
+    }
+
+    /**
+     * @return $this
+     * @throws \Exception
+     */
+    public function bindSchedule()
+    {
+        if (!$this->scheduleService) {
+            throw new \Exception('must set scheduleService first');
+        }
+        $schedule = $this->scheduleService->getSchedule();
+        //TODO 看看有什么需要检查的？
+        $this->schedule = $schedule;
+        return $this;
+    }
+
+    public function isBoundSchedule() {
+        return is_object($this->schedule);
     }
 
     public function setAddtionPriceTable($addtionPriceTable)
@@ -180,6 +220,10 @@ class ChargeManager
         ];
     }
 
+    public function doChargeBefore()
+    {
+    }
+
     public function doChargeSuccess()
     {
     }
@@ -191,6 +235,7 @@ class ChargeManager
 
         // 计扣费前必然执行
         if ($this->callBeforeFn != null) {
+            //TODO callBeforeFn里，检查如果是fromSchedule的，那么一定要验证status是否能够付款等。
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
         }
 
@@ -207,6 +252,9 @@ class ChargeManager
 
             // 保存ChargeDetail
             $this->syncChargeDetails();
+
+            //TODO 里面更新schedule的status, run_at等等。
+            $this->doChargeBefore();
 
             // 尝试扣费
             $this->executeChargeSelected();
@@ -356,6 +404,10 @@ class ChargeManager
 
     public function chargeItemsSelected()
     {
+        if ($this->isBoundSchedule()) {
+            return $this->schedule->chargeItems();
+        }
+
         try {
             if ($this->isPeriodically()) {
                 // 周期收费项数组，异步、多次执行计费
@@ -406,6 +458,10 @@ class ChargeManager
 
     public function priceTable()
     {
+        if ($this->isBoundSchedule()) {
+            return $this->schedule->priceTable();
+        }
+
         $chargeItems = $this->chargeItemsSelected();
 
         $this->priceTable = [
