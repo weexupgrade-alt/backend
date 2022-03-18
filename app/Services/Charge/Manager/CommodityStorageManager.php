@@ -39,6 +39,7 @@ class CommodityStorageManager extends ChargeManager
 
     private function refreshPaidAt()
     {
+        \Log::info('id:' . $this->chargeable->id);
         $storage = WarehousesStorageCommodity::find($this->chargeable->id);
         $storage->last_executed_at = $this->today;
         $storage->last_paid_at = $this->lastPaidAt();
@@ -65,17 +66,17 @@ class CommodityStorageManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
-
-        //        $message = '仓库' . $this->getWarehouseCode() . ' 小包仓租扣费' . $this->chargeable->container->container_id;
-
         return $this->executeAtomicCharge($totalPrice, $this->message, null, null, null, true);
     }
 
     public function doChargeSuccess()
     {
-        $this->refreshPaidAt();
     }
 
+    public function doChargeBefore()
+    {
+        $this->refreshPaidAt();
+    }
 
     public function getStorageCharge()
     {
@@ -86,14 +87,13 @@ class CommodityStorageManager extends ChargeManager
         }
 
 
+
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
             Feishu::sendNotifyText("last_paid_at was executed in 12 hours. " . json_encode([$this->chargeable->id, $lastExecuted]));
             return null;
         }
 
-        //大转小商品有免租期，判断是否在免租期内
-        // $freeDays =  $this->chargeable->source == InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY ? WarehousesStorageCommodity::FREE_DAYS : 0;
         // 开始计仓储费的时间
         $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
 

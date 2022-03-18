@@ -48,6 +48,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
         return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
 
     /**
      * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
