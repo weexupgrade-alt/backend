@@ -26,7 +26,22 @@ class Split2_1 extends Command
         }
 
         $users = explode("\n",Storage::get(config('others.migrate_user_file')));
-        BulkWarehouseStorage::whereNotIn('user_id',$users)->update(['user_id' => null]);
+
+        BulkWarehouseStorage::whereNotNull('user_id') // 用户id 不能为空
+            ->whereNotIn('user_id',$users)
+            ->chunk(1000,function ($items){
+            foreach ($items as $item){
+                $item->user_id = null;
+                $item->save();
+
+                foreach ($item->storageBoxes as $box){
+                    foreach ($box->items as $item){
+                        $item->delete();
+                    }
+                    $box->deleted();
+                }
+            }
+        });
 
         $end = "-----用户大宗储位移除完毕-----\n";
         echo $end;

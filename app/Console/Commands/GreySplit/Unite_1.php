@@ -6,11 +6,11 @@ use App\Helper;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-class Combination extends Command
+class Unite_1 extends Command
 {
-    protected $signature = 'Combination:combination';
+    protected $signature = 'Combination:1_others';
 
-    protected $description = '合并数据回主服务';
+    protected $description = '合并数据回主服务，1-其他表';
 
     private $tables = [
         'account_charge_orders',
@@ -30,14 +30,14 @@ class Combination extends Command
         'bulk_outbound_order_delivery_temp_items',
         'bulk_outbound_orders',
         'bulk_packing_materials',
-        'bulk_storage_box_items',
+//        'bulk_storage_box_items',
         'bulk_storage_box_maps',
-        'bulk_storage_boxes',
-        'bulk_storage_histories',
+//        'bulk_storage_boxes',
+//        'bulk_storage_histories',
         'bulk_warehouse_entries',
         'bulk_warehouse_entry_box_items',
         'bulk_warehouse_entry_boxes',
-        'bulk_warehouse_storages',
+//        'bulk_warehouse_storages',
         'charge_details',
         'commodities',
         'commodity_categories',
@@ -48,11 +48,6 @@ class Combination extends Command
         'import_tasks',
         'inventory_checks',
         'inventory_logs',
-//        'log_request_month_202111',
-//        'log_request_month_202112',
-//        'log_request_month_202201',
-//        'log_request_month_202202',
-//        'log_request_month_202203',
         'manifests',
         'migrations',
         'model_logs',
@@ -94,8 +89,8 @@ class Combination extends Command
         'warehouse_entry_box_items',
         'warehouse_entry_boxes',
         'warehouse_handle_items',
-        'warehouse_storage_rakes',
-        'warehouse_storage_stacks',
+//        'warehouse_storage_rakes',
+//        'warehouse_storage_stacks',
         'warehouses',
         'wx_users',
     ];
@@ -133,7 +128,6 @@ class Combination extends Command
 
             echo "合并表 $table 成功 \n";
             Helper::writeLog(config('others.split_log_name'), "合并表 $table 成功");
-
         }
     }
 }

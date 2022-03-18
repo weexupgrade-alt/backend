@@ -32,6 +32,7 @@ class Split1 extends Command
             $query->whereNotIn('user_id',$users);
         }])->chunk(1000,function ($items){
             foreach ($items as $item){
+                $item->user_id = null;
                 $item->count = 0;
                 $item->save();
             }
@@ -40,7 +41,10 @@ class Split1 extends Command
         //todo: 验证一下会加载进内存吗？不行就要 chunk
         WarehouseStorageStack::whereNotNull('commodity_id')->with(['commodity' =>  function ($query) use ($users) {
             $query->whereNotIn('user_id',$users);
-        }])->update(['count' => 0]);
+        }])->update([
+            'count' => 0,
+            'user_id' => null,
+        ]);
 
 
         $end = "-----用户小包储位释放完毕-----\n";

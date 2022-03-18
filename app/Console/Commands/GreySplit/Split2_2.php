@@ -23,15 +23,23 @@ class Split2_2 extends Command
         echo $start;
         Helper::writeLog(config('others.split_log_name'), $start);
 
+        $release = "2022-03-26 00:00:00";
+
         if (!Storage::exists(config('others.migrate_user_file'))){
             echo "没有找到迁移用户列表文件\n";
             Helper::writeLog(config('others.split_log_name'), "没有找到迁移用户列表文件\n");
             return ;
         }
-
         $users = explode("\n",Storage::get(config('others.migrate_user_file')));
 
-        BulkStorageHistory::whereNotIn($users)->whereNull('released_at')->update(['released_at' => Carbon::now()]);
+        BulkStorageHistory::whereNotNull('user_id')->whereNotIn('user_id',$users)
+            ->whereNull('released_at')->chunk(1000,function ($items) use ($release){
+                foreach ($items as $item){
+                    $item->released_at = $release;
+                    $item->save();
+                }
+            });
+
 
         // 名义库存置为 0
         BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($users) {
