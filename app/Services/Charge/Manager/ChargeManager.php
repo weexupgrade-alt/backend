@@ -95,7 +95,6 @@ class ChargeManager
             throw new \Exception('must set scheduleService first');
         }
         $schedule = $this->scheduleService->getSchedule();
-        //TODO 看看有什么需要检查的？
         $this->schedule = $schedule;
         return $this;
     }
@@ -220,7 +219,18 @@ class ChargeManager
         ];
     }
 
-    public function doChargeBefore()
+    /**
+     * @throws \Throwable
+     */
+    final public function doChargeBefore()
+    {
+        if ($this->isBoundSchedule()) {
+            $this->scheduleService->doChargeBefore();
+        }
+        $this->_doChargeBefore();
+    }
+
+    protected function _doChargeBefore()
     {
     }
 
@@ -228,14 +238,21 @@ class ChargeManager
     {
     }
 
-    // 执行完整的计扣费操作
+    /**
+     * 执行完整的计扣费操作
+     * @param null $chargeType
+     * @throws \Throwable
+     */
     public function doCharge($chargeType = null)
     {
         $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
+        //如果是根据计划执行的扣费，那么先验证下该计划
+        if ($this->isBoundSchedule()) {
+            $this->scheduleService->validDoCharge();
+        }
         // 计扣费前必然执行
         if ($this->callBeforeFn != null) {
-            //TODO callBeforeFn里，检查如果是fromSchedule的，那么一定要验证status是否能够付款等。
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
         }
 
@@ -253,7 +270,7 @@ class ChargeManager
             // 保存ChargeDetail
             $this->syncChargeDetails();
 
-            //TODO 里面更新schedule的status, run_at等等。
+            // 扣费前
             $this->doChargeBefore();
 
             // 尝试扣费

@@ -10,7 +10,7 @@ class ScheduleCommodityStorageDaily extends ScheduleServerDaily
 {
     public static $type = ScheduleServer::TYPE_COMMODITY_STORAGE_DAILY;
 
-    protected static $separateTimePoint = '09:00';
+    protected static $separateTimePoint = '17:00'; //注意时区
 
     /**
      * @var WarehousesStorageCommodity
@@ -24,8 +24,6 @@ class ScheduleCommodityStorageDaily extends ScheduleServerDaily
      */
     protected function init($commodityStorage, $scheduleSymbol)
     {
-        $this->scheduleSymbol = $scheduleSymbol;
-
         if(!$commodityStorage->id) throw new \Exception('commodityStorage no id');
         $this->chargeable = $commodityStorage;
         $this->typeId = $this->chargeable->id;

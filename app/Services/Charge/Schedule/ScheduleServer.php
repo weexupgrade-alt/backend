@@ -8,20 +8,17 @@ use App\Exceptions\ChargeSchedules\ScheduleNotExistsException;
 use App\Models\ChargeSchedules;
 use App\Services\Charge\Manager\ChargeManager;
 use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 
 abstract class ScheduleServer
 {
     CONST TYPE_COMMODITY_STORAGE_DAILY = 'commodity_storage_daily';
-    CONST TYPE_BULK_STORAGE_HISTORY_DAILY = 'bulk_storage_history_daily';
 
     CONST SCHEDULE_TYPE_DAILY = 'daily';
 
     protected static $typesMap = [
         WarehousesStorageCommodity::class => [
             self::TYPE_COMMODITY_STORAGE_DAILY => ScheduleCommodityStorageDaily::class,
-        ],
-        BulkStorageHistory::class => [
-            self::TYPE_BULK_STORAGE_HISTORY_DAILY => ScheduleBulkStorageDaily::class,
         ],
     ];
 
@@ -31,7 +28,7 @@ abstract class ScheduleServer
 
     public static $chargeMangerTerm = null;
 
-    protected static $separateTimePoint = null;
+    protected static $separateTimePoint = null;  //注意时区，现在项目DB里都是北京时间，那这里只能先按北京时区配置
 
     protected $typeId = null;
 
@@ -106,31 +103,36 @@ abstract class ScheduleServer
      */
     protected function createSchedule()
     {
-        $this->validMakeNewSchedule();
+        $this->validCreateSchedule();
 
         $schedule = new ChargeSchedules();
         $schedule->type = static::$type;
         $schedule->type_id = $this->typeId;
         $schedule->schedule_symbol = $this->scheduleSymbol;
-        $schedule->xxx = xxxx;
-        $schedule->xxx = xxxx;
-        $schedule->xxx = xxxx;
-        $schedule->xxx = xxxx;
+        $schedule->status = ChargeSchedules::STATUS_PLANNED;
 
         $chargeManager = $this->getChargeManager();
         $schedule->price_table = $chargeManager->priceTable(); //用这个来扣费
-        $schedule->charge_items = $chargeManager->chargeItemsSelected(); //TODO 用这个来生成ChargeDetail
-        $schedule->status = ChargeSchedules::STATUS_PLANNED;
+        $schedule->charge_items = $chargeManager->chargeItemsSelected(); //用这个来生成ChargeDetail
+
+        //TODO 这里是否需要验证：price_table和charge_items的返回，是否正确等
+        //TODO 对于生成priceTable、chargeItems的时候，怎么判断是否成功？而如果是失败了or出错了，schedule这边应该怎么处理？
+        //TODO 是照样生成且记录错误、还是不生成然后抛错？？（现在manger里面好像不抛错的\弱检查\没有明确的检查函数。业务的检查一定要归到manger这边）
+
+        $this->creatScheduleAttributes($schedule);
+
         $schedule->save();
 
         $this->schedule = $schedule;
         return $this;
     }
 
+    abstract protected function creatScheduleAttributes(ChargeSchedules $schedule);
+
     /**
      * @throws ScheduleExistsException
      */
-    public function validMakeNewSchedule() {
+    public function validCreateSchedule() {
         $existedOne = $this->findExistedSchedule();
         if ($existedOne) {
             throw new ScheduleExistsException('makeSchedule : schedule exists.'.$this->errTail());
@@ -138,6 +140,8 @@ abstract class ScheduleServer
         //TODO 判断时间等，$scheduleSymbol和当前实际时间，是否有较大差异？如果有差异，怎么办？能不能自动补扣？自动补扣可能就被投诉了。
         //TODO 等等各种极端情况，都要问JAMES确认。
         //TODO $this->scheduleSymbol 和当前的时间范围  是否匹配 等验证。可以单独封装一个方法
+
+        //至于扣费标的本身的数据，比如储位里商品count是否>0等，应该是在相关ChargeManger里面判断的
     }
 
     /**
@@ -161,18 +165,18 @@ abstract class ScheduleServer
      * @param $scheduleSymbol
      * @throws \Exception
      */
-    final private function __construct($chargeable, $scheduleSymbol)
+    final protected function __construct($chargeable, string $scheduleSymbol)
     {
+        static::validSymbolFormat($scheduleSymbol);
+        $this->scheduleSymbol = $scheduleSymbol;
+
         $this->init($chargeable, $scheduleSymbol);
         $this->checkInit();
     }
 
-    abstract protected function init($chargeable, $scheduleSymbol);
+    abstract protected static function validSymbolFormat(string $scheduleSymbol);
 
-    /** protected to prevent cloning */
-    protected function __clone()
-    {
-    }
+    abstract protected function init($chargeable, $scheduleSymbol);
 
     /**
      * @throws \Exception
@@ -182,7 +186,11 @@ abstract class ScheduleServer
         if (empty($this->chargeable->user_id)) throw new \Exception('user id can not empty.');
         if (empty($this->typeId)) throw new \Exception('type id can not empty.');
         if (empty($this->warehouseId)) throw new \Exception('warehouse id can not empty.');
-        if (empty($this->scheduleSymbol)) throw new \Exception('scheduleSymbol id can not empty.');
+    }
+
+    /** protected to prevent cloning */
+    final protected function __clone()
+    {
     }
 
     protected function errTail()
@@ -225,24 +233,31 @@ abstract class ScheduleServer
     {
         $provedStatus = [
             ChargeSchedules::STATUS_PLANNED,
-            ChargeSchedules::STATUS_FAILED,
+            ChargeSchedules::STATUS_CHARGE_FAILED,
         ];
         if (!in_array($this->schedule->status, $provedStatus)) {
             throw new \Exception('schedule status failed while doCharge.'.$this->errTail());
         }
-        //TODO 在ChargeManager里面再检查一些，现有的或者其它的。比如schedule的type和scheduleService的type是否匹配之类？
+        //TODO 再检查一些，现有的或者其它的。(再想想有没有)
     }
 
     /**
-     * @throws \Exception
+     * @throws \Throwable
      */
     public function doCharge()
     {
         $this->getChargeManager()->bindSchedule()->doCharge(static::$chargeMangerTerm);
     }
 
+    /**
+     * @throws \Exception
+     */
     public function doChargeBefore()
     {
-        //TODO 更新schedule的status, run_at等等。
+        $this->validDoCharge();
+
+        $this->schedule->status = ChargeSchedules::STATUS_CHARGED;
+        $this->schedule->run_at = Carbon::now();
+        $this->schedule->save();
     }
 }
