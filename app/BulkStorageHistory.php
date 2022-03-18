@@ -95,14 +95,13 @@ class BulkStorageHistory extends Model implements Auditable
         return null;
     }
 
-    public function getStorageBusySeasonAddtionChargeDiscount($path)
+    public function getStorageBusySeasonAddtionChargeDiscount()
     {
         return $this->user->getDiscount(
             $this->container->warehouse_id,
             UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_CARGO,
-            $path
+            UserPanelService::MODE_DEFAULT
         );
     }
 

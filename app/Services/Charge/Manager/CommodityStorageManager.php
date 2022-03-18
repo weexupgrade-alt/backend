@@ -195,7 +195,7 @@ class CommodityStorageManager extends ChargeManager
         }
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
-                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount('CommodityType.PutOnDays'),
+                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
                 'operator' => "*"
             ],
         ]);

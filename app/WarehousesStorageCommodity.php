@@ -120,14 +120,13 @@ class WarehousesStorageCommodity extends Model implements Auditable
         return $this->chargeManager;
     }
 
-    public function getStorageBusySeasonAddtionChargeDiscount($path)
+    public function getStorageBusySeasonAddtionChargeDiscount()
     {
         return $this->user->getDiscount(
             $this->container->warehouse_id,
             UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
             UserPanelService::TYPE_COMMODITY,
-            UserPanelService::MODE_BY_CARGO,
-            $path
+            UserPanelService::MODE_DEFAULT
         );
     }
 
