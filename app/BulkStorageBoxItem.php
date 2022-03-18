@@ -138,4 +138,27 @@ class BulkStorageBoxItem extends Model implements Auditable
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
+
+    public function getStorageChargeDiscount($path, $isTransport = false)
+    {
+        $name = $isTransport ? UserPanelService::NAME_TRANSPORT_STORAGE : UserPanelService::NAME_STORAGE;
+        $discount =  $this->commodity->user->getDiscount(
+            $this->container->warehouse_id,
+            $name,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_CARGO,
+            $path
+        );
+        return $discount;
+    }
+
+    public function getStorageBusySeasonAddtionChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
 }
