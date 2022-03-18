@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -78,10 +79,21 @@ class BulkStorageBoxItem extends Model implements Auditable
     */
     public function getCurrentPrice()
     {
+        $commodityType = $this->commodity->getCommodityType();
+
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig(
+            $this->commodity->user_id,
+            $this->box->container->warehouse_id,
+            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            'price_table'
+        ) ?: [];
+        $panelConfig = collect($panelConfig)->filter()->all();
+
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
         $priceTable = Helper::readCsv($priceTableFilePath);
-        $commodityType = $this->commodity->getCommodityType();
 
         foreach ($priceTable as $record) {
             $dayRange = $record['days'];
@@ -89,9 +101,7 @@ class BulkStorageBoxItem extends Model implements Auditable
             $mather = new RangeMatcher($dayRange);
 
             if ($mather->matching($this->putOnDays())) {
-
                 try {
-
                     $commodityType = trim(strtolower($commodityType));
                     $originPrice = $record[$commodityType] ?? $record[$commodityType];
                     return $originPrice;
@@ -102,5 +112,4 @@ class BulkStorageBoxItem extends Model implements Auditable
         }
         return 0;
     }
-
 }

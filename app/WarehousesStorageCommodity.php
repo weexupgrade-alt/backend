@@ -16,7 +16,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-
     protected $fillable = [
         'container_id',
         'count',
@@ -32,9 +31,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'user_id'
     ];
 
-
     const FREE_DAYS = 31;
-
 
     public function container()
     {
@@ -52,7 +49,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
     {
         return $this->belongsTo(User::class, 'user_id');
     }
-
 
     /**
      * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
@@ -76,13 +72,23 @@ class WarehousesStorageCommodity extends Model implements Auditable
      */
     public function getCurrentPrice()
     {
-
         //获取货物类型
         $commodityType = $this->commodity->getCommodityType();
 
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig(
+            $this->user_id,
+            $this->warehouse_id,
+            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            'price_table'
+        ) ?: [];
+        $panelConfig = collect($panelConfig)->filter()->all();
+
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
-        $priceTable = Helper::readCsv($priceTableFilePath);
+        $priceTable = array_merge(Helper::readCsv($priceTableFilePath), $panelConfig);
+
         foreach ($priceTable as $record) {
             $dayRange = $record['days'];
             $mather = new RangeMatcher($dayRange);

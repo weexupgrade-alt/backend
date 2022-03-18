@@ -127,15 +127,21 @@ class UserPanelService
         return $this->request("User", "GET", "/users/{$userId}", [], "data", []);
     }
 
-    public function getVendorConfig($userId, $warehouseId, $name, $mode = "shipping")
+    public function getVendorConfig($userId, $warehouseId, $name, $mode = "shipping", $path = null)
     {
-        return $this->request("Vendors", "GET", "/vendors/u/{$userId}", [
+        $config = $this->request("Vendors", "GET", "/vendors/u/{$userId}", [
             "query" => [
                 "warehouse_id" => $warehouseId,
                 "name" => $name,
                 "mode" => $mode,
             ],
         ], "data.0.config", []);
+
+        if ($config && $path) {
+            $config = Arr::get($config, $path, null);
+        }
+
+        return $config;
     }
 
     public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
