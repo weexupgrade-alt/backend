@@ -91,8 +91,6 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function getStorageCharge()
     {
-
-
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
 
@@ -101,12 +99,13 @@ class BulkStorageBoxItemManager extends ChargeManager
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间(免租期通过price table 控制)
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
+        $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
 
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
         $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
 
         $containerId = $this->chargeable->container_id;
+
         $divInHours = $this->lastPaidAt()->diffInHours($startPaidAt) % (15 * 24);
 
         $logMeta = [
@@ -136,23 +135,14 @@ class BulkStorageBoxItemManager extends ChargeManager
         $charge = 0;
         $isTransport = $this->chargeable->currentContainer()->type == 'transport_truck' || $this->chargeable->currentContainer()->type == 'transport_box';
 
-
         //获取货物类型
         $commodityType =  $this->chargeable->commodity->getCommodityType();
         //库龄
         $putOndays =  $this->chargeable->putOnDays();
 
+
         //转运大宗储位，仓租按箱收取，即每箱固定N美金(暂定为一箱0.1美金)
         if ($isTransport) {
-            $charge = 0.1;
-            $calc_process = [
-                'type' => $this->chargeable->currentContainer()->type,
-                'boxIds' => $this->chargeable->box_id
-            ];
-
-
-            Helper::writeLog("charge-20-test-log", "大宗转运仓租：类型{$this->chargeable->currentContainer()->type}" . "箱子:{$this->chargeable->box_id}" . ", 仓租:{$charge}, 储位详情：" . json_encode($this->chargeable));
-        } else {
             $calc_process = [];
 
             //库存数
@@ -164,13 +154,13 @@ class BulkStorageBoxItemManager extends ChargeManager
             $totalVolume = ceil($volume * $count); //计算总体积 ，不足1立方米的按1立方米算
 
             $originPrice = $this->chargeable->getCurrentPrice();
+
+
             $todayCharge = round($originPrice * $totalVolume, 2);
 
             Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId . '[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . $todayCharge);
 
-            //获取折扣
-            $storageDiscount = $this->chargeable->getStorageChargeDiscount('CommodityType.PutOnDays', $isTransport);
-            $todayCharge =  $storageDiscount > 0 ? $todayCharge *  $storageDiscount : $todayCharge;
+
 
             $charge += $todayCharge;
 
@@ -218,12 +208,7 @@ class BulkStorageBoxItemManager extends ChargeManager
     {
         $charge = 0;
 
-        $isTransport = $this->chargeable->currentContainer()->type == 'transport_truck' || $this->chargeable->currentContainer()->type == 'transport_box';
-        if ($isTransport) {
-            $originPrice = 0.1;
-        }else {
-            $originPrice =  $this->chargeable->getCurrentPrice();
-        }
+        $originPrice =  $this->chargeable->getCurrentPrice();
 
         //如果originPrice等于0表示商品出于免租期，不收取旺季附加费
         if ($originPrice > 0 && ($this->today >= $this->busyTime[0]  && $this->today <= $this->busyTime[1])) {

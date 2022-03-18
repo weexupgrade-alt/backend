@@ -91,6 +91,7 @@ class BulkStorageBoxItem extends Model implements Auditable
     */
     public function getCurrentPrice()
     {
+
         $commodityType = $this->commodity->getCommodityType();
 
         $service = app('user_panel');
@@ -143,7 +144,7 @@ class BulkStorageBoxItem extends Model implements Auditable
     {
         $name = $isTransport ? UserPanelService::NAME_TRANSPORT_STORAGE : UserPanelService::NAME_STORAGE;
         $discount =  $this->commodity->user->getDiscount(
-            $this->container->warehouse_id,
+            $this->box->container->warehouse_id,
             $name,
             UserPanelService::TYPE_BULK_COMMODITY,
             UserPanelService::MODE_BY_CARGO,
@@ -154,8 +155,8 @@ class BulkStorageBoxItem extends Model implements Auditable
 
     public function getStorageBusySeasonAddtionChargeDiscount()
     {
-        return $this->user->getDiscount(
-            $this->container->warehouse_id,
+        return $this->commodity->user->getDiscount(
+            $this->box->container->warehouse_id,
             UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
             UserPanelService::TYPE_BULK_COMMODITY,
             UserPanelService::MODE_DEFAULT
