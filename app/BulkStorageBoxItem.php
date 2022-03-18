@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\Charge\Manager\BulkStorageBoxItemManager;
 use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,8 @@ class BulkStorageBoxItem extends Model implements Auditable
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
+    private $chargeManager = null;
+
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
@@ -28,7 +31,10 @@ class BulkStorageBoxItem extends Model implements Auditable
         'mounted_count',
         'tracking_id',
         'commodity_type',
-        'put_on_at'
+        'put_on_at',
+        'last_executed_at',
+        'last_paid_at',
+        'next_paid_at',
     ];
 
     public function box()
@@ -56,6 +62,12 @@ class BulkStorageBoxItem extends Model implements Auditable
         }
 
         return $this->box->container->container_id;
+    }
+
+    public function getUserIdAttribute()
+    {
+
+        return $this->commodity->user_id;
     }
 
     /**
@@ -111,5 +123,19 @@ class BulkStorageBoxItem extends Model implements Auditable
             }
         }
         return 0;
+    }
+
+
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new BulkStorageBoxItemManager($this);
+        }
+        return $this->chargeManager;
+    }
+
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
 }

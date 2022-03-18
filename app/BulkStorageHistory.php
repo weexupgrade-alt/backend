@@ -82,8 +82,6 @@ class BulkStorageHistory extends Model implements Auditable
         }
         if ($this->isFromReturn()) {
             $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
-        } else {
-            $this->chargeManager = new BulkStorageHistoryManager($this);
         }
 
         return $this->chargeManager;

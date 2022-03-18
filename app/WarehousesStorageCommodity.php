@@ -32,6 +32,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
     ];
 
     const FREE_DAYS = 31;
+    private $chargeManager = null;
 
     public function container()
     {
