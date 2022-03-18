@@ -66,7 +66,7 @@ class CommodityStorageManager extends ChargeManager
     {
         $totalPrice = $this->totalPrice();
 
-//        $message = '仓库' . $this->getWarehouseCode() . ' 小包仓租扣费' . $this->chargeable->container->container_id;
+        //        $message = '仓库' . $this->getWarehouseCode() . ' 小包仓租扣费' . $this->chargeable->container->container_id;
 
         return $this->executeAtomicCharge($totalPrice, $this->message, null, null, null, true);
     }
@@ -123,7 +123,7 @@ class CommodityStorageManager extends ChargeManager
 
         //体积换算
         $originVolume = sprintf("%f", $commodity->volume('m', 4)); //体积换算 cm转换成m. 精度取小数4位
-        $volume = ceil($originVolume *1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
+        $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
 
         $originPrice = $this->chargeable->getCurrentPrice();
 
@@ -143,10 +143,10 @@ class CommodityStorageManager extends ChargeManager
             'width' => $commodity->width,
             'height' => $commodity->height,
             'length_m' => (new DimensionConverter($commodity->length, 'cm'))->getDimensionInUnit('m', 4),
-            'width_m'  =>(new DimensionConverter($commodity->width, 'cm'))->getDimensionInUnit('m', 4),
-            'height_m'  =>(new DimensionConverter($commodity->height, 'cm'))->getDimensionInUnit('m', 4),
+            'width_m'  => (new DimensionConverter($commodity->width, 'cm'))->getDimensionInUnit('m', 4),
+            'height_m'  => (new DimensionConverter($commodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'count' => $this->chargeable->count,
-            'originVolume' => sprintf("%f",$originVolume),
+            'originVolume' => sprintf("%f", $originVolume),
             'volume' => $volume,
             'totalVolume' =>  $totalVolume,
             'originPrice' => $originPrice,
@@ -154,7 +154,7 @@ class CommodityStorageManager extends ChargeManager
             'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000) = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
         ];
 
-        Helper::writeLog("charge-20-test-log", "小包: {$commodity->SKU}". $this->message . "计费明细:" . json_encode($calc_process, JSON_UNESCAPED_SLASHES));
+        Helper::writeLog("charge-20-test-log", "小包: {$commodity->SKU}" . $this->message . "计费明细:" . json_encode($calc_process, JSON_UNESCAPED_SLASHES));
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
@@ -170,7 +170,8 @@ class CommodityStorageManager extends ChargeManager
      *
      * @return void
      */
-    public function extraCharge() {
+    public function extraCharge()
+    {
         $commodity = $this->chargeable->commodity;
 
         $originPrice = $this->chargeable->getCurrentPrice();
@@ -181,19 +182,19 @@ class CommodityStorageManager extends ChargeManager
 
         //体积换算
         $originVolume = sprintf("%f", $commodity->volume('m', 4)); //体积换算 cm转换成m. 精度取小数4位
-        $volume = ceil($originVolume *1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
+        $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
 
         $count = $this->chargeable->count;
         //计算总体积 ，不足1立方米的按1立方米算
         $totalVolume = ceil($volume * $count);
 
         $charge = $this->isBusy == true ? round(0.1 * $totalVolume, 2) : 0;
-        if (Str::contains($commodity->SKU, 'STORAGE_20_TEST_')){
-            Helper::writeLog("charge-20-test-log", "小包：{$commodity->SKU}".  "体积：{$totalVolume}, 数量:{$this->chargeable->count} 旺季附加费:" . $charge);
+        if (Str::contains($commodity->SKU, 'STORAGE_20_TEST_')) {
+            Helper::writeLog("charge-20-test-log", "小包：{$commodity->SKU}" .  "体积：{$totalVolume}, 数量:{$this->chargeable->count} 旺季附加费:" . $charge);
         }
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
-                'value' => $this->chargeable->getStorageChargeDiscount(),
+                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
                 'operator' => "*"
             ],
         ]);

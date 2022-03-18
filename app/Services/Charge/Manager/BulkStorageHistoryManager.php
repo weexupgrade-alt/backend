@@ -163,7 +163,7 @@ class BulkStorageHistoryManager extends ChargeManager
                 $count = $item->mounted_count;
 
                 //体积换算
-                $originVolume = sprintf("%f", $item->commodity->volume('m', 4));//体积换算 cm转换成m. 精度取小数4位
+                $originVolume = sprintf("%f", $item->commodity->volume('m', 4)); //体积换算 cm转换成m. 精度取小数4位
                 $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
                 $totalVolume = ceil($volume * $count); //计算总体积 ，不足1立方米的按1立方米算
 
@@ -195,21 +195,15 @@ class BulkStorageHistoryManager extends ChargeManager
                 //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
                 $this->newMessage[$item->commodity->id] = "{$item->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$item->mounted_count},仓租{$charge}";
                 if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_')) {
-                    Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}" . $this->newMessage[$item->commodity->id] . ", 仓租计费明细:" . json_encode($calc_process,JSON_UNESCAPED_SLASHES));
+                    Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}" . $this->newMessage[$item->commodity->id] . ", 仓租计费明细:" . json_encode($calc_process, JSON_UNESCAPED_SLASHES));
                 }
             }
         }
 
-        $discountPerItem = $this->chargeable->getStorageChargeDiscount();
-        $operator = $discountPerItem > 0 ? "+"  : "-";
-        $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
-
-        // $charge = 1 * $this->costTerm;
-        // $discount = $discountPerItem * $this->costTerm;
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
-                'value' => $discountPerItem,
-                'operator' => $operator
+                'value' => $this->chargeable->getStorageChargeDiscount(),
+                'operator' => "*"
             ],
             'calc_process' => $calc_process //计算过程的中间值
         ]);
@@ -231,7 +225,7 @@ class BulkStorageHistoryManager extends ChargeManager
             //如果originPrice等于0表示商品出于免租期，不收取旺季附加费
             if ($originPrice > 0) {
                 //体积换算
-                $originVolume = sprintf("%f", $item->commodity->volume('m', 4));//体积换算 cm转换成m. 精度取小数4位
+                $originVolume = sprintf("%f", $item->commodity->volume('m', 4)); //体积换算 cm转换成m. 精度取小数4位
                 $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
                 $totalVolume = ceil($volume * $item->mounted_count); //计算总体积 ，不足1立方米的按1立方米算
 
@@ -243,13 +237,11 @@ class BulkStorageHistoryManager extends ChargeManager
             if (Str::contains($item->commodity->SKU, 'STORAGE_20_BULK_TEST_')) {
                 Helper::writeLog("charge-20-test-log", "大宗：{$item->commodity->SKU}" .  "体积：{$totalVolume}, 数量:{$item->mounted_count} 旺季附加费:" . $busyCharge);
             }
-
-
         }
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
-                'value' => $this->chargeable->getStorageChargeDiscount(),
+                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
                 'operator' => "*"
             ]
         ]);

@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -68,7 +69,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
     /*
      * 根据当前库龄，及货物类型，到价格表中查找当天单价
      */
-    public function getCurrentPrice(){
+    public function getCurrentPrice()
+    {
 
         //获取货物类型
         $commodityType = $this->commodity->getCommodityType();
@@ -107,9 +109,23 @@ class WarehousesStorageCommodity extends Model implements Auditable
         return $this->chargeManager;
     }
 
+    public function getStorageBusySeasonAddtionChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_BY_CARGO
+        );
+    }
+
     public function getStorageChargeDiscount()
     {
-        //TODO 对接面板获取折扣信息
-        return 1;
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_BY_CARGO
+        );
     }
 }

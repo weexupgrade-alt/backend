@@ -25,6 +25,8 @@ class UserPanelService
     const NAME_HANDLE = "handle";
     const NAME_PACKING = "packing";
     const NAME_STORAGE = "storage";
+    const NAME_TRANSPORT_STORAGE = "transport_storage";
+    const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
     const NAME_CHANGE_BARCODE = "change_barcode";
     const NAME_PICKUP_SELF = "pickup_self";
 
@@ -32,6 +34,8 @@ class UserPanelService
     const MODE_BY_MONTH = "by_month";
     const MODE_BY_VENDOR = "by_vendor";
     const MODE_BY_CARGO = "by_cargo";
+
+    const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
 
     const TYPE_COMMODITY = "commodity";
     const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
@@ -123,12 +127,12 @@ class UserPanelService
         return $this->request("User", "GET", "/users/{$userId}", [], "data", []);
     }
 
-    public function getVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = "shipping")
+    public function getVendorConfig($userId, $warehouseId, $name, $mode = "shipping")
     {
         return $this->request("Vendors", "GET", "/vendors/u/{$userId}", [
             "query" => [
                 "warehouse_id" => $warehouseId,
-                "name" => $shippingChannelKey,
+                "name" => $name,
                 "mode" => $mode,
             ],
         ], "data.0.config", []);
