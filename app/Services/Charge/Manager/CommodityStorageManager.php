@@ -157,7 +157,8 @@ class CommodityStorageManager extends ChargeManager
         Helper::writeLog("charge-20-test-log", "小包: {$commodity->SKU}" . $this->message . "计费明细:" . json_encode($calc_process, JSON_UNESCAPED_SLASHES));
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
-                'value' => $this->chargeable->getStorageChargeDiscount(),
+                // TODO 每个产品的库龄和货型单独算折扣
+                'value' => $this->chargeable->getStorageChargeDiscount('CommodityType.PutOnDays'),
                 'operator' => "*"
             ],
             'calc_process' => $calc_process
@@ -194,7 +195,7 @@ class CommodityStorageManager extends ChargeManager
         }
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
-                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
+                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount('CommodityType.PutOnDays'),
                 'operator' => "*"
             ],
         ]);

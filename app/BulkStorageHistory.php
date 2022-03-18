@@ -95,17 +95,18 @@ class BulkStorageHistory extends Model implements Auditable
         return null;
     }
 
-    public function getStorageBusySeasonAddtionChargeDiscount()
+    public function getStorageBusySeasonAddtionChargeDiscount($path)
     {
         return $this->user->getDiscount(
             $this->container->warehouse_id,
             UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_CARGO
+            UserPanelService::MODE_BY_CARGO,
+            $path
         );
     }
 
-    public function getStorageChargeDiscount($isTransport = false)
+    public function getStorageChargeDiscount($path, $isTransport = false)
     {
         $name = $isTransport ? UserPanelService::NAME_TRANSPORT_STORAGE : UserPanelService::NAME_STORAGE;
 
@@ -113,7 +114,8 @@ class BulkStorageHistory extends Model implements Auditable
             $this->container->warehouse_id,
             $name,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_CARGO
+            UserPanelService::MODE_BY_CARGO,
+            $path
         );
     }
 }

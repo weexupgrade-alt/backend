@@ -143,9 +143,10 @@ class BulkStorageHistoryManager extends ChargeManager
         Helper::WriteLog('bulk-storage-charge', json_encode($logMeta));
 
         $charge = 0;
+        $isTransport = $this->chargeable->type == 'transport_truck' || $this->chargeable->type == 'transport_box';
 
         //转运大宗储位，仓租按箱收取，即每箱固定N美金(暂定为一箱0.1美金)
-        if ($this->chargeable->type == 'transport_truck' || $this->chargeable->type == 'transport_box') {
+        if ($isTransport) {
             $boxIds = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
                 return $item->mounted_count >= 0;
             })->groupBy("box_id")->count();
@@ -208,7 +209,8 @@ class BulkStorageHistoryManager extends ChargeManager
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
-                'value' => $this->chargeable->getStorageChargeDiscount(),
+                // TODO 每个产品的库龄和货型单独算折扣
+                'value' => $this->chargeable->getStorageChargeDiscount('CommodityType.PutOnDays', $isTransport),
                 'operator' => "*"
             ]
         ]);
@@ -246,7 +248,7 @@ class BulkStorageHistoryManager extends ChargeManager
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
-                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
+                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount('CommodityType.PutOnDays'),
                 'operator' => "*"
             ]
         ]);
