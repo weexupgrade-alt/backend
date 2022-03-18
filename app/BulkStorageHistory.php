@@ -80,10 +80,9 @@ class BulkStorageHistory extends Model implements Auditable
         if ($this->chargeManager) {
             return $this->chargeManager;
         }
+
         if ($this->isFromReturn()) {
             $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
-        } else {
-            $this->chargeManager = new BulkStorageHistoryManager($this);
         }
 
         return $this->chargeManager;
@@ -95,13 +94,26 @@ class BulkStorageHistory extends Model implements Auditable
         return null;
     }
 
-    public function getStorageChargeDiscount()
+    public function getStorageBusySeasonAddtionChargeDiscount()
     {
         return $this->user->getDiscount(
             $this->container->warehouse_id,
-            UserPanelService::NAME_STORAGE,
+            UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_MONTH
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    public function getStorageChargeDiscount($path, $isTransport = false)
+    {
+        $name = $isTransport ? UserPanelService::NAME_TRANSPORT_STORAGE : UserPanelService::NAME_STORAGE;
+
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            $name,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_CARGO,
+            $path
         );
     }
 }

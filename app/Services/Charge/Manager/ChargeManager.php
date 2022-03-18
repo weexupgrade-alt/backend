@@ -184,6 +184,10 @@ class ChargeManager
     {
     }
 
+    public function doChargeBefore()
+    {
+    }
+
     // 执行完整的计扣费操作
     public function doCharge($chargeType = null)
     {
@@ -207,6 +211,8 @@ class ChargeManager
 
             // 保存ChargeDetail
             $this->syncChargeDetails();
+
+
 
             // 尝试扣费
             $this->executeChargeSelected();

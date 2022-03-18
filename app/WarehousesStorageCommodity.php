@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
-
 
     protected $fillable = [
         'container_id',
@@ -31,13 +31,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'user_id'
     ];
 
-    protected $appends = ['user_id'];
-
     const FREE_DAYS = 31;
-
-    public function getUserIdAttribute() {
-        return $this->user_id;
-    }
+    private $chargeManager = null;
 
     public function container()
     {
@@ -51,6 +46,10 @@ class WarehousesStorageCommodity extends Model implements Auditable
         return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     /**
      * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
@@ -64,6 +63,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         if (!$current_time) {
             $current_time = Carbon::now();
         }
+
         $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
         return ceil($seconds / 86400);
     }
@@ -71,14 +71,25 @@ class WarehousesStorageCommodity extends Model implements Auditable
     /*
      * 根据当前库龄，及货物类型，到价格表中查找当天单价
      */
-    public function getCurrentPrice(){
-
+    public function getCurrentPrice()
+    {
         //获取货物类型
         $commodityType = $this->commodity->getCommodityType();
 
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig(
+            $this->user_id,
+            $this->warehouse_id,
+            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            'price_table'
+        ) ?: [];
+        $panelConfig = collect($panelConfig)->filter()->all();
+
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
-        $priceTable = Helper::readCsv($priceTableFilePath);
+        $priceTable = array_merge(Helper::readCsv($priceTableFilePath), $panelConfig);
+
         foreach ($priceTable as $record) {
             $dayRange = $record['days'];
             $mather = new RangeMatcher($dayRange);
@@ -110,9 +121,24 @@ class WarehousesStorageCommodity extends Model implements Auditable
         return $this->chargeManager;
     }
 
-    public function getStorageChargeDiscount()
+    public function getStorageBusySeasonAddtionChargeDiscount()
     {
-        //TODO 对接面板获取折扣信息
-        return 1;
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    public function getStorageChargeDiscount($path)
+    {
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_BY_CARGO,
+            $path
+        );
     }
 }

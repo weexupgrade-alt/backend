@@ -258,15 +258,34 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->orderBy('numeric_container_id', 'asc');
 
 
-        if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
+        if ($storageType == self::TYPE_TRUCK) {
             // 卡车储位，每个卡板占一个储位，每次都分配一个新的储位
             $container = $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
         }
 
-        if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {
+        //如果是转运的头程，不管是不是卡车批次，都只分配一个储位
+        if($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRANSPORT_BOX) {
+
             if ($storageType == self::TYPE_TRANSPORT_BOX && $source != self::SOURCE_WAREHOUSE_ENTRY) {
                 throw new InventoryException('Invalid transport box source.');
             }
+
+            $tracking = $box->trackingNumber();
+            $existsContainerQuery = clone $containerQuery;
+            $existsContainer = $existsContainerQuery
+                ->withCount('storageBoxes')
+                ->whereHas('storageBoxes', function ($query) use ($tracking) {
+                    return $query->where('tracking_no', $tracking);
+                })
+                ->get()
+                ->first();
+
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
+
+        }
+
+        if ($storageType == self::TYPE_BOX) {
+
 
             $existsContainerQuery = clone $containerQuery;
             $existsContainerQuery = $existsContainerQuery
@@ -313,7 +332,9 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->first();
             }
 
+
             $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
+
         }
 
         if (is_null($container)) {

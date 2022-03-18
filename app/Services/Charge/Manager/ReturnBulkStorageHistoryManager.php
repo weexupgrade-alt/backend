@@ -85,7 +85,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
             $chargeable->container->warehouse_id,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_MONTH
+            UserPanelService::MODE_BY_CARGO
         );
     }
 

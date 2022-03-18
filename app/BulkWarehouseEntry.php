@@ -52,17 +52,28 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
-
         $tempResult = $this->mapBoxesByPrimaryId($boxItems, true);
+        $warehouseBoxes = [];
+
+        //如果是转运，则储位箱数要与头程一致，不在拆分
+        if($isTransport) {
+
+            foreach ($tempResult['boxMap'] as $box) {
+                $warehouseBoxes[] = $this->buildBulkWarehouseBox($box, true, $isTransport);
+            }
+
+            return $warehouseBoxes;
+        }
+
 
         $itemCollect = $tempResult['boxMap'];
         $planTotalItemsCount = $tempResult['totalCount'];
 
-        // // 货物按照卡板平均分配
-        // if ($planTotalItemsCount < $arrivedTruckCount) {
-        //     // 卡车批次货物总数不能比卡板数小，否则不够分
-        //     throw new LogicException("Items total count must greater than arrived count.");
-        // }
+        // 货物按照卡板平均分配
+        if ($planTotalItemsCount < $arrivedTruckCount) {
+            // 卡车批次货物总数不能比卡板数小，否则不够分
+            throw new LogicException("Items total count must greater than arrived count.");
+        }
 
         $arrivedItemsCountPerBox = ceil($planTotalItemsCount / $arrivedTruckCount);
         $tempBoxItemMap = [];
@@ -81,7 +92,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                         $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = 0;
                     }
                     // 构造出来被装填的箱子剩余可用空间
-                    $boxSpaceLeft = $isTransport == true ? $commodityCount - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum() : $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
+                    $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
 
                     if (!in_array($boxPrimaryId, $tempBoxItemMap[$boxLoopKey]['entryBoxIds'])) {
                         $tempBoxItemMap[$boxLoopKey]['entryBoxIds'][] = $boxPrimaryId;
@@ -103,12 +114,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
         \App\Helper::writeLog('debug', json_encode($tempBoxItemMap));
 
-        $warehouseBoxes = [];
         foreach ($tempBoxItemMap as $boxItems) {
             $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, true, $isTransport);
         }
-
-
         return $warehouseBoxes;
     }
 
@@ -141,7 +149,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     private function buildBulkWarehouseBox($box, $isTruck, $isTransport): BulkWarehouseBox
     {
         $barcodes = [];
-
         foreach ($box['items'] as $commodityId => $count) {
             $barcodes[] = [
                 'barcode' => BulkCommodity::find($commodityId)->barCode,
