@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -45,6 +46,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
+
+    public function user() {
+        return $this->belongsTo(User::class, 'user_id');
+
     }
 
 
@@ -109,7 +115,12 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
     public function getStorageChargeDiscount()
     {
-        //TODO 对接面板获取折扣信息
-        return 1;
+
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_BY_CARGO
+        );
     }
 }

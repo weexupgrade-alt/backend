@@ -77,10 +77,17 @@ class BulkStorageHistoryManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
     }
 
-    public function doChargeSuccess()
+    public function doChargeBefore()
     {
         $this->refreshPaidAt();
     }
+
+    public function doChargeSuccess()
+    {
+
+    }
+
+
 
     public function getStorageCharge()
     {
@@ -200,18 +207,11 @@ class BulkStorageHistoryManager extends ChargeManager
             }
         }
 
-        $discountPerItem = $this->chargeable->getStorageChargeDiscount();
-        $operator = $discountPerItem > 0 ? "+"  : "-";
-        $discountPerItem = $discountPerItem !== null ? abs($discountPerItem) : null;
-
-        // $charge = 1 * $this->costTerm;
-        // $discount = $discountPerItem * $this->costTerm;
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
-                'value' => $discountPerItem,
-                'operator' => $operator
-            ],
-            'calc_process' => $calc_process //计算过程的中间值
+                'value' => $this->chargeable->getStorageChargeDiscount(),
+                'operator' => "*"
+            ]
         ]);
     }
 

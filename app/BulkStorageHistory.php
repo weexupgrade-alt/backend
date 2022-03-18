@@ -101,7 +101,7 @@ class BulkStorageHistory extends Model implements Auditable
             $this->container->warehouse_id,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_MONTH
+            UserPanelService::MODE_BY_CARGO
         );
     }
 }
