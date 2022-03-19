@@ -157,10 +157,14 @@ class BulkOutboundOrdersController extends BaseController
 
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
-                        if ($storageItem->count <= 0) {
+                        $box = $storageItem->box;
+                        $container = $box->container;
+
+                        if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
                             continue;
                         }
-                        $storageItems .= $storageItem->box->tracking_no . ':' . $storageItem->box->container->container_id . ':' . $storageItem->count . '; ';
+
+                        $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
                     }
                     $item->storage_infos = $storageItems;
                 });
@@ -381,10 +385,11 @@ class BulkOutboundOrdersController extends BaseController
 
         if ($eventName == 'confirm-tracking') {
             foreach ($order->deliveries as $deliveryIndex => $delivery) {
+                $channel = $delivery->shipping_channel_key;
                 foreach ($delivery->boxes()->get() as $boxIndex => $box) {
+                    // 没填Tracking
                     if (is_null($box->tracking_no)) {
-                        if ($delivery->isTruckChannel() && $boxIndex != 0) {
-                            // 卡车渠道只要求第一个箱子tracking不为空
+                        if ($channel == 'truck' && $boxIndex != 0) {
                         } else {
                             $message = '发货信息' . ($deliveryIndex + 1) . '中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
                             throw new LogicException($message);
