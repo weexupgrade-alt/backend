@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class Unite_1 extends Command
 {
-    protected $signature = 'Combination:1_others';
+    protected $signature = 'unite:1_others';
 
     protected $description = '合并数据回主服务，1-其他表';
 
@@ -30,9 +30,9 @@ class Unite_1 extends Command
         'bulk_outbound_order_delivery_temp_items',
         'bulk_outbound_orders',
         'bulk_packing_materials',
-//        'bulk_storage_box_items',
+        'bulk_storage_box_items',
         'bulk_storage_box_maps',
-//        'bulk_storage_boxes',
+        'bulk_storage_boxes',
 //        'bulk_storage_histories',
         'bulk_warehouse_entries',
         'bulk_warehouse_entry_box_items',
@@ -98,16 +98,18 @@ class Unite_1 extends Command
     public function handle()
     {
         echo "开始 Grey 数据合并回 Main \n";
-        Helper::writeLog(config('others.split_log_name'), "开始 Grey 数据合并回 Main \n");
+        $log = "unite_1_others";
+        Helper::writeLog($log, "开始 Grey 数据合并回 Main \n");
 
         //1，先把不涉及新仓租的表，写入到新仓库
         foreach ($this->tables as $table){
 
+            //todo: 设定一个迁移时间
             $items = DB::table($table)->where("created_time",">=", "2022-03-17")->get()->toArray();
 
             if (count($items) == 0 ){
                 echo "开始 Grey 数据合并回 Main \n";
-                Helper::writeLog(config('others.split_log_name'), "当前表没有新增数据，跳过 $table");
+                Helper::writeLog($log, "当前表没有新增数据，跳过 $table");
                 continue;
             }
 
@@ -122,7 +124,8 @@ class Unite_1 extends Command
                 }
             }
 
-            DB::connection("pgsql_main")->transaction(function () use ($table,$items) {
+            DB::connection("pgsql_main")->transaction(function () use ($table,$items,$log) {
+                Helper::writeLog($log, json_encode($items,JSON_UNESCAPED_UNICODE));
                 DB::connection("pgsql_main")->table($table)->insert($items);
             });
 

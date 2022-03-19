@@ -15,28 +15,29 @@ class Split2_1 extends Command
 
     public function handle()
     {
-        $start = "-----准备移除迁移用户的大宗储位------\n";
+        $start = "-----准备移除非迁移用户的大宗储位------\n";
         echo $start;
-        Helper::writeLog(config('others.split_log_name'), $start);
+        $log = "splite_2_1_bulk_release";
 
+        Helper::writeLog($log, $start);
         if (!Storage::exists(config('others.migrate_user_file'))){
-            echo "没有找到迁移用户列表文件\n";
-            Helper::writeLog(config('others.split_log_name'), "没有找到迁移用户列表文件\n");
-            return ;
+            dd("没有找到迁移用户列表文件");
         }
 
         $users = explode("\n",Storage::get(config('others.migrate_user_file')));
 
         BulkWarehouseStorage::whereNotNull('user_id') // 用户id 不能为空
             ->whereNotIn('user_id',$users)
-            ->chunk(1000,function ($items){
+            ->chunk(1000,function ($items) use($log){
             foreach ($items as $item){
                 $item->user_id = null;
                 $item->save();
-
+                Helper::writeLog($log, json_encode($item,JSON_UNESCAPED_UNICODE));
                 foreach ($item->storageBoxes as $box){
-                    foreach ($box->items as $item){
-                        $item->delete();
+                    Helper::writeLog($log, json_encode($box,JSON_UNESCAPED_UNICODE));
+                    foreach ($box->items as $boxitem){
+                        Helper::writeLog($log, json_encode($boxitem,JSON_UNESCAPED_UNICODE));
+                        $boxitem->delete();
                     }
                     $box->deleted();
                 }

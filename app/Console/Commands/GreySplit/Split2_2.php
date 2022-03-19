@@ -21,30 +21,32 @@ class Split2_2 extends Command
     {
         $start = "-----释放大宗占用历史------\n";
         echo $start;
-        Helper::writeLog(config('others.split_log_name'), $start);
+
+        $log = "splite_2_2_bulk-history_release";
+
+        Helper::writeLog($log, $start);
 
         $release = "2022-03-26 00:00:00";
 
         if (!Storage::exists(config('others.migrate_user_file'))){
-            echo "没有找到迁移用户列表文件\n";
-            Helper::writeLog(config('others.split_log_name'), "没有找到迁移用户列表文件\n");
-            return ;
+            dd("没有找到迁移用户列表文件");
         }
+
         $users = explode("\n",Storage::get(config('others.migrate_user_file')));
 
         BulkStorageHistory::whereNotNull('user_id')->whereNotIn('user_id',$users)
-            ->whereNull('released_at')->chunk(1000,function ($items) use ($release){
+            ->whereNull('released_at')->chunk(1000,function ($items) use ($release,$log){
                 foreach ($items as $item){
+                    Helper::writeLog($log, json_encode($item,JSON_UNESCAPED_UNICODE));
                     $item->released_at = $release;
                     $item->save();
                 }
             });
 
-
-        // 名义库存置为 0
-        BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($users) {
-            $query->whereNotIn('user_id', $users);
-        })->update(['storage_count' => 0]);
+        // 名义库存置为 0： 修正，在 Grey 中可以不置为0
+//        BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($users) {
+//            $query->whereNotIn('user_id', $users);
+//        })->update(['storage_count' => 0]);
 
         $end = "-----用户大宗占用历史释放完毕-----\n";
         echo $end;

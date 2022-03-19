@@ -4,31 +4,40 @@ namespace App\Console\Commands\GreySplit;
 
 use App\Helper;
 use App\WarehousesStorage;
+use Cache;
+use Godruoyi\Snowflake\LaravelSequenceResolver;
+use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 class Unite_2 extends Command
 {
-    protected $signature = 'Combination:2_commodity';
+    protected $signature = 'unite:2_commodity';
 
     protected $description = '合并数据回主服务，2_小包';
 
     public function handle()
     {
         echo "开始合并小包数据回Main \n";
-        Helper::writeLog(config('others.split_log_name'), "开始合并小包数据回Main \n");
+        $log = config('others.split_log_name');
+        Helper::writeLog($log, "开始合并小包数据回Main \n");
+
+        $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+        $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
 
         //一周时间积累的数据量不多，直接取全部数据
-
         $storages = WarehousesStorage::whereNotNull('commodity_id')->get();
         foreach ($storages as $storage){
             $batchs = $storage->storageCommidty;
-            DB::connection("pgsql_main")->transaction(function () use ($storage,$batchs) {
+            DB::connection("pgsql_main")->transaction(function () use ($storage,$batchs,$snowflake,$log) {
                 //覆盖写入储位
                 $main_storage = DB::connection("pgsql_main")->table("warehouses_storages")->where([
                     'warehouse_id' => $storage['warehouse_id'],
                     'container_id' => $storage['container_id'],
                 ])->first();
+
+                Helper::writeLog($log, json_encode($storage,JSON_UNESCAPED_UNICODE));
+
 
                 $main_storage->update([
                     'container_id' => $storage['container_id'],
@@ -38,8 +47,11 @@ class Unite_2 extends Command
                     'updated_at' => $storage['updated_at'],
                 ]);
 
+                Helper::writeLog($log, json_encode($batchs,JSON_UNESCAPED_UNICODE));
+                // 覆盖写入批次
                 foreach ($batchs as $batch){
                     DB::connection("pgsql_main")->table("warehouses_storages")->insert([
+                        'id' => $snowflake->id(),
                         'container_id' => $main_storage['container_id'],
                         'count' => $batch['count'],
                         'put_on_at' => $batch['put_on_at'],

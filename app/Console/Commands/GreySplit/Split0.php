@@ -18,9 +18,10 @@ class Split0 extends Command
     public function handle()
     {
         $start = "-----准备检查有无分拣中订单------\n";
-
         echo $start;
-        Helper::writeLog(config('others.split_log_name'), $start);
+
+        $log = "splite_0_check";
+        Helper::writeLog($log, $start);
 
         $batch = BatchOutboundOrder::where('state', BatchOutboundOrder::STATE_SORTING)->get();
 
@@ -31,7 +32,7 @@ class Split0 extends Command
         }
 
         echo $end;
-        Helper::writeLog(config('others.split_log_name'), $end);
+        Helper::writeLog($log, $end);
 
     }
 }
