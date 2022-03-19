@@ -26,7 +26,7 @@ class Split2_2 extends Command
 
         Helper::writeLog($log, $start);
 
-        $release = "2022-03-26 00:00:00";
+        $release = config("others.migrate_time");
 
         if (!Storage::exists(config('others.migrate_user_file'))){
             dd("没有找到迁移用户列表文件");

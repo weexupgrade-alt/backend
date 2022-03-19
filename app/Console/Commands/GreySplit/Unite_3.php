@@ -92,7 +92,7 @@ class Unite_3 extends Command
         // 如果这条的 history 数据，在 main 里面也存在，那么就是这六个用户占的，不管现在有无释放，更新 main 中对应记录即可
         // 如果这条的 history 数据，在 main 里面不存在，那么是6个用户新占的储位记录，插入写回 main 即可
 
-        $histories = BulkStorageHistory::where("updated_at", ">=", "2022-03-26 00:00:00")
+        $histories = BulkStorageHistory::where("updated_at", ">=", config("others.migrate_time"))
             ->orderBy("updated_at")
             ->get();
 

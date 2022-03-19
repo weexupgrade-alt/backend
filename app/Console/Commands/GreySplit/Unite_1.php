@@ -105,7 +105,7 @@ class Unite_1 extends Command
         foreach ($this->tables as $table){
 
             //todo: 设定一个迁移时间
-            $items = DB::table($table)->where("created_time",">=", "2022-03-17")->get()->toArray();
+            $items = DB::table($table)->where("created_time",">=", config("others.migrate_time"))->get()->toArray();
 
             if (count($items) == 0 ){
                 echo "开始 Grey 数据合并回 Main \n";
