@@ -2,7 +2,6 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\Models\ChargeSchedules;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\WarehousesStorageCommodity;
 
@@ -10,12 +9,12 @@ class ScheduleCommodityStorageDaily extends ScheduleServerDaily
 {
     public static $type = ScheduleServer::TYPE_COMMODITY_STORAGE_DAILY;
 
-    protected static $separateTimePoint = '17:00'; //注意时区
+    protected static $separateTimePoint = '17:00'; //注意时区。需求是UTC 09:00
 
     /**
      * @var WarehousesStorageCommodity
      */
-    protected $chargeable = null;
+    public $chargeable = null;
 
     /**
      * @param $commodityStorage WarehousesStorageCommodity

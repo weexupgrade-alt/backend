@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -12,32 +12,32 @@ class ChargeSchedules extends Model implements Auditable
     use HasSnowflakePrimary;
 
     CONST STATUS_PLANNED = 200;
+    //CONST STATUS_PLAN_FAILED = 210;
     CONST STATUS_CHARGE_FAILED = 400;
     CONST STATUS_CHARGED = 500;
 
     protected $casts =[
-        'price_table',
-        'charge_items',
+        'price_table' => 'array',
+        'charge_items' => 'array',
     ];
 
-    /*字段：
-    id
-    type
-    type_id
-    schedule_symbol
-    status
-    plan_run_at
-    run_at
-    current_period_start
-    current_period_end
-    price_table
-    charge_items
-    supplement
-    */
+    //TODO 测试一下这个方法
+    public function chargeDetails()
+    {
+        return $this->hasMany('charge_details', 'charge_schedules_id');
+    }
 
     public function priceTable()
     {
         return $this->price_table;
+    }
+
+    public function planPriceSum()
+    {
+        if (isset($this->price_table['sum'])) {
+            return $this->price_table['sum'];
+        }
+        return null;
     }
 
     public function chargeItems()

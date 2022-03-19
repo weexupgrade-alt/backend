@@ -3,7 +3,7 @@
 namespace App\Services\Charge\Manager;
 
 use App\Exceptions\LogicException;
-use App\Models\ChargeSchedules;
+use App\ChargeSchedules;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\User;
 use App\ShippingOrder;
@@ -23,11 +23,11 @@ class ChargeManager
     /**
      * @var ScheduleServer
      */
-    protected $scheduleService = null; //当使用扣费计划来配合的时候，才需要
+    protected $scheduleService = null; //当和扣费计划配合的时候，才需要
     /**
      * @var ChargeSchedules
      */
-    protected $schedule = null; //当使用扣费计划来配合的时候，才需要
+    protected $schedule = null; //当和扣费计划配合的时候，才需要
 
     // 默认使用全部收费项
     protected $selectNames = [];
@@ -249,7 +249,7 @@ class ChargeManager
 
         //如果是根据计划执行的扣费，那么先验证下该计划
         if ($this->isBoundSchedule()) {
-            $this->scheduleService->validDoCharge();
+            $this->scheduleService->validForDoCharge();
         }
         // 计扣费前必然执行
         if ($this->callBeforeFn != null) {
@@ -264,6 +264,9 @@ class ChargeManager
             $totalPrice = $this->totalPrice();
 
             if ($totalPrice == 0) {
+                if ($this->isBoundSchedule()) { //如果是根据计划执行的扣费，那么要设置计划为已扣费
+                    $this->scheduleService->setScheduleCharged();
+                }
                 return;
             }
 
@@ -328,6 +331,9 @@ class ChargeManager
 
         foreach ($chargeItems as $chargeItem) {
             $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
+            if ($this->isBoundSchedule()) {
+                $chargeDetail['charge_schedules_id'] = $this->schedule->id;
+            }
 
             if ($this->isAtOnce()) {
                 $this->invoices[] = $this->chargeable->chargeDetails()->updateOrCreate([

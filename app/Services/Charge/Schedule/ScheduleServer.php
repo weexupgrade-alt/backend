@@ -2,10 +2,10 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\BulkStorageHistory;
 use App\Exceptions\ChargeSchedules\ScheduleExistsException;
 use App\Exceptions\ChargeSchedules\ScheduleNotExistsException;
-use App\Models\ChargeSchedules;
+use App\Helper;
+use App\ChargeSchedules;
 use App\Services\Charge\Manager\ChargeManager;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -50,6 +50,18 @@ abstract class ScheduleServer
 
     //abstract public static function decideScheduleSymbolByRunAt($runAt);
 
+    final public static function getChargeableClass($type)
+    {
+        $chargeableClass = null;
+        foreach (self::$typesMap as $_cClass => $types) {
+            if (array_key_exists($type, $types)) {
+                $chargeableClass = $_cClass;
+            }
+        }
+        if (!$chargeableClass) throw new \Exception('no such chargeable class defined.');
+        return $chargeableClass;
+    }
+
     /**
      * @return string
      * @throws \Exception
@@ -76,7 +88,7 @@ abstract class ScheduleServer
         $server = new $typeClass($chargeable, $scheduleSymbol);
         $existedOne = $server->findExistedSchedule();
         if (!$existedOne) {
-            throw new ScheduleNotExistsException('makeSchedule : schedule not exists.'.$server->errTail());
+            throw new ScheduleNotExistsException('makeSchedule : schedule not exists.'.$server->msgTail());
         }
         $server->schedule = $existedOne;
         return $server;
@@ -88,42 +100,51 @@ abstract class ScheduleServer
      */
     final public static function makeNewSchedule(string $type, $chargeable, string $scheduleSymbol)
     {
-        $typeClass = self::checkAndGetTypeClass($type, $chargeable);
-        /**
-         * @var $server ScheduleServer
-         */
-        $server = new $typeClass($chargeable, $scheduleSymbol);
-        $server->createSchedule();
-        return $server;
+        Helper::WriteLog('charge_schedule', 'makeNewSchedule START.|'.$type.'|'.$chargeable->id.'|'.$scheduleSymbol);
+        try {
+            $typeClass = self::checkAndGetTypeClass($type, $chargeable);
+            /**
+             * @var $server ScheduleServer
+             */
+            $server = new $typeClass($chargeable, $scheduleSymbol);
+            $server->createSchedule();
+            return $server;
+        }catch (\Exception $e) {
+            //注意：这里只是记录了简单的$e->getMessage()。外部调用方才是负责记录详细的错误信息、发送通知等行为。
+            Helper::WriteLog('charge_schedule', 'makeNewSchedule ERROR.|'.$type.'|'.$chargeable->id.'|'.$scheduleSymbol.'|'.$e->getMessage());
+            throw $e;
+        }
     }
 
     /**
      * @return ScheduleServer
-     * @throws ScheduleExistsException
+     * @throws ScheduleExistsException | \Throwable
      */
     protected function createSchedule()
     {
         $this->validCreateSchedule();
 
-        $schedule = new ChargeSchedules();
-        $schedule->type = static::$type;
-        $schedule->type_id = $this->typeId;
-        $schedule->schedule_symbol = $this->scheduleSymbol;
-        $schedule->status = ChargeSchedules::STATUS_PLANNED;
+        \DB::transaction(function () {
+            $schedule = new ChargeSchedules();
+            $schedule->type = static::$type;
+            $schedule->type_id = $this->typeId;
+            $schedule->schedule_symbol = $this->scheduleSymbol;
+            $schedule->status = ChargeSchedules::STATUS_PLANNED;
 
-        $chargeManager = $this->getChargeManager();
-        $schedule->price_table = $chargeManager->priceTable(); //用这个来扣费
-        $schedule->charge_items = $chargeManager->chargeItemsSelected(); //用这个来生成ChargeDetail
+            $chargeManager = $this->getChargeManager();
+            //TODO 这里是否需要验证：price_table和charge_items的返回，是否正确等
+            //TODO 对于生成priceTable、chargeItems的时候，怎么判断是否成功？而如果是失败了or出错了，schedule这边应该怎么处理？
+            //TODO 是照样生成且记录错误、还是不生成然后抛错？？（现在manger里面好像不抛错的\弱检查\没有明确的检查函数。业务的检查一定要归到manger这边）
+            $schedule->price_table = $chargeManager->priceTable(); //用这个来扣费
+            $schedule->charge_items = $chargeManager->chargeItemsSelected(); //用这个来生成ChargeDetail
 
-        //TODO 这里是否需要验证：price_table和charge_items的返回，是否正确等
-        //TODO 对于生成priceTable、chargeItems的时候，怎么判断是否成功？而如果是失败了or出错了，schedule这边应该怎么处理？
-        //TODO 是照样生成且记录错误、还是不生成然后抛错？？（现在manger里面好像不抛错的\弱检查\没有明确的检查函数。业务的检查一定要归到manger这边）
+            $this->creatScheduleAttributes($schedule);
 
-        $this->creatScheduleAttributes($schedule);
+            Helper::WriteLog('charge_schedule', 'makeNewSchedule SAVING.|' . json_encode($schedule->toArray()));
+            $schedule->save();
+            $this->schedule = $schedule;
+        });
 
-        $schedule->save();
-
-        $this->schedule = $schedule;
         return $this;
     }
 
@@ -132,10 +153,11 @@ abstract class ScheduleServer
     /**
      * @throws ScheduleExistsException
      */
-    public function validCreateSchedule() {
+    public function validCreateSchedule()
+    {
         $existedOne = $this->findExistedSchedule();
         if ($existedOne) {
-            throw new ScheduleExistsException('makeSchedule : schedule exists.'.$this->errTail());
+            throw new ScheduleExistsException('makeSchedule : schedule exists.'.$this->msgTail());
         }
         //TODO 判断时间等，$scheduleSymbol和当前实际时间，是否有较大差异？如果有差异，怎么办？能不能自动补扣？自动补扣可能就被投诉了。
         //TODO 等等各种极端情况，都要问JAMES确认。
@@ -183,7 +205,7 @@ abstract class ScheduleServer
      */
     protected function checkInit()
     {
-        if (empty($this->chargeable->user_id)) throw new \Exception('user id can not empty.');
+        //if (empty($this->chargeable->user_id)) throw new \Exception('user id can not empty.');
         if (empty($this->typeId)) throw new \Exception('type id can not empty.');
         if (empty($this->warehouseId)) throw new \Exception('warehouse id can not empty.');
     }
@@ -193,7 +215,7 @@ abstract class ScheduleServer
     {
     }
 
-    protected function errTail()
+    protected function msgTail()
     {
         return ' | '.$this->scheduleSymbol.' | '.static::$type.' | '.$this->typeId;
     }
@@ -229,14 +251,14 @@ abstract class ScheduleServer
     /**
      * @throws \Exception
      */
-    public function validDoCharge()
+    public function validForDoCharge()
     {
         $provedStatus = [
             ChargeSchedules::STATUS_PLANNED,
             ChargeSchedules::STATUS_CHARGE_FAILED,
         ];
         if (!in_array($this->schedule->status, $provedStatus)) {
-            throw new \Exception('schedule status failed while doCharge.'.$this->errTail());
+            throw new \Exception('schedule status failed while doCharge.'.$this->msgTail());
         }
         //TODO 再检查一些，现有的或者其它的。(再想想有没有)
     }
@@ -246,7 +268,23 @@ abstract class ScheduleServer
      */
     public function doCharge()
     {
-        $this->getChargeManager()->bindSchedule()->doCharge(static::$chargeMangerTerm);
+        Helper::WriteLog('charge_schedule', 'doCharge START.'.$this->msgTail());
+        try {
+            $this->getChargeManager()->bindSchedule()->doCharge(static::$chargeMangerTerm);
+
+            /*因为目前ChargeManger的doCharge，当price为0的时候，直接return了，所以根本无法设置计划为已执行。
+            //所以只能暂时这样写，但是其实应该更改ChargeManger的doCharge逻辑,删除掉这里的逻辑。
+            if ($this->getChargeManager()->chargeIgnored
+                && 0 == $this->schedule->planPriceSum()
+                && ChargeSchedules::STATUS_CHARGED !== $this->schedule->status) {
+                $this->setScheduleCharged();
+            }*/
+            Helper::WriteLog('charge_schedule', 'doCharge END.'.$this->msgTail());
+        }catch (\Exception $e) {
+            //注意：这里只是记录了简单的$e->getMessage()。外部调用方才是负责记录详细的错误信息、发送通知等行为。
+            Helper::WriteLog('charge_schedule', 'doCharge ERROR.'.$this->msgTail().'|'.$e->getMessage());
+            throw $e;
+        }
     }
 
     /**
@@ -254,8 +292,11 @@ abstract class ScheduleServer
      */
     public function doChargeBefore()
     {
-        $this->validDoCharge();
+        $this->setScheduleCharged();
+    }
 
+    public function setScheduleCharged()
+    {
         $this->schedule->status = ChargeSchedules::STATUS_CHARGED;
         $this->schedule->run_at = Carbon::now();
         $this->schedule->save();

@@ -2,6 +2,8 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Charge\MakeSchedule;
+use App\Console\Commands\Charge\ScheduleDoCharge;
 use App\Console\Commands\Charge20_1\BulkOutboundOrderTestCommand;
 use App\Console\Commands\Charge20_1\ChangeCommodityPutOnDayTestCommand;
 use App\Console\Commands\Charge20_1\CommodityChargeTestCommand;
@@ -98,6 +100,10 @@ class Kernel extends ConsoleKernel
         // 缓存相关
         Commands\Caches\RefreshBulkOutboundOrderCaches::class,
         Commands\Caches\RefreshBatchOrderCaches::class,
+
+        // 一般扣费相关
+        MakeSchedule::class,
+        ScheduleDoCharge::class,
 
         // 手动执行
         EmptyUserData::class,

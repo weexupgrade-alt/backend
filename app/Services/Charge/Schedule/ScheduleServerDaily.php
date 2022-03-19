@@ -2,7 +2,7 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\Models\ChargeSchedules;
+use App\ChargeSchedules;
 use App\Services\Charge\Manager\ChargeManager;
 use Illuminate\Support\Carbon;
 
@@ -19,7 +19,6 @@ abstract class ScheduleServerDaily extends ScheduleServer
      */
     protected static function validSymbolFormat(string $scheduleSymbol)
     {
-        //TODO 要测试一下这个
         if (Carbon::parse($scheduleSymbol)->format('Y-m-d') !== $scheduleSymbol) {
             throw new \Exception('scheduleSymbol format failed.'.$scheduleSymbol);
         }
@@ -32,8 +31,8 @@ abstract class ScheduleServerDaily extends ScheduleServer
 
     protected function creatScheduleAttributes(ChargeSchedules $schedule)
     {
-        $schedule->plan_run_at = $this->planRunAt()->toString();
-        $schedule->current_period_start = $this->planRunAt()->addDay(-1);
+        $schedule->plan_run_at = $this->planRunAt()->format('Y-m-d H:i:s');
+        $schedule->current_period_start = $this->planRunAt()->addDay(-1)->format('Y-m-d H:i:s');
         $schedule->current_period_end = $schedule->plan_run_at;
     }
 
