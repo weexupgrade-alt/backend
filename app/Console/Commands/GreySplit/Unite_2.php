@@ -19,7 +19,7 @@ class Unite_2 extends Command
     public function handle()
     {
         echo "开始合并小包数据回Main \n";
-        $log = config('others.split_log_name');
+        $log = "unite_2_commodity";
         Helper::writeLog($log, "开始合并小包数据回Main \n");
 
         $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));

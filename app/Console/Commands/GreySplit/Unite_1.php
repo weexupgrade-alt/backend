@@ -119,7 +119,7 @@ class Unite_1 extends Command
                 if ($exist){
                     $json = json_encode($exist);
                     echo "发现重复数据 \n" . $json;
-                    Helper::writeLog(config('others.split_log_name'), "发现重复数据 $json ");
+                    Helper::writeLog($log, "发现重复数据 $json ");
                     exit;
                 }
             }
@@ -130,7 +130,7 @@ class Unite_1 extends Command
             });
 
             echo "合并表 $table 成功 \n";
-            Helper::writeLog(config('others.split_log_name'), "合并表 $table 成功");
+            Helper::writeLog($log, "合并表 $table 成功");
         }
     }
 }

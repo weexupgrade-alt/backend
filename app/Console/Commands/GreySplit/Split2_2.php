@@ -50,6 +50,6 @@ class Split2_2 extends Command
 
         $end = "-----用户大宗占用历史释放完毕-----\n";
         echo $end;
-        Helper::writeLog(config('others.split_log_name'), $end);
+        Helper::writeLog($log, $end);
     }
 }
