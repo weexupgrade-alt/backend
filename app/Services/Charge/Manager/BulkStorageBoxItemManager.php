@@ -141,8 +141,8 @@ class BulkStorageBoxItemManager extends ChargeManager
         $putOndays =  $this->chargeable->putOnDays();
 
 
-        //转运大宗储位，仓租按箱收取，即每箱固定N美金(暂定为一箱0.1美金)
-        if ($isTransport) {
+        //非转运大宗储位费按商品货型及库龄计算储位费用
+        if (!$isTransport) {
             $calc_process = [];
 
             //库存数
@@ -159,8 +159,6 @@ class BulkStorageBoxItemManager extends ChargeManager
             $todayCharge = round($originPrice * $totalVolume, 2);
 
             Helper::WriteLog('bulk-storage-charge', '[containerId]' . $containerId . '[commodityType]' . $commodityType . '[putOndays]' . $putOndays . '[charge]' . $todayCharge);
-
-
 
             $charge += $todayCharge;
 

@@ -121,11 +121,10 @@ class BulkStorageBoxManager extends ChargeManager
             Helper::writeLog("charge-20-test-log", "大宗转运仓租：类型{$this->chargeable->type}" . "箱子:{$this->chargeable->id}" . ", 仓租:{$charge}, 储位详情：" . json_encode($this->chargeable->toArray()));
         }
 
-        \Log::info('charge:' . $charge);
+
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
-                // TODO 每个产品的库龄和货型单独算折扣
-                'value' => 1, //$this->chargeable->getStorageChargeDiscount('CommodityType.PutOnDays', $isTransport),
+                'value' => $this->chargeable->getStorageChargeDiscount('CommodityType.PutOnDays', $isTransport),
                 'operator' => "*"
             ]
         ]);
