@@ -22,7 +22,7 @@ class BulkStorageBoxItemManager extends ChargeManager
     // 执行扣费的周期(天)
     private $costTerm;
 
-    private $newMessage = [];
+    private $newMessage = null;
 
     public function __construct(BulkStorageBoxItem $currentStorage)
     {
@@ -69,8 +69,8 @@ class BulkStorageBoxItemManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
-        if (count($this->newMessage) > 0) {
-            $message = implode(";", array_unique($this->newMessage));
+        if ($this->newMessage) {
+            $message = $this->newMessage;
         } else {
             $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container_id;
         }
@@ -182,10 +182,9 @@ class BulkStorageBoxItemManager extends ChargeManager
                 'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000) = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
             ];
             //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
-            $this->newMessage[] = "{$this->chargeable->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$this->chargeable->mounted_count},仓租{$charge}。";
-            if (Str::contains($this->chargeable->commodity->SKU, 'STORAGE_20_BULK_TEST_')) {
-                Helper::writeLog("charge-20-test-log", "大宗：{$this->chargeable->commodity->SKU}" . $this->newMessage[$this->chargeable->commodity->id] . ", 仓租计费明细:" . json_encode($calc_process, JSON_UNESCAPED_SLASHES));
-            }
+            $this->newMessage = "{$this->chargeable->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$this->chargeable->mounted_count},仓租{$charge}。";
+
+            Helper::writeLog("charge-20-test-log", "大宗：{$this->chargeable->commodity->SKU}" . $this->newMessage . ", 仓租计费明细:" . json_encode($calc_process, JSON_UNESCAPED_SLASHES));
 
         }
 
@@ -219,7 +218,7 @@ class BulkStorageBoxItemManager extends ChargeManager
             $busyCharge =round(0.1 * $totalVolume, 2);
             $charge += $busyCharge;
 
-            $this->newMessage[] = "{$this->chargeable->commodity->barCode},数量{$this->chargeable->mounted_count},旺季附加费{$charge}。";
+            $this->newMessage .= "{$this->chargeable->commodity->barCode},数量{$this->chargeable->mounted_count},旺季附加费{$charge}。";
             Helper::writeLog("charge-20-test-log", "大宗：" . $this->chargeable->commodity->SKU  .   "体积:" . $totalVolume . "数量:" .$this->chargeable->commodity->SKU . "旺季附加费:" . $busyCharge);
         }
 

@@ -3,7 +3,10 @@
 namespace App\Console\Commands;
 
 use App\BulkCommodity;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\ChargeException;
 use App\Helper;
@@ -89,9 +92,9 @@ class TimingTask extends Command
 
 
     /**
-     * 新的大宗储位计费逻辑
+     * 退仓大宗储位计费
      */
-    private function checkNewBulkCharge()
+    private function checkReturnBulkCharge()
     {
         /**
          * 新版的计费规则下，因为每天计费，那么应读取未释放的储位( released_at is null )
@@ -100,8 +103,51 @@ class TimingTask extends Command
         $storages = BulkStorageHistory::query()->where(function ($query) {
                 return $query->whereNull('released_at')
                     ->orWhere('released_at', '>', \DB::raw("last_paid_at"));
-            })
+            })->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->get();
+
+        foreach ($storages as $storage) {
+            try {
+                $chargeManager = $storage->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            } catch (\Exception $ex) {
+                Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
+            }
+        }
+    }
+
+    /**
+     * 转运大宗储位计费
+     */
+    private function checkBulkBoxCharge()
+    {
+        //只计算转运的箱子
+        $storages = BulkStorageBox::whereHas('container', function ($query) {
+            return $query->where('type', BulkWarehouseStorage::TYPE_TRANSPORT_BOX)->orWhere('type', BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK);
+        })->get();
+
+        foreach ($storages as $storage) {
+            try {
+                $chargeManager = $storage->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            } catch (\Exception $ex) {
+                Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
+            }
+        }
+    }
+
+    /**
+     * 大宗非转运储位计费
+     */
+    private function checkBulkBoxItemCharge()
+    {
+
+        //只计算非转运的 不含包退仓进来的
+        $storages =  BulkStorageBoxItem::query()->whereHas('box.container.currentHistory', function ($query) {
+                    return $query->whereRaw('released_at is null and source != ? and  (type = ? or type = ?)', [   BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK]);
+            })->get();
 
         foreach ($storages as $storage) {
             try {
@@ -209,7 +255,9 @@ class TimingTask extends Command
     public function handle()
     {
         $this->checkCommodityCharge();
-        $this->checkNewBulkCharge();
+        $this->checkReturnBulkCharge();
+        $this->checkBulkBoxCharge();
+        $this->checkBulkBoxItemCharge();
 
         // 大宗储位 仓储费
 //        $this->checkBulkStorageCharge();
