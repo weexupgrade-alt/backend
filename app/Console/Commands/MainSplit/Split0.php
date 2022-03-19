@@ -25,13 +25,8 @@ class Split0 extends Command
         $batch = BatchOutboundOrder::where('state', BatchOutboundOrder::STATE_SORTING)->get();
 
         if (count($batch) > 0){
-            $end = "有分拣中订单，请退出";
-        }else{
-            $end = "没有分拣中订单，可以继续执行";
+            dd("有分拣中订单，请退出");
         }
-
-        echo $end;
-        Helper::writeLog(config('others.split_log_name'), $end);
 
     }
 }
