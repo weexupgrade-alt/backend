@@ -20,7 +20,6 @@ class Split0 extends Command
         $start = "-----准备检查有无分拣中订单------\n";
 
         echo $start;
-        Helper::writeLog(config('others.split_log_name'), $start);
 
         $batch = BatchOutboundOrder::where('state', BatchOutboundOrder::STATE_SORTING)->get();
 

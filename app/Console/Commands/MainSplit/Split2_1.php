@@ -50,6 +50,6 @@ class Split2_1 extends Command
 
         $end = "-----用户大宗储位移除完毕-----\n";
         echo $end;
-        Helper::writeLog(config('others.split_log_name'), $end);
+        Helper::writeLog($log, $end);
     }
 }
