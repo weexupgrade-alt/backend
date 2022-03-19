@@ -70,7 +70,7 @@ class BulkStorageBoxManager extends ChargeManager
         if (count($this->newMessage) > 0) {
             $message = implode(";", $this->newMessage);
         } else {
-            $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
+            $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id . '箱子：' . $this->chargeable->id;
         }
 
         return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
