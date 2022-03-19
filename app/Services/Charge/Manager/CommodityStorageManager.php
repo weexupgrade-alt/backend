@@ -13,18 +13,25 @@ use Illuminate\Support\Str;
 
 class CommodityStorageManager extends ChargeManager
 {
-    private $busyTime = ['2022-01-01 00:00:00' , '2022-12-31 23:59:59'];
-
+    private $busyTime = ['2021-01-01 00:00:00', '2021-12-31 23:59:59'];
     private $today;
+
     // 执行扣费的周期(天)
-    private $costTerm;
-    private $message;
+    private $costTerm = 1;
+
+    private $commodity = null;
+    private $newMessage;
 
     public function __construct(WarehousesStorageCommodity $currentStorage)
     {
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
-        $this->costTerm = 1;
+
+        $this->busyTime = [
+            Carbon::parse($this->busyTime[0]),
+            Carbon::parse($this->busyTime[1]),
+        ];
+        $this->commodity = $this->chargeable->commodity;
     }
 
     private function lastPaidAt()
@@ -53,6 +60,18 @@ class CommodityStorageManager extends ChargeManager
         return $warehouse->code;
     }
 
+    private function calcVolume($volumeOfMeter, $count)
+    {
+        // 体积换算 cm转换成m. 精度取小数4位
+        $originVolume = sprintf("%f", $volumeOfMeter);
+        // 体积计算，不足0.001立方米按0.001立方米计算
+        $volume = ceil($originVolume * 1000)  / 1000;
+        // 计算总体积 ，不足1立方米的按1立方米算
+        $totalVolume = ceil($volume * $count);
+
+        return compact('originVolume', 'volume', 'totalVolume');
+    }
+
     public function chargeItemsPeriodically()
     {
         return collect([
@@ -66,11 +85,7 @@ class CommodityStorageManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
-        return $this->executeAtomicCharge($totalPrice, $this->message, null, null, null, true);
-    }
-
-    public function doChargeSuccess()
-    {
+        return $this->executeAtomicCharge($totalPrice, $this->newMessage, null, null, null, true);
     }
 
     public function doChargeBefore()
@@ -82,11 +97,8 @@ class CommodityStorageManager extends ChargeManager
     {
         $releasedAt = $this->chargeable->released_at;
         if ($releasedAt) {
-            Feishu::sendNotifyText("released_at coomodity storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
-            return null;
+            Feishu::sendNotifyText("released_at commodity storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
         }
-
-
 
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
@@ -101,6 +113,20 @@ class CommodityStorageManager extends ChargeManager
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
         $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
 
+        // 货型
+        $commodityType = $this->commodity->getCommodityType();
+        // 库龄
+        $putOnDays = $this->chargeable->putOnDays();
+        $putOnDayRange = $this->chargeable->putOnDays(true);
+        // 库存
+        $count = $this->chargeable->count;
+
+        list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->commodity->volume('m', 4), $count);
+        $originPrice = $this->chargeable->getCurrentPrice();
+        $charge = round($originPrice * $totalVolume, 2);
+
+        Helper::WriteLog('commodity-storage-charge', '[containerId]' . $this->chargeable->container_id . '[commodityType]' . $commodityType . '[putOnDays]' . $putOnDays . '[charge]' . $charge);
+
         $logMeta = [
             'last_executed_at' => $this->today,
             'last_paid_at' => $this->lastPaidAt(),
@@ -110,41 +136,15 @@ class CommodityStorageManager extends ChargeManager
             'meta' => $this->meta,
             'container_id' => $this->chargeable->container_id,
             'storage_id' => $this->chargeable->id,
-        ];
-
-        Helper::WriteLog('storage-charge', json_encode($logMeta));
-
-
-        $commodity = $this->chargeable->commodity;
-        //获取货物类型
-        $commodityType = $commodity->getCommodityType();
-        //小包库龄
-        $putOndays = $this->chargeable->putOnDays();
-
-        //体积换算
-        $originVolume = sprintf("%f", $commodity->volume('m', 4)); //体积换算 cm转换成m. 精度取小数4位
-        $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
-
-        $originPrice = $this->chargeable->getCurrentPrice();
-
-        $count = $this->chargeable->count;
-        //计算总体积 ，不足1立方米的按1立方米算
-        $totalVolume = ceil($volume * $count);
-        $charge = round($originPrice * $totalVolume, 2);
-
-        //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
-        $this->message = "{$commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$count},仓租{$charge} ";
-
-        $calc_process = [
             'commodity_type' => $commodityType,
-            'putOnDays' => $putOndays,
-            'weight' => $commodity->weight,
-            'length' => $commodity->length,
-            'width' => $commodity->width,
-            'height' => $commodity->height,
-            'length_m' => (new DimensionConverter($commodity->length, 'cm'))->getDimensionInUnit('m', 4),
-            'width_m'  => (new DimensionConverter($commodity->width, 'cm'))->getDimensionInUnit('m', 4),
-            'height_m'  => (new DimensionConverter($commodity->height, 'cm'))->getDimensionInUnit('m', 4),
+            'putOnDays' => $putOnDays,
+            'weight' => $this->commodity->weight,
+            'length' => $this->commodity->length,
+            'width' => $this->commodity->width,
+            'height' => $this->commodity->height,
+            'length_m' => (new DimensionConverter($this->commodity->length, 'cm'))->getDimensionInUnit('m', 4),
+            'width_m'  => (new DimensionConverter($this->commodity->width, 'cm'))->getDimensionInUnit('m', 4),
+            'height_m'  => (new DimensionConverter($this->commodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'count' => $this->chargeable->count,
             'originVolume' => sprintf("%f", $originVolume),
             'volume' => $volume,
@@ -154,14 +154,15 @@ class CommodityStorageManager extends ChargeManager
             'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000) = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
         ];
 
-        Helper::writeLog("charge-20-test-log", "小包: {$commodity->SKU}" . $this->message . "计费明细:" . json_encode($calc_process, JSON_UNESCAPED_SLASHES));
+        //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
+        $this->newMessage = "{$this->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$count},仓租{$charge} ";
+        Helper::writeLog("commodity-storage-charge", "小包: {$this->commodity->barCode}" . $this->newMessage . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
+
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
-                // TODO 每个产品的库龄和货型单独算折扣
-                'value' => $this->chargeable->getStorageChargeDiscount('CommodityType.PutOnDays'),
+                'value' => $this->chargeable->getStorageChargeDiscount("{$commodityType}.{$putOnDayRange}"),
                 'operator' => "*"
-            ],
-            'calc_process' => $calc_process
+            ]
         ]);
     }
 
@@ -173,25 +174,19 @@ class CommodityStorageManager extends ChargeManager
      */
     public function extraCharge()
     {
-        $commodity = $this->chargeable->commodity;
-
-
         $originPrice = $this->chargeable->getCurrentPrice();
-        $charge = 0;
-        //如果originPrice等于0表示出于免租期。不收取旺季附加仓费
-        if ($originPrice > 0 && ($this->today >= $this->busyTime[0]  && $this->today <= $this->busyTime[1])) {
-            //体积换算
-            $originVolume = sprintf("%f", $commodity->volume('m', 4)); //体积换算 cm转换成m. 精度取小数4位
-            $volume = ceil($originVolume * 1000)  / 1000; //体积计算，不足0.001立方米按0.001立方米计算
 
-            $count = $this->chargeable->count;
-            //计算总体积 ，不足1立方米的按1立方米算
-            $totalVolume = ceil($volume * $count);
-
-            $charge = round(0.1 * $totalVolume, 2);
-            $this->message .= " 旺季附加费:" . $charge;
-            Helper::writeLog("charge-20-test-log", "小包：{$commodity->SKU}" .  "体积：{$totalVolume}, 数量:{$this->chargeable->count} 旺季附加费:" . $charge);
+        //处于免租期或非旺季区间内，无旺季附加费
+        if ($originPrice <= 0 || !$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+            return null;
         }
+
+        $count = $this->chargeable->count;
+        $volume = $this->calcVolume($this->commodity->volume('m', 4), $count);
+        $charge = round(0.1 * $volume['totalVolume'], 2);
+
+        $this->newMessage = "{$this->commodity->barCode}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量 {$count}, 旺季附加费{$charge}";
+        Helper::writeLog("commodity-storage-charge", "小包：{$this->commodity->barCode}, 体积：{$volume['totalVolume']}, 数量:{$count}, 旺季附加费: {$charge}");
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [

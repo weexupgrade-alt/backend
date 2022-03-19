@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\Manager\BulkStorageHistoryManager;
 use App\Services\Charge\IChargeable;
+use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use Carbon\Carbon;
 
@@ -59,6 +60,11 @@ class BulkStorageHistory extends Model implements Auditable
         return Carbon::now()->diffInDays($this->held_at) <= static::FREE_DAYS;
     }
 
+    public function isTransport()
+    {
+        return $this->type == BulkWarehouseStorage::TYPE_TRANSPORT_BOX || $this->type == BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK;
+    }
+
     public function isFromCommodity()
     {
         return $this->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
@@ -83,6 +89,8 @@ class BulkStorageHistory extends Model implements Auditable
 
         if ($this->isFromReturn()) {
             $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+        } else if ($this->isTransport()) {
+            $this->chargeManager = new BulkTransportStorageHistoryManager($this);
         }
 
         return $this->chargeManager;
@@ -104,15 +112,17 @@ class BulkStorageHistory extends Model implements Auditable
         );
     }
 
-    public function getStorageChargeDiscount($path, $isTransport = false)
+    public function getStorageChargeDiscount($path = null)
     {
-        $name = $isTransport ? UserPanelService::NAME_TRANSPORT_STORAGE : UserPanelService::NAME_STORAGE;
+        $name = $this->isTransport() ? UserPanelService::NAME_TRANSPORT_STORAGE : UserPanelService::NAME_STORAGE;
+        $mode = $this->isTransport() ? UserPanelService::MODE_DEFAULT : UserPanelService::MODE_BY_CARGO;
+        $path = $this->isTransport() ? $path : null;
 
         return $this->user->getDiscount(
             $this->container->warehouse_id,
             $name,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_CARGO,
+            $mode,
             $path
         );
     }

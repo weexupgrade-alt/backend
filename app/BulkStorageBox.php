@@ -135,34 +135,4 @@ class BulkStorageBox extends Model implements Auditable
         $this->items()->delete();
         $this->delete();
     }
-
-
-    public function getChargeManager()
-    {
-        if (!$this->chargeManager) {
-            $this->chargeManager = new BulkStorageBoxManager($this);
-        }
-
-        return $this->chargeManager;
-    }
-
-    public function chargeDetails()
-    {
-        return $this->morphMany(ChargeDetail::class, 'chargeable');
-    }
-
-    public function getStorageChargeDiscount($path, $isTransport = false)
-    {
-        $name = $isTransport ? UserPanelService::NAME_TRANSPORT_STORAGE : UserPanelService::NAME_STORAGE;
-        $discount =  $this->container->currentHistory->user->getDiscount(
-            $this->container->warehouse_id,
-            $name,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_CARGO,
-            $path
-        );
-
-        return $discount;
-    }
-
 }
