@@ -34,7 +34,7 @@ class Split2_2 extends Command
             echo "开始释放 $user_id\n";
             Helper::writeLog($log, "开始释放 $user_id");
 
-            $release = "2022-03-26 00:00:00";
+            $release = config("others.migrate_time");
             BulkStorageHistory::whereUserId($user_id)->whereNull('released_at')->chunk(1000,function ($histories) use ($release, $log){
                 foreach ($histories as $history){
                     Helper::writeLog($log, json_encode($history,JSON_UNESCAPED_UNICODE));
