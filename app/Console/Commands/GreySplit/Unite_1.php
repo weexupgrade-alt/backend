@@ -104,7 +104,6 @@ class Unite_1 extends Command
         //1，先把不涉及新仓租的表，写入到新仓库
         foreach ($this->tables as $table){
 
-            //todo: 设定一个迁移时间
             $items = DB::table($table)->where("created_time",">=", config("others.migrate_time"))->get()->toArray();
 
             if (count($items) == 0 ){

@@ -3,6 +3,8 @@
 namespace App\Console\Commands\GreySplit;
 
 use App\BulkCommodityWarehouse;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Helper;
@@ -58,7 +60,7 @@ class Unite_3 extends Command
                 // 这里准确来说，box / item 分为两种情况：
                 // 1，box / item 在拆分前已经存在，但是后面 main 已经把这些数据删除了，重新写入即可
                 // 2，box / item 在拆分前不存在，则也重新写入
-                foreach ($grey_storage->storageBoxes as $box) {
+                foreach ($grey_storage->storageBoxes()->withTrashed()->get() as $box) {
                     Helper::writeLog($log, json_encode($box, JSON_UNESCAPED_UNICODE));
                     $box_id = $snowflake->id();
                     DB::connection("pgsql_main")->table('bulk_storage_boxes')->insert([
@@ -71,7 +73,7 @@ class Unite_3 extends Command
                         'boxId' => $box['boxId'],
                     ]);
 
-                    foreach ($box->items as $boxitem) {
+                    foreach ($box->items->withTrashed()->get() as $boxitem) {
                         Helper::writeLog($log, json_encode($boxitem, JSON_UNESCAPED_UNICODE));
                         DB::connection("pgsql_main")->table('bulk_storage_box_items')->insert([
                             'id' => $snowflake->id(),
@@ -89,86 +91,80 @@ class Unite_3 extends Command
             }
         });
 
+        // 还有部分没有按照 box ; items，删除了，并且储位也释放了，从 storage 入口找不到，这部分数据也写回
+        $deleted_boxes = BulkStorageBox::onlyTrashed()->where('updated_at', '>', config('others.migrate_time'))->get();
+        foreach ($deleted_boxes as $deleted_box) {
+            DB::connection("pgsql_main")->table('bulk_storage_boxes')->insert([
+                'id' => $deleted_box['id'],
+                'container_id' => $deleted_box['container_id'],
+                'tracking_no' => $deleted_box['tracking_no'],
+                'created_at' => $deleted_box['created_at'],
+                'updated_at' => $deleted_box['updated_at'],
+                'deleted_at' => $deleted_box['deleted_at'],
+                'boxId' => $deleted_box['boxId'],
+            ]);
+        }
+
+        $deleted_items = BulkStorageBoxItem::onlyTrashed()->where('updated_at','>',config('others.migrate_time'))->get();
+        foreach ($deleted_items as $deleted_item){
+            DB::connection("pgsql_main")->table('bulk_storage_box_items')->insert([
+                'id' => $deleted_item['id'],
+                'commodity_id' => $deleted_item['commodity_id'],
+                'commodity_type' => $deleted_item['commodity_type'],
+                'count' => $deleted_item['count'],
+                'created_at' => $deleted_item['created_at'],
+                'updated_at' => $deleted_item['updated_at'],
+                'box_id' => $deleted_item['box_id'],
+                'mounted_count' => $deleted_item['mounted_count'],
+                'deleted_at' => $deleted_item['deleted_at'],
+            ]);
+        }
+
         // 2 迁移 history
         // 2022-03-19 review
         // 这里的逻辑是不可以简化为：
-        // 如果这条的 history 数据，在 main 里面也存在，那么就是这六个用户占的，不管现在有无释放，更新 main 中对应记录即可
+        // 如果这条的 history 数据，在 main 里面也存在，那么就是这六个用户占的，不管现在Grey有无释放，更新 main 中对应记录即可
         // 如果这条的 history 数据，在 main 里面不存在，那么是6个用户新占的储位记录，插入写回 main 即可
 
-        $histories = BulkStorageHistory::where("updated_at", ">=", config("others.migrate_time"))
+        $histories = BulkStorageHistory::where("updated_at", ">", config("others.migrate_time"))
             ->orderBy("updated_at")
             ->get();
-
-        foreach ($histories as $grey_history) {
-            $grey_container = $grey_history->container; //灰度的大宗储位
-
-            Helper::writeLog($log, json_encode($grey_history, JSON_UNESCAPED_UNICODE));
-
-            //取到 Main 对应的大宗储位
-            $main_container = DB::connection("pgsql_main")->table('bulk_warehouse_storages')->where(
-                'id', $grey_container['id']
-            )->first();
-
-            // 如果储位拆分前，是迁移用户占的，拆分后还是迁移用户占的，那么用 Grey 的覆盖 Main 的
-            if ($grey_container['user_id'] == $main_container['user_id']) {
-                // 那么这条 history 记录在拆分前已经存在了，grey 覆盖 main
-                $main_history = DB::connection("pgsql_main")->table('bulk_storage_histories')->find($grey_history['id']);
-                $main_history->update([
-                    'type' => $grey_history['type'],
-                    'held_at' => $grey_history['held_at'],
-                    'released_at' => $grey_history['released_at'],
-                    'created_at' => $grey_history['created_at'],
-                    'updated_at' => $grey_history['updated_at'],
-                    'source' => $grey_history['source'],
-                    'last_paid_at' => $grey_history['last_paid_at'],
-                    'next_paid_at' => $grey_history['next_paid_at'],
-                    'last_executed_at' => $grey_history['last_executed_at']
+        foreach ($histories as $history) {
+            $main_history = DB::connection("pgsql_main")->table('bulk_storage_histories')->where([
+                'id' => $history['id'],
+            ])->first();
+            if ($main_history) {
+                $main_history->update([ // 用 grey 更新 main
+                    'container_id' => $history['container_id'],
+                    'user_id' => $history['user_id'],
+                    'type' => $history['type'],
+                    'held_at' => $history['held_at'],
+                    'released_at' => $history['released_at'],
+                    'created_at' => $history['created_at'],
+                    'updated_at' => $history['updated_at'],
+                    'source' => $history['source'],
+                    'last_paid_at' => $history['last_paid_at'],
+                    'next_paid_at' => $history['next_paid_at'],
+                    'last_executed_at' => $history['last_executed_at'],
                 ]);
-                continue;
-            }
-
-            if ($grey_container['user_id'] != $main_container['user_id']) {
-                // 如果储位有变动，那么分两种情况：
-
-                //1,分拆的时候这个用户（6个之一）在占某储位，合并的时候已经是其他用户（非6个之一）在占用；
-                //(此时 grey 的 user_id 为null; main 的 user_id 为不为null;)
-                //这种情况，说明这个储位在Grey释放过，需要把真正的释放时间回填到 main
-                if ($grey_container['user_id'] == null) {
-                    $main_history = DB::connection("pgsql_main")->table('bulk_storage_histories')->find($grey_history['id']);
-                    $main_history->update([
-                        'type' => $grey_history['type'],
-                        'held_at' => $grey_history['held_at'],
-                        'released_at' => $grey_history['released_at'],
-                        'created_at' => $grey_history['created_at'],
-                        'updated_at' => $grey_history['updated_at'],
-                        'source' => $grey_history['source'],
-                        'last_paid_at' => $grey_history['last_paid_at'],
-                        'next_paid_at' => $grey_history['next_paid_at'],
-                        'last_executed_at' => $grey_history['last_executed_at']
-                    ]);
-                }
-
-                //2, 分拆的时候这个储位没有被6个用户中任何一个占用，合并的时候，被这6个用户之一占用了；那么这条history是新增的记录：
-                //   那么要把这一条 history 记录写入 main；
-                if ($grey_container['user_id'] != null) {
-                    DB::connection("pgsql_main")->table('bulk_storage_histories')->insert($grey_history->toArray());
-                }
+            } else {
+                DB::connection("pgsql_main")->table('bulk_storage_histories')->insert($history->toArray());
             }
         }
 
 
         //3 名义库存更新
-        $users = explode("\n",Storage::get(config('others.migrate_user_file')));
-        foreach ($users as $user_id){
+        $users = explode("\n", Storage::get(config('others.migrate_user_file')));
+        foreach ($users as $user_id) {
 
             BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($user_id) {
                 $query->where('user_id', $user_id);
-            })->chunk(1000,function ($items) use ($log) {
-                foreach ($items as $item){
+            })->chunk(1000, function ($items) use ($log) {
+                foreach ($items as $item) {
                     // 找到对应的一条记录
                     $main_commodity_warehouse = DB::connection("pgsql_main")->table('bulk_commodity_warehouses')->where([
-                            'commodity_id' => $item['commodity_id'],
-                            'warehouse_id' => $item['warehouse_id']
+                        'commodity_id' => $item['commodity_id'],
+                        'warehouse_id' => $item['warehouse_id']
                     ])->first();
                     $main_commodity_warehouse->update([
                         'storage_count' => $item['storage_count'],

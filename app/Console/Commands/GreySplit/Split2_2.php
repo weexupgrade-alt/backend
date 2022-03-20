@@ -39,14 +39,10 @@ class Split2_2 extends Command
                 foreach ($items as $item){
                     Helper::writeLog($log, json_encode($item,JSON_UNESCAPED_UNICODE));
                     $item->released_at = $release;
+                    $item->updated_at = config('others.migrate_time');
                     $item->save();
                 }
             });
-
-        // 名义库存置为 0： 修正，在 Grey 中可以不置为0
-//        BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($users) {
-//            $query->whereNotIn('user_id', $users);
-//        })->update(['storage_count' => 0]);
 
         $end = "-----用户大宗占用历史释放完毕-----\n";
         echo $end;
