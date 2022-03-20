@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 
 class BulkStorageBoxItemManager extends ChargeManager
 {
-    private $busyTime = ['2021-01-01 00:00:00', '2021-12-31 23:59:59'];
+    private $busyTime = ['2022-10-01 00:00:00', '2023-03-31 23:59:59'];
     private $today;
 
     // 执行扣费的周期(天)
