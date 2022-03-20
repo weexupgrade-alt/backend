@@ -9,47 +9,52 @@ use Illuminate\Support\Facades\Storage;
 
 class Split2_1 extends Command
 {
-    protected $signature = 'splite:2-1-bulk-release';
+    protected $signature = 'splite:2-1-bulk-release  {--user_id=0}';
 
     protected $description = '释放迁移用户大宗储位';
 
     public function handle()
     {
-        $start = "-----准备移除迁移用户的大宗储位------\n";
-        echo $start;
-        $log = 'splite_main_2_1_bulk-release';
-        Helper::writeLog($log, $start);
-
-        if (!Storage::exists(config('others.migrate_user_file'))){
-            dd("没有找到迁移用户列表文件\n");
+        $user_id = $this->option("user_id");
+        if ($user_id == 0){
+            dd("请传入用户id");
         }
 
-        $users = explode("\n",Storage::get(config('others.migrate_user_file')));
-        foreach ($users as $user_id){
-            echo "开始移除 $user_id\n";
-            Helper::writeLog($log, "开始移除 $user_id");
-            BulkWarehouseStorage::whereUserId($user_id)->chunk(1000,function ($storages) use ($log){
-                foreach ($storages as $storage){
+        $start = "-----准备释放 {$user_id} 的大宗储位------\n";
+        echo $start;
+
+        Helper::writeLog(config("others.migrate_log_file"), $start);
+        $log = 'splite_main_2_1_bulk-release';
+
+        Helper::writeLog(config("others.migrate_log_file"), "开始移除 $user_id");
+
+
+        BulkWarehouseStorage::withoutEvents(function () use ($log, $user_id) {
+            BulkWarehouseStorage::whereUserId($user_id)->chunk(1000,function ($storages) use ($user_id, $log){
+                foreach ($storages as $index => $storage){
                     Helper::writeLog($log, json_encode($storage, JSON_UNESCAPED_UNICODE));
+                    Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第{$index}个储位");
                     $storage->user_id = null;
+
                     $storage->save();
 
-                    // 储位关联的 box / item (软)删除
-                    foreach ($storage->storageBoxes as $box){
+                    // 储位关联的 box / item (软) 删除
+                    foreach ($storage->storageBoxes as $box_index => $box){
                         Helper::writeLog($log, json_encode($box,JSON_UNESCAPED_UNICODE));
-                        foreach ($box->items as $boxitem){
+                        Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第{$box_index}个box");
+                        foreach ($box->items as $item_index => $boxitem){
+                            Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第{$item_index}个item");
                             Helper::writeLog($log, json_encode($boxitem,JSON_UNESCAPED_UNICODE));
                             $boxitem->delete();
                         }
-                        $box->deleted();
+                        $box->delete();
                     }
                 }
             });
+        });
 
-        }
-
-        $end = "-----用户大宗储位移除完毕-----\n";
+        $end = "-----用户{$user_id}大宗储位移除完毕-----\n";
         echo $end;
-        Helper::writeLog($log, $end);
+        Helper::writeLog(config("others.migrate_log_file"), $end);
     }
 }

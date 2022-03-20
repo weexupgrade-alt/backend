@@ -24,6 +24,7 @@ class Split0 extends Command
         $batch = BatchOutboundOrder::where('state', BatchOutboundOrder::STATE_SORTING)->get();
 
         if (count($batch) > 0){
+            var_dump($batch->toArray());
             dd("有分拣中订单，请退出");
         }
 
