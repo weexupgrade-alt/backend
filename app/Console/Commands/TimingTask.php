@@ -3,7 +3,10 @@
 namespace App\Console\Commands;
 
 use App\BulkCommodity;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\ChargeException;
 use App\Helper;
@@ -60,7 +63,6 @@ class TimingTask extends Command
         }
     }
 
-
     /**
      * (旧的)大宗储位计费
      */
@@ -87,20 +89,20 @@ class TimingTask extends Command
         }
     }
 
-
     /**
-     * 新的大宗储位计费逻辑
+     * 退仓大宗储位
+     * FIXBUG 按旧版计算，每15日扣费15刀
+     * 新版的计费规则下，因为每天计费，那么应读取未释放的储位( released_at is null )
+     * 及上一次(昨天)计费后，释放的储位
      */
-    private function checkNewBulkCharge()
+    private function checkReturnBulkCharge()
     {
-        /**
-         * 新版的计费规则下，因为每天计费，那么应读取未释放的储位( released_at is null )
-         * 及上一次(昨天)计费后，释放的储位
-         */
-        $storages = BulkStorageHistory::query()->where(function ($query) {
+        $storages = BulkStorageHistory::query()
+            ->where(function ($query) {
                 return $query->whereNull('released_at')
                     ->orWhere('released_at', '>', \DB::raw("last_paid_at"));
             })
+            ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->get();
 
         foreach ($storages as $storage) {
@@ -115,7 +117,53 @@ class TimingTask extends Command
     }
 
     /**
-     * 小包储位计费
+     * 大宗「转运」「非退仓」储位
+     * 注：转运储位其实一定是非退仓储位，因为只有头程来的储位才有是否转运的概念
+     * 按固定金额/箱计算
+     */
+    private function checkBulkBoxCharge()
+    {
+        $storages = BulkStorageHistory::query()
+            ->where('type', BulkWarehouseStorage::TYPE_TRANSPORT_BOX)
+            ->orWhere('type', BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK)
+            ->get();
+
+        foreach ($storages as $storage) {
+            try {
+                $chargeManager = $storage->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            } catch (\Exception $ex) {
+                Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
+            }
+        }
+    }
+
+    /**
+     * 大宗「非转运」「非退仓」储位
+     * 按库龄和货型计算
+     */
+    private function checkBulkBoxItemCharge()
+    {
+        $storages =  BulkStorageBoxItem::query()->whereHas('box.container.currentHistory', function ($query) {
+            $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
+            return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
+        })->get();
+
+        foreach ($storages as $storage) {
+            try {
+                $chargeManager = $storage->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+            } catch (\Exception $ex) {
+                Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
+            }
+        }
+    }
+
+    /**
+     * 小包储位
+     * 按库龄和货型计算
      */
     private function checkCommodityCharge()
     {
@@ -146,61 +194,6 @@ class TimingTask extends Command
         });
     }
 
-    private function disabledCommodities()
-    {
-        $service = app('user_panel');
-        $users = User::all();
-
-        foreach ($users as $user) {
-            \DB::transaction(function () use ($user, $service) {
-                // 60天内未出货的小包产品
-                $disabledCommodities = $service->getStatedProducts("disabled", $user->id, null, Commodity::class);
-                $commodityIds = collect($disabledCommodities)->pluck("product_id");
-                Helper::writeLog("sync-disabled-commodities", $user->id . " Try to disable commodity ids: " . json_encode($commodityIds));
-
-                // 在任意仓库有储位占用的小包产品ID集合
-                $hasCommodityStorageIds = Commodity::where('user_id', $user->id)
-                    ->whereIn("id", $commodityIds)->where(function ($query) {
-                        $query->whereHas("stacks", function ($q) {
-                            $q->where("count", ">", 0);
-                        })->orWhereHas("racks", function ($q) {
-                            $q->where("count", ">", 0);
-                        });
-                    })
-                    ->get()
-                    ->pluck("id");
-                Helper::writeLog("sync-disabled-commodities", $user->id . " Has commodity storage ids: " . json_encode($hasCommodityStorageIds));
-
-                // 在可禁用产品中且无储位的，可以禁用
-                Commodity::where('user_id', $user->id)
-                    ->whereIn("id", $commodityIds)
-                    ->whereNotIn("id", $hasCommodityStorageIds)
-                    ->update(["state" => "disabled"]);
-
-                // 60天内未出货的大宗产品
-                $disabledBulkCommodities = $service->getStatedProducts("disabled", $user->id, null, BulkCommodity::class);
-                $bulkCommodityIds = collect($disabledBulkCommodities)->pluck("product_id");
-                Helper::writeLog("init-userpanel-data", "Try to disable bulk commodity ids: " . json_encode($bulkCommodityIds));
-
-                // 在任意仓库有StorageCount的大宗产品ID集合
-                $hasBulkCommodityStorageIds = BulkCommodity::where('user_id', $user->id)
-                    ->whereIn("id", $commodityIds)
-                    ->whereHas("warehouses", function ($query) {
-                        $query->where("storage", ">", "0");
-                    })
-                    ->get()
-                    ->pluck("id");
-                Helper::writeLog("init-userpanel-data", "Has bulk commodity storage ids: " . json_encode($hasBulkCommodityStorageIds));
-
-                // 在可禁用产品中且无储位的，可以禁用
-                BulkCommodity::where('user_id', $user->id)
-                    ->whereIn("id", $bulkCommodityIds)
-                    ->whereNotIn("id", $hasBulkCommodityStorageIds)
-                    ->update(["state" => "disabled"]);
-            });
-        }
-    }
-
     /**
      * Execute the console command.
      *
@@ -209,19 +202,23 @@ class TimingTask extends Command
     public function handle()
     {
         $this->checkCommodityCharge();
-        $this->checkNewBulkCharge();
+        $this->checkReturnBulkCharge();
+        $this->checkBulkBoxCharge();
+        $this->checkBulkBoxItemCharge();
 
         // 大宗储位 仓储费
-//        $this->checkBulkStorageCharge();
+        // $this->checkBulkStorageCharge();
+
         // 特殊用户 以小包库存数/20 收取仓储费
-//        $this->check81473BulkStorageCharge();
+        // $this->check81473BulkStorageCharge();
+
         // 特殊用户
-//        $this->check81197BulkStorageCharge();
+        // $this->check81197BulkStorageCharge();
+
         // 异常货物 延迟处理费
         $this->checkReturnErrorHandleTimeoutCharge();
+
         // 超过1个月没使用的库存为0的小包流通储位自动清空
         $this->clearEmptyWarehouseRake();
-        // 禁用不活跃产品
-        // $this->disabledCommodities();
     }
 }
