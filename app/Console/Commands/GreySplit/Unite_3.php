@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\GreySplit;
 
+use App\BulkCommodityWarehouse;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Helper;
@@ -10,7 +11,9 @@ use Cache;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class Unite_3 extends Command
 {
@@ -151,6 +154,30 @@ class Unite_3 extends Command
                     DB::connection("pgsql_main")->table('bulk_storage_histories')->insert($grey_history->toArray());
                 }
             }
+        }
+
+
+        //3 名义库存更新
+        $users = explode("\n",Storage::get(config('others.migrate_user_file')));
+        foreach ($users as $user_id){
+
+            BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($user_id) {
+                $query->where('user_id', $user_id);
+            })->chunk(1000,function ($items) use ($log) {
+                foreach ($items as $item){
+                    // 找到对应的一条记录
+                    $main_commodity_warehouse = DB::connection("pgsql_main")->table('bulk_commodity_warehouses')->where([
+                            'commodity_id' => $item['commodity_id'],
+                            'warehouse_id' => $item['warehouse_id']
+                    ])->first();
+                    $main_commodity_warehouse->update([
+                        'storage_count' => $item['storage_count'],
+                        'deleted_at' => $item['deleted_at'],
+                        'created_at' => $item['created_at'],
+                        'updated_at' => $item['updated_at'],
+                    ]);
+                }
+            });
         }
 
     }
