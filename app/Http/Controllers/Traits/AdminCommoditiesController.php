@@ -94,7 +94,7 @@ trait AdminCommoditiesController
             ))->download();
         }
 
-        $commodities = $commoditiesQuery->paginate(50);
+        $commodities = $commoditiesQuery->paginate(request('perPage', 50));
 
         return $this->response($commodities);
     }
