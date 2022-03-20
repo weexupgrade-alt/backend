@@ -18,8 +18,17 @@ class ChargeSchedules extends Model implements Auditable
 
     protected $casts =[
         'price_table' => 'array',
-        'charge_items' => 'array',
+        //'charge_items' => 'array',
+        'supplement' => 'array',
+        'errors' => 'array',
     ];
+
+    public static function countPlanPriceSum($inputPriceTable) {
+        if (is_array($inputPriceTable) && isset($inputPriceTable['sum'])) {
+            return $inputPriceTable['sum'];
+        }
+        return null;
+    }
 
     //TODO 测试一下这个方法
     public function chargeDetails()
@@ -32,16 +41,14 @@ class ChargeSchedules extends Model implements Auditable
         return $this->price_table;
     }
 
-    public function planPriceSum()
-    {
-        if (isset($this->price_table['sum'])) {
-            return $this->price_table['sum'];
-        }
-        return null;
-    }
-
     public function chargeItems()
     {
-        return $this->charge_items;
+        $ret = [];
+        if (isset($this->price_table['items']) && is_array($this->price_table['items'])) {
+            foreach($this->price_table['items'] as $v) {
+                $ret[] = \App\Services\Charge\ChargeItem::fromArray($v);
+            }
+        }
+        return $ret;
     }
 }

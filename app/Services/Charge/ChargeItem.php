@@ -11,6 +11,11 @@ class ChargeItem
     protected $operation;
     protected $addtion;
 
+    public static function fromArray($arr)
+    {
+        return new static($arr['name'], $arr['base'], $arr['operation'], $arr['addtion']);
+    }
+
     public function __construct($name, $base, $operation = [], $addtion = [])
     {
         $this->name = $name;

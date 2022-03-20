@@ -17,7 +17,7 @@ abstract class ScheduleServerDaily extends ScheduleServer
      * @param string $scheduleSymbol
      * @throws \Exception
      */
-    protected static function validSymbolFormat(string $scheduleSymbol)
+    public static function validSymbolFormat(string $scheduleSymbol)
     {
         if (Carbon::parse($scheduleSymbol)->format('Y-m-d') !== $scheduleSymbol) {
             throw new \Exception('scheduleSymbol format failed.'.$scheduleSymbol);

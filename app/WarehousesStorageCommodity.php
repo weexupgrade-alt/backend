@@ -4,7 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Schedule\ScheduleCommodityStorageDaily;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -97,6 +96,15 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public function chargeDetails()
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new CommodityStorageManager($this);
+        }
+        return $this->chargeManager;
     }
 
     public function getStorageChargeDiscount()

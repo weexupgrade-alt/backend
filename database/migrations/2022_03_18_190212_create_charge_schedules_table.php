@@ -23,8 +23,10 @@ class CreateChargeSchedulesTable extends Migration
             $table->dateTime('run_at')->nullable();
             $table->dateTime('current_period_start')->nullable();
             $table->dateTime('current_period_end')->nullable();
+            $table->decimal('plan_price_sum', 10, 2)->nullable();
             $table->jsonb('price_table');
-            $table->jsonb('charge_items');
+            //$table->jsonb('charge_items');
+            $table->jsonb('supplement')->nullable();
             $table->jsonb('errors')->nullable();
             $table->timestamps();
 

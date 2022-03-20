@@ -117,6 +117,24 @@ abstract class ScheduleServer
     }
 
     /**
+     * @return ChargeSchedules | null
+     * @throws
+     */
+    final public static function getExistedSchedule(string $type, $chargeable, string $scheduleSymbol)
+    {
+        $typeClass = self::checkAndGetTypeClass($type, $chargeable);
+        /**
+         * @var $server ScheduleServer
+         */
+        $server = new $typeClass($chargeable, $scheduleSymbol);
+        $existedOne = $server->findExistedSchedule();
+        if ($existedOne) {
+            return $existedOne;
+        }
+        return null;
+    }
+
+    /**
      * @return ScheduleServer
      * @throws ScheduleExistsException | \Throwable
      */
@@ -136,7 +154,16 @@ abstract class ScheduleServer
             //TODO 对于生成priceTable、chargeItems的时候，怎么判断是否成功？而如果是失败了or出错了，schedule这边应该怎么处理？
             //TODO 是照样生成且记录错误、还是不生成然后抛错？？（现在manger里面好像不抛错的\弱检查\没有明确的检查函数。业务的检查一定要归到manger这边）
             $schedule->price_table = $chargeManager->priceTable(); //用这个来扣费
-            $schedule->charge_items = $chargeManager->chargeItemsSelected(); //用这个来生成ChargeDetail
+            /*$chargeItems = [];
+            foreach ($chargeManager->chargeItemsSelected() as $v) {
+                if (is_array($v)) {
+                    $chargeItems[] = $v;
+                }else {
+                    $chargeItems[] = $v->toArray();
+                }
+            }
+            $schedule->charge_items = $chargeItems;*/ //用这个来生成ChargeDetail
+            $schedule->plan_price_sum = ChargeSchedules::countPlanPriceSum($schedule->price_table);
 
             $this->creatScheduleAttributes($schedule);
 
@@ -196,7 +223,7 @@ abstract class ScheduleServer
         $this->checkInit();
     }
 
-    abstract protected static function validSymbolFormat(string $scheduleSymbol);
+    abstract public static function validSymbolFormat(string $scheduleSymbol);
 
     abstract protected function init($chargeable, $scheduleSymbol);
 
@@ -231,12 +258,14 @@ abstract class ScheduleServer
     }
 
     /**
+     * @throws
      * @return ChargeManager
      */
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
             $this->chargeManager = $this->_findChargeManager();
+            $this->chargeManager->setChargeTerm(static::$chargeMangerTerm);
             $this->chargeManager->setMeta(['warehouse_id' => $this->warehouseId,]);
             $this->chargeManager->setScheduleService($this);
         }
@@ -260,7 +289,7 @@ abstract class ScheduleServer
         if (!in_array($this->schedule->status, $provedStatus)) {
             throw new \Exception('schedule status failed while doCharge.'.$this->msgTail());
         }
-        //TODO 再检查一些，现有的或者其它的。(再想想有没有)
+        //TODO 再检查一些，现有的或者其它的。(再想想有没有？)
     }
 
     /**
@@ -272,13 +301,6 @@ abstract class ScheduleServer
         try {
             $this->getChargeManager()->bindSchedule()->doCharge(static::$chargeMangerTerm);
 
-            /*因为目前ChargeManger的doCharge，当price为0的时候，直接return了，所以根本无法设置计划为已执行。
-            //所以只能暂时这样写，但是其实应该更改ChargeManger的doCharge逻辑,删除掉这里的逻辑。
-            if ($this->getChargeManager()->chargeIgnored
-                && 0 == $this->schedule->planPriceSum()
-                && ChargeSchedules::STATUS_CHARGED !== $this->schedule->status) {
-                $this->setScheduleCharged();
-            }*/
             Helper::WriteLog('charge_schedule', 'doCharge END.'.$this->msgTail());
         }catch (\Exception $e) {
             //注意：这里只是记录了简单的$e->getMessage()。外部调用方才是负责记录详细的错误信息、发送通知等行为。

@@ -134,31 +134,6 @@ class TimingTask extends Command
         }
     }
 
-    private function makeChargeSchedulesForCommodityStorage()
-    {
-        $now = \Illuminate\Support\Carbon::Now(); //TODO 这个除非放在一个独立的kernel schedule里面，不然这个now应该是外部传进来的
-        $scheduleSymbol = $now->toDate();
-
-        $records = WarehousesStorageCommodity::where('count', '>', 0)->get();
-        foreach ($records as $record) {
-            try {
-                //TODO 把record, $scheduleType,$scheduleSymbol等放到队列的job里面去，在job里面做下面的事情.
-                //{{{ job里面的
-                ScheduleServer::makeNewSchedule(ScheduleServer::TYPE_COMMODITY_STORAGE_DAILY, $record, $scheduleSymbol);
-                //TODO 把ScheduleExistsException的catch放到job里面来。然后其它exception应该特别强烈通知？
-                //}}}
-                //{{{ 新job？
-                $server = ScheduleServer::makeFromExistedSchedule(ScheduleServer::TYPE_COMMODITY_STORAGE_DAILY, $record, $scheduleSymbol);
-                $server->doCharge();
-                //}}}
-            } catch (ScheduleExistsException $ex) {
-                Helper::WriteLog('charge_schedule', 'makeChargeSchedulesForCommodityStorage Jumped because schedule Exists: '.$record->id);
-            } catch (\Exception $ex) {
-                Helper::WriteLog('charge_schedule', 'makeChargeSchedulesForCommodityStorage ERROR: '.$record->id.'|' . $ex->getTraceAsString());
-            }
-        }
-    }
-
     private function clearEmptyWarehouseRake()
     {
         $rakes = WarehouseStorageRake::query()
