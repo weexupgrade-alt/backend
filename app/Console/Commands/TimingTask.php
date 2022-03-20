@@ -91,17 +91,15 @@ class TimingTask extends Command
 
     /**
      * 退仓大宗储位
-     * FIXBUG 按旧版计算，每15日扣费15刀
-     * 新版的计费规则下，因为每天计费，那么应读取未释放的储位( released_at is null )
-     * 及上一次(昨天)计费后，释放的储位
+     * 按旧版计算，每15日扣费15刀
      */
     private function checkReturnBulkCharge()
     {
         $storages = BulkStorageHistory::query()
             ->where(function ($query) {
                 return $query->whereNull('released_at')
-                    ->orWhere('released_at', '>', \DB::raw("last_paid_at"));
-            })
+                    ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
+            })->where('next_paid_at', '<=', Carbon::now())
             ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->get();
 
