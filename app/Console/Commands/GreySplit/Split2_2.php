@@ -32,7 +32,7 @@ class Split2_2 extends Command
             dd("没有找到迁移用户列表文件");
         }
 
-        $users = explode("\n",Storage::get(config('others.migrate_user_file')));
+        $users = explode("\n",trim(Storage::get(config('others.migrate_user_file'))));
 
         BulkStorageHistory::whereNotNull('user_id')->whereNotIn('user_id',$users)
             ->whereNull('released_at')->chunk(1000,function ($items) use ($release,$log){
