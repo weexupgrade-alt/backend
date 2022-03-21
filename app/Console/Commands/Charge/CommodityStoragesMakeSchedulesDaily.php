@@ -5,6 +5,7 @@ namespace App\Console\Commands\Charge;
 use App\Exceptions\ChargeSchedules\ScheduleExistsException;
 use App\Helper;
 use App\Jobs\ChargeScheduleCreateJob;
+use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Schedule\ScheduleCommodityStorageDaily;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\WarehousesStorageCommodity;
@@ -51,9 +52,7 @@ class CommodityStoragesMakeSchedulesDaily extends Command
         $scheduleSymbol = $this->option('symbol');
         ScheduleCommodityStorageDaily::validSymbolFormat($scheduleSymbol);
 
-        //TODO 这里应该是调用manger或model里面的一个静态函数，来获取所有符合条件的record。而这个静态函数，即使不用schedule也能用。
-        $records = WarehousesStorageCommodity::where('count', '>', 0)
-            ->where('id', 4)->limit(1)->get();
+        $records = CommodityStorageManager::getAllChargeables();
 
         foreach ($records as $record) {
             try {
