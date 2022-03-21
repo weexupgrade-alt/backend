@@ -30,10 +30,10 @@ class Migrate extends Command
         if (!$user_id){
             dd("没有传入 user_id ");
         }
-        if (Redis::SISMEMBER($redis_key, $user_id)) {
-            Helper::WriteLog($logfile, "用户已经迁移过数据 {$user_id}");
-            return;
-        }
+//        if (Redis::SISMEMBER($redis_key, $user_id)) {
+//            Helper::WriteLog($logfile, "用户已经迁移过数据 {$user_id}");
+//            return;
+//        }
         Helper::WriteLog($logfile, "开始迁移用户 {$user_id}");
 
         DB::beginTransaction();
@@ -81,6 +81,7 @@ class Migrate extends Command
                     if (count($putOnAtBatch) == 0){
                         Helper::writeLog($logfile, "追溯不到小包上架记录, {$bulkBoxItem->commodity_id}");
                     }else{
+                        Helper::writeLog($logfile, "成功还原上架时间, {$putOnAtBatch[0]['put_on_at']}");
                         $bulkBoxItem->put_on_at = $putOnAtBatch[0]['put_on_at'];
                     }
                 }
