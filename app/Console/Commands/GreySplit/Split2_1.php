@@ -19,33 +19,38 @@ class Split2_1 extends Command
         echo $start;
         $log = "splite_2_1_bulk_release";
 
-        Helper::writeLog($log, $start);
+        Helper::writeLog(config("others.migrate_log_file"), $start);
         if (!Storage::exists(config('others.migrate_user_file'))){
             dd("没有找到迁移用户列表文件");
         }
 
-        $users = explode("\n",Storage::get(config('others.migrate_user_file')));
+        $users = explode("\n",trim(Storage::get(config('others.migrate_user_file'))));
 
-        BulkWarehouseStorage::whereNotNull('user_id') // 用户id 不能为空
+        BulkWarehouseStorage::withoutEvents(function () use ($log, $users) {
+            BulkWarehouseStorage::whereNotNull('user_id') // 用户id 不能为空
             ->whereNotIn('user_id',$users)
-            ->chunk(1000,function ($items) use($log){
-            foreach ($items as $item){
-                $item->user_id = null;
-                $item->save();
-                Helper::writeLog($log, json_encode($item,JSON_UNESCAPED_UNICODE));
-                foreach ($item->storageBoxes as $box){
-                    Helper::writeLog($log, json_encode($box,JSON_UNESCAPED_UNICODE));
-                    foreach ($box->items as $boxitem){
-                        Helper::writeLog($log, json_encode($boxitem,JSON_UNESCAPED_UNICODE));
-                        $boxitem->delete();
+                ->chunk(1000,function ($items) use($log){
+                    foreach ($items as $index => $item){
+                        $item->user_id = null;
+                        $item->save();
+                        Helper::writeLog($log, json_encode($item,JSON_UNESCAPED_UNICODE));
+                        Helper::writeLog(config("others.migrate_log_file"), "准备移除非迁移用户大宗储位 => {$index}");
+                        foreach ($item->storageBoxes as $box_index => $box){
+                            Helper::writeLog($log, json_encode($box,JSON_UNESCAPED_UNICODE));
+                            Helper::writeLog(config("others.migrate_log_file"), "准备移除非迁移用户大宗储位 box => {$box_index}");
+                            foreach ($box->items as $item_index => $boxitem){
+                                Helper::writeLog(config("others.migrate_log_file"), "准备移除非迁移用户大宗储位 item => {$item_index}");
+                                Helper::writeLog($log, json_encode($boxitem,JSON_UNESCAPED_UNICODE));
+                                $boxitem->delete();
+                            }
+                            $box->delete();
+                        }
                     }
-                    $box->deleted();
-                }
-            }
+                });
         });
 
         $end = "-----用户大宗储位移除完毕-----\n";
         echo $end;
-        Helper::writeLog($log, $end);
+        Helper::writeLog(config("others.migrate_log_file"), $end);
     }
 }
