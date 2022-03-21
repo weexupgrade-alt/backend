@@ -71,7 +71,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
     /*
      * 根据当前库龄，及货物类型，到价格表中查找当天单价
      */
-    public function getCurrentPrice()
+    public function getCurrentPrice($getDayRange = false)
     {
         //获取货物类型
         $commodityType = $this->commodity->getCommodityType();
@@ -96,6 +96,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
             if ($mather->matching($this->putOnDays())) {
                 try {
+                    // 返回库龄区间，用于获取折扣
+                    if ($getDayRange) {
+                        return $dayRange;
+                    }
+
                     $commodityType = trim(strtolower($commodityType));
                     $originPrice = $record[$commodityType] ?? $record[$commodityType];
                     return $originPrice;

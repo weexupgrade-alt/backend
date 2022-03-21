@@ -30,6 +30,14 @@ class BulkTransportStorageHistoryManager extends ChargeManager
     private $boxIds = [];
     private $newMessage = [];
 
+    public static function getAllChargeables()
+    {
+        return BulkStorageHistory::query()
+            ->where('type', BulkWarehouseStorage::TYPE_TRANSPORT_BOX)
+            ->orWhere('type', BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK)
+            ->get();
+    }
+
     public function __construct(BulkStorageHistory $currentStorage)
     {
         // 大宗储位，转运，按每箱固定N美金收费

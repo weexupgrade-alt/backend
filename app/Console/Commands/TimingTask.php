@@ -9,11 +9,13 @@ use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\ChargeException;
-use App\Exceptions\ChargeSchedules\ScheduleExistsException;
 use App\Helper;
 use App\ReturnPlanEntryError;
+use App\Services\Charge\Manager\BulkStorageBoxItemManager;
+use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\User;
 use App\WarehousesStorageCommodity;
 use App\WarehouseStorageRake;
@@ -97,13 +99,7 @@ class TimingTask extends Command
      */
     private function checkReturnBulkCharge()
     {
-        $storages = BulkStorageHistory::query()
-            ->where(function ($query) {
-                return $query->whereNull('released_at')
-                    ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
-            })->where('next_paid_at', '<=', Carbon::now())
-            ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
-            ->get();
+        $storages = ReturnBulkStorageHistoryManager::getAllChargeables();
 
         foreach ($storages as $storage) {
             try {
@@ -123,10 +119,7 @@ class TimingTask extends Command
      */
     private function checkBulkBoxCharge()
     {
-        $storages = BulkStorageHistory::query()
-            ->where('type', BulkWarehouseStorage::TYPE_TRANSPORT_BOX)
-            ->orWhere('type', BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK)
-            ->get();
+        $storages = BulkTransportStorageHistoryManager::getAllChargeables();
 
         foreach ($storages as $storage) {
             try {
@@ -145,10 +138,7 @@ class TimingTask extends Command
      */
     private function checkBulkBoxItemCharge()
     {
-        $storages =  BulkStorageBoxItem::query()->whereHas('box.container.currentHistory', function ($query) {
-            $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-            return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
-        })->get();
+        $storages =  BulkStorageBoxItemManager::getAllChargeables();
 
         foreach ($storages as $storage) {
             try {
@@ -167,7 +157,7 @@ class TimingTask extends Command
      */
     private function checkCommodityCharge()
     {
-        $records = WarehousesStorageCommodity::where('count', '>', 0)->get();
+        $records = CommodityStorageManager::getAllChargeables();
 
         foreach ($records as $record) {
             try {
