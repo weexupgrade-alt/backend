@@ -2,8 +2,13 @@
 
 namespace App\Console;
 
-use App\Console\Commands\Charge\CommodityStoragesMakeSchedulesDaily;
+use App\Console\Commands\Charge\BulkStorageBoxItemMakeSchedules;
+use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Charge\CheckSchedulesMakingSituation;
+use App\Console\Commands\Charge\CommodityStoragesMakeSchedules;
+use App\Console\Commands\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Charge\MakeSchedule;
+use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\ScheduleDoCharge;
 use App\Console\Commands\Charge20_1\BulkOutboundOrderTestCommand;
 use App\Console\Commands\Charge20_1\ChangeCommodityPutOnDayTestCommand;
@@ -68,6 +73,7 @@ use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\UserPanel\InitUserPanelData;
 use App\Console\Commands\ValidateUserStatement;
+use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -112,7 +118,10 @@ class Kernel extends ConsoleKernel
         // 一般扣费相关
         MakeSchedule::class,
         ScheduleDoCharge::class,
-        CommodityStoragesMakeSchedulesDaily::class,
+        CommodityStoragesMakeSchedules::class,
+        BulkStorageBoxItemMakeSchedules::class,
+        BulkTransportStorageHistoryMakeSchedules::class,
+        ReturnBulkStorageHistoryMakeSchedules::class,
 
         // 手动执行
         EmptyUserData::class,
@@ -196,6 +205,20 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
+
+        //{{{扣费计划 (注意时区！)
+        $symbol = Carbon::now()->format('Y-m-d');
+        //$schedule->command(LockForSchedulesMaking::class, ['--seconds=',])->dailyAt('17:00'); //上大锁
+
+        //TODO 注意：下面的命令应该是同一时间启动的，所以，设置时间的时候，要稍微分下优先次序和间隔时间。（问下james）
+
+        //$schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
+        //$schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
+        //$schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
+        //$schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
+
+        //$schedule->command(CheckSchedulesMakingSituation::class)->between('17:30', '21:10')->daily(); //不断检查计划情况、解锁等
+        //}}}
 
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));

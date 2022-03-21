@@ -7,28 +7,37 @@ use App\Exceptions\ChargeSchedules\ScheduleNotExistsException;
 use App\Helper;
 use App\ChargeSchedules;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Charge\Manager\CommodityStorageManager;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 
 abstract class ScheduleServer
 {
-    CONST TYPE_COMMODITY_STORAGE_DAILY = 'commodity_storage_daily';
+    CONST TYPE_COMMODITY_STORAGE = 'commodity_storage';
+    CONST TYPE_RETURN_BULK_STORAGE_HISTORY = 'return_bulk_storage_history';
+    CONST TYPE_BULK_TRANSPORT_STORAGE_HISTORY = 'bulk_transport_storage_history';
+    CONST TYPE_BULK_STORAGE_BOX_ITEM = 'bulk_storage_box_item';
 
-    CONST SCHEDULE_TYPE_DAILY = 'daily';
+    //CONST SCHEDULE_TYPE_DAILY = 'daily';
 
     protected static $typesMap = [
-        WarehousesStorageCommodity::class => [
-            self::TYPE_COMMODITY_STORAGE_DAILY => ScheduleCommodityStorageDaily::class,
-        ],
+        self::TYPE_COMMODITY_STORAGE => ScheduleCommodityStorage::class,
+        self::TYPE_RETURN_BULK_STORAGE_HISTORY => ScheduleReturnBulkStorageHistory::class,
+        self::TYPE_BULK_TRANSPORT_STORAGE_HISTORY => ScheduleBulkTransportStorageHistory::class,
+        self::TYPE_BULK_STORAGE_BOX_ITEM => ScheduleBulkStorageBoxItem::class,
     ];
 
     public static $type = null;
 
-    public static $scheduleType = null;
+    //public static $scheduleType = null;
+
+    public static $separateTimePoint = null;  //注意时区，现在项目DB里都是北京时间，那这里只能先按北京时区配置
 
     public static $chargeMangerTerm = null;
 
-    protected static $separateTimePoint = null;  //注意时区，现在项目DB里都是北京时间，那这里只能先按北京时区配置
+    public static $chargeManagerClass = null;
+
+    public static $chargeableClass = null;
 
     protected $typeId = null;
 
@@ -50,29 +59,45 @@ abstract class ScheduleServer
 
     //abstract public static function decideScheduleSymbolByRunAt($runAt);
 
+    /**
+     * @throws \Exception
+     */
     final public static function getChargeableClass($type)
     {
         $chargeableClass = null;
-        foreach (self::$typesMap as $_cClass => $types) {
-            if (array_key_exists($type, $types)) {
-                $chargeableClass = $_cClass;
-            }
+        if (array_key_exists($type, self::$typesMap)) {
+            $chargeableClass = self::$typesMap[$type]::$chargeableClass;
         }
         if (!$chargeableClass) throw new \Exception('no such chargeable class defined.');
         return $chargeableClass;
+    }
+
+    public static function getSchedulesCount($type, $symbol)
+    {
+        return ChargeSchedules::where('type', $type)->where('schedule_symbol', $symbol)->count();
     }
 
     /**
      * @return string
      * @throws \Exception
      */
-    private static function checkAndGetTypeClass($type, $chargeable)
+    public static function getTypeClass($type)
     {
-        $chargeableClass = get_class($chargeable);
-        if (isset(self::$typesMap[$chargeableClass]) && isset(self::$typesMap[$chargeableClass][$type])) {
-            return self::$typesMap[$chargeableClass][$type];
+        if (isset(self::$typesMap[$type])) {
+            return self::$typesMap[$type];
         }
         throw new \Exception('type not match');
+    }
+
+    /**
+     * @param $type
+     * @return mixed
+     * @throws \Exception
+     */
+    public static function getChargeManagerClass($type)
+    {
+        $typeClass = self::getTypeClass($type);
+        return $typeClass::$chargeManagerClass;
     }
 
     /**
@@ -81,7 +106,7 @@ abstract class ScheduleServer
      */
     final public static function makeFromExistedSchedule(string $type, $chargeable, string $scheduleSymbol)
     {
-        $typeClass = self::checkAndGetTypeClass($type, $chargeable);
+        $typeClass = self::getTypeClass($type);
         /**
          * @var $server ScheduleServer
          */
@@ -102,7 +127,7 @@ abstract class ScheduleServer
     {
         Helper::WriteLog('charge_schedule', 'makeNewSchedule START.|'.$type.'|'.$chargeable->id.'|'.$scheduleSymbol);
         try {
-            $typeClass = self::checkAndGetTypeClass($type, $chargeable);
+            $typeClass = self::getTypeClass($type);
             /**
              * @var $server ScheduleServer
              */
@@ -122,7 +147,7 @@ abstract class ScheduleServer
      */
     final public static function getExistedSchedule(string $type, $chargeable, string $scheduleSymbol)
     {
-        $typeClass = self::checkAndGetTypeClass($type, $chargeable);
+        $typeClass = self::getTypeClass($type);
         /**
          * @var $server ScheduleServer
          */
@@ -185,7 +210,7 @@ abstract class ScheduleServer
         return $this;
     }
 
-    abstract protected function creatScheduleAttributes(ChargeSchedules $schedule);
+    //abstract protected function creatScheduleAttributes(ChargeSchedules $schedule);
 
     /**
      * @throws ScheduleExistsException
@@ -233,7 +258,7 @@ abstract class ScheduleServer
         $this->checkInit();
     }
 
-    abstract public static function validSymbolFormat(string $scheduleSymbol);
+    //abstract public static function validSymbolFormat(string $scheduleSymbol);
 
     abstract protected function init($chargeable, $scheduleSymbol);
 
@@ -285,7 +310,10 @@ abstract class ScheduleServer
     /**
      * @return ChargeManager
      */
-    abstract protected function _findChargeManager();
+    protected function _findChargeManager()
+    {
+        return new static::$chargeManagerClass($this->chargeable);
+    }
 
     /**
      * @throws \Exception
@@ -332,5 +360,32 @@ abstract class ScheduleServer
         $this->schedule->status = ChargeSchedules::STATUS_CHARGED;
         $this->schedule->run_at = Carbon::now();
         $this->schedule->save();
+    }
+
+    /**
+     * @param string $scheduleSymbol
+     * @throws \Exception
+     */
+    public static function validSymbolFormat(string $scheduleSymbol)
+    {
+        if (\Illuminate\Support\Carbon::parse($scheduleSymbol)->format('Y-m-d') !== $scheduleSymbol) {
+            throw new \Exception('scheduleSymbol format failed.'.$scheduleSymbol);
+        }
+    }
+
+    protected function planRunAt()
+    {
+        return Carbon::parse($this->scheduleSymbol . ' ' . static::$separateTimePoint);
+    }
+
+    protected function creatScheduleAttributes(ChargeSchedules $schedule)
+    {
+        $schedule->plan_run_at = $this->planRunAt()->format('Y-m-d H:i:s');
+        /*$managerClass = static::$chargeManagerClass;
+        if (isset($managerClass::$costTerm) && !is_null($managerClass::$costTerm)) {
+            $schedule->cost_term = $managerClass::$costTerm;
+        }*/
+        //$schedule->current_period_start = $this->planRunAt()->addDay(-1)->format('Y-m-d H:i:s');
+        //$schedule->current_period_end = $schedule->plan_run_at;
     }
 }

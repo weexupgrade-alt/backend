@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Services\BusinessEvents\BusinessEventsContainer;
+use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -347,6 +348,8 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     public static function putAway(BulkWarehouseBox $box)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+
         $storageBox = null;
         $putOnAt = $box->getMeta("put_on_at") ? $box->getMeta("put_on_at") : Carbon::now(); //上架时间
 
@@ -428,6 +431,8 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+
         $commodity = BulkCommodity::find($commodityId);
         if (!$commodity) {
             throw new InventoryException(__('exceptions.commodity-not-found', ['commodityId' => $commodityId]));

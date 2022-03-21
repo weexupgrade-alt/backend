@@ -30,10 +30,9 @@ class ChargeSchedules extends Model implements Auditable
         return null;
     }
 
-    //TODO 测试一下这个方法
     public function chargeDetails()
     {
-        return $this->hasMany('charge_details', 'charge_schedules_id');
+        return $this->hasMany(ChargeDetail::class, 'charge_schedules_id');
     }
 
     public function priceTable()

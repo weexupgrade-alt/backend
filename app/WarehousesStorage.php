@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Services\BusinessEvents\BusinessEventsContainer;
+use App\Services\Lock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -66,6 +67,8 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
 
     public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+
         try {
 
             $container = self::assignContainer($commodityId, $warehouseId, $count, $changeMethod, $remark);

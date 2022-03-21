@@ -2,19 +2,21 @@
 
 namespace App\Services\Charge\Schedule;
 
+use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\WarehousesStorageCommodity;
 
-class ScheduleCommodityStorageDaily extends ScheduleServerDaily
+class ScheduleCommodityStorage extends ScheduleServer
 {
-    public static $type = ScheduleServer::TYPE_COMMODITY_STORAGE_DAILY;
+    public static $type = ScheduleServer::TYPE_COMMODITY_STORAGE;
 
-    protected static $separateTimePoint = '17:00'; //注意时区。需求是UTC 09:00
+    public static $separateTimePoint = '17:00'; //注意时区。需求是UTC 09:00
 
-    /**
-     * @var WarehousesStorageCommodity
-     */
-    public $chargeable = null;
+    public static $chargeManagerClass = CommodityStorageManager::class;
+
+    public static $chargeMangerTerm = ChargeManager::CHARGE_TERM_PERIODICALLY;
+
+    public static $chargeableClass = WarehousesStorageCommodity::class;
 
     /**
      * @param $commodityStorage WarehousesStorageCommodity
@@ -27,13 +29,5 @@ class ScheduleCommodityStorageDaily extends ScheduleServerDaily
         $this->chargeable = $commodityStorage;
         $this->typeId = $this->chargeable->id;
         $this->warehouseId = $this->chargeable->warehouse_id;
-    }
-
-    /**
-     * @return \App\Services\Charge\Manager\ChargeManager|CommodityStorageManager
-     */
-    protected function _findChargeManager()
-    {
-        return new CommodityStorageManager($this->chargeable);
     }
 }

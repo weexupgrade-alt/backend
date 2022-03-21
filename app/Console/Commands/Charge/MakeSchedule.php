@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Charge;
 
-use App\Helper;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Illuminate\Console\Command;
 

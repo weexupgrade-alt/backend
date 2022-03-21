@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\MessageHelper;
+use App\Services\Lock\SimpleRoughLock;
 use App\WarehousesStorage;
 use App\WarehouseStorageRake;
 use App\WarehouseStorageStack;
@@ -74,6 +75,7 @@ class WarehouseManager
     // 库存扣减
     public function outbound($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $noException = false)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         //小包库存不再区分流通区及密集区，库存统一计算
         $container = WarehousesStorage::where('commodity_id', $commodityId)
