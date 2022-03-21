@@ -143,7 +143,7 @@ class TimingTask extends Command
         foreach ($storages as $storage) {
             try {
                 $chargeManager = $storage->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
+                $chargeManager->setMeta(['warehouse_id' => $storage->container()->warehouse_id,]);
                 $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             } catch (\Exception $ex) {
                 Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());

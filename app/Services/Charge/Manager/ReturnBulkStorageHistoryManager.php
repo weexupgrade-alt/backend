@@ -20,6 +20,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
     // 执行扣费的周期(天)
     private $costTerm;
 
+    public $newMessage = [];
     public static function getAllChargeables()
     {
         return BulkStorageHistory::query()
@@ -79,7 +80,11 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $totalPrice = $this->totalPrice();
-        $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
+        if (count($this->newMessage) > 0) {
+            $message = implode(";", array_unique($this->newMessage));
+        } else {
+            $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
+        }
 
         return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
     }
@@ -122,6 +127,8 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
             'div_in_hours' => $divInHours,
             'meta' => $this->meta,
             'container_id' => $containerId,
+            'cost_term' =>$this->costTerm,
+            'charge' => 1
         ];
 
         if ($divInHours != 0) {
@@ -144,6 +151,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
 
         $charge = 1 * $this->costTerm;
 
+        $this->newMessage[] = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id . ',仓租:' .$charge;
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
                 'value' => $this->getStorageChargeDiscount(),
