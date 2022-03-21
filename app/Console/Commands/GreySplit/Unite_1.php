@@ -49,14 +49,14 @@ class Unite_1 extends Command
         'inventory_checks',
         'inventory_logs',
         'manifests',
-        'migrations',
+//        'migrations',
         'model_logs',
         'mws_accounts',
-        'oauth_access_tokens',
-        'oauth_auth_codes',
-        'oauth_clients',
-        'oauth_personal_access_clients',
-        'oauth_refresh_tokens',
+//        'oauth_access_tokens',
+//        'oauth_auth_codes',
+//        'oauth_clients',
+//        'oauth_personal_access_clients',
+//        'oauth_refresh_tokens',
         'order_addresses',
         'order_items',
         'outbound_orders',
@@ -104,10 +104,13 @@ class Unite_1 extends Command
         //1，先把不涉及新仓租的表，写入到新仓库
         foreach ($this->tables as $table){
 
-            $items = DB::table($table)->where("created_time",">=", config("others.migrate_time"))->get()->toArray();
+            if ($table == "failed_jobs"){
+                $items = DB::table($table)->where("failed_at",">=", config("others.migrate_time"))->get()->toArray();
+            }else{
+                $items = DB::table($table)->where("created_at",">=", config("others.migrate_time"))->get()->toArray();
+            }
 
             if (count($items) == 0 ){
-                echo "开始 Grey 数据合并回 Main \n";
                 Helper::writeLog($log, "当前表没有新增数据，跳过 $table");
                 continue;
             }
