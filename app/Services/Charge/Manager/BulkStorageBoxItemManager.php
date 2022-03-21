@@ -25,7 +25,7 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     private $container = null;
     private $bulkCommodity = null;
-    private $newMessage = [];
+    public $newMessage = [];
 
     public static function getAllChargeables()
     {

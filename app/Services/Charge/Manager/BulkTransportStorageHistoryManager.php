@@ -98,7 +98,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
     {
         $totalPrice = $this->totalPrice();
         if (count($this->newMessage) > 0) {
-            $message = implode(";", $this->newMessage);
+            $message = implode(";", array_unique($this->newMessage));
         } else {
             $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
         }

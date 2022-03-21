@@ -20,7 +20,7 @@ class CommodityStorageManager extends ChargeManager
     private $costTerm = 1;
 
     private $commodity = null;
-    private $newMessage = [];
+    public $newMessage = [];
 
     public static function getAllChargeables()
     {
@@ -169,7 +169,7 @@ class CommodityStorageManager extends ChargeManager
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
         $this->newMessage[] = "{$this->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$count},仓租{$charge} ";
-        Helper::writeLog("commodity-storage-charge", "小包: {$this->commodity->barCode}" . $this->newMessage . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
+        Helper::writeLog("commodity-storage-charge", "小包: {$this->commodity->barCode}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
