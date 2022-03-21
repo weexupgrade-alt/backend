@@ -85,8 +85,8 @@ class TimingTask extends Command
         foreach ($storages as $storage) {
             try {
                 $chargeManager = $storage->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY);
             } catch (\Exception $ex) {
                 Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
             }
@@ -104,8 +104,8 @@ class TimingTask extends Command
         foreach ($storages as $storage) {
             try {
                 $chargeManager = $storage->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY);
             } catch (\Exception $ex) {
                 Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
             }
@@ -124,8 +124,8 @@ class TimingTask extends Command
         foreach ($storages as $storage) {
             try {
                 $chargeManager = $storage->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id,]);
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+                $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY);
             } catch (\Exception $ex) {
                 Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
             }
@@ -143,8 +143,8 @@ class TimingTask extends Command
         foreach ($storages as $storage) {
             try {
                 $chargeManager = $storage->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $storage->container()->warehouse_id,]);
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+                $chargeManager->setMeta(['warehouse_id' => $storage->container()->warehouse_id]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY);
             } catch (\Exception $ex) {
                 Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
             }
@@ -162,8 +162,8 @@ class TimingTask extends Command
         foreach ($records as $record) {
             try {
                 $chargeManager = $record->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $record->container->warehouse_id,]);
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+                $chargeManager->setMeta(['warehouse_id' => $record->warehouse_id]);
+                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY);
             } catch (\Exception $ex) {
                 Helper::WriteLog('commodity-storage-charge-15days', $ex->getTraceAsString());
             }
