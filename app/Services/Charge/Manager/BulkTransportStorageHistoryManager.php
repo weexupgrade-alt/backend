@@ -157,7 +157,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
                 'value' => $this->chargeable->getStorageChargeDiscount(),
                 'operator' => "*"
             ]
-        ]);
+        ], [], $logMeta);
     }
 
     /**
