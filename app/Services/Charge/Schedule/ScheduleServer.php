@@ -96,7 +96,7 @@ abstract class ScheduleServer
 
     /**
      * @return ScheduleServer
-     * @throws \Exception | ScheduleExistsException
+     * @throws \Throwable | ScheduleExistsException
      */
     final public static function makeNewSchedule(string $type, $chargeable, string $scheduleSymbol)
     {
@@ -164,6 +164,16 @@ abstract class ScheduleServer
             }
             $schedule->charge_items = $chargeItems;*/ //用这个来生成ChargeDetail
             $schedule->plan_price_sum = ChargeSchedules::countPlanPriceSum($schedule->price_table);
+
+            $supplement = [];
+            if (isset($chargeManager->newMessage) && !empty($chargeManager->newMessage)) {
+                if (is_array($chargeManager->newMessage)) {
+                    $supplement['newMessages'] = $chargeManager->newMessage;
+                }else {
+                    $supplement['newMessages'] = [$chargeManager->newMessage];
+                }
+            }
+            $schedule->supplement = $supplement;
 
             $this->creatScheduleAttributes($schedule);
 

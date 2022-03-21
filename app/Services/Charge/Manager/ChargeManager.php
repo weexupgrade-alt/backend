@@ -37,6 +37,8 @@ class ChargeManager
     protected $priceTable = null;
     protected $meta = [];
 
+    public $newMessage = [];
+
     const CHARGE_TERM_PERIODICALLY = 'periodically';
     const CHARGE_TERM_MUTIPLE = 'mutiple';
     const CHARGE_TERM_AT_ONCE = 'at_once';
@@ -96,6 +98,7 @@ class ChargeManager
         }
         $schedule = $this->scheduleService->getSchedule();
         $this->schedule = $schedule;
+        $this->newMessage = $this->schedule->supplementNewMessages();
         return $this;
     }
 
