@@ -16,7 +16,9 @@ class WarehouseStorageSeeder extends Seeder
         $warehouse = Warehouse::all();
         foreach($warehouse AS $val) {
             for($i=1; $i<=20000; $i++) {
-                WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => $val->id]);
+                WarehousesStorage::withoutEvents(function () use ($val, $i) {
+                    WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => $val->id]);
+                });
             }
         }
 
