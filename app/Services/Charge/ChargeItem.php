@@ -12,16 +12,12 @@ class ChargeItem
     protected $addtion;
     protected $logMeta;
 
-<<<<<<< HEAD
     public static function fromArray($arr)
     {
-        return new static($arr['name'], $arr['base'], $arr['operation'], $arr['addtion']);
+        return new static($arr['name'], $arr['base'], $arr['operation'], $arr['addtion'], $arr['logMeta']);
     }
 
-    public function __construct($name, $base, $operation = [], $addtion = [])
-=======
     public function __construct($name, $base, $operation = [], $addtion = [], $logMeta = [])
->>>>>>> feature/storage-charge-2.0
     {
         $this->name = $name;
         $this->base = $base;
