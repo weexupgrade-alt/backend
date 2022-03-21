@@ -155,6 +155,6 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
                 'value' => $this->getStorageChargeDiscount(),
                 'operator' => "*"
             ]
-        ]);
+        ], [], $logMeta);
     }
 }

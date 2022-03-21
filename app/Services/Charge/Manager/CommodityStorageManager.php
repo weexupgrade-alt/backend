@@ -176,7 +176,7 @@ class CommodityStorageManager extends ChargeManager
                 'value' => $this->chargeable->getStorageChargeDiscount("{$commodityType}.{$putOnDayRange}"),
                 'operator' => "*"
             ]
-        ]);
+        ], [], $logMeta);
     }
 
 

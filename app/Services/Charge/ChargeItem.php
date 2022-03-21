@@ -10,13 +10,15 @@ class ChargeItem
     protected $name;
     protected $operation;
     protected $addtion;
+    protected $logMeta;
 
-    public function __construct($name, $base, $operation = [], $addtion = [])
+    public function __construct($name, $base, $operation = [], $addtion = [], $logMeta = [])
     {
         $this->name = $name;
         $this->base = $base;
         $this->operation = $operation;
         $this->addtion = $addtion;
+        $this->logMeta = $logMeta;
     }
 
     public function name()
@@ -68,6 +70,7 @@ class ChargeItem
             'base' => $this->base,
             'operation' => $this->operation,
             'addtion' => $this->addtion,
+            'logMeta' => $this->logMeta,
             'price' => round($this->price(), 2),
         ];
     }
