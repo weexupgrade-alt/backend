@@ -77,16 +77,11 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
         $this->refreshPaidAt();
     }
 
-    // 大宗仓储费折扣
+    // 退仓部分暂不考虑折扣
+    // https://github.com/zipto/backend-app/issues/172#issuecomment-1001058669
     public function getStorageChargeDiscount()
     {
-        $chargeable = $this->chargeable;
-        return $chargeable->user->getDiscount(
-            $chargeable->container->warehouse_id,
-            UserPanelService::NAME_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_MONTH
-        );
+        return 1;
     }
 
     public function getStorageCharge()

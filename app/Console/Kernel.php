@@ -29,6 +29,13 @@ use App\Console\Commands\Charge20_Init\RecoverPutOnAtCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\GreySplit\Unite_1;
+use App\Console\Commands\GreySplit\Split0;
+use App\Console\Commands\GreySplit\Split1;
+use App\Console\Commands\GreySplit\Split2_1;
+use App\Console\Commands\GreySplit\Split2_2;
+use App\Console\Commands\GreySplit\Unite_2;
+use App\Console\Commands\GreySplit\Unite_3;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -170,6 +177,14 @@ class Kernel extends ConsoleKernel
         RecoverBulkPutOnAtCommand::class,
         Migrate::class,
 
+        Split0::class,
+        Split1::class,
+        Split2_1::class,
+        Split2_2::class,
+
+        Unite_1::class,
+        Unite_2::class,
+        Unite_3::class,
     ];
 
     /**

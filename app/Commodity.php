@@ -117,14 +117,16 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->hasMany(WarehouseStorageStack::class, 'commodity_id', 'id');
     }
 
-    public function warehouseStorage() {
+    public function warehouseStorage()
+    {
         return $this->hasMany(WarehousesStorage::class, 'commodity_id', 'id');
     }
 
-    public function storageByWarehouse($warehouseId) {
+    public function storageByWarehouse($warehouseId)
+    {
         return $this->warehouseStorage()
-        ->where('warehouse_id', $warehouseId)
-        ->first();
+            ->where('warehouse_id', $warehouseId)
+            ->first();
     }
 
     public function rackByWarehouse($warehouseId)
@@ -248,7 +250,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     /**
      * 计算体积
      */
-    public function volume($unit = 'in', $prec=1)
+    public function volume($unit = 'in', $prec = 1)
     {
         $height = (new DimensionConverter($this->height, 'cm'))->getDimensionInUnit($unit, $prec);
         $width = (new DimensionConverter($this->width, 'cm'))->getDimensionInUnit($unit, $prec);
@@ -351,8 +353,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $query  =  $this->warehouseStorage()->where('warehouse_id', $warehouseId);
 
         $res = $query->get();
-        foreach($res AS $val) {
-            if($val) {
+        foreach ($res as $val) {
+            if ($val) {
                 $sum +=  $val->storageCommidty->where('warehouse_id', $warehouseId)->sum('count');
             }
         }
@@ -666,7 +668,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $heightIndex = null;
         $weightIndex = null;
 
-        list($commodityLengh,$commodityWdith, $commodityHeight) = collect([$this->length,$this->width,$this->height])->sortDesc();
+        list($commodityLengh, $commodityWdith, $commodityHeight) = collect([$this->length, $this->width, $this->height])->sortDesc();
 
         foreach ($types as $index => $type) {
             if ($commodityLengh > $type['length'][0] && $commodityLengh <= $type['length'][1]) {
@@ -692,6 +694,4 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
         return $types[$typeIndex]['short_name'];
     }
-
-
 }
