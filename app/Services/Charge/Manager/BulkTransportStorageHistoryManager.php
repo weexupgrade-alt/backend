@@ -141,6 +141,8 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
             'meta' => $this->meta,
             'container_id' => $this->containerId,
+            'box_count' => count($this->boxIds),
+            'charge_per_box' => $this->chargePerBox
         ];
 
         $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {

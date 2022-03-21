@@ -127,6 +127,8 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
             'div_in_hours' => $divInHours,
             'meta' => $this->meta,
             'container_id' => $containerId,
+            'cost_term' =>$this->costTerm,
+            'charge' => 1
         ];
 
         if ($divInHours != 0) {
