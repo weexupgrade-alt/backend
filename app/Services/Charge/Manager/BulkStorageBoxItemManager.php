@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
+use App\BulkWarehouseStorage;
 use App\DimensionConverter;
 use App\Exceptions\ChargeException;
 use App\Helper;
@@ -25,6 +26,14 @@ class BulkStorageBoxItemManager extends ChargeManager
     private $container = null;
     private $bulkCommodity = null;
     private $newMessage = null;
+
+    public static function getAllChargeables()
+    {
+        return BulkStorageBoxItem::query()->whereHas('box.container.currentHistory', function ($query) {
+            $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
+            return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
+        })->get();
+    }
 
     public function __construct(BulkStorageBoxItem $currentStorage)
     {

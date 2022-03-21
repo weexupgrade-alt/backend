@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\BulkStorageHistory;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
 use App\Services\Notify\Feishu;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -18,6 +19,17 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
 
     // 执行扣费的周期(天)
     private $costTerm;
+
+    public static function getAllChargeables()
+    {
+        return BulkStorageHistory::query()
+            ->where(function ($query) {
+                return $query->whereNull('released_at')
+                    ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
+            })->where('next_paid_at', '<=', Carbon::now())
+            ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
+            ->get();
+    }
 
     public function __construct(BulkStorageHistory $currentStorage)
     {
