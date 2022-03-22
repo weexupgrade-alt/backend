@@ -113,7 +113,7 @@ abstract class ScheduleServer
         $server = new $typeClass($chargeable, $scheduleSymbol);
         $existedOne = $server->findExistedSchedule();
         if (!$existedOne) {
-            throw new ScheduleNotExistsException('makeSchedule : schedule not exists.'.$server->msgTail());
+            throw new ScheduleNotExistsException('makeFromExistedSchedule : schedule not exists.'.$server->msgTail());
         }
         $server->schedule = $existedOne;
         return $server;

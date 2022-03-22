@@ -64,7 +64,7 @@ class BulkStorageBoxItemMakeSchedules extends Command
             foreach ($records as $record) {
                 $recordsCount++;
                 try {
-                    ChargeScheduleCreateJob::dispatch($type, $record, $scheduleSymbol)->onQueue('charge_schedule_bulk');
+                    ChargeScheduleCreateJob::dispatch($type, $record, $scheduleSymbol, true)->onQueue('charge_schedule_bulk');
                     $jobCount++;
                 } catch (\Exception $ex) {
                     Helper::WriteLog('charge_schedule', __CLASS__.' JOB ERROR: '.$record->id.'|' . $scheduleSymbol.'|'.$ex->getTraceAsString());
