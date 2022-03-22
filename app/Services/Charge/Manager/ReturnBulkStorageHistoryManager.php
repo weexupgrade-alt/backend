@@ -21,15 +21,18 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
     private $costTerm;
 
     public $newMessage = [];
-    public static function getAllChargeables()
+    public static function getAllChargeables($getCount = false)
     {
-        return BulkStorageHistory::query()
+        $query = BulkStorageHistory::query()
             ->where(function ($query) {
                 return $query->whereNull('released_at')
                     ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
             })->where('next_paid_at', '<=', Carbon::now())
-            ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
-            ->get();
+            ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+        if ($getCount) {
+            return $query->count();
+        }
+        return $query->get();
     }
 
     public function __construct(BulkStorageHistory $currentStorage)
