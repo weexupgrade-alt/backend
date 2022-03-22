@@ -298,10 +298,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->creditPlusAmount() >= $amount;
     }
 
-    public function getDiscount($warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
+    public function getDiscount($warehouseId, $name, $productType, $mode, $path = null)
     {
         $service = app('user_panel');
-        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $shippingChannelKey);
+        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $path);
     }
 
     public function updateDiscount($discounts, $submitterId)

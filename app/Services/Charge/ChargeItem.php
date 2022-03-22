@@ -10,13 +10,20 @@ class ChargeItem
     protected $name;
     protected $operation;
     protected $addtion;
+    protected $logMeta;
 
-    public function __construct($name, $base, $operation = [], $addtion = [])
+    public static function fromArray($arr)
+    {
+        return new static($arr['name'], $arr['base'], $arr['operation'], $arr['addtion'], $arr['logMeta']);
+    }
+
+    public function __construct($name, $base, $operation = [], $addtion = [], $logMeta = [])
     {
         $this->name = $name;
         $this->base = $base;
         $this->operation = $operation;
         $this->addtion = $addtion;
+        $this->logMeta = $logMeta;
     }
 
     public function name()
@@ -68,6 +75,7 @@ class ChargeItem
             'base' => $this->base,
             'operation' => $this->operation,
             'addtion' => $this->addtion,
+            'logMeta' => $this->logMeta,
             'price' => round($this->price(), 2),
         ];
     }

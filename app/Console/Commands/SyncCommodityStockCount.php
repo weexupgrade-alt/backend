@@ -7,6 +7,7 @@ use App\Helper;
 use App\Commodity;
 use App\OutboundOrder;
 use App\Warehouse;
+use App\WarehousesStorageCommodity;
 use App\WarehouseStorageRake;
 use App\WarehouseStorageStack;
 use Illuminate\Console\Command;
@@ -60,10 +61,7 @@ class SyncCommodityStockCount extends Command
                     return [$item->commodity_id."_".$item->warehouse_id => $item->sum];
                 });
 
-            $stacks = WarehouseStorageStack::whereIn('commodity_id',$ids)->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id."_".$item->warehouse_id => $item->count];
-            });
-            $racks = WarehouseStorageRake::whereIn('commodity_id',$ids)->get()->mapWithKeys(function ($item) {
+            $stacks = WarehousesStorageCommodity::whereIn('commodity_id',$ids)->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id."_".$item->warehouse_id => $item->count];
             });
 
@@ -72,10 +70,9 @@ class SyncCommodityStockCount extends Command
                     $key = $commodity_id."_".$warehouse_id;
 
                     $stack_count = isset($stacks[$key]) && $stacks[$key] > 0 ? $stacks[$key] : 0;
-                    $rack_count = isset($racks[$key]) && $racks[$key] > 0 ? $racks[$key] : 0;
                     $usage_count = isset($usages[$key]) && $usages[$key] > 0 ? $usages[$key] : 0;
 
-                    $stockCount = $stack_count + $rack_count - $usage_count;
+                    $stockCount = $stack_count  - $usage_count;
 
                     Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $warehouse_id, $commodity_id, $stockCount);
 

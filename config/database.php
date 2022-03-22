@@ -64,6 +64,34 @@ return [
             'schema' => 'public',
             'sslmode' => 'prefer',
         ],
+
+        # 主服务
+        'pgsql_main' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_MAIN_HOST', '127.0.0.1'),
+            'port' => env('DB_MAIN_PORT', '5432'),
+            'database' => env('DB_MAIN_DATABASE', 'forge'),
+            'username' => env('DB_MAIN_USERNAME', 'forge'),
+            'password' => env('DB_MAIN_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
+        // 用户面板数据库配置
+        'user_panel' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => "user_panel",
+            'username' => env('DB_USERNAME', 'forge'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
     ],
 
     /*

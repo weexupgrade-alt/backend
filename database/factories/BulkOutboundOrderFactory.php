@@ -1,0 +1,23 @@
+<?php
+
+use App\BulkOutboundOrder;
+use App\User;
+use App\Warehouse;
+use Faker\Generator as Faker;
+use Illuminate\Support\Carbon;
+
+/** @var \Illuminate\Database\Eloquent\Factory $factory */
+$factory->define(BulkOutboundOrder::class, function (Faker $faker) {
+    return [
+        'orderId' => $faker->word(),
+        'shipping_channel_key' => 'FedEx',
+        'type' => $faker->randomElement(['fba', 'wayfair']),
+        'state' => $faker->randomElement(['draft','waiting_for_sub_box','waiting_for_confirm_sub_box','waiting_for_packing_slip','waiting_for_tracking','waiting_for_ship', 'uncharged']),
+        'user_id' => function () {
+            return factory(User::class)->create()->id;
+        },
+        'warehouse_id' => function () {
+            return factory(Warehouse::class)->create()->id;
+        },
+    ];
+});

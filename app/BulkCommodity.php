@@ -62,6 +62,14 @@ class BulkCommodity extends Commodity implements Auditable
         return $this->hasMany(BulkCommodityWarehouse::class, 'commodity_id');
     }
 
+    /**
+     * 直接读取在某个仓库的记录
+     */
+    public function warehouseByWarehouseId($warehouse_id)
+    {
+        return $this->warehouses()->where("warehouse_id", $warehouse_id)->first();
+    }
+
     public function logs()
     {
         return $this->morphMany(ModelLog::class, 'logable');

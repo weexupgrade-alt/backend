@@ -6,6 +6,7 @@ use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
+use DB;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use LogicException;
@@ -138,6 +139,11 @@ class WarehouseEntry extends AppModel implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function boxes()

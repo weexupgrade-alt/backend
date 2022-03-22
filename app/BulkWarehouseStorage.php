@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Services\BusinessEvents\BusinessEventsContainer;
+use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -168,7 +169,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->where('commodity_id', $commodityId)
             ->where('mounted_count', '>', 0)
             ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
-            ->orderBy('id', 'desc');
+            ->orderBy('bulk_storage_box_items.put_on_at', 'asc');
 
         // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
         if ($pickBefore) {
@@ -258,15 +259,34 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->orderBy('numeric_container_id', 'asc');
 
 
-        if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRUCK) {
+        if ($storageType == self::TYPE_TRUCK) {
             // 卡车储位，每个卡板占一个储位，每次都分配一个新的储位
             $container = $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
         }
 
-        if ($storageType == self::TYPE_BOX || $storageType == self::TYPE_TRANSPORT_BOX) {
+        //如果是转运的头程，不管是不是卡车批次，都只分配一个储位
+        if($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRANSPORT_BOX) {
+
             if ($storageType == self::TYPE_TRANSPORT_BOX && $source != self::SOURCE_WAREHOUSE_ENTRY) {
                 throw new InventoryException('Invalid transport box source.');
             }
+
+            $tracking = $box->trackingNumber();
+            $existsContainerQuery = clone $containerQuery;
+            $existsContainer = $existsContainerQuery
+                ->withCount('storageBoxes')
+                ->whereHas('storageBoxes', function ($query) use ($tracking) {
+                    return $query->where('tracking_no', $tracking);
+                })
+                ->get()
+                ->first();
+
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
+
+        }
+
+        if ($storageType == self::TYPE_BOX) {
+
 
             $existsContainerQuery = clone $containerQuery;
             $existsContainerQuery = $existsContainerQuery
@@ -313,7 +333,9 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->first();
             }
 
+
             $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
+
         }
 
         if (is_null($container)) {
@@ -326,7 +348,10 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     public static function putAway(BulkWarehouseBox $box)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+
         $storageBox = null;
+        $putOnAt = $box->getMeta("put_on_at") ? $box->getMeta("put_on_at") : Carbon::now(); //上架时间
 
         // 退仓占用的储位，同一个tracking可以继续往里填充货物（如异常货物上架时）
         // 往已有的箱子里装填货物
@@ -344,6 +369,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                         'commodity_type' => BulkCommodity::class,
                         'mounted_count' => $boxItem['count'],
                         'count' => $boxItem['count'],
+                        'put_on_at' => $putOnAt
                     ];
 
                     $currentItem = $storageBox->items()
@@ -391,6 +417,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'commodity_type' => BulkCommodity::class,
                     'mounted_count' => $boxItem['count'],
                     'count' => $boxItem['count'],
+                    'put_on_at' => $putOnAt
                 ]);
             }
         }
@@ -404,6 +431,8 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+
         $commodity = BulkCommodity::find($commodityId);
         if (!$commodity) {
             throw new InventoryException(__('exceptions.commodity-not-found', ['commodityId' => $commodityId]));
@@ -451,6 +480,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $log->user_id = $item->commodity->user_id;
 
 
+
+
                 // 满足扣减条件
                 if ($itemRemainCount >= 0) {
                     $logMeta['count'] = $remainNeedCount;
@@ -477,6 +508,11 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $box->tryRelease();
                     }
                     $container->tryRelease();
+
+                    $log = "大宗出库， 出库商品：{$item->commodity->SKU},  出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
+                        上架时间: {$item->put_on_at}
+                    ";
+                    Helper::writeLog('charge-20-test-log', $log);
                     break;
                 } else {
                     $logMeta['count'] = $item->mounted_count;
@@ -505,6 +541,11 @@ class BulkWarehouseStorage extends Model implements Auditable
                     // 尝试释放tracking和container
                     $box->tryRelease();
                     $container->tryRelease();
+
+                    $log = "大宗出库， 出库商品：{$item->commodity->SKU}, 出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
+                        上架时间: {$item->put_on_at}
+                    ";
+                    Helper::writeLog('charge-20-test-log', $log);
                     continue;
                 }
             }

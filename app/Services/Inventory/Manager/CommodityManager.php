@@ -2,14 +2,15 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\Commodity;
 use App\BulkCommodity;
-use App\InventoryLog;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\InventoryLog;
 use App\ModelLog;
-use App\Services\Inventory\WarehouseManager;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\WarehouseManager;
+use App\WarehousesStorage;
 
 class CommodityManager extends InventoryManager
 {
@@ -70,6 +71,11 @@ class CommodityManager extends InventoryManager
     {
         // 扣减一般产品库存
         $this->warehouseManager = new WarehouseManager();
+
+        //读取到储位及最早的上架时间
+        $container = WarehousesStorage::findContainer($this->inventoryable->id, $this->inventoryable->warehouse_id);
+        $put_on_at = $container->storageCommidty->get(0)->put_on_at;
+
         $res1 = $this->warehouseManager->outbound(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
@@ -89,6 +95,7 @@ class CommodityManager extends InventoryManager
             BulkWarehouseStorage::SOURCE_FROM_COMMODITY
         );
         $box->setMeta('commodity_id', $this->bulkCommodity->id);
+        $box->setMeta('put_on_at', $put_on_at);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
         $res2 = $this->bulkWarehouseManager->putAway();
 

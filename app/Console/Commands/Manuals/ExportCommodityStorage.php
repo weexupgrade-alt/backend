@@ -11,7 +11,7 @@ class ExportCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'export:commodity-storage {--warehouseid=0} {--userid=0} {--save=0}';
+    protected $signature = 'export:commodity-storage {--warehouseid=1} {--userid=0} {--save=0}';
 
     /**
      * The console command description.
@@ -37,6 +37,14 @@ class ExportCommodityStorage extends Command
      */
     public function handle()
     {
+        $userid = $this->option("userid");
+        $warehouseid = $this->option("warehouseid");
+        $query = \App\Commodity::orderBy('id', 'asc');
+        if ($userid) {
+            $query->where('user_id', $userid);
+        }
+
+
         $commodities = \App\Commodity::orderBy('id', 'asc')->get();
         foreach ($commodities as $commodity) {
             $barcode = $commodity->barCode;
@@ -45,16 +53,12 @@ class ExportCommodityStorage extends Command
             $declareChineseName = $commodity->declareChineseName;
             $declareEnglishName = $commodity->declareEnglishName;
 
-            $rack = $commodity->rackByWarehouse(1);
-            $rackCount = $rack ? $rack->count : 0;
-            $rackContainer = $rack->container_id ?? '无';
-            $stack = $commodity->stackByWarehouse(1);
-            $stackCount = $stack ? $stack->count : 0;
-            $stackContainer = $stack->container_id ?? '无';
+            $storage = $commodity->storageByWarehouse($warehouseid);
+            $inStockCount = $storage ? $commodity->totalCountByWarehouse($warehouseid) : 0;
 
-            $sortingCount = $commodity->sortingCountByWarehouse(1);
+            $container = $storage->container_id ?? '无';
+            $sortingCount = $commodity->sortingCountByWarehouse($warehouseid);
 
-            $inStockCount = $rackCount + $stackCount;
             $needCount = \App\OrderItem::where('commodity_id', $commodity->id)
                 ->whereHasMorph('orderable', [\App\OutboundOrder::class], function ($q) {
                     return $q->where('state', 'waiting_for_sort')->where('warehouse_id', 1);
@@ -67,7 +71,7 @@ class ExportCommodityStorage extends Command
             $outOfStockCount = 0;
 
             $res = [];
-            $list = [$barcode, $sku, $userId, $declareChineseName, $declareEnglishName, $inStockCount, $sortingCount, $outOfStockCount, $rackCount, $rackContainer, $stackCount, $stackContainer];
+            $list = [$barcode, $sku, $userId, $declareChineseName, $declareEnglishName, $inStockCount, $sortingCount, $outOfStockCount,$container];
             foreach ($list as $v) {
                 $res[] = str_replace([" ", "　", "\t", "\n", "\r", ","], [" ", " ", " ", " ", " ", " "], $v);
             }

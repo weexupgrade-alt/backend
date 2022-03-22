@@ -1,4 +1,7 @@
 #!/bin/bash
+echo "wait redis"
+./wait-for-it.sh redis:6379
+
 echo "start migrate"
 cd /var/www/webapp && php artisan migrate --force
 echo "migrate finshed"

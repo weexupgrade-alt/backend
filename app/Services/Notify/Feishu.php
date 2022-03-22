@@ -4,6 +4,7 @@ namespace App\Services\Notify;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use Illuminate\Support\Facades\App;
 use App\Helper;
 use Illuminate\Support\Facades\Cache;
 
@@ -55,6 +56,11 @@ class Feishu
 
     public static function sendNotifyText($content)
     {
+        if (App::environment("local")) {
+            Helper::writeLog('debug', 'feishu |'.$content);
+            return;
+        }
+
         try {
             $from = Helper::isStaging() ? "Staging" : "Production";
             $client = new Client([
@@ -70,7 +76,7 @@ class Feishu
                         "msg_type" => "post",
                         "content" => json_encode([
                             "zh_cn" => [
-                                "title" => $from . " Server Message",
+                                "title" => "[Main]" . $from . " Server Message",
                                 "content" => [
                                     [
                                         [

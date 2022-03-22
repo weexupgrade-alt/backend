@@ -2,9 +2,45 @@
 
 namespace App\Console;
 
-use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\Charge\BulkStorageBoxItemMakeSchedules;
+use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Charge\CheckSchedulesMakingSituation;
+use App\Console\Commands\Charge\CommodityStoragesMakeSchedules;
+use App\Console\Commands\Charge\LockForSchedulesMaking;
+use App\Console\Commands\Charge\MakeSchedule;
+use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Charge\ScheduleDoCharge;
+use App\Console\Commands\Charge20_1\BulkOutboundOrderTestCommand;
+use App\Console\Commands\Charge20_1\ChangeCommodityPutOnDayTestCommand;
+use App\Console\Commands\Charge20_1\CommodityChargeTestCommand;
+use App\Console\Commands\Charge20_1\CommodityTypeTestCommand;
+use App\Console\Commands\Charge20_1\DailyChargeTestCommand;
+use App\Console\Commands\Charge20_1\OutboundOrderTestCommand;
+use App\Console\Commands\Charge20_1\WarehouseEntryTestCommand;
+use App\Console\Commands\Charge20_2\BulkToCommodityEntryTestCommand;
+use App\Console\Commands\Charge20_2\BulkToCommodityTest;
+use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTransport;
+use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTruckTransport;
+use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTruckUnTransport;
+use App\Console\Commands\Charge20_2\CommodityToBulkEntryTestCommand;
+use App\Console\Commands\Charge20_2\CommodityTypeTestCommand2;
+use App\Console\Commands\Charge20_2\CommonCommodityToBulkTest;
+use App\Console\Commands\Charge20_2\DailyChargeTestCommand2;
+use App\Console\Commands\Charge20_2\PutawayAgain;
+use App\Console\Commands\Charge20_2\ReturnPlanEntryTestCommand;
+use App\Console\Commands\Charge20_Init\Migrate;
+use App\Console\Commands\Charge20_Init\RecoverBulkPutOnAtCommand;
+use App\Console\Commands\Charge20_Init\RecoverPutOnAtCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
+use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\GreySplit\Unite_1;
+use App\Console\Commands\GreySplit\Split0;
+use App\Console\Commands\GreySplit\Split1;
+use App\Console\Commands\GreySplit\Split2_1;
+use App\Console\Commands\GreySplit\Split2_2;
+use App\Console\Commands\GreySplit\Unite_2;
+use App\Console\Commands\GreySplit\Unite_3;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -30,15 +66,17 @@ use App\Console\Commands\SyncOrdersLogisticsStatus;
 use App\Console\Commands\SyncOrdersMaBang;
 use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\SyncProductsMabang;
-use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SyncUserState;
+use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\UserPanel\InitUserPanelData;
 use App\Console\Commands\ValidateUserStatement;
+use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Laravel\Horizon\Lock;
 
 class Kernel extends ConsoleKernel
 {
@@ -78,6 +116,16 @@ class Kernel extends ConsoleKernel
         Commands\Caches\RefreshBulkOutboundOrderCaches::class,
         Commands\Caches\RefreshBatchOrderCaches::class,
 
+        // 一般扣费相关
+        MakeSchedule::class,
+        ScheduleDoCharge::class,
+        CommodityStoragesMakeSchedules::class,
+        BulkStorageBoxItemMakeSchedules::class,
+        BulkTransportStorageHistoryMakeSchedules::class,
+        ReturnBulkStorageHistoryMakeSchedules::class,
+        LockForSchedulesMaking::class,
+        CheckSchedulesMakingSituation::class,
+
         // 手动执行
         EmptyUserData::class,
         CreateWarehouseEntry::class,
@@ -108,8 +156,47 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessImageUrl::class,
         Commands\Fixtures\ProcessBulkStorageRecord::class,
         Commands\Fixtures\ProcessAliOrdersCharge::class,
+        Commands\Charge20_Init\InitWarehousesStorage::class,
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
+        //测试脚本 ，1阶段
+        CommodityTypeTestCommand::class,
+        CommodityChargeTestCommand::class,
+        WarehouseEntryTestCommand::class,
+        ReturnPlanEntryTestCommand::class,
+        OutboundOrderTestCommand::class,
+        BulkOutboundOrderTestCommand::class,
+        DailyChargeTestCommand::class,
+        ChangeCommodityPutOnDayTestCommand::class,
+
+        //测试脚本 ，2阶段
+        CommodityTypeTestCommand2::class,
+        BulkWarehouseEntryTestTruckUnTransport::class,
+        BulkWarehouseEntryTestTruckTransport::class,
+        BulkWarehouseEntryTestTransport::class,
+        CommonCommodityToBulkTest::class,
+        BulkToCommodityTest::class,
+        BulkToCommodityEntryTestCommand::class,
+        CommodityToBulkEntryTestCommand::class,
+        Commands\Charge20_2\BulkOutboundOrderTestCommand::class,
+        Commands\Charge20_2\OutboundOrderTestCommand::class,
+        DailyChargeTestCommand2::class,
+        PutawayAgain::class,
+        Commands\Charge20_2\ChangeCommodityPutOnDayTestCommand::class,
+
+        //仓租 2.0 还原上架时间
+        RecoverPutOnAtCommand::class,
+        RecoverBulkPutOnAtCommand::class,
+        Migrate::class,
+
+        Split0::class,
+        Split1::class,
+        Split2_1::class,
+        Split2_2::class,
+
+        Unite_1::class,
+        Unite_2::class,
+        Unite_3::class,
     ];
 
     /**
@@ -119,6 +206,24 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        //{{{扣费计划 (注意时区！)
+        $symbol = Carbon::now()->format('Y-m-d');
+        //上大锁
+        $scheduleLockTime = '14:39';  //TODO 测试的差不多的时候，可以设置一个scheduleRunTime，然后下面所有command，都根据这个变量增减秒数，做到只设置一个变量就控制所有时间。
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=11460', "--lockType='Small'"])->dailyAt($scheduleLockTime);
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=11460', "--lockType='Bulk'"])->dailyAt($scheduleLockTime);
+
+        //TODO 注意：下面的命令应该是同一时间启动的，所以，设置时间的时候，要稍微分下优先次序和间隔时间。（问下james）
+
+        //$schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
+        //$schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
+        //$schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
+        //$schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
+
+        //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚个半小时左右。
+        //$schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->between('17:30', '21:10')->everyFiveMinutes()->daily()->runInBackground();
+        //}}}
+
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
@@ -128,6 +233,9 @@ class Kernel extends ConsoleKernel
 
         // 同步客户状态
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));
+
+        # 清理 telescope 产生的数据
+        $schedule->command('telescope:prune')->daily();
     }
 
     /**

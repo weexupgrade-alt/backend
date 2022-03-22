@@ -14,25 +14,20 @@ class DailyOrdersController extends BaseController
 {
     public function index(Request $request)
     {
+
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $ordersQuery = OutboundOrder::query()
             ->with([
                 'items.commodity' => function ($q) use ($warehouseId) {
                     $q->select(
-                        'warehouse_storage_stacks.container_id as stack_container_id',
-                        'warehouse_storage_stacks.count as stack_count',
-                        'warehouse_storage_rakes.container_id as rack_container_id',
-                        'warehouse_storage_rakes.count as rack_count',
+                        'warehouses_storage_commodities.container_id as container_id',
+                        'warehouses_storage_commodities.count as count',
                         'commodities.*',
-                    )
-                        ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
-                            $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
-                                ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
-                        })->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
-                            $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
-                                ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-                        });
+                    )->leftJoin('warehouses_storage_commodities', function ($join) use ($warehouseId) {
+                            $join->on('warehouses_storage_commodities.commodity_id', '=', 'commodities.id')
+                                ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
+                    });;
                 }
             ])
             ->where('state', OutboundOrder::STATE_SORTED)

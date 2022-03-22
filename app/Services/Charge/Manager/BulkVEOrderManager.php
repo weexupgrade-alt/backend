@@ -30,7 +30,7 @@ class BulkVEOrderManager extends BulkOutboundOrderManager
 
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [
-                'value' => $this->getProcessingChargeDiscount(),
+                'value' => $this->chargeable->getProcessingChargeDiscount(),
                 'operator' => "*"
             ]
         ]);
@@ -52,7 +52,7 @@ class BulkVEOrderManager extends BulkOutboundOrderManager
 
         return new ChargeItem(static::CHARGE_NAME_PACKING, $charge, [
             'discount' => [
-                'value' => $this->getPackageChargeDiscount(),
+                'value' => $this->chargeable->getPackageChargeDiscount(),
                 'operator' => "*"
             ]
         ]);

@@ -1,0 +1,149 @@
+<?php
+
+namespace App;
+
+use App\Exceptions\LogicException;
+use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\UserPanel\UserPanelService;
+use App\Traits\HasSnowflakePrimary;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
+
+
+class WarehousesStorageCommodity extends Model implements Auditable
+{
+    use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
+
+    protected $fillable = [
+        'container_id',
+        'count',
+        'put_on_at',
+        'warehouse_id',
+        'released_at',
+        'last_paid_at',
+        'next_paid_at',
+        'last_executed_at',
+        'source',
+        'mounted_count',
+        'commodity_id',
+        'user_id'
+    ];
+
+    const FREE_DAYS = 31;
+    private $chargeManager = null;
+
+    public function container()
+    {
+        return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([
+            'warehouse_id' => $this->warehouse_id
+        ]);
+    }
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
+     * 如果不传时间，就按照当前时间来计算
+     */
+    public function putOnDays($current_time = null)
+    {
+        if ($this->put_on_at == null) {
+            throw  new LogicException("没有上架时间");
+        }
+        if (!$current_time) {
+            $current_time = Carbon::now();
+        }
+
+        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
+        return ceil($seconds / 86400);
+    }
+
+    /*
+     * 根据当前库龄，及货物类型，到价格表中查找当天单价
+     */
+    public function getCurrentPrice($getDayRange = false)
+    {
+        //获取货物类型
+        $commodityType = $this->commodity->getCommodityType();
+
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig(
+            $this->user_id,
+            $this->warehouse_id,
+            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            'price_table'
+        ) ?: [];
+        $panelConfig = collect($panelConfig)->filter()->all();
+
+        //价格表配置文件
+        $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
+        $priceTable = array_merge(Helper::readCsv($priceTableFilePath), $panelConfig);
+
+        foreach ($priceTable as $record) {
+            $dayRange = $record['days'];
+            $mather = new RangeMatcher($dayRange);
+
+            if ($mather->matching($this->putOnDays())) {
+                try {
+                    // 返回库龄区间，用于获取折扣
+                    if ($getDayRange) {
+                        return $dayRange;
+                    }
+
+                    $commodityType = trim(strtolower($commodityType));
+                    $originPrice = $record[$commodityType] ?? $record[$commodityType];
+                    return $originPrice;
+                } catch (\ErrorException $e) {
+                    throw new LogicException('Cant find price of commodity type ' . $commodityType);
+                }
+            }
+        }
+        return 0;
+    }
+
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
+    // IChargeable implements
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new CommodityStorageManager($this);
+        }
+        return $this->chargeManager;
+    }
+
+    public function getStorageBusySeasonAddtionChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    public function getStorageChargeDiscount($path)
+    {
+        return $this->user->getDiscount(
+            $this->container->warehouse_id,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_BY_CARGO,
+            $path
+        );
+    }
+}
