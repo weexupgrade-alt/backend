@@ -47,8 +47,10 @@ class BulkCommodityStorageRecords extends Command
 
         $warehouses = \App\Warehouse::all();
         $userIds = [
-            82028, 82077, 81676, 81645, 81470, 82093
+            82538, 82380, 82133, 82365, 82086, 82430, 82493, 82461, 82499,
         ];
+
+        $first = true;
 
         foreach ($warehouses as $warehouse) {
             $warehouseId = $warehouse->id;
@@ -70,6 +72,11 @@ class BulkCommodityStorageRecords extends Command
                     $rows[$key]['tracking_no'] = $val->box->tracking_no;
                     $rows[$key]['mounted_count'] = $val->mounted_count;
                     $rows[$key]['time'] = $val->created_at->format('Y-m-d H:i:s');
+
+                    if ($first) {
+                        $this->line("UserID,Barcode,SKU,TrackingNumber,ContainerID,MountedCount,WarehouseID");
+                        $first = false;
+                    }
 
                     $this->line(implode(',', [
                         $item->user_id,
