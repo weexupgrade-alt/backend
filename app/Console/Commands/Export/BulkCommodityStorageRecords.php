@@ -47,7 +47,7 @@ class BulkCommodityStorageRecords extends Command
 
         $warehouses = \App\Warehouse::all();
         $userIds = [
-            82028, 82077, 81676, 81645, 81470, 82093
+            82538, 82380, 82133, 82365, 82086, 82430, 82493, 82461, 82499,
         ];
 
         foreach ($warehouses as $warehouse) {
