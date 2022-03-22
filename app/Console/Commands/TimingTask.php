@@ -191,10 +191,11 @@ class TimingTask extends Command
      */
     public function handle()
     {
-        $this->checkCommodityCharge();
-        $this->checkReturnBulkCharge();
-        $this->checkBulkBoxCharge();
-        $this->checkBulkBoxItemCharge();
+        //日常扣费。在使用扣费计划的情况时，不使用这里的方法
+        //$this->checkCommodityCharge();
+        //$this->checkReturnBulkCharge();
+        //$this->checkBulkBoxCharge();
+        //$this->checkBulkBoxItemCharge();
 
         // 大宗储位 仓储费
         // $this->checkBulkStorageCharge();

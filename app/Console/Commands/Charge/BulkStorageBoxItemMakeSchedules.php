@@ -70,6 +70,7 @@ class BulkStorageBoxItemMakeSchedules extends Command
             }
         }catch (\Exception $ex) {
             Helper::WriteLog('charge_schedule', __CLASS__.' FAILED'.'|'.$type.'|'.$scheduleSymbol.'|'.$ex->getTraceAsString());
+            //TODO 异步闭包队列发飞书（要测试下）
         }
 
         //if ($jobCount>1) break; //测试用代码

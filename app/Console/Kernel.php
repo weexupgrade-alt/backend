@@ -76,6 +76,7 @@ use App\Console\Commands\ValidateUserStatement;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Laravel\Horizon\Lock;
 
 class Kernel extends ConsoleKernel
 {
@@ -122,6 +123,8 @@ class Kernel extends ConsoleKernel
         BulkStorageBoxItemMakeSchedules::class,
         BulkTransportStorageHistoryMakeSchedules::class,
         ReturnBulkStorageHistoryMakeSchedules::class,
+        LockForSchedulesMaking::class,
+        CheckSchedulesMakingSituation::class,
 
         // 手动执行
         EmptyUserData::class,
@@ -203,12 +206,12 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        $schedule->command('horizon:snapshot')->everyFiveMinutes();
-        $schedule->command(SystemReconcile::class)->dailyAt('00:05');
-
         //{{{扣费计划 (注意时区！)
         $symbol = Carbon::now()->format('Y-m-d');
-        //$schedule->command(LockForSchedulesMaking::class, ['--seconds=',])->dailyAt('17:00'); //上大锁
+        //上大锁
+        $scheduleLockTime = '11:35';
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=11760', "--lockType='Small'"])->dailyAt($scheduleLockTime);
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=11760', "--lockType='Bulk'"])->dailyAt($scheduleLockTime);
 
         //TODO 注意：下面的命令应该是同一时间启动的，所以，设置时间的时候，要稍微分下优先次序和间隔时间。（问下james）
 
@@ -217,8 +220,12 @@ class Kernel extends ConsoleKernel
         //$schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
         //$schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
 
-        //$schedule->command(CheckSchedulesMakingSituation::class)->between('17:30', '21:10')->daily(); //不断检查计划情况、解锁等
+        //不断检查计划情况、解锁等
+        //$schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->between('17:30', '21:10')->daily()->runInBackground();
         //}}}
+
+        $schedule->command('horizon:snapshot')->everyFiveMinutes();
+        $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));

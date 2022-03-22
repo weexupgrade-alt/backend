@@ -16,7 +16,7 @@ class LockForSchedulesMaking extends Command
      */
     protected $signature = 'charge:lock-for-schedules-making  {--lockSeconds=""} {--lockType=""}';
 
-    //sample: php artisan charge:lock-for-schedules-making --lockSeconds=3 --lockType='Small'
+    //sample: php artisan charge:lock-for-schedules-making --lockSeconds=100 --lockType='Small'
 
     /**
      * The console command description.
