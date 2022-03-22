@@ -30,12 +30,15 @@ class BulkTransportStorageHistoryManager extends ChargeManager
     private $boxIds = [];
     public  $newMessage = [];
 
-    public static function getAllChargeables()
+    public static function getAllChargeables($getCount = false)
     {
-        return BulkStorageHistory::query()
+        $query = BulkStorageHistory::query()
             ->where('type', BulkWarehouseStorage::TYPE_TRANSPORT_BOX)
-            ->orWhere('type', BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK)
-            ->get();
+            ->orWhere('type', BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK);
+        if ($getCount) {
+            return $query->count();
+        }
+        return $query->get();
     }
 
     public function __construct(BulkStorageHistory $currentStorage)

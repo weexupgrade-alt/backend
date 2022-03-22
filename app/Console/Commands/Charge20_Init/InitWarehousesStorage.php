@@ -239,7 +239,7 @@ class InitWarehousesStorage extends Command
             // 'container_id' => $val->container_id
         ])
         ->where('count', '>', 0)
-        ->orderBy('id','asc')->first();
+        ->first();
 
         $storageCommodity = $storage->count;
 

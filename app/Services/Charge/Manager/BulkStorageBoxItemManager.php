@@ -27,12 +27,16 @@ class BulkStorageBoxItemManager extends ChargeManager
     private $bulkCommodity = null;
     public $newMessage = [];
 
-    public static function getAllChargeables()
+    public static function getAllChargeables($getCount = false)
     {
-        return BulkStorageBoxItem::query()->whereHas('box.container.currentHistory', function ($query) {
+        $query = BulkStorageBoxItem::query()->whereHas('box.container.currentHistory', function ($query) {
             $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
             return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
-        })->get();
+        });
+        if ($getCount) {
+            return $query->count();
+        }
+        return $query->get();
     }
 
     public function __construct(BulkStorageBoxItem $currentStorage)

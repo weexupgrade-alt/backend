@@ -13,6 +13,9 @@ class Helper
             ->latest("id")->get()->toArray();
         $calc_logs = [];  //截取的用来还原的数组
 
+        if (count($logs) == 0 ){
+            return [];
+        }
 
         //如果最新的记录产生后，total_quantity 为0，那么表示更早之前的数据都已经出库完了，无需追溯了
         if ($logs[0]['afterQuantity'] == 0 && $logs[0]['total_quantity'] == 0){

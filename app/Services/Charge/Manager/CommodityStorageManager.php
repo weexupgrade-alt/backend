@@ -22,9 +22,13 @@ class CommodityStorageManager extends ChargeManager
     private $commodity = null;
     public $newMessage = [];
 
-    public static function getAllChargeables()
+    public static function getAllChargeables($getCount = false)
     {
-        return WarehousesStorageCommodity::where('count', '>', 0)->get();
+        $query = WarehousesStorageCommodity::where('count', '>', 0);
+        if ($getCount) {
+            return $query->count();
+        }
+        return $query->get();
     }
 
     public function __construct(WarehousesStorageCommodity $currentStorage)

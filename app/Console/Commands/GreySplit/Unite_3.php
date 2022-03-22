@@ -26,7 +26,7 @@ class Unite_3 extends Command
     public function handle()
     {
         echo "开始大宗合并回主服务 \n";
-        $log = config('unite_3_bulk');
+        $log = "unite_3_bulk";
         Helper::writeLog($log, "开始大宗合并回主服务 \n");
 
         $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
@@ -39,14 +39,13 @@ class Unite_3 extends Command
         //2,对于其关联的 box ; items ，也覆盖更新到 main中（如果之前存在删除了，那么更新，并恢复删除；如果是新的上架数据，则写入）
         BulkWarehouseStorage::whereNotNull('user_id')->chunk(1000, function ($items) use ($log, $snowflake) {
             foreach ($items as $grey_storage) {
-                $main_storage = DB::connection("pgsql_main")->table('bulk_warehouse_storages')->where(
-                    'id', $grey_storage['id']
-                )->first();
 
                 Helper::writeLog($log, json_encode($grey_storage, JSON_UNESCAPED_UNICODE));
 
                 //用 grey 的覆盖 main 的即可
-                $main_storage->update([
+                DB::connection("pgsql_main")->table('bulk_warehouse_storages')->where(
+                    'id', $grey_storage['id']
+                )->update([
                     'user_id' => $grey_storage['user_id'],
                     'type' => $grey_storage['type'],
                     'created_at' => $grey_storage['created_at'],
@@ -73,7 +72,7 @@ class Unite_3 extends Command
                         'boxId' => $box['boxId'],
                     ]);
 
-                    foreach ($box->items->withTrashed()->get() as $boxitem) {
+                    foreach ($box->items()->withTrashed()->get() as $boxitem) {
                         Helper::writeLog($log, json_encode($boxitem, JSON_UNESCAPED_UNICODE));
                         DB::connection("pgsql_main")->table('bulk_storage_box_items')->insert([
                             'id' => $snowflake->id(),
@@ -134,7 +133,9 @@ class Unite_3 extends Command
                 'id' => $history['id'],
             ])->first();
             if ($main_history) {
-                $main_history->update([ // 用 grey 更新 main
+                DB::connection("pgsql_main")->table('bulk_storage_histories')->where([
+                    'id' => $history['id'],
+                ])->update([
                     'container_id' => $history['container_id'],
                     'user_id' => $history['user_id'],
                     'type' => $history['type'],
@@ -166,7 +167,10 @@ class Unite_3 extends Command
                         'commodity_id' => $item['commodity_id'],
                         'warehouse_id' => $item['warehouse_id']
                     ])->first();
-                    $main_commodity_warehouse->update([
+
+                    DB::connection("pgsql_main")->table('bulk_commodity_warehouses')->where([
+                        'id' => $main_commodity_warehouse->id
+                    ])->update([
                         'storage_count' => $item['storage_count'],
                         'deleted_at' => $item['deleted_at'],
                         'created_at' => $item['created_at'],
