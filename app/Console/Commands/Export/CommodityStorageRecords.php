@@ -50,6 +50,8 @@ class CommodityStorageRecords extends Command
             82538, 82380, 82133, 82365, 82086, 82430, 82493, 82461, 82499,
         ];
 
+        $first = true;
+
         foreach ($warehouses as $warehouse) {
             $warehouseId = $warehouse->id;
 
@@ -116,6 +118,11 @@ group by warehouse_entry_box_items.commodity_id;
                 $item->stack_count    = $item->stack_count ? $item->stack_count : 0;
                 $item->in_stock_count = $item->rack_count + $item->stack_count;
 
+                if ($first) {
+                    $this->line("Barcode,SKU,UserID,InStock,SortingCount,OutOfStock,RackCount,RackContainer,StackCount,StackContainer,WarehouseID");
+                    $first = false;
+                }
+
                 $this->line(implode(',', [
                     $item->barCode,
                     $item->SKU,
@@ -127,7 +134,7 @@ group by warehouse_entry_box_items.commodity_id;
                     ($item->rack_container_id ?? '无'),
                     $item->stack_count,
                     $item->stack_container_id,
-                    $$warehouseId,
+                    $warehouseId,
                 ]));
             }
         }
