@@ -118,8 +118,13 @@ group by warehouse_entry_box_items.commodity_id;
                 $item->stack_count    = $item->stack_count ? $item->stack_count : 0;
                 $item->in_stock_count = $item->rack_count + $item->stack_count;
 
+                // 在途数+在库数+在分拣数+等待分拣数=0；不导出；
+                if (($item->shipping_count + $item->in_stock_count + $item->sorting_count + $item->need_count) == 0) {
+                    continue;
+                }
+
                 if ($first) {
-                    $this->line("Barcode,SKU,UserID,InStock,SortingCount,OutOfStock,RackCount,RackContainer,StackCount,StackContainer,WarehouseID");
+                    $this->line("Barcode,SKU,UserID,ShippingCount,InStockCount,SortingCount,OutOfStockCount,RackCount,RackContainer,StackCount,StackContainer,WarehouseID");
                     $first = false;
                 }
 
@@ -127,6 +132,7 @@ group by warehouse_entry_box_items.commodity_id;
                     $item->barCode,
                     $item->SKU,
                     $item->user_id,
+                    $item->shipping_count,
                     $item->in_stock_count,
                     $item->sorting_count,
                     ($item->in_stock_count - $item->need_count),
