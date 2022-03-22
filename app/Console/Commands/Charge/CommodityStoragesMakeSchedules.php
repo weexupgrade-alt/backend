@@ -9,6 +9,7 @@ use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Schedule\ScheduleCommodityStorage;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\ChargeScheduleNotify;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -51,26 +52,30 @@ class CommodityStoragesMakeSchedules extends Command
     {
         $type = ScheduleServer::TYPE_COMMODITY_STORAGE;
         $scheduleSymbol = $this->option('symbol');
-        Helper::WriteLog('charge_schedule', 'CommodityStoragesMakeSchedulesDaily START'.'|'.$type.'|'.$scheduleSymbol);
+        Helper::WriteLog('charge_schedule', __CLASS__.' START'.'|'.$type.'|'.$scheduleSymbol);
         try {
             $scheduleClass = ScheduleServer::getTypeClass($type);
             $scheduleClass::validSymbolFormat($scheduleSymbol);
 
             $managerClass = ScheduleServer::getChargeManagerClass($type);
             $records = $managerClass::getAllChargeables();
+            $recordsCount = 0;
             $jobCount = 0;
             foreach ($records as $record) {
+                $recordsCount++;
                 try {
                     ChargeScheduleCreateJob::dispatch($type, $record, $scheduleSymbol)->onQueue('charge_schedule_commodity');
+                    $jobCount++;
                 } catch (\Exception $ex) {
-                    Helper::WriteLog('charge_schedule', 'CommodityStoragesMakeSchedulesDaily JOB ERROR: '.$record->id.'|' . $scheduleSymbol.'|'.$ex->getTraceAsString());
-                    //TODO 异步闭包队列发飞书（要测试下）
+                    Helper::WriteLog('charge_schedule', __CLASS__.' JOB ERROR: '.$record->id.'|' . $scheduleSymbol.'|'.$ex->getTraceAsString());
+                    ChargeScheduleNotify::sendError($type.' | 单个计划job分发失败：'.$ex->getTraceAsString());
                 }
-                $jobCount++;
             }
+            ChargeScheduleNotify::jobsDone($type, $recordsCount, $jobCount);
+
         }catch (\Exception $ex) {
-            Helper::WriteLog('charge_schedule', 'CommodityStoragesMakeSchedulesDaily FAILED'.'|'.$type.'|'.$scheduleSymbol.'|'.$ex->getTraceAsString());
-            //TODO 异步闭包队列发飞书（要测试下）
+            Helper::WriteLog('charge_schedule', __CLASS__.' FAILED'.'|'.$type.'|'.$scheduleSymbol.'|'.$ex->getTraceAsString());
+            ChargeScheduleNotify::sendError($type.' | 整个计划Queue生成失败：'.$ex->getTraceAsString());
         }
 
         //if ($jobCount>1) break; //测试用代码

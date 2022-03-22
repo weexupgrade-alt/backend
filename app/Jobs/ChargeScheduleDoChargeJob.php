@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Helper;
 use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Notify\ChargeScheduleNotify;
 use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -75,8 +76,10 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
 
     public function failed($exception)
     {
-        //Helper::WriteLog('charge_schedule', 'ChargeScheduleDoChargeJob error: '.$this->chargeable->id.'|'.$exception->getMessage());
-        //TODO 要测试一下正常情况下飞书会不会发，如果会发，这里就可以删除了。
-        Feishu::sendNotifyText("ChargeScheduleDoChargeJob Error| " . str_limit($exception, 3000));
+        $errMsg = __CLASS__.' ERROR: '.$this->type.'|' . $this->scheduleSymbol.'|';
+        if (is_object($this->chargeable) && isset($this->chargeable->id)) $errMsg .= $this->chargeable->id .'|';
+        $errMsg .= $exception->getTraceAsString();
+        Helper::WriteLog('charge_schedule', $errMsg);
+        ChargeScheduleNotify::sendError('单个计划执行扣费失败：'.$errMsg);
     }
 }

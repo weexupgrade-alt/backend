@@ -2,9 +2,12 @@
 
 namespace App\Console\Commands\Charge;
 
+use App\ChargeSchedules;
 use App\Helper;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\ChargeScheduleNotify;
+use App\Services\Notify\NotifyServer;
 use Illuminate\Console\Command;
 
 class CheckSchedulesMakingSituation extends Command
@@ -25,6 +28,8 @@ class CheckSchedulesMakingSituation extends Command
      */
     protected $description = '检查扣费计划队列情况、解锁等。';
 
+    protected $scheduleSymbol;
+
     /**
      * Create a new command instance.
      *
@@ -42,7 +47,7 @@ class CheckSchedulesMakingSituation extends Command
      */
     public function handle()
     {
-        $scheduleSymbol = $this->option('symbol');
+        $this->scheduleSymbol = $this->option('symbol');
         $lockCheckTypes = [
             SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING => [
                 ScheduleServer::TYPE_COMMODITY_STORAGE
@@ -53,6 +58,16 @@ class CheckSchedulesMakingSituation extends Command
                 ScheduleServer::TYPE_BULK_STORAGE_BOX_ITEM,
             ],
         ];
+        //TODO 后续增加判断上锁是否成功、并对比时间、看ttl是否正常。不正常才发error通知
+
+        $mapChargeables = [];
+        $mapSchedulesMaked = [];
+        foreach ($lockCheckTypes as $_lockType => $_scheTypes) {
+            foreach ($_scheTypes as $_sType) {
+                $mapChargeables[$_sType] = ['count' => '?'];
+                $mapSchedulesMaked[$_sType] = ['count' => '?'];
+            }
+        }
 
         //遍历应该生成的schedule，如果发现生成的数目已经够了，并且大锁关联的类型都是这样的情况，那么就提前解锁大锁。
         foreach ($lockCheckTypes as $_lockType => $_scheTypes) {
@@ -63,8 +78,12 @@ class CheckSchedulesMakingSituation extends Command
             $typesTotalCount = count($_scheTypes);
             foreach ($_scheTypes as $_sType) {
                 $chargeManagerClass = ScheduleServer::getChargeManagerClass($_sType);
-                $chargeablesCount = $chargeManagerClass::getAllChargeables()->count(); //TODO 看一下执行的sql语句是啥，只有count才行。
-                $schedulesMakedCount = ScheduleServer::getSchedulesCount($_sType, $scheduleSymbol);
+                $chargeablesCount = $chargeManagerClass::getAllChargeables(true);
+                $mapChargeables[$_sType]['count'] = $chargeablesCount;
+
+                $schedulesMakedCount = ScheduleServer::getSchedulesCount($_sType, $this->scheduleSymbol);
+                $mapSchedulesMaked[$_sType]['count'] = $schedulesMakedCount;
+
                 Helper::WriteLog('charge_schedule', __CLASS__.' type check count:'.$chargeablesCount.' | '.$schedulesMakedCount);
                 if ($schedulesMakedCount >= $chargeablesCount) {
                     $typesCanDeleteCount ++;
@@ -72,18 +91,38 @@ class CheckSchedulesMakingSituation extends Command
             }
             if ($typesCanDeleteCount >= $typesTotalCount) {
                 SimpleRoughLock::delete($_lockType);
+
                 Helper::WriteLog('charge_schedule', __CLASS__.' good delete lock:'.$_lockType);
+                $notifyMsg = $_lockType ." 该类大锁成功解锁。\n" .$this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
+                ChargeScheduleNotify::sendInfo($notifyMsg);
             }
         }
 
         //拿出大锁看一看，如果离expiration还有几分钟，那么就解锁、并且报警通知。（前提是大锁要上得时间比预想的更久一点）
-        foreach($lockCheckTypes as $_dlcType => $_v) {
+        foreach($lockCheckTypes as $_dlcType => $_scheTypes) {
             $lockTtl = SimpleRoughLock::getLockTTL($_dlcType);
-            if ($lockTtl && $lockTtl>0 && $lockTtl<=(60*15)) {
+            if ($lockTtl && $lockTtl>0 && $lockTtl<=(60*11)) {
                 SimpleRoughLock::delete($_dlcType);
+
                 Helper::WriteLog('charge_schedule', __CLASS__.' deadline delete lock:'.$_dlcType);
-                //TODO 报警通知（包括已完成多少和未完成多少）
+                $notifyMsg = $_dlcType ." 该类大锁直到最后才解锁。\n" .$this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
+                ChargeScheduleNotify::sendError($notifyMsg);
             }
         }
+    }
+
+    private function makeSituationMsg($scheTypes, $mapChargeables, $mapSchedulesMaked)
+    {
+        $msg = '';
+        foreach ($scheTypes as $sType) {
+            $msg .= "\n ".$sType . ' 的可扣费对象数为:'.$mapChargeables[$sType]['count'];
+            $msg .= '；已生成计划数为:'.$mapSchedulesMaked[$sType]['count'];
+
+            $planTotal = ChargeSchedules::allPlanPriceTotal($sType, $this->scheduleSymbol);
+            $chargedTotal = ChargeSchedules::allChargedPriceTotal($sType, $this->scheduleSymbol);
+            $msg .= "\n ".' 计划扣费总额为:'.$planTotal;
+            $msg .= '；实际扣费总额为:'.$chargedTotal;
+        }
+        return $msg;
     }
  }

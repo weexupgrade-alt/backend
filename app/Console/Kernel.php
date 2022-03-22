@@ -209,9 +209,9 @@ class Kernel extends ConsoleKernel
         //{{{扣费计划 (注意时区！)
         $symbol = Carbon::now()->format('Y-m-d');
         //上大锁
-        $scheduleLockTime = '11:35';
-        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=11760', "--lockType='Small'"])->dailyAt($scheduleLockTime);
-        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=11760', "--lockType='Bulk'"])->dailyAt($scheduleLockTime);
+        $scheduleLockTime = '14:39';  //TODO 测试的差不多的时候，可以设置一个scheduleRunTime，然后下面所有command，都根据这个变量增减秒数，做到只设置一个变量就控制所有时间。
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=11460', "--lockType='Small'"])->dailyAt($scheduleLockTime);
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=11460', "--lockType='Bulk'"])->dailyAt($scheduleLockTime);
 
         //TODO 注意：下面的命令应该是同一时间启动的，所以，设置时间的时候，要稍微分下优先次序和间隔时间。（问下james）
 
@@ -220,8 +220,8 @@ class Kernel extends ConsoleKernel
         //$schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
         //$schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt('21:48')->runInBackground();
 
-        //不断检查计划情况、解锁等
-        //$schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->between('17:30', '21:10')->daily()->runInBackground();
+        //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚个半小时左右。
+        //$schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->between('17:30', '21:10')->everyFiveMinutes()->daily()->runInBackground();
         //}}}
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();

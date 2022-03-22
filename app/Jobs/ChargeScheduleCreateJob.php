@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\ChargeSchedules;
 use App\Helper;
 use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Notify\ChargeScheduleNotify;
 use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,7 +37,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
      *
      * @var int
      */
-    //TODO 因为每次创建计划，都是一大批的，所以要考虑下，重试太快会不会造成后面的堵塞。（但是也要考虑最迟能到多迟，因为数据一直在变。要和业务确认)
+    //因为每次创建计划，都是一大批的，所以要考虑下，重试太快会不会造成后面的堵塞。（但是也要考虑最迟能到多迟，因为数据一直在变。)
     public $retryAfter = 100;
 
     protected $type;
@@ -88,8 +89,10 @@ class ChargeScheduleCreateJob implements ShouldQueue
 
     public function failed($exception)
     {
-        //TODO 要测试一下出错的情况:是否会进到这里，然后是否会继续抛错。如果不会继续往外抛错，那么这里应该记录完整的error message。
-        //TODO 要测试一下正常情况下飞书会不会发，如果会发，这里就可以删除了。
-        Feishu::sendNotifyText("ChargeScheduleCreateJob Error| " . str_limit($exception, 3000));
+        $errMsg = __CLASS__.' ERROR: '.$this->type.'|' . $this->scheduleSymbol.'|';
+        if (is_object($this->chargeable) && isset($this->chargeable->id)) $errMsg .= $this->chargeable->id .'|';
+        $errMsg .= $exception->getTraceAsString();
+        Helper::WriteLog('charge_schedule', $errMsg);
+        ChargeScheduleNotify::sendError('生成单个计划失败：'.$errMsg);
     }
 }
