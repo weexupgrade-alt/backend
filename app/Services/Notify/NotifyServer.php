@@ -15,7 +15,7 @@ class NotifyServer
 
     public static function sendError($message, $async = true)
     {
-        $message = str_limit($message, 3100);
+        $message = str_limit($message, 3300);
         $message = static::$title."<<-- ERROR! -->> \n" .$message;
         static::send($message, $async);
     }

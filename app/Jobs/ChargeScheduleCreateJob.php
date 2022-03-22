@@ -46,12 +46,14 @@ class ChargeScheduleCreateJob implements ShouldQueue
 
     protected $scheduleSymbol;
 
+    protected $requestDoCharge = false;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($type, $chargeable, $scheduleSymbol)
+    public function __construct($type, $chargeable, $scheduleSymbol, $requestDoCharge = false)
     {
         $this->type = $type;
         if (is_subclass_of($chargeable, Model::class)) {
@@ -60,6 +62,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
             $this->chargeable = $chargeable;
         }
         $this->scheduleSymbol = $scheduleSymbol;
+        $this->requestDoCharge = $requestDoCharge;
     }
 
     /**
@@ -71,19 +74,21 @@ class ChargeScheduleCreateJob implements ShouldQueue
     {
         Helper::WriteLog('charge_schedule', 'ChargeScheduleCreateJob start: '.$this->scheduleSymbol.'|' .json_encode($this->chargeable->toArray()));
 
-        //TODO 测试下已之前生成扣费计划的情况。  另外测$toDoCharge的情况（如果这里改成不接着doCharge的话就不测这个）。
+        //TODO 测试下已之前生成扣费计划的情况。  另外测$toDoCharge的情况。
         $toDoCharge = false;
         $schedule = ScheduleServer::getExistedSchedule($this->type, $this->chargeable, $this->scheduleSymbol);
         if (!$schedule) {
             ScheduleServer::makeNewSchedule($this->type, $this->chargeable, $this->scheduleSymbol);
-            $toDoCharge = true;
-        } else if (ChargeSchedules::STATUS_PLANNED === $schedule->status) {
+            if ($this->requestDoCharge) $toDoCharge = true;
+        } else if ($this->requestDoCharge && ChargeSchedules::STATUS_PLANNED === $schedule->status) {
             $toDoCharge = true;
         }
 
         if ($toDoCharge) {
             //在新job里面扣费
-            ChargeScheduleDoChargeJob::dispatch($this->type, $this->chargeable, $this->scheduleSymbol)->onQueue('charge_schedule');
+            ChargeScheduleDoChargeJob::dispatch($this->type, $this->chargeable, $this->scheduleSymbol)
+                ->onQueue('charge_schedule')
+                ->delay(50);
         }
     }
 
@@ -91,7 +96,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
     {
         $errMsg = __CLASS__.' ERROR: '.$this->type.'|' . $this->scheduleSymbol.'|';
         if (is_object($this->chargeable) && isset($this->chargeable->id)) $errMsg .= $this->chargeable->id .'|';
-        $errMsg .= $exception->getTraceAsString();
+        $errMsg .= Helper::exceptionMsg($exception);
         Helper::WriteLog('charge_schedule', $errMsg);
         ChargeScheduleNotify::sendError('生成单个计划失败：'.$errMsg);
     }

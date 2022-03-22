@@ -64,7 +64,7 @@ class ReturnBulkStorageHistoryMakeSchedules extends Command
             foreach ($records as $record) {
                 $recordsCount++;
                 try {
-                    ChargeScheduleCreateJob::dispatch($type, $record, $scheduleSymbol)->onQueue('charge_schedule_bulk');
+                    ChargeScheduleCreateJob::dispatch($type, $record, $scheduleSymbol, true)->onQueue('charge_schedule_bulk');
                     $jobCount++;
                 } catch (\Exception $ex) {
                     Helper::WriteLog('charge_schedule', __CLASS__.' JOB ERROR: '.$record->id.'|' . $scheduleSymbol.'|'.$ex->getTraceAsString());
@@ -72,7 +72,7 @@ class ReturnBulkStorageHistoryMakeSchedules extends Command
                 }
             }
             ChargeScheduleNotify::jobsDone($type, $recordsCount, $jobCount);
-            
+
         }catch (\Exception $ex) {
             Helper::WriteLog('charge_schedule', __CLASS__.' FAILED'.'|'.$type.'|'.$scheduleSymbol.'|'.$ex->getTraceAsString());
             ChargeScheduleNotify::sendError($type.' | 整个计划Queue生成失败：'.$ex->getTraceAsString());

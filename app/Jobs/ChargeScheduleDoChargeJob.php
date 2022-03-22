@@ -78,7 +78,7 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
     {
         $errMsg = __CLASS__.' ERROR: '.$this->type.'|' . $this->scheduleSymbol.'|';
         if (is_object($this->chargeable) && isset($this->chargeable->id)) $errMsg .= $this->chargeable->id .'|';
-        $errMsg .= $exception->getTraceAsString();
+        $errMsg .= Helper::exceptionMsg($exception);
         Helper::WriteLog('charge_schedule', $errMsg);
         ChargeScheduleNotify::sendError('单个计划执行扣费失败：'.$errMsg);
     }
