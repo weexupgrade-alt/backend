@@ -223,20 +223,19 @@ class Kernel extends ConsoleKernel
         $scheduleCheckEnd = Carbon::parse($scheduleRunTime)->addSeconds(10800)->format('H:i');
         //info('charge_schedule', [$scheduleRunTime2,$scheduleLockTime,$scheduleCheckStart,$scheduleCheckEnd]);
 
-        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds='.$scheduleLockDuration, "--lockType='Small'"])->dailyAt($scheduleLockTime);
-        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds='.$scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime);
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds='.$scheduleLockDuration, "--lockType='Small'"])->dailyAt($scheduleLockTime);
+        //$schedule->command(LockForSchedulesMaking::class, ['--lockSeconds='.$scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime);
 
-        $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground();
+        //$schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground();
         //$schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground();
         //$schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground();
         //$schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground();
 
         //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚个半小时左右。
-        $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])
-            ->between($scheduleCheckStart, $scheduleCheckEnd)->everyFiveMinutes()->daily()->runInBackground();
+        //$schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->between($scheduleCheckStart, $scheduleCheckEnd)->everyFiveMinutes()->daily()->runInBackground();
         //}}}
 
-        
+
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
