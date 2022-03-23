@@ -105,9 +105,9 @@ class Unite_1 extends Command
         foreach ($this->tables as $table){
 
             if ($table == "failed_jobs"){
-                $items = DB::table($table)->where("failed_at",">=", config("others.migrate_time"))->get()->toArray();
+                $items = DB::table($table)->where("failed_at",">", config("others.migrate_time"))->get()->toArray();
             }else{
-                $items = DB::table($table)->where("created_at",">=", config("others.migrate_time"))->get()->toArray();
+                $items = DB::table($table)->where("updated_at",">", config("others.migrate_time"))->get()->toArray();
             }
 
             if (count($items) == 0 ){

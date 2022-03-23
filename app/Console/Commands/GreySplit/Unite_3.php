@@ -155,7 +155,7 @@ class Unite_3 extends Command
 
 
         //3 名义库存更新
-        $users = explode("\n", Storage::get(config('others.migrate_user_file')));
+        $users = explode("\n", trim(Storage::get(config('others.migrate_user_file'))));
         foreach ($users as $user_id) {
 
             BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($user_id) {
