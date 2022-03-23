@@ -180,15 +180,27 @@ class ChargeManager
         ];
     }
 
+    /**
+     * @throws \Throwable
+     */
+    final public function doChargeBefore()
+    {
+        $this->_doChargeBefore();
+    }
+
+    protected function _doChargeBefore()
+    {
+    }
+
     public function doChargeSuccess()
     {
     }
 
-    public function doChargeBefore()
-    {
-    }
-
-    // 执行完整的计扣费操作
+    /**
+     * 执行完整的计扣费操作
+     * @param null $chargeType
+     * @throws \Throwable
+     */
     public function doCharge($chargeType = null)
     {
         $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
@@ -212,7 +224,8 @@ class ChargeManager
             // 保存ChargeDetail
             $this->syncChargeDetails();
 
-
+            // 扣费前
+            $this->doChargeBefore();
 
             // 尝试扣费
             $this->executeChargeSelected();
