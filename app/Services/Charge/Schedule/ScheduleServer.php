@@ -175,9 +175,6 @@ abstract class ScheduleServer
             $schedule->status = ChargeSchedules::STATUS_PLANNED;
 
             $chargeManager = $this->getChargeManager();
-            //TODO 这里是否需要验证：price_table和charge_items的返回，是否正确等
-            //TODO 对于生成priceTable、chargeItems的时候，怎么判断是否成功？而如果是失败了or出错了，schedule这边应该怎么处理？
-            //TODO 是照样生成且记录错误、还是不生成然后抛错？？（现在manger里面好像不抛错的\弱检查\没有明确的检查函数。业务的检查一定要归到manger这边）
             $schedule->price_table = $chargeManager->priceTable(); //用这个来扣费
             /*$chargeItems = [];
             foreach ($chargeManager->chargeItemsSelected() as $v) {

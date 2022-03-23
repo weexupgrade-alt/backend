@@ -9,6 +9,7 @@ use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Services\Notify\NotifyServer;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Redis;
 
 class CheckSchedulesMakingSituation extends Command
 {
@@ -29,6 +30,12 @@ class CheckSchedulesMakingSituation extends Command
     protected $description = '检查扣费计划队列情况、解锁等。';
 
     protected $scheduleSymbol;
+
+
+    public static function unLockNotifiedKey($lockType)
+    {
+        return 'LOCK_CHECK:'.$lockType.':unLockNotified';
+    }
 
     /**
      * Create a new command instance.
@@ -71,8 +78,12 @@ class CheckSchedulesMakingSituation extends Command
 
         //遍历应该生成的schedule，如果发现生成的数目已经够了，并且大锁关联的类型都是这样的情况，那么就提前解锁大锁。
         foreach ($lockCheckTypes as $_lockType => $_scheTypes) {
+            $unLockNotifiedKey = self::unLockNotifiedKey($_lockType);
             if (!SimpleRoughLock::isLockExists($_lockType)) {
-                continue; //没锁就不管了，因为数据已经发生变动了。
+                //如果当天还没有报告过该类的锁解锁事件，那么就还是要报告一次；否则，就continue。
+                if (Redis::get($unLockNotifiedKey)) {
+                    continue;
+                }
             }
             $typesCanDeleteCount = 0;
             $typesTotalCount = count($_scheTypes);
@@ -95,6 +106,8 @@ class CheckSchedulesMakingSituation extends Command
                 Helper::WriteLog('charge_schedule', __CLASS__.' good delete lock:'.$_lockType);
                 $notifyMsg = $_lockType ." 该类大锁成功解锁。\n" .$this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
                 ChargeScheduleNotify::sendInfo($notifyMsg);
+
+                $this->setUnlockNotified($_lockType);
             }
         }
 
@@ -107,8 +120,17 @@ class CheckSchedulesMakingSituation extends Command
                 Helper::WriteLog('charge_schedule', __CLASS__.' deadline delete lock:'.$_dlcType);
                 $notifyMsg = $_dlcType ." 该类大锁直到最后才解锁。\n" .$this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
                 ChargeScheduleNotify::sendError($notifyMsg);
+
+                $this->setUnlockNotified($_dlcType);
             }
         }
+    }
+
+    private function setUnlockNotified($lockType)
+    {
+        $key = self::unLockNotifiedKey($lockType);
+        Redis::set($key, 1);
+        Redis::expire($key, 3600*3);
     }
 
     private function makeSituationMsg($scheTypes, $mapChargeables, $mapSchedulesMaked)
