@@ -118,10 +118,10 @@ class CheckSchedulesMakingSituation extends Command
             $msg .= "\n ".$sType . ' 的可扣费对象数为:'.$mapChargeables[$sType]['count'];
             $msg .= '；已生成计划数为:'.$mapSchedulesMaked[$sType]['count'];
 
-            $planTotal = ChargeSchedules::allPlanPriceTotal($sType, $this->scheduleSymbol);
+            /*$planTotal = ChargeSchedules::allPlanPriceTotal($sType, $this->scheduleSymbol);
             $chargedTotal = ChargeSchedules::allChargedPriceTotal($sType, $this->scheduleSymbol);
             $msg .= "\n ".' 计划扣费总额为:'.$planTotal;
-            $msg .= '；实际扣费总额为:'.$chargedTotal;
+            $msg .= '；实际扣费总额为:'.$chargedTotal;*/
         }
         return $msg;
     }

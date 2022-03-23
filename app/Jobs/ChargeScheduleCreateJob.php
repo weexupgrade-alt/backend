@@ -88,7 +88,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
             //在新job里面扣费
             ChargeScheduleDoChargeJob::dispatch($this->type, $this->chargeable, $this->scheduleSymbol)
                 ->onQueue('charge_schedule')
-                ->delay(50);
+                ->delay(20);
         }
     }
 
