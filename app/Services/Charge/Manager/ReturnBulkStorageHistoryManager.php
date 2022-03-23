@@ -6,6 +6,7 @@ use App\BulkStorageHistory;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
+use App\Exceptions\ChargeException;
 use App\Services\Notify\Feishu;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -56,7 +57,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
     {
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-            Feishu::sendNotifyText("last_paid_at was executed in 12 hours. " . json_encode([$this->chargeable->id, $lastExecuted]));
+            throw new ChargeException("last_paid_at was executed in 12 hours.");
         }
 
         $this->chargeable->last_executed_at = $this->today;
@@ -121,19 +122,6 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
         $containerId = $this->chargeable->container_id;
         $divInHours = $this->lastPaidAt()->diffInHours($startPaidAt) % (15 * 24);
 
-        $logMeta = [
-            'last_executed_at' => $this->today,
-            'last_paid_at' => $this->lastPaidAt(),
-            'next_paid_at' => $this->nextPaidAt(),
-            'start_paid_at' => $startPaidAt,
-            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
-            'div_in_hours' => $divInHours,
-            'meta' => $this->meta,
-            'container_id' => $containerId,
-            'cost_term' =>$this->costTerm,
-            'charge' => 1
-        ];
-
         if ($divInHours != 0) {
             // throw new ChargeException("Validate current paid % start paid != 0");
         }
@@ -150,9 +138,22 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
             }
         }
 
-        Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
-
         $charge = 1 * $this->costTerm;
+
+        $logMeta = [
+            'last_executed_at' => $this->today,
+            'last_paid_at' => $this->lastPaidAt(),
+            'next_paid_at' => $this->nextPaidAt(),
+            'start_paid_at' => $startPaidAt,
+            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
+            'div_in_hours' => $divInHours,
+            'meta' => $this->meta,
+            'container_id' => $containerId,
+            'cost_term' =>$this->costTerm,
+            'originPrice' => 1,
+            'charge' => $charge
+        ];
+        Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
 
         $this->newMessage[] = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id . ',仓租:' .$charge;
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [

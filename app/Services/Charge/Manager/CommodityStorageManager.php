@@ -3,6 +3,7 @@
 namespace App\Services\Charge\Manager;
 
 use App\DimensionConverter;
+use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
@@ -55,11 +56,15 @@ class CommodityStorageManager extends ChargeManager
 
     private function refreshPaidAt()
     {
-        $storage = WarehousesStorageCommodity::find($this->chargeable->id);
-        $storage->last_executed_at = $this->today;
-        $storage->last_paid_at = $this->lastPaidAt();
-        $storage->next_paid_at = $this->nextPaidAt();
-        $storage->save();
+        $lastExecuted = $this->chargeable->last_executed_at;
+        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
+            throw new ChargeException("last_paid_at was executed in 12 hours.");
+        }
+
+        $this->chargeable->last_executed_at = $this->today;
+        $this->chargeable->last_paid_at = $this->lastPaidAt();
+        $this->chargeable->next_paid_at = $this->nextPaidAt();
+        $this->chargeable->save();
     }
 
     private function getWarehouseCode()
@@ -102,7 +107,6 @@ class CommodityStorageManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
     }
 
-
     protected function _doChargeBefore()
     {
         $this->refreshPaidAt();
@@ -112,13 +116,7 @@ class CommodityStorageManager extends ChargeManager
     {
         $releasedAt = $this->chargeable->released_at;
         if ($releasedAt) {
-            Feishu::sendNotifyText("released_at commodity storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
-        }
-
-        $lastExecuted = $this->chargeable->last_executed_at;
-        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-            Feishu::sendNotifyText("last_paid_at was executed in 12 hours. " . json_encode([$this->chargeable->id, $lastExecuted]));
-            return null;
+            throw new ChargeException("released_at commodity storage found.");
         }
 
         // 开始计仓储费的时间
@@ -137,7 +135,6 @@ class CommodityStorageManager extends ChargeManager
         // 库存
         $count = $this->chargeable->count;
 
-        $res =$this->calcVolume($this->commodity->volume('m', 4), $count);
 
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->commodity->volume('m', 4), $count);
         $originPrice = $this->chargeable->getCurrentPrice();
@@ -171,10 +168,10 @@ class CommodityStorageManager extends ChargeManager
             'charge' => $charge,
             'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000) = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
         ];
+        Helper::writeLog("commodity-storage-charge", "小包: {$this->commodity->barCode}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
         $this->newMessage[] = "{$this->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$count},仓租{$charge} ";
-        Helper::writeLog("commodity-storage-charge", "小包: {$this->commodity->barCode}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
