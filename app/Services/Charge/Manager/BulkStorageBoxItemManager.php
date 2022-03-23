@@ -71,11 +71,6 @@ class BulkStorageBoxItemManager extends ChargeManager
     private function refreshPaidAt()
     {
 
-        $lastExecuted = $this->chargeable->last_executed_at;
-        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-            throw new ChargeException("last_paid_at was executed in 12 hours.");
-        }
-
         $this->chargeable->last_executed_at = $this->today;
         $this->chargeable->last_paid_at = $this->lastPaidAt();
         $this->chargeable->next_paid_at = $this->nextPaidAt();
@@ -129,6 +124,11 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function getStorageCharge()
     {
+        $lastExecuted = $this->chargeable->last_executed_at;
+        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
+            throw new ChargeException("last_paid_at was executed in 12 hours.");
+        }
+
         // 开始计仓储费的时间 = 开始占用储位的时间；免租期通过 price_table 控制
         $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
 

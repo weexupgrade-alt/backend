@@ -55,11 +55,6 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
 
     private function refreshPaidAt()
     {
-        $lastExecuted = $this->chargeable->last_executed_at;
-        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-            throw new ChargeException("last_paid_at was executed in 12 hours.");
-        }
-
         $this->chargeable->last_executed_at = $this->today;
         $this->chargeable->last_paid_at = $this->lastPaidAt();
         $this->chargeable->next_paid_at = $this->nextPaidAt();
@@ -107,6 +102,11 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
 
     public function getStorageCharge()
     {
+        $lastExecuted = $this->chargeable->last_executed_at;
+        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
+            throw new ChargeException("last_paid_at was executed in 12 hours.");
+        }
+
         $releasedAt = $this->chargeable->released_at;
         if ($releasedAt) {
             Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
