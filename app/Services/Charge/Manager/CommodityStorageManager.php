@@ -136,7 +136,6 @@ class CommodityStorageManager extends ChargeManager
         // 库存
         $count = $this->chargeable->count;
 
-        $res =$this->calcVolume($this->commodity->volume('m', 4), $count);
 
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->commodity->volume('m', 4), $count);
         $originPrice = $this->chargeable->getCurrentPrice();
