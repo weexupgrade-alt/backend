@@ -138,6 +138,9 @@ class InitWarehousesStorage extends Command
             //如果没有关联的储位 则存入18000之后的储位
             $query = WarehousesStorage::where('warehouse_id', $val->warehouse_id)
                 ->whereNull('commodity_id');
+            if ($type == 'rack') {
+                $query->where('container_id',  $val->container_id);
+            }
 
             if ($type == 'stack') {
                 $query->where('container_id', '>=', 18000);
@@ -212,8 +215,8 @@ class InitWarehousesStorage extends Command
         //出库扣减库存
         if ($log->deduceQuantity > 0) {
             $this->deduceCount($log->deduceQuantity, $val);
-            $newLog->remark = '新仓租储位迁移';
         }
+        $newLog->remark = '新仓租储位迁移';
         $newLog->save();
     }
 }
