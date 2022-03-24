@@ -10,7 +10,6 @@ class ScheduleBulkStorageBoxItem extends ScheduleServer
 {
     public static $type = ScheduleServer::TYPE_BULK_STORAGE_BOX_ITEM;
 
-    public static $separateTimePoint = '17:00'; //注意时区。需求是UTC 09:00
 
     public static $chargeManagerClass = BulkStorageBoxItemManager::class;
 

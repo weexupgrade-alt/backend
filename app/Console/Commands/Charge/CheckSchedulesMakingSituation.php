@@ -55,6 +55,7 @@ class CheckSchedulesMakingSituation extends Command
     public function handle()
     {
         $this->scheduleSymbol = $this->option('symbol');
+        //Helper::WriteLog('charge_schedule', __CLASS__.' >>>>> '.$this->scheduleSymbol);
         $lockCheckTypes = [
             SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING => [
                 ScheduleServer::TYPE_COMMODITY_STORAGE

@@ -11,7 +11,6 @@ class ScheduleBulkTransportStorageHistory extends ScheduleServer
 {
     public static $type = ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY;
 
-    public static $separateTimePoint = '17:00'; //注意时区。需求是UTC 09:00
 
     public static $chargeManagerClass = BulkTransportStorageHistoryManager::class;
 

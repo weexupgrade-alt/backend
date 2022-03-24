@@ -10,7 +10,6 @@ class ScheduleReturnBulkStorageHistory extends ScheduleServer
 {
     public static $type = ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY;
 
-    public static $separateTimePoint = '17:00'; //注意时区。需求是UTC 09:00
 
     public static $chargeManagerClass = ReturnBulkStorageHistoryManager::class;
 

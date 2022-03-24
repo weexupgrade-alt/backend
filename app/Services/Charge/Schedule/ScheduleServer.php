@@ -31,7 +31,7 @@ abstract class ScheduleServer
 
     //public static $scheduleType = null;
 
-    public static $separateTimePoint = null;  //注意时区，现在项目DB里都是北京时间，那这里只能先按北京时区配置
+    public static $separateTimePoint = '17:00';  //注意时区，现在项目DB里都是北京时间，那这里只能先按北京时区配置
 
     public static $chargeMangerTerm = null;
 
@@ -207,10 +207,8 @@ abstract class ScheduleServer
         return $this;
     }
 
-    //abstract protected function creatScheduleAttributes(ChargeSchedules $schedule);
-
     /**
-     * @throws ScheduleExistsException
+     * @throws ScheduleExistsException | \Throwable
      */
     public function validCreateSchedule()
     {
@@ -218,9 +216,8 @@ abstract class ScheduleServer
         if ($existedOne) {
             throw new ScheduleExistsException('makeSchedule : schedule exists.'.$this->msgTail());
         }
-        //TODO 判断时间等，$scheduleSymbol和当前实际时间，是否有较大差异？如果有差异，怎么办？能不能自动补扣？自动补扣可能就被投诉了。
-        //TODO 等等各种极端情况，都要问JAMES确认。
-        //TODO $this->scheduleSymbol 和当前的时间范围  是否匹配 等验证。可以单独封装一个方法
+        //$this->scheduleSymbol 和当前的时间范围  是否匹配 等验证。
+        static::validSymbol($this->scheduleSymbol);
 
         //至于扣费标的本身的数据，比如储位里商品count是否>0等，应该是在相关ChargeManger里面判断的
     }
@@ -254,8 +251,6 @@ abstract class ScheduleServer
         $this->init($chargeable, $scheduleSymbol);
         $this->checkInit();
     }
-
-    //abstract public static function validSymbolFormat(string $scheduleSymbol);
 
     abstract protected function init($chargeable, $scheduleSymbol);
 
@@ -324,7 +319,6 @@ abstract class ScheduleServer
         if (!in_array($this->schedule->status, $provedStatus)) {
             throw new \Exception('schedule status failed while doCharge.'.$this->msgTail());
         }
-        //TODO 再检查一些，现有的或者其它的。(再想想有没有？)
     }
 
     /**
@@ -363,6 +357,25 @@ abstract class ScheduleServer
      * @param string $scheduleSymbol
      * @throws \Exception
      */
+    public static function validSymbol(string $scheduleSymbol)
+    {
+        static::validSymbolFormat($scheduleSymbol);
+
+        $now = Carbon::now();
+        $symbolRunTime = Carbon::parse($scheduleSymbol . ' '.static::$separateTimePoint);
+        $symbolValidRunTimeStart = Carbon::make($symbolRunTime)->subSeconds(5);
+        $symbolValidRunTimeEnd = Carbon::make($symbolRunTime)->addSeconds(3600*3-600);
+        Helper::WriteLog('charge_schedule', 'validSymbol |'.$symbolRunTime.'|'.$symbolValidRunTimeStart.'|'.$symbolValidRunTimeEnd.'|'.$now);
+
+        if (!$now->between($symbolValidRunTimeStart, $symbolValidRunTimeEnd)) {
+            throw new \Exception('This Schedule Symbol can not be run right now. |'.$scheduleSymbol);
+        }
+    }
+
+    /**
+     * @param string $scheduleSymbol
+     * @throws \Exception
+     */
     public static function validSymbolFormat(string $scheduleSymbol)
     {
         if (\Illuminate\Support\Carbon::parse($scheduleSymbol)->format('Y-m-d') !== $scheduleSymbol) {
@@ -378,11 +391,5 @@ abstract class ScheduleServer
     protected function creatScheduleAttributes(ChargeSchedules $schedule)
     {
         $schedule->plan_run_at = $this->planRunAt()->format('Y-m-d H:i:s');
-        /*$managerClass = static::$chargeManagerClass;
-        if (isset($managerClass::$costTerm) && !is_null($managerClass::$costTerm)) {
-            $schedule->cost_term = $managerClass::$costTerm;
-        }*/
-        //$schedule->current_period_start = $this->planRunAt()->addDay(-1)->format('Y-m-d H:i:s');
-        //$schedule->current_period_end = $schedule->plan_run_at;
     }
 }

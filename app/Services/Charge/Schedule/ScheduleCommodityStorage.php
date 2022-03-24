@@ -10,7 +10,6 @@ class ScheduleCommodityStorage extends ScheduleServer
 {
     public static $type = ScheduleServer::TYPE_COMMODITY_STORAGE;
 
-    public static $separateTimePoint = '17:00'; //注意时区。需求是UTC 09:00
 
     public static $chargeManagerClass = CommodityStorageManager::class;
 
