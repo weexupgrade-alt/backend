@@ -50,6 +50,8 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
 
+        if ($this->isBoundSchedule()) return;
+
         $this->busyTime = [
             Carbon::parse($this->busyTime[0]),
             Carbon::parse($this->busyTime[1]),

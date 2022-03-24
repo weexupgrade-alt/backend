@@ -57,6 +57,7 @@ class Feishu
     public static function sendNotifyText($content)
     {
         if (App::environment("local")) {
+            Helper::writeLog('debug', 'feishu |'.$content);
             return;
         }
 

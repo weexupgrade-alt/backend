@@ -53,14 +53,27 @@ class Message
     }
 
     //获取用户未读站内信数量
-    public function getUnreadMessageCount($userId, $namespace = 'main')
+    public function getUnreadMessageCount($userId, $namespace = 'main', $maxCount = null, $ignoreTime = false)
     {
+        $params = [
+            'user_id' => $userId,
+            'namespace' => $namespace,
+        ];
+        if (is_int($maxCount) && $maxCount > 0) $params['maxCount'] = $maxCount;
+        if (true === $ignoreTime) $params['ignoreTime'] = 1;
+
         $url = $this->buildRequestBaseUrl(
             '/users/{user_id}/unread_messages_count',
-            ['user_id' => $userId, 'namespace' => $namespace]
+            $params
         );
 
-        return $this->sendGetRequest($url);
+        try {
+            $res = $this->sendGetRequest($url);
+        } catch (\Exception $e) {
+            \APP\Helper::writeLog('debug', 'Message response Error:'.$e->getMessage());
+            $res = null;
+        }
+        return $res;
     }
 
     //获取用户已读站内信
