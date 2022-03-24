@@ -76,6 +76,7 @@ use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\UserPanel\InitUserPanelData;
 use App\Console\Commands\ValidateUserStatement;
 use App\Helper;
+use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -214,12 +215,13 @@ class Kernel extends ConsoleKernel
         //{{{扣费计划 (注意时区！)
         $symbol = Carbon::now()->format('Y-m-d');
         //上大锁
-        $scheduleRunTime = '17:00';
-        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(60)->format('H:i');
+        $scheduleRunTime = ScheduleServer::$separateTimePoint;
+        //$scheduleRunTime = '17:00';
+        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(120)->format('H:i');
 
         $scheduleLockTime = Carbon::parse($scheduleRunTime)->subSeconds(60)->format('H:i');
         $scheduleLockDuration = 11460; //比三个小时更多一些
-        $scheduleCheckStart = Carbon::parse($scheduleRunTime)->addSeconds(300)->format('H:i');
+        $scheduleCheckStart = Carbon::parse($scheduleRunTime)->addSeconds(240)->format('H:i');
         $scheduleCheckEnd = Carbon::parse($scheduleRunTime)->addSeconds(10800)->format('H:i');
         //info('charge_schedule', [$scheduleRunTime2,$scheduleLockTime,$scheduleCheckStart,$scheduleCheckEnd]);
 
@@ -231,8 +233,8 @@ class Kernel extends ConsoleKernel
         //$schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground();
         //$schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground();
 
-        //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚个半小时左右。
-        //$schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->between($scheduleCheckStart, $scheduleCheckEnd)->everyFiveMinutes()->daily()->runInBackground();
+        //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
+        //$schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground();
         //}}}
 
 
