@@ -8,7 +8,6 @@ class DeletedBak extends Model
 {
     public static function bak($table_name, $user_id,$data){
         $bak = new DeletedBak();
-        $bak = new DeletedBak();
         $bak->table_name = $table_name;
         $bak->user_id = $user_id;
         $bak->data = json_encode($data->toArray(),JSON_UNESCAPED_UNICODE);

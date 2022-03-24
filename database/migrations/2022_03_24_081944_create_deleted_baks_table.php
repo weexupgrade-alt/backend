@@ -14,7 +14,6 @@ class CreateDeletedBaksTable extends Migration
             $table->bigInteger('user_id');
             $table->text('data');
             $table->timestamps();
-            $table->timestamps();
         });
     }
 
