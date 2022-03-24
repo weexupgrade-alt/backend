@@ -177,11 +177,12 @@ class TimingTask extends Command
             ->whereDate('updated_at', '<=', Carbon::now()->subDays(30))
             ->get();
 
-        \DB::transaction(function () use ($rakes) {
-            foreach ($rakes as $rake) {
+
+        foreach ($rakes as $rake) {
+            \DB::transaction(function () use ($rake) {
                 $rake->releaseContainer();
-            }
-        });
+            });
+        }
     }
 
     /**
