@@ -1,0 +1,286 @@
+<?php
+
+namespace App\Console\Commands\MainSplit;
+
+use App\AccountChargeOrder;
+use App\BulkCommodity;
+use App\BulkCommodityDiscardRecord;
+use App\BulkOutboundOrder;
+use App\OrderAddress;
+use App\OutboundOrder;
+use App\ReturnOrder;
+use App\InventoryLog;
+use App\Models\DeletedBak;
+use App\Reservation;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryError;
+use App\SupportTicket;
+use App\User;
+use App\UserArrearageNotice;
+use App\WarehouseEntry;
+use App\WarehouseHandleItem;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * 第三步，清除这5个用户的其他表的所有数据
+ */
+class Splite3 extends Command
+{
+    protected $signature = 'splite:3-deleted_all';
+
+    protected $description = 'Command description';
+
+    public function handle()
+    {
+        if (!Storage::exists(config('others.migrate_user_file'))){
+            dd("没有找到迁移用户列表文件");
+        }
+
+        $users = explode("\n",trim(Storage::get(config('others.migrate_user_file'))));
+
+        var_dump("开始清理 AccountChargeOrder");
+        AccountChargeOrder::whereIn("user_id",$users)->chunk(1000, function ($items){
+            foreach ($items as $item){
+                DeletedBak::bak('account_charge_orders',$item->user_id,$item);
+                $item->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 bulk_commodity_discard_records ");
+        BulkCommodityDiscardRecord::whereIn("user_id",$users)->chunk(1000, function ($items){
+            foreach ($items as $item){
+                DeletedBak::bak('bulk_commodity_discard_records', $item->user_id,$item);
+                $item->forceDelete();
+            }
+        });
+
+        //note：因为关联到订单，需要在订单前删除
+        var_dump("开始清理 reservable ");
+        Reservation::with('reservable')->chunk(1000,function ($reversions) use ($users) {
+            foreach ($reversions as $reversion){
+                if (!empty($reversion->reservable) && !empty($reversion->reservable->user_id)){
+                    if (in_array($reversion->reservable->user_id,$users)){
+                        DeletedBak::bak('reservations',$reversion->reservable->user_id,$reversion);
+                        $reversion->forceDelete();
+                    }
+                }
+            }
+        });
+
+        var_dump("开始清理 warehouse_handle_items ");
+        WarehouseHandleItem::with('handleable')->chunk(1000,function ($items) use ($users) {
+            foreach ($items as $item){
+                if (!empty($item->handleable) && !empty($item->handleable->user_id)){
+                    if (in_array($item->handleable->user_id,$users)){
+                        DeletedBak::bak('warehouse_handle_items',$item->handleable->user_id,$item);
+                        $item->forceDelete();
+                    }
+                }elseif (!empty($item->handleable) && !empty($item->handleable->id)){
+                    if (in_array($item->handleable->id,$users)){
+                        DeletedBak::bak('warehouse_handle_items',$item->handleable->user_id,$item);
+                        $item->forceDelete();
+                    }
+                }
+            }
+        });
+
+        //note：因为关联到订单，需要再订单前删除
+        var_dump("开始清理 order_address ");
+        OrderAddress::with('order')->chunk(1000,function ($addresses) use ($users) {
+            foreach ($addresses as $address){
+                if (!empty($address->order) && !empty($address->order->user_id)){
+                    if (in_array($address->order->user_id,$users)){
+                        DeletedBak::bak('order_addresses',$address->order->user_id,$address);
+                        $address->forceDelete();
+                    }
+                }
+            }
+        });
+
+        var_dump("开始清理 return_orders ");
+        ReturnOrder::whereIn("user_id",$users)->chunk(1000, function ($orders){
+            foreach ($orders as $order){
+                DeletedBak::bak('return_orders',$order->user_id,$order);
+                $order->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 return_plan_entry_errors ");
+        ReturnPlanEntryError::whereIn("user_id",$users)->chunk(1000, function ($errors){
+            foreach ($errors as $error){
+                DeletedBak::bak('return_plan_entry_errors',$error->user_id,$error);
+                $error->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 support_tickets ");
+        SupportTicket::whereIn("user_id",$users)->chunk(1000, function ($tickes){
+            foreach ($tickes as $ticket){
+                DeletedBak::bak('return_plan_entry_errors',$ticket->user_id,$ticket);
+                $ticket->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 user_arrearage_notices ");
+        UserArrearageNotice::whereIn("user_id",$users)->chunk(1000, function ($notices){
+            foreach ($notices as $notice){
+                DeletedBak::bak('user_arrearage_notices',$notice->user_id,$notice);
+                $notice->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 return_plan_entries ");
+        ReturnPlanEntry::whereIn("user_id",$users)->chunk(1000, function ($entries){
+            foreach ($entries as $entry){
+
+                foreach ($entry->items as $item){
+                    DeletedBak::bak('return_plan_entry_box_items',$entry->user_id,$item);
+                    $item->forceDelete();
+                }
+                foreach ($entry->boxes as $box){
+                    DeletedBak::bak('return_plan_entry_boxes',$entry->user_id,$box);
+                    $box->forceDelete();
+                }
+
+                DeletedBak::bak('return_plan_entries',$entry->user_id,$entry);
+                $entry->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 bulk_warehouse_entries ");
+        BulkWarehouseEntry::whereIn("user_id",$users)->chunk(1000, function ($items){
+            foreach ($items as $entry){
+                DeletedBak::bak('bulk_warehouse_entries',$entry->user_id,$entry);
+                foreach ($entry->items as $item){
+                    DeletedBak::bak('bulk_warehouse_entry_box_items',$entry->user_id,$item);
+                    $item->forceDelete();
+                }
+                foreach ($entry->boxes as $box){
+                    DeletedBak::bak('bulk_warehouse_entry_boxes',$entry->user_id,$box);
+                    $box->forceDelete();
+                }
+                $entry->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 inventory_logs ");
+        InventoryLog::whereIn("user_id",$users)->chunk(1000, function ($inventories){
+            foreach ($inventories as $inventory){
+                DeletedBak::bak('inventory_logs',$inventory->user_id,$inventory);
+                $inventory->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 model_logs ");
+        InventoryLog::whereIn("user_id",$users)->chunk(1000, function ($model_logs){
+            foreach ($model_logs as $model_log){
+                DeletedBak::bak('model_logs',$model_log->user_id,$model_log);
+                $model_log->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 warehouse_entries ");
+        WarehouseEntry::whereIn("user_id",$users)->chunk(1000, function ($entries){
+            foreach ($entries as $entry){
+
+                foreach ($entry->items as $item){
+                    DeletedBak::bak('warehouse_entry_box_items',$entry->user_id,$item);
+                    $item->forceDelete();
+                }
+                foreach ($entry->boxes as $box){
+                    DeletedBak::bak('warehouse_entry_boxes',$entry->user_id,$box);
+                    $box->forceDelete();
+                }
+                DeletedBak::bak('warehouse_entries',$entry->user_id,$entry);
+                $entry->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 bulk_outbound_orders ");
+        BulkOutboundOrder::whereIn("user_id",$users)->chunk(1000, function ($orders){
+            foreach ($orders as $order){
+
+                //删除 BulkOutboundOrderDeliveryBox
+                foreach ($order->boxes as $box){
+                    DeletedBak::bak("bulk_outbound_order_delivery_boxes",$order->user_id,$box);
+
+                    //删除 bulk_outbound_order_delivery_box_items
+                    foreach ($box->items as $boxItem){
+                        DeletedBak::bak("bulk_outbound_order_delivery_box_items",$order->user_id,$boxItem);
+                        $boxItem->forceDelete();
+                    }
+                    $box->forceDelete();
+                }
+
+                //删除 BulkOutboundOrderDeliveryItem
+                foreach ($order->items as $deliveryItem){
+                    DeletedBak::bak("bulk_outbound_order_delivery_items",$order->user_id,$deliveryItem);
+                    $deliveryItem->forceDelete();
+                }
+
+                //删除 deliveries
+                foreach ($order->deliveries as $delivery){
+                    DeletedBak::bak("bulk_outbound_order_deliveries",$order->user_id,$delivery);
+                    $delivery->forceDelete();
+                }
+
+                DeletedBak::bak("bulk_outbound_orders",$order->user_id,$order);
+                $order->forceDelete();
+            }
+
+        });
+
+        var_dump("开始清理 outbound_orders ");
+        OutboundOrder::whereIn("user_id",$users)->chunk(1000, function ($orders){
+            foreach ($orders as $order){
+
+                foreach ($order->items as $item){
+                    DeletedBak::bak("order_items",$order->user_id,$item);
+                    $item->forceDelete();
+                }
+
+                DeletedBak::bak("bulk_outbound_orders",$order->user_id,$order);
+                $order->forceDelete();
+            }
+        });
+
+
+        var_dump("开始清理 BulkCommodity ");
+        BulkCommodity::whereIn("user_id",$users)->chunk(1000, function ($items){
+            foreach ($items as $item){
+                DeletedBak::bak('bulk_commodities',$item->user_id,$item);
+
+                //删除 bulk_commodity_warehouses
+                $commodity_warehouses = $item->warehouses;
+                foreach ($commodity_warehouses as $warehouse){
+                    DeletedBak::bak('bulk_commodity_warehouses',$item->user_id,$warehouse);
+                    $warehouse->forceDelete();
+                }
+                $item->forceDelete();
+            }
+        });
+
+        Commodity::whereIn("user_id",$users)->chunk(1000, function ($commodities){
+            foreach ($commodities as $commodity){
+                DeletedBak::bak('commodity',$commodity->user_id,$commodity);
+
+                //删除 commodity_warehouses
+                $commodity_warehouses = $commodity->warehouses;
+                foreach ($commodity_warehouses as $warehouse){
+                    DeletedBak::bak('bulk_commodity_warehouses',$commodity->user_id,$warehouse);
+                    $warehouse->forceDelete();
+                }
+                $commodity->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 users ");
+        User::whereIn("id",$users)->chunk(1000, function ($users){
+            foreach ($users as $user){
+                DeletedBak::bak('users',$user->user_id,$user);
+                $user->forceDelete();
+            }
+        });
+    }
+}

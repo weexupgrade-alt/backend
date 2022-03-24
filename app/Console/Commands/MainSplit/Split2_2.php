@@ -44,6 +44,7 @@ class Split2_2 extends Command
             });
         });
 
+//        Reservation::with('reservable')->with
 
         // 名义库存置为 0
         BulkCommodityWarehouse::withoutEvents(function () use ($log, $user_id) {
