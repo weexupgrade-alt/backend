@@ -9,6 +9,8 @@ use App\Console\Commands\MainSplit\Split1;
 use App\Console\Commands\MainSplit\Split2_1;
 use App\Console\Commands\MainSplit\Split2_2;
 use App\Console\Commands\MainSplit\Splite3;
+use App\Console\Commands\MainSplit\Splite4;
+use App\Console\Commands\MainSplit\Splite5;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -120,6 +122,8 @@ class Kernel extends ConsoleKernel
         Split2_1::class,
         Split2_2::class,
         Splite3::class,
+        Splite4::class,
+        Splite5::class,
     ];
 
     /**

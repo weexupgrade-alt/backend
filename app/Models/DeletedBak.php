@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 
 class DeletedBak extends Model
 {
+    use HasSnowflakePrimary;
     public static function bak($table_name, $user_id,$data){
         $bak = new DeletedBak();
         $bak->table_name = $table_name;
