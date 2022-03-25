@@ -30,7 +30,7 @@ class ScheduleDealer
                 }
 
                 try {
-                    ChargeScheduleCreateJob::dispatch($type, $record, $scheduleSymbol, true)->onQueue('charge_schedule_commodity');
+                    ChargeScheduleCreateJob::dispatch($type, $record, $scheduleSymbol, true)->onQueue('charge_schedule_make1');
                     $jobCount++;
                 } catch (\Exception $ex) {
                     Helper::WriteLog('charge_schedule', $logHead.' JOB ERROR: '.$record->id.'|' . $scheduleSymbol.'|'.Helper::exceptionMsg($ex));
