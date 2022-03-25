@@ -290,8 +290,11 @@ class Splite3 extends Command
                         foreach ($deliveries as $delivery) {
 
                             // 先删除deliveries 地址
-                            DeletedBak::bak("order_addresses", $order->user_id, $delivery->shipTo);
-                            $delivery->shipTo->forceDelete();
+                            $shipTo = $delivery->shipTo;
+                            if (!empty($shipTo)){
+                                DeletedBak::bak("order_addresses", $order->user_id, $shipTo);
+                                $shipTo->forceDelete();
+                            }
 
                             DeletedBak::bak("bulk_outbound_order_deliveries", $order->user_id, $delivery);
                             $delivery->forceDelete();

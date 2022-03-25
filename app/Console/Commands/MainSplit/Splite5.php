@@ -12,17 +12,16 @@ class Splite5 extends Command
 
     private $tables = [
         'users',
-        'commodities',
-        'bulk_commodities',
+        'commodities', //先全部迁移，因为有依赖到
+        'bulk_commodities', //先全部迁移，因为有依赖到
 //        'account_charge_orders', 已迁移
 //        'addresses', 用不到
         'admin_roles',
         'admin_users',
 //        'audits', 先不管
         'batch_outbound_orders',
-//        'bulk_commodities', 已迁移
 //        'bulk_commodity_discard_records', 已迁移
-//        'bulk_commodity_warehouses', 已迁移  已迁移
+//        'bulk_commodity_warehouses', 已迁移已迁移
 //        'bulk_outbound_order_deliveries',
 //        'bulk_outbound_order_delivery_box_items',
 //        'bulk_outbound_order_delivery_boxes',
@@ -35,70 +34,71 @@ class Splite5 extends Command
 
         'bulk_packing_materials',
 
-        //储位相关的，想全部移过去
+        //储位相关的，全部移过去，去 grey 处理
         'bulk_storage_boxes',
         'bulk_storage_box_items',
         'bulk_storage_histories',
         'bulk_warehouse_storages',
-
-//        'bulk_storage_box_maps', 已迁移
+        'bulk_storage_box_maps',
 
 
 //        'bulk_warehouse_entries',
 //        'bulk_warehouse_entry_box_items',
 //        'bulk_warehouse_entry_boxes',
 
-
 //        'charge_details', 数据太多了，先跳过
-//        'commodities',
-//        'commodity_categories',
+
+//        'commodity_categories', 没用到
 //        'commodity_warehouses', 已迁移
 //        'data_caches',
 //        'event_logs', 已废弃
 //        'failed_jobs', 跳过
 //        'import_tasks', 跳过
-//        'inventory_checks',
+//        'inventory_checks', 已废弃，跳过
 //        'inventory_logs',  已迁移
         'manifests',
-        'model_logs',
+//        'model_logs',
 //        'mws_accounts',
 //        'oauth_access_tokens',
 //        'oauth_auth_codes',
 //        'oauth_clients',
 //        'oauth_personal_access_clients',
 //        'oauth_refresh_tokens',
-//        'order_addresses',
-//        'order_items',
-//        'outbound_orders',
+//        'order_addresses', 已迁移
+//        'order_items',  已迁移
+//        'outbound_orders',  已迁移
         'packing_materials',
 //        'password_resets',
-        'profit_records',
+//        'profit_records', //已废弃
 //        'reconcile_logs',
-//        'reservations',
+//        'reservations', //已迁移
+    //     return 系列表，已迁移
 //        'return_orders',
 //        'return_plan_entries',
 //        'return_plan_entry_box_items',
 //        'return_plan_entry_boxes',
 //        'return_plan_entry_errors',
         'settings',
-//        'shopify_tokens',
+//        'shopify_tokens', 废弃
         'sms_codes',
 //        'state_machine_logs', 数据太大，跳过
 //        'statistical_data', 用不到
 //        'support_tickets',已迁移
-//        'timing_tasks',已迁移
-//        'user_arrearage_notices', 已迁移
-//        'user_bills',
-//        'user_employee_roles', 用不到
-//        'user_employees', 用不到
-//        'user_manager_profits',
-//        'user_statement_records',
-//        'user_statements',
-//        'users', 已迁移
+        'timing_tasks',
+        'user_arrearage_notices',
+//        'user_bills', 已废弃，跳过
+//        'user_employee_roles', 废弃
+//        'user_employees', 废弃
+//        'user_manager_profits',  已废弃
+//        'user_statement_records',  已废弃
+//        'user_statements',  废弃
+
+// 已通过删除迁移
 //        'warehouse_entries',
 //        'warehouse_entry_box_items',
 //        'warehouse_entry_boxes',
 //        'warehouse_handle_items',
+
         'warehouse_storage_rakes',
         'warehouse_storage_stacks',
         'warehouses',
@@ -124,6 +124,7 @@ class Splite5 extends Command
                 }
             } else {
                 \DB::table($table)->chunkById(1000, function ($items) use ($table) {
+                    $batch = [];
                     foreach ($items as $item) {
                         $data = [];
                         foreach ($item as $key => $value) {
@@ -133,8 +134,9 @@ class Splite5 extends Command
                                 $data[$key] = $value;
                             }
                         }
-                        \DB::connection("pg_grey")->table($table)->insert($data);
+                        $batch[] = $data;
                     }
+                    \DB::connection("pg_grey")->table($table)->insert($batch);
                 });
             }
 
