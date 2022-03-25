@@ -20,7 +20,7 @@ RUN chmod +x /var/www/webapp/bin/supervisord_0.6.3_linux_amd64 \
     && composer install \
     && composer run-script post-install-cmd \
     && cp -r /tmp/yarn-install/public/* /var/www/webapp/public/ \
-    && mv /tmp/yarn-install/node_modules /var/www/webapp/ \
+#    && mv /tmp/yarn-install/node_modules /var/www/webapp/ \
     && awk '{gsub("/public", "");print}' /tmp/yarn-install/mix-manifest.json > public/mix-manifest.json \
     && sed -i 's/rights=\"none\" pattern=\"PDF\"/rights=\"read|write\" pattern=\"PDF\"/g' /etc/ImageMagick-6/policy.xml \
     && chown -R www-data /var/www/webapp
