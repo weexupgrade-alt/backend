@@ -74,7 +74,6 @@ class ChargeScheduleCreateJob implements ShouldQueue
     {
         Helper::WriteLog('charge_schedule', 'ChargeScheduleCreateJob start: '.$this->scheduleSymbol.'|' .json_encode($this->chargeable->toArray()));
 
-        //TODO 测试下已之前生成扣费计划的情况。  另外测$toDoCharge的情况。
         $toDoCharge = false;
         $schedule = ScheduleServer::getExistedSchedule($this->type, $this->chargeable, $this->scheduleSymbol);
         if (!$schedule) {
