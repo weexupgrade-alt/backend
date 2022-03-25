@@ -115,16 +115,28 @@ class Splite3 extends Command
         if ($table == "OrderAddress"){
             //note：因为关联到订单，需要再订单前删除
             var_dump("开始清理 order_address ");
-            OrderAddress::with('order')->chunkById(30,function ($addresses) use ($users) {
+
+//            App\ReturnOrder
+//            App\OutboundOrder
+//            App\BulkOutboundOrderDelivery
+
+            //小包订单地址删除
+            $order_ids = OutboundOrder::where("user_id", $users)->get(['id'])->pluck('id');
+            foreach ($order_ids as $order_id){
+                $addresses = OrderAddress::where("orderable_type","App\OutboundOrder")->where("orderable_id",$order_id)->get();
                 foreach ($addresses as $address){
-                    if (!empty($address->order) && !empty($address->order->user_id)){
-                        if ($address->order->user_id == $users){
-                            DeletedBak::bak('order_addresses',$address->order->user_id,$address);
-                            $address->forceDelete();
-                        }
-                    }
+                    DeletedBak::bak('order_addresses',$users,$address);
+                    $address->forceDelete();
                 }
-            });
+            }
+            $return_ids = ReturnOrder::where("user_id", $users)->get(['id'])->pluck('id');
+            foreach ($return_ids as $order_id){
+                $addresses = OrderAddress::where("orderable_type","App\ReturnOrder")->where("orderable_id",$order_id)->get();
+                foreach ($addresses as $address){
+                    DeletedBak::bak('order_addresses',$users,$address);
+                    $address->forceDelete();
+                }
+            }
         }
 
 
@@ -276,6 +288,11 @@ class Splite3 extends Command
                         //删除 deliveries
                         $deliveries = $order->deliveries;
                         foreach ($deliveries as $delivery) {
+
+                            // 先删除deliveries 地址
+                            DeletedBak::bak("order_addresses", $order->user_id, $delivery->shipTo);
+                            $delivery->shipTo->forceDelete();
+
                             DeletedBak::bak("bulk_outbound_order_deliveries", $order->user_id, $delivery);
                             $delivery->forceDelete();
                         }
