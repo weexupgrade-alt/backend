@@ -23,12 +23,12 @@ class ScheduleDealer
             $existedScheCount = ScheduleServer::getSchedulesCount($type, $scheduleSymbol); //为了让当天第一次执行加速，这里就只count
 
             foreach ($records as $record) {
+                $recordsCount++;
                 if ($existedScheCount > 0) { //如果当天已经生成过一次计划，那么就跳过已生成的
                     $existed = ScheduleServer::getExistedSchedule($type, $record, $scheduleSymbol);
                     if ($existed) continue;
                 }
 
-                $recordsCount++;
                 try {
                     ChargeScheduleCreateJob::dispatch($type, $record, $scheduleSymbol, true)->onQueue('charge_schedule_commodity');
                     $jobCount++;

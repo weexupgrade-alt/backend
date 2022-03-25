@@ -6,6 +6,7 @@ use App\Console\Commands\Charge\BulkStorageBoxItemMakeSchedules;
 use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Charge\CommodityStoragesMakeSchedules;
+use App\Console\Commands\Charge\CompareNoSchedules;
 use App\Console\Commands\Charge\DeleteLockForSchedulesMaking;
 use App\Console\Commands\Charge\DeleteUnlockNotifiedKey;
 use App\Console\Commands\Charge\LockForSchedulesMaking;
@@ -131,6 +132,7 @@ class Kernel extends ConsoleKernel
         CheckSchedulesMakingSituation::class,
         DeleteLockForSchedulesMaking::class,
         DeleteUnlockNotifiedKey::class,
+        CompareNoSchedules::class,
 
         // 手动执行
         EmptyUserData::class,

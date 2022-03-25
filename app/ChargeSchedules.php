@@ -12,8 +12,6 @@ class ChargeSchedules extends Model implements Auditable
     use HasSnowflakePrimary;
 
     CONST STATUS_PLANNED = 200;
-    //CONST STATUS_PLAN_FAILED = 210;
-    CONST STATUS_CHARGE_FAILED = 400;
     CONST STATUS_CHARGED = 500;
 
     protected $casts =[
