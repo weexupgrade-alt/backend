@@ -157,6 +157,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessBulkStorageRecord::class,
         Commands\Fixtures\ProcessAliOrdersCharge::class,
         Commands\Charge20_Init\InitWarehousesStorage::class,
+        Commands\Charge20_Init\RecoverBulkWarehouseEntry::class,
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
         //测试脚本 ，1阶段
