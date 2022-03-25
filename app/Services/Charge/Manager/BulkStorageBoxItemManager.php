@@ -57,7 +57,6 @@ class BulkStorageBoxItemManager extends ChargeManager
         if ($this->container->currentHistory->isTransport()) {
             throw new ChargeException("Bulk storage charge of box item can't be from transport container.");
         }
-
     }
 
     private function lastPaidAt()
@@ -126,6 +125,12 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function getStorageCharge()
     {
+
+        $releasedAt = $this->container->currentHistory->released_at;
+        if ($releasedAt) {
+            throw new ChargeException("released_at bulk storage found..");
+        }
+
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
             throw new ChargeException("last_paid_at was executed in 12 hours.");
