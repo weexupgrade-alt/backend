@@ -314,7 +314,6 @@ abstract class ScheduleServer
     {
         $provedStatus = [
             ChargeSchedules::STATUS_PLANNED,
-            ChargeSchedules::STATUS_CHARGE_FAILED,
         ];
         if (!in_array($this->schedule->status, $provedStatus)) {
             throw new \Exception('schedule status failed while doCharge.'.$this->msgTail());
@@ -334,6 +333,12 @@ abstract class ScheduleServer
         }catch (\Exception $e) {
             //注意：这里只是记录了简单的$e->getMessage()。外部调用方才是负责记录详细的错误信息、发送通知等行为。
             Helper::WriteLog('charge_schedule', 'doCharge ERROR.'.$this->msgTail().'|'.$e->getMessage());
+            try {
+                if ($this->getSchedule()) {
+                    $this->schedule->errors[] = $e->getMessage();
+                    $this->schedule->save();
+                }
+            } catch (\Exception $scheEx) {}
             throw $e;
         }
     }
