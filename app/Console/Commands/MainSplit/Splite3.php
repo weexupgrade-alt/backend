@@ -361,7 +361,7 @@ class Splite3 extends Command
         if ($table == "BulkOutboundOrder") {
             var_dump("开始清理 bulk_outbound_orders ");
             BulkOutboundOrder::with(['boxes', 'boxes.items', 'items', 'deliveries'])
-                ->where("user_id", $users)->chunkById(50, function ($orders) {
+                ->where("user_id", $users)->chunkById(30, function ($orders) {
                     foreach ($orders as $order) {
                         DB::beginTransaction();
                         try {

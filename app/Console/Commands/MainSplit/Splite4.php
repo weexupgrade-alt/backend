@@ -85,7 +85,7 @@ class Splite4 extends Command
 
         //去掉无关属性
         foreach ($insert_data as $key => $value) {
-            if (!in_array($key, $this->filed)) {
+            if (!in_array($key, $this->filed[$item['table_name']])) {
                 unset($insert_data[$key]);
             }
         }
@@ -131,16 +131,19 @@ class Splite4 extends Command
 
         foreach ($tables as $table) {
             var_dump("开始运行 {$table} ");
-            DeletedBak::where("table_name", $table)->where('id', ">", $id)
+            DeletedBak::where("table_name", $table)
                 ->chunkById(1000, function ($items) use ($table) {
                     foreach ($items as $item) {
                         var_dump($table, $item['id']);
                         $insert_data = $this->deal($item);
-                        $exist = DB::connection("pg_grey")->table($item['table_name'])->where(['id' => $insert_data['id']])->first();
-                        if ($exist) {
-                            var_dump("已经存在");
-                            continue;
+                        if (isset($insert_data['id'])){
+                            $exist = DB::connection("pg_grey")->table($item['table_name'])->where(['id' => $insert_data['id']])->first();
+                            if ($exist) {
+                                var_dump("已经存在");
+                                continue;
+                            }
                         }
+
                         var_dump($item['id']);
                         try {
                             DB::connection("pg_grey")->table($item['table_name'])->insert($insert_data);
