@@ -23,6 +23,7 @@ use App\UserArrearageNotice;
 use App\WarehouseEntry;
 use App\WarehouseHandleItem;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -30,36 +31,42 @@ use Illuminate\Support\Facades\Storage;
  */
 class Splite3 extends Command
 {
-    protected $signature = 'splite:3-deleted_all';
+//    use IlluminateDatabaseCapsuleManager;
+    protected $signature = 'splite:3-deleted_all {--user_id=0}';
 
     protected $description = 'Command description';
 
     public function handle()
     {
-        if (!Storage::exists(config('others.migrate_user_file'))){
-            dd("没有找到迁移用户列表文件");
+//        if (!Storage::exists(config('others.migrate_user_file'))) {
+//            dd("没有找到迁移用户列表文件");
+//        }
+//        $users = explode("\n", trim(Storage::get(config('others.migrate_user_file'))));
+
+        $users = $this->option('user_id');
+        if (!$users){
+            dd("没有用户");
         }
 
-        $users = explode("\n",trim(Storage::get(config('others.migrate_user_file'))));
 
-        $count = AccountChargeOrder::whereIn("user_id",$users)->count();
+        $count = AccountChargeOrder::where("user_id", $users)->count();
         var_dump("开始清理 AccountChargeOrder,数量 {$count}");
-        $index = 0 ;
-        AccountChargeOrder::whereIn("user_id",$users)->chunkById(1000, function ($items) use( $index ){
-            foreach ($items as $item){
-                DeletedBak::bak('account_charge_orders',$item->user_id,$item);
+        $index = 0;
+        AccountChargeOrder::where("user_id", $users)->chunkById(1000, function ($items) use ($index) {
+            foreach ($items as $item) {
+                DeletedBak::bak('account_charge_orders', $item->user_id, $item);
                 $item->forceDelete();
                 $index += 1;
                 Helper::writeLog("clear_log", "AccountChargeOrder {$index}");
             }
         });
 
-        $count = BulkCommodityDiscardRecord::whereIn("user_id",$users)->count();
+        $count = BulkCommodityDiscardRecord::where("user_id", $users)->count();
         var_dump("开始清理 bulk_commodity_discard_records , 数量 {$count}");
         $index = 0;
-        BulkCommodityDiscardRecord::whereIn("user_id",$users)->chunkById(1000, function ($items) use ($index){
-            foreach ($items as $item){
-                DeletedBak::bak('bulk_commodity_discard_records', $item->user_id,$item);
+        BulkCommodityDiscardRecord::where("user_id", $users)->chunkById(1000, function ($items) use ($index) {
+            foreach ($items as $item) {
+                DeletedBak::bak('bulk_commodity_discard_records', $item->user_id, $item);
                 $item->forceDelete();
                 $index += 1;
                 Helper::writeLog("clear_log", "AccountChargeOrder {$index}");
@@ -68,108 +75,110 @@ class Splite3 extends Command
 
 
         var_dump("开始清理 reservable ");
-        Reservation::with('reservable')->chunkById(1000,function ($reversions) use ($users) {
-            foreach ($reversions as $reversion){
-                if (!empty($reversion->reservable) && !empty($reversion->reservable->user_id)){
-                    if (in_array($reversion->reservable->user_id,$users)){
-                        DeletedBak::bak('reservations',$reversion->reservable->user_id,$reversion);
-                        $reversion->forceDelete();
-                    }
+        $reversions = Reservation::with('reservable')->get();
+        foreach ($reversions as $reversion) {
+            if (!empty($reversion->reservable) && !empty($reversion->reservable->user_id)) {
+                if ($reversion->reservable->user_id == $users) {
+                    DeletedBak::bak('reservations', $reversion->reservable->user_id, $reversion);
+                    $reversion->forceDelete();
                 }
             }
-        });
+        }
+        unset($reversions);
 
 
         var_dump("开始清理 warehouse_handle_items");
-        WarehouseHandleItem::with('handleable')->chunkById(100,function ($items) use ($users) {
-            foreach ($items as $item){
-                if (!empty($item->handleable) && !empty($item->handleable->user_id)){
-                    if (in_array($item->handleable->user_id,$users)){
-                        DeletedBak::bak('warehouse_handle_items',$item->handleable->user_id,$item);
-                        $item->forceDelete();
-                    }
-                }elseif (!empty($item->handleable) && !empty($item->handleable->id)){
-                    if (in_array($item->handleable->id,$users)){
-                        DeletedBak::bak('warehouse_handle_items',$item->handleable->id,$item);
-                        $item->forceDelete();
-                    }
+        $handlerItems = WarehouseHandleItem::with('handleable')->get();
+        foreach ($handlerItems as $handlerItem) {
+            if (!empty($handlerItem->handleable) && !empty($handlerItem->handleable->user_id)) {
+                if ($handlerItem->handleable->user_id == $users) {
+                    DeletedBak::bak('warehouse_handle_items', $handlerItem->handleable->user_id, $handlerItem);
+                    $handlerItem->forceDelete();
                 }
+            } elseif (!empty($handlerItem->handleable) && !empty($handlerItem->handleable->id)) {
+                if ($handlerItem->handleable->id == $users) {
+                    DeletedBak::bak('warehouse_handle_items', $handlerItem->handleable->id, $handlerItem);
+                    $handlerItem->forceDelete();
+                }
+            }else{
+                var_dump("不属于 {$handlerItem->id}");
             }
-        });
+        }
+        unset($handlerItems);
 
         //note：因为关联到订单，需要再订单前删除
-        var_dump("开始清理 order_address ");
-        OrderAddress::with('order')->chunkById(100,function ($addresses) use ($users) {
-            foreach ($addresses as $address){
-                if (!empty($address->order) && !empty($address->order->user_id)){
-                    if (in_array($address->order->user_id,$users)){
-                        DeletedBak::bak('order_addresses',$address->order->user_id,$address);
-                        $address->forceDelete();
-                    }
-                }
-            }
-        });
+//        var_dump("开始清理 order_address ");
+//        OrderAddress::with('order')->chunkById(30,function ($addresses) use ($users) {
+//            foreach ($addresses as $address){
+//                if (!empty($address->order) && !empty($address->order->user_id)){
+//                    if ($address->order->user_id == $users){
+//                        DeletedBak::bak('order_addresses',$address->order->user_id,$address);
+//                        $address->forceDelete();
+//                    }
+//                }
+//            }
+//        });
 
         var_dump("开始清理 return_orders ");
-        ReturnOrder::whereIn("user_id",$users)->chunkById(1000, function ($orders){
-            foreach ($orders as $order){
-                DeletedBak::bak('return_orders',$order->user_id,$order);
+        ReturnOrder::where("user_id", $users)->chunkById(1000, function ($orders) {
+            foreach ($orders as $order) {
+                DeletedBak::bak('return_orders', $order->user_id, $order);
                 $order->forceDelete();
             }
         });
 
         var_dump("开始清理 return_plan_entry_errors ");
-        ReturnPlanEntryError::whereIn("user_id",$users)->chunkById(1000, function ($errors){
-            foreach ($errors as $error){
-                DeletedBak::bak('return_plan_entry_errors',$error->user_id,$error);
+        ReturnPlanEntryError::where("user_id", $users)->chunkById(1000, function ($errors) {
+            foreach ($errors as $error) {
+                DeletedBak::bak('return_plan_entry_errors', $error->user_id, $error);
                 $error->forceDelete();
             }
         });
 
         var_dump("开始清理 support_tickets ");
-        SupportTicket::whereIn("user_id",$users)->chunkById(1000, function ($tickes){
-            foreach ($tickes as $ticket){
-                DeletedBak::bak('return_plan_entry_errors',$ticket->user_id,$ticket);
+        SupportTicket::where("user_id", $users)->chunkById(1000, function ($tickes) {
+            foreach ($tickes as $ticket) {
+                DeletedBak::bak('return_plan_entry_errors', $ticket->user_id, $ticket);
                 $ticket->forceDelete();
             }
         });
 
         var_dump("开始清理 user_arrearage_notices ");
-        UserArrearageNotice::whereIn("user_id",$users)->chunkById(1000, function ($notices){
-            foreach ($notices as $notice){
-                DeletedBak::bak('user_arrearage_notices',$notice->user_id,$notice);
+        UserArrearageNotice::where("user_id", $users)->chunkById(1000, function ($notices) {
+            foreach ($notices as $notice) {
+                DeletedBak::bak('user_arrearage_notices', $notice->user_id, $notice);
                 $notice->forceDelete();
             }
         });
 
         var_dump("开始清理 return_plan_entries ");
-        ReturnPlanEntry::whereIn("user_id",$users)->chunkById(1000, function ($entries){
-            foreach ($entries as $entry){
+        ReturnPlanEntry::with(['items','boxes'])->where("user_id", $users)->chunkById(1000, function ($entries) {
+            foreach ($entries as $entry) {
 
-                foreach ($entry->items as $item){
-                    DeletedBak::bak('return_plan_entry_box_items',$entry->user_id,$item);
+                foreach ($entry->items as $item) {
+                    DeletedBak::bak('return_plan_entry_box_items', $entry->user_id, $item);
                     $item->forceDelete();
                 }
-                foreach ($entry->boxes as $box){
-                    DeletedBak::bak('return_plan_entry_boxes',$entry->user_id,$box);
+                foreach ($entry->boxes as $box) {
+                    DeletedBak::bak('return_plan_entry_boxes', $entry->user_id, $box);
                     $box->forceDelete();
                 }
 
-                DeletedBak::bak('return_plan_entries',$entry->user_id,$entry);
+                DeletedBak::bak('return_plan_entries', $entry->user_id, $entry);
                 $entry->forceDelete();
             }
         });
 
         var_dump("开始清理 bulk_warehouse_entries ");
-        BulkWarehouseEntry::whereIn("user_id",$users)->chunkById(1000, function ($items){
-            foreach ($items as $entry){
-                DeletedBak::bak('bulk_warehouse_entries',$entry->user_id,$entry);
-                foreach ($entry->items as $item){
-                    DeletedBak::bak('bulk_warehouse_entry_box_items',$entry->user_id,$item);
+        BulkWarehouseEntry::with(['items','boxes'])->where("user_id", $users)->chunkById(1000, function ($items) {
+            foreach ($items as $entry) {
+                DeletedBak::bak('bulk_warehouse_entries', $entry->user_id, $entry);
+                foreach ($entry->items as $item) {
+                    DeletedBak::bak('bulk_warehouse_entry_box_items', $entry->user_id, $item);
                     $item->forceDelete();
                 }
-                foreach ($entry->boxes as $box){
-                    DeletedBak::bak('bulk_warehouse_entry_boxes',$entry->user_id,$box);
+                foreach ($entry->boxes as $box) {
+                    DeletedBak::bak('bulk_warehouse_entry_boxes', $entry->user_id, $box);
                     $box->forceDelete();
                 }
                 $entry->forceDelete();
@@ -177,126 +186,128 @@ class Splite3 extends Command
         });
 
         var_dump("开始清理 inventory_logs ");
-        InventoryLog::whereIn("user_id",$users)->chunkById(1000, function ($inventories){
-            foreach ($inventories as $inventory){
-                DeletedBak::bak('inventory_logs',$inventory->user_id,$inventory);
+        InventoryLog::where("user_id", $users)->chunkById(1000, function ($inventories) {
+            foreach ($inventories as $inventory) {
+                DeletedBak::bak('inventory_logs', $inventory->user_id, $inventory);
                 $inventory->forceDelete();
             }
         });
 
         var_dump("开始清理 model_logs ");
-        ModelLog::whereIn("user_id",$users)->chunkById(1000, function ($model_logs){
-            foreach ($model_logs as $model_log){
-                DeletedBak::bak('model_logs',$model_log->user_id,$model_log);
+        ModelLog::where("user_id", $users)->chunkById(1000, function ($model_logs) {
+            foreach ($model_logs as $model_log) {
+                DeletedBak::bak('model_logs', $model_log->user_id, $model_log);
                 $model_log->forceDelete();
             }
         });
 
         var_dump("开始清理 warehouse_entries ");
-        WarehouseEntry::whereIn("user_id",$users)->chunkById(1000, function ($entries){
-            foreach ($entries as $entry){
+        WarehouseEntry::with(['items','boxes'])->where("user_id", $users)->chunkById(1000, function ($entries) {
+            foreach ($entries as $entry) {
 
-                foreach ($entry->items as $item){
-                    DeletedBak::bak('warehouse_entry_box_items',$entry->user_id,$item);
+                foreach ($entry->items as $item) {
+                    DeletedBak::bak('warehouse_entry_box_items', $entry->user_id, $item);
                     $item->forceDelete();
                 }
-                foreach ($entry->boxes as $box){
-                    DeletedBak::bak('warehouse_entry_boxes',$entry->user_id,$box);
+                foreach ($entry->boxes as $box) {
+                    DeletedBak::bak('warehouse_entry_boxes', $entry->user_id, $box);
                     $box->forceDelete();
                 }
-                DeletedBak::bak('warehouse_entries',$entry->user_id,$entry);
+                DeletedBak::bak('warehouse_entries', $entry->user_id, $entry);
                 $entry->forceDelete();
             }
         });
 
         var_dump("开始清理 bulk_outbound_orders ");
-        BulkOutboundOrder::withTrashed()->whereIn("user_id",$users)->chunkById(30, function ($orders){
-            foreach ($orders as $order){
+        BulkOutboundOrder::with(['boxes','boxes.items','items','deliveries'])
+            ->where("user_id", $users)->chunkById(300, function ($orders) {
+            foreach ($orders as $order) {
 
                 //删除 BulkOutboundOrderDeliveryBox
-                $boxes = $order->boxes->withTrashed()->get();
-                foreach ($boxes as $box){
-                    DeletedBak::bak("bulk_outbound_order_delivery_boxes",$order->user_id,$box);
-
+                $boxes = $order->boxes;
+                foreach ($boxes as $box) {
+                    DeletedBak::bak("bulk_outbound_order_delivery_boxes", $order->user_id, $box);
                     //删除 bulk_outbound_order_delivery_box_items
-                    $boxitems = $box->items->withTrashed()->get();
-                    foreach ($boxitems as $boxItem){
-                        DeletedBak::bak("bulk_outbound_order_delivery_box_items",$order->user_id,$boxItem);
+                    $boxitems = $box->items;
+                    foreach ($boxitems as $boxItem) {
+                        DeletedBak::bak("bulk_outbound_order_delivery_box_items", $order->user_id, $boxItem);
                         $boxItem->forceDelete();
                     }
                     $box->forceDelete();
                 }
 
                 //删除 BulkOutboundOrderDeliveryItem
-                foreach ($order->items as $deliveryItem){
-                    DeletedBak::bak("bulk_outbound_order_delivery_items",$order->user_id,$deliveryItem);
+                $deliveryItems = $order->items;
+                foreach ($deliveryItems as $deliveryItem) {
+                    DeletedBak::bak("bulk_outbound_order_delivery_items", $order->user_id, $deliveryItem);
                     $deliveryItem->forceDelete();
                 }
 
                 //删除 deliveries
-                foreach ($order->deliveries as $delivery){
-                    DeletedBak::bak("bulk_outbound_order_deliveries",$order->user_id,$delivery);
+                $deliveries = $order->deliveries;
+                foreach ($deliveries as $delivery) {
+                    DeletedBak::bak("bulk_outbound_order_deliveries", $order->user_id, $delivery);
                     $delivery->forceDelete();
                 }
 
-                DeletedBak::bak("bulk_outbound_orders",$order->user_id,$order);
+                DeletedBak::bak("bulk_outbound_orders", $order->user_id, $order);
                 $order->forceDelete();
             }
 
         });
 
         var_dump("开始清理 outbound_orders ");
-        OutboundOrder::whereIn("user_id",$users)->chunkById(100, function ($orders){
-            foreach ($orders as $order){
+        OutboundOrder::with('items')->where("user_id", $users)->chunkById(100, function ($orders) {
+            foreach ($orders as $order) {
 
-                foreach ($order->items as $item){
-                    DeletedBak::bak("order_items",$order->user_id,$item);
+                foreach ($order->items as $item) {
+                    DeletedBak::bak("order_items", $order->user_id, $item);
                     $item->forceDelete();
                 }
 
-                DeletedBak::bak("outbound_orders",$order->user_id,$order);
+                DeletedBak::bak("outbound_orders", $order->user_id, $order);
                 $order->forceDelete();
             }
         });
 
 
-        var_dump("开始清理 BulkCommodity ");
+//        var_dump("开始清理 BulkCommodity ");
 
-        BulkCommodity::whereIn("user_id",$users)->chunkById(100, function ($items){
-            foreach ($items as $item){
-                DeletedBak::bak('bulk_commodities',$item->user_id,$item);
-
-                //删除 bulk_commodity_warehouses
-                $warehouses = $item->warehouses->withTrashed()->get();
-                foreach ($warehouses as $warehouse){
-                    DeletedBak::bak('bulk_commodity_warehouses',$item->user_id,$warehouse);
-                    $warehouse->forceDelete();
-                }
-                $item->forceDelete();
-            }
-        });
-
-        Commodity::whereIn("user_id",$users)->chunkById(100, function ($commodities){
-            foreach ($commodities as $commodity){
-                DeletedBak::bak('commodity',$commodity->user_id,$commodity);
-
-                //删除 commodity_warehouses
-                $commodity_warehouses = $commodity->warehouses;
-                foreach ($commodity_warehouses as $warehouse){
-                    DeletedBak::bak('bulk_commodity_warehouses',$commodity->user_id,$warehouse);
-                    $warehouse->forceDelete();
-                }
-                $commodity->forceDelete();
-            }
-        });
-
-        var_dump("开始清理 users ");
-
-        User::whereIn("id",$users)->chunkById(100, function ($users){
-            foreach ($users as $user){
-                DeletedBak::bak('users',$user->user_id,$user);
-                $user->forceDelete();
-            }
-        });
+//        BulkCommodity::where("user_id", $users)->chunkById(100, function ($items) {
+//            foreach ($items as $item) {
+//                DeletedBak::bak('bulk_commodities', $item->user_id, $item);
+//
+//                //删除 bulk_commodity_warehouses
+//                $warehouses = $item->warehouses()->withTrashed()->get();
+//                foreach ($warehouses as $warehouse) {
+//                    DeletedBak::bak('bulk_commodity_warehouses', $item->user_id, $warehouse);
+//                    $warehouse->forceDelete();
+//                }
+//                $item->forceDelete();
+//            }
+//        });
+//
+//        Commodity::where("user_id", $users)->chunkById(100, function ($commodities) {
+//            foreach ($commodities as $commodity) {
+//                DeletedBak::bak('commodity', $commodity->user_id, $commodity);
+//
+//                //删除 commodity_warehouses
+//                $commodity_warehouses = $commodity->warehouses;
+//                foreach ($commodity_warehouses as $warehouse) {
+//                    DeletedBak::bak('bulk_commodity_warehouses', $commodity->user_id, $warehouse);
+//                    $warehouse->forceDelete();
+//                }
+//                $commodity->forceDelete();
+//            }
+//        });
+//
+//        var_dump("开始清理 users ");
+//
+//        User::where("id", $users)->chunkById(100, function ($users) {
+//            foreach ($users as $user) {
+//                DeletedBak::bak('users', $user->user_id, $user);
+//                $user->forceDelete();
+//            }
+//        });
     }
 }

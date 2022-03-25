@@ -11,6 +11,9 @@ class Splite5 extends Command
     protected $description = '把用户无关表写入灰度数据库';
 
     private $tables = [
+        'users',
+        'commodities',
+        'bulk_commodities',
 //        'account_charge_orders', 已迁移
 //        'addresses', 用不到
         'admin_roles',
@@ -39,7 +42,6 @@ class Splite5 extends Command
         'bulk_warehouse_storages',
 
 //        'bulk_storage_box_maps', 已迁移
-
 
 
 //        'bulk_warehouse_entries',
@@ -86,17 +88,17 @@ class Splite5 extends Command
 //        'support_tickets',已迁移
 //        'timing_tasks',已迁移
 //        'user_arrearage_notices', 已迁移
-        'user_bills',
+//        'user_bills',
 //        'user_employee_roles', 用不到
 //        'user_employees', 用不到
-        'user_manager_profits',
-        'user_statement_records',
-        'user_statements',
+//        'user_manager_profits',
+//        'user_statement_records',
+//        'user_statements',
 //        'users', 已迁移
-        'warehouse_entries',
-        'warehouse_entry_box_items',
-        'warehouse_entry_boxes',
-        'warehouse_handle_items',
+//        'warehouse_entries',
+//        'warehouse_entry_box_items',
+//        'warehouse_entry_boxes',
+//        'warehouse_handle_items',
         'warehouse_storage_rakes',
         'warehouse_storage_stacks',
         'warehouses',
@@ -106,12 +108,36 @@ class Splite5 extends Command
 
     public function handle()
     {
-        foreach ($this->tables as $table){
-            \DB::table($table)->chunkById(1000,function ($items) use ($table) {
-                foreach ($items as $item){
-                    \DB::connection("pg_grey")->table($table)->insert($item->toArray());
+        foreach ($this->tables as $table) {
+            if ($table == 'warehouse_storage_stacks') {
+                $items = \DB::table($table)->get();
+                foreach ($items as $item) {
+                    $data = [];
+                    foreach ($item as $key => $value) {
+                        if (is_array($item->$key)) {
+                            $data[$key] = json_encode($value, JSON_UNESCAPED_UNICODE);
+                        } else {
+                            $data[$key] = $value;
+                        }
+                    }
+                    \DB::connection("pg_grey")->table($table)->insert($data);
                 }
-            });
+            } else {
+                \DB::table($table)->chunkById(1000, function ($items) use ($table) {
+                    foreach ($items as $item) {
+                        $data = [];
+                        foreach ($item as $key => $value) {
+                            if (is_array($item->$key)) {
+                                $data[$key] = json_encode($value, JSON_UNESCAPED_UNICODE);
+                            } else {
+                                $data[$key] = $value;
+                            }
+                        }
+                        \DB::connection("pg_grey")->table($table)->insert($data);
+                    }
+                });
+            }
+
         }
     }
 }

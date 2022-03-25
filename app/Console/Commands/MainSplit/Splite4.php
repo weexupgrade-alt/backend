@@ -15,8 +15,32 @@ class Splite4 extends Command
     public function handle()
     {
         DeletedBak::chunkById(1000, function ($items) {
-            foreach ($items as $data) {
-                DB::connection("pg_grey")->table($data['table_name'])->insert(json_decode($data, true));
+            //
+            foreach ($items as $item) {
+                $insert_data = [];
+                $values = json_decode($item['data'], true);
+                foreach ($values as $key => $value){
+                    if (is_array($values[$key])){
+                        $insert_data[$key] = json_encode($value,JSON_UNESCAPED_UNICODE);
+                    }else{
+                        $insert_data[$key] = $value;
+                    }
+                }
+                if ($item['table_name'] == 'reservations'){
+                    unset($insert_data['reservable']);
+                }
+                if ($item['table_name'] == 'warehouse_handle_items'){
+                    unset($insert_data['handleable']);
+                }
+                if ($item['table_name'] == 'return_orders'){
+                    unset($insert_data['actions']);
+                    unset($insert_data['ship_from']);
+                    unset($insert_data['ship_To']);
+                    unset($insert_data['items']);
+                }
+
+                $b = DB::connection("pg_grey")->table($item['table_name'])->insert($insert_data);
+                var_dump($b);
             }
         });
     }
