@@ -435,42 +435,40 @@ class Splite3 extends Command
 
 
 //        var_dump("开始清理 BulkCommodity ");
+        BulkCommodity::where("user_id", $users)->chunkById(100, function ($items) {
+            foreach ($items as $item) {
+                DeletedBak::bak('bulk_commodities', $item->user_id, $item);
 
-//        BulkCommodity::where("user_id", $users)->chunkById(100, function ($items) {
-//            foreach ($items as $item) {
-//                DeletedBak::bak('bulk_commodities', $item->user_id, $item);
-//
-//                //删除 bulk_commodity_warehouses
-//                $warehouses = $item->warehouses()->withTrashed()->get();
-//                foreach ($warehouses as $warehouse) {
-//                    DeletedBak::bak('bulk_commodity_warehouses', $item->user_id, $warehouse);
-//                    $warehouse->forceDelete();
-//                }
-//                $item->forceDelete();
-//            }
-//        });
-//
-//        Commodity::where("user_id", $users)->chunkById(100, function ($commodities) {
-//            foreach ($commodities as $commodity) {
-//                DeletedBak::bak('commodity', $commodity->user_id, $commodity);
-//
-//                //删除 commodity_warehouses
-//                $commodity_warehouses = $commodity->warehouses;
-//                foreach ($commodity_warehouses as $warehouse) {
-//                    DeletedBak::bak('bulk_commodity_warehouses', $commodity->user_id, $warehouse);
-//                    $warehouse->forceDelete();
-//                }
-//                $commodity->forceDelete();
-//            }
-//        });
-//
-//        var_dump("开始清理 users ");
-//
-//        User::where("id", $users)->chunkById(100, function ($users) {
-//            foreach ($users as $user) {
-//                DeletedBak::bak('users', $user->user_id, $user);
-//                $user->forceDelete();
-//            }
-//        });
+                //删除 bulk_commodity_warehouses
+                $warehouses = $item->warehouses()->withTrashed()->get();
+                foreach ($warehouses as $warehouse) {
+                    DeletedBak::bak('bulk_commodity_warehouses', $item->user_id, $warehouse);
+                    $warehouse->forceDelete();
+                }
+                $item->forceDelete();
+            }
+        });
+
+
+        Commodity::where("user_id", $users)->chunkById(100, function ($commodities) {
+            foreach ($commodities as $commodity) {
+                DeletedBak::bak('commodity', $commodity->user_id, $commodity);
+                //删除 commodity_warehouses
+                $commodity_warehouses = $commodity->warehouses;
+                foreach ($commodity_warehouses as $warehouse) {
+                    DeletedBak::bak('bulk_commodity_warehouses', $commodity->user_id, $warehouse);
+                    $warehouse->forceDelete();
+                }
+                $commodity->forceDelete();
+            }
+        });
+
+        var_dump("开始清理 users ");
+        User::where("id", $users)->chunkById(100, function ($users) {
+            foreach ($users as $user) {
+                DeletedBak::bak('users', $user->user_id, $user);
+                $user->forceDelete();
+            }
+        });
     }
 }
