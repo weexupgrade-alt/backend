@@ -457,15 +457,23 @@ class Splite3 extends Command
             var_dump("开始清理 BulkCommodity ");
             BulkCommodity::where("user_id", $users)->chunkById(100, function ($items) {
                 foreach ($items as $item) {
-                    DeletedBak::bak('bulk_commodities', $item->user_id, $item);
 
-                    //删除 bulk_commodity_warehouses
-                    $warehouses = $item->warehouses()->withTrashed()->get();
-                    foreach ($warehouses as $warehouse) {
-                        DeletedBak::bak('bulk_commodity_warehouses', $item->user_id, $warehouse);
-                        $warehouse->forceDelete();
+                    DB::beginTransaction();
+                    try {
+                        //删除 bulk_commodity_warehouses
+                        $warehouses = $item->warehouses()->withTrashed()->get();
+                        foreach ($warehouses as $warehouse) {
+                            DeletedBak::bak('bulk_commodity_warehouses', $item->user_id, $warehouse);
+                            $warehouse->forceDelete();
+                        }
+                        DeletedBak::bak('bulk_commodities', $item->user_id, $item);
+                        $item->forceDelete();
+
+                        DB::commit();
+                    } catch (QueryException $e) {
+                        DB::rollback();
+                        throw $e; //将exception继续抛出  生产环境可以修改为报错后的操作
                     }
-                    $item->forceDelete();
                 }
             });
         }
@@ -475,14 +483,24 @@ class Splite3 extends Command
             var_dump("开始清理 Commodity ");
             Commodity::where("user_id", $users)->chunkById(100, function ($commodities) {
                 foreach ($commodities as $commodity) {
-                    DeletedBak::bak('commodity', $commodity->user_id, $commodity);
-                    //删除 commodity_warehouses
-                    $commodity_warehouses = $commodity->warehouses;
-                    foreach ($commodity_warehouses as $warehouse) {
-                        DeletedBak::bak('commodity_warehouses', $commodity->user_id, $warehouse);
-                        $warehouse->forceDelete();
+
+
+                    DB::beginTransaction();
+                    try {
+                        //删除 bulk_commodity_warehouses
+                        DeletedBak::bak('commodities', $commodity->user_id, $commodity);
+                        $commodity->forceDelete();
+                        //删除 commodity_warehouses
+                        $commodity_warehouses = $commodity->warehouses;
+                        foreach ($commodity_warehouses as $warehouse) {
+                            DeletedBak::bak('commodity_warehouses', $commodity->user_id, $warehouse);
+                            $warehouse->forceDelete();
+                        }
+                        DB::commit();
+                    } catch (QueryException $e) {
+                        DB::rollback();
+                        throw $e; //将exception继续抛出  生产环境可以修改为报错后的操作
                     }
-                    $commodity->forceDelete();
                 }
             });
         }

@@ -42,6 +42,8 @@ class Splite4 extends Command
         'warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state'],
         'bulk_commodity_warehouses' => ['id', 'commodity_id', 'warehouse_id', 'storage_count', 'deleted_at', 'created_at', 'updated_at'],
         'commodity_warehouses' => ['id','commodity_id','warehouse_id','sorting_count','deleted_at','created_at','updated_at'],
+        'bulk_commodities' => [ 'id', 'SKU', 'barCode', 'declareEnglishName', 'declareChineseName', 'description', 'declareValue', 'weight', 'width', 'height', 'length', 'platformSKU', 'hsCode', 'provenance', 'hasBattery', 'state', 'image', 'url', 'category_id', 'sorting_count', 'user_id', 'storage_count', 'deleted_at', 'created_at', 'updated_at', 'lower_than', 'return_scan', 'warehouse_id'],
+        'commodity' => ['id', 'SKU', 'barCode', 'declareEnglishName', 'declareChineseName', 'description', 'declareValue', 'weight', 'width', 'height', 'length', 'platformSKU', 'hsCode', 'provenance', 'hasBattery', 'state', 'image', 'url', 'category_id', 'sorting_count', 'user_id', 'created_at', 'updated_at', 'deleted_at', 'lower_than', 'warehouse_id', 'shopify_id',]
     ];
 
     private function deal($item)
@@ -80,7 +82,7 @@ class Splite4 extends Command
     {
 
         $tables = [ //顺序有讲究
-            'users',
+//            'users',
             'commodities',
             'bulk_commodities',
             'bulk_commodity_warehouses',
@@ -123,6 +125,9 @@ class Splite4 extends Command
                         var_dump($table, $item['id']);
                         $insert_data = $this->deal($item);
                         if (isset($insert_data['id'])) {
+//                            if ($item['table_name'] == 'commodity'){
+//                                $item['table_name'] = 'commodities';
+//                            }
                             $exist = DB::connection("pg_grey")->table($item['table_name'])->where(['id' => $insert_data['id']])->first();
                             if ($exist) {
                                 var_dump("已经存在");
