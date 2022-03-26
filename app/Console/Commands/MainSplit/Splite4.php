@@ -39,7 +39,8 @@ class Splite4 extends Command
         'user_arrearage_notices' => ['id', 'user_id', 'created_at', 'updated_at'],
         'bulk_warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state', 'order_id'],
         'warehouse_entry_box_items' => ['id', 'count', 'commodity_id', 'box_id', 'state', 'created_at', 'updated_at', 'mounted_count', 'real_count', 'unqualified_count',],
-        'warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state']
+        'warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state'],
+        'bulk_commodity_warehouses' => ['id', 'commodity_id', 'warehouse_id', 'storage_count', 'deleted_at', 'created_at', 'updated_at']
     ];
 
     private function deal($item)
@@ -48,9 +49,6 @@ class Splite4 extends Command
         $values = json_decode($item['data'], true);
         foreach ($values as $key => $value) {
 
-            if ($value == "N/A") {
-                $value = 0;
-            }
             if (is_array($values[$key])) {
                 $insert_data[$key] = json_encode($value, JSON_UNESCAPED_UNICODE);
             } else {
@@ -58,30 +56,15 @@ class Splite4 extends Command
             }
         }
 
-        unset($insert_data['laravel_through_key']);
-
-        if ($item['table_name'] == 'return_plan_entry_errors') {
-            if (!isset($insert_data['barcode']) || $insert_data['barcode'] == null) {
-                $insert_data['barcode'] = "";
-            }
-            if (!isset($insert_data['count']) || $insert_data['count'] == null) {
-                $insert_data['count'] = 0;
-            }
-        }
-
-        if ($item['table_name'] == 'bulk_warehouse_entry_box_items') {
-            unset($insert_data['real_count']); //两边表有差异
-        }
-
-        if ($item['table_name'] == 'inventory_logs') {
-            if (!isset($insert_data['changeMethod']) || $insert_data['changeMethod'] == null) {
-                $insert_data['changeMethod'] = '';
-            }
-        }
-
-        if ($item['table_name'] == 'outbound_orders') {
-            $insert_data['label_image_url'] = substr($insert_data['label_image_url'], 0, 254);
-        }
+//        if ($item['table_name'] == 'inventory_logs') {
+//            if (!isset($insert_data['changeMethod']) || $insert_data['changeMethod'] == null) {
+//                $insert_data['changeMethod'] = '';
+//            }
+//        }
+//
+//        if ($item['table_name'] == 'outbound_orders') {
+//            $insert_data['label_image_url'] = substr($insert_data['label_image_url'], 0, 254);
+//        }
 
         //去掉无关属性
         foreach ($insert_data as $key => $value) {
@@ -99,6 +82,7 @@ class Splite4 extends Command
             'users',
             'commodities',
             'bulk_commodities',
+            'bulk_commodity_warehouses',
             'reservations',
             'order_addresses',
             'support_tickets',
