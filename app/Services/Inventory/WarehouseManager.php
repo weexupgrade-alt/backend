@@ -87,7 +87,7 @@ class WarehouseManager
             throw new InventoryException('未找到储位');
         }
 
-        $totalCount = $container->storageCommidty->where('warehouse_id')->sum('count');
+        $totalCount = $container->storageCommidty->where('warehouse_id')->sum('mounted_count');
 
         //库存不足
         if ($totalCount < $count) {
