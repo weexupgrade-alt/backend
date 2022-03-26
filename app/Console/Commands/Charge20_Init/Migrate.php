@@ -55,37 +55,39 @@ class Migrate extends Command
                 $fromTime = date("Y-m-d H:i:s", strtotime($bulkBoxItem->created_at) - 1);
                 $toTime = date("Y-m-d H:i:s", strtotime($bulkBoxItem->created_at) + 1);
 
-                $log = ModelLog::where("created_at", "<=", $toTime)
-                    ->where('created_at', '>=', $fromTime)
-                    ->where('logable_id', $bulkBoxItem->commodity_id)
-                    ->where('change_method', 'change-to-bulk-commodity')
-                    ->first();
+                // todo: 需要还原
+//                $log = ModelLog::where("created_at", "<=", $toTime)
+//                    ->where('created_at', '>=', $fromTime)
+//                    ->where('logable_id', $bulkBoxItem->commodity_id)
+//                    ->where('change_method', 'change-to-bulk-commodity')
+//                    ->first();
 
                 //默认
                 $bulkBoxItem->put_on_at = $bulkBoxItem->created_at;
+                $bulkBoxItem->save();
 
                 // 如果存在 $log，则为大转小
-                if ($log){
-                    $commodity_id = null;
-                    if (isset($log->meta['from_commmodity_id'])){
-                        $commodity_id = $log->meta['from_commmodity_id'];
-                    }else{
-                        $commodity = Commodity::firstWhere(['SKU' => $bulkBoxItem->commodity->SKU ]);
-                        if ($commodity){
-                            $commodity_id = $commodity->id;
-                        }else{
-                            Helper::writeLog($logfile, "无法找到对应的小包, {$bulkBoxItem->commodity_id}");
-                        }
-                    }
-                    $putOnAtBatch = \App\Console\Commands\Charge20_Init\Helper::retrospect($commodity_id, $log->warehouse_id,$bulkBoxItem->created_at);
-                    if (count($putOnAtBatch) == 0){
-                        Helper::writeLog($logfile, "追溯不到小包上架记录, {$bulkBoxItem->commodity_id}");
-                    }else{
-                        Helper::writeLog($logfile, "成功还原上架时间, {$putOnAtBatch[0]['put_on_at']}");
-                        $bulkBoxItem->put_on_at = $putOnAtBatch[0]['put_on_at'];
-                    }
-                }
-                $bulkBoxItem->save();
+//                if ($log){
+//                    $commodity_id = null;
+//                    if (isset($log->meta['from_commmodity_id'])){
+//                        $commodity_id = $log->meta['from_commmodity_id'];
+//                    }else{
+//                        $commodity = Commodity::firstWhere(['SKU' => $bulkBoxItem->commodity->SKU ]);
+//                        if ($commodity){
+//                            $commodity_id = $commodity->id;
+//                        }else{
+//                            Helper::writeLog($logfile, "无法找到对应的小包, {$bulkBoxItem->commodity_id}");
+//                        }
+//                    }
+//                    $putOnAtBatch = \App\Console\Commands\Charge20_Init\Helper::retrospect($commodity_id, $log->warehouse_id,$bulkBoxItem->created_at);
+//                    if (count($putOnAtBatch) == 0){
+//                        Helper::writeLog($logfile, "追溯不到小包上架记录, {$bulkBoxItem->commodity_id}");
+//                    }else{
+//                        Helper::writeLog($logfile, "成功还原上架时间, {$putOnAtBatch[0]['put_on_at']}");
+//                        $bulkBoxItem->put_on_at = $putOnAtBatch[0]['put_on_at'];
+//                    }
+//                }
+
             }
 
             DB::commit();
