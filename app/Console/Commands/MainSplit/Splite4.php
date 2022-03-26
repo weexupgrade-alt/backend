@@ -96,6 +96,9 @@ class Splite4 extends Command
     {
 
         $tables = [ //顺序有讲究
+            'users',
+            'commodities',
+            'bulk_commodities',
             'reservations',
             'order_addresses',
             'support_tickets',
@@ -106,7 +109,6 @@ class Splite4 extends Command
             'bulk_commodity_discard_records',
             'order_items',
             'outbound_orders',
-
             'bulk_outbound_orders',
             'bulk_outbound_order_deliveries',
             'bulk_outbound_order_delivery_boxes',
@@ -115,13 +117,11 @@ class Splite4 extends Command
             'bulk_warehouse_entries',
             'bulk_warehouse_entry_boxes',
             'bulk_warehouse_entry_box_items',
-
             'return_orders',
             'return_plan_entries',
             'return_plan_entry_boxes',
             'return_plan_entry_box_items',
             'return_plan_entry_errors',
-
             'warehouse_entries',
             'warehouse_entry_boxes',
             'warehouse_entry_box_items',
@@ -136,14 +136,13 @@ class Splite4 extends Command
                     foreach ($items as $item) {
                         var_dump($table, $item['id']);
                         $insert_data = $this->deal($item);
-                        if (isset($insert_data['id'])){
+                        if (isset($insert_data['id'])) {
                             $exist = DB::connection("pg_grey")->table($item['table_name'])->where(['id' => $insert_data['id']])->first();
                             if ($exist) {
                                 var_dump("已经存在");
                                 continue;
                             }
                         }
-
                         var_dump($item['id']);
                         try {
                             DB::connection("pg_grey")->table($item['table_name'])->insert($insert_data);

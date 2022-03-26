@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\MainSplit;
 
+use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Helper;
 use Illuminate\Console\Command;
@@ -28,35 +29,53 @@ class Split2_1 extends Command
 
         Helper::writeLog(config("others.migrate_log_file"), "开始移除 $user_id");
 
-
         BulkWarehouseStorage::withoutEvents(function () use ($log, $user_id) {
             BulkWarehouseStorage::whereUserId($user_id)->chunk(1000,function ($storages) use ($user_id, $log){
                 foreach ($storages as $index => $storage){
+
+                    DB::beginTransaction();
+                    try {
+                        $release = config("others.migrate_time");
+
+                        // 清除五个用户的历史记录
+                        $histories = BulkStorageHistory::where('container_id',$storage['id'])->whereNull('released_at');
+                        foreach ($histories as $history){
+                            Helper::writeLog($log, json_encode($history,JSON_UNESCAPED_UNICODE));
+                            $history->released_at = $release;
+                            $history->save();
+                        }
+
+                        // 储位关联的 box / item (软) 删除
+                        foreach ($storage->storageBoxes as $box_index => $box){
+                            Helper::writeLog($log, json_encode($box,JSON_UNESCAPED_UNICODE));
+                            Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第{$box_index}个box");
+                            foreach ($box->items as $item_index => $boxitem){
+                                Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第{$item_index}个item");
+                                Helper::writeLog($log, json_encode($boxitem,JSON_UNESCAPED_UNICODE));
+                                $boxitem->forceDelete();
+                            }
+
+                            foreach ($box->boxMap as $map_index => $map){
+                                Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第 {$map_index} 个 box_map");
+                                Helper::writeLog($log, json_encode($map,JSON_UNESCAPED_UNICODE));
+                                $map->forceDelete();
+                            }
+
+                            $box->forceDelete();
+                        }
+
+                        DB::commit();
+                    } catch (QueryException $e) {
+                        DB::rollback();
+                        throw $e; //将exception继续抛出  生产环境可以修改为报错后的操作
+                    }
+
                     Helper::writeLog($log, json_encode($storage, JSON_UNESCAPED_UNICODE));
                     Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第{$index}个储位");
                     $storage->user_id = null;
-
                     $storage->save();
 
-                    // 储位关联的 box / item (软) 删除
-                    foreach ($storage->storageBoxes as $box_index => $box){
-                        Helper::writeLog($log, json_encode($box,JSON_UNESCAPED_UNICODE));
-                        Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第{$box_index}个box");
-                        foreach ($box->items as $item_index => $boxitem){
-                            Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第{$item_index}个item");
-                            Helper::writeLog($log, json_encode($boxitem,JSON_UNESCAPED_UNICODE));
-                            $boxitem->forceDelete();
-                        }
 
-                        foreach ($box->boxMap as $map_index => $map){
-                            Helper::writeLog(config("others.migrate_log_file"), "为 {$user_id} 移除第 {$map_index} 个 box_map");
-                            Helper::writeLog($log, json_encode($map,JSON_UNESCAPED_UNICODE));
-                            $map->forceDelete();
-                        }
-
-
-                        $box->forceDelete();
-                    }
                 }
             });
         });

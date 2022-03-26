@@ -25,26 +25,24 @@ class Split2_2 extends Command
         }
 
         $start = "-----释放{$user_id}大宗占用历史------\n";
-        echo $start;
+//        echo $start;
         $log = 'splite_main_2_2_bulk_history_release';
-        Helper::writeLog(config("others.migrate_log_file"), $start);
+//        Helper::writeLog(config("others.migrate_log_file"), $start);
+//
+//        echo "开始释放 $user_id\n";
+//        Helper::writeLog(config("others.migrate_log_file"), "开始释放 $user_id");
 
-        echo "开始释放 $user_id\n";
-        Helper::writeLog(config("others.migrate_log_file"), "开始释放 $user_id");
-
-        $release = config("others.migrate_time");
-
-        BulkWarehouseStorage::withoutEvents(function () use ($log, $release, $user_id) {
-            BulkStorageHistory::whereUserId($user_id)->whereNull('released_at')->chunk(1000,function ($histories) use ($release, $log){
-                foreach ($histories as $history){
-                    Helper::writeLog($log, json_encode($history,JSON_UNESCAPED_UNICODE));
-                    $history->released_at = $release;
-                    $history->save();
-                }
-            });
-        });
-
-//        Reservation::with('reservable')->with
+//        $release = config("others.migrate_time");
+//
+//        BulkWarehouseStorage::withoutEvents(function () use ($log, $release, $user_id) {
+//            BulkStorageHistory::whereUserId($user_id)->whereNull('released_at')->chunk(1000,function ($histories) use ($release, $log){
+//                foreach ($histories as $history){
+//                    Helper::writeLog($log, json_encode($history,JSON_UNESCAPED_UNICODE));
+//                    $history->released_at = $release;
+//                    $history->save();
+//                }
+//            });
+//        });
 
         // 名义库存置为 0
         BulkCommodityWarehouse::withoutEvents(function () use ($log, $user_id) {
@@ -58,7 +56,6 @@ class Split2_2 extends Command
                 }
             });
         });
-
 
         $end = "-----用户大宗占用历史释放完毕-----\n";
         echo $end;

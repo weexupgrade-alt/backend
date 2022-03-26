@@ -11,9 +11,9 @@ class Splite5 extends Command
     protected $description = '把用户无关表写入灰度数据库';
 
     private $tables = [
-        'users',
-        'commodities', //先全部迁移，因为有依赖到
-        'bulk_commodities', //先全部迁移，因为有依赖到
+//        'users',
+//        'commodities', //先全部迁移，因为有依赖到
+//        'bulk_commodities', //先全部迁移，因为有依赖到
 //        'account_charge_orders', 已迁移
 //        'addresses', 用不到
         'admin_roles',
@@ -40,7 +40,6 @@ class Splite5 extends Command
         'bulk_storage_histories',
         'bulk_warehouse_storages',
         'bulk_storage_box_maps',
-
 
 //        'bulk_warehouse_entries',
 //        'bulk_warehouse_entry_box_items',
@@ -85,14 +84,13 @@ class Splite5 extends Command
 //        'statistical_data', 用不到
 //        'support_tickets',已迁移
         'timing_tasks',
-        'user_arrearage_notices',
+//        'user_arrearage_notices',
 //        'user_bills', 已废弃，跳过
 //        'user_employee_roles', 废弃
 //        'user_employees', 废弃
 //        'user_manager_profits',  已废弃
 //        'user_statement_records',  已废弃
 //        'user_statements',  废弃
-
 // 已通过删除迁移
 //        'warehouse_entries',
 //        'warehouse_entry_box_items',
