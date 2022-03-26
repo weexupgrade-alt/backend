@@ -46,7 +46,6 @@ class Split2_2 extends Command
 //                });
 //        });
 
-
         BulkCommodityWarehouse::withoutEvents(function () use ($log, $users) {
             BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($user_id) {
                 $query->whereNotIn('user_id', $user_id);

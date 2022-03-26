@@ -64,8 +64,6 @@ class Split2_1 extends Command
                         DB::rollback();
                         throw $e; //将exception继续抛出  生产环境可以修改为报错后的操作
                     }
-
-
                 });
         });
 
