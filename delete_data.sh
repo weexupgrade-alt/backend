@@ -15,3 +15,6 @@ php -d memory_limit=8000M artisan splite:3-deleted_all --user_id=$USER --table=M
 php -d memory_limit=8000M artisan splite:3-deleted_all --user_id=$USER --table=WarehouseEntry
 php -d memory_limit=8000M artisan splite:3-deleted_all --user_id=$USER --table=BulkOutboundOrder
 php -d memory_limit=8000M artisan splite:3-deleted_all --user_id=$USER --table=OutboundOrder
+php -d memory_limit=8000M artisan splite:3-deleted_all --user_id=$USER --table=BulkCommodity
+php -d memory_limit=8000M artisan splite:3-deleted_all --user_id=$USER --table=Commodity
+php -d memory_limit=8000M artisan splite:3-deleted_all --user_id=$USER --table=User
