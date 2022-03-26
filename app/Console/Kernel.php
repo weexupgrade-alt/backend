@@ -5,6 +5,12 @@ namespace App\Console;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
+use App\Console\Commands\MainSplit\Split1;
+use App\Console\Commands\MainSplit\Split2_1;
+use App\Console\Commands\MainSplit\Split2_2;
+use App\Console\Commands\MainSplit\Splite3;
+use App\Console\Commands\MainSplit\Splite4;
+use App\Console\Commands\MainSplit\Splite5;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -23,6 +29,7 @@ use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
+use App\Console\Commands\MainSplit\Split0;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -110,6 +117,13 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessAliOrdersCharge::class,
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
 
+        Split0::class,
+        Split1::class,
+        Split2_1::class,
+        Split2_2::class,
+        Splite3::class,
+        Splite4::class,
+        Splite5::class,
     ];
 
     /**

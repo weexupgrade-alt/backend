@@ -64,6 +64,18 @@ return [
             'schema' => 'public',
             'sslmode' => 'prefer',
         ],
+        'pg_grey' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_GREY_HOST', '127.0.0.1'),
+            'port' => env('DB_GREY_PORT', '5432'),
+            'database' => env('DB_GREY_DATABASE', 'forge'),
+            'username' => env('DB_GREY_USERNAME', 'forge'),
+            'password' => env('DB_GREY_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
     ],
 
     /*
