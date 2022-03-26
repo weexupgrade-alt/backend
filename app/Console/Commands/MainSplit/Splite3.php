@@ -39,11 +39,6 @@ class Splite3 extends Command
 
     public function handle()
     {
-//        if (!Storage::exists(config('others.migrate_user_file'))) {
-//            dd("没有找到迁移用户列表文件");
-//        }
-//        $users = explode("\n", trim(Storage::get(config('others.migrate_user_file'))));
-
         $users = $this->option('user_id');
         if (!$users) {
             dd("没有用户");
@@ -360,55 +355,63 @@ class Splite3 extends Command
 
         if ($table == "BulkOutboundOrder") {
             var_dump("开始清理 bulk_outbound_orders ");
-            BulkOutboundOrder::with(['boxes', 'boxes.items', 'items', 'deliveries'])
-                ->where("user_id", $users)->chunkById(30, function ($orders) {
-                    foreach ($orders as $order) {
-                        DB::beginTransaction();
-                        try {
-                            //删除 BulkOutboundOrderDeliveryBox
-                            $boxes = $order->boxes;
-                            foreach ($boxes as $box) {
-                                DeletedBak::bak("bulk_outbound_order_delivery_boxes", $order->user_id, $box);
-                                //删除 bulk_outbound_order_delivery_box_items
-                                $boxitems = $box->items;
-                                foreach ($boxitems as $boxItem) {
-                                    DeletedBak::bak("bulk_outbound_order_delivery_box_items", $order->user_id, $boxItem);
-                                    $boxItem->forceDelete();
-                                }
-                                $box->forceDelete();
+            $bulk_outbound_ids = DB::table('bulk_outbound_orders')->where("user_id", $users)->get('id')->pluck('id');
+            foreach ($bulk_outbound_ids as $bulk_outbound_id) {
+                DB::beginTransaction();
+                try {
+                    $bulk_outbound = DB::table('bulk_outbound_orders')->where("id", $bulk_outbound_id)->first();
+
+                    //查找 delivery
+                    $deliveries = DB::table('bulk_outbound_order_deliveries')->where("order_id", $bulk_outbound_id)->get();
+                    foreach ($deliveries as $delivery) {
+                        //查找其 box;
+                        $delivery_boxes = DB::table('bulk_outbound_order_delivery_boxes')->where("delivery_id", $delivery['id'])->get();
+                        //查找box下面的 item
+                        foreach ($delivery_boxes as $delivery_box) {
+                            $delivery_boxe_items = DB::table('bulk_outbound_order_delivery_box_items')->where("box_id", $delivery_box['id'])->get();
+                            foreach ($delivery_boxe_items as $delivery_boxe_item) {
+                                DeletedBak::bak("bulk_outbound_order_delivery_box_items", $users, $delivery_boxe_item);
+                                DB::delete("delete from bulk_outbound_order_delivery_box_items where id = {$delivery_boxe_items['id']}");
                             }
-
-                            //删除 BulkOutboundOrderDeliveryItem
-                            $deliveryItems = $order->items;
-                            foreach ($deliveryItems as $deliveryItem) {
-                                DeletedBak::bak("bulk_outbound_order_delivery_items", $order->user_id, $deliveryItem);
-                                $deliveryItem->forceDelete();
-                            }
-
-                            //删除 deliveries
-                            $deliveries = $order->deliveries;
-                            foreach ($deliveries as $delivery) {
-
-                                // 先删除deliveries 地址
-                                $shipTo = $delivery->shipTo;
-                                if (!empty($shipTo)) {
-                                    DeletedBak::bak("order_addresses", $order->user_id, $shipTo);
-                                    $shipTo->forceDelete();
-                                }
-
-                                DeletedBak::bak("bulk_outbound_order_deliveries", $order->user_id, $delivery);
-                                $delivery->forceDelete();
-                            }
-
-                            DeletedBak::bak("bulk_outbound_orders", $order->user_id, $order);
-                            $order->forceDelete();
-                            DB::commit();
-                        } catch (QueryException $e) {
-                            DB::rollback();
-                            throw $e; //将exception继续抛出  生产环境可以修改为报错后的操作
+                            //删除box
+                            DeletedBak::bak("bulk_outbound_order_delivery_boxes", $users, $delivery_box);
+                            DB::delete("delete from bulk_outbound_order_delivery_boxes where id = {$delivery_box['id']}");
                         }
+
+                        //查找 bulk_outbound_order_delivery_items
+                        $delivery_items = DB::table('bulk_outbound_order_delivery_items')->where("delivery_id", $delivery['id'])->get();
+                        foreach ($delivery_items as $delivery_item){
+                            DeletedBak::bak("bulk_outbound_order_delivery_items", $users, $delivery_item);
+                            DB::delete("delete from bulk_outbound_order_delivery_items where id = {$delivery_item['id']}");
+                        }
+
+                        //删除 delivery address
+                        $delivery_addresses = DB::table('order_addresses')
+                            ->where("orderable_type", "App\BulkOutboundOrderDelivery")
+                            ->where("orderable_type",$delivery['id'])
+                            ->get();
+                        foreach ($delivery_addresses as $delivery_address){
+                            DeletedBak::bak("order_addresses", $users, $delivery_address);
+                            DB::delete("delete from order_addresses where id = {$delivery_address['id']}");
+                        }
+
+                        //删除 $delivery
+                        DeletedBak::bak("bulk_outbound_order_deliveries", $users, $delivery);
+                        DB::delete("delete from bulk_outbound_order_deliveries where id = {$delivery['id']}");
+
                     }
-                });
+
+                    //删除 bulk_outbound
+                    DeletedBak::bak("bulk_outbound_orders", $users, $bulk_outbound);
+                    DB::delete("delete from bulk_outbound_orders where id = {$bulk_outbound_id}");
+
+                    DB::commit();
+                } catch (QueryException $e) {
+                    DB::rollback();
+                    throw $e; //将exception继续抛出  生产环境可以修改为报错后的操作
+                }
+                //读取其下的
+            }
         }
 
 

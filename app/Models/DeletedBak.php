@@ -12,7 +12,8 @@ class DeletedBak extends Model
         $bak = new DeletedBak();
         $bak->table_name = $table_name;
         $bak->user_id = $user_id;
-        $bak->data = json_encode($data->toArray(),JSON_UNESCAPED_UNICODE);
+        $insert_data = is_array($data) ? $data : $data->getRawOriginal();
+        $bak->data = json_encode($insert_data,JSON_UNESCAPED_UNICODE);
         $bak->save();
     }
 }

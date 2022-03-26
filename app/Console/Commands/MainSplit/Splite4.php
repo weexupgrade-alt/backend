@@ -39,7 +39,7 @@ class Splite4 extends Command
         'user_arrearage_notices' => ['id', 'user_id', 'created_at', 'updated_at'],
         'bulk_warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state', 'order_id'],
         'warehouse_entry_box_items' => ['id', 'count', 'commodity_id', 'box_id', 'state', 'created_at', 'updated_at', 'mounted_count', 'real_count', 'unqualified_count',],
-        'warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state',]
+        'warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state']
     ];
 
     private function deal($item)
