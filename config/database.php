@@ -64,7 +64,6 @@ return [
             'schema' => 'public',
             'sslmode' => 'prefer',
         ],
-<<<<<<< HEAD
 
         # 主服务
         'pgsql_main' => [
@@ -80,15 +79,6 @@ return [
             'sslmode' => 'prefer',
         ],
 
-        // 用户面板数据库配置
-        'user_panel' => [
-            'driver' => 'pgsql',
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '5432'),
-            'database' => "user_panel",
-            'username' => env('DB_USERNAME', 'forge'),
-            'password' => env('DB_PASSWORD', ''),
-=======
         'pg_grey' => [
             'driver' => 'pgsql',
             'host' => env('DB_GREY_HOST', '127.0.0.1'),
@@ -96,7 +86,6 @@ return [
             'database' => env('DB_GREY_DATABASE', 'forge'),
             'username' => env('DB_GREY_USERNAME', 'forge'),
             'password' => env('DB_GREY_PASSWORD', ''),
->>>>>>> master
             'charset' => 'utf8',
             'prefix' => '',
             'schema' => 'public',
