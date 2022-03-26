@@ -54,10 +54,16 @@ class Split2_1 extends Command
                                 foreach ($box->items as $item_index => $boxitem){
                                     Helper::writeLog(config("others.migrate_log_file"), "准备移除非迁移用户大宗储位 item => {$item_index}");
                                     Helper::writeLog($log, json_encode($boxitem,JSON_UNESCAPED_UNICODE));
-                                    $boxitem->delete();
+                                    $boxitem->forceDelete();
                                 }
-                                $box->delete();
+                                foreach ($box->boxMap as $map_index => $map){
+                                    Helper::writeLog(config("others.migrate_log_file"), "准备移除非迁移用户第 {$map_index} 个 box_map");
+                                    Helper::writeLog($log, json_encode($map,JSON_UNESCAPED_UNICODE));
+                                    $map->forceDelete();
+                                }
+                                $box->forceDelete();
                             }
+
                         }
                         DB::commit();
                     } catch (QueryException $e) {
