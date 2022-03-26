@@ -459,7 +459,7 @@ class Splite3 extends Command
                 //删除 commodity_warehouses
                 $commodity_warehouses = $commodity->warehouses;
                 foreach ($commodity_warehouses as $warehouse) {
-                    DeletedBak::bak('bulk_commodity_warehouses', $commodity->user_id, $warehouse);
+                    DeletedBak::bak('commodity_warehouses', $commodity->user_id, $warehouse);
                     $warehouse->forceDelete();
                 }
                 $commodity->forceDelete();

@@ -40,7 +40,8 @@ class Splite4 extends Command
         'bulk_warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state', 'order_id'],
         'warehouse_entry_box_items' => ['id', 'count', 'commodity_id', 'box_id', 'state', 'created_at', 'updated_at', 'mounted_count', 'real_count', 'unqualified_count',],
         'warehouse_entry_boxes' => ['id', 'boxId', 'entry_id', 'created_at', 'updated_at', 'state'],
-        'bulk_commodity_warehouses' => ['id', 'commodity_id', 'warehouse_id', 'storage_count', 'deleted_at', 'created_at', 'updated_at']
+        'bulk_commodity_warehouses' => ['id', 'commodity_id', 'warehouse_id', 'storage_count', 'deleted_at', 'created_at', 'updated_at'],
+        'commodity_warehouses' => ['id','commodity_id','warehouse_id','sorting_count','deleted_at','created_at','updated_at'],
     ];
 
     private function deal($item)
@@ -83,6 +84,7 @@ class Splite4 extends Command
             'commodities',
             'bulk_commodities',
             'bulk_commodity_warehouses',
+            'commodity_warehouses',
             'reservations',
             'order_addresses',
             'support_tickets',
