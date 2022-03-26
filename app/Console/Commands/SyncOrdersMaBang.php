@@ -53,7 +53,7 @@ class SyncOrdersMaBang extends Command
         $maxPage = 100;
 
         // TODO 20220326 限制在灰度内的用户
-        $greyUsers = explode("\n", trim(Storage::get(config('others.migrate_user_file'))));
+        $greyUsers = [81197, 81473, 82286, 82294, 82536];
         $users = User::whereIn("id", $greyUsers)
             ->where('erp_name', User::ERP_MABANG)
             ->where('erp_account_id', '>', 0)
