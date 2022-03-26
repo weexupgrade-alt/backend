@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Helper;
+use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use App\WarehouseStorageRake;
 use DB;
 use Illuminate\Http\Request;
@@ -16,7 +20,7 @@ class WarehouseCommoditiesController extends BaseController
         $newContainerId = $request->input('containerId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
-        $newContainer = WarehouseStorageRake::where('container_id', $newContainerId)
+        $newContainer = WarehousesStorage::where('container_id', $newContainerId)
             ->where("warehouse_id", $warehouseId)
             ->first();
 
@@ -28,7 +32,7 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '库位' . $newContainerId . '不为空', 422);
         }
 
-        $container = WarehouseStorageRake::where('container_id', $id)
+        $container = WarehousesStorage::where('container_id', $id)
             ->where("warehouse_id", $warehouseId)
             ->first();
 
@@ -36,15 +40,44 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '库位' . $container->container_id . '为空', 422);
         }
 
-        $commodityId = $container->commodity_id;
+        \DB::transaction(function () use ($container, $newContainer, $warehouseId) {
+            $commodityId = $container->commodity_id;
+            $newContainer->commodity_id = $commodityId;
+            $newContainer->save();
 
-        $newContainer->commodity_id = $commodityId;
-        $newContainer->count = $container->count;
-        $newContainer->save();
+            // 记录占用储位信息待复检请求使用
+            $data = [
+                'id' => $newContainer->id,
+            ];
+            BusinessEventsContainer::addCommodityHold($data);
 
-        $container->commodity_id = null;
-        $container->count = 0;
-        $container->save();
+            //通知dispatch-service储位已占用
+            $service = app('dispatch_service');
+            $service->commodityStorageHold($warehouseId, $commodityId, $newContainer->container_id);
+
+            //更新旧储位库存到新储位
+            $storageCommodites = WarehousesStorageCommodity::where('container_id', $container->container_id)->get();
+
+            foreach($storageCommodites AS $item) {
+                $item->container_id = $newContainer->container_id;
+                $item->warehouse_id = $newContainer->warehouse_id;
+                $item->save();
+            }
+
+            $container->commodity_id = null;
+            $container->save();
+
+             //记录释放储位信息待复检请求使用
+            $data = [
+                'id' => $container->id,
+            ];
+            BusinessEventsContainer::addCommodityReleases($data);
+            //通知dispatch service释放储位
+            $service = app('dispatch_service');
+            $service->commodityStorageTouch($container->id);
+
+            Helper::WriteLog('commodity-storage-trans',  "[commodityId] : {$commodityId}, [oldWarehouse] : {$container->warehouse_id}, [oldContainer] : {$container->container_id},[newWarehouse] : {$newContainer->warehouse_id}, [newContainer] : {$newContainer->container_id}");
+        });
 
         return $this->response();
     }
