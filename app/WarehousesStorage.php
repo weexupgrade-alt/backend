@@ -56,7 +56,7 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
 
     public function getCountAttribute()
     {
-        return $this->storageCommidty()->sum('count');
+        return $this->storageCommidty()->sum('mounted_count');
     }
 
     public function commodity()
@@ -217,7 +217,8 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
 
     public function tryRelease()
     {
-        if ($this->storageCommidty()->sum('count') > 0) {
+
+        if ($this->storageCommidty()->sum('mounted_count') > 0) {
             return;
         }
 

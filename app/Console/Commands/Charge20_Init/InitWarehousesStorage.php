@@ -54,6 +54,7 @@ class InitWarehousesStorage extends Command
             return;
         }
         echo '小包储位迁移开始:'  . date('H:i:s') . "\r\n";
+
         \DB::transaction(function () use ($user_id) {
             /**
              * 1 获取某个用户的全部商品
@@ -63,6 +64,7 @@ class InitWarehousesStorage extends Command
              **/
 
             $commodites = Commodity::where('user_id', $user_id)->get();
+
             foreach ($commodites as $commodity) {
                 $warehouses = Warehouse::orderBy('id', 'asc')->get();
                 foreach ($warehouses as $warehouse) {
@@ -78,6 +80,8 @@ class InitWarehousesStorage extends Command
                     if ($res) {
                         $containerId = $res->container_id;
                     }
+
+
                     $storage = $this->holdStorage($commodity->id, $warehouse->id, $containerId);
                     //根据商品id和warehouse_id 查找log
                     $inventoryLogs = $this->getInvtoryLog($commodity->id, $warehouse->id);
@@ -97,7 +101,7 @@ class InitWarehousesStorage extends Command
             'warehouse_id' => $warehouseId,
             'commodity_id' => $commodityId,
         ])
-            ->where('count', '>', 0)
+            ->where('mounted_count', '>', 0)
             ->orderBy('id', 'asc')
             ->first();
 
@@ -105,8 +109,8 @@ class InitWarehousesStorage extends Command
             echo "没有储位" . "\r\n";
             return;
         }
-        $storageCommodity = $storage->count;
-        $storage->count = $deduceQuantity > $storageCommodity ? 0 : $storageCommodity - $deduceQuantity;
+        $storageCommodity = $storage->mounted_count;
+        $storage->mounted_count = $deduceQuantity > $storageCommodity ? 0 : $storageCommodity - $deduceQuantity;
         $storage->save();
 
         //是否有剩余 如果有则继续寻找下一批次
@@ -121,6 +125,7 @@ class InitWarehousesStorage extends Command
     public function holdStorage($commodityId, $warehouseId, $containerId)
     {
 
+        echo "储位占用开始 \r\n";
         $storage = WarehousesStorage::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
@@ -138,7 +143,6 @@ class InitWarehousesStorage extends Command
             $storage->commodity_id =  $commodityId;
             $storage->save();
         }
-
         return $storage;
     }
 
@@ -175,8 +179,8 @@ class InitWarehousesStorage extends Command
 
             Helper::WriteLog(
                 'rake_trans_records',
-                "addcount : [old_container_id] " . $log->container_id . " [new_container_id] " .  $storage->container_id
-                    . " [commodity_id] " .  $storage->commodity_id . " [count] " .  $log->count . '-' . $storageCommodity->count . " [put_on] " .  $storageCommodity->put_on_at
+                "addcount : [old_container_id] " . $log->containerId . " [new_container_id] " .  $storage->container_id
+                    . " [commodity_id] " .  $storage->commodity_id . " [count] " .  $log->addQuantity . '-' . $storageCommodity->count . " [put_on] " .  $storageCommodity->put_on_at
                     . " [storage_commodity_id] " .  $storageCommodity->id
             );
         }

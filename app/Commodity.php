@@ -355,7 +355,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $res = $query->get();
         foreach ($res as $val) {
             if ($val) {
-                $sum +=  $val->storageCommidty->where('warehouse_id', $warehouseId)->sum('count');
+                $sum +=  $val->storageCommidty->where('warehouse_id', $warehouseId)->sum('mounted_count');
             }
         }
         return $sum;

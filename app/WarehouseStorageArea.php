@@ -52,7 +52,7 @@ abstract class WarehouseStorageArea extends Model
         \DB::transaction(function () use ($putOnAt, $count, $changeMethod, $remark) {
             // 密集区或流通区库存变化
 
-            $beforeQuantity = $this->storageCommidty->where('warehouse_id')->sum('count') ?? 0;
+            $beforeQuantity = $this->storageCommidty->where('warehouse_id')->sum('mounted_count') ?? 0;
             $afterQuantity = $beforeQuantity + $count;
             $totalQuantity = $this->totalQuantity() + $count;
 
@@ -64,6 +64,7 @@ abstract class WarehouseStorageArea extends Model
                 'warehouse_id' => $this->warehouse_id,
                 'source' => $changeMethod . '-' .  $remark,
                 'count' => $count,
+                'mounted_count' => $count,
                 'commodity_id' => $this->commodity_id,
                 'user_id' => $this->getCommodity()->user_id
             ]);
@@ -102,7 +103,7 @@ abstract class WarehouseStorageArea extends Model
                 'warehouse_id' => $this->warehouse_id
             ])->where('count' , '>', 0)->orderBy('put_on_at', 'asc')->first();
 
-            $storageCommodityCount = $storageCommodity->count; //当前批次库存
+            $storageCommodityCount = $storageCommodity->mounted_count; //当前批次库存
             $beforeQuantity = $this->totalQuantity();  //储位下所有库存
 
             //本次实际扣减数量
@@ -112,10 +113,10 @@ abstract class WarehouseStorageArea extends Model
             $afterQuantity = $beforeQuantity - $deduceCount;
 
             //当前批次减去出库数量
-            $storageCommodity->count = $storageCommodityCount-$deduceCount;
+            $storageCommodity->mounted_count = $storageCommodityCount-$deduceCount;
 
             //如果库存为0，则释放当前库存位置
-            if ($storageCommodity->count == 0) {
+            if ($storageCommodity->mounted_count == 0) {
                 $storageCommodity->released_at = Carbon::now();
             }
             $storageCommodity->save();
@@ -154,7 +155,7 @@ abstract class WarehouseStorageArea extends Model
 
     public function setCount($count, $changeMethod, $remark = null)
     {
-        $oldCount = $this->count;
+        $oldCount = $this->mounted_count;
 
         if ($count > $oldCount) {
             $this->addCount($count - $oldCount, $changeMethod);
