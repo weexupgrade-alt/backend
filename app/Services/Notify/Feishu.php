@@ -57,6 +57,9 @@ class Feishu
     {
         try {
             $from = Helper::isStaging() ? "Staging" : "Production";
+            $workId = config("snowflake.worker_id");
+            $datacenterId = config("snowflake.datacenter_id");
+
             $client = new Client([
                 'base_uri' => 'https://open.feishu.cn/open-apis/'
             ]);
@@ -70,7 +73,7 @@ class Feishu
                         "msg_type" => "post",
                         "content" => json_encode([
                             "zh_cn" => [
-                                "title" => $from . " Server Message",
+                                "title" => "{$workId}-{$datacenterId}" . $from . " Server Message",
                                 "content" => [
                                     [
                                         [
