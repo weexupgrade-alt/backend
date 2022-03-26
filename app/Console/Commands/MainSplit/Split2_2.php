@@ -45,16 +45,14 @@ class Split2_2 extends Command
 //        });
 
         // 名义库存置为 0
-        BulkCommodityWarehouse::withoutEvents(function () use ($log, $user_id) {
-            BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($user_id) {
-                $query->where('user_id', $user_id);
-            })->chunk(1000,function ($items) use ($log) {
-                foreach ($items as $item){
-                    Helper::writeLog($log, json_encode($item,JSON_UNESCAPED_UNICODE));
-                    $item->storage_count = 0;
-                    $item->save();
-                }
-            });
+        BulkCommodityWarehouse::whereNotNull("commodity_id")->whereHas('commodity', function (Builder $query) use ($user_id) {
+            $query->where('user_id', $user_id);
+        })->chunk(1000,function ($items) use ($log) {
+            foreach ($items as $item){
+                Helper::writeLog($log, json_encode($item,JSON_UNESCAPED_UNICODE));
+                $item->storage_count = 0;
+                $item->save();
+            }
         });
 
         $end = "-----用户大宗占用历史释放完毕-----\n";
