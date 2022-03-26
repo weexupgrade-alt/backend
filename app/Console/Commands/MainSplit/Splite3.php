@@ -4,6 +4,7 @@ namespace App\Console\Commands\MainSplit;
 
 use App\AccountChargeOrder;
 use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use App\Helper;
@@ -177,10 +178,19 @@ class Splite3 extends Command
 
         if ($table == "ReturnOrder") {
             var_dump("开始清理 return_orders ");
-            ReturnOrder::where("user_id", $users)->chunkById(1000, function ($orders) {
+            ReturnOrder::withTrashed()->where("user_id", $users)->chunkById(1000, function ($orders) {
                 foreach ($orders as $order) {
                     DB::beginTransaction();
                     try {
+
+                        $order_items = DB::table('order_items')
+                            ->where("orderable_type","App\ReturnOrder")
+                            ->where("orderable_id",$order->id)->get();
+                        foreach ($order_items as $order_item){
+                            DeletedBak::bak("order_items", $order->user_id, $order_item);
+                            DB::delete("delete from order_items where id = {$order_item->id}");
+                        }
+
                         DeletedBak::bak('return_orders', $order->user_id, $order);
                         $order->forceDelete();
                         DB::commit();
@@ -271,7 +281,7 @@ class Splite3 extends Command
 
         if ($table == "BulkWarehouseEntry") {
             var_dump("开始清理 bulk_warehouse_entries ");
-            BulkWarehouseEntry::with(['items', 'boxes'])->where("user_id", $users)->chunkById(1000, function ($items) {
+            BulkWarehouseEntry::withTrashed()->with(['items', 'boxes'])->where("user_id", $users)->chunkById(1000, function ($items) {
                 foreach ($items as $entry) {
                     DB::beginTransaction();
                     try {
@@ -330,7 +340,7 @@ class Splite3 extends Command
 
         if ($table == "WarehouseEntry") {
             var_dump("开始清理 warehouse_entries ");
-            WarehouseEntry::with(['items', 'boxes'])->where("user_id", $users)->chunkById(1000, function ($entries) {
+            WarehouseEntry::withTrashed()->with(['items', 'boxes'])->where("user_id", $users)->chunkById(1000, function ($entries) {
                 foreach ($entries as $entry) {
                     DB::beginTransaction();
                     try {
@@ -365,39 +375,39 @@ class Splite3 extends Command
                     $deliveries = DB::table('bulk_outbound_order_deliveries')->where("order_id", $bulk_outbound_id)->get();
                     foreach ($deliveries as $delivery) {
                         //查找其 box;
-                        $delivery_boxes = DB::table('bulk_outbound_order_delivery_boxes')->where("delivery_id", $delivery['id'])->get();
+                        $delivery_boxes = DB::table('bulk_outbound_order_delivery_boxes')->where("delivery_id", $delivery->id)->get();
                         //查找box下面的 item
                         foreach ($delivery_boxes as $delivery_box) {
-                            $delivery_boxe_items = DB::table('bulk_outbound_order_delivery_box_items')->where("box_id", $delivery_box['id'])->get();
+                            $delivery_boxe_items = DB::table('bulk_outbound_order_delivery_box_items')->where("box_id", $delivery_box->id)->get();
                             foreach ($delivery_boxe_items as $delivery_boxe_item) {
                                 DeletedBak::bak("bulk_outbound_order_delivery_box_items", $users, $delivery_boxe_item);
-                                DB::delete("delete from bulk_outbound_order_delivery_box_items where id = {$delivery_boxe_items['id']}");
+                                DB::delete("delete from bulk_outbound_order_delivery_box_items where id = {$delivery_boxe_item->id}");
                             }
                             //删除box
                             DeletedBak::bak("bulk_outbound_order_delivery_boxes", $users, $delivery_box);
-                            DB::delete("delete from bulk_outbound_order_delivery_boxes where id = {$delivery_box['id']}");
+                            DB::delete("delete from bulk_outbound_order_delivery_boxes where id = {$delivery_box->id}");
                         }
 
                         //查找 bulk_outbound_order_delivery_items
-                        $delivery_items = DB::table('bulk_outbound_order_delivery_items')->where("delivery_id", $delivery['id'])->get();
+                        $delivery_items = DB::table('bulk_outbound_order_delivery_items')->where("delivery_id", $delivery->id)->get();
                         foreach ($delivery_items as $delivery_item){
                             DeletedBak::bak("bulk_outbound_order_delivery_items", $users, $delivery_item);
-                            DB::delete("delete from bulk_outbound_order_delivery_items where id = {$delivery_item['id']}");
+                            DB::delete("delete from bulk_outbound_order_delivery_items where id = {$delivery_item->id}");
                         }
 
                         //删除 delivery address
                         $delivery_addresses = DB::table('order_addresses')
                             ->where("orderable_type", "App\BulkOutboundOrderDelivery")
-                            ->where("orderable_type",$delivery['id'])
+                            ->where("orderable_type",$delivery->id)
                             ->get();
                         foreach ($delivery_addresses as $delivery_address){
                             DeletedBak::bak("order_addresses", $users, $delivery_address);
-                            DB::delete("delete from order_addresses where id = {$delivery_address['id']}");
+                            DB::delete("delete from order_addresses where id = {$delivery_address->id}");
                         }
 
                         //删除 $delivery
                         DeletedBak::bak("bulk_outbound_order_deliveries", $users, $delivery);
-                        DB::delete("delete from bulk_outbound_order_deliveries where id = {$delivery['id']}");
+                        DB::delete("delete from bulk_outbound_order_deliveries where id = {$delivery->id}");
 
                     }
 
@@ -417,23 +427,29 @@ class Splite3 extends Command
 
         if ($table == "OutboundOrder") {
             var_dump("开始清理 outbound_orders ");
-            OutboundOrder::with('items')->where("user_id", $users)->chunkById(100, function ($orders) {
-                foreach ($orders as $order) {
-                    DB::beginTransaction();
-                    try {
-                        foreach ($order->items as $item) {
-                            DeletedBak::bak("order_items", $order->user_id, $item);
-                            $item->forceDelete();
-                        }
-                        DeletedBak::bak("outbound_orders", $order->user_id, $order);
-                        $order->forceDelete();
-                        DB::commit();
-                    } catch (QueryException $e) {
-                        DB::rollback();
-                        throw $e; //将exception继续抛出  生产环境可以修改为报错后的操作
+
+            $outbound_ids = DB::table('outbound_orders')->where("user_id", $users)->get('id')->pluck('id');
+            foreach ($outbound_ids as $outbound_id){
+                DB::beginTransaction();
+                try {
+
+                    $order_items = DB::table('order_items')
+                        ->where("orderable_type","App\OutboundOrder")
+                        ->where("orderable_id",$outbound_id)->get();
+                    foreach ($order_items as $order_item){
+                        DeletedBak::bak("order_items", $users, $order_item);
+                        DB::delete("delete from order_items where id = {$order_item->id}");
                     }
+                    $outbound_order = DB::table('outbound_orders')->where("id", $outbound_id)->first();
+                    DeletedBak::bak("outbound_orders", $users, $outbound_order);
+                    DB::delete("delete from outbound_orders where id = {$outbound_id}");
+
+                    DB::commit();
+                } catch (QueryException $e) {
+                    DB::rollback();
+                    throw $e; //将exception继续抛出  生产环境可以修改为报错后的操作
                 }
-            });
+            }
         }
 
 
@@ -456,6 +472,7 @@ class Splite3 extends Command
 
 
         if ($table == "Commodity") {
+            var_dump("开始清理 Commodity ");
             Commodity::where("user_id", $users)->chunkById(100, function ($commodities) {
                 foreach ($commodities as $commodity) {
                     DeletedBak::bak('commodity', $commodity->user_id, $commodity);
@@ -470,14 +487,14 @@ class Splite3 extends Command
             });
         }
 
-        if ($table == "User") {
-            var_dump("开始清理 users ");
-            User::where("id", $users)->chunkById(100, function ($users) {
-                foreach ($users as $user) {
-                    DeletedBak::bak('users', $user['id'], $user);
-                    $user->forceDelete();
-                }
-            });
-        }
+//        if ($table == "User") {
+//            var_dump("开始清理 users ");
+//            User::where("id", $users)->chunkById(100, function ($users) {
+//                foreach ($users as $user) {
+//                    DeletedBak::bak('users', $user['id'], $user);
+//                    $user->forceDelete();
+//                }
+//            });
+//        }
     }
 }

@@ -68,7 +68,7 @@ class Kernel extends ConsoleKernel
         CopyUserStatementRecord::class,
         TimingTask::class,
 
-        InitUserPanelData::class,
+//        InitUserPanelData::class,
 
         // ali
         SyncAliOrdersInfo::class,

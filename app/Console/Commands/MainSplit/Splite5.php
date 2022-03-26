@@ -11,7 +11,7 @@ class Splite5 extends Command
     protected $description = '把用户无关表写入灰度数据库';
 
     private $tables = [
-//        'users',
+        'users',
 //        'commodities', //先全部迁移，因为有依赖到
 //        'bulk_commodities', //先全部迁移，因为有依赖到
 //        'account_charge_orders', 已迁移
