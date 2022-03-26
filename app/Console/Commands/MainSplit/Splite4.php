@@ -122,6 +122,9 @@ class Splite4 extends Command
             DeletedBak::where("table_name", $table)
                 ->chunkById(1000, function ($items) use ($table) {
                     foreach ($items as $item) {
+                        if (empty($item['data']) || $item['data'] == 'NULL' || $item['data'] == 'null'){
+                            continue;
+                        }
                         var_dump($table, $item['id']);
                         $insert_data = $this->deal($item);
                         if (isset($insert_data['id'])) {
