@@ -342,9 +342,9 @@ class TimingTask extends Command
         // 大宗储位 仓储费
         $this->checkBulkStorageCharge();
         // 特殊用户 以小包库存数/20 收取仓储费
-        $this->check81473BulkStorageCharge();
+        //$this->check81473BulkStorageCharge();
         // 特殊用户
-        $this->check81197BulkStorageCharge();
+        //$this->check81197BulkStorageCharge();
         // 异常货物 延迟处理费
         $this->checkReturnErrorHandleTimeoutCharge();
         // 超过1个月没使用的库存为0的小包流通储位自动清空
