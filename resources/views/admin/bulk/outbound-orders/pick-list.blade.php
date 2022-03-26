@@ -40,7 +40,7 @@ table, th, td
                 $remain = $commodity["sum"];
                 $pickTurnsZero = 0;
             @endphp
-            @if ($commodity["storageSum"] == 0)
+            @if ($commodity["storageSum"] == 0 || empty($commodity["storages"]))
                 <tr>
                     <td>{{ $commodity["commodity"]->barCode }}</td>
                     <td>{{ $commodity["sum"] }}/{{ $commodity["storageSum"] }}</td>

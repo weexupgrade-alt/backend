@@ -7,6 +7,7 @@ use App\User;
 use App\Warehouse;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
+use App\ReturnPlanEntryError;
 
 class EmptyBulkCommodityStorage extends Command
 {
@@ -57,6 +58,16 @@ class EmptyBulkCommodityStorage extends Command
             $warehouseIds = Warehouse::columnList('id');
             if ($this->option('warehouseid') != 0) {
                 $warehouseIds = [$this->option('warehouseid')];
+            }
+
+            $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
+            $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
+
+            if ($this->option('save') != 0) {
+                foreach ($returnPlanErrors as $returnPlanError) {
+                    $returnPlanError->delete();
+                    $this->line($returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
+                }
             }
 
             foreach ($warehouseIds as $warehouseId) {

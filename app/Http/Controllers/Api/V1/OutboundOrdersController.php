@@ -121,7 +121,7 @@ class OutboundOrdersController extends ApiController
     {
         $items = $request->json('orderIds');
 
-        if (count($items) == 0 || !$items) {
+        if (empty($items) || count($items) == 0) {
             return response()->json(['message' => '订单号必须填写'], 400);
         }
 
@@ -155,7 +155,7 @@ class OutboundOrdersController extends ApiController
             }
         });
 
-        if (key_exists('orderIds',$res) === false) {
+        if (key_exists('orderIds', $res) === false) {
             return response()->json(['message' => '取消失败'], 400);
         }
 

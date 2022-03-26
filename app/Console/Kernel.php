@@ -83,6 +83,50 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Laravel\Horizon\Lock;
 
+use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\CopyUserStatementRecord;
+use App\Console\Commands\ExportCode;
+use App\Console\Commands\MainSplit\Split1;
+use App\Console\Commands\MainSplit\Split2_1;
+use App\Console\Commands\MainSplit\Split2_2;
+use App\Console\Commands\MainSplit\Splite3;
+use App\Console\Commands\MainSplit\Splite4;
+use App\Console\Commands\MainSplit\Splite5;
+use App\Console\Commands\Manuals\CreateWarehouseEntry;
+use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
+use App\Console\Commands\Manuals\EmptyCommodityStorage;
+use App\Console\Commands\Manuals\EmptyUserData;
+use App\Console\Commands\Manuals\ExportBulkOrder;
+use App\Console\Commands\Manuals\ExportCommodityStorage;
+use App\Console\Commands\Manuals\FindBulkCommodityLog;
+use App\Console\Commands\Manuals\ImportOSMOrder;
+use App\Console\Commands\Manuals\InitWarehouse;
+use App\Console\Commands\Manuals\MatchBulkOutboundOrderWatermark;
+use App\Console\Commands\Manuals\MatchBulkStorageTruckToNormal;
+use App\Console\Commands\Manuals\MatchBulkWarehouseStorage;
+use App\Console\Commands\Manuals\MatchCommoditySortingCount;
+use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
+use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
+use App\Console\Commands\Manuals\ScanOutboundOrder;
+use App\Console\Commands\Manuals\SendShippingRequest;
+use App\Console\Commands\Manuals\SendZFilesRequest;
+use App\Console\Commands\MainSplit\Split0;
+use App\Console\Commands\SyncAliOrdersInfo;
+use App\Console\Commands\SyncAliOrdersLogistics;
+use App\Console\Commands\SyncCommodityStockCount;
+use App\Console\Commands\SyncOrdersLogisticsStatus;
+use App\Console\Commands\SyncOrdersMaBang;
+use App\Console\Commands\SyncOrdersWayfair;
+use App\Console\Commands\SyncProductsMabang;
+use App\Console\Commands\SyncWarehouseHandleItems;
+use App\Console\Commands\SyncUserState;
+use App\Console\Commands\SystemReconcile;
+use App\Console\Commands\TimingTask;
+use App\Console\Commands\UpdateWechatOfficalMenu;
+use App\Console\Commands\UserPanel\InitUserPanelData;
+use App\Console\Commands\ValidateUserStatement;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 class Kernel extends ConsoleKernel
 {
     /**
@@ -202,6 +246,9 @@ class Kernel extends ConsoleKernel
         Split2_1::class,
         Split2_2::class,
 
+        Splite3::class,
+        Splite4::class,
+        Splite5::class,
         Unite_1::class,
         Unite_2::class,
         Unite_3::class,

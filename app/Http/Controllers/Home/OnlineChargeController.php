@@ -96,7 +96,10 @@ class OnlineChargeController extends Controller
             \DB::transaction(function () use ($params, $request, $url) {
                 $orderNumber = $params['r2_OrderNo'];
 
-                $order = AccountChargeOrder::query()->where('payment_id', $orderNumber)->first();
+                $order = AccountChargeOrder::query()
+                    ->where('payment_id', $orderNumber)
+                    ->lockForUpdate()
+                    ->first();
 
                 $data = explode('|', $params['r5_Mp']);
 
