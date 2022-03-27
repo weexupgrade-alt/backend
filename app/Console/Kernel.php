@@ -9,6 +9,7 @@ use App\Console\Commands\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Charge\CompareNoSchedules;
 use App\Console\Commands\Charge\DeleteLockForSchedulesMaking;
 use App\Console\Commands\Charge\DeleteUnlockNotifiedKey;
+use App\Console\Commands\Charge\ForeseeAllChargeables;
 use App\Console\Commands\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Charge\MakeSchedule;
 use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
@@ -135,6 +136,7 @@ class Kernel extends ConsoleKernel
         DeleteLockForSchedulesMaking::class,
         DeleteUnlockNotifiedKey::class,
         CompareNoSchedules::class,
+        ForeseeAllChargeables::class,
 
         // 手动执行
         EmptyUserData::class,
