@@ -52,9 +52,10 @@ class SyncOrdersMaBang extends Command
 
         $maxPage = 100;
 
-        // TODO 20220326 限制在灰度内的用户
+        // TODO 20220326 限制在灰度内的用户以及新注册用户
         $greyUsers = [81197, 81473, 82286, 82294, 82536];
         $users = User::whereIn("id", $greyUsers)
+            ->where('created_at', '>=', '2022-03-27 00:00:00')
             ->where('erp_name', User::ERP_MABANG)
             ->where('erp_account_id', '>', 0)
             ->get();
