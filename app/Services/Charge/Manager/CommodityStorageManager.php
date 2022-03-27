@@ -25,7 +25,7 @@ class CommodityStorageManager extends ChargeManager
 
     public static function getAllChargeables($getCount = false)
     {
-        $query = WarehousesStorageCommodity::where('count', '>', 0);
+        $query = WarehousesStorageCommodity::where('mounted_count', '>', 0);
         if ($getCount) {
             return $query->count();
         }
@@ -136,7 +136,7 @@ class CommodityStorageManager extends ChargeManager
         // 获取当前库龄所处的价格区间
         $putOnDayRange = $this->chargeable->getCurrentPrice(true);
         // 库存
-        $count = $this->chargeable->count;
+        $count = $this->chargeable->mounted_count;
 
 
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->commodity->volume('m', 4), $count);
@@ -163,7 +163,7 @@ class CommodityStorageManager extends ChargeManager
             'length_m' => (new DimensionConverter($this->commodity->length, 'cm'))->getDimensionInUnit('m', 4),
             'width_m'  => (new DimensionConverter($this->commodity->width, 'cm'))->getDimensionInUnit('m', 4),
             'height_m'  => (new DimensionConverter($this->commodity->height, 'cm'))->getDimensionInUnit('m', 4),
-            'count' => $this->chargeable->count,
+            'count' => $this->chargeable->mounted_count,
             'originVolume' => sprintf("%f", $originVolume),
             'volume' => $volume,
             'totalVolume' =>  $totalVolume,
@@ -199,7 +199,7 @@ class CommodityStorageManager extends ChargeManager
             return null;
         }
 
-        $count = $this->chargeable->count;
+        $count = $this->chargeable->mounted_count;
         $volume = $this->calcVolume($this->commodity->volume('m', 4), $count);
         $charge = round(0.1 * $volume['totalVolume'], 2);
 
