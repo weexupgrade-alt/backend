@@ -94,6 +94,7 @@ class CommodityStorageManager extends ChargeManager
 
     public function executeChargePeriodically()
     {
+        $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
 
         if (count($this->newMessage) > 0) {
@@ -101,7 +102,7 @@ class CommodityStorageManager extends ChargeManager
         } else {
             $message = '仓库' . $this->getWarehouseCode() . '小包仓储费扣费' . $this->chargeable->container_id;
         }
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
     protected function _doChargeBefore()

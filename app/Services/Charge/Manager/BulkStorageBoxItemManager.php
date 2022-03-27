@@ -108,6 +108,7 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function executeChargePeriodically()
     {
+        $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         if (count($this->newMessage) > 0) {
             $message = implode(";", array_unique($this->newMessage));
@@ -115,7 +116,7 @@ class BulkStorageBoxItemManager extends ChargeManager
             $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container_id;
         }
 
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
     protected function _doChargeBefore()
