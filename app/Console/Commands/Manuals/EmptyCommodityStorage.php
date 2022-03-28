@@ -5,8 +5,6 @@ namespace App\Console\Commands\Manuals;
 use Illuminate\Console\Command;
 use App\User;
 use App\Warehouse;
-use App\WarehouseStorageRake;
-use App\WarehouseStorageStack;
 
 class EmptyCommodityStorage extends Command
 {
@@ -60,44 +58,6 @@ class EmptyCommodityStorage extends Command
             }
 
             foreach ($warehouseIds as $warehouseId) {
-                $rakes = WarehouseStorageRake::where('warehouse_id', $warehouseId)->whereHas('commodity', function ($q) use ($userId) {
-                    $q->where('user_id', $userId);
-                })->get();
-
-                if (count($rakes) > 0) {
-                    $this->line('==> ' . $userId . ' Found rake storage ' . '[' . $warehouseId . '] ' . count($rakes) . '...');
-                }
-
-                if ($this->option('save') != 0) {
-                    foreach ($rakes as $rake) {
-                        $rake->count = 0;
-                        $rake->save();
-                        $this->line($rake->container_id . '[' . $warehouseId . ']' . ' cleared...');
-                    }
-                }
-
-                $stacks = WarehouseStorageStack::where('warehouse_id', $warehouseId)->whereHas('commodity', function ($q) use ($userId) {
-                    $q->where('user_id', $userId);
-                })->get();
-
-                if (count($stacks) > 0) {
-                    $this->line('==> ' . $userId . ' Found stack storage ' . '[' . $warehouseId . '] ' . count($stacks) . '...');
-                }
-
-                if ($this->option('save') != 0) {
-                    foreach ($stacks as $stack) {
-                        $stack->count = 0;
-                        $stack->save();
-                        $this->line($stack->container_id . '[' . $warehouseId . ']' . ' cleared...');
-                    }
-                }
-            }
-
-            if ($this->option('save') != 0 && $this->option('disableuser') != 0) {
-                $user = User::find($userId);
-                $user->state = 'disabled';
-                $user->save();
-                $this->line('==> Disable user ' . $userId);
             }
         }
     }

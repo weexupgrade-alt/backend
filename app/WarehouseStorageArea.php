@@ -12,23 +12,6 @@ abstract class WarehouseStorageArea extends Model
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
-    public static $rawConfig;
-
-    /**
-     * 上架商品
-     *
-     * @param $commodityId integer
-     * @param $count integer
-     * @param $changeMethod string 上架的渠道
-     * @return mixed
-     */
-    abstract public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null);
-
-    protected static function rawConfig()
-    {
-        return config('warehouse.storage_areas.' . self::$rawConfig);
-    }
-
     public function getCommodity()
     {
         return Commodity::query()->withoutGlobalScope(
@@ -44,15 +27,14 @@ abstract class WarehouseStorageArea extends Model
 
     public function addCount($count, $changeMethod, $remark = null, $putOnAt = null)
     {
-
         if ($count == 0) {
             return;
         }
 
         \DB::transaction(function () use ($putOnAt, $count, $changeMethod, $remark) {
             // 密集区或流通区库存变化
-
-            $beforeQuantity = $this->storageCommidty->where('warehouse_id')->sum('mounted_count') ?? 0;
+            $userId = $this->getCommodity()->user_id;
+            $beforeQuantity = $this->storageCommodity->where('warehouse_id')->sum('mounted_count') ?? 0;
             $afterQuantity = $beforeQuantity + $count;
             $totalQuantity = $this->totalQuantity() + $count;
 
@@ -62,11 +44,11 @@ abstract class WarehouseStorageArea extends Model
                 'mounted_count' => $count,
                 'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
                 'warehouse_id' => $this->warehouse_id,
-                'source' => $changeMethod . '-' .  $remark,
+                'source' => $changeMethod . ($remark ? '-' . $remark : ''),
                 'count' => $count,
                 'mounted_count' => $count,
                 'commodity_id' => $this->commodity_id,
-                'user_id' => $this->getCommodity()->user_id
+                'user_id' => $userId
             ]);
 
             $log = new InventoryLog([
@@ -78,7 +60,7 @@ abstract class WarehouseStorageArea extends Model
                 'deduceQuantity' => 0,
                 'containerId' => $this->container_id,
                 'commodityId' => $this->commodity_id,
-                'user_id' => $this->getCommodity()->user_id,
+                'user_id' => $userId,
                 'warehouse_id' => $this->warehouse_id,
                 'remark' => $remark,
                 'total_quantity' => $totalQuantity
@@ -95,13 +77,15 @@ abstract class WarehouseStorageArea extends Model
         }
 
         \DB::transaction(function () use ($count, $changeMethod, $remark) {
-
             //遵循先进先出的原则 根据出库总数查找出库批次，一次扣除库存
-
-            $storageCommodity = WarehousesStorageCommodity::where([
-                'container_id' => $this->container_id,
-                'warehouse_id' => $this->warehouse_id
-            ])->where('count' , '>', 0)->orderBy('put_on_at', 'asc')->first();
+            $storageCommodity = WarehousesStorageCommodity::query()
+                ->where([
+                    'container_id' => $this->container_id,
+                    'warehouse_id' => $this->warehouse_id
+                ])
+                ->where('count', '>', 0)
+                ->orderBy('put_on_at', 'asc')
+                ->first();
 
             $storageCommodityCount = $storageCommodity->mounted_count; //当前批次库存
             $beforeQuantity = $this->totalQuantity();  //储位下所有库存
@@ -113,7 +97,7 @@ abstract class WarehouseStorageArea extends Model
             $afterQuantity = $beforeQuantity - $deduceCount;
 
             //当前批次减去出库数量
-            $storageCommodity->mounted_count = $storageCommodityCount-$deduceCount;
+            $storageCommodity->mounted_count = $storageCommodityCount - $deduceCount;
 
             //如果库存为0，则释放当前库存位置
             if ($storageCommodity->mounted_count == 0) {
@@ -139,7 +123,7 @@ abstract class WarehouseStorageArea extends Model
 
             $log->save();
 
-             //是否有剩余 如果有则继续寻找下一批次
+            //是否有剩余 如果有则继续寻找下一批次
             $leftCount = $count - $storageCommodityCount > 0 ? $count - $storageCommodityCount : 0;
 
             if ($leftCount > 0) {

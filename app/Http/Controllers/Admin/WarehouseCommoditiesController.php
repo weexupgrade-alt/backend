@@ -8,7 +8,6 @@ use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
-use App\WarehouseStorageRake;
 use DB;
 use Illuminate\Http\Request;
 
@@ -58,7 +57,7 @@ class WarehouseCommoditiesController extends BaseController
             //更新旧储位库存到新储位
             $storageCommodites = WarehousesStorageCommodity::where('container_id', $container->container_id)->get();
 
-            foreach($storageCommodites AS $item) {
+            foreach ($storageCommodites as $item) {
                 $item->container_id = $newContainer->container_id;
                 $item->warehouse_id = $newContainer->warehouse_id;
                 $item->save();
@@ -67,7 +66,7 @@ class WarehouseCommoditiesController extends BaseController
             $container->commodity_id = null;
             $container->save();
 
-             //记录释放储位信息待复检请求使用
+            //记录释放储位信息待复检请求使用
             $data = [
                 'id' => $container->id,
             ];
@@ -191,6 +190,4 @@ group by warehouse_entry_box_items.commodity_id;
 
         return $this->response($resources);
     }
-
-
 }

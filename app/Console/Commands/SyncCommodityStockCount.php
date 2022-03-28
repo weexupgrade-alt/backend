@@ -8,8 +8,6 @@ use App\Commodity;
 use App\OutboundOrder;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
-use App\WarehouseStorageRake;
-use App\WarehouseStorageStack;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
@@ -47,7 +45,7 @@ class SyncCommodityStockCount extends Command
     public function handle()
     {
         $warehouse_ids = Warehouse::all()->pluck("id");
-        Commodity::where("deleted_at",null)->chunk(1000, function ($items) use ($warehouse_ids){
+        Commodity::where("deleted_at", null)->chunk(1000, function ($items) use ($warehouse_ids) {
             $ids = $items->pluck("id");
             $usages = \DB::table('order_items')
                 ->join('outbound_orders', 'order_items.orderable_id', '=', 'outbound_orders.id')
@@ -58,16 +56,16 @@ class SyncCommodityStockCount extends Command
                 ->select(\DB::raw("commodity_id,warehouse_id,sum(count) as sum"))
                 ->groupBy('commodity_id', 'warehouse_id')
                 ->get()->mapWithKeys(function ($item) {
-                    return [$item->commodity_id."_".$item->warehouse_id => $item->sum];
+                    return [$item->commodity_id . "_" . $item->warehouse_id => $item->sum];
                 });
 
-            $storage = WarehousesStorageCommodity::whereIn('commodity_id',$ids)->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id."_".$item->warehouse_id => $item->mounted_count];
+            $storage = WarehousesStorageCommodity::whereIn('commodity_id', $ids)->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id . "_" . $item->warehouse_id => $item->mounted_count];
             });
 
-            foreach ($ids as $commodity_id){
-                foreach ($warehouse_ids as $warehouse_id){
-                    $key = $commodity_id."_".$warehouse_id;
+            foreach ($ids as $commodity_id) {
+                foreach ($warehouse_ids as $warehouse_id) {
+                    $key = $commodity_id . "_" . $warehouse_id;
 
                     $storage_count = isset($storage[$key]) && $storage[$key] > 0 ? $storage[$key] : 0;
                     $usage_count = isset($usages[$key]) && $usages[$key] > 0 ? $usages[$key] : 0;
