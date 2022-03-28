@@ -276,7 +276,7 @@ class UserPanelService
                 "status" => $user->state == "disabled" ? ($user->state ?: "unsubmit") : "active",
             ],
         ]);
-        $this->pushCommodityHandleDiscounts08($$user->id);
+        $this->pushCommodityHandleDiscounts08($user->id);
     }
 
     public function pay($user, $warehouseId, $mode, $details, $amount, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)
