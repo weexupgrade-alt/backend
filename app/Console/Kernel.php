@@ -32,12 +32,14 @@ use App\Console\Commands\Charge20_2\CommonCommodityToBulkTest;
 use App\Console\Commands\Charge20_2\DailyChargeTestCommand2;
 use App\Console\Commands\Charge20_2\PutawayAgain;
 use App\Console\Commands\Charge20_2\ReturnPlanEntryTestCommand;
-use App\Console\Commands\Charge20_Init\Migrate;
+//use App\Console\Commands\Charge20_Init\Migrate;
 use App\Console\Commands\Charge20_Init\RecoverBulkPutOnAtCommand;
 use App\Console\Commands\Charge20_Init\RecoverPutOnAtCommand;
 use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\GreySplit\CalcMoneyCommand;
+use App\Console\Commands\GreySplit\RestoreCommand;
 use App\Console\Commands\GreySplit\Unite_1;
 use App\Console\Commands\GreySplit\Split0;
 use App\Console\Commands\GreySplit\Split1;
@@ -200,7 +202,7 @@ class Kernel extends ConsoleKernel
         //仓租 2.0 还原上架时间
         RecoverPutOnAtCommand::class,
         RecoverBulkPutOnAtCommand::class,
-        Migrate::class,
+//        Migrate::class,
 
         Split0::class,
         Split1::class,
@@ -213,6 +215,8 @@ class Kernel extends ConsoleKernel
         Unite_1::class,
         Unite_2::class,
         Unite_3::class,
+//        RestoreCommand::class,
+        CalcMoneyCommand::class,
     ];
 
     /**

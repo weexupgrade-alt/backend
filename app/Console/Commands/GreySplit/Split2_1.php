@@ -6,6 +6,7 @@ use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Helper;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Split2_1 extends Command
