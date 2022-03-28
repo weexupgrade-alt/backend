@@ -79,7 +79,7 @@ class BulkCommodityManager extends InventoryManager
         // todo: 在这里取不够优雅，需要优化
         $isTransport = $box->isTransport();
         $entryBoxIds = $box->getMeta('entryBoxIds');
-        $items = BulkWarehouseStorage::getOrderedContainers($this->inventoryable->id, $this->inventoryable->warehouse_id, $isTransport, $entryBoxIds);
+        $items = BulkWarehouseStorage::getOrderedContainers($this->inventoryable->id, $this->externalData['warehouse_id'], $isTransport, $entryBoxIds);
 
         $res1 = $this->bulkWarehouseManager->outbound();
 
