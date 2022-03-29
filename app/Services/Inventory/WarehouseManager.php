@@ -9,6 +9,7 @@ use App\MessageHelper;
 use App\Services\Lock\SimpleRoughLock;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use LogicException;
 
 class WarehouseManager
 {

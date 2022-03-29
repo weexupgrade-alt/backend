@@ -103,8 +103,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     // 尝试占用储位
     public function tryHold($userId, $source)
     {
-
-        //进行必要性检查，有错就抛错; 如果已经同样的占用了，就return，不需要再做占用操作
+        // 进行必要性检查，有错就抛错; 如果已经同样的占用了，就return，不需要再做占用操作
         if ($this->user_id && $this->user_id != $userId) {
             throw new InventoryException('储位当前占用用户与储位占用用户不一致');
         }
@@ -266,7 +265,6 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         //如果是转运的头程，不管是不是卡车批次，都只分配一个储位
         if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRANSPORT_BOX) {
-
             if ($storageType == self::TYPE_TRANSPORT_BOX && $source != self::SOURCE_WAREHOUSE_ENTRY) {
                 throw new InventoryException('Invalid transport box source.');
             }
@@ -285,8 +283,6 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         if ($storageType == self::TYPE_BOX) {
-
-
             $existsContainerQuery = clone $containerQuery;
             $existsContainerQuery = $existsContainerQuery
                 ->where('user_id', $userId)
@@ -331,7 +327,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     })
                     ->first();
             }
-
 
             $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
         }
