@@ -60,8 +60,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'width' => 'required|numeric',
     ];
 
-    protected $hidden = ['stacks', 'racks'];
-
     protected $appends = ['imageUrl'];
 
     protected static $miniPool = [];
