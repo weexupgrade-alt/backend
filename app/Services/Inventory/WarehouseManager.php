@@ -4,9 +4,11 @@ namespace App\Services\Inventory;
 
 use App\Commodity;
 use App\Exceptions\InventoryException;
+use App\InventoryLog;
 use App\MessageHelper;
 use App\Services\Lock\SimpleRoughLock;
 use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 
 class WarehouseManager
 {
@@ -15,9 +17,33 @@ class WarehouseManager
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
-        $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count);
+        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark) {
+            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count);
 
-        $container->addCount($count, $changeMethod, $remark, $putOnAt);
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
+
+            $beforeQuantity = WarehousesStorage::currentTotalCount($this->container_id, $this->warehouse_id);
+            $afterQuantity = $beforeQuantity + $count;
+
+            $log = new InventoryLog([
+                'storage_area' => $storageCommodity->id,
+                'changeMethod' => $changeMethod,
+                'beforeQuantity' => $beforeQuantity,
+                'afterQuantity' => $afterQuantity,
+                'addQuantity' => $count,
+                'deduceQuantity' => 0,
+                'containerId' => $this->container_id,
+                'commodityId' => $this->commodity_id,
+                'user_id' => $storageCommodity->user_id,
+                'warehouse_id' => $this->warehouse_id,
+                'remark' => $remark,
+                'total_quantity' => $afterQuantity
+            ]);
+
+            $log->save();
+
+            return $container;
+        });
 
         return [
             'container_id' => $container->container_id,
@@ -27,7 +53,7 @@ class WarehouseManager
     }
 
     // 库存扣减
-    public function outbound($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $noException = false)
+    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $remark = null, $noException = false)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
@@ -46,12 +72,18 @@ class WarehouseManager
             throw new InventoryException('未找到储位');
         }
 
-        $totalCount = $container->storageCommodity->where('warehouse_id')->sum('mounted_count');
+        // 当前储位可扣库存数
+        $mountedTotalCount = 0;
+        $storageCommodities = $container->storageCommodity()->where('mounted_count', '>', 0)->get();
+        foreach ($storageCommodities as $storageCommodity) {
+            $mountedTotalCount += $storageCommodity->mounted_count;
+        }
 
-        $remainCount = $totalCount < $count;
+        // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数
+        $remainCount = $mountedTotalCount - $needCount;
 
-        //库存不足
-        if ($remainCount) {
+        // 库存不足
+        if ($remainCount < 0) {
             MessageHelper::createInsufficientStorageMessage($commodity->user_id, $commodity->SKU);
 
             if ($noException) {
@@ -61,14 +93,60 @@ class WarehouseManager
             }
         }
 
+        // 库存低于产品最低库存数
         if ($remainCount < $commodity->lower_than) {
             MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than);
         }
 
-        //扣减库存
-        $container->deduceCount($count, $changeMethod, $remark);
-        //尝试释放储位
-        $container->tryRelease();
+        $remainNeedCount = $needCount;
+
+        \DB::transaction(function () use ($container, $storageCommodities, $mountedTotalCount, $remainNeedCount, $changeMethod, $remark) {
+            foreach ($storageCommodities as $storageCommodity) {
+                // 当前批次库存
+                $storageCommodityCount = $storageCommodity->mounted_count;
+
+                if ($remainNeedCount >= $storageCommodityCount) {
+                    $currentDeduceCount = $storageCommodityCount;
+                } else {
+                    $currentDeduceCount = $remainNeedCount;
+                }
+
+                // 储位下所有库存
+                $beforeQuantity = $mountedTotalCount;
+                // 储位下所有库存减去出库数量
+                $afterQuantity = $beforeQuantity - $currentDeduceCount;
+
+                $log = new InventoryLog([
+                    'storage_area' => $storageCommodity->id,
+                    'changeMethod' => $changeMethod,
+                    'beforeQuantity' => $beforeQuantity,
+                    'afterQuantity' => $afterQuantity,
+                    'addQuantity' => 0,
+                    'deduceQuantity' => $currentDeduceCount,
+                    'containerId' => $this->container_id,
+                    'commodityId' => $this->commodity_id,
+                    'user_id' => $storageCommodity->user_id,
+                    'warehouse_id' => $this->warehouse_id,
+                    'remark' => $remark,
+                    'total_quantity' => $afterQuantity
+                ]);
+                $log->save();
+
+                $storageCommodity->mounted_count = $storageCommodityCount - $currentDeduceCount;
+                $storageCommodity->save();
+                $storageCommodity->tryRelease();
+
+                // 剩余待扣减库存数 减去 当前批次已扣减库存数
+                $remainNeedCount -= $currentDeduceCount;
+                // 剩余待扣减库存数为0；结束扣减；
+                if ($remainNeedCount <= 0) {
+                    break;
+                }
+            }
+
+            $container->tryRelease();
+        });
+
 
         return $container;
     }
