@@ -20,10 +20,10 @@ class WarehouseManager
         $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark) {
             $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count);
 
-            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
-
-            $beforeQuantity = WarehousesStorage::currentTotalCount($this->container_id, $this->warehouse_id);
+            $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id);
             $afterQuantity = $beforeQuantity + $count;
+
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
 
             $log = new InventoryLog([
                 'storage_area' => $storageCommodity->id,
@@ -32,10 +32,10 @@ class WarehouseManager
                 'afterQuantity' => $afterQuantity,
                 'addQuantity' => $count,
                 'deduceQuantity' => 0,
-                'containerId' => $this->container_id,
-                'commodityId' => $this->commodity_id,
+                'containerId' => $container->container_id,
+                'commodityId' => $container->commodity_id,
                 'user_id' => $storageCommodity->user_id,
-                'warehouse_id' => $this->warehouse_id,
+                'warehouse_id' => $container->warehouse_id,
                 'remark' => $remark,
                 'total_quantity' => $afterQuantity
             ]);
@@ -123,10 +123,10 @@ class WarehouseManager
                     'afterQuantity' => $afterQuantity,
                     'addQuantity' => 0,
                     'deduceQuantity' => $currentDeduceCount,
-                    'containerId' => $this->container_id,
-                    'commodityId' => $this->commodity_id,
+                    'containerId' => $storageCommodity->container_id,
+                    'commodityId' => $storageCommodity->commodity_id,
                     'user_id' => $storageCommodity->user_id,
-                    'warehouse_id' => $this->warehouse_id,
+                    'warehouse_id' => $storageCommodity->warehouse_id,
                     'remark' => $remark,
                     'total_quantity' => $afterQuantity
                 ]);
