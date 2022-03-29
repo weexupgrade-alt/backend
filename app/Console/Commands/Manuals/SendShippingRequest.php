@@ -149,17 +149,7 @@ class SendShippingRequest extends Command
             }
         }
         exit();
-        $commodityIds = \App\Commodity::whereIn("id", \App\Commodity::all()->pluck("id"))->where(function ($query) {
-            $query->whereHas("stacks", function ($q) {
-                $q->where("count", ">", 0);
-            })->orWhereHas("racks", function ($q) {
-                $q->where("count", ">", 0);
-            });
-        })->get()->pluck("id");
-        $commodities = \App\Commodity::whereNotIn("id", $commodityIds)->get()->pluck("id");
-        $this->line(json_encode($commodities));
 
-        exit();
         $users = \App\User::whereNotNull('discounts')->get();
         foreach ($users as $user) {
             $discounts = $user->discounts;

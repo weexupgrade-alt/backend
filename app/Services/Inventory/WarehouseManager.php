@@ -111,9 +111,9 @@ class WarehouseManager
                     $currentDeduceCount = $remainNeedCount;
                 }
 
-                // 储位下所有库存
+                // 储位当前总库存
                 $beforeQuantity = $mountedTotalCount;
-                // 储位下所有库存减去出库数量
+                // 储位当前总库存减去出库数量
                 $afterQuantity = $beforeQuantity - $currentDeduceCount;
 
                 $log = new InventoryLog([
@@ -138,6 +138,8 @@ class WarehouseManager
 
                 // 剩余待扣减库存数 减去 当前批次已扣减库存数
                 $remainNeedCount -= $currentDeduceCount;
+                // 储位当前总库存 减去 当前批次已扣减库存数
+                $mountedTotalCount -= $currentDeduceCount;
                 // 剩余待扣减库存数为0；结束扣减；
                 if ($remainNeedCount <= 0) {
                     break;

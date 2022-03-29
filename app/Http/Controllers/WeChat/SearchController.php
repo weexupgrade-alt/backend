@@ -42,18 +42,18 @@ class SearchController extends Controller
         $barCode = $request->input('barCode');
         $categoryId = $request->input('categoryId');
 
-        $commodityQuery = Commodity::orderBy('id')->select(DB::raw("*,
+        $commodityQuery = Commodity::orderBy('id')
+            ->select(DB::raw("*,
             ( select sum(count) from order_items
               left join outbound_orders on order_items.orderable_id = outbound_orders.id
               where order_items.commodity_id = commodities.id
               and outbound_orders.state = 'waiting_for_sort'
               and outbound_orders.deleted_at IS NULL
               and order_items.orderable_type = 'App\OutboundOrder'
-            ) as need_count
-        "))->where('user_id', Auth::user()->id)->with(['racks', 'stacks'])->where(function ($query) {
-            $query->orWhereHas('racks');
-            $query->orWhereHas('stacks');
-        });
+            ) as need_count"))
+            ->where('user_id', Auth::user()->id)
+            ->with(['warehouseStorage'])
+            ->whereHas('warehouseStorage');
 
         if ($barCode) {
             $commodityQuery->bySKU($barCode);

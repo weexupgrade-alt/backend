@@ -57,7 +57,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
         }
 
         $this->released_at = Carbon::now();
-        $this->commodity_id = null;
         $this->save();
     }
 

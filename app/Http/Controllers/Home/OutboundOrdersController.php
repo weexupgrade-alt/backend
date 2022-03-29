@@ -215,7 +215,7 @@ class OutboundOrdersController extends BaseController
                 ->whereIn('outbound_orders.state', [
                     OutboundOrder::STATE_WAITING_FOR_SORT,
                 ])
-                ->where('order_items.count', '>', DB::raw('COALESCE((select sum(count) from warehouses_storage_commodities where commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId.'), 0) - COALESCE(commodity_warehouses.sorting_count, 0)'))
+                ->where('order_items.count', '>', DB::raw('COALESCE((select sum(count) from warehouses_storage_commodities where commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0) - COALESCE(commodity_warehouses.sorting_count, 0)'))
                 ->groupBy(['outbound_orders.id'])
                 ->pluck('id');
 
@@ -256,7 +256,7 @@ class OutboundOrdersController extends BaseController
 
     public function create()
     {
-        $originCommodidy = Commodity::with(['stack', 'rack'])
+        $originCommodidy = Commodity::query()
             ->where('user_id', Auth::user()->id)
             ->withoutDisabled()
             ->get();
