@@ -236,9 +236,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $desc;
     }
 
-    /**
-     * 计算体积
-     */
     public function volume($unit = 'in', $prec = 1)
     {
         $height = (new DimensionConverter($this->height, 'cm'))->getDimensionInUnit($unit, $prec);
@@ -255,22 +252,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $volume;
     }
 
-    /**
-     * 增加库存数量
-     */
     public function addCount($count, $changeMethod, $warehouseId, $remark = null)
     {
         $manager = new WarehouseManager();
-        return $manager->putAway($this->id, $warehouseId, $count, $changeMethod);
+        return $manager->putAway($this->id, $warehouseId, $count, $changeMethod, $remark);
     }
 
-    /**
-     * 减少库存
-     * @param $count
-     * @param $changeMethod
-     * @param null $remark
-     * @throws InventoryException
-     */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {
         if ($count > $this->totalCountByWarehouse($warehouseId)) {

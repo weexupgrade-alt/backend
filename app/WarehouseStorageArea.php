@@ -19,12 +19,6 @@ abstract class WarehouseStorageArea extends Model
         )->find($this->commodity_id);
     }
 
-    // 库存增减后，WarehouseStorageArea对象里的commodity没有更新，因此要重新查询
-    public function totalQuantity()
-    {
-        return $this->getCommodity()->totalCountByWarehouse($this->warehouse_id);
-    }
-
     public function addCount($count, $changeMethod, $remark = null, $putOnAt = null)
     {
         if ($count == 0) {
@@ -32,11 +26,10 @@ abstract class WarehouseStorageArea extends Model
         }
 
         \DB::transaction(function () use ($putOnAt, $count, $changeMethod, $remark) {
-            // 密集区或流通区库存变化
             $userId = $this->getCommodity()->user_id;
-            $beforeQuantity = $this->storageCommodity->where('warehouse_id')->sum('mounted_count') ?? 0;
+
+            $beforeQuantity = WarehousesStorage::currentTotalCount($this->container_id, $this->warehouse_id);
             $afterQuantity = $beforeQuantity + $count;
-            $totalQuantity = $this->totalQuantity() + $count;
 
             //产品上架 记录储位 数量 上架时间
             $storageCommodity = WarehousesStorageCommodity::create([
@@ -44,7 +37,7 @@ abstract class WarehouseStorageArea extends Model
                 'mounted_count' => $count,
                 'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
                 'warehouse_id' => $this->warehouse_id,
-                'source' => $changeMethod . ($remark ? '-' . $remark : ''),
+                'source' => $changeMethod,
                 'count' => $count,
                 'mounted_count' => $count,
                 'commodity_id' => $this->commodity_id,
@@ -63,7 +56,7 @@ abstract class WarehouseStorageArea extends Model
                 'user_id' => $userId,
                 'warehouse_id' => $this->warehouse_id,
                 'remark' => $remark,
-                'total_quantity' => $totalQuantity
+                'total_quantity' => $afterQuantity
             ]);
 
             $log->save();
@@ -77,7 +70,9 @@ abstract class WarehouseStorageArea extends Model
         }
 
         \DB::transaction(function () use ($count, $changeMethod, $remark) {
-            //遵循先进先出的原则 根据出库总数查找出库批次，一次扣除库存
+            $userId = $this->getCommodity()->user_id;
+
+            // 遵循先进先出的原则 根据出库总数查找出库批次，一次扣除库存
             $storageCommodity = WarehousesStorageCommodity::query()
                 ->where([
                     'container_id' => $this->container_id,
@@ -87,25 +82,24 @@ abstract class WarehouseStorageArea extends Model
                 ->orderBy('put_on_at', 'asc')
                 ->first();
 
-            $storageCommodityCount = $storageCommodity->mounted_count; //当前批次库存
-            $beforeQuantity = $this->totalQuantity();  //储位下所有库存
-
-            //本次实际扣减数量
-            $deduceCount = $count - $storageCommodityCount > 0 ? $storageCommodityCount : $count;
-
-            //储位下所有库存减去出库数量
-            $afterQuantity = $beforeQuantity - $deduceCount;
-
-            //当前批次减去出库数量
+            // 当前批次库存
+            $storageCommodityCount = $storageCommodity->mounted_count;
+            // 本次实际扣减数量；
+            $deduceCount = $count > $storageCommodityCount ? $storageCommodityCount : $count;
+            // 当前批次减去出库数量
             $storageCommodity->mounted_count = $storageCommodityCount - $deduceCount;
 
-            //如果库存为0，则释放当前库存位置
+            // 储位下所有库存
+            $beforeQuantity = WarehousesStorage::currentTotalCount($this->container_id, $this->warehouse_id);
+            // 储位下所有库存减去出库数量
+            $afterQuantity = $beforeQuantity - $deduceCount;
+
+            // 如果库存为0，则释放当前库存位置
             if ($storageCommodity->mounted_count == 0) {
                 $storageCommodity->released_at = Carbon::now();
             }
             $storageCommodity->save();
 
-            $totalQuantity = $beforeQuantity - $deduceCount;  //储位下所有库存减去出库数量
             $log = new InventoryLog([
                 'storage_area' => $storageCommodity->id,
                 'changeMethod' => $changeMethod,
@@ -115,12 +109,11 @@ abstract class WarehouseStorageArea extends Model
                 'deduceQuantity' => $deduceCount,
                 'containerId' => $this->container_id,
                 'commodityId' => $this->commodity_id,
-                'user_id' => $this->getCommodity()->user_id,
+                'user_id' => $userId,
                 'warehouse_id' => $this->warehouse_id,
                 'remark' => $remark,
-                'total_quantity' => $totalQuantity
+                'total_quantity' => $afterQuantity
             ]);
-
             $log->save();
 
             //是否有剩余 如果有则继续寻找下一批次

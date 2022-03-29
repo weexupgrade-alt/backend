@@ -91,7 +91,6 @@ class BulkCommodityManager extends InventoryManager
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
             null,
-            false,
             $items[0]->put_on_at
         );
 

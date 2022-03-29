@@ -21,7 +21,7 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         'warehouse_id',
     ];
 
-    protected $appends = ['count'];
+    protected $appends = ['total_count'];
 
     public function storageCommodity()
     {
@@ -43,9 +43,15 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         return $this->belongsTo(Warehouse::class, 'warehouse_id');
     }
 
-    public function getCountAttribute()
+    public static function currentTotalCount($containerId, $warehouseId = null)
     {
-        return $this->storageCommodity()->sum('mounted_count');
+        $query = WarehousesStorageCommodity::query()->where('container_id', $containerId);
+
+        if ($warehouseId) {
+            $query = $query->where('warehouse_id', $warehouseId);
+        }
+
+        return $query->sum('mounted_count');
     }
 
     public function commodity()
@@ -77,25 +83,28 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             ->orderBy('id', 'desc')
             ->first();
 
+        // 该产品在该仓库已占储位；直接返回已占储位
+        if ($container) {
+            return $container;
+        }
+
         // 该产品在该仓库还未占据储位；需向dispatch-service申请新的可用储位
+        $commodityStorage = $service->getCommodityStorage($warehouseId);
+
+        if (empty($commodityStorage)) {
+            throw new InventoryException('没有更多的容器了');
+        }
+
+        $commmodityStorageIds = array_column($commodityStorage, 'container_id');
+        $container = self::whereNull('commodity_id')
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('container_id', $commmodityStorageIds)
+            ->orderBy('id', 'asc')
+            ->first();
+
+        // dispatch-service也没有可用储位了
         if (is_null($container)) {
-            $commodityStorage = $service->getCommodityStorage($warehouseId);
-
-            if (empty($commodityStorage)) {
-                throw new InventoryException('没有更多的容器了');
-            }
-
-            $commmodityStorageIds = array_column($commodityStorage, 'container_id');
-            $container = self::whereNull('commodity_id')
-                ->where('warehouse_id', $warehouseId)
-                ->whereIn('container_id', $commmodityStorageIds)
-                ->orderBy('id', 'asc')
-                ->first();
-
-            // dispatch-service也没有可用储位了
-            if (is_null($container)) {
-                throw new InventoryException('没有更多的容器了');
-            }
+            throw new InventoryException('没有更多的容器了');
         }
 
         // 记录占用储位信息待复检请求使用
@@ -110,11 +119,6 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         $container->save();
 
         return $container;
-    }
-
-    public function empty()
-    {
-        return is_null($this->commodity_id) && $this->count == 0;
     }
 
     public function tryRelease()
