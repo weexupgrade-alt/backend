@@ -9,6 +9,7 @@ use App\BulkCommodity;
 use App\ChargeDetail;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Arr;
@@ -176,6 +177,35 @@ class UserPanelService
         return null;
     }
 
+    public function pushCommodityHandleDiscounts08($userId)
+    {
+        // 创建用户时触发，除CA1仓外，所有仓库直接保存小包处理费折扣0.8
+        $warehouseIds = Warehouse::where("code", "!=", "CA1")->pluck("id");
+
+        foreach ($warehouseIds as $warehouseId) {
+            $discount = $this->request("Discount", "POST", "/discounts/u/{$userId}/save", [
+                "json" => [
+                    "warehouse_id" => $warehouseId,
+                    "name" => "handle",
+                    "product_type" => "commodity",
+                    "mode" => "default",
+                    "config_draft" => [
+                        "value" => 0.8
+                    ],
+                ],
+            ]);
+            if ($discount) {
+                $this->request("Discount", "POST", "/discounts/confirm", [
+                    "json" => [
+                        "verify_status" => "confirm",
+                        "discount_id" => $discount["id"],
+                        "remark" => "CREATED USER INIT COMMODITY HANDLE DISCOUNTS",
+                    ],
+                ]);
+            }
+        }
+    }
+
     public function getOneProduct($userId, $warehouseId, $mode, $key = null)
     {
         $product = $this->request("Products", "GET", "/products/u/{$userId}", [
@@ -232,7 +262,7 @@ class UserPanelService
 
     public function pushUser($user)
     {
-        return $this->request("User", "POST", "/users", [
+        $this->request("User", "POST", "/users", [
             "json" => [
                 "id" => $user->id,
                 "username" => $user->username,
@@ -246,6 +276,7 @@ class UserPanelService
                 "status" => $user->state == "disabled" ? ($user->state ?: "unsubmit") : "active",
             ],
         ]);
+        $this->pushCommodityHandleDiscounts08($user->id);
     }
 
     public function pay($user, $warehouseId, $mode, $details, $amount, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)

@@ -47,8 +47,10 @@ class CommodityStorageRecords extends Command
 
         $warehouses = \App\Warehouse::all();
         $userIds = [
-            82028, 82077, 81676, 81645, 81470, 82093
+            82538, 82380, 82133, 82365, 82086, 82430, 82493, 82461, 82499,
         ];
+
+        $first = true;
 
         foreach ($warehouses as $warehouse) {
             $warehouseId = $warehouse->id;
@@ -116,10 +118,21 @@ group by warehouse_entry_box_items.commodity_id;
                 $item->stack_count    = $item->stack_count ? $item->stack_count : 0;
                 $item->in_stock_count = $item->rack_count + $item->stack_count;
 
+                // 在途数+在库数+在分拣数+等待分拣数=0；不导出；
+                if (($item->shipping_count + $item->in_stock_count + $item->sorting_count + $item->need_count) == 0) {
+                    continue;
+                }
+
+                if ($first) {
+                    $this->line("Barcode,SKU,UserID,ShippingCount,InStockCount,SortingCount,OutOfStockCount,RackCount,RackContainer,StackCount,StackContainer,WarehouseID");
+                    $first = false;
+                }
+
                 $this->line(implode(',', [
                     $item->barCode,
                     $item->SKU,
                     $item->user_id,
+                    $item->shipping_count,
                     $item->in_stock_count,
                     $item->sorting_count,
                     ($item->in_stock_count - $item->need_count),
@@ -127,7 +140,7 @@ group by warehouse_entry_box_items.commodity_id;
                     ($item->rack_container_id ?? '无'),
                     $item->stack_count,
                     $item->stack_container_id,
-                    $$warehouseId,
+                    $warehouseId,
                 ]));
             }
         }

@@ -101,9 +101,9 @@ class CommodityPutAwayTest extends ZiptoTestCase
         //验证库存及上架时间
         $commodites->each(function ($commodity) {
             $container = WarehousesStorage::findContainer($commodity['id'], 1);
-            $this->assertEquals($container->storageCommidty[0]['count'], $commodity['count']);
-            $this->assertNotNull($container->storageCommidty[0]['put_on_at']);
-            $this->assertGreaterThanOrEqual(0, time() - strtotime($container->storageCommidty[0]->put_on_at));
+            $this->assertEquals($container->storageCommodity[0]['count'], $commodity['count']);
+            $this->assertNotNull($container->storageCommodity[0]['put_on_at']);
+            $this->assertGreaterThanOrEqual(0, time() - strtotime($container->storageCommodity[0]->put_on_at));
         });
     }
 
@@ -145,6 +145,5 @@ class CommodityPutAwayTest extends ZiptoTestCase
         // todo: 这个例子构造不好，需要构造找出最老的上架记录，后面改进
         $boxItem = $bulkCommodity->storageItems->sortByDesc('id')->first();
         $this->assertEquals($boxItem->put_on_at, $warehousesStorageCommodity->put_on_at);
-
     }
 }

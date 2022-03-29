@@ -10,7 +10,6 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
-
 class WarehousesStorageCommodity extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -49,6 +48,17 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function tryRelease()
+    {
+        if ($this->mounted_count > 0) {
+            return;
+        }
+
+        $this->released_at = Carbon::now();
+        $this->commodity_id = null;
+        $this->save();
     }
 
     /**

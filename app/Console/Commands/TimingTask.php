@@ -17,8 +17,8 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\User;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
-use App\WarehouseStorageRake;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -172,16 +172,15 @@ class TimingTask extends Command
 
     private function clearEmptyWarehouseRake()
     {
-        $rakes = WarehouseStorageRake::query()
+        $storages = WarehousesStorageCommodity::query()
             ->where('count', 0)
             ->whereDate('updated_at', '<=', Carbon::now()->subDays(30))
             ->get();
 
 
-        foreach ($rakes as $rake) {
-            \DB::transaction(function () use ($rake) {
-                $rake->releaseContainer();
-            });
+        foreach ($storages as $storage) {
+            $storage->released_at = Carbon::now();
+            $storage->save();
         }
     }
 

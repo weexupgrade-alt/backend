@@ -22,7 +22,7 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
      *
      * @var int
      */
-    //public $timeout = 60;
+    public $timeout = 60;
 
     /**
      * The number of times the job may be attempted.
@@ -36,7 +36,7 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
      *
      * @var int
      */
-    public $retryAfter = 40; //因为每次创建计划，都是一大批的，所以要考虑下，重试太快会不会造成后面的堵塞
+    public $retryAfter = 70; //因为每次创建计划，都是一大批的，所以要考虑下，重试太快会不会造成后面的堵塞
 
 
     protected $type;

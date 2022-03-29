@@ -20,8 +20,8 @@ use Tests\Helper\ResetPanelUser;
 class BulkPutAwayTest extends ZiptoTestCase
 {
 
-//    use ResetPanelUser;
-//    use RefreshDatabase;
+    //    use ResetPanelUser;
+    //    use RefreshDatabase;
 
     /**
      * 大转小
@@ -78,10 +78,9 @@ class BulkPutAwayTest extends ZiptoTestCase
 
         // 7，判断最新一条上架记录，记录的是原大宗的上架时间
         $warehouseStorage = WarehousesStorage::findContainer($commodity->id, $warehouse_id);
-        $storageCommodity = $warehouseStorage->storageCommidty->sortByDesc("id")->first();
+        $storageCommodity = $warehouseStorage->storageCommodity->sortByDesc("id")->first();
 
         $this->assertEquals($storageCommodity->put_on_at, $boxItem->put_on_at);
         $this->assertEquals($storageCommodity->count, 1);
-
     }
 }

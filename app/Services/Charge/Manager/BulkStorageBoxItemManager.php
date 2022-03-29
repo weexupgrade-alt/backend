@@ -31,7 +31,7 @@ class BulkStorageBoxItemManager extends ChargeManager
     {
         $query = BulkStorageBoxItem::query()->whereHas('box.container.currentHistory', function ($query) {
             $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-            return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
+            return $query->whereRaw('mounted_count > 0 and released_at is null and source != ? and (type = ? or type = ?)', $types);
         });
         if ($getCount) {
             return $query->count();
@@ -57,7 +57,6 @@ class BulkStorageBoxItemManager extends ChargeManager
         if ($this->container->currentHistory->isTransport()) {
             throw new ChargeException("Bulk storage charge of box item can't be from transport container.");
         }
-
     }
 
     private function lastPaidAt()
@@ -109,6 +108,7 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function executeChargePeriodically()
     {
+        $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         if (count($this->newMessage) > 0) {
             $message = implode(";", array_unique($this->newMessage));
@@ -116,7 +116,7 @@ class BulkStorageBoxItemManager extends ChargeManager
             $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container_id;
         }
 
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, true);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
     protected function _doChargeBefore()
@@ -126,6 +126,12 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function getStorageCharge()
     {
+
+        $releasedAt = $this->container->currentHistory->released_at;
+        if ($releasedAt) {
+            throw new ChargeException("released_at bulk storage found..");
+        }
+
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
             throw new ChargeException("last_paid_at was executed in 12 hours.");

@@ -46,12 +46,12 @@ class CommodityManager extends InventoryManager
             ], $meta);
 
             $params = [
-                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
-                'warehouse_id'=>$this->externalData['warehouse_id'],
+                'warehouse_id' => $this->externalData['warehouse_id'],
                 'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $changed['commodity']->id,
@@ -73,8 +73,8 @@ class CommodityManager extends InventoryManager
         $this->warehouseManager = new WarehouseManager();
 
         //读取到储位及最早的上架时间
-        $container = WarehousesStorage::findContainer($this->inventoryable->id, $this->inventoryable->warehouse_id);
-        $put_on_at = $container->storageCommidty->get(0)->put_on_at;
+        $container = WarehousesStorage::findContainer($this->inventoryable->id, $this->externalData['warehouse_id']);
+        $put_on_at = $container->storageCommodity->get(0)->put_on_at;
 
         $res1 = $this->warehouseManager->outbound(
             $this->inventoryable->id,

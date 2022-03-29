@@ -41,10 +41,12 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $query->whereHas('items.commodity',
+            $query->whereHas(
+                'items.commodity',
                 function ($q) use ($SKU) {
                     $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
-                });
+                }
+            );
         }
 
         if ($queryDateRange) {
@@ -64,7 +66,6 @@ class BulkOutboundOrdersController extends BaseController
             $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
             return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
-
         } else {
             $orders = $query->orderByRaw("
              CASE state
@@ -84,7 +85,7 @@ class BulkOutboundOrdersController extends BaseController
                 ];
                 $orders->makeHidden($hiddenAttribute);
             }
-            foreach($orders as $order) {
+            foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
                 $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
@@ -157,10 +158,14 @@ class BulkOutboundOrdersController extends BaseController
 
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
-                        if ($storageItem->count <= 0) {
+                        $box = $storageItem->box;
+                        $container = $box->container;
+
+                        if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
                             continue;
                         }
-                        $storageItems .= $storageItem->box->tracking_no . ':' . $storageItem->box->container->container_id . ':' . $storageItem->count . '; ';
+
+                        $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
                     }
                     $item->storage_infos = $storageItems;
                 });
