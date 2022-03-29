@@ -30,7 +30,6 @@ use App\Console\Commands\Manuals\MatchBulkStorageTruckToNormal;
 use App\Console\Commands\Manuals\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
 use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
-use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
@@ -111,7 +110,6 @@ class Kernel extends ConsoleKernel
         MatchCommoditySortingCount::class,
         MatchBulkOutboundOrderWatermark::class,
         MatchOutboundOrderWarehouseID::class,
-        MatchWarehouseEntryWarehouseID::class,
         ScanOutboundOrder::class,
         InitWarehouse::class,
         SendShippingRequest::class,
