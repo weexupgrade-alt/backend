@@ -282,8 +282,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 库存
     Route::patch('/warehouse-commodities/{id}/transfer', 'WarehouseCommoditiesController@transfer')->name('admin.warehouse-commodities.transfer');
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);
-    // 盘点
-    Route::resource('inventory-checks', 'InventoryChecksController', ['as' => 'admin']);
 
     // 库存日志
     Route::get('inventory-logs', 'InventoryLogsController@index')->name('admin.inventory-logs.index');

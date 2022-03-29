@@ -47,10 +47,10 @@ class BulkCommodityManager extends InventoryManager
             $params = [
                 'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
-                'warehouse_id'=> $this->externalData['warehouse_id'],
+                'warehouse_id' => $this->externalData['warehouse_id'],
                 'change_method' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $this->inventoryable->id,
@@ -91,7 +91,6 @@ class BulkCommodityManager extends InventoryManager
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
             null,
-            false,
             $items[0]->put_on_at
         );
 

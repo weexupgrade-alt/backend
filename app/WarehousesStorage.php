@@ -4,17 +4,20 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Services\BusinessEvents\BusinessEventsContainer;
-use App\Services\Lock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class WarehousesStorage extends WarehouseStorageArea implements Auditable
+class WarehousesStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
 
-    public static $rawConfig = 'rack';
+    public $cacheFor = 3600 * 6;
+    protected static $flushCacheOnUpdate = true;
 
     protected $fillable = [
         'container_id',
@@ -23,23 +26,34 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
         'warehouse_id',
     ];
 
-    protected $appends = ['count'];
-
-
-    public function storageCommidty()
+    public function storageCommodity()
     {
         return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
             ->where('warehouse_id', $this->warehouse_id)
-            ->orderBy("put_on_at");
+            ->orderBy("put_on_at", "asc");
     }
 
-    /**
-     * @param $commodityId
-     * @param $warehouseId
-     * @return mixed
-     * @author wuhuaji
-     * 通过 $commodityId / $warehouseId 找到对应的储位
-     */
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class, 'warehouse_id');
+    }
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
+
+    public static function currentTotalCount($containerId, $warehouseId = null)
+    {
+        $query = WarehousesStorageCommodity::query()->where('container_id', $containerId);
+
+        if ($warehouseId) {
+            $query = $query->where('warehouse_id', $warehouseId);
+        }
+
+        return $query->sum('mounted_count');
+    }
+
     public static function findContainer($commodityId, $warehouseId)
     {
         return WarehousesStorage::where('commodity_id', $commodityId)
@@ -48,190 +62,108 @@ class WarehousesStorage extends WarehouseStorageArea implements Auditable
             ->first();
     }
 
-
-    public function warehouse()
+    public static function tryHold($commodityId, $warehouseId, $count = 0)
     {
-        return $this->belongsTo(Warehouse::class, 'warehouse_id');
-    }
-
-    public function getCountAttribute()
-    {
-        return $this->storageCommidty()->sum('mounted_count');
-    }
-
-    public function commodity()
-    {
-        return $this->belongsTo(Commodity::class, 'commodity_id');
-    }
-
-
-    public static function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null)
-    {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
-
-        try {
-
-            $container = self::assignContainer($commodityId, $warehouseId, $count, $changeMethod, $remark);
-        } catch (InventoryException $e) {
-            return [
-                'container_id' => null,
-                'attempt_count' => $count,
-                'unfitting_count' => $count,
-                'fitting_count' => 0,
-            ];
+        if ($count == 0) {
+            throw new InventoryException('货物数量为0, 不占用储位');
         }
 
-        $res = [
-            'container_id' => $container->container_id,
-            'attempt_count' => $count,
-            'fitting_count' => $count,
-        ];
-
-        $container->addCount($count, $changeMethod, $remark, $putOnAt);
-        return $res;
-    }
-
-        /**
-     * 判断rake是否已占满
-     *
-     * @return boolean
-     */
-    public static function allContainersHasBeenTaken()
-    {
-        //没有空闲的容器了
-        return self::whereNull('commodity_id')->count() == 0;
-    }
-
-    /**
-     * 给商品ID分配ContainerId
-     * @param $commodityId
-     *
-     * @throws InventoryException
-     * @return \App\WarehouseStorageRake
-     */
-    public static function assignContainer($commodityId, $warehouseId, $count = 0, $changeMethod, $remark)
-    {
-
         $commodity = Commodity::find($commodityId);
+
         if (!$commodity) {
             throw new InventoryException('找不到产品' . $commodityId);
         }
 
+        $service = app('dispatch_service');
+        // 判断该产品在该仓库是否已经占据了储位
         $container = self::where('commodity_id', $commodity->id)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->first();
 
-        if (is_null($container)) {
-
-            if ($count == 0) {
-                throw new InventoryException('货物数量为0, 不占用储位');
-            }
-
-            //通过dispatch-service获取可用储位
-            $service = app('dispatch_service');
-            $commodityStorage = $service->getCommodityStorage($warehouseId);
-
-            if (empty($commodityStorage)) {
-                throw new InventoryException('没有更多的容器了');
-            }
-            $commmodityStorageIds = array_column($commodityStorage, 'container_id');
-            $container = self::whereNull('commodity_id')
-                ->where('warehouse_id', $warehouseId)
-                ->whereIn('container_id', $commmodityStorageIds)
-                ->orderBy('id', 'asc')
-                ->first();
-
-            if (is_null($container)) {
-                throw new InventoryException('没有更多的容器了');
-            }
+        // 该产品在该仓库已占储位；直接返回已占储位
+        if ($container) {
+            return $container;
         }
 
+        // 该产品在该仓库还未占据储位；需向dispatch-service申请新的可用储位
+        $commodityStorage = $service->getCommodityStorage($warehouseId);
 
-        $container->commodity_id = $commodity->id;
+        if (empty($commodityStorage)) {
+            throw new InventoryException('没有更多的容器了');
+        }
+
+        $commmodityStorageIds = array_column($commodityStorage, 'container_id');
+        $container = self::whereNull('commodity_id')
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('container_id', $commmodityStorageIds)
+            ->orderBy('id', 'asc')
+            ->first();
+
+        // dispatch-service也没有可用储位了
+        if (is_null($container)) {
+            throw new InventoryException('没有更多的容器了');
+        }
+
+        // 记录占用储位信息待复检请求使用
+        BusinessEventsContainer::addCommodityHold([
+            'id' => $container->id,
+        ]);
+
+        // 通知dispatch-service储位已占用
+        $service->commodityStorageHold($warehouseId, $commodityId, $container->container_id);
+        // 先在dispatch-service占用后，再在本地占用
+        $container->commodity_id = $commodityId;
         $container->save();
 
-        //记录占用储位信息待复检请求使用
-        $data = [
-            'id' => $container->id,
-        ];
-        BusinessEventsContainer::addCommodityHold($data);
-
-        //通知dispatch-service储位已占用
-        $service = app('dispatch_service');
-        $service->commodityStorageHold($warehouseId, $commodityId, $container->container_id);
         return $container;
     }
 
-
-    public static function rawConfig()
-    {
-        return config('warehouse.storage_areas.rack');
-    }
-
-
-        /**
-     * 计算容器能存放对应商品的最大数量
-     *
-     * @param $commodityId
-     *
-     * @return integer
-     */
-    public static function maxContainerHoldCount($commodityId)
-    {
-        $commodity = Commodity::query()->withoutGlobalScope(
-            \App\Scopes\DataAccessScope::class
-        )->find($commodityId);
-        $volumeOfCommodity = $commodity->volume();
-        $volumeOfContainer = static::volumeOfContainer();
-        return intval(floor($volumeOfContainer / $volumeOfCommodity));
-    }
-
-    /**
-     * 剩余的可放置数量
-     *
-     * @param $commodityId
-     *
-     * @return integer
-     */
-    public function remainingHoldCount($commodityId, $count)
-    {
-        $maxCount = static::maxContainerHoldCount($commodityId);
-
-        return $maxCount - $count <= 0 ? 0 : $maxCount - $count;
-    }
-
-    public function empty()
-    {
-        return is_null($this->commodity_id) || $this->count == 0;
-    }
-
-    /**
-     * 容器容量
-     */
-    public static function volumeOfContainer()
-    {
-        return static::rawConfig()['container_volume'];
-    }
-
-
     public function tryRelease()
     {
-
-        if ($this->storageCommidty()->sum('mounted_count') > 0) {
+        if ($this->storageCommodity()->sum('mounted_count') > 0) {
             return;
         }
 
         $this->commodity_id = null;
         $this->save();
 
-        //记录释放储位信息待复检请求使用
-        $data = [
+        // 记录释放储位信息待复检请求使用
+        BusinessEventsContainer::addCommodityReleases([
             'id' => $this->id,
-            ];
-        BusinessEventsContainer::addCommodityReleases($data);
-        //通知dispatch service释放储位
+        ]);
+
+        // 通知dispatch-service释放储位
         $service = app('dispatch_service');
         $service->commodityStorageTouch($this->id);
+    }
+
+    public function createWarehouseStorageCommodity($count, $changeMethod, $putOnAt = null)
+    {
+        if ($count == 0) {
+            throw new LogicException("try to add zero items in warehouse storage.");
+        }
+
+        return WarehousesStorageCommodity::create([
+            'container_id' => $this->container_id,
+            'mounted_count' => $count,
+            'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
+            'warehouse_id' => $this->warehouse_id,
+            'source' => $changeMethod,
+            'count' => $count,
+            'mounted_count' => $count,
+            'commodity_id' => $this->commodity_id,
+            'user_id' => $this->commodity->user_id
+        ]);
+    }
+
+    public function hasFullDataAccess($currentWarehouse = null)
+    {
+        return app('admin_permission_guard')->can("admin.warehouse-storages.full-access", $currentWarehouse);
+    }
+
+    public static function boot()
+    {
+        parent::boot();
     }
 }

@@ -50,8 +50,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     protected $with = [
         'items.commodity',
         'shipTo',
-        // 'items.commodity.racks',
-        // 'items.commodity.stacks',
     ];
 
     protected $table = 'outbound_orders';

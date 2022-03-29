@@ -265,7 +265,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         //如果是转运的头程，不管是不是卡车批次，都只分配一个储位
-        if($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRANSPORT_BOX) {
+        if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRANSPORT_BOX) {
 
             if ($storageType == self::TYPE_TRANSPORT_BOX && $source != self::SOURCE_WAREHOUSE_ENTRY) {
                 throw new InventoryException('Invalid transport box source.');
@@ -282,7 +282,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                 ->first();
 
             $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
-
         }
 
         if ($storageType == self::TYPE_BOX) {
@@ -335,7 +334,6 @@ class BulkWarehouseStorage extends Model implements Auditable
 
 
             $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
-
         }
 
         if (is_null($container)) {
@@ -438,14 +436,14 @@ class BulkWarehouseStorage extends Model implements Auditable
             throw new InventoryException(__('exceptions.commodity-not-found', ['commodityId' => $commodityId]));
         }
 
-        $totalCount = 0;
+        $mountedTotalCount = 0;
         $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
         foreach ($items as $item) {
-            $totalCount += $item->mounted_count;
+            $mountedTotalCount += $item->mounted_count;
         }
 
-        if ($needCount > $totalCount) {
-            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $totalCount]));
+        if ($needCount > $mountedTotalCount) {
+            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $mountedTotalCount]));
         }
 
         $remainNeedCount = $needCount;
@@ -479,15 +477,12 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $log->container = $container->container_id;
                 $log->user_id = $item->commodity->user_id;
 
-
-
-
                 // 满足扣减条件
                 if ($itemRemainCount >= 0) {
                     $logMeta['count'] = $remainNeedCount;
                     $log->deduce_quantity = $remainNeedCount;
-                    $log->before_quantity =  $item->mounted_count;
-                    $log->after_quantity =  $item->mounted_count - $remainNeedCount;
+                    $log->before_quantity = $item->mounted_count;
+                    $log->after_quantity = $item->mounted_count - $remainNeedCount;
 
                     $log->meta = $logMeta;
                     $container->logs()->save($log);
@@ -508,18 +503,13 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $box->tryRelease();
                     }
                     $container->tryRelease();
-
-                    $log = "大宗出库， 出库商品：{$item->commodity->SKU},  出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
-                        上架时间: {$item->put_on_at}
-                    ";
-                    Helper::writeLog('charge-20-test-log', $log);
                     break;
                 } else {
                     $logMeta['count'] = $item->mounted_count;
 
                     $log->deduce_quantity = $logMeta['count'];
-                    $log->before_quantity =  $item->mounted_count;
-                    $log->after_quantity  =  0;
+                    $log->before_quantity = $item->mounted_count;
+                    $log->after_quantity  = 0;
 
                     $log->meta = $logMeta;
                     $container->logs()->save($log);
@@ -541,11 +531,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     // 尝试释放tracking和container
                     $box->tryRelease();
                     $container->tryRelease();
-
-                    $log = "大宗出库， 出库商品：{$item->commodity->SKU}, 出库位置: {$log->container}, 出库数量 : {$logMeta['count']},  出库时间: {$log->created_at},
-                        上架时间: {$item->put_on_at}
-                    ";
-                    Helper::writeLog('charge-20-test-log', $log);
                     continue;
                 }
             }

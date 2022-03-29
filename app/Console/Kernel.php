@@ -14,39 +14,8 @@ use App\Console\Commands\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Charge\MakeSchedule;
 use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\ScheduleDoCharge;
-use App\Console\Commands\Charge20_1\BulkOutboundOrderTestCommand;
-use App\Console\Commands\Charge20_1\ChangeCommodityPutOnDayTestCommand;
-use App\Console\Commands\Charge20_1\CommodityChargeTestCommand;
-use App\Console\Commands\Charge20_1\CommodityTypeTestCommand;
-use App\Console\Commands\Charge20_1\DailyChargeTestCommand;
-use App\Console\Commands\Charge20_1\OutboundOrderTestCommand;
-use App\Console\Commands\Charge20_1\WarehouseEntryTestCommand;
-use App\Console\Commands\Charge20_2\BulkToCommodityEntryTestCommand;
-use App\Console\Commands\Charge20_2\BulkToCommodityTest;
-use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTransport;
-use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTruckTransport;
-use App\Console\Commands\Charge20_2\BulkWarehouseEntryTestTruckUnTransport;
-use App\Console\Commands\Charge20_2\CommodityToBulkEntryTestCommand;
-use App\Console\Commands\Charge20_2\CommodityTypeTestCommand2;
-use App\Console\Commands\Charge20_2\CommonCommodityToBulkTest;
-use App\Console\Commands\Charge20_2\DailyChargeTestCommand2;
-use App\Console\Commands\Charge20_2\PutawayAgain;
-use App\Console\Commands\Charge20_2\ReturnPlanEntryTestCommand;
-//use App\Console\Commands\Charge20_Init\Migrate;
-use App\Console\Commands\Charge20_Init\RecoverBulkPutOnAtCommand;
-use App\Console\Commands\Charge20_Init\RecoverPutOnAtCommand;
-use App\Console\Commands\CopyUserStatementRecord;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
-use App\Console\Commands\GreySplit\CalcMoneyCommand;
-use App\Console\Commands\GreySplit\RestoreCommand;
-use App\Console\Commands\GreySplit\Unite_1;
-use App\Console\Commands\GreySplit\Split0;
-use App\Console\Commands\GreySplit\Split1;
-use App\Console\Commands\GreySplit\Split2_1;
-use App\Console\Commands\GreySplit\Split2_2;
-use App\Console\Commands\GreySplit\Unite_2;
-use App\Console\Commands\GreySplit\Unite_3;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -61,7 +30,6 @@ use App\Console\Commands\Manuals\MatchBulkStorageTruckToNormal;
 use App\Console\Commands\Manuals\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
 use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
-use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
@@ -77,17 +45,10 @@ use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
-use App\Console\Commands\ValidateUserStatement;
-use App\Helper;
-use App\Services\Charge\Schedule\ScheduleServer;
-use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
-use Laravel\Horizon\Lock;
-
-use App\Console\Commands\MainSplit\Splite3;
-use App\Console\Commands\MainSplit\Splite4;
-use App\Console\Commands\MainSplit\Splite5;
+use App\Services\Charge\Schedule\ScheduleServer;
+use Carbon\Carbon;
 
 class Kernel extends ConsoleKernel
 {
@@ -105,11 +66,8 @@ class Kernel extends ConsoleKernel
         SyncCommodityStockCount::class,
         SyncWarehouseHandleItems::class,
         SyncUserState::class,
-        ValidateUserStatement::class,
 
-        CopyUserStatementRecord::class,
         TimingTask::class,
-
 
         // ali
         SyncAliOrdersInfo::class,
@@ -152,7 +110,6 @@ class Kernel extends ConsoleKernel
         MatchCommoditySortingCount::class,
         MatchBulkOutboundOrderWatermark::class,
         MatchOutboundOrderWarehouseID::class,
-        MatchWarehouseEntryWarehouseID::class,
         ScanOutboundOrder::class,
         InitWarehouse::class,
         SendShippingRequest::class,
@@ -170,53 +127,8 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessImageUrl::class,
         Commands\Fixtures\ProcessBulkStorageRecord::class,
         Commands\Fixtures\ProcessAliOrdersCharge::class,
-        Commands\Charge20_Init\InitWarehousesStorage::class,
-        Commands\Charge20_Init\RecoverBulkWarehouseEntry::class,
+
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
-
-        //测试脚本 ，1阶段
-        CommodityTypeTestCommand::class,
-        CommodityChargeTestCommand::class,
-        WarehouseEntryTestCommand::class,
-        ReturnPlanEntryTestCommand::class,
-        OutboundOrderTestCommand::class,
-        BulkOutboundOrderTestCommand::class,
-        DailyChargeTestCommand::class,
-        ChangeCommodityPutOnDayTestCommand::class,
-
-        //测试脚本 ，2阶段
-        CommodityTypeTestCommand2::class,
-        BulkWarehouseEntryTestTruckUnTransport::class,
-        BulkWarehouseEntryTestTruckTransport::class,
-        BulkWarehouseEntryTestTransport::class,
-        CommonCommodityToBulkTest::class,
-        BulkToCommodityTest::class,
-        BulkToCommodityEntryTestCommand::class,
-        CommodityToBulkEntryTestCommand::class,
-        Commands\Charge20_2\BulkOutboundOrderTestCommand::class,
-        Commands\Charge20_2\OutboundOrderTestCommand::class,
-        DailyChargeTestCommand2::class,
-        PutawayAgain::class,
-        Commands\Charge20_2\ChangeCommodityPutOnDayTestCommand::class,
-
-        //仓租 2.0 还原上架时间
-        RecoverPutOnAtCommand::class,
-        RecoverBulkPutOnAtCommand::class,
-//        Migrate::class,
-
-        Split0::class,
-        Split1::class,
-        Split2_1::class,
-        Split2_2::class,
-
-        Splite3::class,
-        Splite4::class,
-        Splite5::class,
-        Unite_1::class,
-        Unite_2::class,
-        Unite_3::class,
-//        RestoreCommand::class,
-        CalcMoneyCommand::class,
     ];
 
     /**
@@ -263,7 +175,6 @@ class Kernel extends ConsoleKernel
 
         // 同步客户状态
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));
-
     }
 
     /**

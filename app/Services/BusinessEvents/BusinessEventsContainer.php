@@ -4,7 +4,7 @@ namespace App\Services\BusinessEvents;
 
 
 use App\BulkWarehouseStorage;
-use App\WarehouseStorageRake;
+use App\WarehousesStorage;
 
 class BusinessEventsContainer extends BusinessEventsAbstract
 {
@@ -19,7 +19,6 @@ class BusinessEventsContainer extends BusinessEventsAbstract
         static::dealBulkReleaseAfter();
         static::dealCommodityHoldAfter();
         static::dealCommodityReleaseAfter();
-
     }
 
     protected static function dealBulkHoldAfter()
@@ -38,7 +37,6 @@ class BusinessEventsContainer extends BusinessEventsAbstract
 
     protected static function dealBulkReleaseAfter()
     {
-
         if (empty(static::$bulkReleases)) {
             return;
         }
@@ -60,7 +58,7 @@ class BusinessEventsContainer extends BusinessEventsAbstract
             return;
         }
         //获取最新的储位信息
-        $containers = self::getRakeStorage(static::$commodityholds);
+        $containers = self::getWarehouseStorage(static::$commodityholds);
         $service = app('dispatch_service');
         $service->commodityStorageCheck($containers);
         //清理
@@ -75,7 +73,7 @@ class BusinessEventsContainer extends BusinessEventsAbstract
             return;
         }
         //获取最新的储位信息
-        $containers = self::getRakeStorage(static::$commodityReleases);
+        $containers = self::getWarehouseStorage(static::$commodityReleases);
 
         //把最新的数据$containers，一次性发给dispatch，让dispatch检查校正。
         $service = app('dispatch_service');
@@ -95,7 +93,6 @@ class BusinessEventsContainer extends BusinessEventsAbstract
     {
         static::$bulkReleases[] = $data;
     }
-
 
     public static function addCommodityHold(array $data)
     {
@@ -124,17 +121,18 @@ class BusinessEventsContainer extends BusinessEventsAbstract
         return $containers;
     }
 
-
     /**
      * 获取小包流通区储位信息
      *
      * @param [type] $data
      * @return void
      */
-    private static function getRakeStorage($data) {
+    private static function getWarehouseStorage($data)
+    {
         $containers = [];
         foreach ($data as $k => $c) {
-            $_container = WarehouseStorageRake::find($c['id']);
+            $_container = WarehousesStorage::find($c['id']);
+
             $containers[$k] = [
                 'id' =>   $_container->id,
                 'container_id' => $_container->container_id,
