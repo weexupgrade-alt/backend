@@ -26,14 +26,11 @@ class BulkWarehouseBox
         $this->source = $source;
         $this->warehouseId = $warehouseId;
         $this->isTransport = $isTransport;
+
+        $this->storageType = $this->getStorageType($isTransport, $isTruck);
+
         $this->barcodes = collect($barcodes);
         $this->unExistBarcodes = collect($unExistBarcodes);
-
-        if ($isTruck) {
-            $this->storageType = $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK : BulkWarehouseStorage::TYPE_TRUCK;
-        } else {
-            $this->storageType = $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_BOX : BulkWarehouseStorage::TYPE_BOX;
-        }
 
         $this->buildItems();
     }
@@ -136,6 +133,15 @@ class BulkWarehouseBox
     public function setMeta($key, $value)
     {
         $this->meta[$key] = $value;
+    }
+
+    public function getStorageType($isTransport, $isTruck)
+    {
+        if ($isTruck) {
+            return $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK : BulkWarehouseStorage::TYPE_TRUCK;
+        }
+
+        return $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_BOX : BulkWarehouseStorage::TYPE_BOX;
     }
 
     public function getMeta($key, $value = null)
