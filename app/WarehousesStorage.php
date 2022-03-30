@@ -26,6 +26,8 @@ class WarehousesStorage extends Model implements Auditable
         'warehouse_id',
     ];
 
+    protected $appends = ['total_mounted_count'];
+
     public function storageCommodity()
     {
         return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
@@ -41,6 +43,11 @@ class WarehousesStorage extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
+
+    public function getTotalMountedCountAttribute()
+    {
+        return $this->storageCommodity()->sum('mounted_count');
     }
 
     public static function currentTotalCount($containerId, $warehouseId = null)
