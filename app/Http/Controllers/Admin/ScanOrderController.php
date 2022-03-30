@@ -57,7 +57,7 @@ class ScanOrderController extends BaseController
     public function batchCharge(Request $request)
     {
         $ids = $request->json('ids');
-
+        $from_scan  = $request->json('is_from_scan',0);
         $res = [
             'success' => 0,
             'fail' => 0
@@ -65,7 +65,9 @@ class ScanOrderController extends BaseController
 
         foreach ($ids as $id) {
             $order = OutboundOrder::find($id);
-
+            if (empty($order) && $from_scan == 1){  //扫描页面可能有多个数据源的订单，如果找不到，跳过
+                continue;
+            }
             try {
                 $order->charge();
                 $res['success'] += 1;
@@ -76,6 +78,9 @@ class ScanOrderController extends BaseController
 
         foreach ($ids as $id) {
             $order = OutboundOrder::find($id);
+            if (empty($order) && $from_scan == 1){ //扫描页面可能有多个数据源的订单，如果找不到，跳过
+                continue;
+            }
             $this->sendWeChatTpl($order);
         }
 
