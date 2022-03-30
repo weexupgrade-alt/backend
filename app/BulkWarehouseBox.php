@@ -32,6 +32,8 @@ class BulkWarehouseBox
         $this->barcodes = collect($barcodes);
         $this->unExistBarcodes = collect($unExistBarcodes);
 
+        $this->validate();
+
         $this->buildItems();
     }
 
@@ -74,6 +76,26 @@ class BulkWarehouseBox
         return '-';
     }
 
+    public static function supportStorageTypes()
+    {
+        return [
+            // 普通批次
+            BulkWarehouseStorage::TYPE_BOX,
+            // 转运普通批次
+            BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            // 卡车批次
+            BulkWarehouseStorage::TYPE_TRUCK,
+            // 转运卡车批次
+            BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
+        ];
+    }
+
+    public static function shouldAlwaysAllocateNewContainer($type)
+    {
+        // 非转运；卡车批次；每次都分配一个新的储位
+        return $type == BulkWarehouseStorage::TYPE_TRUCK;
+    }
+
     protected function buildItems()
     {
         $res = [];
@@ -98,6 +120,16 @@ class BulkWarehouseBox
         }
 
         $this->items = $res;
+    }
+
+    public function validate()
+    {
+        if ($this->storageType == BulkWarehouseStorage::TYPE_TRANSPORT_BOX && $this->storageType() == BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK) {
+            if ($this->source != BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) {
+                // 只有头程上架有转运批次；非头程上架且为转运批次为非法条件
+                throw new LogicException("Transport box/truck only avaliable for warehouse entry.");
+            }
+        }
     }
 
     public function getInventoryManager($type)

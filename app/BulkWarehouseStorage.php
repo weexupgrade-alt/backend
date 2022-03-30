@@ -8,6 +8,7 @@ use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
@@ -242,6 +243,9 @@ class BulkWarehouseStorage extends Model implements Auditable
         $container = null;
         $existsContainer = null;
 
+        if (!in_array($storageType, BulkWarehouseBox::supportStorageTypes())) {
+            throw new InventoryException("尝试获取不支持的储位类型");
+        }
 
         //通过dispatch-service获取可用储位
         $service = app('dispatch_service');
@@ -257,31 +261,10 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->where('type', $storageType)
             ->orderBy('numeric_container_id', 'asc');
 
-        // 如果是转运的头程，不管是不是卡车批次，都只分配一个储位
-        if ($storageType == self::TYPE_TRANSPORT_TRUCK || $storageType == self::TYPE_TRANSPORT_BOX) {
-            if ($storageType == self::TYPE_TRANSPORT_BOX && $source != self::SOURCE_WAREHOUSE_ENTRY) {
-                throw new InventoryException('Invalid transport box source.');
-            }
-
-            $tracking = $box->trackingNumber();
-            $existsContainerQuery = clone $containerQuery;
-            $existsContainer = $existsContainerQuery
-                ->withCount('storageBoxes')
-                ->whereHas('storageBoxes', function ($query) use ($tracking) {
-                    return $query->where('tracking_no', $tracking);
-                })
-                ->get()
-                ->first();
-
-            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
-        }
-
-        if ($storageType == self::TYPE_TRUCK) {
-            // 卡车储位，每个卡板占一个储位，每次都分配一个新的储位
+        // 每次分配都获取一个新的储位
+        if (BulkWarehouseBox::shouldAlwaysAllocateNewContainer($storageType)) {
             $container = $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
-        }
-
-        if ($storageType == self::TYPE_BOX) {
+        } else {
             $existsContainerQuery = clone $containerQuery;
             $existsContainerQuery = $existsContainerQuery
                 ->where('user_id', $userId)
@@ -315,16 +298,22 @@ class BulkWarehouseStorage extends Model implements Auditable
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
                 // 大宗头程上架 每个储位放置的箱子不超过20个
                 $tracking = $box->trackingNumber();
-                $existsContainer = $existsContainerQuery
+                $existsContainerList = $existsContainerQuery
                     ->withCount('storageBoxes')
                     ->whereHas('storageBoxes', function ($query) use ($tracking) {
                         return $query->where('tracking_no', $tracking);
                     })
-                    ->get()
-                    ->filter(function ($container) {
+                    ->get();
+
+                // 非转运普通批次；每个头程上架的储位内限制放置20个箱子
+                // 转运普通批次 和 转运卡车批次；每个头程上架的储位内无限放置箱子
+                if ($storageType == self::TYPE_BOX) {
+                    $existsContainerList->filter(function ($container) {
                         return $container->storage_boxes_count < 20;
-                    })
-                    ->first();
+                    });
+                }
+
+                $existsContainer = $existsContainerList->first();
             }
 
             $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
