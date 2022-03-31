@@ -170,13 +170,12 @@ class TimingTask extends Command
         }
     }
 
-    private function clearEmptyWarehouseRake()
+    private function clearEmptyWarehouseStorageCommodities()
     {
         $storages = WarehousesStorageCommodity::query()
             ->where('count', 0)
             ->whereDate('updated_at', '<=', Carbon::now()->subDays(30))
             ->get();
-
 
         foreach ($storages as $storage) {
             $storage->released_at = Carbon::now();
@@ -210,6 +209,6 @@ class TimingTask extends Command
         $this->checkReturnErrorHandleTimeoutCharge();
 
         // 超过1个月没使用的库存为0的小包流通储位自动清空
-        $this->clearEmptyWarehouseRake();
+        // $this->clearEmptyWarehouseStorageCommodities();
     }
 }
