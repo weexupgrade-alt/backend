@@ -97,7 +97,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         //通知dispatch service释放储位
         $service = app('dispatch_service');
-        $service->bulkStorageTouch($this->id);
+        $service->bulkStorageTouch($this->id,$this->warehouse_id,$this->container_id);
     }
 
     // 尝试占用储位
