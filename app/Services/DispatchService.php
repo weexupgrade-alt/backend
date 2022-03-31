@@ -175,10 +175,12 @@ class DispatchService
     /**
      *大宗储位touch
      */
-    public function bulkStorageTouch($data) {
+    public function bulkStorageTouch($id,$warehouse_id,$container_id) {
         return $this->request("Bulk Storage Touch", "POST", "/bulk-storage/touch", [
             "json" => [
-                "id" => $data
+                "id" => $id,
+                "warehouse_id" => $warehouse_id,
+                "container_id" => $container_id,
             ],
         ], 'data', 'throw');
     }
@@ -187,10 +189,12 @@ class DispatchService
     /**
      *小包储位touch
      */
-    public function commodityStorageTouch($data) {
+    public function commodityStorageTouch($id,$warehouse_id,$container_id) {
         return $this->request("Commodity Storage Touch", "POST", "/commodity-storage/touch", [
             "json" => [
-                "id" => $data
+                "id" => $id,
+                "warehouse_id" => $warehouse_id,
+                "container_id" => $container_id,
             ],
         ], 'data', 'throw');
     }
