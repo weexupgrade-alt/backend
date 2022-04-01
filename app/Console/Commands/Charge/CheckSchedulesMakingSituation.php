@@ -37,6 +37,20 @@ class CheckSchedulesMakingSituation extends Command
         return 'LOCK_CHECK:'.$lockType.':unLockNotified';
     }
 
+    public static function lockCheckTypes()
+    {
+        return [
+            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING => [
+                ScheduleServer::TYPE_COMMODITY_STORAGE
+            ],
+            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING => [
+                ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
+                ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
+                ScheduleServer::TYPE_BULK_STORAGE_BOX_ITEM,
+            ],
+        ];
+    }
+
     /**
      * Create a new command instance.
      *
@@ -56,16 +70,7 @@ class CheckSchedulesMakingSituation extends Command
     {
         $this->scheduleSymbol = $this->option('symbol');
         //Helper::WriteLog('charge_schedule', __CLASS__.' >>>>> '.$this->scheduleSymbol);
-        $lockCheckTypes = [
-            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING => [
-                ScheduleServer::TYPE_COMMODITY_STORAGE
-            ],
-            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING => [
-                ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
-                ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
-                ScheduleServer::TYPE_BULK_STORAGE_BOX_ITEM,
-            ],
-        ];
+        $lockCheckTypes = static::lockCheckTypes();
         //TODO 后续增加判断上锁是否成功、并对比时间、看ttl是否正常。不正常才发error通知
 
         $mapChargeables = [];
@@ -108,7 +113,7 @@ class CheckSchedulesMakingSituation extends Command
                 $notifyMsg = $_lockType ." 该类大锁成功解锁。\n" .$this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
                 ChargeScheduleNotify::sendInfo($notifyMsg);
 
-                $this->setUnlockNotified($_lockType);
+                $this->setUnlockNotified($_lockType, $lockCheckTypes);
             }
         }
 
@@ -122,16 +127,29 @@ class CheckSchedulesMakingSituation extends Command
                 $notifyMsg = $_dlcType ." 该类大锁直到最后才解锁。\n" .$this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
                 ChargeScheduleNotify::sendError($notifyMsg);
 
-                $this->setUnlockNotified($_dlcType);
+                $this->setUnlockNotified($_dlcType, $lockCheckTypes);
             }
         }
     }
 
-    private function setUnlockNotified($lockType)
+
+    private function setUnlockNotified($lockType, $lockCheckTypes)
     {
         $key = self::unLockNotifiedKey($lockType);
         Redis::set($key, 1);
         Redis::expire($key, 3600*3);
+
+        //{{{ 当全部都完成解锁后，延迟N分钟去进行扣费结果的检查和报告
+        $unlockCount = 0;
+        foreach($lockCheckTypes as $_lType => $v) {
+            $_key = self::unLockNotifiedKey($_lType);
+            if (Redis::get($_key)) $unlockCount++;
+        }
+        if ($unlockCount >= count($lockCheckTypes)) {
+            sleep(300);
+            \Artisan::call("charge:check-charge-results  --symbol='".$this->scheduleSymbol."'");
+        }
+        //}}}
     }
 
     private function makeSituationMsg($scheTypes, $mapChargeables, $mapSchedulesMaked)

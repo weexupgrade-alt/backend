@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Console\Commands\Charge\BulkStorageBoxItemMakeSchedules;
 use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Charge\CheckChargeResults;
 use App\Console\Commands\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Charge\CompareNoSchedules;
@@ -97,6 +98,7 @@ class Kernel extends ConsoleKernel
         DeleteUnlockNotifiedKey::class,
         CompareNoSchedules::class,
         ForeseeAllChargeables::class,
+        CheckChargeResults::class,
 
         // 手动执行
         EmptyUserData::class,
