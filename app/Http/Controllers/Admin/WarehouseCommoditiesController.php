@@ -73,7 +73,7 @@ class WarehouseCommoditiesController extends BaseController
             BusinessEventsContainer::addCommodityReleases($data);
             //通知dispatch service释放储位
             $service = app('dispatch_service');
-            $service->commodityStorageTouch($container->id);
+            $service->commodityStorageTouch($container->id,$container->warehouse_id,$container->container_id);
 
             Helper::WriteLog('commodity-storage-trans',  "[commodityId] : {$commodityId}, [oldWarehouse] : {$container->warehouse_id}, [oldContainer] : {$container->container_id},[newWarehouse] : {$newContainer->warehouse_id}, [newContainer] : {$newContainer->container_id}");
         });
