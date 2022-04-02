@@ -146,8 +146,8 @@ class CheckSchedulesMakingSituation extends Command
             if (Redis::get($_key)) $unlockCount++;
         }
         if ($unlockCount >= count($lockCheckTypes)) {
-            sleep(300);
-            \Artisan::call("charge:check-charge-results  --symbol='".$this->scheduleSymbol."'");
+            \Artisan::queue("charge:check-charge-results  --symbol='".$this->scheduleSymbol."'")
+                ->delay(300);
         }
         //}}}
     }

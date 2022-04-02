@@ -71,8 +71,9 @@ class CheckChargeResults extends Command
                 ->where("cs.schedule_symbol", $this->scheduleSymbol)
                 ->first();
 
-            $msg .= $type." 当前扣费情况 | schedules表执行扣费" . $scheduleResult->count. "， 总额".$scheduleResult->sum;
-            $msg .= " \n details表完成扣费单位" . $detailsResult->count. "， 总额".$detailsResult->sum;
+            $msg .= $type." 当前扣费情况 | schedules表执行扣费单位" . $scheduleResult->count. "， 计划总额".$scheduleResult->sum;
+            //$msg .= " \n details表完成扣费单位" . $detailsResult->count. "， 总额".$detailsResult->sum;
+            $msg .= " | details表完成扣费总额".$detailsResult->sum;
             $msg .= "\n";
         }
         Helper::WriteLog('charge_schedule', $msg);
