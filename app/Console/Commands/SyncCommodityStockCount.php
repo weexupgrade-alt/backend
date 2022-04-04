@@ -46,7 +46,7 @@ class SyncCommodityStockCount extends Command
     public function handle()
     {
         $warehouse_ids = Warehouse::all()->pluck("id");
-        Commodity::where("deleted_at",null)->chunk(1000, function ($items) use ($warehouse_ids){
+        Commodity::where("deleted_at", null)->chunk(1000, function ($items) use ($warehouse_ids) {
             $ids = $items->pluck("id");
             $usages = \DB::table('order_items')
                 ->join('outbound_orders', 'order_items.orderable_id', '=', 'outbound_orders.id')
@@ -57,19 +57,19 @@ class SyncCommodityStockCount extends Command
                 ->select(\DB::raw("commodity_id,warehouse_id,sum(count) as sum"))
                 ->groupBy('commodity_id', 'warehouse_id')
                 ->get()->mapWithKeys(function ($item) {
-                    return [$item->commodity_id."_".$item->warehouse_id => $item->sum];
+                    return [$item->commodity_id . "_" . $item->warehouse_id => $item->sum];
                 });
 
-            $stacks = WarehouseStorageStack::whereIn('commodity_id',$ids)->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id."_".$item->warehouse_id => $item->count];
+            $stacks = WarehouseStorageStack::whereIn('commodity_id', $ids)->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id . "_" . $item->warehouse_id => $item->count];
             });
-            $racks = WarehouseStorageRake::whereIn('commodity_id',$ids)->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id."_".$item->warehouse_id => $item->count];
+            $racks = WarehouseStorageRake::whereIn('commodity_id', $ids)->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id . "_" . $item->warehouse_id => $item->count];
             });
 
-            foreach ($ids as $commodity_id){
-                foreach ($warehouse_ids as $warehouse_id){
-                    $key = $commodity_id."_".$warehouse_id;
+            foreach ($ids as $commodity_id) {
+                foreach ($warehouse_ids as $warehouse_id) {
+                    $key = $commodity_id . "_" . $warehouse_id;
 
                     $stack_count = isset($stacks[$key]) && $stacks[$key] > 0 ? $stacks[$key] : 0;
                     $rack_count = isset($racks[$key]) && $racks[$key] > 0 ? $racks[$key] : 0;
@@ -79,7 +79,8 @@ class SyncCommodityStockCount extends Command
 
                     Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $warehouse_id, $commodity_id, $stockCount);
 
-                    Helper::WriteLog('cache_commodity_stock_count', CommodityWarehouse::CACHE_STOCK_COUNT_NAME . "-{$warehouse_id}, {$commodity_id}, {$stockCount}, {$usage_count}");
+                    // TODO 日志量过于巨大，待优化
+                    // Helper::WriteLog('cache_commodity_stock_count', CommodityWarehouse::CACHE_STOCK_COUNT_NAME . "-{$warehouse_id}, {$commodity_id}, {$stockCount}, {$usage_count}");
                 }
             }
         });
