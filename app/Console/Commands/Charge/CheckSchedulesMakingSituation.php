@@ -131,7 +131,7 @@ class CheckSchedulesMakingSituation extends Command
     {
         $key = self::unLockNotifiedKey($lockType);
         Redis::set($key, 1);
-        Redis::expire($key, 3600*3);
+        Redis::expire($key, 3600*3+1000);
     }
 
     private function makeSituationMsg($scheTypes, $mapChargeables, $mapSchedulesMaked)
