@@ -38,6 +38,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $query->where('orderId', $tracking)->orWhere('tracking_no', $tracking);
     }
 
+    public function scopeByMultiTrackings($query, $trackings)
+    {
+        return $query->whereIn('orderId', $trackings)->orWhereIn('tracking_no', $trackings);
+    }
+
     public function scopeByRefNo($query, $ref_no)
     {
         return $query->where('ref_no', 'like', '%' . $ref_no . '%');

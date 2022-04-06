@@ -121,8 +121,8 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
+        $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
-        $queryOrderId = $request->input('queryOrderId');
         $queryShopName = $request->input('queryShopName');
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');
@@ -158,8 +158,14 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
-        if ($queryOrderId) {
-            $ordersQuery->byTracking($queryOrderId);
+        if ($queryMultiOrderId) {
+            $queryOrderIds = explode(',', $queryMultiOrderId);
+            if (count($queryOrderIds) > 1) {
+                $ordersQuery->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds);
+            }else if (count($queryOrderIds) == 1) {
+                $queryOrderId = array_pop($queryOrderIds);
+                $ordersQuery->byTracking($queryOrderId)->orWhere('erp_order_id', $queryOrderId);
+            }
         }
 
         if ($queryRefNo) {

@@ -93,7 +93,7 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $queryOrderId = $request->input('queryOrderId');
+        $queryMultiOrderId = $request->input('queryMultiOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('queryState');
         $queryChannel = $request->input('queryChannel');
@@ -123,8 +123,14 @@ class OutboundOrdersController extends BaseController
             });
         }
 
-        if ($queryOrderId) {
-            $ordersQuery->byTracking($queryOrderId)->orWhere('erp_order_id', $queryOrderId);
+        if ($queryMultiOrderId) {
+            $queryOrderIds = explode(',', $queryMultiOrderId);
+            if (count($queryOrderIds) > 1) {
+                $ordersQuery->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds);
+            }else if (count($queryOrderIds) == 1) {
+                $queryOrderId = array_pop($queryOrderIds);
+                $ordersQuery->byTracking($queryOrderId)->orWhere('erp_order_id', $queryOrderId);
+            }
         }
 
         if ($queryRefNo) {

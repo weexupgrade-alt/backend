@@ -46,7 +46,11 @@ class OutboundOrdersController extends BaseController
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
 
-        $query = $this->chainQueryFromSearch($this->orderQuery(), $search)
+        $searchOpLimits = [
+            'multiEquals' => ['orderId'],
+            'relatesMultiEquals' => ['boxes|tracking_no'],
+        ];
+        $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
             ->where('is_mws', false);
 
         if (!$exportExcel || ($exportExcel && !$ids)) {

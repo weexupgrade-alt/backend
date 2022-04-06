@@ -33,7 +33,8 @@ class BulkOutboundOrdersController extends BaseController
         $ids            = $request->input('ids', null);
 
         $searchOpLimits = [
-            'batchEquals' => ['orderId'],
+            'multiEquals' => ['orderId'],
+            'relatesMultiEquals' => ['boxes|tracking_no'],
         ];
         $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search, $searchOpLimits)
             ->where('is_mws', false);

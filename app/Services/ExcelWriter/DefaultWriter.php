@@ -49,4 +49,10 @@ abstract class DefaultWriter
     {
         return $this->transform();
     }
+
+    final public function hardcodeToStr($value)
+    {
+        //return '="' . $value . '"';
+        return "\xEF\xBB\xBF".$value;
+    }
 }
