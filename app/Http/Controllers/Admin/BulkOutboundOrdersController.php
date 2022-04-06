@@ -32,7 +32,10 @@ class BulkOutboundOrdersController extends BaseController
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
 
-        $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
+        $searchOpLimits = [
+            'batchEquals' => ['orderId'],
+        ];
+        $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search, $searchOpLimits)
             ->where('is_mws', false);
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
