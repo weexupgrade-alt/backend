@@ -153,16 +153,16 @@ class Kernel extends ConsoleKernel
         $scheduleCheckEnd = Carbon::parse($scheduleRunTime)->addSeconds(11460)->format('H:i');
         //info('charge_schedule', [$scheduleRunTime2,$scheduleLockTime,$scheduleCheckStart,$scheduleCheckEnd]);
 
-        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds='.$scheduleLockDuration, "--lockType='Small'"])->dailyAt($scheduleLockTime);
-        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds='.$scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime);
+        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds='.$scheduleLockDuration, "--lockType='Small'"])->dailyAt($scheduleLockTime)->onOneServer();
+        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds='.$scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime)->onOneServer();
 
-        $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground();
-        $schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground();
-        $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground();
-        $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground();
+        $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
+        $schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
+        $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
+        $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
 
         //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
-        $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground();
+        $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         //}}}
 
 
