@@ -137,7 +137,7 @@ class CheckSchedulesMakingSituation extends Command
     {
         $key = self::unLockNotifiedKey($lockType);
         Redis::set($key, 1);
-        Redis::expire($key, 3600*3);
+        Redis::expire($key, 3600*3+1000);
 
         //{{{ 当全部都完成解锁后，延迟N分钟去进行扣费结果的检查和报告
         $unlockCount = 0;
