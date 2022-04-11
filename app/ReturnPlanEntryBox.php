@@ -198,4 +198,8 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
             $model->state = self::STATE_WAIT;
         });
     }
+
+    public function chargeItems(){
+        return [];
+    }
 }
