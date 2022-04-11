@@ -172,5 +172,19 @@ return [
                 'tries' => 1,
             ],
         ],
+
+        'local' => [
+            'supervisor-5' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1, //默认不重试,因为有危险。可以在确定能重试的task子类中指定重试。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+        ],
     ],
 ];
