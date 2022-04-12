@@ -178,7 +178,7 @@ return [
                 'connection' => 'redis',
                 'queue' => ['backend_task'],
                 'balance' => 'false',
-                'processes' => 1,
+                'processes' => 1, //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1, //默认不重试,因为有危险。可以在确定能重试的task子类中指定重试。
                 'delay' => 30,
                 'timeout' => 60,

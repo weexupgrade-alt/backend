@@ -26,7 +26,7 @@ class BackendTask extends Model implements Auditable
     protected $casts = [
         'targets' => 'array',
         'params' => 'array',
-        'failed_records' => 'array',
+        'failed_ids' => 'array',
     ];
 
 }

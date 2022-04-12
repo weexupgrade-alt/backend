@@ -12,6 +12,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use App\Traits\HasSnowflakePrimary;
@@ -103,6 +104,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'actions',
         'show_state',
     ];
+
+    public static function tryResetOrderModel(Builder $query, $id)
+    {
+        $row = \DB::table('outbound_orders')->where('id', $id)->first();
+
+        if ($row && $row->order_type == 'direct_order') {
+            $query->setModel((new DirectOrder()));
+        }
+    }
 
     protected function confirmToState()
     {

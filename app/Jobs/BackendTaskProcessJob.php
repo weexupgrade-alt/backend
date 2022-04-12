@@ -21,7 +21,7 @@ class BackendTaskProcessJob implements ShouldQueue
     /**
      * @var BackendTaskService
      */
-    protected $service;
+    //protected $service;
 
     /**
      * Create a new job instance.
@@ -41,16 +41,26 @@ class BackendTaskProcessJob implements ShouldQueue
      */
     public function handle()
     {
-        Helper::WriteLog(BackendTaskService::$logFile, 'Process job Start.');
-        $this->service = BackendTaskService::makeFromExisted($this->taskId);
-        $this->service->processJob($this->targetId);
+        Helper::WriteLog(BackendTaskService::$logFile, 'Process job Start: '.$this->taskId.'|'.$this->targetId);
+        $service = BackendTaskService::makeFromExisted($this->taskId);
+        $service->processJob($this->targetId);
     }
 
+    /**
+     * @param \Throwable $exception
+     * @throws \Exception
+     */
     public function failed(\Throwable $exception)
     {
         $errMsg = str_limit($exception, 3000);
-        Helper::WriteLog(BackendTaskService::$logFile, 'Process job Failed | '.$errMsg);
-        $this->service->dealFailedJobs($this->targetId, $exception->getMessage());
-        //TODO 看看是否需要throw exception
+        Helper::WriteLog(BackendTaskService::$logFile, 'Process job Failed: '.$this->taskId.'|'.$this->targetId.'| '.$errMsg);
+        try {
+            //$this->service->dealFailedJobs($this->targetId, $exception->getMessage());
+            $service = BackendTaskService::makeFromExisted($this->taskId);
+            $service->dealFailedJobs($this->targetId, $exception->getMessage());
+        }catch (\Exception $dealException) {
+            $dealExceptionMsg = str_limit($dealException, 3000);
+            Helper::WriteLog(BackendTaskService::$logFile, 'dealFailedJobs Error: '.$this->taskId.'|'.$this->targetId.'| '.$dealExceptionMsg);
+        }
     }
 }

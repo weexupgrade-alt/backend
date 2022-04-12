@@ -2,8 +2,8 @@
 
 namespace App\Services\BackendTask;
 
-use App\DirectOrder;
-use App\Exceptions\LogicException;
+use App\OutboundOrder;
+use App\User;
 
 class BTaskOutboundOrdersConfirm extends BackendTaskService
 {
@@ -11,47 +11,35 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected function initTargets(array $originTargets, $user, array $originParams) : array
+    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
     {
         $targets = [];
-        foreach ($originTargets as $orderId) {
-            $targets[$orderId] = [
+        foreach ($originTargets as $targetId) {
+            $targets[$targetId] = [
             ];
         }
         return [$targets, $originParams, count($targets)];
     }
 
-    protected function doJob($targetId, &$target)
+    protected function doJob($targetId, &$target) : int
     {
         $orderId = $targetId;
+        //TODO 上锁
 
-        //TODO 看看那个controller的findById， 确认是否要弄一个静态函数，而且放在哪个类里？
+        //必须限定当前用户
+        $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
 
-        protected function findById($id, $withTashed = false)
-    {
-        $query = clone $this->baseQuery;
+        //TODO 要测试一下这个tryResetOrderModel。在controller里面也要测试！！！！！
+        OutboundOrder::tryResetOrderModel($query, $orderId);
+        $order = $query->findOrFail($orderId);
 
-        if ($withTashed) {
-            $query = $query->withTrashed();
+        if (!$order->canRunEvent('confirm')) {
+            //如果当前状态不符合，证明该标的已不匹配该任务，应该算任务结束。
+            null;
+        }else {
+            $order->runEvent('confirm');
         }
 
-        $row = \DB::table('outbound_orders')->where('id', $id)->first();
-
-        if ($row && $row->order_type == 'direct_order') {
-            $query->setModel((new DirectOrder()));
-        }
-
-        return $query->find($id);
-    }
-
-        if (!$order) {
-            throw new LogicException('找不到订单' . $id);
-        }
-
-        if (!$order->shipping_channel_key) {
-            throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
-        }
-
-        $order->runEvent('confirm');
+        return 1;
     }
 }

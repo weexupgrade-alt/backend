@@ -10,6 +10,7 @@ use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
+use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
 use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
 use App\Services\ExcelReader\BulkOutboundOrderWayfairReader;
@@ -36,20 +37,15 @@ class OutboundOrdersController extends BaseController
         return $this->orderQuery()->find($id);
     }
 
-    public function index(Request $request)
+    protected function dealCommonQueries(Request $request, array $search, bool $isQueryWarehouse)
     {
-        //DB::enableQueryLog();
-
-        $search         = $request->all();
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
-        $exportExcel    = $request->input('exportExcel', false);
-        $ids            = $request->input('ids', null);
 
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search)
             ->where('is_mws', false);
 
-        if (!$exportExcel || ($exportExcel && !$ids)) {
+        if ($isQueryWarehouse) {
             $query->where('warehouse_id', $warehouseId);
         }
 
@@ -62,6 +58,21 @@ class OutboundOrdersController extends BaseController
         }
 
         $query->setEagerLoads([]);
+
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        //DB::enableQueryLog();
+        $search         = $request->all();
+        $exportExcel    = $request->input('exportExcel', false);
+        $ids            = $request->input('ids', null);
+        $isQueryWarehouse = false;
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $isQueryWarehouse = true;
+        }
+        $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
 
         if ($exportExcel) {
             if ($ids) {
@@ -92,6 +103,32 @@ class OutboundOrdersController extends BaseController
         }
 
         return $this->response($orders);
+    }
+
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws Exception
+     */
+    public function spreadBatchConfirm(Request $request)
+    {
+        $search         = $request->all();
+        $preCheck = $request->input('preCheck', false);
+        $isQueryWarehouse = true;
+        $search['search-equals-state'] = BulkOutboundOrder::STATE_DRAFT;
+        $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
+        $query->setEagerLoads([]);
+
+        if ($preCheck) { //只是获取可执行的单位的总数
+            $totalTargetNum = $query->count();
+        }else {
+            $originTargets = $query->pluck('id')->all();
+            //$service = BTaskOutboundOrdersConfirm::makeNew($originTargets, \Auth::user(), ['search'=>$search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+        }
+
+        return $this->response(['totalTargetNum'=>$totalTargetNum]);
     }
 
     public function remarkEdit($id)

@@ -13,7 +13,7 @@ class CreateBackendTaskTable extends Migration
      */
     public function up()
     {
-        Schema::table('backend_task', function (Blueprint $table) {
+        Schema::create('backend_task', function (Blueprint $table) {
             $table->bigInteger('id')->unsigned()->primary();
             $table->string('type', 64);
             $table->smallInteger('status');
