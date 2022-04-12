@@ -73,16 +73,18 @@ class Merge_6_Bulk_PutOnAt extends Command
                         }
                         $batchArray = [];
                         //依次执行上架和下载操作，即还原批次
-                        foreach ($inventoryLogs as $inventoryLog){
+                        foreach ($inventoryLogs as $index => $inventoryLog){
+                            $this->line("增减批次({$inventoryLog->id}) => $index / $logsCount");
                             $batchArray = $this->changeStorageCount($inventoryLog, $batchArray);
                         }
+                        $this->line("还原的批次为" . json_encode($batchArray));
                         if (count($batchArray) == 0){
                             $this->warn("还原的批次数量为0".json_encode($inventoryLogs));
                             continue;
                         }
                         $put_on_at = null;
-                        foreach ($batchArray as $batchItem){
-                            if ($batchItem['mounted_count'] == 0){
+                        foreach ($batchArray as $index => $batchItem){
+                            if ($batchItem['mounted_count'] == 0 && $index != count($batchArray) - 1 ){
                                 continue;
                             }
                             $put_on_at = $batchItem['created_at'];
@@ -106,7 +108,7 @@ class Merge_6_Bulk_PutOnAt extends Command
         }
     }
 
-    private function changeStorageCount(ModelLog $log, $batchArray)
+    private function changeStorageCount($log, $batchArray)
     {
         // 如果是上架，在为 batchArray 新增批次
         if ($log->addQuantity > 0) {
@@ -129,10 +131,14 @@ class Merge_6_Bulk_PutOnAt extends Command
             Helper::writeLog("merge_5_proccess", "在这条扣减库存之前，没有入库记录，无法追溯，跳过");
             return [];
         }
-        foreach ($batchArr as &$item){
+        foreach ($batchArr as $index => &$item){
+            if ($item['mounted_count'] == 0){
+                continue;
+            }
             $leftCount = $deduceQuantity  > $item['mounted_count'] ? $deduceQuantity - $item['mounted_count'] : 0;
             //当前批次剩余数量，如果不够扣，则为0了，继续扣下一批
             $item['mounted_count'] =  $deduceQuantity  > $item['mounted_count'] ? 0 : $item['mounted_count'] - $deduceQuantity;
+            $this->line("当前数量{$item['mounted_count']}：减去数量 {$deduceQuantity}, 剩余数量 {$leftCount}");
             if ($leftCount > 0){
                 $batchArr = $this->deduceCount($leftCount,$batchArr);
             }
