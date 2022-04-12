@@ -28,17 +28,19 @@ class Merge_5_Commodity extends Command
             dd("未有指定用户类型");
         }
 
-        $grey_users_id = \DB::connection('pg_grey')->table('users')->get()->pluck('id');
+        $grey_users_id = \DB::connection('pg_grey')->table('users')->get()->pluck('id')->toArray();
         $this->line("取到grey的用户是" . json_encode($grey_users_id));
 
-        $user_ids = User::where("state", $state)->whereNotIn('id', $grey_users_id)
+        $user_ids = \DB::table("users")->where("state",$state)
+            ->whereNotIn('id',$grey_users_id)
             ->orderBy('last_logged_at')->get()->pluck('id')->toArray();
 
-        foreach ($user_ids as $user_id) {
+        $count_user = count($user_ids);
+        foreach ($user_ids as $user_index => $user_id) {
 
             $this->log_data = "merge_5_data_" .$user_id;
 
-            \DB::transaction(function () use ($user_id) {
+            \DB::transaction(function () use ($count_user, $user_index, $user_id) {
                 $this->line("开始还原 {$user_id}");
                 /**
                  * 1 获取某个用户的全部商品
@@ -54,7 +56,7 @@ class Merge_5_Commodity extends Command
                     foreach ($warehouses as $warehouse) {
                         //判断商品是否还有库存(流通区+密集区)，如果没有库存则跳过
                         $totalCount = $commodity->rackCountByWarehouse($warehouse->id) + $commodity->stackCountByWarehouse($warehouse->id);
-                        $pos =  ($index + 1) . "/" . $total . " => ";
+                        $pos = "$user_index / $count_user => " . ($index + 1) . "/" . $total . " => ";
                         if ($totalCount == 0) {
                             $this->line($pos. "当前商品没有库存{$commodity->id}，无需还原");
                             continue;
