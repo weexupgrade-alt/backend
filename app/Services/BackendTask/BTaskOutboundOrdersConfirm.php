@@ -3,7 +3,6 @@
 namespace App\Services\BackendTask;
 
 use App\OutboundOrder;
-use App\User;
 
 class BTaskOutboundOrdersConfirm extends BackendTaskService
 {
@@ -13,12 +12,7 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
 
     protected function validAndInitData(array $originTargets, $user, array $originParams) : array
     {
-        $targets = [];
-        foreach ($originTargets as $targetId) {
-            $targets[$targetId] = [
-            ];
-        }
-        return [$targets, $originParams, count($targets)];
+        return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
     }
 
     protected function doJob($targetId, &$target) : int
@@ -28,12 +22,12 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
 
         //必须限定当前用户
         $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
-
         //TODO 要测试一下这个tryResetOrderModel。在controller里面也要测试！！！！！
         OutboundOrder::tryResetOrderModel($query, $orderId);
-        $order = $query->findOrFail($orderId);
+        $order = $query->find($orderId);
 
-        if (!$order->canRunEvent('confirm')) {
+        if (!$order || !$order->canRunEvent('confirm')) {
+            //TODO 需要测试这里的逻辑：当标的已和任务不匹配，算任务结束
             //如果当前状态不符合，证明该标的已不匹配该任务，应该算任务结束。
             null;
         }else {

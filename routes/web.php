@@ -135,6 +135,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::patch('outbound-orders/batch-confirm', 'OutboundOrdersController@batchConfirm')->name('home.outbound-orders.batch-confirm');
         Route::delete('outbound-orders/batch-delete', 'OutboundOrdersController@batchDelete')->name('home.outbound-orders.batch-delete');
         Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
+        Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
         Route::patch('outbound-orders/{id}/duplicate', 'OutboundOrdersController@duplicate')->name('home.outbound-orders.duplicate');
         Route::patch('outbound-orders/{id}/confirm', 'OutboundOrdersController@confirm')->name('home.outbound-orders.confirm');
         Route::patch('outbound-orders/{id}/cancel-confirm', 'OutboundOrdersController@cancelConfirm')->name('home.outbound-orders.cancel-confirm');
@@ -189,6 +190,8 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::post('messages/mark-as-read-by-ids', 'MessagesController@readall')->name('home.messages.read-all-new');
         Route::post('messages/read-all', 'MessagesController@readall')->name('home.messages.read-all');
         Route::resource('messages', 'MessagesController', ['as' => 'home']);
+
+        Route::resource('backend-task', 'BackendTaskController', ['as' => 'home']);
 
         Route::resource('warehouse-address', 'WarehouseAddressController', ['as' => 'home']);
         Route::patch('warehouse-address/set-default/{id}', 'WarehouseAddressController@setDefaultAddress')->name('home.warehouse-address.set-default');

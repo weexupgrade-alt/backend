@@ -26,25 +26,16 @@ abstract class BackendTaskService
      */
     protected $model;
 
-    protected static function types()
+    public static function types($specificType = null)
     {
         if(empty(static::$types)) {
             static::$types = config('backend_task.types');
         }
-        return static::$types;
-    }
 
-    public static function lists($userId)
-    {
-        $statusList = [
-            BackendTask::STATUS_INIT,
-            BackendTask::STATUS_PROCESSING,
-        ];
-        $ret = BackendTask::query()
-            ->where('user_id', $userId)
-            ->whereIn('status', $statusList)
-            ->get();
-        return $ret;
+        if ($specificType) {
+            return static::$types[$specificType];
+        }
+        return static::$types;
     }
 
     /**
@@ -97,7 +88,7 @@ abstract class BackendTaskService
         $predecessorQ->where('user_type', static::$userType);
         $predecessorQ->where('type', static::$type)
             ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
-            ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*72));
+            ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*120));
         if ($predecessorQ->first()) {
             throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
         }
@@ -119,8 +110,10 @@ abstract class BackendTaskService
             $model->status = BackendTask::STATUS_INIT;
             $model->targets = $targets;
             $model->params = $params;
-            $model->progress_current = 0;
             $model->progress_total = $progressTotal;
+            $model->progress_current = 0;
+            $model->succeed_num = 0;
+            $model->failed_ids = [];
             $model->save();
             $service->model = $model;
             Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: '.static::$type.'|'.$user->id.'|'.$model->id);
@@ -128,14 +121,6 @@ abstract class BackendTaskService
 
         return $service;
     }
-
-    /**
-     * @param array $originTargets
-     * @param $user
-     * @param array $originParams
-     * @return array 必须返回 [array $targets, array $params, int $progressTotal]
-     */
-    abstract protected function validAndInitData(array $originTargets, $user, array $originParams) : array;
 
     protected function __construct()
     {
@@ -150,6 +135,24 @@ abstract class BackendTaskService
         foreach ($this->model->targets as $targetId => $_v) {
             BackendTaskProcessJob::dispatch($this->model->id, $targetId)->onQueue('backend_task');
         }
+    }
+
+    /**
+     * @param array $originTargets
+     * @param $user
+     * @param array $originParams
+     * @return array 必须返回 [array $targets, array $params, int $progressTotal]
+     */
+    abstract protected function validAndInitData(array $originTargets, $user, array $originParams) : array;
+
+    protected function _defaultValidAndInitData(array $originTargets, $user, array $originParams)
+    {
+        $targets = [];
+        foreach ($originTargets as $targetId) {
+            $targets[$targetId] = [
+            ];
+        }
+        return [$targets, $originParams, count($targets)];
     }
 
     /**
@@ -178,7 +181,7 @@ abstract class BackendTaskService
 
         \DB::transaction(function () use($targetId) {
 
-            $progressPlus = $this->doJob($targetId, $target);
+            $succeedPlusNum = $this->doJob($targetId, $target);
             Helper::WriteLog(BackendTaskService::$logFile, 'Process job Succeed: '.$this->model->id.'|'.$targetId);
 
             $target['status'] = BackendTask::TARGET_STATUS_ENDED;
@@ -190,9 +193,9 @@ abstract class BackendTaskService
                 $this->model->failed_ids = $tmpFailedIds;
             }
 
-            $this->model->progress_current += $progressPlus;
+            $this->model->succeed_num += $succeedPlusNum;
 
-            $this->processedAfter();
+            $this->forwardProgress();
             $this->model->save();
         });
 
@@ -219,13 +222,14 @@ abstract class BackendTaskService
     /**
      * @param $targetId
      * @param $target
-     * @return int $progressPlus=进度加N
+     * @return int $succeedNum=成功数加N
      */
     abstract protected function doJob($targetId, &$target) : int;
 
-    protected function processedAfter()
+    protected function forwardProgress()
     {
         $now = Carbon::now();
+        $this->model->progress_current = $this->model->succeed_num + $this->model->failed_num;
         if ($this->model->progress_current >= $this->model->progress_total) {
             $this->model->status = BackendTask::STATUS_ENDED;
             $this->model->ended_at = $now;
@@ -249,14 +253,10 @@ abstract class BackendTaskService
         $failedIds[$targetId] = 1;
         $this->model->failed_ids = $failedIds;
 
-        $this->model->save();
-    }
+        //失败也照样算进度。
+        $this->forwardProgress();
 
-    public function isFinished()
-    {
-        $finished = false;
-        if ($this->model->status === BackendTask::STATUS_ENDED) $finished = true;
-        return $finished;
+        $this->model->save();
     }
 
     public function getTotalTargetNum()

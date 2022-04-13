@@ -10,6 +10,7 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
@@ -230,9 +231,6 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        //$request->merge(['preCheck'=>true]);
-        //return $this->spreadBatchConfirm($request);
-
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
         $isQueryWarehouse = false;
@@ -276,6 +274,11 @@ class OutboundOrdersController extends BaseController
     public function spreadBatchConfirm(Request $request)
     {
         return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersConfirm::class);
+    }
+
+    public function spreadBatchDelete(Request $request)
+    {
+        return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersDelete::class);
     }
 
     /**

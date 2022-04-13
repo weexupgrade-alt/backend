@@ -21,15 +21,17 @@ class CreateBackendTaskTable extends Migration
             $table->bigInteger('user_id')->unsigned()->nullable();
             $table->integer('progress_total', false, true);
             $table->integer('progress_current', false, true)->default(0);
+            $table->integer('succeed_num', false, true)->default(0);
+            $table->jsonb('failed_ids')->nullable();
             $table->jsonb('targets');
             $table->jsonb('params')->nullable();
-            $table->jsonb('failed_ids')->nullable();
             $table->timestamp('started_at')->nullable();
             $table->timestamp('ended_at')->nullable();
             $table->softDeletes();
             $table->timestamps();
             $table->index('type');
             $table->index('status');
+            $table->index('created_at');
             $table->index('started_at');
             $table->index('ended_at');
             $table->index(['user_id', 'user_type']);

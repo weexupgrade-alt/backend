@@ -64,7 +64,6 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        //DB::enableQueryLog();
         $search         = $request->all();
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
