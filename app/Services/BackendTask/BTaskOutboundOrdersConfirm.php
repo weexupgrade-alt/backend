@@ -2,13 +2,35 @@
 
 namespace App\Services\BackendTask;
 
+use App\Helper;
 use App\OutboundOrder;
+use Illuminate\Database\Eloquent\Builder;
 
 class BTaskOutboundOrdersConfirm extends BackendTaskService
 {
     CONST TYPE = 'outbound_orders_confirm';
 
     protected static $type = self::TYPE;
+
+    public static function validTargetsQuery(Builder $query)
+    {
+        $validated = false;
+        //如果没有选定草稿状态来生成任务，则抛错
+        $wheres = $query->getQuery()->wheres;
+        foreach ($wheres as $where) {
+            if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
+                if (OutboundOrder::STATE_DRAFT === $where["value"]) {
+                    $validated = true;
+                }
+                break;
+            }
+        }
+
+        if (true !== $validated) {
+            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:'.$query->toSql());
+            throw new \Exception('The Query is not validated to make a task.');
+        }
+    }
 
     protected function validAndInitData(array $originTargets, $user, array $originParams) : array
     {

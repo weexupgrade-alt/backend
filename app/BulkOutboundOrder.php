@@ -72,6 +72,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const CACHE_FIELD_TRACKINGS = 'cached_trackings';
     const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
+
+    public static function canNotDeleteStates()
+    {
+        return [
+            static::STATE_WAITING_FOR_TRACKING,
+            static::STATE_WAITING_FOR_SHIP,
+            static::STATE_UNCHARGED,
+            static::STATE_CHARGING,
+            static::STATE_FINISHED,
+        ];
+    }
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -284,13 +296,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function canDelete()
     {
-        return !in_array($this->state, [
-            static::STATE_WAITING_FOR_TRACKING,
-            static::STATE_WAITING_FOR_SHIP,
-            static::STATE_UNCHARGED,
-            static::STATE_CHARGING,
-            static::STATE_FINISHED,
-        ]);
+        return !in_array($this->state, static::canNotDeleteStates());
     }
 
     public function canExportSubox()

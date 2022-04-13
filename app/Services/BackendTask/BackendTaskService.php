@@ -8,6 +8,7 @@ use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
 use App\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 abstract class BackendTaskService
 {
@@ -26,7 +27,7 @@ abstract class BackendTaskService
      */
     protected $model;
 
-    public static function types($specificType = null)
+    final public static function types($specificType = null)
     {
         if(empty(static::$types)) {
             static::$types = config('backend_task.types');
@@ -37,6 +38,8 @@ abstract class BackendTaskService
         }
         return static::$types;
     }
+
+    abstract public static function validTargetsQuery(Builder $query);
 
     /**
      * @param $id
@@ -70,8 +73,10 @@ abstract class BackendTaskService
         }
         $originTotal = count($originTargets);
         if ($originTotal > static::$maxTargetsNum) {
-            //throw new \Exception('The number of targets exceed of the max limit num.'.$originTotal);
             throw new LogicException('当前可执行的标的数目为'.$originTotal.'，数目过大，请缩小筛选范围。');
+        }
+        if ($originTotal <= 0) {
+            throw new LogicException('当前可执行的标的数目为0。');
         }
 
         //TODO 上锁

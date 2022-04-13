@@ -2,6 +2,7 @@
 
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
 
 return [
     'types' => [
@@ -13,6 +14,12 @@ return [
             'class' => BTaskOutboundOrdersDelete::class,
             'name' => '跨页批量作废订单',
         ],
+
+        BTaskBulkOutboundOrdersDelete::TYPE => [
+            'class' => BTaskBulkOutboundOrdersDelete::class,
+            'name' => '跨页批量作废大宗订单',
+        ],
+
     ]
 ];
 

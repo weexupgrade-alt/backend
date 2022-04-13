@@ -273,12 +273,28 @@ class OutboundOrdersController extends BaseController
 
     public function spreadBatchConfirm(Request $request)
     {
-        return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersConfirm::class);
+        //只有草稿状态的订单可以确认。
+        //所以，如果用户选定了一个状态，但又不是草稿，那么只能返回0。（前端也应该判断是否出现按钮）
+        $currentState = $request->input('currentState');
+        if ($currentState && OutboundOrder::STATE_DRAFT !== $currentState) {
+            return $this->response(['totalTargetNum'=>0]);
+        }else {
+            //只选择草稿状态的订单
+            $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
+            return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersConfirm::class);
+        }
     }
 
     public function spreadBatchDelete(Request $request)
     {
-        return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersDelete::class);
+        //只有某些状态的订单可以作废。
+        //如果用户没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
+        $currentState = $request->input('currentState');
+        if (!$currentState || !in_array($currentState, OutboundOrder::canDeleteStates())) {
+            return $this->response(['totalTargetNum'=>0]);
+        }else {
+            return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersDelete::class);
+        }
     }
 
     /**
@@ -292,9 +308,10 @@ class OutboundOrdersController extends BaseController
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
         $isQueryWarehouse = true;
-        $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
         list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
         $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
 
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();

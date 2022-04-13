@@ -114,6 +114,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    public static function canDeleteStates()
+    {
+        return [
+            static::STATE_DRAFT,
+            static::STATE_WAITING_FOR_SORT,
+            static::STATE_SORTING,
+            static::STATE_SORTED,
+        ];
+    }
+
     protected function confirmToState()
     {
         return static::STATE_WAITING_FOR_SORT;
@@ -330,12 +340,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function scopeCanDeleted($query)
     {
-        return $query->whereIn('state', [
-            static::STATE_DRAFT,
-            static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-            static::STATE_SORTED,
-        ]);
+        return $query->whereIn('state', static::canDeleteStates());
     }
 
     public function scopeDecideTrashed($query)
@@ -368,12 +373,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function canDelete()
     {
-        return in_array($this->state, [
-            static::STATE_DRAFT,
-            static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-            static::STATE_SORTED,
-        ]) && is_null($this->deleted_at);
+        return in_array($this->state, static::canDeleteStates()) && is_null($this->deleted_at);
     }
 
     public function hasScanOrderAt()

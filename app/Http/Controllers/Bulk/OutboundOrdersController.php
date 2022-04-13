@@ -10,7 +10,7 @@ use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
-use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
 use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
 use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
 use App\Services\ExcelReader\BulkOutboundOrderWayfairReader;
@@ -104,25 +104,54 @@ class OutboundOrdersController extends BaseController
         return $this->response($orders);
     }
 
+    public function spreadBatchConfirm(Request $request)
+    {
+        //只有草稿状态的订单可以确认。
+        //所以，如果用户选定了一个状态，但又不是草稿，那么只能返回0。（前端也应该判断是否出现按钮）
+        $currentState = $request->input('search-equals-state');
+        if ($currentState && BulkOutboundOrder::STATE_DRAFT !== $currentState) {
+            return $this->response(['totalTargetNum'=>0]);
+        }else {
+            //只选择草稿状态的订单
+            $request->merge(['search-equals-state' => BulkOutboundOrder::STATE_DRAFT]);
+            //return $this->_spreadBatchCommonDeal($request, xxxx::class);
+        }
+    }
+
+    public function spreadBatchDelete(Request $request)
+    {
+        //只有某些状态的订单可以作废。
+        //如果用户没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
+        $currentState = $request->input('search-equals-state');
+        if (!$currentState || in_array($currentState, BulkOutboundOrder::canNotDeleteStates())) { //注意是canNot的状态
+            return $this->response(['totalTargetNum'=>0]);
+        }else {
+            return $this->_spreadBatchCommonDeal($request, BTaskBulkOutboundOrdersDelete::class);
+        }
+    }
+
     /**
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      * @throws Exception
      */
-    public function spreadBatchConfirm(Request $request)
+    public function _spreadBatchCommonDeal(Request $request, $serviceClass)
     {
-        $search         = $request->all();
         $preCheck = $request->input('preCheck', true);
+        $search = $request->all();
         $isQueryWarehouse = true;
-        $search['search-equals-state'] = BulkOutboundOrder::STATE_DRAFT;
         $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
         $query->setEagerLoads([]);
 
+        $serviceClass::validTargetsQuery($query);
+
         if ($preCheck) { //只是获取可执行的单位的总数
             $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
         }else {
             $originTargets = $query->pluck('id')->all();
-            //$service = BTaskOutboundOrdersConfirm::makeNew($originTargets, \Auth::user(), ['search'=>$search]);
+            $service = $serviceClass::makeNew($originTargets, \Auth::user(), ['search'=>$search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
         }
