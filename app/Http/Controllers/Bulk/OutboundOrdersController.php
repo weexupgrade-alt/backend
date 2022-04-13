@@ -112,7 +112,7 @@ class OutboundOrdersController extends BaseController
     public function spreadBatchConfirm(Request $request)
     {
         $search         = $request->all();
-        $preCheck = $request->input('preCheck', false);
+        $preCheck = $request->input('preCheck', true);
         $isQueryWarehouse = true;
         $search['search-equals-state'] = BulkOutboundOrder::STATE_DRAFT;
         $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);

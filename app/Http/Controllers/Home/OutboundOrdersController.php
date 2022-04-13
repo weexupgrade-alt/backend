@@ -289,7 +289,7 @@ class OutboundOrdersController extends BaseController
      */
     protected function _spreadBatchCommonDeal(Request $request, $serviceClass)
     {
-        $preCheck = $request->input('preCheck', false);
+        $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
         $isQueryWarehouse = true;
         $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
