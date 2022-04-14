@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\BackendTask\BackendTaskService;
 use Illuminate\Bus\Queueable;
@@ -17,11 +18,6 @@ class BackendTaskProcessJob implements ShouldQueue
     protected $taskId;
 
     protected $targetId;
-
-    /**
-     * @var BackendTaskService
-     */
-    //protected $service;
 
     /**
      * Create a new job instance.
@@ -52,7 +48,11 @@ class BackendTaskProcessJob implements ShouldQueue
      */
     public function failed(\Throwable $exception)
     {
-        $errMsg = str_limit($exception, 3000);
+        if ($exception instanceof LogicException) {
+            $errMsg = $exception->getMessage() . '|' .$exception->getFile() . '|'. $exception->getLine();
+        }else {
+            $errMsg = str_limit($exception, 3000);
+        }
         Helper::WriteLog(BackendTaskService::$logFile, 'Process job Failed: '.$this->taskId.'|'.$this->targetId.'| '.$errMsg);
         $service = BackendTaskService::makeFromExisted($this->taskId);
         $service->dealFailedJobs($this->targetId, $exception->getMessage());

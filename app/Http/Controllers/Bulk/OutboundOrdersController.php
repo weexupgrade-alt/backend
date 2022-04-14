@@ -10,6 +10,7 @@ use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
 use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
 use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
@@ -114,7 +115,7 @@ class OutboundOrdersController extends BaseController
         }else {
             //只选择草稿状态的订单
             $request->merge(['search-equals-state' => BulkOutboundOrder::STATE_DRAFT]);
-            //return $this->_spreadBatchCommonDeal($request, xxxx::class);
+            return $this->_spreadBatchCommonDeal($request, BTaskBulkOutboundOrdersConfirm::class);
         }
     }
 
@@ -352,18 +353,7 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
-                if (in_array($order->type, BulkOutboundOrder::confirmToShipStates())) {
-                    $order->runEvent('waiting_for_ship_confirm');
-                } else if ($order->canTransport()) {
-                    $order->runEvent('waiting_for_packing_slip_confirm');
-                } else {
-                    if ($order->noAutoSubBox()) {
-                        $order->runEvent('no_sub_box_confirm');
-                    } else {
-                        $order->runEvent('confirm');
-                    }
-                }
-
+                $order->decideAndDoConfirm(); //在函数里，判断各种情况
                 $message = '确认成功';
             }
 

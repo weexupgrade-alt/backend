@@ -520,6 +520,24 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return $actions;
     }
 
+    /**
+     * @throws
+     */
+    public function decideAndDoConfirm()
+    {
+        if (in_array($this->type, static::confirmToShipStates())) {
+            $this->runEvent('waiting_for_ship_confirm');
+        } else if ($this->canTransport()) {
+            $this->runEvent('waiting_for_packing_slip_confirm');
+        } else {
+            if ($this->noAutoSubBox()) {
+                $this->runEvent('no_sub_box_confirm');
+            } else {
+                $this->runEvent('confirm');
+            }
+        }
+    }
+
     public function calUsed($packages, $volume)
     {
         foreach ($packages as $package) {
