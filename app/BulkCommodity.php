@@ -293,10 +293,6 @@ class BulkCommodity extends Commodity implements Auditable
                 $warehouseId = $entryError->storageBox->container->warehouse_id;
                 $errorCommodity = static::query()
                     ->where('barCode', $this->barCode)
-                    ->where(
-                        'warehouse_id',
-                        $entryError->storageBox->container->warehouse_id
-                    )
                     ->first();
 
                 $warehouseBox = BulkWarehouseBox::build(
