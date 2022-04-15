@@ -30,6 +30,8 @@ use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
 use App\Console\Commands\MainSplit\Split0;
+use App\Console\Commands\MergeToMain\Merge_5_Commodity;
+use App\Console\Commands\MergeToMain\Merge_6_Bulk_PutOnAt;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -124,6 +126,9 @@ class Kernel extends ConsoleKernel
         Splite3::class,
         Splite4::class,
         Splite5::class,
+
+        Merge_5_Commodity::class,
+        Merge_6_Bulk_PutOnAt::class,
     ];
 
     /**
