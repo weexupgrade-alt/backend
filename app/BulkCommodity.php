@@ -291,9 +291,9 @@ class BulkCommodity extends Commodity implements Auditable
             foreach ($entryErrors as $entryError) {
                 // 异常货物同tracking所占储位对应的产品，该异常货物上架后就放该储位该tracking下
                 $warehouseId = $entryError->storageBox->container->warehouse_id;
-                $errorCommodity = static::query()
-                    ->where('barCode', $this->barCode)
-                    ->first();
+                $errorCommodity = static::query()->where('barCode', $this->barCode)->first();
+
+                if (!$errorCommodity) continue;
 
                 $warehouseBox = BulkWarehouseBox::build(
                     [
