@@ -23,20 +23,19 @@ class ReturnPlanEntryErrorsController extends BaseController
 
         $errorsQuery = ReturnPlanEntryError::query();
 
+        if ($warehouseId) {
+            $errorsQuery->join('return_plan_entry_boxes', 'return_plan_entry_errors.tracking', '=', 'return_plan_entry_boxes.trackingNumber')
+                ->join('return_plan_entries', 'return_plan_entry_boxes.entry_id', '=', 'return_plan_entries.id')
+                ->where('return_plan_entries.warehouse_id', $warehouseId);
+        }
+
         if ($queryTrackingNo) {
-            $errorsQuery->where('tracking', $queryTrackingNo);
+            $errorsQuery->where('return_plan_entry_errors.tracking', $queryTrackingNo);
         }
 
         if ($queryUserId) {
-            $errorsQuery->where('user_id', $queryUserId);
+            $errorsQuery->where('return_plan_entry_errors.user_id', $queryUserId);
         }
-
-        if ($warehouseId) {
-            $errorsQuery->join('return_plan_entry_boxes', 'return_plan_entry_errors.tracking', '=', 'return_plan_entry_boxes.trackingNumber')
-                        ->join('return_plan_entries', 'return_plan_entry_boxes.entry_id', '=', 'return_plan_entries.id')
-                        ->where('return_plan_entries.warehouse_id', $warehouseId);
-        }
-
 
         $startDate = null;
         $endDate = null;
@@ -51,10 +50,10 @@ class ReturnPlanEntryErrorsController extends BaseController
         $errors = $errorsQuery->select('return_plan_entry_errors.*')->orderBy('return_plan_entry_errors.created_at', 'desc')
             ->paginate(request('perPage', 20));
 
-            $errors->transform(function ($value) use ($warehouseId) {
-                $value->warehouse_id =$warehouseId;
-                return $value;
-            });
+        $errors->transform(function ($value) use ($warehouseId) {
+            $value->warehouse_id = $warehouseId;
+            return $value;
+        });
 
         return $this->response($errors);
     }
@@ -87,7 +86,8 @@ class ReturnPlanEntryErrorsController extends BaseController
         return $this->response($error);
     }
 
-    public function destroy($id){
+    public function destroy($id)
+    {
         $error = ReturnPlanEntryError::query()->find($id);
         if (!$error) {
             return $this->response([], '记录不存在', 400);
