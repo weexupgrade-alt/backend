@@ -5,7 +5,7 @@ namespace App\Services\ExcelReader;
 use App\BulkCommodity;
 use App\Warehouse;
 use App\ReturnPlanEntry;
-use LogicException;
+use App\Exceptions\LogicException;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;

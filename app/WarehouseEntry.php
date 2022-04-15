@@ -8,7 +8,7 @@ use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
-use LogicException;
+use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntry extends AppModel implements Auditable

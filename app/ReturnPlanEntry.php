@@ -7,7 +7,7 @@ use App\Traits\HasPriceTable;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
-use LogicException;
+use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntry extends WarehouseEntry implements Auditable
@@ -438,7 +438,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
                 return $entry;
             } catch (\Exception $ex) {
-                throw new \Exception($ex->getMessage());
+                throw new LogicException($ex->getMessage());
             }
         });
     }

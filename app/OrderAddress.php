@@ -4,7 +4,7 @@ namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
-use LogicException;
+use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class OrderAddress extends Model implements Auditable

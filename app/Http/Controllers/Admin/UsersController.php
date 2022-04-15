@@ -7,7 +7,7 @@ use App\AdminUser;
 use App\User;
 use Illuminate\Http\Request;
 use Auth;
-use LogicException;
+use App\Exceptions\LogicException;
 
 class UsersController extends BaseController
 {

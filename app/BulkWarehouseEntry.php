@@ -6,7 +6,7 @@ use App\Services\Inventory\AssignWarehouse;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
 use App\Traits\HasSnowflakePrimary;
-use LogicException;
+use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable

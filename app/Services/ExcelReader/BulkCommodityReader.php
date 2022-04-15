@@ -3,7 +3,7 @@
 namespace App\Services\ExcelReader;
 
 use App\BulkCommodity;
-use LogicException;
+use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
