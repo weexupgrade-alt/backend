@@ -53,9 +53,10 @@ class BackendTaskProcessJob implements ShouldQueue
         }else {
             $errMsg = str_limit($exception, 3000);
         }
-        Helper::WriteLog(BackendTaskService::$logFile, 'Process job Failed: '.$this->taskId.'|'.$this->targetId.'| '.$errMsg);
+        $errId = 'ERROR_'.$this->taskId.'_'.$this->targetId; //用来根据target来搜索错误日志，如果有投诉等需要的话.
+        Helper::WriteLog(BackendTaskService::$logFile, 'Process job Failed: |'.$errId.'|'.$errMsg);
         $service = BackendTaskService::makeFromExisted($this->taskId);
-        $service->dealFailedJobs($this->targetId, $exception->getMessage());
+        $service->dealFailedJobs($this->targetId, $exception);
         /*try {
             //$this->service->dealFailedJobs($this->targetId, $exception->getMessage());
             $service = BackendTaskService::makeFromExisted($this->taskId);

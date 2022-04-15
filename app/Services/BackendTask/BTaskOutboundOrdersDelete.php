@@ -2,6 +2,7 @@
 
 namespace App\Services\BackendTask;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,9 +47,11 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
         $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
         $order = $query->canDeleted()->find($orderId);
 
-        if (!$order || !$order->canDelete()) {
-            //如果当前状态不符合，证明该标的已不匹配该任务，应该算任务结束。
+        if (!$order) {
+            //算任务结束。
             null;
+        }else if (!$order->canDelete()) {
+            throw new LogicException('该订单的当前状态已不允许删除。');
         }else {
             $order->delete();
         }

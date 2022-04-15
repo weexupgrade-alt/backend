@@ -108,10 +108,9 @@ class OutboundOrdersController extends BaseController
     public function spreadBatchConfirm(Request $request)
     {
         //只有草稿状态的订单可以确认。
-        //所以，如果用户选定了一个状态，但又不是草稿，那么只能返回0。（前端也应该判断是否出现按钮）
         $currentState = $request->input('search-equals-state');
-        if ($currentState && BulkOutboundOrder::STATE_DRAFT !== $currentState) {
-            return $this->response(['totalTargetNum'=>0]);
+        if (!$currentState || BulkOutboundOrder::STATE_DRAFT !== $currentState) {
+            throw new LogicException('请先选择合适的状态。');
         }else {
             //只选择草稿状态的订单
             $request->merge(['search-equals-state' => BulkOutboundOrder::STATE_DRAFT]);
@@ -125,7 +124,7 @@ class OutboundOrdersController extends BaseController
         //如果用户没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
         $currentState = $request->input('search-equals-state');
         if (!$currentState || in_array($currentState, BulkOutboundOrder::canNotDeleteStates())) { //注意是canNot的状态
-            return $this->response(['totalTargetNum'=>0]);
+            throw new LogicException('请先选择合适的状态。');
         }else {
             return $this->_spreadBatchCommonDeal($request, BTaskBulkOutboundOrdersDelete::class);
         }

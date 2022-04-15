@@ -2,6 +2,7 @@
 
 namespace App\Services\BackendTask;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,14 +45,11 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
 
         //必须限定当前用户
         $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
-        //TODO 要测试一下这个tryResetOrderModel。在controller里面也要测试！！！！！
         OutboundOrder::tryResetOrderModel($query, $orderId);
         $order = $query->find($orderId);
 
-        if (!$order || !$order->canRunEvent('confirm')) {
-            //TODO 需要测试这里的逻辑：当标的已和任务不匹配，算任务结束
-            //如果当前状态不符合，证明该标的已不匹配该任务，应该算任务结束。
-            null;
+        if (!$order) {
+            throw new LogicException('该订单已被删除。');
         }else {
             $order->runEvent('confirm');
         }

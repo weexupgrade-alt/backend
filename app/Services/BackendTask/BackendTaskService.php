@@ -242,7 +242,7 @@ abstract class BackendTaskService
         }
     }
 
-    public function dealFailedJobs($targetId, $errMsg)
+    public function dealFailedJobs($targetId, \Throwable $exception)
     {
         $target = $this->model->targets[$targetId];
         if (BackendTask::TARGET_STATUS_ENDED == $target['status']) {
@@ -252,7 +252,10 @@ abstract class BackendTaskService
         $this->trySaveTaskStarted();
 
         $target['status'] = BackendTask::TARGET_STATUS_FAILED;
-        $target['error'] = str_limit($errMsg, 500);
+        try {
+            $target['error'] = str_limit($exception->getMessage(), 500);
+            $target['errLine'] = $exception->getLine();
+        }catch (\Exception  $te) {}
         $this->updateTarget($targetId, $target);
 
         $failedIds = $this->model->failed_ids;
