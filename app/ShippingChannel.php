@@ -388,6 +388,8 @@ class ShippingChannel
             $orderWeight = $this->gToKg($orderWeightInG);
         } elseif ($unit == 'g') {
             $orderWeight = $orderWeightInG;
+        } else {
+            throw new LogicException("Unknown price table unit.");
         }
 
         return $orderWeight;
@@ -411,6 +413,8 @@ class ShippingChannel
             $volumeWeight = $this->gToOz($volumeWeight);
         } elseif ($unit == 'kg') {
             $volumeWeight = $this->gToKg($volumeWeight);
+        } else {
+            throw new LogicException("Unknown price table unit.");
         }
 
         return $volumeWeight;
