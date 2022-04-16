@@ -147,6 +147,7 @@ class ShippingChannel
         return $api->extraPrice($apiParams, $withOverResults);
     }
 
+    // 带有附加费逻辑的偏远地区邮编检查，命中后返回偏远地区附加费；
     public function getRemoteExtraPrice($customPostalCode)
     {
         $remoteExtraTable = $this->getAttribute('remote_extra_table');
@@ -163,6 +164,7 @@ class ShippingChannel
         return $remoteExtraPrice[$zone];
     }
 
+    // 无后续计费逻辑的偏远地区邮编检查，返回是否为偏远地区；
     public function isRemoteZone($customPostalCode)
     {
         if ($this->getAttribute('use_remote_zone') != 'true') {
@@ -480,8 +482,15 @@ class ShippingChannel
         // 二维数组转一维,并给定特殊的键，并排序
         $zoneATable = array_flip(array_column($zoneTable, 'zonea'));
         $zoneBTable = array_flip(array_column($zoneTable, 'zoneb'));
+        $mountainousTable = array_flip(array_column($zoneTable, 'mountainous'));
+        $alaskaTable = array_flip(array_column($zoneTable, 'alaska'));
+        $hawaiiTable = array_flip(array_column($zoneTable, 'hawaii'));
+
         unset($zoneATable['']);
         unset($zoneBTable['']);
+        unset($mountainousTable['']);
+        unset($alaskaTable['']);
+        unset($hawaiiTable['']);
 
         array_walk($zoneATable, function (&$value) {
             $value = 'zonea';
@@ -489,7 +498,17 @@ class ShippingChannel
         array_walk($zoneBTable, function (&$value) {
             $value = 'zoneb';
         });
-        $zoneTable = $zoneATable + $zoneBTable;
+        array_walk($mountainousTable, function (&$value) {
+            $value = 'mountainous';
+        });
+        array_walk($alaskaTable, function (&$value) {
+            $value = 'alaska';
+        });
+        array_walk($hawaiiTable, function (&$value) {
+            $value = 'hawaii';
+        });
+
+        $zoneTable = $zoneATable + $zoneBTable + $mountainousTable + $alaskaTable + $hawaiiTable;
 
         $zoneCodeTable = array_keys($zoneTable);
         if (($key = array_search($shortPostalCode, $zoneCodeTable)) !== false) {
