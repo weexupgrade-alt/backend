@@ -384,6 +384,8 @@ class ShippingChannel
             $orderWeight = $this->gToLb($orderWeightInG);
         } elseif ($unit == 'oz') {
             $orderWeight = $this->gToOz($orderWeightInG);
+        } elseif ($unit == 'kg') {
+            $orderWeight = $this->gToKg($orderWeightInG);
         } elseif ($unit == 'g') {
             $orderWeight = $orderWeightInG;
         }
@@ -407,29 +409,26 @@ class ShippingChannel
             $volumeWeight = $this->gToLb($volumeWeight);
         } elseif ($unit == 'oz') {
             $volumeWeight = $this->gToOz($volumeWeight);
+        } elseif ($unit == 'kg') {
+            $volumeWeight = $this->gToKg($volumeWeight);
         }
 
         return $volumeWeight;
     }
 
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     */
     protected function gToLb($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
     }
 
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     */
     protected function gToOz($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+    }
+
+    protected function gToKg($weight)
+    {
+        return (new WeightConverter($weight, 'g'))->getWeightInUnit('kg');
     }
 
     /**
