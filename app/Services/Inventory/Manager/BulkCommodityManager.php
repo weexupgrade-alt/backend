@@ -30,7 +30,6 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
 

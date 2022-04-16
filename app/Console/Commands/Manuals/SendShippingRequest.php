@@ -12,7 +12,7 @@ use App\Services\Sales\WayfairService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use League\Csv\Reader;
-use LogicException;
+use App\Exceptions\LogicException;
 
 class SendShippingRequest extends Command
 {

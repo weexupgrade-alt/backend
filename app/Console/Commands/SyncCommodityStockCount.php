@@ -74,7 +74,8 @@ class SyncCommodityStockCount extends Command
 
                     Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $warehouse_id, $commodity_id, $stockCount);
 
-                    Helper::WriteLog('cache_commodity_stock_count', CommodityWarehouse::CACHE_STOCK_COUNT_NAME . "-{$warehouse_id}, {$commodity_id}, {$stockCount}, {$usage_count}");
+                    // TODO 日志量过于巨大，待优化
+                    // Helper::WriteLog('cache_commodity_stock_count', CommodityWarehouse::CACHE_STOCK_COUNT_NAME . "-{$warehouse_id}, {$commodity_id}, {$stockCount}, {$usage_count}");
                 }
             }
         });

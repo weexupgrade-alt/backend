@@ -57,8 +57,7 @@ class ScanOrderController extends BaseController
     public function batchCharge(Request $request)
     {
         $ids = $request->json('ids');
-        $from_scan  = $request->json('is_from_scan',0);
-
+        $from_scan  = $request->json('is_from_scan', 0);
         $res = [
             'success' => 0,
             'fail' => 0
@@ -66,7 +65,7 @@ class ScanOrderController extends BaseController
 
         foreach ($ids as $id) {
             $order = OutboundOrder::find($id);
-            if (empty($order) && $from_scan == 1){ //扫描页面可能提交两个数据源的订单，如果找不到，跳过
+            if (empty($order) && $from_scan == 1) { //扫描页面可能提交两个数据源的订单，如果找不到，跳过
                 continue;
             }
             try {
@@ -79,7 +78,7 @@ class ScanOrderController extends BaseController
 
         foreach ($ids as $id) {
             $order = OutboundOrder::find($id);
-            if (empty($order) && $from_scan == 1){  //扫描页面可能有两个数据源的订单，如果找不到，跳过
+            if (empty($order) && $from_scan == 1) {  //扫描页面可能有两个数据源的订单，如果找不到，跳过
                 continue;
             }
             $this->sendWeChatTpl($order);
@@ -112,11 +111,11 @@ class ScanOrderController extends BaseController
             $actualLength = $actualWidth = $actualHeight = null;
         }
         // 长边取最长边
-        $maxLength = max($actualLength,$actualWidth,$actualHeight);
+        $maxLength = max($actualLength, $actualWidth, $actualHeight);
         if ($actualLength != $maxLength) {
-            $scanParams = [$actualLength,$actualWidth,$actualHeight];
+            $scanParams = [$actualLength, $actualWidth, $actualHeight];
             rsort($scanParams);
-            list($actualLength,$actualWidth,$actualHeight) = $scanParams;
+            list($actualLength, $actualWidth, $actualHeight) = $scanParams;
         }
 
         if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {

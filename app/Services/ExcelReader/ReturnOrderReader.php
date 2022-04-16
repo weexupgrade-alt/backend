@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Warehouse;
 use App\ReturnOrder;
 use App\ShippingChannel;
-use LogicException;
+use App\Exceptions\LogicException;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;

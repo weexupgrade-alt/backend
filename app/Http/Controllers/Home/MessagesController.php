@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use Illuminate\Http\Request;
-use LogicException;
+use App\Exceptions\LogicException;
 
 class MessagesController extends BaseController
 {

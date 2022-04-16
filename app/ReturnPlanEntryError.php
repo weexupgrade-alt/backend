@@ -156,14 +156,10 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         \DB::transaction(function () {
             try {
-                $commodity = BulkCommodity::where(
-                    'barCode',
-                    $this->barcode
-                )->first();
+                $commodity = BulkCommodity::where('barCode', $this->barcode)->where('user_id', $this->user_id)->first();
+
                 if (!is_null($commodity)) {
-                    throw new LogicException(
-                        $this->barcode . " 正常产品，无法弃置"
-                    );
+                    throw new LogicException($this->barcode . " 正常产品，无法弃置");
                 }
 
                 $this->state = static::STATE_DISCARDED;

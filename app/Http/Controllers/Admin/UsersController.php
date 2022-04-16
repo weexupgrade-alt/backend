@@ -7,6 +7,7 @@ use App\AdminUser;
 use App\User;
 use Illuminate\Http\Request;
 use Auth;
+use App\Exceptions\LogicException;
 
 class UsersController extends BaseController
 {
@@ -132,6 +133,12 @@ class UsersController extends BaseController
 
     public function update(User $user, Request $request)
     {
+        // TODO 20220326 限制修改在灰度内的用户信息
+        $greyUsers = [81197, 81473, 82286, 82294, 82536];
+        if (in_array($user->id, $greyUsers)) {
+            throw new LogicException("Users in grey, can't update.");
+        }
+
         $this->validate($request, [
             'credit' => 'numeric'
         ]);

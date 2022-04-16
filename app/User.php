@@ -229,9 +229,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     {
         $user = User::find($id);
 
-        if (!$user) return false;
-
-        if ($user->state == $state) {
+        if (!$user || $user->state == $state) {
             return false;
         }
 
