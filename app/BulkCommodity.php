@@ -274,7 +274,11 @@ class BulkCommodity extends Commodity implements Auditable
                 InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY
             );
             $inventoryManager->setCommodity($commonCommodity);
-            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
+            $inventoryManager->setExternalData([
+                'warehouse_id' => $warehouseId,
+                // storage_count 大于 change_count，则忽略mounted_count的值
+                'ignore_mounted_count' => ($changeCount <= $this->storageCountByWarehouseId($warehouseId))
+            ]);
             $inventoryManager->doInventory();
 
             // 保存价目明细

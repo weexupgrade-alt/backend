@@ -98,7 +98,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         //通知dispatch service释放储位
         $service = app('dispatch_service');
-        $service->bulkStorageTouch($this->id,$this->warehouse_id,$this->container_id);
+        $service->bulkStorageTouch($this->id, $this->warehouse_id, $this->container_id);
     }
 
     // 尝试占用储位
@@ -147,7 +147,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         ]);
     }
 
-    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null, $useOtherAttributeName = false)
+    public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null, $useOtherAttributeName = false, $ignoreMountedEmpty = false)
     {
         $items = collect([]);
 
@@ -167,9 +167,16 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->select('bulk_storage_box_items.*', $selectSpecific1, 'bulk_warehouse_storages.source', 'bulk_storage_boxes.tracking_no as box_tracking_no')
             ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
             ->where('commodity_id', $commodityId)
-            ->where('mounted_count', '>', 0)
-            ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc')
-            ->orderBy('bulk_storage_box_items.put_on_at', 'asc');
+            ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc');
+
+        if ($ignoreMountedEmpty === false) {
+            // 默认只从该产品还有库存的储位批次中，按先进先出原则取
+            $query = $query->where('mounted_count', '>', 0)->orderBy('bulk_storage_box_items.put_on_at', 'asc');
+        } else {
+            // 强制忽略该产品是否有库存，取最后一次上架的批次
+            $query = $query->orderBy('bulk_storage_box_items.put_on_at', 'desc');
+        }
+
 
         // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
         if ($pickBefore) {
