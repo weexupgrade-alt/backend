@@ -15,19 +15,21 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
 
     public static function validTargetsQuery(Builder $query)
     {
-        $validated = false;
+        $validatedState = false;
+        $validatedWarehouse = false;
 
         $wheres = $query->getQuery()->wheres;
         foreach ($wheres as $where) {
             if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
                 if (in_array($where["value"], OutboundOrder::canDeleteStates())) {
-                    $validated = true;
+                    $validatedState = true;
                 }
-                break;
+            }else if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
+                $validatedWarehouse = true;
             }
         }
 
-        if (true !== $validated) {
+        if (true !== $validatedState || true !== $validatedWarehouse) {
             Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:'.$query->toSql());
             throw new \Exception('The Query is not validated to make a task.');
         }
@@ -48,8 +50,7 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
         $order = $query->canDeleted()->find($orderId);
 
         if (!$order) {
-            //算任务结束。
-            null;
+            throw new LogicException('该订单的当前状态已不允许删除。');
         }else if (!$order->canDelete()) {
             throw new LogicException('该订单的当前状态已不允许删除。');
         }else {

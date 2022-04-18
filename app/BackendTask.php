@@ -102,23 +102,4 @@ class BackendTask extends Model implements Auditable
         return count($this->failed_ids);
     }
 
-    /*public static function decoratedTask(BackendTask $task)
-    {
-        $ret = [];
-        $ret['type'] = $task->type;
-        $ret['name'] = static::decoratedName($task);
-        $ret['status'] = $task->status;
-        $ret['statusName'] = static::$statuses[$task->status]['name'];
-        $ret['user_id'] = $task->user_id;
-        $ret['progress_total'] = $task->progress_total;
-        $ret['progress_current'] = $task->progress_current;
-        $ret['succeed_num'] = $task->succeed_num;
-        $ret['failed_num'] = count($task->failed_ids);
-        $ret['created_at'] = $task->created_at;
-        $ret['started_at'] = $task->started_at;
-        $ret['ended_at'] = $task->ended_at;
-
-        return $ret;
-    }*/
-
 }

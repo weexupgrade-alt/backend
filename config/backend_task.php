@@ -2,8 +2,10 @@
 
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 
 return [
     'types' => [
@@ -16,6 +18,11 @@ return [
             'name' => '跨页批量作废订单',
         ],
 
+        BTaskAdminOutboundOrdersDelete::TYPE => [
+            'class' => BTaskAdminOutboundOrdersDelete::class,
+            'name' => '跨页批量作废订单',
+        ],
+
         BTaskBulkOutboundOrdersConfirm::TYPE => [
             'class' => BTaskBulkOutboundOrdersConfirm::class,
             'name' => '跨页批量确认大宗订单',
@@ -25,6 +32,17 @@ return [
             'name' => '跨页批量作废大宗订单',
         ],
 
-    ]
+        BTaskAdminBulkOutboundOrdersDelete::TYPE => [
+            'class' => BTaskAdminBulkOutboundOrdersDelete::class,
+            'name' => '跨页批量作废大宗订单',
+        ],
+
+    ],
+
+    //类型间的排他配置
+    'exclusiveTypeGroups' => [
+        [BTaskOutboundOrdersConfirm::TYPE, BTaskOutboundOrdersDelete::TYPE],
+        [BTaskBulkOutboundOrdersConfirm::TYPE, BTaskBulkOutboundOrdersDelete::TYPE],
+    ],
 ];
 

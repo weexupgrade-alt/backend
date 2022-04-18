@@ -140,6 +140,10 @@ class OutboundOrdersController extends BaseController
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc');
 
+        if ($isQueryWarehouse) {
+            $ordersQuery->where('warehouse_id', $warehouseId);
+        }
+
         if ($SKU) {
             $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {
                 $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');

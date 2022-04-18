@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Services\BackendTask;
+
+use App\AdminUser;
+use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
+use App\Helper;
+use Illuminate\Database\Eloquent\Builder;
+
+class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
+{
+    CONST TYPE = 'admin_bulk_outbound_orders_delete';
+
+    protected static $type = self::TYPE;
+
+    protected static $userType = AdminUser::class;
+
+    public static function validTargetsQuery(Builder $query)
+    {
+        $validatedState = false;
+        $validatedWarehouse = false;
+
+        $wheres = $query->getQuery()->wheres;
+        foreach ($wheres as $where) {
+            if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
+                if (!in_array($where['value'], BulkOutboundOrder::canNotDeleteStates())) {
+                    $validatedState = true;
+                }
+            }else if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
+                $validatedWarehouse = true;
+            }
+        }
+
+        if (true !== $validatedState || true !== $validatedWarehouse) {
+            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:'.$query->toSql());
+            throw new \Exception('The Query is not validated to make a task.');
+        }
+    }
+
+    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    {
+        return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
+    }
+
+    protected function doJob($targetId, &$target) : int
+    {
+        $orderId = $targetId;
+        //TODO 上锁
+
+        //必须限定当前用户
+        $query = BulkOutboundOrder::query();
+        $order = $query->find($orderId);
+
+        if (!$order) {
+            //算任务结束。
+            null;
+        }else if (!$order->canDelete()) {
+            throw new LogicException('该订单的当前状态已不允许删除。');
+        }else {
+            if ($order->canDelete()) $order->delete();
+        }
+
+        return 1;
+    }
+}

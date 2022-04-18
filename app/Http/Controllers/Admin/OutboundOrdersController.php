@@ -7,6 +7,7 @@ use App\DimensionWithUnit;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
 use App\OutboundOrder;
+use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use Carbon\Carbon;
 use DB;
@@ -14,6 +15,11 @@ use Illuminate\Http\Request;
 
 class OutboundOrdersController extends BaseController
 {
+    protected function currentUser()
+    {
+        return \Auth::guard('admin')->user();
+    }
+
     public function search(Request $request)
     {
         // 扫描进来的原始orderID或Tracking
@@ -91,7 +97,7 @@ class OutboundOrdersController extends BaseController
         return response($html);
     }
 
-    public function index(Request $request)
+    protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)
     {
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
@@ -104,16 +110,13 @@ class OutboundOrdersController extends BaseController
         $queryTrackingStatus = $request->input('queryTrackingStatus', null);
         $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-
-        $exportExcel = $request->input('exportExcel', false);
         $isOutOfStock = $request->input('isOutOfStock', false);
-        $ids = $request->input('ids', null);
 
         $ordersQuery = OutboundOrder::query()
             ->orderBy('deleted_at', 'desc')
             ->orderBy('created_at', 'desc');
 
-        if (!$exportExcel || ($exportExcel && !$ids)) {
+        if ($isQueryWarehouse) {
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
@@ -212,6 +215,21 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereIn('id', $orderIds);
         }
 
+        $returnParams = [
+        ];
+        return [$ordersQuery, $returnParams];
+    }
+
+    public function index(Request $request)
+    {
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
+        $isQueryWarehouse = false;
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $isQueryWarehouse = true;
+        }
+        list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+
         if ($exportExcel) {
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
@@ -236,6 +254,49 @@ class OutboundOrdersController extends BaseController
         }
 
         return $this->response($orders);
+    }
+
+
+    public function spreadBatchDelete(Request $request)
+    {
+        //只有某些状态的订单可以作废。
+        //如果没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
+        $currentState = $request->input('queryState');
+        if (!$currentState || !in_array($currentState, OutboundOrder::canDeleteStates())) {
+            throw new LogicException('请先选择合适的状态。');
+        }else {
+            return $this->_spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
+        }
+    }
+
+    /**
+     * @param Request $request
+     * @param $serviceClass
+     * @return \Illuminate\Http\JsonResponse
+     * @throws
+     */
+    protected function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    {
+        $preCheck = $request->input('preCheck', true);
+        $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
+        $isQueryWarehouse = true;
+        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+
+        if ($preCheck) { //预检，只是返回可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
+        }else { //放入后台异步任务执行
+            $originTargets = $query->pluck('id')->all();
+            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search'=>$search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+        }
+
+        return $this->response(['totalTargetNum'=>$totalTargetNum]);
     }
 
     public function changeShippingChannel(Request $request)

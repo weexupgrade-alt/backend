@@ -324,6 +324,7 @@ return [
                 'name' => '删除一件代发订单',
                 'values' => [
                     'admin.outbound-orders.destroy',
+                    'admin.outbound-orders.spread-batch-delete',
                     'admin.direct-orders.destroy',
                     'admin.shipping-orders.edit-order-manually',
                     'admin.shipping-orders.update-order-manually'
@@ -622,7 +623,8 @@ return [
             [
                 'name' => '删除大宗订单',
                 'values' => [
-                    'admin.bulk-outbound-orders.destroy'
+                    'admin.bulk-outbound-orders.destroy',
+                    'admin.bulk-outbound-orders.spread-batch-delete'
                 ],
             ],
             [

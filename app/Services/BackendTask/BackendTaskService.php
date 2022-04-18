@@ -2,6 +2,7 @@
 
 namespace App\Services\BackendTask;
 
+use App\AdminUser;
 use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -37,6 +38,17 @@ abstract class BackendTaskService
             return static::$types[$specificType];
         }
         return static::$types;
+    }
+
+    public static function exclusiveTypes($type)
+    {
+        $config = config('backend_task.exclusiveTypeGroups');
+        foreach ($config as $group) {
+            if (in_array($type, $group)) {
+                return $group;
+            }
+        }
+        return null;
     }
 
     abstract public static function validTargetsQuery(Builder $query);
@@ -91,11 +103,21 @@ abstract class BackendTaskService
             $predecessorQ->where('user_id', $user->id);
         }
         $predecessorQ->where('user_type', static::$userType);
-        $predecessorQ->where('type', static::$type)
-            ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
-            ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*120));
+        //如果是有同组的操作存在，也一样禁止。例如：用户一般是选择“草稿”状态的订单来确认或废弃的，那么这两种跨页操作就不应该允许同时创建。
+        $exclusiveTypes = static::exclusiveTypes(static::$type);
+        if (!empty($exclusiveTypes)) {
+            $predecessorQ->whereIn('type', $exclusiveTypes);
+        } else {
+            $predecessorQ->where('type', static::$type);
+        }
+        $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
+            ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*48));
         if ($predecessorQ->first()) {
-            throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+            if (AdminUser::class === static::$userType) {
+                throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
+            }else {
+                throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+            }
         }
         //}}}
 
