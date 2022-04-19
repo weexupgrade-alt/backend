@@ -159,7 +159,9 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryOrderId) {
-            $ordersQuery->byTracking($queryOrderId);
+            $ordersQuery->where(function ($_query) use ($queryOrderId) {
+                $_query->byTracking($queryOrderId)->orWhere('erp_order_id', $queryOrderId);
+            });
         }
 
         if ($queryRefNo) {
