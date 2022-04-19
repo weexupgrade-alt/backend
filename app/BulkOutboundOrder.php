@@ -84,6 +84,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ];
     }
 
+    public static function adminCanNotDeleteStates()
+    {
+        return [
+            static::STATE_FINISHED,
+        ];
+    }
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -297,6 +304,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canDelete()
     {
         return !in_array($this->state, static::canNotDeleteStates());
+    }
+
+    public function canAdminDelete()
+    {
+        return !in_array($this->state, static::adminCanNotDeleteStates());
     }
 
     public function canExportSubox()
@@ -513,7 +525,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $actions[] = 'charging';
         }
 
-        if (!$this->isState(static::STATE_FINISHED)) {
+        if ($this->canAdminDelete()) {
             $actions[] = 'delete';
         }
 

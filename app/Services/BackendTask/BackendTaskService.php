@@ -7,9 +7,11 @@ use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
+use App\Services\Lock\LockDefine;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 abstract class BackendTaskService
 {
@@ -91,7 +93,8 @@ abstract class BackendTaskService
             throw new LogicException('当前可执行的标的数目为0。');
         }
 
-        //TODO 上锁
+        $lock = Cache::lock(LockDefine::backendTaskUser($user), 30);
+        if (!$lock->get()) throw new LogicException('操作重复, 请查看任务是否已成功创建。');
 
         $now = Carbon::now();
         $service = new static();
@@ -146,6 +149,7 @@ abstract class BackendTaskService
             Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: '.static::$type.'|'.$user->id.'|'.$model->id);
         });
 
+        $lock->release();
         return $service;
     }
 

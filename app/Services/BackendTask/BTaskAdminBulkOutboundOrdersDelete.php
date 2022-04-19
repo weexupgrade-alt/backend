@@ -24,7 +24,7 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
         $wheres = $query->getQuery()->wheres;
         foreach ($wheres as $where) {
             if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
-                if (!in_array($where['value'], BulkOutboundOrder::canNotDeleteStates())) {
+                if (!in_array($where['value'], BulkOutboundOrder::adminCanNotDeleteStates())) {
                     $validatedState = true;
                 }
             }else if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
@@ -46,7 +46,6 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
     protected function doJob($targetId, &$target) : int
     {
         $orderId = $targetId;
-        //TODO 上锁
 
         //必须限定当前用户
         $query = BulkOutboundOrder::query();
@@ -55,10 +54,10 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
         if (!$order) {
             //算任务结束。
             null;
-        }else if (!$order->canDelete()) {
+        }else if (!$order->canAdminDelete()) {
             throw new LogicException('该订单的当前状态已不允许删除。');
         }else {
-            if ($order->canDelete()) $order->delete();
+            if ($order->canAdminDelete()) $order->delete();
         }
 
         return 1;

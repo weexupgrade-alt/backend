@@ -46,7 +46,6 @@ class BTaskAdminOutboundOrdersDelete extends BackendTaskService
     protected function doJob($targetId, &$target) : int
     {
         $orderId = $targetId;
-        //TODO 上锁
 
         $query = OutboundOrder::query();
         $order = $query->canDeleted()->find($orderId);

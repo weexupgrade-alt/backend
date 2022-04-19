@@ -117,7 +117,7 @@ class BulkOutboundOrdersController extends BaseController
         //只有某些状态的订单可以作废。
         //如果没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
         $currentState = $request->input('search-equals-state');
-        if (!$currentState || in_array($currentState, BulkOutboundOrder::canNotDeleteStates())) { //注意是canNot的状态
+        if (!$currentState || in_array($currentState, BulkOutboundOrder::adminCanNotDeleteStates())) { //注意是canNot的状态
             throw new LogicException('请先选择合适的状态。');
         }else {
             return $this->_spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);

@@ -43,7 +43,6 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
     protected function doJob($targetId, &$target) : int
     {
         $orderId = $targetId;
-        //TODO 上锁
 
         //必须限定当前用户
         $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
