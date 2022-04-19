@@ -93,63 +93,62 @@ abstract class BackendTaskService
             throw new LogicException('当前可执行的标的数目为0。');
         }
 
-        $lock = Cache::lock(LockDefine::backendTaskUser($user), 30);
-        if (!$lock->get()) throw new LogicException('操作重复, 请查看任务是否已成功创建。');
-
-        $now = Carbon::now();
         $service = new static();
+        
+        Cache::lock(LockDefine::backendTaskUser($user), 30)->get(function() use($originTargets, $user, $originParams, $service) {
+            $now = Carbon::now();
 
-        //{{{ 判断当前该用户是否已经有在运行中的同类型任务，如果有，则可能拒绝
+            //{{{ 判断当前该用户是否已经有在运行中的同类型任务，如果有，则可能拒绝
             //（ 如果是HOST，那么所有admin共用一个限制? [先这样限制] ）
-        $predecessorQ = BackendTask::query();
-        if (User::class === static::$userType) {
-            $predecessorQ->where('user_id', $user->id);
-        }
-        $predecessorQ->where('user_type', static::$userType);
-        //如果是有同组的操作存在，也一样禁止。例如：用户一般是选择“草稿”状态的订单来确认或废弃的，那么这两种跨页操作就不应该允许同时创建。
-        $exclusiveTypes = static::exclusiveTypes(static::$type);
-        if (!empty($exclusiveTypes)) {
-            $predecessorQ->whereIn('type', $exclusiveTypes);
-        } else {
-            $predecessorQ->where('type', static::$type);
-        }
-        $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
-            ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*48));
-        if ($predecessorQ->first()) {
-            if (AdminUser::class === static::$userType) {
-                throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
-            }else {
-                throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+            $predecessorQ = BackendTask::query();
+            if (User::class === static::$userType) {
+                $predecessorQ->where('user_id', $user->id);
             }
-        }
-        //}}}
-
-        Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: '.static::$type.'|'.$user->id.'|'.json_encode($originParams));
-
-        \DB::transaction(function () use($service, $originTargets, $user, $originParams, $now) {
-
-            list($targets, $params, $progressTotal) = $service->validAndInitData($originTargets, $user, $originParams);
-            foreach ($targets as &$_t) {
-                $_t['status'] = BackendTask::TARGET_STATUS_INIT;
+            $predecessorQ->where('user_type', static::$userType);
+            //如果是有同组的操作存在，也一样禁止。例如：用户一般是选择“草稿”状态的订单来确认或废弃的，那么这两种跨页操作就不应该允许同时创建。
+            $exclusiveTypes = static::exclusiveTypes(static::$type);
+            if (!empty($exclusiveTypes)) {
+                $predecessorQ->whereIn('type', $exclusiveTypes);
+            } else {
+                $predecessorQ->where('type', static::$type);
             }
+            $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
+                ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*48));
+            if ($predecessorQ->first()) {
+                if (AdminUser::class === static::$userType) {
+                    throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
+                }else {
+                    throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+                }
+            }
+            //}}}
 
-            $model = new BackendTask();
-            $model->type = static::$type;
-            $model->user_type = $user->getMorphClass();
-            $model->user_id = $user->id;
-            $model->status = BackendTask::STATUS_INIT;
-            $model->targets = $targets;
-            $model->params = $params;
-            $model->progress_total = $progressTotal;
-            $model->progress_current = 0;
-            $model->succeed_num = 0;
-            $model->failed_ids = [];
-            $model->save();
-            $service->model = $model;
-            Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: '.static::$type.'|'.$user->id.'|'.$model->id);
+            Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: '.static::$type.'|'.$user->id.'|'.json_encode($originParams));
+
+            \DB::transaction(function () use($service, $originTargets, $user, $originParams, $now) {
+
+                list($targets, $params, $progressTotal) = $service->validAndInitData($originTargets, $user, $originParams);
+                foreach ($targets as &$_t) {
+                    $_t['status'] = BackendTask::TARGET_STATUS_INIT;
+                }
+
+                $model = new BackendTask();
+                $model->type = static::$type;
+                $model->user_type = $user->getMorphClass();
+                $model->user_id = $user->id;
+                $model->status = BackendTask::STATUS_INIT;
+                $model->targets = $targets;
+                $model->params = $params;
+                $model->progress_total = $progressTotal;
+                $model->progress_current = 0;
+                $model->succeed_num = 0;
+                $model->failed_ids = [];
+                $model->save();
+                $service->model = $model;
+                Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: '.static::$type.'|'.$user->id.'|'.$model->id);
+            });
         });
 
-        $lock->release();
         return $service;
     }
 
