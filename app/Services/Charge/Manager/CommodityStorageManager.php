@@ -84,6 +84,9 @@ class CommodityStorageManager extends ChargeManager
 
     public function chargeItemsPeriodically()
     {
+        if (Helper::isAliUser($this->commodity->user_id)){
+            return [];
+        }
         return collect([
             $this->getStorageCharge(),
             $this->extraCharge(),

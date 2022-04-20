@@ -71,7 +71,6 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     private function refreshPaidAt()
     {
-
         $this->chargeable->last_executed_at = $this->today;
         $this->chargeable->last_paid_at = $this->lastPaidAt();
         $this->chargeable->next_paid_at = $this->nextPaidAt();
@@ -98,6 +97,9 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function chargeItemsPeriodically()
     {
+        if (Helper::isAliUser($this->bulkCommodity->user_id)){
+            return [];
+        }
         return collect([
             $this->getStorageCharge(),
             $this->extraCharge(),
