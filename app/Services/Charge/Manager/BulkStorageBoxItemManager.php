@@ -90,8 +90,8 @@ class BulkStorageBoxItemManager extends ChargeManager
         $originVolume = sprintf("%f",  $volumeOfMeter);
         //体积计算，不足0.001立方米按0.001立方米计算
         $volume = ceil($originVolume * 1000)  / 1000;
-        //计算总体积 ，不足1立方米的按1立方米算
-        $totalVolume = ceil($volume * $count);
+        // 计算总体积 ，精度也是按照 0.001 立方米计算
+        $totalVolume = ceil($volume * $count * 1000 ) / 1000;
 
         return [$originVolume, $volume, $totalVolume];
     }
