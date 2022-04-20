@@ -13,6 +13,10 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
 
     protected static $type = self::TYPE;
 
+    protected static $targetType = OutboundOrder::class;
+
+    protected static $action = 'delete';
+
     public static function validTargetsQuery(Builder $query)
     {
         $validatedState = false;

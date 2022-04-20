@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\BackendTask\BackendTaskService;
 use App\Traits\StateMachine;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
@@ -48,7 +49,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     ];
 
     protected $appends = [
-        'actions'
+        'actions',
+        'show_state',
     ];
 
     const TYPE_VE = 've';
@@ -482,12 +484,50 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
+    public function getShowStateAttribute()
+    {
+        $showState = $this->state;
+        $backendTaskMark = $this->getBackendTaskMark();
+        if (!empty($backendTaskMark['action'])) {
+            switch ($backendTaskMark['action']) {
+                case 'confirm':
+                    $showState = 'confirming';
+                    break;
+                case 'delete':
+                    $showState = 'deleting';
+                    break;
+            }
+        }
+        return $showState;
+    }
+
+    protected function getBackendTaskMark($reload = false)
+    {
+        if (!isset($this->backendTaskMarkLoaded) || $reload) {
+            $this->backendTaskMark = BackendTaskService::getJobMark(BulkOutboundOrder::class, $this->id);
+            $this->backendTaskMarkLoaded = true;
+            if (empty($this->backendTaskMark)) {
+                $this->backendTaskMark = [
+                    'action' => null,
+                ];
+            }
+        }
+        return $this->backendTaskMark;
+    }
+
     protected function getUserActions()
     {
         $actions = ['view', 'edit-mark'];
+        $backendTaskMark = $this->getBackendTaskMark();
+
+        if ($backendTaskMark['action'] === 'delete') {
+            return $actions;
+        }
 
         if ($this->state == static::STATE_DRAFT) {
-            $actions = array_merge($actions, ['edit', 'confirm']);
+            if ($backendTaskMark['action'] !== 'confirm') {
+                $actions = array_merge($actions, ['edit', 'confirm']);
+            }
         }
 
         if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
@@ -512,6 +552,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     protected function getAdminActions()
     {
         $actions = ['view'];
+        $backendTaskMark = $this->getBackendTaskMark();
 
         if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
             $actions[] = 'sub-box';
@@ -525,7 +566,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $actions[] = 'charging';
         }
 
-        if ($this->canAdminDelete()) {
+        if ($this->canAdminDelete() && $backendTaskMark['action'] !== 'delete') {
             $actions[] = 'delete';
         }
 

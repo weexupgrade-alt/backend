@@ -23,7 +23,11 @@ abstract class BackendTaskService
 
     protected static $type;
 
+    protected static $targetType;
+
     protected static $userType = User::class;
+
+    protected static $action = '';
 
     /**
      * @var BackendTask
@@ -51,6 +55,23 @@ abstract class BackendTaskService
             }
         }
         return null;
+    }
+
+
+    public static function getJobMark($targetType, $asynMarkChildId)
+    {
+        $ret = Cache::get(static::jobMarkKey($targetType, $asynMarkChildId), null);
+        if ($ret && !empty($ret)) {
+            !is_array($ret) && $ret = json_decode($ret, true);
+            return $ret;
+        }
+        return null;
+    }
+
+    protected static function jobMarkKey($targetType, $asynMarkChildId)
+    {
+        //要保证不同的task，只要类型和标的一样，那么生成的key是一样的。
+        return 'BACKEND_TASK|JOB_MARK|'.$targetType.'|'.$asynMarkChildId;
     }
 
     abstract public static function validTargetsQuery(Builder $query);
@@ -94,7 +115,7 @@ abstract class BackendTaskService
         }
 
         $service = new static();
-        
+
         Cache::lock(LockDefine::backendTaskUser($user), 30)->get(function() use($originTargets, $user, $originParams, $service) {
             $now = Carbon::now();
 
@@ -154,6 +175,9 @@ abstract class BackendTaskService
 
     protected function __construct()
     {
+        if (empty(static::$type) || empty(static::$targetType)) {
+            throw new \Exception('construct lacks properties.');
+        }
     }
 
     protected function __clone()
@@ -164,6 +188,15 @@ abstract class BackendTaskService
     {
         foreach ($this->model->targets as $targetId => $_v) {
             BackendTaskProcessJob::dispatch($this->model->id, $targetId)->onQueue('backend_task');
+            //给标的记录一个执行中的标记
+            $jobMarkKey = static::jobMarkKey(static::$targetType, $targetId);
+            $jobMarkData = [
+                'type' => static::$type,
+                'action' => static::$action,
+                'targetId' => $targetId,
+                'lastTaskId' => $this->model->taskId,
+            ];
+            Cache::put($jobMarkKey, $jobMarkData, 7200);
         }
     }
 
@@ -225,7 +258,7 @@ abstract class BackendTaskService
 
             $this->model->succeed_num += $succeedPlusNum;
 
-            $this->forwardProgress();
+            $this->forwardProgress($targetId);
             $this->model->save();
         });
 
@@ -257,7 +290,7 @@ abstract class BackendTaskService
      */
     abstract protected function doJob($targetId, &$target) : int;
 
-    protected function forwardProgress()
+    protected function forwardProgress($targetId)
     {
         $now = Carbon::now();
         $this->model->progress_current = $this->model->succeed_num + $this->model->failed_num;
@@ -265,6 +298,10 @@ abstract class BackendTaskService
             $this->model->status = BackendTask::STATUS_ENDED;
             $this->model->ended_at = $now;
         }
+
+        //把执行中的标记给去除
+        $markKey = static::jobMarkKey(static::$targetType, $targetId);
+        Cache::forget($markKey);
     }
 
     public function dealFailedJobs($targetId, \Throwable $exception)
@@ -288,7 +325,7 @@ abstract class BackendTaskService
         $this->model->failed_ids = $failedIds;
 
         //失败也照样算进度。
-        $this->forwardProgress();
+        $this->forwardProgress($targetId);
 
         $this->model->save();
     }

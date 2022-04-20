@@ -13,6 +13,10 @@ class BTaskBulkOutboundOrdersConfirm extends BackendTaskService
 
     protected static $type = self::TYPE;
 
+    protected static $targetType = BulkOutboundOrder::class;
+
+    protected static $action = 'confirm';
+
     public static function validTargetsQuery(Builder $query)
     {
         $validatedState = false;

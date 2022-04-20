@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
+use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
@@ -445,16 +446,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function getShowStateAttribute()
     {
+        $backendTaskMark = $this->getBackendTaskMark();
+
         if ($this->deleted_at) {
             return 'deleted';
+        }else if ($backendTaskMark['action'] === 'delete') {
+            return 'deleting';
         }
 
         if (starts_with(\Route::currentRouteName(), 'admin')) {
+            if ($backendTaskMark['action'] === 'confirm') {
+                return 'confirming';
+            }
             return $this->state;
         }
 
         if ($this->isUserConfirmedState()) {
             return 'confirmed';
+        }else if ($backendTaskMark['action'] === 'confirm') {
+            return 'confirming';
         }
 
         if ($this->isShowUserState()) {
@@ -485,17 +495,34 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return !empty($attributes['vol_weight_parameter']) ? true : false;
     }
 
+    protected function getBackendTaskMark($reload = false)
+    {
+        if (!isset($this->backendTaskMarkLoaded) || $reload) {
+            $this->backendTaskMark = BackendTaskService::getJobMark(OutboundOrder::class, $this->id);
+            $this->backendTaskMarkLoaded = true;
+            if (empty($this->backendTaskMark)) {
+                $this->backendTaskMark = [
+                    'action' => null,
+                ];
+            }
+        }
+        return $this->backendTaskMark;
+    }
+
     protected function getUserActions()
     {
         $actions = [];
         $channel = $this->getShippingChannel(true);
+        $backendTaskMark = $this->getBackendTaskMark();
 
-        if ($this->deleted_at) {
+        if ($this->deleted_at || $backendTaskMark['action'] === 'delete') {
             return ['view'];
         }
 
         if ($this->state == static::STATE_DRAFT) {
-            $actions = array_merge($actions, ['edit', 'confirm']);
+            if ($backendTaskMark['action'] !== 'confirm') {
+                $actions = array_merge($actions, ['edit', 'confirm']);
+            }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             $actions = ['view'];
             if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT) {
@@ -523,8 +550,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     protected function getAdminActions()
     {
         $actions = [];
+        $backendTaskMark = $this->getBackendTaskMark();
 
-        if ($this->canDelete()) {
+        if ($this->canDelete() && $backendTaskMark['action'] !== 'delete') {
             $actions = array_merge($actions, ['view', 'delete']);
         } else {
             $actions[] = 'view';

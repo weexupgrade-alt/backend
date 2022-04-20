@@ -14,7 +14,11 @@ class BTaskAdminBulkOutboundOrdersDelete extends BackendTaskService
 
     protected static $type = self::TYPE;
 
+    protected static $targetType = BulkOutboundOrder::class;
+
     protected static $userType = AdminUser::class;
+
+    protected static $action = 'delete';
 
     public static function validTargetsQuery(Builder $query)
     {
