@@ -14,7 +14,7 @@ class CalcMoneyCommand extends Command
 {
     protected $signature = 'calc:money';
 
-    protected $description = '计算少扣的钱';
+    protected $description = '测试精度';
 
     private function calcVolume($volumeOfMeter, $count)
     {
@@ -22,8 +22,8 @@ class CalcMoneyCommand extends Command
         $originVolume = sprintf("%f", $volumeOfMeter);
         // 体积计算，不足0.001立方米按0.001立方米计算
         $volume = ceil($originVolume * 1000)  / 1000;
-        // 计算总体积 ，不足1立方米的按1立方米算
-        $totalVolume = ceil($volume * $count);
+        // 计算总体积 ，精度也是按照 0.001 立方米计算
+        $totalVolume = ceil($volume * $count * 1000 ) / 1000;
 
         return [$originVolume, $volume, $totalVolume];
     }
@@ -41,29 +41,27 @@ class CalcMoneyCommand extends Command
             $commodity = $batch->commodity;
             $commodityType = $commodity->getCommodityType();
             // 库龄
-            $putOnDays = $batch->putOnDays() - 1; //要计算昨天的
+            $putOnDays = $batch->putOnDays(); //要计算昨天的
             // 获取当前库龄所处的价格区间
             $putOnDayRange = $batch->getCurrentPrice(true);
             // 库存
             $count = $batch->mounted_count;
 
-            $discount = $batch->getStorageChargeDiscount("{$commodityType}.{$putOnDayRange}");
             $discount = 1;
 
-            list($originVolume, $volume, $totalVolume) = $this->calcVolume($commodity->volume('m', 4), $count);
+            $volumeOfMeter = $commodity->volume('m', 4);
+
+            list($originVolume, $volume, $totalVolume) = $this->calcVolume($volumeOfMeter, $count);
 
             $originPrice = $batch->getCurrentPrice();
             $charge = round($originPrice * $totalVolume, 2);
             $final_price = $charge * $discount;
 
-            $log = "当前批次:{$batch['id']}, 产品id: {$commodity['id']}, 数量:{$count}, 库龄：{$putOnDays} 体积:{$totalVolume}, 单价:{$originPrice}, 原价格:
-                    {$charge} ,折扣{$discount}，最终价格{$final_price}";
-            \App\Helper::writeLog("calc_money", $log);
+            $volume_with_count = $volume * $count;
+            $log = "当前批次:{$batch['id']}, 产品 {$commodity['id']}, 数量:{$count}, 库龄：{$putOnDays} 长：{$commodity->length}cm,宽：{$commodity->width}cm,高：{$commodity->height}cm,原体积：{$originVolume},原体积{$volume}, 总体积:{$volume_with_count}: 计费体积:{$totalVolume}, 单价:{$originPrice}, 仓租: {$final_price}";
+            Helper::writeLog("calc_money", $log);
             var_dump($log);
             $money += $final_price;
         }
-        var_dump($money);
-        \App\Helper::writeLog("calc_money", $money);
-        exit;
     }
 }
