@@ -74,7 +74,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         if ($this->currentHistory->user_id != $this->user_id) {
-            throw new InventoryException('储位历史记录当前占用用户与储位占用用户不一致');
+            throw new InventoryException('[' . $this->currentHistory->id . ']储位历史记录当前占用用户与储位占用用户不一致');
         }
 
         // 释放储位
@@ -96,7 +96,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         //通知dispatch service释放储位
         $service = app('dispatch_service');
-        $service->bulkStorageTouch($this->id,$this->warehouse_id,$this->container_id);
+        $service->bulkStorageTouch($this->id, $this->warehouse_id, $this->container_id);
     }
 
     // 尝试占用储位
