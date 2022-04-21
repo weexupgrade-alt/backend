@@ -154,10 +154,21 @@ return [
                 'processes' => 1,
                 'tries' => 1,
             ],
-            
+
             'supervisor-5' => [
                 'connection' => 'redis',
                 'queue' => ['backend_task'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-6' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_second'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
@@ -189,6 +200,17 @@ return [
             'supervisor-5' => [
                 'connection' => 'redis',
                 'queue' => ['backend_task'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-6' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_second'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。

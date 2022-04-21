@@ -186,8 +186,18 @@ abstract class BackendTaskService
 
     public function dispatch()
     {
+        //交替使用两个队列，防止堵死
+        $queue = 'backend_task';
+        $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
+        $queueSeq = Cache::get($queueCacheKey, 0);
+        if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
+            $queue = 'backend_task_second';
+        }
+        Helper::writeLog(static::$logFile, 'Using queue:'.$queue);
+
         foreach ($this->model->targets as $targetId => $_v) {
-            BackendTaskProcessJob::dispatch($this->model->id, $targetId)->onQueue('backend_task');
+            BackendTaskProcessJob::dispatch($this->model->id, $targetId)
+                ->onQueue($queue);
             //给标的记录一个执行中的标记
             $jobMarkKey = static::jobMarkKey(static::$targetType, $targetId);
             $jobMarkData = [
@@ -196,8 +206,9 @@ abstract class BackendTaskService
                 'targetId' => $targetId,
                 'lastTaskId' => $this->model->taskId,
             ];
-            Cache::put($jobMarkKey, $jobMarkData, 7200);
+            Cache::put($jobMarkKey, $jobMarkData, 3600*12);
         }
+        Cache::increment($queueCacheKey);
     }
 
     /**
