@@ -517,12 +517,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     protected function getUserActions()
     {
-        $actions = ['view', 'edit-mark'];
         $backendTaskMark = $this->getBackendTaskMark();
-
         if ($backendTaskMark['action'] === 'delete') {
-            return $actions;
+            return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
+        $actions = ['view', 'edit-mark'];
 
         if ($this->state == static::STATE_DRAFT) {
             if ($backendTaskMark['action'] !== 'confirm') {
@@ -551,8 +550,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     protected function getAdminActions()
     {
-        $actions = ['view'];
         $backendTaskMark = $this->getBackendTaskMark();
+        if ($backendTaskMark['action'] === 'delete') {
+            return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
+        }
+        $actions = ['view'];
 
         if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
             $actions[] = 'sub-box';
