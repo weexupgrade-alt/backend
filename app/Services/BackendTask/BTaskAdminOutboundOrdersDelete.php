@@ -28,7 +28,7 @@ class BTaskAdminOutboundOrdersDelete extends BackendTaskService
         $wheres = $query->getQuery()->wheres;
         foreach ($wheres as $where) {
             if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
-                if (in_array($where["value"], OutboundOrder::canDeleteStates())) {
+                if (in_array($where["value"], OutboundOrder::adminCanDeleteStates())) {
                     $validatedState = true;
                 }
             }else if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
@@ -52,14 +52,15 @@ class BTaskAdminOutboundOrdersDelete extends BackendTaskService
         $orderId = $targetId;
 
         $query = OutboundOrder::query();
-        $order = $query->canDeleted()->find($orderId);
+        $order = $query->find($orderId);
 
         if (!$order) {
-            throw new LogicException('该订单的当前状态已不允许删除。');
-        }else if (!$order->canDelete()) {
+            //算任务结束。
+            null;
+        }else if (!$order->adminCanDelete()) {
             throw new LogicException('该订单的当前状态已不允许删除。');
         }else {
-            $order->delete();
+            if ($order->adminCanDelete()) $order->delete();
         }
 
         return 1;

@@ -121,8 +121,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             static::STATE_DRAFT,
             static::STATE_WAITING_FOR_SORT,
             static::STATE_SORTING,
-            static::STATE_SORTED,
         ];
+    }
+
+    public static function adminCanDeleteStates()
+    {
+        $r = static::canDeleteStates();
+        $r[] = static::STATE_SORTED;
+        return $r;
     }
 
     protected function confirmToState()
@@ -344,6 +350,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $query->whereIn('state', static::canDeleteStates());
     }
 
+    public function scopeAdminCanDeleted($query)
+    {
+        return $query->whereIn('state', static::adminCanDeleteStates());
+    }
+
     public function scopeDecideTrashed($query)
     {
         if (AdminUser::isSuperAdmin()) {
@@ -375,6 +386,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function canDelete()
     {
         return in_array($this->state, static::canDeleteStates()) && is_null($this->deleted_at);
+    }
+
+    public function adminCanDelete()
+    {
+        return in_array($this->state, static::adminCanDeleteStates()) && is_null($this->deleted_at);
     }
 
     public function hasScanOrderAt()
@@ -552,7 +568,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $actions = [];
         $backendTaskMark = $this->getBackendTaskMark();
 
-        if ($this->canDelete() && $backendTaskMark['action'] !== 'delete') {
+        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete') {
             $actions = array_merge($actions, ['view', 'delete']);
         } else {
             $actions[] = 'view';

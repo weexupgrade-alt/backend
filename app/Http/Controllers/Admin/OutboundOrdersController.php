@@ -264,7 +264,7 @@ class OutboundOrdersController extends BaseController
         //只有某些状态的订单可以作废。
         //如果没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
         $currentState = $request->input('queryState');
-        if (!$currentState || !in_array($currentState, OutboundOrder::canDeleteStates())) {
+        if (!$currentState || !in_array($currentState, OutboundOrder::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
         }else {
             return $this->_spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
@@ -355,6 +355,9 @@ class OutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = OutboundOrder::find($id);
+        if (!$order->adminCanDelete()) {
+            throw new LogicException('该订单目前状态已无法删除。');
+        }
         $order->delete();
         return $this->response();
     }

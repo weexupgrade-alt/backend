@@ -21,7 +21,7 @@ trait BackendTaskController
     {
         $user = $this->currentUser();
         $dataQuery = BackendTask::showListsQuery($user);
-        $data = $dataQuery->paginate(max(50, request('perPage', 10)));
+        $data = $dataQuery->paginate(min(50, request('perPage', 10)));
         foreach ($data as &$v) {
             BackendTask::decorateTask($v);
         }
