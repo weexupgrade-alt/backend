@@ -224,10 +224,12 @@ class OutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = $this->orderQuery()->find($id);
-        if ($order->canDelete()) {
-            $order->delete();
-        }else {
-            throw new LogicException('无法删除');
+        if ($order) {
+            if ($order->canDelete()) {
+                $order->delete();
+            }else {
+                throw new LogicException('该订单目前状态已无法删除。');
+            }
         }
 
         return $this->response();

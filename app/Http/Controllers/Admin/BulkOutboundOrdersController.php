@@ -540,7 +540,7 @@ class BulkOutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = BulkOutboundOrder::find($id);
-        $order->delete();
+        if ($order && $order->canAdminDelete()) $order->delete();
 
         return $this->response();
     }

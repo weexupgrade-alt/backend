@@ -633,7 +633,7 @@ class OutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = $this->baseQuery->canDeleted()->find($id);
-        $order->delete();
+        if ($order) $order->delete();
 
         return $this->response();
     }
