@@ -261,10 +261,10 @@ class ShippingChannel
 
         $this->setChargeable(array_merge($this->getChargeable(), [
             "key" => $key,
+            "attributes" => $this->toArray(),
             "warehouse" => $warehouseId,
             "address" => $address,
             "zone" => $zone,
-            "api_params" => $this->getAttribute('api_params'),
             // 扫描实重
             "actual_weight" => data_get($order, 'actual_weight', 0),
             // 产品总重
