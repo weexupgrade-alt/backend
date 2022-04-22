@@ -362,17 +362,31 @@ class ShippingChannel
      */
     public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
-        $extraCharge = $this->getExtraPrice($order, true);
-        $overLongWeight = 0;
-        if (isset($extraCharge['over_long_weight'])) {
-            $overLongWeight = $extraCharge['over_long_weight'];
-        }
-
+        $overLongWeight = $this->overLongWeight($order, $unit);
         $orderWeight = $this->orderWeight($order, $unit);
         $volumeWeight = $this->volumeWeight($order, $unit);
 
         // 取体积重、产品重、超长重中的最大值
         return max($volumeWeight, $orderWeight, $overLongWeight);
+    }
+
+    public function overLongWeight(ShippingOrderInterface $order, $unit = 'g')
+    {
+        $extraCharge = $this->getExtraPrice($order, true);
+        $overLongWeight = 0;
+
+        // 超长超重附加费限制了最小重量为90磅
+        if (isset($extraCharge['over_long_weight'])) {
+            $overLongWeight = $extraCharge['over_long_weight'];
+        }
+
+        if ($unit == 'g') {
+            $overLongWeight = $this->lbToG($overLongWeight);
+        } else {
+            throw new LogicException("Unknown over long weight unit.");
+        }
+
+        return $overLongWeight;
     }
 
     public function orderWeight(ShippingOrderInterface $order, $unit = 'lb')
@@ -389,7 +403,7 @@ class ShippingChannel
         } elseif ($unit == 'g') {
             $orderWeight = $orderWeightInG;
         } else {
-            throw new LogicException("Unknown price table unit.");
+            throw new LogicException("Unknown order weight unit.");
         }
 
         return $orderWeight;
@@ -414,10 +428,15 @@ class ShippingChannel
         } elseif ($unit == 'kg') {
             $volumeWeight = $this->gToKg($volumeWeight);
         } else {
-            throw new LogicException("Unknown price table unit.");
+            throw new LogicException("Unknown volume weight unit.");
         }
 
         return $volumeWeight;
+    }
+
+    protected function lbToG($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('g');
     }
 
     protected function gToLb($weight)
