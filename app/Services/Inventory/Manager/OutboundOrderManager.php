@@ -24,15 +24,15 @@ class OutboundOrderManager extends InventoryManager
 
         // 扣减一般产品库存
         $this->warehouseManager = new WarehouseManager();
-        $res1 = $this->warehouseManager->outbound(
+        $res = $this->warehouseManager->outbound(
             $commodity->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
-            $this->meta,
+            $this->getMeta(),
             false
         );
 
-        return $res1;
+        return $res;
     }
 }

@@ -2,20 +2,27 @@
 
 namespace App\Console;
 
-use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
-use App\Console\Commands\CopyUserStatementRecord;
+use App\Console\Commands\Charge\BulkStorageBoxItemMakeSchedules;
+use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Charge\CheckChargeResults;
+use App\Console\Commands\Charge\CheckSchedulesMakingSituation;
+use App\Console\Commands\Charge\CommodityStoragesMakeSchedules;
+use App\Console\Commands\Charge\CompareNoSchedules;
+use App\Console\Commands\Charge\DeleteLockForSchedulesMaking;
+use App\Console\Commands\Charge\DeleteUnlockNotifiedKey;
+use App\Console\Commands\Charge\ForeseeAllChargeables;
+use App\Console\Commands\Charge\LockForSchedulesMaking;
+use App\Console\Commands\Charge\MakeSchedule;
+use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Charge\ScheduleDoCharge;
 use App\Console\Commands\ExportCode;
-use App\Console\Commands\MainSplit\Split1;
-use App\Console\Commands\MainSplit\Split2_1;
-use App\Console\Commands\MainSplit\Split2_2;
-use App\Console\Commands\MainSplit\Splite3;
-use App\Console\Commands\MainSplit\Splite4;
-use App\Console\Commands\MainSplit\Splite5;
+use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyUserData;
 use App\Console\Commands\Manuals\ExportBulkOrder;
+use App\Console\Commands\Manuals\ExportCommodityStorage;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\ImportOSMOrder;
 use App\Console\Commands\Manuals\InitWarehouse;
@@ -24,13 +31,9 @@ use App\Console\Commands\Manuals\MatchBulkStorageTruckToNormal;
 use App\Console\Commands\Manuals\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
 use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
-use App\Console\Commands\Manuals\MatchWarehouseEntryWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
-use App\Console\Commands\MainSplit\Split0;
-use App\Console\Commands\MergeToMain\Merge_5_Commodity;
-use App\Console\Commands\MergeToMain\Merge_6_Bulk_PutOnAt;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -38,15 +41,15 @@ use App\Console\Commands\SyncOrdersLogisticsStatus;
 use App\Console\Commands\SyncOrdersMaBang;
 use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\SyncProductsMabang;
-use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SyncUserState;
+use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
-use App\Console\Commands\UserPanel\InitUserPanelData;
-use App\Console\Commands\ValidateUserStatement;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Services\Charge\Schedule\ScheduleServer;
+use Carbon\Carbon;
 
 class Kernel extends ConsoleKernel
 {
@@ -64,12 +67,8 @@ class Kernel extends ConsoleKernel
         SyncCommodityStockCount::class,
         SyncWarehouseHandleItems::class,
         SyncUserState::class,
-        ValidateUserStatement::class,
 
-        CopyUserStatementRecord::class,
         TimingTask::class,
-
-        // InitUserPanelData::class,
 
         // ali
         SyncAliOrdersInfo::class,
@@ -86,9 +85,25 @@ class Kernel extends ConsoleKernel
         Commands\Caches\RefreshBulkOutboundOrderCaches::class,
         Commands\Caches\RefreshBatchOrderCaches::class,
 
+        // 一般扣费相关
+        MakeSchedule::class,
+        ScheduleDoCharge::class,
+        CommodityStoragesMakeSchedules::class,
+        BulkStorageBoxItemMakeSchedules::class,
+        BulkTransportStorageHistoryMakeSchedules::class,
+        ReturnBulkStorageHistoryMakeSchedules::class,
+        LockForSchedulesMaking::class,
+        CheckSchedulesMakingSituation::class,
+        DeleteLockForSchedulesMaking::class,
+        DeleteUnlockNotifiedKey::class,
+        CompareNoSchedules::class,
+        ForeseeAllChargeables::class,
+        CheckChargeResults::class,
+
         // 手动执行
         EmptyUserData::class,
         CreateWarehouseEntry::class,
+        ExportCommodityStorage::class,
         EmptyCommodityStorage::class,
         EmptyBulkCommodityStorage::class,
         ImportOSMOrder::class,
@@ -97,7 +112,6 @@ class Kernel extends ConsoleKernel
         MatchCommoditySortingCount::class,
         MatchBulkOutboundOrderWatermark::class,
         MatchOutboundOrderWarehouseID::class,
-        MatchWarehouseEntryWarehouseID::class,
         ScanOutboundOrder::class,
         InitWarehouse::class,
         SendShippingRequest::class,
@@ -115,18 +129,8 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessImageUrl::class,
         Commands\Fixtures\ProcessBulkStorageRecord::class,
         Commands\Fixtures\ProcessAliOrdersCharge::class,
+
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
-
-        Split0::class,
-        Split1::class,
-        Split2_1::class,
-        Split2_2::class,
-        Splite3::class,
-        Splite4::class,
-        Splite5::class,
-
-        Merge_5_Commodity::class,
-        Merge_6_Bulk_PutOnAt::class,
     ];
 
     /**
@@ -136,12 +140,40 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        //{{{扣费计划 (注意时区！)
+        $symbol = Carbon::now()->format('Y-m-d');
+        //上大锁
+        $scheduleRunTime = ScheduleServer::$separateTimePoint;
+        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(180)->format('H:i');
+        $scheduleRunTime3 = Carbon::parse($scheduleRunTime)->addSeconds(360)->format('H:i');
+
+        $scheduleLockTime = Carbon::parse($scheduleRunTime)->subSeconds(60)->format('H:i');
+        $scheduleLockDuration = 11460; //比三个小时更多一些
+        $scheduleCheckStart = Carbon::parse($scheduleRunTime)->addSeconds(400)->format('H:i');
+        $scheduleCheckEnd = Carbon::parse($scheduleRunTime)->addSeconds(11460)->format('H:i');
+        //info('charge_schedule', [$scheduleRunTime2,$scheduleLockTime,$scheduleCheckStart,$scheduleCheckEnd]);
+
+        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=' . $scheduleLockDuration, "--lockType='Small'"])->dailyAt($scheduleLockTime)->onOneServer();
+        $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=' . $scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime)->onOneServer();
+
+        $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
+        $schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
+        $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
+        $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
+
+        //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
+        $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
+        //}}}
+
+
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
+        // TODO DISPATCH 在grey的时候，不运行，但是回到main的时候，必须运行
+        // TODO 20220326 限制在灰度内的用户
         // 同步阿里订单信息和物流信息
-        $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
-        $schedule->command(SyncAliOrdersLogistics::class)->everyFourHours()->appendOutputTo(storage_path("logs/cronSyncAliOrdersLogistics.log"));
+        //$schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
+        //$schedule->command(SyncAliOrdersLogistics::class)->everyFourHours()->appendOutputTo(storage_path("logs/cronSyncAliOrdersLogistics.log"));
 
         // 同步客户状态
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));

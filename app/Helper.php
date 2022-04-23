@@ -390,4 +390,9 @@ class Helper
         }
         return false;
     }
+
+    public static function exceptionMsg($exception)
+    {
+        return str_limit($exception, 3000);
+    }
 }

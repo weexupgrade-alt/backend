@@ -50,11 +50,9 @@
                                     [
                                         'title' => __('库位'),
                                         'render' => function($item) use($order) {
-                                            if ($item->commodity->rackContainerIdByWarehouse($order->warehouse_id)) {
-                                                return $item->commodity->rackContainerIdByWarehouse($order->warehouse_id);
+                                            if ($item->storageByWarehouse($order->warehouse_id)) {
+                                                return $item->storageByWarehouse($order->warehouse_id)->container_id;
                                             }
-
-                                            return $item->commodity->stackContainerIdByWarehouse($order->warehouse_id);
                                         }
                                     ],
                                     [

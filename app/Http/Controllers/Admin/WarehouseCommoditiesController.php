@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Helper;
+use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
-use App\WarehouseStorageRake;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use DB;
 use Illuminate\Http\Request;
 
@@ -16,7 +19,7 @@ class WarehouseCommoditiesController extends BaseController
         $newContainerId = $request->input('containerId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
-        $newContainer = WarehouseStorageRake::where('container_id', $newContainerId)
+        $newContainer = WarehousesStorage::where('container_id', $newContainerId)
             ->where("warehouse_id", $warehouseId)
             ->first();
 
@@ -28,7 +31,7 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '库位' . $newContainerId . '不为空', 422);
         }
 
-        $container = WarehouseStorageRake::where('container_id', $id)
+        $container = WarehousesStorage::where('container_id', $id)
             ->where("warehouse_id", $warehouseId)
             ->first();
 
@@ -36,15 +39,44 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '库位' . $container->container_id . '为空', 422);
         }
 
-        $commodityId = $container->commodity_id;
+        \DB::transaction(function () use ($container, $newContainer, $warehouseId) {
+            $commodityId = $container->commodity_id;
+            $newContainer->commodity_id = $commodityId;
+            $newContainer->save();
 
-        $newContainer->commodity_id = $commodityId;
-        $newContainer->count = $container->count;
-        $newContainer->save();
+            // 记录占用储位信息待复检请求使用
+            $data = [
+                'id' => $newContainer->id,
+            ];
+            BusinessEventsContainer::addCommodityHold($data);
 
-        $container->commodity_id = null;
-        $container->count = 0;
-        $container->save();
+            //通知dispatch-service储位已占用
+            $service = app('dispatch_service');
+            $service->commodityStorageHold($warehouseId, $commodityId, $newContainer->container_id);
+
+            //更新旧储位库存到新储位
+            $storageCommodites = WarehousesStorageCommodity::where('container_id', $container->container_id)->get();
+
+            foreach ($storageCommodites as $item) {
+                $item->container_id = $newContainer->container_id;
+                $item->warehouse_id = $newContainer->warehouse_id;
+                $item->save();
+            }
+
+            $container->commodity_id = null;
+            $container->save();
+
+            //记录释放储位信息待复检请求使用
+            $data = [
+                'id' => $container->id,
+            ];
+            BusinessEventsContainer::addCommodityReleases($data);
+            //通知dispatch service释放储位
+            $service = app('dispatch_service');
+            $service->commodityStorageTouch($container->id,$container->warehouse_id,$container->container_id);
+
+            Helper::WriteLog('commodity-storage-trans',  "[commodityId] : {$commodityId}, [oldWarehouse] : {$container->warehouse_id}, [oldContainer] : {$container->container_id},[newWarehouse] : {$newContainer->warehouse_id}, [newContainer] : {$newContainer->container_id}");
+        });
 
         return $this->response();
     }
@@ -66,21 +98,15 @@ class WarehouseCommoditiesController extends BaseController
             ->select(
                 [
                     "commodities.*",
-                    "warehouse_storage_rakes.container_id as rack_container_id",
-                    "warehouse_storage_rakes.count as rack_count",
-                    "warehouse_storage_stacks.container_id as stack_container_id",
-                    "warehouse_storage_stacks.count as stack_count",
+                    "warehouses_storages.container_id",
                     "commodity_warehouses.sorting_count as sorting_count"
                 ]
             )
             ->orderBy('commodities.id')
-            ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
-                $join->on('warehouse_storage_rakes.commodity_id', '=', 'commodities.id')
-                    ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-            })
-            ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
-                $join->on('warehouse_storage_stacks.commodity_id', '=', 'commodities.id')
-                    ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
+
+            ->leftJoin('warehouses_storages', function ($join) use ($warehouseId) {
+                $join->on('warehouses_storages.commodity_id', '=', 'commodities.id')
+                    ->where('warehouses_storages.warehouse_id', $warehouseId);
             })
             ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
                 $join->on('commodity_warehouses.commodity_id', '=', 'commodities.id')
@@ -108,8 +134,8 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($containerId) {
-            $commodityQuery->whereHas('racks', function ($query) use ($containerId) {
-                return $query->where('warehouse_storage_rakes.container_id', $containerId);
+            $commodityQuery->whereHas('warehouseStorage', function ($query) use ($containerId) {
+                return $query->where('warehouses_storages.container_id', $containerId);
             });
         }
 
@@ -152,9 +178,7 @@ group by warehouse_entry_box_items.commodity_id;
         foreach ($resources as $item) {
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
-            $item->rack_count     = $item->rack_count ? $item->rack_count : 0;
-            $item->stack_count    = $item->stack_count ? $item->stack_count : 0;
-            $item->in_stock_count = $item->rack_count + $item->stack_count;
+            $item->in_stock_count = $item->totalCountByWarehouse($warehouseId);
         }
 
         if ($exportExcel) {

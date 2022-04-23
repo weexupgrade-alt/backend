@@ -34,6 +34,15 @@ class InventoryManager
         $this->meta = $meta;
     }
 
+    public function getMeta()
+    {
+        if (is_array($this->meta)) {
+            return implode(';', $this->meta);
+        }
+
+        return $this->meta;
+    }
+
     public function setMetaValue($key, $value)
     {
         $this->meta[$key] = $value;
@@ -53,7 +62,8 @@ class InventoryManager
     }
 
     public function saveInventoryLog()
-    { }
+    {
+    }
 
     public function saveInventories()
     {
@@ -61,16 +71,20 @@ class InventoryManager
     }
 
     public function doInventoryBefore()
-    { }
+    {
+    }
 
     public function doInventoryAfter()
-    { }
+    {
+    }
 
     public function doInventorySuccess()
-    { }
+    {
+    }
 
     public function doInventoryFailed()
-    { }
+    {
+    }
 
     public function doInventory()
     {

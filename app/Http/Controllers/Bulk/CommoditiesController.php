@@ -71,7 +71,7 @@ class CommoditiesController extends BaseController
 
             try {
                 $bulkCommodity->toCommodity($changeCount, $warehouseId, $commonCommodity);
-            } catch (UserStatementException $exception) {
+            } catch (UserStatementException | \Exception $exception) {
                 throw new LogicException($exception->getMessage());
             }
         });

@@ -62,6 +62,14 @@ class BulkCommodity extends Commodity implements Auditable
         return $this->hasMany(BulkCommodityWarehouse::class, 'commodity_id');
     }
 
+    /**
+     * 直接读取在某个仓库的记录
+     */
+    public function warehouseByWarehouseId($warehouse_id)
+    {
+        return $this->warehouses()->where("warehouse_id", $warehouse_id)->first();
+    }
+
     public function logs()
     {
         return $this->morphMany(ModelLog::class, 'logable');
@@ -266,7 +274,11 @@ class BulkCommodity extends Commodity implements Auditable
                 InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY
             );
             $inventoryManager->setCommodity($commonCommodity);
-            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
+            $inventoryManager->setExternalData([
+                'warehouse_id' => $warehouseId,
+                // storage_count 大于 change_count，则忽略mounted_count的值
+                'ignore_mounted_count' => ($changeCount <= $this->storageCountByWarehouseId($warehouseId))
+            ]);
             $inventoryManager->doInventory();
 
             // 保存价目明细

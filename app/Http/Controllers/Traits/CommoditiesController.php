@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Traits;
 
 use App\BulkCommodity;
-use App\Exceptions\LogicException;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
 use Auth;
+use DB;
+use Excel;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Excel;
-use DB;
 
 trait CommoditiesController
 {
@@ -180,6 +180,9 @@ trait CommoditiesController
         }
 
         $this->validate($request, $rules);
+
+        //客户端不能更新重量尺寸
+        unset($data['weight'], $data['length'], $data['width'], $data['height']);
 
         $commodity->update($data);
 

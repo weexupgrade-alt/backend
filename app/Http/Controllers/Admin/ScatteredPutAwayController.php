@@ -21,10 +21,7 @@ class ScatteredPutAwayController extends BaseController
 
         if ($commit) {
             $commodity = Commodity::with([
-                'racks' => function ($query) use ($warehouseId) {
-                    $query->where('warehouse_id', $warehouseId);
-                },
-                'stacks' => function ($query) use ($warehouseId) {
+                'warehouseStorage' => function ($query) use ($warehouseId) {
                     $query->where('warehouse_id', $warehouseId);
                 },
             ])
@@ -37,8 +34,6 @@ class ScatteredPutAwayController extends BaseController
             if (!$commodity) {
                 return $this->response([], '条码对应商品不存在', 422);
             }
-
-            $commodity = $commodity->makeVisible(['racks', 'stacks']);
         }
 
         return $this->response(compact(

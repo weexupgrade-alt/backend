@@ -2,6 +2,10 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
+use App\Services\Charge\Manager\BulkStorageBoxItemManager;
+use App\Services\UserPanel\UserPanelService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
@@ -10,10 +14,13 @@ use OwenIt\Auditing\Contracts\Auditable;
 class BulkStorageBoxItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+
     use HasSnowflakePrimary;
 
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
+
+    private $chargeManager = null;
 
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
@@ -24,6 +31,10 @@ class BulkStorageBoxItem extends Model implements Auditable
         'mounted_count',
         'tracking_id',
         'commodity_type',
+        'put_on_at',
+        'last_executed_at',
+        'last_paid_at',
+        'next_paid_at',
     ];
 
     public function box()
@@ -34,6 +45,14 @@ class BulkStorageBoxItem extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    public function container()
+    {
+        if (!$this->box || !$this->box->container) {
+            return null;
+        }
+        return $this->box->container;
     }
 
     public function currentContainer()
@@ -51,5 +70,106 @@ class BulkStorageBoxItem extends Model implements Auditable
         }
 
         return $this->box->container->container_id;
+    }
+
+    public function getUserIdAttribute()
+    {
+        return $this->commodity->user_id;
+    }
+
+    /**
+     * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
+     * 如果不传时间，就按照当前时间来计算
+     */
+    public function putOnDays($current_time = null)
+    {
+        if ($this->put_on_at == null) {
+            throw  new LogicException("没有上架时间");
+        }
+        if (!$current_time) {
+            $current_time = Carbon::now();
+        }
+        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
+        return ceil($seconds / 86400);
+    }
+
+    /*
+     * 根据当前库龄，及货物类型，到价格表中查找当天单价
+    */
+    public function getCurrentPrice($getDayRange = false)
+    {
+        $commodityType = $this->commodity->getCommodityType();
+
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig(
+            $this->commodity->user_id,
+            $this->box->container->warehouse_id,
+            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            'price_table'
+        ) ?: [];
+        $panelConfig = collect($panelConfig)->filter()->all();
+
+        //价格表配置文件
+        $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
+        $priceTable = Helper::readCsv($priceTableFilePath);
+
+        foreach ($priceTable as $record) {
+            $dayRange = $record['days'];
+
+            $mather = new RangeMatcher($dayRange);
+
+            if ($mather->matching($this->putOnDays())) {
+                try {
+                    // 返回库龄区间，用于获取折扣
+                    if ($getDayRange) {
+                        return $dayRange;
+                    }
+
+                    $commodityType = trim(strtolower($commodityType));
+                    $originPrice = $record[$commodityType] ?? $record[$commodityType];
+                    return $originPrice;
+                } catch (\ErrorException $e) {
+                    throw new LogicException('Cant find price of bulk commodity type ' . $commodityType);
+                }
+            }
+        }
+        return 0;
+    }
+
+
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new BulkStorageBoxItemManager($this);
+        }
+        return $this->chargeManager;
+    }
+
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
+    public function getStorageChargeDiscount($path)
+    {
+        $discount =  $this->commodity->user->getDiscount(
+            $this->box->container->warehouse_id,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_CARGO,
+            $path
+        );
+        return $discount;
+    }
+
+    public function getStorageBusySeasonAddtionChargeDiscount()
+    {
+        return $this->commodity->user->getDiscount(
+            $this->box->container->warehouse_id,
+            UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
     }
 }

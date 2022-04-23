@@ -10,9 +10,6 @@ use App\InventoryLog;
 
 class BulkWarehouseManager
 {
-
-
-
     private $bulkWarehouseBox;
 
     public $changedCount = [];
@@ -21,11 +18,6 @@ class BulkWarehouseManager
     public function __construct(BulkWarehouseBox $box)
     {
         $this->bulkWarehouseBox = $box;
-    }
-
-    // 设置库存
-    public function setCount($commodityID, $count)
-    {
     }
 
     // 库存上架
