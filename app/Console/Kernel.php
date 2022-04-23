@@ -16,7 +16,6 @@ use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyUserData;
 use App\Console\Commands\Manuals\ExportBulkOrder;
-use App\Console\Commands\Manuals\ExportCommodityStorage;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\ImportOSMOrder;
 use App\Console\Commands\Manuals\InitWarehouse;
@@ -70,7 +69,7 @@ class Kernel extends ConsoleKernel
         CopyUserStatementRecord::class,
         TimingTask::class,
 
-//        InitUserPanelData::class,
+        // InitUserPanelData::class,
 
         // ali
         SyncAliOrdersInfo::class,
@@ -90,7 +89,6 @@ class Kernel extends ConsoleKernel
         // 手动执行
         EmptyUserData::class,
         CreateWarehouseEntry::class,
-        ExportCommodityStorage::class,
         EmptyCommodityStorage::class,
         EmptyBulkCommodityStorage::class,
         ImportOSMOrder::class,
