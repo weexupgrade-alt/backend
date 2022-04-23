@@ -144,12 +144,12 @@ class Kernel extends ConsoleKernel
         $symbol = Carbon::now()->format('Y-m-d');
         //上大锁
         $scheduleRunTime = ScheduleServer::$separateTimePoint;
-        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(60)->format('H:i');
-        $scheduleRunTime3 = Carbon::parse($scheduleRunTime)->addSeconds(120)->format('H:i');
+        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(180)->format('H:i');
+        $scheduleRunTime3 = Carbon::parse($scheduleRunTime)->addSeconds(360)->format('H:i');
 
         $scheduleLockTime = Carbon::parse($scheduleRunTime)->subSeconds(60)->format('H:i');
         $scheduleLockDuration = 11460; //比三个小时更多一些
-        $scheduleCheckStart = Carbon::parse($scheduleRunTime)->addSeconds(240)->format('H:i');
+        $scheduleCheckStart = Carbon::parse($scheduleRunTime)->addSeconds(400)->format('H:i');
         $scheduleCheckEnd = Carbon::parse($scheduleRunTime)->addSeconds(11460)->format('H:i');
         //info('charge_schedule', [$scheduleRunTime2,$scheduleLockTime,$scheduleCheckStart,$scheduleCheckEnd]);
 
