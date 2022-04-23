@@ -195,6 +195,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
+                Helper::WriteLog('zipto_api_ali_error', json_encode($this->getPriceTable()));
                 throw new LogicException('订单无法计算价格');
             }
 

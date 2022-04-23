@@ -427,6 +427,7 @@ class ShippingChannel
             $volumeWeight = $this->gToOz($volumeWeight);
         } elseif ($unit == 'kg') {
             $volumeWeight = $this->gToKg($volumeWeight);
+        } elseif ($unit == 'g') {
         } else {
             throw new LogicException("Unknown volume weight unit.");
         }
