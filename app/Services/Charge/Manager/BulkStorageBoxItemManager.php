@@ -71,7 +71,6 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     private function refreshPaidAt()
     {
-
         $this->chargeable->last_executed_at = $this->today;
         $this->chargeable->last_paid_at = $this->lastPaidAt();
         $this->chargeable->next_paid_at = $this->nextPaidAt();
@@ -90,14 +89,17 @@ class BulkStorageBoxItemManager extends ChargeManager
         $originVolume = sprintf("%f",  $volumeOfMeter);
         //体积计算，不足0.001立方米按0.001立方米计算
         $volume = ceil($originVolume * 1000)  / 1000;
-        //计算总体积 ，不足1立方米的按1立方米算
-        $totalVolume = ceil($volume * $count);
+        // 计算总体积 ，精度也是按照 0.001 立方米计算
+        $totalVolume = ceil($volume * $count * 1000 ) / 1000;
 
         return [$originVolume, $volume, $totalVolume];
     }
 
     public function chargeItemsPeriodically()
     {
+        if (Helper::isAliUser($this->bulkCommodity->user_id)){
+            return [];
+        }
         return collect([
             $this->getStorageCharge(),
             $this->extraCharge(),
