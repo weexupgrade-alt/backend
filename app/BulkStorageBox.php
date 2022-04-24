@@ -58,7 +58,7 @@ class BulkStorageBox extends Model implements Auditable
     public function getUserIdAttribute()
     {
 
-        return $this->container->currentHistory->user_id;
+        return $this->container->currentHistory()->user_id;
     }
 
     // 根据特殊格式的tracking（bulk_warehouse_entry-BA810842011100001）查找大宗入库单

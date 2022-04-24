@@ -60,7 +60,7 @@ class BulkStorageBoxItem extends Model implements Auditable
         if (!$this->box || !$this->box->container) {
             return null;
         }
-        return $this->box->container->currentHistory;
+        return $this->box->container->currentHistory();
     }
 
     public function getContainerIdAttribute()

@@ -34,7 +34,7 @@ class IndexController extends Controller
         //计算用户已清点在库的产品总数
         $total = ReturnPlanEntry::query()
             ->leftJoin('return_plan_entry_boxes as box', 'box.entry_id', '=', 'return_plan_entries.id')
-            ->leftJoin('return_plan_entry_box_items as items', 'items.box_id','=', 'box.id')
+            ->leftJoin('return_plan_entry_box_items as items', 'items.box_id', '=', 'box.id')
             ->where('return_plan_entries.user_id', $user->id)
             ->where('return_plan_entries.state', 'checked')
             ->count();
@@ -133,8 +133,8 @@ class IndexController extends Controller
         $amount = 0;
 
         if ($storage->storageBoxes()->count() > 0) {
-            $startDate = $storage->currentHistory->held_at;
-            $freeDate = $storage->currentHistory->held_at->addDays(BulkStorageHistory::FREE_DAYS);
+            $startDate = $storage->currentHistory()->held_at;
+            $freeDate = $storage->currentHistory()->held_at->addDays(BulkStorageHistory::FREE_DAYS);
 
             $subDays = $today->diffInDays($startDate);
             $chargeDays = $subDays - BulkStorageHistory::FREE_DAYS;

@@ -65,7 +65,13 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     public function currentHistory()
     {
-        return $this->hasOne(BulkStorageHistory::class, 'container_id', 'id')->latest();
+        $histories = $this->histories()->whereNull('released_at')->get();
+
+        if (count($histories) > 1) {
+            throw new InventoryException('[' . $this->id . ']未释放的储位历史记录不止1条');
+        }
+
+        return array_first($histories);
     }
 
     // 尝试释放储位
@@ -75,8 +81,8 @@ class BulkWarehouseStorage extends Model implements Auditable
             return;
         }
 
-        if ($this->currentHistory->user_id != $this->user_id) {
-            throw new InventoryException('[' . $this->currentHistory->id . ']储位历史记录当前占用用户与储位占用用户不一致');
+        if ($this->currentHistory()->user_id != $this->user_id) {
+            throw new InventoryException('[' . $this->currentHistory()->id . ']储位历史记录当前占用用户与储位占用用户不一致');
         }
 
         // 释放储位
@@ -85,10 +91,9 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->save();
 
         // 保存储位占用历史
-        $this->currentHistory->update([
+        $this->currentHistory()->update([
             'released_at' => Carbon::now(),
         ]);
-
 
         //记录释放储位信息待复检请求使用
         $data = [

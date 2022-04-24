@@ -31,9 +31,10 @@ class BulkStorageBoxItemManager extends ChargeManager
     {
         $query = BulkStorageBoxItem::query()
             // ->where('next_paid_at', '<=', Carbon::now())
-            ->whereHas('box.container.currentHistory', function ($query) {
+            ->where('mounted_count', '>', 0)
+            ->whereHas('box.container.histories', function ($query) {
                 $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-                return $query->whereRaw('mounted_count > 0 and released_at is null and source != ? and (type = ? or type = ?)', $types);
+                return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
             });
 
         if ($getCount) {
@@ -58,7 +59,7 @@ class BulkStorageBoxItemManager extends ChargeManager
         $this->container = $this->chargeable->container();
         $this->bulkCommodity = $this->chargeable->commodity;
 
-        if ($this->container->currentHistory->isTransport()) {
+        if ($this->container->currentHistory()->isTransport()) {
             throw new ChargeException("Bulk storage charge of box item can't be from transport container.");
         }
     }
@@ -133,7 +134,7 @@ class BulkStorageBoxItemManager extends ChargeManager
     public function getStorageCharge()
     {
 
-        $releasedAt = $this->container->currentHistory->released_at;
+        $releasedAt = $this->container->currentHistory()->released_at;
         if ($releasedAt) {
             throw new ChargeException("released_at bulk storage found..");
         }
