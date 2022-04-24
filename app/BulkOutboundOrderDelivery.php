@@ -219,7 +219,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             $containerInPay = false;
 
             foreach ($storageItems as $storageItem) {
-                if (!$storageItem->currentContainer()->isFree()) {
+                if ($storageItem->currentContainer() && !$storageItem->currentContainer()->isFree()) {
                     $containerInPay = true;
                     break;
                 }
