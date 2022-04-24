@@ -102,7 +102,8 @@ class ChargeManager
         return $this;
     }
 
-    public function isBoundSchedule() {
+    public function isBoundSchedule()
+    {
         return is_object($this->schedule);
     }
 
@@ -539,6 +540,7 @@ class ChargeManager
             echo '单次扣费:' . json_encode($arrayAtOnce, JSON_UNESCAPED_UNICODE) . PHP_EOL;
             echo '周期扣费:' . json_encode($arrayPeriodically, JSON_UNESCAPED_UNICODE) . PHP_EOL;
             echo '多次扣费:' . json_encode($arrayMutiple, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            echo '扣费Meta:' . json_encode($this->meta(), JSON_UNESCAPED_UNICODE) . PHP_EOL;
         } else {
             \Log::info('单次扣费:' . json_encode($arrayAtOnce));
             \Log::info('周期扣费:' . json_encode($arrayPeriodically));

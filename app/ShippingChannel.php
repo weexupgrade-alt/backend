@@ -267,10 +267,13 @@ class ShippingChannel
             "zone" => $zone,
             // 扫描实重
             "actual_weight" => data_get($order, 'actual_weight', 0),
+            "actual_weight_unit" => 'g',
             // 产品总重
             "items_weight" => $order->itemsWeight(),
+            "items_weight_unit" => 'g',
             // 体积重
             "volume_weight" => $this->volumeWeight($order, 'g'),
+            "volume_weight_unit" => 'g',
             // 计费重 = max(扫描实重, 体积重, 产品总重)
             "weight" => $shippingWeight,
             "weight_unit" => $priceTableUnit,
@@ -370,7 +373,7 @@ class ShippingChannel
         return max($volumeWeight, $orderWeight, $overLongWeight);
     }
 
-    public function overLongWeight(ShippingOrderInterface $order, $unit = 'g')
+    public function overLongWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $extraCharge = $this->getExtraPrice($order, true);
         $overLongWeight = 0;
@@ -382,6 +385,7 @@ class ShippingChannel
 
         if ($unit == 'g') {
             $overLongWeight = $this->lbToG($overLongWeight);
+        } elseif ($unit == 'lb') {
         } else {
             throw new LogicException("Unknown over long weight unit.");
         }
