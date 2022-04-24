@@ -25,14 +25,17 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
     public static function getAllChargeables($getCount = false)
     {
         $query = BulkStorageHistory::query()
+            ->where('next_paid_at', '<=', Carbon::now())
             ->where(function ($query) {
                 return $query->whereNull('released_at')
                     ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
-            })->where('next_paid_at', '<=', Carbon::now())
+            })
             ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+
         if ($getCount) {
             return $query->count();
         }
+
         return $query->get();
     }
 
@@ -150,13 +153,13 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
             'div_in_hours' => $divInHours,
             'meta' => $this->meta,
             'container_id' => $containerId,
-            'cost_term' =>$this->costTerm,
+            'cost_term' => $this->costTerm,
             'originPrice' => 1,
             'charge' => $charge
         ];
         Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
 
-        $this->newMessage[] = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id . ',仓租:' .$charge;
+        $this->newMessage[] = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id . ',仓租:' . $charge;
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
                 'value' => $this->getStorageChargeDiscount(),

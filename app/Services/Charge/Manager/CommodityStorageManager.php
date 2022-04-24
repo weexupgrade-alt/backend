@@ -25,10 +25,14 @@ class CommodityStorageManager extends ChargeManager
 
     public static function getAllChargeables($getCount = false)
     {
-        $query = WarehousesStorageCommodity::where('mounted_count', '>', 0);
+        $query = WarehousesStorageCommodity::query()
+            // ->where('next_paid_at', '<=', Carbon::now())
+            ->where('mounted_count', '>', 0);
+
         if ($getCount) {
             return $query->count();
         }
+
         return $query->get();
     }
 
@@ -48,7 +52,7 @@ class CommodityStorageManager extends ChargeManager
 
     private function lastPaidAt()
     {
-        return Carbon::parse($this->chargeable->next_paid_at)->startOfHour();
+        return Carbon::now()->startOfHour();
     }
 
     private function nextPaidAt()
@@ -77,16 +81,17 @@ class CommodityStorageManager extends ChargeManager
         // 体积计算，不足0.001立方米按0.001立方米计算
         $volume = ceil($originVolume * 1000)  / 1000;
         // 计算总体积 ，精度也是按照 0.001 立方米计算
-        $totalVolume = ceil($volume * $count * 1000 ) / 1000;
+        $totalVolume = ceil($volume * $count * 1000) / 1000;
 
         return [$originVolume, $volume, $totalVolume];
     }
 
     public function chargeItemsPeriodically()
     {
-        if (Helper::isAliUser($this->commodity->user_id)){
+        if (Helper::isAliUser($this->commodity->user_id)) {
             return [];
         }
+
         return collect([
             $this->getStorageCharge(),
             $this->extraCharge(),

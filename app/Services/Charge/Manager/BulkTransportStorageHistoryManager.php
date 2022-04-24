@@ -32,20 +32,22 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     public static function getAllChargeables($getCount = false)
     {
-        $query = BulkStorageHistory::query()->where(function ($query) {
-            $types = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
-            return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
-        });
+        $query = BulkStorageHistory::query()
+            // ->where('next_paid_at', '<=', Carbon::now())
+            ->where(function ($query) {
+                $types = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+                return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
+            });
 
         if ($getCount) {
             return $query->count();
         }
+
         return $query->get();
     }
 
     public function __construct(BulkStorageHistory $currentStorage)
     {
-
         // 大宗储位，转运，按每箱固定N美金收费
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
@@ -67,7 +69,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     private function lastPaidAt()
     {
-        return Carbon::parse($this->chargeable->next_paid_at)->startOfHour();
+        return Carbon::now()->startOfHour();
     }
 
     private function nextPaidAt()
@@ -163,9 +165,9 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             'originPrice' => $this->chargePerBox,
             'charge' => $charge,
         ];
-        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta,JSON_UNESCAPED_SLASHES));
+        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
-        $this->newMessage[] = "储位:{$this->chargeable->container->container_id}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量:".count($this->boxIds).", 仓租:{$charge}";
+        $this->newMessage[] = "储位:{$this->chargeable->container->container_id}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量:" . count($this->boxIds) . ", 仓租:{$charge}";
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
@@ -187,7 +189,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
 
         $charge = $this->chargeBusyPerBox * count($this->boxIds);
-        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}" );
+        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
 
         $this->newMessage[] =  "旺季附加费: . {$charge}";
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [

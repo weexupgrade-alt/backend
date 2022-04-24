@@ -29,13 +29,17 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public static function getAllChargeables($getCount = false)
     {
-        $query = BulkStorageBoxItem::query()->whereHas('box.container.currentHistory', function ($query) {
-            $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-            return $query->whereRaw('mounted_count > 0 and released_at is null and source != ? and (type = ? or type = ?)', $types);
-        });
+        $query = BulkStorageBoxItem::query()
+            // ->where('next_paid_at', '<=', Carbon::now())
+            ->whereHas('box.container.currentHistory', function ($query) {
+                $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
+                return $query->whereRaw('mounted_count > 0 and released_at is null and source != ? and (type = ? or type = ?)', $types);
+            });
+
         if ($getCount) {
             return $query->count();
         }
+
         return $query->get();
     }
 
@@ -61,7 +65,7 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     private function lastPaidAt()
     {
-        return Carbon::parse($this->chargeable->next_paid_at)->startOfHour();
+        return Carbon::now()->startOfHour();
     }
 
     private function nextPaidAt()
@@ -90,14 +94,14 @@ class BulkStorageBoxItemManager extends ChargeManager
         //体积计算，不足0.001立方米按0.001立方米计算
         $volume = ceil($originVolume * 1000)  / 1000;
         // 计算总体积 ，精度也是按照 0.001 立方米计算
-        $totalVolume = ceil($volume * $count * 1000 ) / 1000;
+        $totalVolume = ceil($volume * $count * 1000) / 1000;
 
         return [$originVolume, $volume, $totalVolume];
     }
 
     public function chargeItemsPeriodically()
     {
-        if (Helper::isAliUser($this->bulkCommodity->user_id)){
+        if (Helper::isAliUser($this->bulkCommodity->user_id)) {
             return [];
         }
         return collect([
