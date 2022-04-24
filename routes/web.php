@@ -92,6 +92,7 @@ Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
+    Route::get('bar', 'HomeController@bar')->name('home.bar');
 
     Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
     Route::post('/confirm-clause', 'HomeController@confirmClause')->name('home.account.confirmed-clause');
@@ -286,8 +287,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 库存
     Route::patch('/warehouse-commodities/{id}/transfer', 'WarehouseCommoditiesController@transfer')->name('admin.warehouse-commodities.transfer');
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);
-    // 盘点
-    Route::resource('inventory-checks', 'InventoryChecksController', ['as' => 'admin']);
 
     // 库存日志
     Route::get('inventory-logs', 'InventoryLogsController@index')->name('admin.inventory-logs.index');

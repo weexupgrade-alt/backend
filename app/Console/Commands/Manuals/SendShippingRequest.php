@@ -12,7 +12,7 @@ use App\Services\Sales\WayfairService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use League\Csv\Reader;
-use LogicException;
+use App\Exceptions\LogicException;
 
 class SendShippingRequest extends Command
 {
@@ -48,33 +48,6 @@ class SendShippingRequest extends Command
     public function handle()
     {
         ini_set('memory_limit', '8G');
-
-        $users = \App\User::where('state', '!=', 'disabled')->get();
-        $warehouses = \App\Warehouse::all();
-
-        foreach ($warehouses as $warehouse) {
-            $warehouseId = $warehouse->id;
-            foreach ($users as $user) {
-                $userId = $user->id;
-                $hasRakeCount = \App\WarehouseStorageRake::where('warehouse_id', $warehouseId)->where('count', '>', 0)->whereHas('commodity', function ($query) use ($userId) {
-                    return $query->where('user_id', $userId);
-                })->count();
-                $hasStackCount = \App\WarehouseStorageStack::where('warehouse_id', $warehouseId)->where('count', '>', 0)->whereHas('commodity', function ($query) use ($userId) {
-                    return $query->where('user_id', $userId);
-                })->count();
-
-                if ($hasRakeCount > 0 || $hasStackCount > 0) {
-                    $this->line(implode(',', [
-                        $userId,
-                        $hasRakeCount,
-                        $hasStackCount,
-                        $warehouse->code
-                    ]));
-                }
-            }
-        }
-
-        exit();
 
         $orderitems = \App\OrderItem::query()
             ->where('orderable_type', 'App\ReturnOrder')
@@ -176,17 +149,7 @@ class SendShippingRequest extends Command
             }
         }
         exit();
-        $commodityIds = \App\Commodity::whereIn("id", \App\Commodity::all()->pluck("id"))->where(function ($query) {
-            $query->whereHas("stacks", function ($q) {
-                $q->where("count", ">", 0);
-            })->orWhereHas("racks", function ($q) {
-                $q->where("count", ">", 0);
-            });
-        })->get()->pluck("id");
-        $commodities = \App\Commodity::whereNotIn("id", $commodityIds)->get()->pluck("id");
-        $this->line(json_encode($commodities));
 
-        exit();
         $users = \App\User::whereNotNull('discounts')->get();
         foreach ($users as $user) {
             $discounts = $user->discounts;

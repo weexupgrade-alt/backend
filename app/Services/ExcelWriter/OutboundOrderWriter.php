@@ -111,6 +111,8 @@ class OutboundOrderWriter extends DefaultWriter
         $res = [];
 
         foreach ($this->data as $item) {
+            if ($item->deleted_at) continue;
+
             $res[] = [
                 $item->orderId,
                 $item->ref_no,

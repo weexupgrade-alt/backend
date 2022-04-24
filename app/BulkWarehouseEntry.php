@@ -6,7 +6,7 @@ use App\Services\Inventory\AssignWarehouse;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
 use App\Traits\HasSnowflakePrimary;
-use LogicException;
+use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
@@ -53,6 +53,18 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
         $tempResult = $this->mapBoxesByPrimaryId($boxItems, true);
+        $warehouseBoxes = [];
+
+        //如果是转运，则储位箱数要与头程一致，不在拆分
+        if($isTransport) {
+
+            foreach ($tempResult['boxMap'] as $box) {
+                $warehouseBoxes[] = $this->buildBulkWarehouseBox($box, true, $isTransport);
+            }
+
+            return $warehouseBoxes;
+        }
+
 
         $itemCollect = $tempResult['boxMap'];
         $planTotalItemsCount = $tempResult['totalCount'];
@@ -102,7 +114,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 
         \App\Helper::writeLog('debug', json_encode($tempBoxItemMap));
 
-        $warehouseBoxes = [];
         foreach ($tempBoxItemMap as $boxItems) {
             $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, true, $isTransport);
         }
@@ -138,7 +149,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     private function buildBulkWarehouseBox($box, $isTruck, $isTransport): BulkWarehouseBox
     {
         $barcodes = [];
-
         foreach ($box['items'] as $commodityId => $count) {
             $barcodes[] = [
                 'barcode' => BulkCommodity::find($commodityId)->barCode,

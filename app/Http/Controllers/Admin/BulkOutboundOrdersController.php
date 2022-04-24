@@ -11,6 +11,7 @@ use App\Helper;
 use App\PackingMaterial;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\WeChatService;
 use App\Services\ZFilesService;
 use App\Traits\ImagesToPdf;
@@ -460,6 +461,7 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         if ($eventName == 'confirm-ship') {
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
                 if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {
                     throw new LogicException("Unsupport MWS FBA");

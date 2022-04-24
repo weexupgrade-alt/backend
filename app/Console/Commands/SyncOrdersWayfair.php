@@ -15,7 +15,7 @@ use App\OrderAddress;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
 use App\Services\Sales\WayfairService;
-use LogicException;
+use App\Exceptions\LogicException;
 
 class SyncOrdersWayfair extends Command
 {

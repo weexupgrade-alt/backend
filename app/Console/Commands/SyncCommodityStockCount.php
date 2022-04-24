@@ -7,8 +7,7 @@ use App\Helper;
 use App\Commodity;
 use App\OutboundOrder;
 use App\Warehouse;
-use App\WarehouseStorageRake;
-use App\WarehouseStorageStack;
+use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
@@ -60,22 +59,18 @@ class SyncCommodityStockCount extends Command
                     return [$item->commodity_id . "_" . $item->warehouse_id => $item->sum];
                 });
 
-            $stacks = WarehouseStorageStack::whereIn('commodity_id', $ids)->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id . "_" . $item->warehouse_id => $item->count];
-            });
-            $racks = WarehouseStorageRake::whereIn('commodity_id', $ids)->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id . "_" . $item->warehouse_id => $item->count];
+            $storage = WarehousesStorageCommodity::whereIn('commodity_id', $ids)->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id . "_" . $item->warehouse_id => $item->mounted_count];
             });
 
             foreach ($ids as $commodity_id) {
                 foreach ($warehouse_ids as $warehouse_id) {
                     $key = $commodity_id . "_" . $warehouse_id;
 
-                    $stack_count = isset($stacks[$key]) && $stacks[$key] > 0 ? $stacks[$key] : 0;
-                    $rack_count = isset($racks[$key]) && $racks[$key] > 0 ? $racks[$key] : 0;
+                    $storage_count = isset($storage[$key]) && $storage[$key] > 0 ? $storage[$key] : 0;
                     $usage_count = isset($usages[$key]) && $usages[$key] > 0 ? $usages[$key] : 0;
 
-                    $stockCount = $stack_count + $rack_count - $usage_count;
+                    $stockCount = $storage_count  - $usage_count;
 
                     Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $warehouse_id, $commodity_id, $stockCount);
 

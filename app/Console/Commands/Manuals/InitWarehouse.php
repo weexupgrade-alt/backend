@@ -8,7 +8,6 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
-use App\WarehouseStorageRake;
 use App\BulkWarehouseStorage;
 
 class InitWarehouse extends Command
@@ -97,16 +96,6 @@ class InitWarehouse extends Command
                 $this->line("Create Warehouse Storage {$containerId}");
 
                 if ($this->option('save') == 1) {
-                    $exists = WarehouseStorageRake::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
-                    if ($exists) {
-                        $this->line("Warehouse Storage {$containerId} Exists");
-                        continue;
-                    }
-
-                    $rake = new WarehouseStorageRake();
-                    $rake->container_id = $containerId;
-                    $rake->warehouse_id = $warehouseId;
-                    $rake->save();
                 }
             }
         }

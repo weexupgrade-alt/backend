@@ -19,7 +19,7 @@ use App\Services\StatisticsService;
 use Carbon\Carbon;
 use Log;
 use Illuminate\Http\Request;
-use LogicException;
+use App\Exceptions\LogicException;
 use App\Services\ExcelWriter\ProfitStatementWriter;
 use Excel;
 

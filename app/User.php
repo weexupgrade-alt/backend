@@ -36,6 +36,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     const ERP_S2 = 'S2';
     const ERP_IKAI = 'IKAI';
     const ERP_JHERP = 'jherp';
+    const ERP_COFFEE = 'CoffeeErp';
 
     const SALES_WAYFAIR = 'wayfair';
     const SALES_WALMART = 'walmart';
@@ -200,7 +201,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_LINGXING,
             static::ERP_S2,
             static::ERP_IKAI,
-            static::ERP_JHERP
+            static::ERP_JHERP,
+            static::ERP_COFFEE,
         ];
 
         // 用户自建ERP
@@ -298,10 +300,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->creditPlusAmount() >= $amount;
     }
 
-    public function getDiscount($warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
+    public function getDiscount($warehouseId, $name, $productType, $mode, $path = null)
     {
         $service = app('user_panel');
-        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $shippingChannelKey);
+        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $path);
     }
 
     public function updateDiscount($discounts, $submitterId)

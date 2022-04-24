@@ -4,7 +4,7 @@ namespace App;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\App;
-use LogicException;
+use App\Exceptions\LogicException;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
 use Illuminate\Support\Str;
@@ -389,5 +389,10 @@ class Helper
             return true;
         }
         return false;
+    }
+
+    public static function exceptionMsg($exception)
+    {
+        return str_limit($exception, 3000);
     }
 }

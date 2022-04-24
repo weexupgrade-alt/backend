@@ -12,16 +12,7 @@
 */
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(App\User::class, function (Faker\Generator $faker) {
-    static $password;
 
-    return [
-        'username' => $faker->name,
-        'email' => $faker->unique()->safeEmail,
-        'password' => $password ?: $password = bcrypt('secret'),
-        'remember_token' => str_random(10),
-    ];
-});
 
 $factory->define(App\AdminUser::class, function(Faker\Generator $faker) {
     static $password;
@@ -37,43 +28,6 @@ $factory->define(App\AdminUser::class, function(Faker\Generator $faker) {
         'password' => $password ?: $password = bcrypt('secret'),
         'remember_token' => str_random(10),
         'role_id' => $adminRole->id
-    ];
-});
-
-$factory->define(App\Commodity::class, function(Faker\Generator $faker) {
-    return [
-        'SKU' => $faker->text,
-        'declareEnglishName' => $faker->name,
-        'declareChineseName' => $faker->name,
-        'description' => $faker->text,
-        'declareValue' => 599,
-        'weight' => 500,
-        'height' => 10,
-        'length' => 10,
-        'width' => 10,
-        'category_id' => array_rand(config('commodity_categories'), 1)['id'],
-        'user_id' =>  function () {
-            return factory(App\User::class)->create()->id;
-        }
-    ];
-});
-
-$factory->define(App\BulkCommodity::class, function (Faker\Generator $faker) {
-    return [
-        'barCode' => $faker->randomNumber(),
-        'SKU' => $faker->randomNumber(),
-        'declareEnglishName' => $faker->name,
-        'declareChineseName' => $faker->name,
-        'description' => $faker->text,
-        'declareValue' => 599,
-        'weight' => 500,
-        'height' => 10,
-        'length' => 10,
-        'width' => 10,
-        'category_id' => array_rand(config('commodity_categories'), 1)['id'],
-        'user_id' =>  function () {
-            return factory(App\User::class)->create()->id;
-        }
     ];
 });
 

@@ -240,4 +240,5 @@ return [
     ],
 
     'frontend_url' => env('FRONTEND_URL', ''),
+    'enable_telescope' => env('ENABLE_TELESCOPE', false),
 ];

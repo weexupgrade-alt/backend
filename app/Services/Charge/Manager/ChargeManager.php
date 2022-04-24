@@ -3,6 +3,8 @@
 namespace App\Services\Charge\Manager;
 
 use App\Exceptions\LogicException;
+use App\ChargeSchedules;
+use App\Services\Charge\Schedule\ScheduleServer;
 use App\User;
 use App\ShippingOrder;
 use App\ChargeDetail;
@@ -18,6 +20,15 @@ class ChargeManager
     public $callBeforeFn = null;
     public $callAfterFn = null;
 
+    /**
+     * @var ScheduleServer
+     */
+    protected $scheduleService = null; //当和扣费计划配合的时候，才需要
+    /**
+     * @var ChargeSchedules
+     */
+    protected $schedule = null; //当和扣费计划配合的时候，才需要
+
     // 默认使用全部收费项
     protected $selectNames = [];
     // 默认使用一次性收费项
@@ -25,6 +36,8 @@ class ChargeManager
     protected $invoices = [];
     protected $priceTable = null;
     protected $meta = [];
+
+    public $newMessage = [];
 
     const CHARGE_TERM_PERIODICALLY = 'periodically';
     const CHARGE_TERM_MUTIPLE = 'mutiple';
@@ -41,6 +54,7 @@ class ChargeManager
     const CHARGE_NAME_LATE_PAYMENT = '滞纳金';
     const CHARGE_NAME_CATEGORY = '品类费';
     const CHARGE_NAME_STORAGE = '仓储费';
+    const CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL = '仓储旺季附加费';
     const CHARGE_NAME_DISCARD = '弃置费';
     const CHARGE_NAME_TAKE_PHOTO = '拍照费';
     const CHARGE_NAME_PICKUP_SELF = '自提费';
@@ -53,7 +67,6 @@ class ChargeManager
     const CHARGE_NAME_LIVE_UNLOADING = '当场卸柜费';
     const CHARGE_NAME_UNLOADING_BOXES = '卸柜箱数附加费';
     const CHARGE_NAME_UNLOADING_SKUS = '卸柜SKU附加费';
-
     public function __construct(ShippingOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
@@ -62,6 +75,36 @@ class ChargeManager
     public function setChargeType($chargeType)
     {
         $this->selectNames = (array) $chargeType;
+    }
+
+    /**
+     * @param ScheduleServer $scheduleService
+     * @return $this
+     */
+    public function setScheduleService(ScheduleServer $scheduleService)
+    {
+        $this->scheduleService = $scheduleService;
+        return $this;
+    }
+
+    /**
+     * @return $this
+     * @throws \Exception
+     */
+    public function bindSchedule()
+    {
+        if (!$this->scheduleService) {
+            throw new \Exception('must set scheduleService first');
+        }
+        $schedule = $this->scheduleService->getSchedule();
+        $this->schedule = $schedule;
+        $this->newMessage = $this->schedule->supplementNewMessages();
+        return $this;
+    }
+
+    public function isBoundSchedule()
+    {
+        return is_object($this->schedule);
     }
 
     public function setAddtionPriceTable($addtionPriceTable)
@@ -180,15 +223,38 @@ class ChargeManager
         ];
     }
 
+    /**
+     * @throws \Throwable
+     */
+    final public function doChargeBefore()
+    {
+        if ($this->isBoundSchedule()) {
+            $this->scheduleService->doChargeBefore();
+        }
+        $this->_doChargeBefore();
+    }
+
+    protected function _doChargeBefore()
+    {
+    }
+
     public function doChargeSuccess()
     {
     }
 
-    // 执行完整的计扣费操作
+    /**
+     * 执行完整的计扣费操作
+     * @param null $chargeType
+     * @throws \Throwable
+     */
     public function doCharge($chargeType = null)
     {
         $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
+        //如果是根据计划执行的扣费，那么先验证下该计划
+        if ($this->isBoundSchedule()) {
+            $this->scheduleService->validForDoCharge();
+        }
         // 计扣费前必然执行
         if ($this->callBeforeFn != null) {
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
@@ -202,11 +268,17 @@ class ChargeManager
             $totalPrice = $this->totalPrice();
 
             if ($totalPrice == 0) {
+                if ($this->isBoundSchedule()) { //如果是根据计划执行的扣费，那么要设置计划为已扣费
+                    $this->scheduleService->setScheduleCharged();
+                }
                 return;
             }
 
             // 保存ChargeDetail
             $this->syncChargeDetails();
+
+            // 扣费前
+            $this->doChargeBefore();
 
             // 尝试扣费
             $this->executeChargeSelected();
@@ -263,6 +335,9 @@ class ChargeManager
 
         foreach ($chargeItems as $chargeItem) {
             $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
+            if ($this->isBoundSchedule()) {
+                $chargeDetail['charge_schedules_id'] = $this->schedule->id;
+            }
 
             if ($this->isAtOnce()) {
                 $this->invoices[] = $this->chargeable->chargeDetails()->updateOrCreate([
@@ -356,6 +431,10 @@ class ChargeManager
 
     public function chargeItemsSelected()
     {
+        if ($this->isBoundSchedule()) {
+            return $this->schedule->chargeItems();
+        }
+
         try {
             if ($this->isPeriodically()) {
                 // 周期收费项数组，异步、多次执行计费
@@ -406,6 +485,10 @@ class ChargeManager
 
     public function priceTable()
     {
+        if ($this->isBoundSchedule()) {
+            return $this->schedule->priceTable();
+        }
+
         $chargeItems = $this->chargeItemsSelected();
 
         $this->priceTable = [
@@ -457,6 +540,7 @@ class ChargeManager
             echo '单次扣费:' . json_encode($arrayAtOnce, JSON_UNESCAPED_UNICODE) . PHP_EOL;
             echo '周期扣费:' . json_encode($arrayPeriodically, JSON_UNESCAPED_UNICODE) . PHP_EOL;
             echo '多次扣费:' . json_encode($arrayMutiple, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            echo '扣费Meta:' . json_encode($this->meta(), JSON_UNESCAPED_UNICODE) . PHP_EOL;
         } else {
             \Log::info('单次扣费:' . json_encode($arrayAtOnce));
             \Log::info('周期扣费:' . json_encode($arrayPeriodically));

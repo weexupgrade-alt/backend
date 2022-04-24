@@ -261,16 +261,19 @@ class ShippingChannel
 
         $this->setChargeable(array_merge($this->getChargeable(), [
             "key" => $key,
+            "attributes" => $this->toArray(),
             "warehouse" => $warehouseId,
             "address" => $address,
             "zone" => $zone,
-            "api_params" => $this->getAttribute('api_params'),
             // 扫描实重
             "actual_weight" => data_get($order, 'actual_weight', 0),
+            "actual_weight_unit" => 'g',
             // 产品总重
             "items_weight" => $order->itemsWeight(),
+            "items_weight_unit" => 'g',
             // 体积重
             "volume_weight" => $this->volumeWeight($order, 'g'),
+            "volume_weight_unit" => 'g',
             // 计费重 = max(扫描实重, 体积重, 产品总重)
             "weight" => $shippingWeight,
             "weight_unit" => $priceTableUnit,
@@ -362,17 +365,32 @@ class ShippingChannel
      */
     public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
-        $extraCharge = $this->getExtraPrice($order, true);
-        $overLongWeight = 0;
-        if (isset($extraCharge['over_long_weight'])) {
-            $overLongWeight = $extraCharge['over_long_weight'];
-        }
-
+        $overLongWeight = $this->overLongWeight($order, $unit);
         $orderWeight = $this->orderWeight($order, $unit);
         $volumeWeight = $this->volumeWeight($order, $unit);
 
         // 取体积重、产品重、超长重中的最大值
         return max($volumeWeight, $orderWeight, $overLongWeight);
+    }
+
+    public function overLongWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
+        $extraCharge = $this->getExtraPrice($order, true);
+        $overLongWeight = 0;
+
+        // 超长超重附加费限制了最小重量为90磅
+        if (isset($extraCharge['over_long_weight'])) {
+            $overLongWeight = $extraCharge['over_long_weight'];
+        }
+
+        if ($unit == 'g') {
+            $overLongWeight = $this->lbToG($overLongWeight);
+        } elseif ($unit == 'lb') {
+        } else {
+            throw new LogicException("Unknown over long weight unit.");
+        }
+
+        return $overLongWeight;
     }
 
     public function orderWeight(ShippingOrderInterface $order, $unit = 'lb')
@@ -384,8 +402,12 @@ class ShippingChannel
             $orderWeight = $this->gToLb($orderWeightInG);
         } elseif ($unit == 'oz') {
             $orderWeight = $this->gToOz($orderWeightInG);
+        } elseif ($unit == 'kg') {
+            $orderWeight = $this->gToKg($orderWeightInG);
         } elseif ($unit == 'g') {
             $orderWeight = $orderWeightInG;
+        } else {
+            throw new LogicException("Unknown order weight unit.");
         }
 
         return $orderWeight;
@@ -407,29 +429,34 @@ class ShippingChannel
             $volumeWeight = $this->gToLb($volumeWeight);
         } elseif ($unit == 'oz') {
             $volumeWeight = $this->gToOz($volumeWeight);
+        } elseif ($unit == 'kg') {
+            $volumeWeight = $this->gToKg($volumeWeight);
+        } elseif ($unit == 'g') {
+        } else {
+            throw new LogicException("Unknown volume weight unit.");
         }
 
         return $volumeWeight;
     }
 
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     */
+    protected function lbToG($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('g');
+    }
+
     protected function gToLb($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
     }
 
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     */
     protected function gToOz($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+    }
+
+    protected function gToKg($weight)
+    {
+        return (new WeightConverter($weight, 'g'))->getWeightInUnit('kg');
     }
 
     /**

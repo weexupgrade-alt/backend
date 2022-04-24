@@ -2,6 +2,9 @@
 
 namespace App;
 
+use App\Services\Charge\Manager\BulkStorageBoxItemManager;
+use App\Services\Charge\Manager\BulkStorageBoxManager;
+use App\Services\UserPanel\UserPanelService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
@@ -49,6 +52,13 @@ class BulkStorageBox extends Model implements Auditable
     public function boxMap()
     {
         return $this->hasMany(BulkStorageBoxMap::class, 'bulk_storage_box_id');
+    }
+
+
+    public function getUserIdAttribute()
+    {
+
+        return $this->container->currentHistory()->user_id;
     }
 
     // 根据特殊格式的tracking（bulk_warehouse_entry-BA810842011100001）查找大宗入库单

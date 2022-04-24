@@ -6,7 +6,7 @@ use App\Manifest;
 use App\OutboundOrder;
 use App\Http\Controllers\Controller;
 use Helper;
-use LogicException;
+use App\Exceptions\LogicException;
 
 class ManifestsController extends Controller
 {
@@ -28,7 +28,7 @@ class ManifestsController extends Controller
         $domesticUrls = [];
         try {
             $domesticUrls = Manifest::getDhlWithOrders($dhlOrders['domesticOrders'], false);
-        } catch (\Exception|LogicException $error) {
+        } catch (\Exception | LogicException $error) {
             $domesticErrorMessage = $error->getMessage();
         }
 
@@ -36,7 +36,7 @@ class ManifestsController extends Controller
         $internationalUrls = [];
         try {
             $internationalUrls = Manifest::getDhlWithOrders($dhlOrders['internationalOrders'], true);
-        } catch (\Exception|LogicException $error) {
+        } catch (\Exception | LogicException $error) {
             $internationalErrorMessage = $error->getMessage();
         }
 

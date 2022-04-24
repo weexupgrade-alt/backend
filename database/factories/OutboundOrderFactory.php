@@ -1,0 +1,26 @@
+<?php
+
+use App\OutboundOrder;
+use App\User;
+use App\Warehouse;
+use Faker\Generator as Faker;
+use Illuminate\Support\Carbon;
+
+/** @var \Illuminate\Database\Eloquent\Factory $factory */
+$factory->define(OutboundOrder::class, function (Faker $faker) {
+    return [
+        'orderId' => $faker->word(),
+        'tracking_no' => $faker->word(),
+        'shipping_channel_key' => 'FedEx',
+        'package_type' => 'package',
+        'state' => $faker->randomElement(['draft','waiting_for_sort','sorting','sorted','uncharged','charging', 'finished']),
+        'order_type' => 'outbound_order',
+        'user_id' => function () {
+            return factory(User::class)->create()->id;
+        },
+        'label_fetched' => false,
+        'warehouse_id' => function () {
+            return factory(Warehouse::class)->create()->id;
+        },
+    ];
+});

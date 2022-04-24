@@ -26,12 +26,17 @@ class UserPanelService
     const NAME_HANDLE = "handle";
     const NAME_PACKING = "packing";
     const NAME_STORAGE = "storage";
+    const NAME_TRANSPORT_STORAGE = "transport_storage";
+    const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
     const NAME_CHANGE_BARCODE = "change_barcode";
     const NAME_PICKUP_SELF = "pickup_self";
 
     const MODE_DEFAULT = "default";
     const MODE_BY_MONTH = "by_month";
     const MODE_BY_VENDOR = "by_vendor";
+    const MODE_BY_CARGO = "by_cargo";
+
+    const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
 
     const TYPE_COMMODITY = "commodity";
     const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
@@ -123,18 +128,24 @@ class UserPanelService
         return $this->request("User", "GET", "/users/{$userId}", [], "data", []);
     }
 
-    public function getVendorConfig($userId, $warehouseId, $shippingChannelKey, $mode = "shipping")
+    public function getVendorConfig($userId, $warehouseId, $name, $mode = "shipping", $path = null)
     {
-        return $this->request("Vendors", "GET", "/vendors/u/{$userId}", [
+        $config = $this->request("Vendors", "GET", "/vendors/u/{$userId}", [
             "query" => [
                 "warehouse_id" => $warehouseId,
-                "name" => $shippingChannelKey,
+                "name" => $name,
                 "mode" => $mode,
             ],
         ], "data.0.config", []);
+
+        if ($config && $path) {
+            $config = Arr::get($config, $path, null);
+        }
+
+        return $config;
     }
 
-    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
+    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
     {
         $discount = $this->request("Discounts", "GET", "/discounts/u/{$userId}", [
             "query" => [
@@ -155,9 +166,11 @@ class UserPanelService
                 return isset($discount[$month]) ? $discount[$month] : null;
             }
 
-            if ($mode == static::MODE_BY_VENDOR) {
-                if (!$shippingChannelKey) return null;
-                return isset($discount[$shippingChannelKey]) ? $discount[$shippingChannelKey] : null;
+            // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
+            // cargo: {"T25": {"0_30": 0.8}}
+            if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
+                if (!$path) return null;
+                return Arr::get($discount, $path, null);
             }
         }
 
@@ -343,6 +356,8 @@ class UserPanelService
                 return "CATEGORY";
             case "仓储费":
                 return "STORAGE";
+            case "仓储旺季附加费":
+                return "STORAGE_BUSY_SEASON_ADDITIONAL";
             case "弃置费":
                 return "DISCARD";
             case "拍照费":

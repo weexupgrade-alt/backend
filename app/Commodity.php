@@ -60,8 +60,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'width' => 'required|numeric',
     ];
 
-    protected $hidden = ['stacks', 'racks'];
-
     protected $appends = ['imageUrl'];
 
     protected static $miniPool = [];
@@ -107,61 +105,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->hasMany(WarehouseEntryBoxItem::class);
     }
 
-    public function racks()
+    public function warehouseStorage()
     {
-        return $this->hasMany(WarehouseStorageRake::class, 'commodity_id', 'id');
-    }
-
-    public function stacks()
-    {
-        return $this->hasMany(WarehouseStorageStack::class, 'commodity_id', 'id');
-    }
-
-    public function rackByWarehouse($warehouseId)
-    {
-        return $this->racks()
-            ->where('warehouse_id', $warehouseId)
-            ->first();
-    }
-
-    public function stackByWarehouse($warehouseId)
-    {
-        return $this->stacks()
-            ->where('warehouse_id', $warehouseId)
-            ->first();
-    }
-
-    public function barCodeFromUser()
-    {
-        return false;
-    }
-
-    public function fillBarCode()
-    {
-        $this->barCode = static::calcBarCode($this->user_id);
-        $this->save();
-    }
-
-    public function fillWarehouse()
-    {
-        $warehouses = Warehouse::all();
-
-        foreach ($warehouses as $warehouse) {
-            $this->warehouses()->create([
-                'warehouse_id' => $warehouse->id,
-                'sorting_count' => 0,
-            ]);
-        }
-    }
-
-    public function scopeWithoutDisabled($query)
-    {
-        return $query->where('state', 'enabled');
-    }
-
-    public function scopeBySKU($query, $SKU)
-    {
-        return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+        return $this->hasMany(WarehousesStorage::class, 'commodity_id', 'id');
     }
 
     public function getImageUrlAttribute()
@@ -199,6 +145,59 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $this->attributes['declareChineseName'] = str_replace("'", "’", trim($value));
     }
 
+    public function scopeWithoutDisabled($query)
+    {
+        return $query->where('state', 'enabled');
+    }
+
+    public function scopeBySKU($query, $SKU)
+    {
+        return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+    }
+
+    public function storageByWarehouse($warehouseId)
+    {
+        return $this->warehouseStorage()->where('warehouse_id', $warehouseId)->first();
+    }
+
+    public function fillWarehouse()
+    {
+        $warehouses = Warehouse::all();
+
+        foreach ($warehouses as $warehouse) {
+            $this->warehouses()->create([
+                'warehouse_id' => $warehouse->id,
+                'sorting_count' => 0,
+            ]);
+        }
+    }
+
+    public function printBarCode()
+    {
+        return $this->barCode;
+    }
+
+    public function printLine1()
+    {
+        return $this->barCode;
+    }
+
+    public function printLine2()
+    {
+        return $this->declareChineseName;
+    }
+
+    public function barCodeFromUser()
+    {
+        return false;
+    }
+
+    public function fillBarCode()
+    {
+        $this->barCode = static::calcBarCode($this->user_id);
+        $this->save();
+    }
+
     public static function calcBarCode($user_id)
     {
         $namespace = 'commodity' . $user_id;
@@ -228,22 +227,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $desc = '';
 
-        $rack = $this->rackByWarehouse($warehouseId);
-        if ($rack) {
-            $desc .= $rack->container_id;
+        $storage = $this->storageByWarehouse($warehouseId);
+        if ($storage) {
+            $desc .= $storage->container_id;
         }
-
         return $desc;
     }
 
-    /**
-     * 计算体积
-     */
-    public function volume($unit = 'in')
+    public function volume($unit = 'in', $prec = 1)
     {
-        $height = (new DimensionConverter($this->height, 'cm'))->getDimensionInUnit($unit);
-        $width = (new DimensionConverter($this->width, 'cm'))->getDimensionInUnit($unit);
-        $length = (new DimensionConverter($this->length, 'cm'))->getDimensionInUnit($unit);
+        $height = (new DimensionConverter($this->height, 'cm'))->getDimensionInUnit($unit, $prec);
+        $width = (new DimensionConverter($this->width, 'cm'))->getDimensionInUnit($unit, $prec);
+        $length = (new DimensionConverter($this->length, 'cm'))->getDimensionInUnit($unit, $prec);
+
         $volume = $height * $width * $length;
 
         // 如果体积为0
@@ -254,44 +250,60 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $volume;
     }
 
-    /**
-     * 增加库存数量
-     */
-    public function addCount(
-        $count,
-        $changeMethod,
-        $warehouseId,
-        $remark = null
-    ) {
+    public function addCount($count, $changeMethod, $warehouseId, $remark = null)
+    {
         $manager = new WarehouseManager();
-        return $manager->putAway($this->id, $warehouseId, $count, $changeMethod);
+        return $manager->putAway($this->id, $warehouseId, $count, $changeMethod, $remark);
     }
 
-    /**
-     * 减少库存
-     * @param $count
-     * @param $changeMethod
-     * @param null $remark
-     * @throws InventoryException
-     */
-    public function deduceCount(
-        $count,
-        $changeMethod,
-        $warehouseId,
-        $remark = null
-    ) {
+    public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
+    {
         if ($count > $this->totalCountByWarehouse($warehouseId)) {
             throw new InventoryException('库存不足');
         }
 
         $manager = new WarehouseManager();
-        return $manager->outbound(
-            $this->id,
-            $warehouseId,
-            $count,
-            $changeMethod,
-            $remark
-        );
+        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $remark);
+    }
+
+    public function totalCountByWarehouse($warehouseId)
+    {
+        $sum = 0;
+        $query  =  $this->warehouseStorage()->where('warehouse_id', $warehouseId);
+
+        $res = $query->get();
+        foreach ($res as $val) {
+            if ($val) {
+                $sum +=  $val->storageCommodity->where('warehouse_id', $warehouseId)->sum('mounted_count');
+            }
+        }
+        return $sum;
+    }
+
+    public function totalCount()
+    {
+        $sum = 0;
+        $warehouses = Warehouse::all();
+
+        foreach ($warehouses as $warehouse) {
+            $sum += $this->totalCountByWarehouse($warehouse->id);
+        }
+        return $sum;
+    }
+
+    public function storageContainerId()
+    {
+        $containers = [];
+        $warehouses = Warehouse::all();
+
+        foreach ($warehouses as $warehouse) {
+            $storage = $this->storageByWarehouse($warehouse->id);
+            if ($storage) {
+                $containers[] = $storage->container_id;
+            }
+        }
+
+        return implode(", ", $containers);
     }
 
     public function shippingCount($warehouseId = null)
@@ -313,9 +325,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function sortingCountByWarehouse($warehouseId)
     {
-        $warehouse = $this->warehouses()
-            ->where('warehouse_id', $warehouseId)
-            ->first();
+        $warehouse = $this->warehouses()->where('warehouse_id', $warehouseId)->first();
 
         return $warehouse->sorting_count ?? 0;
     }
@@ -333,123 +343,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
 
         return $sum;
-    }
-
-    public function totalCountByWarehouse($warehouseId)
-    {
-        return $this->stackCountByWarehouse($warehouseId) +
-            $this->rackCountByWarehouse($warehouseId);
-    }
-
-    public function totalCount()
-    {
-        $sum = 0;
-        $warehouses = Warehouse::all();
-
-        foreach ($warehouses as $warehouse) {
-            $sum += $this->totalCountByWarehouse($warehouse->id);
-        }
-        return $sum;
-    }
-
-    public function stackCountByWarehouse($warehouseId)
-    {
-        $stack = $this->stackByWarehouse($warehouseId);
-        if ($stack) {
-            return $stack->count ?? 0;
-        }
-
-        return 0;
-    }
-
-    public function stackCount()
-    {
-        $sum = 0;
-        $warehouses = Warehouse::all();
-
-        foreach ($warehouses as $warehouse) {
-            $stack = $this->stackByWarehouse($warehouse->id);
-            if ($stack) {
-                $sum += $stack->count ?? 0;
-            }
-        }
-
-        return $sum;
-    }
-
-    public function rackCountByWarehouse($warehouseId)
-    {
-        $rack = $this->rackByWarehouse($warehouseId);
-        if ($rack) {
-            return $rack->count ?? 0;
-        }
-
-        return 0;
-    }
-
-    public function rackCount()
-    {
-        $sum = 0;
-        $warehouses = Warehouse::all();
-
-        foreach ($warehouses as $warehouse) {
-            $rack = $this->rackByWarehouse($warehouse->id);
-            if ($rack) {
-                $sum += $rack->count ?? 0;
-            }
-        }
-
-        return $sum;
-    }
-
-    public function stackContainerIdByWarehouse($warehouseId)
-    {
-        $stack = $this->stackByWarehouse($warehouseId);
-        if ($stack) {
-            return $stack->container_id;
-        }
-
-        return null;
-    }
-
-    public function stackContainerId()
-    {
-        $containers = [];
-        $warehouses = Warehouse::all();
-
-        foreach ($warehouses as $warehouse) {
-            $stack = $this->stackByWarehouse($warehouse->id);
-            if ($stack) {
-                $containers[] = $stack->container_id;
-            }
-        }
-
-        return implode(", ", $containers);
-    }
-
-    public function rackContainerIdByWarehouse($warehouseId)
-    {
-        $rack = $this->rackByWarehouse($warehouseId);
-        if ($rack) {
-            return $rack->container_id;
-        }
-
-        return null;
-    }
-
-    public function rackContainerId()
-    {
-        $containers = [];
-        $warehouses = Warehouse::all();
-
-        foreach ($warehouses as $warehouse) {
-            $rack = $this->rackByWarehouse($warehouse->id);
-            if ($rack) {
-                $containers[] = $rack->container_id;
-            }
-        }
-
-        return implode(", ", $containers);
     }
 
     public function addSortingCount($count, $warehouseId)
@@ -493,21 +386,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
         $warehouse->save();
         DB::commit();
-    }
-
-    public function printBarCode()
-    {
-        return $this->barCode;
-    }
-
-    public function printLine1()
-    {
-        return $this->barCode;
-    }
-
-    public function printLine2()
-    {
-        return $this->declareChineseName;
     }
 
     public static function changeAbleColumns()
@@ -618,5 +496,43 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $mabangService->sendHwcProduct($model->user, [$model]);
             }
         });
+    }
+
+    /**
+     * 通过长宽高重量来获取当前货物类型
+     */
+    public function getCommodityType()
+    {
+        $types = config('commodity_type');
+        $lengthIndex = null;
+        $widthIndex = null;
+        $heightIndex = null;
+        $weightIndex = null;
+
+        list($commodityLengh, $commodityWdith, $commodityHeight) = collect([$this->length, $this->width, $this->height])->sortDesc();
+
+        foreach ($types as $index => $type) {
+            if ($commodityLengh > $type['length'][0] && $commodityLengh <= $type['length'][1]) {
+                $lengthIndex = $index;
+            }
+            if ($commodityWdith > $type['width'][0] && $commodityWdith <= $type['width'][1]) {
+                $widthIndex = $index;
+            }
+            if ($commodityHeight > $type['height'][0] && $commodityHeight <= $type['height'][1]) {
+                $heightIndex = $index;
+            }
+            if ($this->weight > $type['weight'][0] && $this->weight <= $type['weight'][1]) {
+                $weightIndex = $index;
+            }
+        }
+
+        //如果任意一个没有匹配到，则触发异常
+        if ($lengthIndex === null || $widthIndex === null || $heightIndex === null || $weightIndex === null) {
+            Helper::writeLog('commodity-type-error', json_encode(array($this->id, $this->length, $this->width, $this->height, $this->weight)));
+            throw new LogicException('长宽高重量无法匹配到货物类型，请检查是是否填写正确');
+        }
+
+        $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
+        return $types[$typeIndex]['short_name'];
     }
 }
