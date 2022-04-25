@@ -67,7 +67,13 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         $histories = $this->histories()->whereNull('released_at')->get();
 
+        if (count($histories) == 0) {
+            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']找不到该储位历史记录');
+            throw new InventoryException('[' . $this->id . ']找不到该储位历史记录');
+        }
+
         if (count($histories) > 1) {
+            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']未释放的储位历史记录不止1条');
             throw new InventoryException('[' . $this->id . ']未释放的储位历史记录不止1条');
         }
 
