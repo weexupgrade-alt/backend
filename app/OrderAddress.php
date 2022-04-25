@@ -89,6 +89,11 @@ class OrderAddress extends Model implements Auditable
             $state = $model->state;
             $model->state = OrderAddress::fullStateToAbbr($state);
 
+            $country = trim($model->country);
+            if (!$country) {
+                throw new LogicException("Country required.");
+            }
+
             // 美国邮编必须为纯数字
             if ($model->country == 'US') {
                 $postalCode = $model->postal_code;
@@ -97,6 +102,8 @@ class OrderAddress extends Model implements Auditable
                     throw new LogicException("Postal code in US must be number.");
                 }
             }
+
+            $model->country = $country;
         });
     }
 }
