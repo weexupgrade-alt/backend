@@ -48,7 +48,7 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         $batchOrders = $batchQuery->paginate(request('perPage', 20));
-        foreach($batchOrders as $b) {
+        foreach ($batchOrders as $b) {
             $b->makeCachedOrderItemsCount(true);
         }
         return $this->response($batchOrders);
@@ -69,7 +69,7 @@ class BatchOutboundOrdersController extends BaseController
             'outbound_orders.id',
             'outbound_orders.user_id',
             'outbound_orders.shipping_channel_key',
-            DB::raw('bool_and((order_items.count <= ( COALESCE((select sum(count) from warehouses_storage_commodities where commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId.'), 0)  - COALESCE(commodity_warehouses.sorting_count, 0) ))) as sufficiency')
+            DB::raw('bool_and((order_items.count <= ( COALESCE((select sum(mounted_count) from warehouses_storage_commodities where commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0)  - COALESCE(commodity_warehouses.sorting_count, 0) ))) as sufficiency')
         )
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->leftJoin('order_items', function ($join) {
@@ -82,7 +82,7 @@ class BatchOutboundOrdersController extends BaseController
             })
             ->leftJoin('warehouses_storage_commodities', function ($join) use ($warehouseId) {
                 $join->on('warehouses_storage_commodities.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
+                    ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
             })
             ->where('outbound_orders.state', OutboundOrder::STATE_WAITING_FOR_SORT)
             ->groupBy(['outbound_orders.id'])
@@ -169,9 +169,9 @@ class BatchOutboundOrdersController extends BaseController
 
             $warehouseId = null;
             foreach ($orders as $order) {
-                if(is_null($warehouseId)) $warehouseId = $order->warehouse_id;
-                if($warehouseId !== $order->warehouse->id) {
-                    throw new LogicException('批次只能从同一个仓库的订单中来创建。'.$warehouseId.' | '.$order->warehouse->id);
+                if (is_null($warehouseId)) $warehouseId = $order->warehouse_id;
+                if ($warehouseId !== $order->warehouse->id) {
+                    throw new LogicException('批次只能从同一个仓库的订单中来创建。' . $warehouseId . ' | ' . $order->warehouse->id);
                 }
                 if ($order->stockOut()) {
                     throw new LogicException(__("exceptions.not-enough-inventory-for", ['key' => $order->orderId]));
