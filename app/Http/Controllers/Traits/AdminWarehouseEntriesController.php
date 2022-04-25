@@ -29,9 +29,8 @@ trait AdminWarehouseEntriesController
         return 'admin.warehouse-entries';
     }
 
-    public function index(Request $request)
+    protected function dealCommonQueries(Request $request)
     {
-        $state = $request->input('state');
         $entryId = $request->input('entryId', null);
         $userId = $request->input('userId', null);
         $isOfficialShipper = $request->input('isOfficialShipper');
@@ -69,6 +68,14 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('user_id', $userId);
         }
 
+        return $resourcesQuery;
+    }
+
+    public function index(Request $request)
+    {
+        $state = $request->input('state');
+        $resourcesQuery = $this->dealCommonQueries($request);
+
         // $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
@@ -94,6 +101,37 @@ trait AdminWarehouseEntriesController
             //     'deletedCount'
             // )
         ]);
+    }
+
+    /**
+     * @param Request $request
+     * @param $serviceClass
+     * @return \Illuminate\Http\JsonResponse
+     * @throws
+     */
+    protected function _spreadBatchCommonDeal(Request $request, $state, $serviceClass)
+    {
+        $preCheck = $request->input('preCheck', true);
+        $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。
+        $query = $this->dealCommonQueries($request);
+        $query->where('state', $state);
+
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+
+        if ($preCheck) { //预检，只是返回可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
+        }else { //放入后台异步任务执行
+            $originTargets = $query->pluck('id')->all();
+            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search'=>$search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+        }
+
+        return $this->response(['totalTargetNum'=>$totalTargetNum]);
     }
 
     public function show($id)

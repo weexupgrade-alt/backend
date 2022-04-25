@@ -44,9 +44,8 @@ trait WarehouseEntriesController
         return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
     }
 
-    public function index(Request $request)
+    protected function dealCommonQueries(Request $request)
     {
-        $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
         $entryId = $request->input('entryId', null);
         $isTransport = $request->input('isTransport');
         $isOfficialShipper = $request->input('isOfficialShipper');
@@ -58,7 +57,7 @@ trait WarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id);
 
-        if ($request->route()->getName() == 'home.warehouse-entries.index') {
+        if (WarehouseEntry::class === $this->getResourceModelName()) {
             $resourcesQuery->where('entryId', 'like', 'A%');
         } else {
             $resourcesQuery->where('entryId', 'like', 'BA%');
@@ -85,6 +84,14 @@ trait WarehouseEntriesController
             $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
         }
 
+        return $resourcesQuery;
+    }
+
+    public function index(Request $request)
+    {
+        $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
+        $resourcesQuery = $this->dealCommonQueries($request);
+
         $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
@@ -106,6 +113,42 @@ trait WarehouseEntriesController
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
         return $this->response(['data' => $resources, 'meta' => compact('draftCount', 'userShippingCount', 'onShelvesCount', 'deletedCount')]);
+    }
+
+    /**
+     * @param Request $request
+     * @param $serviceClass
+     * @return \Illuminate\Http\JsonResponse
+     * @throws
+     */
+    protected function _spreadBatchCommonDeal(Request $request, $state, $serviceClass)
+    {
+        $preCheck = $request->input('preCheck', true);
+        $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。
+        $query = $this->dealCommonQueries($request);
+        if ($state == 'user_shipping') {
+            // 用户看到的 在途状态
+            $query->shipping();
+        } else {
+            $query->where('state', $state);
+        }
+
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+
+        if ($preCheck) { //预检，只是返回可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
+        }else { //放入后台异步任务执行
+            $originTargets = $query->pluck('id')->all();
+            $service = $serviceClass::makeNew($originTargets, \Auth::user(), ['search'=>$search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+        }
+
+        return $this->response(['totalTargetNum'=>$totalTargetNum]);
     }
 
     public function create()

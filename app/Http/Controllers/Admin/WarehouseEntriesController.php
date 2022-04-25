@@ -18,6 +18,11 @@ class WarehouseEntriesController extends BaseController
 {
     use AdminWarehouseEntriesController;
 
+    protected function currentUser()
+    {
+        return \Auth::guard('admin')->user();
+    }
+
     public function doPutAway(Request $request)
     {
         $id = $request->input('id');
@@ -64,5 +69,17 @@ class WarehouseEntriesController extends BaseController
         }
 
         return $this->response($res);
+    }
+
+    public function spreadBatchDelete(Request $request)
+    {
+        //只有某些状态的订单可以作废。
+        //目前用户访问列表的时候，默认是草稿
+        $currentState = $request->input('state');
+        if (!$currentState || !in_array($currentState, [xxxx])) {
+            throw new LogicException('请先选择合适的状态。');
+        }else {
+            return $this->_spreadBatchCommonDeal($request, $currentState, xxxx::class);
+        }
     }
 }

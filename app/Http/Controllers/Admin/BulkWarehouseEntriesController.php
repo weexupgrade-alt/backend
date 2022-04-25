@@ -18,6 +18,11 @@ class BulkWarehouseEntriesController extends BaseController
 {
     use AdminWarehouseEntriesController;
 
+    protected function currentUser()
+    {
+        return \Auth::guard('admin')->user();
+    }
+
     protected function getResourceModelName()
     {
         return BulkWarehouseEntry::class;

@@ -15,6 +15,7 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::get('commodities/storage/records', 'CommoditiesController@storageRecords')->name('commodities.storage-records');
 
     //入库单
+    Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('warehouse-entries.spread-batch-delete');
     Route::post('warehouse-entries/batch-create', 'WarehouseEntriesController@batchStore')->name('warehouse-entries.batch-store');
     Route::resource('warehouse-entries', 'WarehouseEntriesController');
     Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('warehouse-entries.change-state');
