@@ -95,12 +95,12 @@ trait WarehouseEntriesController
         $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
         } else if ($state == 'user_shipping') {
             // 用户看到的 在途状态
-            $resources = $resourcesQuery->orderBy('id', 'desc')->shipping()->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->shipping()->paginate(request('perPage', 20));
         } else {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(50);
+            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
         }
 
         $draftCountQuery = clone $countQuery;

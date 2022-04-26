@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\BackendTask\BackendTaskService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
 use Cache;
@@ -71,6 +72,7 @@ class WarehouseEntry extends AppModel implements Auditable
         'total_items_count',
         'total_items_mounted_count',
         'total_items_real_count',
+        'show_state'
     ];
 
     public function __construct(array $attributes = [])
@@ -195,6 +197,37 @@ class WarehouseEntry extends AppModel implements Auditable
     public function getTotalItemsMountedCountAttribute()
     {
         return $this->items->sum('mounted_count');
+    }
+
+    protected function getBackendTaskMark($reload = false)
+    {
+        if (!isset($this->backendTaskMarkLoaded) || $reload) {
+            $this->backendTaskMark = BackendTaskService::getJobMark(static::class, $this->id);
+            $this->backendTaskMarkLoaded = true;
+            if (empty($this->backendTaskMark)) {
+                $this->backendTaskMark = [
+                    'action' => null,
+                ];
+            }
+        }
+        return $this->backendTaskMark;
+    }
+
+    public function getShowStateAttribute()
+    {
+        $showState = $this->state;
+        $backendTaskMark = $this->getBackendTaskMark();
+        if (!empty($backendTaskMark['action'])) {
+            switch ($backendTaskMark['action']) {
+                case 'confirm':
+                    $showState = 'confirming';
+                    break;
+                case 'delete':
+                    $showState = 'deleting';
+                    break;
+            }
+        }
+        return $showState;
     }
 
     // 用户看到的 在途状态

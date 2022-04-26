@@ -33,7 +33,7 @@ services:
     working_dir: /www/zipto
 
   db:
-    container_name: zipto-db
+    container_name: zipto_db
     image: postgres:9.6.24
     ports:
       - "5432:5432"
@@ -45,7 +45,7 @@ services:
       POSTGRES_PASSWORD: 964CFWwPC%WGo3MP
 
   redis:
-    container_name: zipto-redis
+    container_name: zipto_redis
     image: redis
     ports:
       - "6379:6379"
