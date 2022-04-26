@@ -55,7 +55,9 @@ class WarehouseCommoditiesController extends BaseController
             $service->commodityStorageHold($warehouseId, $commodityId, $newContainer->container_id);
 
             //更新旧储位库存到新储位
-            $storageCommodites = WarehousesStorageCommodity::where('container_id', $container->container_id)->get();
+            $storageCommodites = WarehousesStorageCommodity::where('container_id', $container->container_id)
+                ->where("warehouse_id", $warehouseId)
+                ->get();
 
             foreach ($storageCommodites as $item) {
                 $item->container_id = $newContainer->container_id;
