@@ -69,6 +69,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     protected $appends = [
         'total_items_count',
+        'total_items_mounted_count',
         'total_items_real_count',
     ];
 
@@ -189,6 +190,11 @@ class WarehouseEntry extends AppModel implements Auditable
     public function getTotalItemsRealCountAttribute()
     {
         return $this->items->sum('real_count');
+    }
+
+    public function getTotalItemsMountedCountAttribute()
+    {
+        return $this->items->sum('mounted_count');
     }
 
     // 用户看到的 在途状态
