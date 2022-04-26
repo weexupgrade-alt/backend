@@ -59,9 +59,16 @@ class SyncCommodityStockCount extends Command
                     return [$item->commodity_id . "_" . $item->warehouse_id => $item->sum];
                 });
 
-            $storage = WarehousesStorageCommodity::whereIn('commodity_id', $ids)->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id . "_" . $item->warehouse_id => $item->mounted_count];
-            });
+            $storage_batch = WarehousesStorageCommodity::whereIn('commodity_id', $ids)->where('mounted_count','>',0)->get();
+
+            $storage = [] ; //库存，按 商品id_仓库id 作为 key
+            foreach ($storage_batch as $batch){
+                if (isset($storage[$batch->commodity_id."_".$batch->warehouse_id])){
+                    $storage[$batch->commodity_id."_".$batch->warehouse_id] += $batch->mounted_count;
+                }else{
+                    $storage[$batch->commodity_id."_".$batch->warehouse_id] = $batch->mounted_count;
+                }
+            }
 
             foreach ($ids as $commodity_id) {
                 foreach ($warehouse_ids as $warehouse_id) {
