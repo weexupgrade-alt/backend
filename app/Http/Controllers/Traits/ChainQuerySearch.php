@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 trait ChainQuerySearch
 {
-    public function chainQueryFromSearch($query, $search)
+    public function chainQueryFromSearch($query, $search, $opLimitList = [])
     {
         // search-equals-user_id=
         // search-$op-$k=$v
@@ -17,6 +17,12 @@ trait ChainQuerySearch
             list($temp, $op, $k) = explode('-', $key);
 
             if (isset($temp) && $temp == 'search') {
+                //如果某个op下有限制名单，则只有限制名单内的字段才可以搜索
+                info('----', [$op, $k]);
+                if (isset($opLimitList[$op]) && !in_array($k, $opLimitList[$op])) {
+                    continue;
+                }
+
                 if ($op == 'like' && isset($v)) {
                     $query->where($k, 'like', '%' . $v . '%');
                 }
@@ -37,6 +43,23 @@ trait ChainQuerySearch
                             }
                         }
                     });
+                }
+
+                // search-relatesMultiEquals-$k|$col=$v1,$v2,$v3...
+                if ($op == 'relatesMultiEquals' && isset($k) && isset($v)) {
+                    $values = explode(',', $v);
+                    if (count($values) < 1) continue;
+                    list($relate, $field) = explode('|', $k);
+                    $query->whereHas($relate, function ($subQuery) use ($field, $values) {
+                        $subQuery->whereIn($field, $values);
+                    });
+                }
+
+                // search-multiEquals-$k=$v1,$v2,$v3...
+                if ($op == 'multiEquals' && isset($k) && isset($v)) {
+                    $values = explode(',', $v);
+                    if (count($values) < 1) continue;
+                    $query->whereIn($k, $values);
                 }
             }
         }

@@ -128,8 +128,8 @@ class OutboundOrdersController extends BaseController
 
     protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)
     {
+        $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
-        $queryOrderId = $request->input('queryOrderId');
         $queryShopName = $request->input('queryShopName');
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');
@@ -162,10 +162,19 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
-        if ($queryOrderId) {
-            $ordersQuery->where(function ($_query) use ($queryOrderId) {
-                $_query->byTracking($queryOrderId)->orWhere('erp_order_id', $queryOrderId);
-            });
+        if ($queryMultiOrderId) {
+            $queryOrderIds = explode(',', $queryMultiOrderId);
+            if (count($queryOrderIds) > 1) {
+                $ordersQuery->where(function ($_query) use ($queryOrderIds) {
+                    $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds);
+                });
+
+            }else if (count($queryOrderIds) == 1) {
+                $qOrderId = array_pop($queryOrderIds);
+                $ordersQuery->where(function ($_query) use ($qOrderId) {
+                    $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
+                });
+            }
         }
 
         if ($queryRefNo) {

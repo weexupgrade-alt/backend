@@ -27,6 +27,9 @@ class OutboundOrderWriter extends DefaultWriter
             'Arrived Shipping Partner Facility的时间',
             'Delivered的时间',
             '订单商品',
+            '条码',
+            '店铺名',
+            '备注',
         ];
     }
 
@@ -97,13 +100,19 @@ class OutboundOrderWriter extends DefaultWriter
         return '';
     }
 
-    private function getCommodityNames($item)
+    private function getCommodityProps($item)
     {
-        return $item->items->filter(function ($orderItem) {
-            return $orderItem->commodity;
-        })->map(function ($orderItem) {
-            return "{$orderItem->commodity->SKU} * {$orderItem->count}";
-        })->implode(', ');
+        $skus = [];
+        $barCodes = [];
+        foreach ($item->items as $_orderItem) {
+            $commodity = $_orderItem->commodity;
+            if (!$commodity) continue;
+            $skus[] = $commodity->SKU . '*' . $_orderItem->count;
+            $barCodes[] = $commodity->barCode . '*' . $_orderItem->count;
+        }
+        $skus = implode(', ', $skus);
+        $barCodes = implode(', ', $barCodes);
+        return ['SKUs' => $skus, 'barCodes' => $barCodes];
     }
 
     protected function transform(): array
@@ -112,26 +121,34 @@ class OutboundOrderWriter extends DefaultWriter
 
         foreach ($this->data as $item) {
             if ($item->deleted_at) continue;
+            $commodityProps = $this->getCommodityProps($item);
 
-            $res[] = [
+            $row = [
                 $item->orderId,
                 $item->ref_no,
                 $item->shipping_channel_key,
                 $item->tracking_no . "\t",
                 $item->humanState(),
-                $item->shipTo->country,
-                $item->shipTo->state,
-                $item->shipTo->city,
-                ($item->shipTo->street1 . " " . $item->shipTo->street2),
-                $item->shipTo->postal_code,
-                $item->shipTo->contact_name,
-                $item->shipTo->phone,
-                $item->created_at,
-                $item->scan_order_at,
-                $this->getArrivedShippingTime($item),
-                $this->getDeliveredTime($item),
-                $this->getCommodityNames($item),
+                $item->shipTo ? $item->shipTo->country : "",
+                $item->shipTo ? $item->shipTo->state : "",
+                $item->shipTo ? $item->shipTo->city : "",
+                $item->shipTo ? ($item->shipTo->street1 . " " . $item->shipTo->street2) : "",
+                $item->shipTo ? $item->shipTo->postal_code : "",
+                $item->shipTo ? $item->shipTo->contact_name : "",
+                $item->shipTo ? $this->hardcodeToStr($item->shipTo->phone) : "",
+                $this->hardcodeToStr($item->created_at),
+                $this->hardcodeToStr($item->scan_order_at),
+                $this->hardcodeToStr($this->getArrivedShippingTime($item)),
+                $this->hardcodeToStr($this->getDeliveredTime($item)),
+                $commodityProps['SKUs'],
+                $commodityProps['barCodes'],
+                $item->shop_name,
+                $item->remark,
             ];
+            /*foreach ($row as &$v) {
+                $v = (string)$v;
+            }*/
+            $res[] = $row;
         }
 
         return $res;

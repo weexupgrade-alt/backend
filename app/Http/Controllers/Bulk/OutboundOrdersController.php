@@ -43,7 +43,11 @@ class OutboundOrdersController extends BaseController
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
-        $query = $this->chainQueryFromSearch($this->orderQuery(), $search)
+        $searchOpLimits = [
+            'multiEquals' => ['orderId'],
+            'relatesMultiEquals' => ['boxes|tracking_no'],
+        ];
+        $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
             ->where('is_mws', false);
 
         if ($isQueryWarehouse) {
