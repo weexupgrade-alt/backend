@@ -111,8 +111,8 @@ group by warehouse_entry_box_items.commodity_id;
         $barCode     = $request->input('barCode');
         $exportExcel = $request->input('exportExcel', false);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $perPage     = $request->input('perPage',1);
-        $page        = $request->input('page',20);
+        $perPage     = $request->input('perPage',20);
+        $page        = $request->input('page',1);
         $orderType   = $request->input('orderType',1);
 
         $userId = Auth::user()->id;
