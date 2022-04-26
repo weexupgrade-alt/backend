@@ -11,6 +11,7 @@ use App\BulkWarehouseBox;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
+use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use Illuminate\Http\Request;
 use stdClass;
 
@@ -116,6 +117,17 @@ class BulkWarehouseEntriesController extends BaseController
             })->orderBy('id')->get();
 
             return $this->response(compact('warehouseEntry', 'items'));
+        }
+    }
+
+    public function spreadBatchDelete(Request $request)
+    {
+        //只有某些状态的订单可以作废。
+        $currentState = $request->input('state');
+        if (!$currentState || !in_array($currentState, BulkWarehouseEntry::adminCanDeleteStates())) {
+            throw new LogicException('请先选择合适的状态。');
+        }else {
+            return $this->_spreadBatchCommonDeal($request, $currentState, BTaskAdminBulkWarehouseEntriesDelete::class);
         }
     }
 }

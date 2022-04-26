@@ -7,6 +7,8 @@ use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
+use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 
 return [
@@ -30,6 +32,11 @@ return [
             'name' => '跨页批量作废入库单',
         ],
 
+        BTaskAdminWarehouseEntriesDelete::TYPE => [
+            'class' => BTaskAdminWarehouseEntriesDelete::class,
+            'name' => '跨页批量作废入库单',
+        ],
+
         BTaskBulkOutboundOrdersConfirm::TYPE => [
             'class' => BTaskBulkOutboundOrdersConfirm::class,
             'name' => '跨页批量确认大宗订单',
@@ -48,7 +55,10 @@ return [
             'class' => BTaskBulkWarehouseEntriesDelete::class,
             'name' => '跨页批量作废大宗入库单',
         ],
-
+        BTaskAdminBulkWarehouseEntriesDelete::TYPE => [
+            'class' => BTaskAdminBulkWarehouseEntriesDelete::class,
+            'name' => '跨页批量作废大宗入库单',
+        ],
 
     ],
 

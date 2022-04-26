@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
+use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use Illuminate\Http\Request;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -74,12 +75,11 @@ class WarehouseEntriesController extends BaseController
     public function spreadBatchDelete(Request $request)
     {
         //只有某些状态的订单可以作废。
-        //目前用户访问列表的时候，默认是草稿
         $currentState = $request->input('state');
-        if (!$currentState || !in_array($currentState, [xxxx])) {
+        if (!$currentState || !in_array($currentState, WarehouseEntry::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
         }else {
-            return $this->_spreadBatchCommonDeal($request, $currentState, xxxx::class);
+            return $this->_spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);
         }
     }
 }

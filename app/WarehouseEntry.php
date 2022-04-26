@@ -201,6 +201,17 @@ class WarehouseEntry extends AppModel implements Auditable
         ];
     }
 
+    public static function adminCanDeleteStates()
+    {
+        $r = [
+            static::STATE_DRAFT,
+            static::STATE_CONFIRMED,
+            static::STATE_SHIPPING,
+            static::STATE_RESERVED
+        ];
+        return $r;
+    }
+
     public static function calcEntryId($user_id)
     {
         $today = date('ymd');
