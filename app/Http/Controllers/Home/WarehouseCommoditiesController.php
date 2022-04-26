@@ -109,6 +109,7 @@ group by warehouse_entry_box_items.commodity_id;
      */
     public function index(Request $request){
         $barCode     = $request->input('barCode');
+        $isEnabled = $request->input('isEnabled');
         $exportExcel = $request->input('exportExcel', false);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $perPage     = $request->input('perPage',20);
@@ -117,7 +118,7 @@ group by warehouse_entry_box_items.commodity_id;
 
         $userId = Auth::user()->id;
 
-        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,b.\"id\",b.\"SKU\",b.\"weight\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\" FROM view_warehouse_commodity a inner join commodities b on a.commodity_id=b.id where 1=1";
+        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,b.\"id\",b.\"SKU\",b.\"weight\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\" FROM view_warehouse_commodity a inner join commodities b on a.commodity_id=b.id where 1=1";
         $totalSql = "SELECT count(*) as total FROM view_warehouse_commodity a inner join commodities b on a.commodity_id=b.id where 1=1";
         if ($barCode) {
             $baseSql  .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
@@ -127,6 +128,16 @@ group by warehouse_entry_box_items.commodity_id;
         if ($warehouseId) {
             $baseSql .= " and a.\"warehouse_id\"=" . $warehouseId ;
             $totalSql .= " and a.\"warehouse_id\"=" . $warehouseId ;
+        }
+
+        if($isEnabled){
+            $state = "enabled";
+            if($isEnabled != 1){
+                $state = "disabled";
+            }
+
+            $baseSql .= " and b.\"state\"='" . $state . "'";
+            $totalSql .= " and b.\"state\"='" . $state . "'" ;
         }
 
 
