@@ -102,7 +102,7 @@ group by warehouse_entry_box_items.commodity_id;
     }
 
     /**
-     * 获取仓库列表接口
+     * Client获取仓库列表接口
      * @author taiguangyin
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
@@ -111,6 +111,8 @@ group by warehouse_entry_box_items.commodity_id;
         $barCode     = $request->input('barCode');
         $isEnabled = $request->input('isEnabled');
         $exportExcel = $request->input('exportExcel', false);
+        $chineseName = $request->input('chineseName');
+        $englishName = $request->input('englishName');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $perPage     = $request->input('perPage',20);
         $page        = $request->input('page',1);
@@ -118,8 +120,10 @@ group by warehouse_entry_box_items.commodity_id;
 
         $userId = Auth::user()->id;
 
-        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,b.\"id\",b.\"SKU\",b.\"weight\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\" FROM view_warehouse_commodity a inner join commodities b on a.commodity_id=b.id where 1=1";
-        $totalSql = "SELECT count(*) as total FROM view_warehouse_commodity a inner join commodities b on a.commodity_id=b.id where 1=1";
+        $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities GROUP BY warehouse_id, commodity_id ) as a";
+
+        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,b.\"id\",b.\"SKU\",b.\"weight\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\" FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id where user_id=" . $userId;
+        $totalSql = "SELECT count(*) as total FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id where user_id=" . $userId;
         if ($barCode) {
             $baseSql  .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
             $totalSql .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
@@ -129,6 +133,15 @@ group by warehouse_entry_box_items.commodity_id;
             $baseSql .= " and a.\"warehouse_id\"=" . $warehouseId ;
             $totalSql .= " and a.\"warehouse_id\"=" . $warehouseId ;
         }
+
+        if ($chineseName) {
+            $baseSql .= " and a.\"declareChineseName\" like '%" . $chineseName ."%'" ;
+        }
+
+        if ($englishName) {
+            $baseSql .= " and a.\"declareEnglishName\" like '%" . $englishName ."%'" ;
+        }
+
 
         if($isEnabled){
             $state = "enabled";
