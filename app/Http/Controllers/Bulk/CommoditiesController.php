@@ -51,10 +51,11 @@ class CommoditiesController extends BaseController
         }
 
         \DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
-            $commonCommodity = Commodity::query()
-                ->where('SKU', $bulkCommodity->SKU)
-                ->where('user_id', \Auth::user()->id)
-                ->first();
+            $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
+
+            if ($commonCommodity->user_id != \Auth::user()->id) {
+                throw new LogicException("SKU is exists, please choose new one.");
+            }
 
             $data = $bulkCommodity->toArray();
             $attributes = BulkCommodity::changeAbleColumns();

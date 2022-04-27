@@ -98,7 +98,7 @@ class BulkStorageBox extends Model implements Auditable
         foreach ($this->chainedEntryBoxes() as $_entryBox) {
             $entry = $_entryBox->entry;
             if ($entry->is_transport && $entry->is_truck) {
-                //TODO 卡车转运批次暂时不处理
+                $_entryBox->disable();
             } else if ($entry->is_transport) {
                 $_entryBox->disable();
             }

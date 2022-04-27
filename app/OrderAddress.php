@@ -90,7 +90,7 @@ class OrderAddress extends Model implements Auditable
             $model->state = OrderAddress::fullStateToAbbr($state);
 
             $country = trim($model->country);
-            if (!$country) {
+            if (!$country && $model->orderable_type == OutboundOrder::class) {
                 throw new LogicException("Country required.");
             }
 

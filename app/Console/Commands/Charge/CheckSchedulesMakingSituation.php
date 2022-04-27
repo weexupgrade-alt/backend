@@ -71,7 +71,6 @@ class CheckSchedulesMakingSituation extends Command
         $this->scheduleSymbol = $this->option('symbol');
         //Helper::WriteLog('charge_schedule', __CLASS__.' >>>>> '.$this->scheduleSymbol);
         $lockCheckTypes = static::lockCheckTypes();
-        //TODO 后续增加判断上锁是否成功、并对比时间、看ttl是否正常。不正常才发error通知
 
         $mapChargeables = [];
         $mapSchedulesMaked = [];
