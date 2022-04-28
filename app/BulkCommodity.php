@@ -277,7 +277,7 @@ class BulkCommodity extends Commodity implements Auditable
             $inventoryManager->setExternalData([
                 'warehouse_id' => $warehouseId,
                 // storage_count 大于 change_count，则忽略mounted_count的值
-                'ignore_mounted_count' => ($changeCount <= $this->storageCountByWarehouseId($warehouseId))
+                // 'ignore_mounted_count' => ($changeCount <= $this->storageCountByWarehouseId($warehouseId))
             ]);
             $inventoryManager->doInventory();
 
