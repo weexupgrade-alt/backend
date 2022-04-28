@@ -85,18 +85,6 @@ class BulkCommodityManager extends InventoryManager
             $entryBoxIds
         );
 
-        if (empty($items) && array_get($this->externalData, 'ignore_mounted_count') != null) {
-            $items = BulkWarehouseStorage::getOrderedContainers(
-                $this->inventoryable->id,
-                $this->externalData['warehouse_id'],
-                $isTransport,
-                $entryBoxIds,
-                null,
-                false,
-                $this->externalData['ignore_mounted_count']
-            );
-        }
-
         $res1 = $this->bulkWarehouseManager->outbound();
 
         // 增加一般产品库存
