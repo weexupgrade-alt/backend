@@ -28,4 +28,11 @@ trait BackendTaskController
 
         return $this->response($data);
     }
+
+    public function activeNum()
+    {
+        $user = $this->currentUser();
+        $activeNum = BackendTask::activeNum($user);
+        return  $this->response(['activeNum' => $activeNum]);
+    }
 }
