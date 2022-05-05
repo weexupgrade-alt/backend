@@ -40,6 +40,7 @@ trait AdminCommoditiesController
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $q = $request->input('q');
+        $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $commoditiesQuery = $this->getResourceQuery()->orderBy('id');
@@ -65,6 +66,12 @@ trait AdminCommoditiesController
             }
 
             $commoditiesQuery = $commoditiesQuery->where($field, $search);
+        }
+
+        if ($isEnabled == 'true') {
+            $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
+        } else if ($isEnabled == 'false') {
+            $commoditiesQuery = $commoditiesQuery->where('state', 'disabled');
         }
 
         if ($barCode) {
