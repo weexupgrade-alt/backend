@@ -29,12 +29,14 @@ class HomeMiddleware
         'user.dashboard',
         'home.account.confirmed-clause',
         'home.me',
+        'home.bar',
     ];
 
     protected $limitedExcept = [
         'user.dashboard',
         'home.account.confirmed-clause',
         'home.me',
+        'home.bar',
         'home.user-statements.bill',
         'home.online-charge.index',
         'home.online-charge.create',

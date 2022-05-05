@@ -54,10 +54,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
-        'weight' => 'required|numeric',
-        'length' => 'required|numeric',
-        'height' => 'required|numeric',
-        'width' => 'required|numeric',
+        'weight' => 'required|numeric|gt:0',
+        'length' => 'required|numeric|gt:0',
+        'height' => 'required|numeric|gt:0',
+        'width' => 'required|numeric|gt:0',
     ];
 
     protected $appends = ['imageUrl'];
