@@ -379,13 +379,26 @@ class ShippingChannel
         $overLongWeight = 0;
 
         // 超长超重附加费限制了最小重量为90磅
-        if (isset($extraCharge['over_long_weight'])) {
-            $overLongWeight = $extraCharge['over_long_weight'];
+        if (empty($extraCharge['over_long_weight'])) {
+            return $overLongWeight;
         }
 
-        if ($unit == 'g') {
-            $overLongWeight = $this->lbToG($overLongWeight);
-        } elseif ($unit == 'lb') {
+        // 默认单位为磅（lb）且为90时，转为40490g
+        $overLongWeight = $extraCharge['over_long_weight'];
+        if ($overLongWeight == 90) {
+            $overLongWeight = 40490;
+        } else {
+            throw new LogicException("Unknown over long weight " . $overLongWeight);
+        }
+
+        if ($unit == 'lb') {
+            $overLongWeight = $this->gToLb($overLongWeight);
+        } elseif ($unit == 'oz') {
+            $overLongWeight = $this->gToOz($overLongWeight);
+        } elseif ($unit == 'kg') {
+            $overLongWeight = $this->gToKg($overLongWeight);
+        } elseif ($unit == 'g') {
+            $overLongWeight = $overLongWeight;
         } else {
             throw new LogicException("Unknown over long weight unit.");
         }
@@ -396,6 +409,7 @@ class ShippingChannel
     public function orderWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $orderWeight = null;
+        // 默认单位为克（g）
         $orderWeightInG = $order->weightG();
 
         if ($unit == 'lb') {
@@ -422,7 +436,7 @@ class ShippingChannel
         }
 
         $volume = $order->calcVolume();
-
+        // 默认单位为克（g）
         $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
 
         if ($unit == 'lb') {
@@ -437,6 +451,16 @@ class ShippingChannel
         }
 
         return $volumeWeight;
+    }
+
+    protected function lbToOz($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('oz');
+    }
+
+    protected function lbToKg($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('kg');
     }
 
     protected function lbToG($weight)
