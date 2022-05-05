@@ -206,10 +206,11 @@ group by warehouse_entry_box_items.commodity_id;
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $perPage     = $request->input('perPage',20);
         $page        = $request->input('page',1);
-        $orderType   = $request->input('orderType',1);
         $userId      = $request->input('userId');
         $search      = $request->input('search');
         $containerId = isset($search['containerId']) ? $search['containerId'] : null;
+        $orderBy   = $request->input('orderBy',"created_at");
+        $orderDir   = $request->input('orderDir',"desc");
 
 
         $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities GROUP BY warehouse_id, commodity_id ) as a";
@@ -217,7 +218,7 @@ group by warehouse_entry_box_items.commodity_id;
             $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where container_id=" . $containerId ." GROUP BY warehouse_id, commodity_id ) as a";
         }
 
-        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.\"sorting_count\",b.\"id\",b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\",b.\"user_id\" FROM  "
+        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.\"sorting_count\",b.created_at,b.\"id\",b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\",b.\"user_id\" FROM  "
             . $viewSql ." inner join commodities b on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=" . $warehouseId;
         $totalSql = "SELECT count(*) as total FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id";
 
@@ -257,14 +258,18 @@ group by warehouse_entry_box_items.commodity_id;
         }
 
 
-        if($orderType == 3){
-            $baseSql .= " order by a.total";
-        }else if($orderType == 4){
-            $baseSql .= " order by b. desc";
-        }else if($orderType == 1){
-            $baseSql .= " order by b.created_at desc";
-        }else if($orderType == 2){
-            $baseSql .= " order by b.created_at";
+        if($orderBy == 'in_stock_count'){
+            if($orderDir == 'desc'){
+                $baseSql .= " order by b.total desc";
+            }else{
+                $baseSql .= " order by b.total";
+            }
+        }else{
+            if($orderDir == 'desc'){
+                $baseSql .= " order by b.created_at desc";
+            }else{
+                $baseSql .= " order by b.created_at";
+            }
         }
 
         if(!$exportExcel){
@@ -305,6 +310,13 @@ group by warehouse_entry_box_items.commodity_id;
         foreach ($result as $item) {
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
+
+            // 计算库龄
+            $begin_date = strtotime($item->created_at);
+            $end_date = time();
+            $days = round(($end_date - $begin_date) / 3600 / 24);
+            $item->storage_age = $days;
+
         }
 
         if ($exportExcel) {
