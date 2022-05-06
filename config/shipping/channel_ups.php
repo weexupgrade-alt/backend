@@ -80,6 +80,9 @@ return [
         'remote_extra_price' => [
             'zonea' => 4.5,
             'zoneb' => 5.5,
+            'mountainous' => 15,
+            'alaska' => 40,
+            'hawaii' => 15,
         ],
         'label_image_params' => [
             'rotate' => '90'
