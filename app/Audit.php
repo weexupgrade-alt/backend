@@ -57,7 +57,7 @@ class Audit extends BaseAudit
                     (
                         id serial primary key,
                         user_type      varchar(255),
-                        user_id        int8,
+                        user_id        bigint,
                         event          varchar(255)                                    not null,
                         auditable_id   varchar(255)                                    not null,
                         auditable_type varchar(255)                                    not null,
