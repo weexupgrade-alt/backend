@@ -509,7 +509,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $heightIndex = null;
         $weightIndex = null;
 
-        list($commodityLengh, $commodityWdith, $commodityHeight) = collect([$this->length, $this->width, $this->height])->sortDesc();
+        $list = [$this->length, $this->width, $this->height];
+        rsort($list);
+
+        list($commodityLengh, $commodityWdith, $commodityHeight) = $list;
 
         foreach ($types as $index => $type) {
             if ($commodityLengh > $type['length'][0] && $commodityLengh <= $type['length'][1]) {
