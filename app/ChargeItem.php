@@ -1,4 +1,5 @@
 <?php
+
 namespace App;
 
 use App\Exceptions\LogicException;
@@ -9,7 +10,7 @@ class ChargeItem
     protected $name;
     protected $operation;
 
-    public function __construct($name, $base, $operation=[])
+    public function __construct($name, $base, $operation = [])
     {
         $this->name = $name;
         $this->base = $base;
@@ -27,7 +28,7 @@ class ChargeItem
             $operation = $this->operation['rate'];
         }
 
-        if ($operation && $operation['value']) {
+        if ($operation && ($operation['value'] || $operation['value'] == 0)) {
             return $this->calcPrice($this->base, $operation['operator'], $operation['value']);
         } else {
             return $this->base;
