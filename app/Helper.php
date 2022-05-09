@@ -32,6 +32,25 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
+    public static function convertProductTypeRangeFormat($path)
+    {
+        if (strpos($path, '-') !== false) {
+            return $path;
+        }
+
+        if (strpos($path, '_') === false) {
+            return null;
+        }
+
+        $pathl = explode('_', $path);
+
+        if (count($pathl) != 2) {
+            return null;
+        }
+
+        return '(' . $pathl[0] . '-' . $pathl[1];
+    }
+
     public static function qiniuUrl($originUrl)
     {
         $qiniuDomains = [

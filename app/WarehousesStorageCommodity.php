@@ -107,7 +107,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
                 try {
                     // 返回库龄区间，用于获取折扣
                     if ($getDayRange) {
-                        return $dayRange;
+                        return Helper::convertProductTypeRangeFormat($dayRange);
                     }
 
                     $commodityType = trim(strtolower($commodityType));
