@@ -122,6 +122,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('home.warehouse-entries.change-state');
         Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'home']);
         Route::get('warehouse-entries/{id}/detail', 'WarehouseEntriesController@entryDetail')->name('home.warehouse-entries.detail');
+        Route::post('warehouse-entries/update-before-shipping', 'WarehouseEntriesController@updateBeforeShipping')->name('home.warehouse-entries.update-before-shipping');
 
         Route::resource('direct-warehouse-entries', 'DirectWarehouseEntriesController', ['as' => 'home']);
 

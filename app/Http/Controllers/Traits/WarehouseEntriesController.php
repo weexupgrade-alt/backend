@@ -349,6 +349,87 @@ trait WarehouseEntriesController
         return $this->response();
     }
 
+    // 已预约前修改
+    public function updateBeforeShipping(Request $request)
+    {
+        $id = $request->input('id');
+        $warehouseEntry = $this->findResourceById($id);
+
+        if (!$warehouseEntry) {
+            throw new LogicException('订单不存在，请核对');
+        }
+
+        // 已确认状态和在途状态可以修改
+        if ($warehouseEntry->state != WarehouseEntry::STATE_CONFIRMED && $warehouseEntry->state != WarehouseEntry::STATE_SHIPPING) {
+            throw new LogicException('订单非已确认状态和在途状态，请核对');
+        }
+
+        $trackingNumber = $request->input('trackingNumber');
+        $remark = $request->input('remark');
+        $boxes = $request->input('boxes');
+
+        $data = [];
+
+        if($trackingNumber){
+            $data['trackingNumber'] = $trackingNumber;
+        }
+
+        if($boxes){
+            $data['boxes'] = $boxes;
+            $boxes = collect($boxes)->filter(function ($value, $key) {
+                if (!isset($value['items']) || count($value['items']) < 1) {
+                    return false;
+                }
+
+                $first = $value['items'][0];
+                if (!isset($first['id']) || !isset($first['count'])) {
+                    return false;
+                }
+
+                return true;
+            })->all();
+
+            if (count($boxes) < 1) {
+                throw new LogicException(__("exceptions.box-required"));
+            }
+        }
+
+        if($remark){
+            $data['remark'] = $remark;
+        }
+
+        DB::transaction(function () use ($warehouseEntry, $data) {
+            $warehouseEntry->update($data);
+
+            if(array_key_exists('boxes',$data)){
+                $warehouseEntry->items()->delete();
+                $warehouseEntry->boxes()->delete();
+
+                $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
+                $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
+
+                foreach ($data['boxes'] as $index => $value) {
+                    $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
+                    $box->entry_id = $warehouseEntry->id;
+                    $box->save();
+
+                    foreach ($value['items'] as $item) {
+                        $boxItem = new $warehouseEntryBoxItemModelName([
+                            'commodity_id' => $item['id'],
+                            'count' => $item['count']
+                        ]);
+                        $box->items()->save($boxItem);
+                    }
+
+                    $warehouseEntry->boxes()->save($box);
+                }
+            }
+
+        });
+
+        return $this->response();
+    }
+
     public function show($id)
     {
         $warehouseEntry = $this->getResourceQuery()
