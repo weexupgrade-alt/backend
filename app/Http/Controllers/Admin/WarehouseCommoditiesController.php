@@ -221,8 +221,8 @@ group by warehouse_entry_box_items.commodity_id;
         }
 
         $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.\"sorting_count\",b.created_at,b.\"id\",b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\",b.\"user_id\" FROM  "
-            . $viewSql ." inner join commodities b on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=" . $warehouseId;
-        $totalSql = "SELECT count(*) as total FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id";
+            . $viewSql ." inner join commodities b on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=" . $warehouseId . ' where 1=1';
+        $totalSql = "SELECT count(*) as total FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id where 1=1";
 
 
         if($userId){
