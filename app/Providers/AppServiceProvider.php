@@ -28,9 +28,23 @@ class AppServiceProvider extends ServiceProvider
     }
 
     public static function appBusinessEnd() {
-        BusinessEventsContainer::appEnd();
-        DataCaches::doubleMarkAndClear();
-        app(SingletonPoolService::class)->clear();
+        try {
+            //如果有exception，由里面来发飞书，这里不发
+            BusinessEventsContainer::appEnd();
+        }catch(\Exception $e) {
+        }
+
+        try {
+            DataCaches::doubleMarkAndClear();
+        }catch(\Exception $e) {
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e));
+        }
+        
+        try {
+            app(SingletonPoolService::class)->clear();
+        }catch(\Exception $e) {
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e));
+        }
     }
     /**
      * Bootstrap any application services.
