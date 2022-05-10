@@ -56,7 +56,7 @@ class ChargeItem
             }
         }
 
-        if ($operation && $operation['value']) {
+        if ($operation && ($operation['value'] || $operation['value'] == 0)) {
             return $this->calcPrice($amount, $operation['operator'], $operation['value']) + $addtionAmount;
         } else {
             return $amount + $addtionAmount;
