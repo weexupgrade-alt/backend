@@ -282,7 +282,9 @@ group by warehouse_entry_box_items.commodity_id;
         $result = DB::select($baseSql);
         $total = DB::select($totalSql);
         if($total){
-            $total = $total[0];
+            $total = $total[0]->total;
+        }else{
+            $total = 0;
         }
 
         // 计算 need_count
@@ -329,6 +331,6 @@ group by warehouse_entry_box_items.commodity_id;
         }
 
 
-        return $this->response(["data" => $result,"meta" => $total]);
+        return $this->response(["data" => ["data" => $result,"total" => $total]]);
     }
 }
