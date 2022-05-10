@@ -165,7 +165,7 @@ table, th, td
             <div class="cktop">
                 <div class="gutter"></div>
                 <?php
-                    $address = \App\OrderAddress::warehouseAddress(\Auth::user());
+                    $address = \App\OrderAddress::warehouseAddress(\Auth::user(),$warehouse_entry->warehouse_id);
                 ?>
                 <p style="font-size: 25px;line-height: 40px;">
                     仓库地址：{{ $address['street1'] }}, {{ $address['city'] }}, {{ $address['state'] }}<br>

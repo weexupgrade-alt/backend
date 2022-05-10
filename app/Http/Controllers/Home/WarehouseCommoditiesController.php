@@ -156,9 +156,9 @@ group by warehouse_entry_box_items.commodity_id;
 
         if($orderBy == 'in_stock_count'){
             if($orderDir == 'desc'){
-                $baseSql .= " order by b.total desc";
+                $baseSql .= " order by a.total desc";
             }else{
-                $baseSql .= " order by b.total";
+                $baseSql .= " order by a.total";
             }
         }else{
             if($orderDir == 'desc'){
