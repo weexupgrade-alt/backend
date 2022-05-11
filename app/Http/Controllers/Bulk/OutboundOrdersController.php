@@ -101,7 +101,7 @@ class OutboundOrdersController extends BaseController
             foreach($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
-                $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
+                $order->trackings = $order->trackings(true, 2, $trackingsArr);
                 $order->skus      = $order->getCachedSkus(true, 2);
             }
         }
