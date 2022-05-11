@@ -535,6 +535,7 @@ trait WarehouseEntriesController
                     $row['declareChineseName'] = $item->declareChineseName;
                     $row['declareEnglishName'] = $item->declareEnglishName;
                     $row['count'] = $item->count;
+                    $row['put_on_at'] = $item->put_on_at;
                     $row['real_count'] = $item->real_count;
                     $row['unqualified_count'] = $item->unqualified_count;
                     $data[$item->barCode] = $row;

@@ -56,4 +56,62 @@ class WarehouseEntriesController extends BaseController
             return $this->_spreadBatchCommonDeal($request, $currentState, BTaskBulkWarehouseEntriesDelete::class);
         }
     }
+
+    // 查询大宗库存
+    public function warehouseCommodities(Request $request){
+        $barCode = $request->input('barCode');
+        $full = $request->input('full');
+        $categoryId = $request->input('categoryId');
+        $name = $request->input('name');
+        $isEnabled = $request->input('isEnabled');
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
+
+        $query = $this->getResourceQuery();
+
+        if ($full) {
+            $query = $query->withoutDisabled();
+        }
+
+        $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');
+
+        if ($isEnabled == 'true') {
+            $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
+        } else if ($isEnabled == 'false') {
+            $commoditiesQuery = $commoditiesQuery->where('state', 'disabled');
+        }
+
+        if ($barCode) {
+            $commoditiesQuery = $commoditiesQuery->bySKU($barCode);
+        }
+
+        if ($categoryId) {
+            $commoditiesQuery = $commoditiesQuery->where('category_id', $categoryId);
+        }
+
+        if ($name) {
+            $commoditiesQuery = $commoditiesQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%')->where('user_id', Auth::user()->id)->orderBy('id');
+        }
+
+        if ($exportExcel) {
+            if ($ids) {
+                $commoditiesQuery->whereIn('id', explode(',', $ids));
+            }
+
+            return (new CommodityWriter(
+                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId],
+                Auth::user()->id . '产品列表.csv'
+            ))->download();
+        }
+
+        if ($full) {
+            $commodities = $commoditiesQuery->get();
+        } else {
+            $commodities = $commoditiesQuery->paginate(50);
+        }
+
+        return $this->response($commodities);
+    }
 }
