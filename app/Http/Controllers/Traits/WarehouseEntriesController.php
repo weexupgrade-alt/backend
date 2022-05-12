@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\WarehousesStorageCommodity;
 use DB;
 use Auth;
 use Excel;
@@ -111,6 +112,16 @@ trait WarehouseEntriesController
         $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
+
+        foreach ($resources as $info){
+            // 获取上架情况
+            $detail = WarehousesStorageCommodity::where("warehouse_id", $info->warehouse_id)->where("user_id",$info->user->id)
+                ->orderBy("put_on_at")->first();
+
+            if($detail){
+                $info['put_on_at'] = $detail->put_on_at;
+            }
+        }
 
         return $this->response(['data' => $resources, 'meta' => compact('draftCount', 'userShippingCount', 'onShelvesCount', 'deletedCount')]);
     }
@@ -533,9 +544,19 @@ trait WarehouseEntriesController
                     $row['declareChineseName'] = $item->declareChineseName;
                     $row['declareEnglishName'] = $item->declareEnglishName;
                     $row['count'] = $item->count;
-                    $row['put_on_at'] = $item->put_on_at;
                     $row['real_count'] = $item->real_count;
                     $row['unqualified_count'] = $item->unqualified_count;
+                    $row['put_on_at'] = '';
+
+                    // 获取上架情况
+                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id",$res->user->id)
+                        ->where("commodity_id", $item->commodity_id)->first();
+
+                    if($info){
+                        $row['put_on_at'] = $info->put_on_at;
+                    }
+
+
                     $data[$item->barCode] = $row;
                 }
             }
