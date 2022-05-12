@@ -25,7 +25,7 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::patch('warehouse-entries/{id}/update-before-shipping', 'WarehouseEntriesController@updateBeforeShipping')->name('home.warehouse-entries.update-before-shipping');
 
     // 库存
-    Route::get('warehouse-commodities', 'WarehouseEntriesController@warehouseCommodities')->name('warehouse-entries.warehouse-commodities');
+    Route::get('warehouse-commodities', 'WarehouseCommoditiesController@index')->name('warehouse-commodities');
 
     //订单
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
