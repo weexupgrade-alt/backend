@@ -350,11 +350,9 @@ trait WarehouseEntriesController
     }
 
     // 已预约前修改
-    public function updateBeforeShipping(Request $request)
+    public function updateBeforeShipping($id,Request $request)
     {
-        $id = $request->input('id');
         $warehouseEntry = $this->findResourceById($id);
-
         if (!$warehouseEntry) {
             throw new LogicException('订单不存在，请核对');
         }
