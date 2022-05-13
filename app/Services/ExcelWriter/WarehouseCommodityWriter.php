@@ -18,10 +18,7 @@ class WarehouseCommodityWriter extends DefaultWriter
             '在库总数量',
             '分拣占用数量',
             '缺货数量',
-            '流通区数量',
-            '流通区位置',
-            '密集区数量',
-            '密集区位置',
+            '储位'
         ];
     }
 
@@ -48,10 +45,7 @@ class WarehouseCommodityWriter extends DefaultWriter
                 $item->in_stock_count,
                 $item->sorting_count,
                 $this->getStockOutCount($item),
-                $item->rack_count,
-                ($item->rack_container_id ?? '无'),
-                $item->stack_count,
-                $item->stack_container_id,
+                $item->container_id
             ];
         }
 
