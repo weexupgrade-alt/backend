@@ -19,7 +19,7 @@ class WarehouseCommoditiesController extends BaseController
         $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
-        $userId      = $request->input('userId',Auth::user()->id);
+        $userId      = Auth::user()->id;
 
 
         $commodityQuery = BulkCommodity::query()-> where("user_id",$userId)->where("warehouse_id",$warehouseId)
