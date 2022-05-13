@@ -123,7 +123,9 @@ group by warehouse_entry_box_items.commodity_id;
 
         $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities GROUP BY warehouse_id, commodity_id ) as a";
 
-        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,b.created_at,b.\"id\",b.\"SKU\",b.\"weight\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\" FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id where user_id=" . $userId;
+        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,d.put_on_at,b.created_at,b.\"id\",b.\"SKU\",b.\"weight\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\" FROM " . $viewSql
+            . " inner join warehouses_storage_commodities d on  a.commodity_id=d.commodity_id and d.warehouse_id=a.warehouse_id"
+            . " inner join commodities b on a.commodity_id=b.id where b.user_id=" . $userId;
         $totalSql = "SELECT count(*) as total FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id where user_id=" . $userId;
         if ($barCode) {
             $baseSql  .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
@@ -212,7 +214,7 @@ group by warehouse_entry_box_items.commodity_id;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
 
             // 计算库龄
-            $begin_date = strtotime($item->created_at);
+            $begin_date = strtotime($item->put_on_at);
             $end_date = time();
             $days = round(($end_date - $begin_date) / 3600 / 24);
             $item->storage_age = $days;

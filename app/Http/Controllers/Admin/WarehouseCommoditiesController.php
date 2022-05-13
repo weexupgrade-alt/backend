@@ -220,8 +220,11 @@ group by warehouse_entry_box_items.commodity_id;
             $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where container_id=" . $containerId ." GROUP BY warehouse_id, commodity_id ) as a";
         }
 
-        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.\"sorting_count\",b.created_at,b.\"id\",b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\",b.\"user_id\" FROM  "
-            . $viewSql ." inner join commodities b on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=" . $warehouseId . ' where 1=1';
+        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,d.put_on_at,d.container_id,c.\"sorting_count\",b.created_at,b.\"id\",b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.\"state\",b.\"user_id\" FROM  "
+            . $viewSql ." inner join commodities b on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=a.warehouse_id"
+            . " inner join warehouses_storage_commodities d on  a.commodity_id=d.commodity_id and d.warehouse_id=a.warehouse_id"
+            . " where 1=1";
+
         $totalSql = "SELECT count(*) as total FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id where 1=1";
 
 
@@ -316,7 +319,7 @@ group by warehouse_entry_box_items.commodity_id;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
 
             // 计算库龄
-            $begin_date = strtotime($item->created_at);
+            $begin_date = strtotime($item->put_on_at);
             $end_date = time();
             $days = round(($end_date - $begin_date) / 3600 / 24);
             $item->storage_age = $days;
