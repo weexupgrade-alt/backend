@@ -21,22 +21,22 @@ class BusinessEventsContainer extends BusinessEventsAbstract
         try {
             static::dealBulkHoldAfter();
         }catch(\Exception $e) {
-            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e));
+            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e), false);
         }
         try {
             static::dealBulkReleaseAfter();
         }catch(\Exception $e) {
-            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e));
+            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e), false);
         }
         try {
             static::dealCommodityHoldAfter();
         }catch(\Exception $e) {
-            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e));
+            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e), false);
         }
         try {
             static::dealCommodityReleaseAfter();
         }catch(\Exception $e) {
-            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e));
+            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e), false);
         }
     }
 

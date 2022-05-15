@@ -38,13 +38,13 @@ class AppServiceProvider extends ServiceProvider
         try {
             DataCaches::doubleMarkAndClear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e));
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
         }
 
         try {
             app(SingletonPoolService::class)->clear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e));
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
         }
     }
     /**
