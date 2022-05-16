@@ -69,7 +69,6 @@ class MatchCommoditySortingCount extends Command
                     ->whereNull('outbound_orders.deleted_at')
                     ->where('order_items.orderable_type', OutboundOrder::class)
                     ->whereIn('outbound_orders.state', [OutboundOrder::STATE_SORTING, OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED])
-                    //fix me: 商品表的 warehouse_id 已经废弃掉了，如果这个脚本还用到，那么下面的逻辑需要改 --@wuhuaji --2022-05-16
                     ->where('outbound_orders.warehouse_id', $commodity->warehouse_id)
                     ->where('order_items.commodity_id', $commodity->commodity_id)
                     ->sum('order_items.count');
