@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals;
 
 use App\BulkWarehouseEntry;
+use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\InventoryLog;
 use App\BulkCommodity;
@@ -82,5 +83,7 @@ class MatchBulkStorageTruckToNormal extends Command
             //     $manager->doInventory();
             // }
         });
+
+        AppServiceProvider::appBusinessEnd();
     }
 }

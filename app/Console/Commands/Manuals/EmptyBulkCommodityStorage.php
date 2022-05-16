@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\User;
 use App\Warehouse;
@@ -118,5 +119,7 @@ class EmptyBulkCommodityStorage extends Command
                 $this->line('==> Disable user ' . $userId);
             }
         }
+
+        AppServiceProvider::appBusinessEnd();
     }
 }

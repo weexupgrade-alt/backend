@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\User;
 use App\Warehouse;
@@ -114,5 +115,7 @@ class EmptyCommodityStorage extends Command
                 }
             }
         }
+
+        AppServiceProvider::appBusinessEnd();
     }
 }
