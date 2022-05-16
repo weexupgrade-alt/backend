@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Fixtures;
 
+use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\BulkStorageHistory;
 use App\UserBill;
@@ -103,5 +104,7 @@ class InitNextPaidAtCharging extends Command
                 $storage->save();
             }
         }
+
+        AppServiceProvider::appBusinessEnd();
     }
 }

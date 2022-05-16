@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals;
 
 use App\BulkWarehouseEntry;
+use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\CommodityWarehouse;
 use App\OutboundOrder;
@@ -87,5 +88,7 @@ class MatchBulkWarehouseStorage extends Command
                 }
             }
         }
+
+        AppServiceProvider::appBusinessEnd();
     }
 }
