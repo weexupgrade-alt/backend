@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\DirectOrder;
 use App\OutboundOrder;
 use App\Services\Charge\ChargeItem;
 
@@ -9,7 +10,7 @@ class DirectOrderManager extends ChargeManager
 {
     public function __construct(OutboundOrder $shippingOrder)
     {
-        $this->chargeable = $shippingOrder;
+        $this->chargeable = DirectOrder::find($shippingOrder->id);
     }
 
     public function chargeItemsAtOnce()
