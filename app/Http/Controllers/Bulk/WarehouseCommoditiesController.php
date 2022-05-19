@@ -29,7 +29,6 @@ class WarehouseCommoditiesController extends BaseController
             ->select("bulk_commodities.id","bulk_commodities.SKU","bulk_commodities.declareChineseName",
                 "bulk_commodities.declareEnglishName","bulk_commodities.barCode","bulk_commodities.user_id");
 
-
         if ($isEnabled == 'true') {
             $commodityQuery = $commodityQuery->where('state', 'enabled');
         } else if ($isEnabled == 'false') {
