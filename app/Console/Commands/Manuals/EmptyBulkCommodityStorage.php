@@ -17,7 +17,7 @@ class EmptyBulkCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--userid=0} {--disableuser=0} {--clearcount=0} {--save=0}';
+    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--save=0}';
 
     /**
      * The console command description.
@@ -43,17 +43,7 @@ class EmptyBulkCommodityStorage extends Command
      */
     public function handle()
     {
-        $userIds = $this->option('userid');
-
-        if ($userIds == 0) {
-            return;
-        }
-
-        if (str_contains($userIds, ',')) {
-            $userIds = explode(',', $userIds);
-        } else {
-            $userIds = [$userIds];
-        }
+        $userIds = [];
 
         foreach ($userIds as $userId) {
             $warehouseIds = Warehouse::columnList('id');
@@ -64,7 +54,7 @@ class EmptyBulkCommodityStorage extends Command
             $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
             $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
 
-            if ($this->option('save') != 0) {
+            if ($this->option('save') == 1) {
                 foreach ($returnPlanErrors as $returnPlanError) {
                     $returnPlanError->delete();
                     $this->line($returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
@@ -99,7 +89,7 @@ class EmptyBulkCommodityStorage extends Command
                     $this->line('==> ' . $userId . ' Found bulk commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
                 }
 
-                if ($this->option('save') != 0 && $this->option('clearcount') != 0) {
+                if ($this->option('save') != 0) {
                     foreach ($commodities as $commodity) {
                         $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
                         if (!$w) {
@@ -110,13 +100,6 @@ class EmptyBulkCommodityStorage extends Command
                         $w->save();
                     }
                 }
-            }
-
-            if ($this->option('save') != 0 && $this->option('disableuser') != 0) {
-                $user = User::find($userId);
-                $user->state = 'disabled';
-                $user->save();
-                $this->line('==> Disable user ' . $userId);
             }
         }
 
