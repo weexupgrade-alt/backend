@@ -57,7 +57,7 @@ class EmptyBulkCommodityStorage extends Command
             if ($this->option('save') == 1) {
                 foreach ($returnPlanErrors as $returnPlanError) {
                     $returnPlanError->delete();
-                    $this->line($returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
+                    $this->line('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
                 }
             }
 
@@ -72,6 +72,7 @@ class EmptyBulkCommodityStorage extends Command
                     foreach ($storages as $storage) {
                         foreach ($storage->storageBoxes as $box) {
                             foreach ($box->items as $item) {
+                                $this->line(json_encode($storage));
                                 $item->mounted_count = 0;
                                 $item->save();
 
@@ -79,7 +80,7 @@ class EmptyBulkCommodityStorage extends Command
                                 $storage->tryRelease();
                             }
                         }
-                        $this->line($storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                        $this->line('BulkWarehouseStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                     }
                 }
 

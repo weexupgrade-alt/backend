@@ -57,10 +57,11 @@ class EmptyCommodityStorage extends Command
 
                     foreach ($storages as $storage) {
                         if ($this->option('save') == 1) {
+                            $this->line(json_encode($storage));
                             $storage->mounted_count = 0;
                             $storage->save();
                             $storage->tryRelease();
-                            $this->line(json_encode($storage) . ' released...');
+                            $this->line($storage->id . ' released...');
 
                             $container = $storage->container;
                             $container->tryRelease();
