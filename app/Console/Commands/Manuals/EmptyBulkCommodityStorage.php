@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\Exceptions\InventoryException;
 use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\User;
@@ -45,65 +46,67 @@ class EmptyBulkCommodityStorage extends Command
     {
         $userIds = [];
 
-        foreach ($userIds as $userId) {
-            $warehouseIds = Warehouse::columnList('id');
-            if ($this->option('warehouseid') != 0) {
-                $warehouseIds = [$this->option('warehouseid')];
-            }
-
-            $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
-            $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
-
-            if ($this->option('save') == 1) {
-                foreach ($returnPlanErrors as $returnPlanError) {
-                    $returnPlanError->delete();
-                    $this->line('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
-                }
-            }
-
-            foreach ($warehouseIds as $warehouseId) {
-                $storages = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->get();
-
-                if (count($storages) > 0) {
-                    $this->line('==> ' . $userId . ' Found bulk storages ' . '[' . $warehouseId . '] ' . count($storages) . '...');
+        try {
+            foreach ($userIds as $userId) {
+                $warehouseIds = Warehouse::columnList('id');
+                if ($this->option('warehouseid') != 0) {
+                    $warehouseIds = [$this->option('warehouseid')];
                 }
 
-                if ($this->option('save') != 0) {
-                    foreach ($storages as $storage) {
-                        foreach ($storage->storageBoxes as $box) {
-                            foreach ($box->items as $item) {
-                                $this->line(json_encode($storage));
-                                $item->mounted_count = 0;
-                                $item->save();
+                $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
+                $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
 
-                                $box->tryRelease();
-                                $storage->tryRelease();
+                if ($this->option('save') == 1) {
+                    foreach ($returnPlanErrors as $returnPlanError) {
+                        $returnPlanError->delete();
+                        $this->line('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
+                    }
+                }
+
+                foreach ($warehouseIds as $warehouseId) {
+                    $storages = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->get();
+
+                    if (count($storages) > 0) {
+                        $this->line('==> ' . $userId . ' Found bulk storages ' . '[' . $warehouseId . '] ' . count($storages) . '...');
+                    }
+
+                    if ($this->option('save') != 0) {
+                        foreach ($storages as $storage) {
+                            foreach ($storage->storageBoxes as $box) {
+                                foreach ($box->items as $item) {
+                                    $this->line(json_encode($storage));
+                                    $item->mounted_count = 0;
+                                    $item->save();
+
+                                    $box->tryRelease();
+                                    $storage->tryRelease();
+                                }
                             }
+                            $this->line('BulkWarehouseStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                         }
-                        $this->line('BulkWarehouseStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                     }
-                }
 
-                $commodities = BulkCommodity::where('user_id', $userId)->get();
+                    $commodities = BulkCommodity::where('user_id', $userId)->get();
 
-                if (count($commodities) > 0) {
-                    $this->line('==> ' . $userId . ' Found bulk commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
-                }
+                    if (count($commodities) > 0) {
+                        $this->line('==> ' . $userId . ' Found bulk commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
+                    }
 
-                if ($this->option('save') != 0) {
-                    foreach ($commodities as $commodity) {
-                        $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
-                        if (!$w) {
-                            continue;
+                    if ($this->option('save') != 0) {
+                        foreach ($commodities as $commodity) {
+                            $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+                            if (!$w) {
+                                continue;
+                            }
+
+                            $w->storage_count = 0;
+                            $w->save();
                         }
-
-                        $w->storage_count = 0;
-                        $w->save();
                     }
                 }
             }
+        } finally {
+            AppServiceProvider::appBusinessEnd();
         }
-
-        AppServiceProvider::appBusinessEnd();
     }
 }
