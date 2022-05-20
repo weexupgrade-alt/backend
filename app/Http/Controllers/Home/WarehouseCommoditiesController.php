@@ -164,9 +164,9 @@ group by warehouse_entry_box_items.commodity_id;
             }
         }else{
             if($orderDir == 'desc'){
-                $baseSql .= " order by b.created_at desc";
+                $baseSql .= " order by d.put_on_at";
             }else{
-                $baseSql .= " order by b.created_at";
+                $baseSql .= " order by d.put_on_at desc";
             }
         }
 
@@ -226,7 +226,6 @@ group by warehouse_entry_box_items.commodity_id;
                 Auth::user()->id . '库存列表.csv'
             ))->download();
         }
-
 
         return $this->response(["data" => ["data" => $result,"total" => $total]]);
     }

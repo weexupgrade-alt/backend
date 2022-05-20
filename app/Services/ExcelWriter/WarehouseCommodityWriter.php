@@ -18,7 +18,8 @@ class WarehouseCommodityWriter extends DefaultWriter
             '在库总数量',
             '分拣占用数量',
             '缺货数量',
-            '储位'
+            '储位',
+            '库龄'
         ];
     }
 
@@ -45,7 +46,8 @@ class WarehouseCommodityWriter extends DefaultWriter
                 $item->in_stock_count,
                 $item->sorting_count,
                 $this->getStockOutCount($item),
-                $item->container_id
+                $item->container_id,
+                $item->storage_age
             ];
         }
 

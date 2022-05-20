@@ -146,6 +146,7 @@ class WarehouseCommoditiesController extends BaseController
         } else {
             $resources = $commodityQuery->paginate(request('perPage', 20));
         }
+
         // 计算 need_count
         $need_counts = DB::select(
             "
@@ -233,12 +234,12 @@ group by warehouse_entry_box_items.commodity_id;
             $totalSql .= " and b.\"user_id\"=" . $userId ;
         }
 
-        if ($barCode) {
+        if($barCode) {
             $baseSql  .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
             $totalSql .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
         }
 
-        if ($warehouseId) {
+        if($warehouseId) {
             $baseSql .= " and a.\"warehouse_id\"=" . $warehouseId ;
             $totalSql .= " and a.\"warehouse_id\"=" . $warehouseId ;
         }
@@ -271,9 +272,9 @@ group by warehouse_entry_box_items.commodity_id;
             }
         }else{
             if($orderDir == 'desc'){
-                $baseSql .= " order by b.created_at desc";
+                $baseSql .= " order by d.put_on_at";
             }else{
-                $baseSql .= " order by b.created_at";
+                $baseSql .= " order by d.put_on_at desc";
             }
         }
 
@@ -332,7 +333,6 @@ group by warehouse_entry_box_items.commodity_id;
                 '仓库库存列表.csv'
             ))->download();
         }
-
 
         return $this->response(["data" => ["data" => $result,"total" => $total]]);
     }
