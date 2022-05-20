@@ -91,6 +91,20 @@ return [
             'schema' => 'public',
             'sslmode' => 'prefer',
         ],
+
+        // 起的临时恢复数据库，后面可清理掉 --@wuhuaji
+        'pg_restore' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_MAIN_HOST', '127.0.0.1'),
+            'port' => 1234,
+            'database' => env('DB_MAIN_DATABASE', 'forge'),
+            'username' => env('DB_MAIN_USERNAME', 'forge'),
+            'password' => env('DB_MAIN_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
     ],
 
     /*
