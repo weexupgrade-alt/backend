@@ -12,6 +12,7 @@ use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
+use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use Illuminate\Http\Request;
 use stdClass;
 use DB;
@@ -144,8 +145,13 @@ class BulkWarehouseEntriesController extends BaseController
         $userId      = $request->input('userId');
 
 
-        $commodityQuery = BulkCommodity::query()->where("warehouse_id",$warehouseId)
-            ->select("id","SKU","declareChineseName","declareEnglishName","barCode","user_id");
+        $commodityQuery = BulkCommodity::query()
+            ->leftJoin('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
+                $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
+                    ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
+            })
+            ->select("bulk_commodities.id","bulk_commodities.SKU","bulk_commodities.declareChineseName",
+                "bulk_commodities.declareEnglishName","bulk_commodities.barCode","bulk_commodities.user_id");
 
 
         if ($isEnabled == 'true') {
@@ -178,10 +184,10 @@ class BulkWarehouseEntriesController extends BaseController
 
 
         foreach ($resources as $info){
-            $sql = 'select a."source",sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a 
+            $sql = 'select a."source",sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
 	 inner join bulk_storage_boxes b on a.id=b.container_id
 	 inner join bulk_storage_box_items c on b.id=c.box_id
-	 where b.deleted_at is null and commodity_id= ' . $info->id .' 
+	 where b.deleted_at is null and commodity_id= ' . $info->id .'
 	 GROUP BY a."source",c.commodity_id
 	 ORDER BY c.commodity_id';
             $res = DB::select($sql);
