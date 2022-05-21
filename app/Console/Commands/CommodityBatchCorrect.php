@@ -25,6 +25,7 @@ class CommodityBatchCorrect extends Command
                 if ($save){
                     \App\Helper::writeLog("commodity_batch_correct", json_encode($batch->toArray()) . ' => ' . json_encode($new));
                     $batch->count = $new->count;
+                    $batch->mounted_count = $new->mounted_count;
                     $batch->released_at = $new->released_at;
                     $batch->remark = $new->inventory_remark;
                     $batch->deleted_at = $new->deleted_at;
