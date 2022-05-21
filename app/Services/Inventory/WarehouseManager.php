@@ -43,6 +43,9 @@ class WarehouseManager
 
             $log->save();
 
+            $storageCommodity->remark = $remark;
+            $storageCommodity->save();
+
             return $container;
         });
 
