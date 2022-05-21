@@ -156,27 +156,24 @@ table, th, td
                 </table>
                 <div class="gutter"></div>
             </div>
+            <div class="content" style="margin-top: 50px;">
+                <h3>*请贴在包装上外</h3>
+                <div class="cktop">
+                    <div class="gutter"></div>
+                    <?php
+                    $address = \App\OrderAddress::warehouseAddress(\Auth::user(),$warehouse_entry->warehouse_id);
+                    ?>
+                    <p style="font-size: 25px;line-height: 40px;">
+                        仓库地址：{{ $address['street1'] }}, {{ $address['city'] }}, {{ $address['state'] }}<br>
+                        收件人：{{ $address['contact_name']. " (" . $warehouse_entry->user_id . ")" }}<br>收件电话：+1-{{ $address['phone'] }}<br>
+                        收件邮编：{{ $address['postal_code'] }}
+                    </p>
+                    <div class="gutter"></div>
+                </div>
+                <div class="packtip packtip1">
+                    @include('partials.barCode', ['barCode' => $warehouse_entry->entryId])
+                </div>
+            </div>
         </div>
     @endforeach
-
-    <div class="page">
-        <div class="content">
-            <h3>*请贴在包装上外</h3>
-            <div class="cktop">
-                <div class="gutter"></div>
-                <?php
-                    $address = \App\OrderAddress::warehouseAddress(\Auth::user(),$warehouse_entry->warehouse_id);
-                ?>
-                <p style="font-size: 25px;line-height: 40px;">
-                    仓库地址：{{ $address['street1'] }}, {{ $address['city'] }}, {{ $address['state'] }}<br>
-                    收件人：{{ $address['contact_name'] }}<br>收件电话：+1-{{ $address['phone'] }}<br>
-                    收件邮编：{{ $address['postal_code'] }}
-                </p>
-                <div class="gutter"></div>
-            </div>
-            <div class="packtip packtip1">
-                @include('partials.barCode', ['barCode' => $warehouse_entry->entryId])
-            </div>
-        </div>
-    </div>
 @endsection
