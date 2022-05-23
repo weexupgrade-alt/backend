@@ -5,6 +5,7 @@ namespace App\Console\Commands\Charge;
 use App\ChargeDetail;
 use App\ChargeSchedules;
 use App\Helper;
+use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
 use Illuminate\Console\Command;
@@ -53,7 +54,7 @@ class CheckChargeResults extends Command
             ScheduleServer::TYPE_COMMODITY_STORAGE,
             ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
             ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
-            ScheduleServer::TYPE_BULK_STORAGE_BOX_ITEM,
+            ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
         ];
 
         $msg = "";
@@ -71,9 +72,28 @@ class CheckChargeResults extends Command
                 ->where("cs.schedule_symbol", $this->scheduleSymbol)
                 ->first();
 
-            $msg .= $type." 当前扣费情况 | schedules表执行扣费单位" . $scheduleResult->count. "， 计划总额".$scheduleResult->sum;
-            //$msg .= " \n details表完成扣费单位" . $detailsResult->count. "， 总额".$detailsResult->sum;
-            $msg .= " | details表完成扣费总额".$detailsResult->sum;
+            $chargeablesCount = ScheduleDealer::getAllChargeablesCount($type, $this->scheduleSymbol);
+            $scheduleDoneDiffCount = is_numeric($chargeablesCount) ? $chargeablesCount - $scheduleResult->count : '???';
+
+            $detailsSumDiffSchedule = $scheduleResult->sum - $detailsResult->sum;
+
+            $msg .= $type." 当前扣费情况 | schedules表执行扣费单位" . $scheduleResult->count. "，";
+            if (is_numeric($scheduleDoneDiffCount) && $scheduleDoneDiffCount == 0) {
+                $msg .= '和chargeables一致。';
+            }else if (is_numeric($scheduleDoneDiffCount)) {
+                $msg .= '比chargeables差了'.$scheduleDoneDiffCount.'。';
+            }else {
+                $msg  .= 'chargeables无法获取。';
+            }
+            $msg .= " | details表完成扣费总额".$detailsResult->sum . ", ";
+            if (is_numeric($detailsSumDiffSchedule) && $detailsSumDiffSchedule == 0) {
+                $msg .= '和schedules表一致。';
+            }else if (is_numeric($detailsSumDiffSchedule)) {
+                $msg .= '比schedules表差了'.$detailsSumDiffSchedule.'。';
+            }else {
+                $msg  .= 'schedules表无法获取。';
+            }
+
             $msg .= "\n";
         }
         Helper::WriteLog('charge_schedule', $msg);

@@ -16,7 +16,8 @@ abstract class ScheduleServer
     CONST TYPE_COMMODITY_STORAGE = 'commodity_storage';
     CONST TYPE_RETURN_BULK_STORAGE_HISTORY = 'return_bulk_storage_history';
     CONST TYPE_BULK_TRANSPORT_STORAGE_HISTORY = 'bulk_transport_storage_history';
-    CONST TYPE_BULK_STORAGE_BOX_ITEM = 'bulk_storage_box_item';
+    //CONST TYPE_BULK_STORAGE_BOX_ITEM = 'bulk_storage_box_item';
+    CONST TYPE_BULK_PUT_COMMODITY_BATCH = 'bulk_put_commodity_batch';
 
     //CONST SCHEDULE_TYPE_DAILY = 'daily';
 
@@ -24,7 +25,8 @@ abstract class ScheduleServer
         self::TYPE_COMMODITY_STORAGE => ScheduleCommodityStorage::class,
         self::TYPE_RETURN_BULK_STORAGE_HISTORY => ScheduleReturnBulkStorageHistory::class,
         self::TYPE_BULK_TRANSPORT_STORAGE_HISTORY => ScheduleBulkTransportStorageHistory::class,
-        self::TYPE_BULK_STORAGE_BOX_ITEM => ScheduleBulkStorageBoxItem::class,
+        //self::TYPE_BULK_STORAGE_BOX_ITEM => ScheduleBulkStorageBoxItem::class,
+        self::TYPE_BULK_PUT_COMMODITY_BATCH => ScheduleBulkPutCommodityBatch::class,
     ];
 
     public static $type = null;

@@ -9,6 +9,8 @@ use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\ChargeException;
+use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntryError;
 use App\Services\Charge\Manager\BulkStorageBoxItemManager;
@@ -16,6 +18,7 @@ use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Notify\NotifyServer;
 use App\User;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -59,8 +62,8 @@ class TimingTask extends Command
         foreach ($entryErrors as $entryError) {
             try {
                 $entryError->doCharge([ChargeManager::CHARGE_NAME_HANDLE_TIMEOUT], ChargeManager::CHARGE_TERM_PERIODICALLY, true);
-            } catch (ChargeException $ex) {
             } catch (\Exception $ex) {
+                if (!$ex instanceof LogicException && !$ex instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($ex));
                 \Log::error($ex->getMessage());
                 Helper::WriteLog('return-error-handle-timeout', $ex->getTraceAsString());
             }

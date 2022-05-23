@@ -55,7 +55,7 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $exception)
     {
-        if ($exception instanceof LogicException || $exception instanceof InventoryException || $exception instanceof ChargeException) {
+        if ($exception instanceof LogicException || $exception instanceof InventoryException) {
             return response()->json([
                 'message' => $exception->getMessage(),
                 'code' => $exception->getCode(),

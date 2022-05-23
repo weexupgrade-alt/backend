@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Charge\BulkStorageBoxItemMakeSchedules;
 use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\CheckChargeResults;
@@ -90,7 +91,8 @@ class Kernel extends ConsoleKernel
         MakeSchedule::class,
         ScheduleDoCharge::class,
         CommodityStoragesMakeSchedules::class,
-        BulkStorageBoxItemMakeSchedules::class,
+        //BulkStorageBoxItemMakeSchedules::class,
+        BulkPutCommodityBatchMakeSchedules::class,
         BulkTransportStorageHistoryMakeSchedules::class,
         ReturnBulkStorageHistoryMakeSchedules::class,
         LockForSchedulesMaking::class,
@@ -132,6 +134,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessAliOrdersCharge::class,
 
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
+        Commands\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutStorageBatch::class,
         CommodityBatchCorrect::class,
     ];
 
@@ -159,7 +162,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=' . $scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime)->onOneServer();
 
         $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
-        $schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
+        $schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
         $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
         $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
 

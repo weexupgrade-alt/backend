@@ -15,6 +15,7 @@ class RestoreCommodityCommand extends Command
 
     public function handle()
     {
+        //TODO 本脚本已失效
 
         $datas = [
             [ //93475

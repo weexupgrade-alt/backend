@@ -18,7 +18,6 @@ trait ChainQuerySearch
 
             if (isset($temp) && $temp == 'search') {
                 //如果某个op下有限制名单，则只有限制名单内的字段才可以搜索
-                info('----', [$op, $k]);
                 if (isset($opLimitList[$op]) && !in_array($k, $opLimitList[$op])) {
                     continue;
                 }

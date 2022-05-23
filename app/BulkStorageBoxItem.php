@@ -35,6 +35,7 @@ class BulkStorageBoxItem extends Model implements Auditable
         'last_executed_at',
         'last_paid_at',
         'next_paid_at',
+        'storage_batch_id'
     ];
 
     public function box()
@@ -45,6 +46,11 @@ class BulkStorageBoxItem extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    public function batch()
+    {
+        return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'storage_batch_id');
     }
 
     public function container()
@@ -171,5 +177,20 @@ class BulkStorageBoxItem extends Model implements Auditable
             UserPanelService::TYPE_BULK_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
+    }
+
+    public static function chargeableItemsQuery(array $select = null)
+    {
+        $query = BulkStorageBoxItem::query()
+            // ->where('next_paid_at', '<=', Carbon::now())
+            ->where('mounted_count', '>', 0)
+            ->whereHas('box.container.histories', function ($query) {
+                $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
+                return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
+            });
+
+        if ($select) $query->select($select);
+        $query->setEagerLoads([]);
+        return $query;
     }
 }

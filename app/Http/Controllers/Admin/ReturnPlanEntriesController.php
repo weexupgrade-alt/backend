@@ -10,8 +10,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkStorageBox;
+use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -173,7 +175,21 @@ class ReturnPlanEntriesController extends BaseController
                 return $this->response([], '退仓计划状态不正确: ' . $entryBox->entry->state, 422);
             }
 
+            //检查barCode是否属于该用户
+            foreach ($barcodes as $_barcode) {
+                $_barcode['commodity'] = BulkCommodity::query()
+                    ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
+                    ->where('barCode', $_barcode['barcode'])
+                    ->first();
+                if (!$_barcode['commodity']) throw new LogicException('找不到该商品：条码 '.$_barcode['barcode']);
+                if ($_barcode['commodity']->user_id !== $entryBox->entry->user_id) throw new LogicException('该商品不属于该用户：条码 '.$_barcode['barcode']);
+            }
+
             DB::transaction(function () use (&$container, $entryBox, $warehouseBox) {
+                //创建上架批次记录
+                $storageBatch = $this->createStorageBatch($warehouseBox, $entryBox->entry);
+                $warehouseBox->setMeta('storageBatch', $storageBatch);
+
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
                 $manager->doInventory();
                 $container = $manager->result;
@@ -183,6 +199,10 @@ class ReturnPlanEntriesController extends BaseController
             });
         } else {
             DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $unExistBarcodes, $warehouseBox) {
+                //先创建上架批次记录，后面再给source Id 赋值。
+                $storageBatch = $this->createStorageBatch($warehouseBox, null);
+                $warehouseBox->setMeta('storageBatch', $storageBatch);
+
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
                 $manager->doInventory();
                 $container = $manager->result;
@@ -200,6 +220,10 @@ class ReturnPlanEntriesController extends BaseController
                 ];
 
                 $entry = ReturnPlanEntry::build($entryAttributes, $boxAttributes, $barcodes);
+                //给上架批次保存source id
+                $storageBatch->source_id = $entry->id;
+                $storageBatch->save();
+
                 // TODO 异常条码要在Manager里单独合并 寻找更好的办法
                 $entry->charge($unExistBarcodes);
             });
@@ -249,6 +273,20 @@ class ReturnPlanEntriesController extends BaseController
         $container->tracking = $tracking;
 
         return $this->response($container);
+    }
+
+    protected function createStorageBatch(BulkWarehouseBox $warehouseBox, $entry = null)
+    {
+        //创建上架批次记录
+        $storageBatch = new BulkWarehousesPutStorageBatch();
+        $storageBatch->user_id = $warehouseBox->userId();
+        $storageBatch->warehouse_id = $warehouseBox->warehouseId();
+        //$storageBatch->type = $warehouseBox->storageType();
+        $storageBatch->source = $warehouseBox->sourceFrom();
+        $storageBatch->source_id = $entry ? $entry->id : null;
+        $storageBatch->put_at = Carbon::now();
+        $storageBatch->save();
+        return $storageBatch;
     }
 
     public function showBox($boxId)

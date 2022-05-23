@@ -30,18 +30,18 @@ class BulkTransportStorageHistoryManager extends ChargeManager
     private $boxIds = [];
     public  $newMessage = [];
 
-    public static function getAllChargeables($getCount = false)
+    public static function getAllChargeables()
     {
         $query = BulkStorageHistory::query()
-            // ->where('next_paid_at', '<=', Carbon::now())
+            ->where('next_paid_at', '<=', Carbon::now())
             ->where(function ($query) {
                 $types = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
                 return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
             });
 
-        if ($getCount) {
+        /*if ($getCount) {
             return $query->count();
-        }
+        }*/
 
         return $query->get();
     }
@@ -133,8 +133,8 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             throw new ChargeException("released_at bulk storage found..");
         }
 
-        // 开始计仓储费的时间 = 开始占用储位的时间；免租期通过 price_table 控制
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
+        // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加 costTerm 天，到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');

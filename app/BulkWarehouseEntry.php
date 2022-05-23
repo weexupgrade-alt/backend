@@ -282,9 +282,23 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         \DB::transaction(function ()  use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport) {
             $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
 
+            //创建上架批次记录
+            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch->user_id = $warehouseBoxCollect[0]->userId();
+            $storageBatch->warehouse_id = $warehouseBoxCollect[0]->warehouseId();
+            //$storageBatch->type = $warehouseBoxCollect[0]->storageType();
+            $storageBatch->source = $warehouseBoxCollect[0]->sourceFrom();
+            $storageBatch->source_id = $this->id;
+            $storageBatch->put_at = Carbon::now();
+            $storageBatch->save();
+
             foreach ($warehouseBoxCollect as $warehouseBox) {
+                $warehouseBox->setMeta('storageBatch', $storageBatch);
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-                $manager->setMeta(["entry_no" => $this->entryId, 'entry_id' => $this->id]);
+                $manager->setMeta([
+                    "entry_no" => $this->entryId,
+                    'entry_id' => $this->id,
+                ]);
                 $manager->doInventory();
 
                 $container = $manager->result;
