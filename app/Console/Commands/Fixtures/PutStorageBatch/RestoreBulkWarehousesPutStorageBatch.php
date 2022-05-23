@@ -5,6 +5,7 @@ namespace App\Console\Commands\Fixtures\PutStorageBatch;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
+use App\BulkWarehouseEntry;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
@@ -56,8 +57,7 @@ class RestoreBulkWarehousesPutStorageBatch extends Command
         $currentBoxItemId = BulkStorageBoxItem::query()
             ->select('bulk_storage_box_items.id as item_id')
             ->leftJoin('bulk_storage_boxes','bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
-            //->leftJoin('bulk_warehouse_storages', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
-            //->whereNotIn('bulk_warehouse_storages.source', ['return_plan_entry'])
+            //->where('bulk_storage_box_items.mounted_count', '>', 0)
             ->whereNull('bulk_storage_box_items.storage_batch_id')
             ->whereNull('bulk_storage_boxes.deleted_at')
             ->whereNotIn('bulk_storage_box_items.id', $errIds)
@@ -76,7 +76,7 @@ class RestoreBulkWarehousesPutStorageBatch extends Command
                 $boxMountedCount += $_item->mounted_count;
             }
             if ($boxMountedCount <= 0) {
-                throw new \Exception('box mounted count is 0.'.$box->id);
+                throw new \Exception('box mounted count is 0 | boxId='.$box->id);
             }
             $container = $box->container;
             $currentHistory = $container->currentHistory();
@@ -166,6 +166,7 @@ class RestoreBulkWarehousesPutStorageBatch extends Command
 
         \DB::transaction(function () use ($currentBoxItem, $box, $container, $currentHistory) {
             if (!($entry = $box->entry())) {
+                //$entry = BulkWarehouseEntry::withTrashed()->where('entryId', substr($box->tracking_no, 21))->first();
                 throw new \Exception('can not find entry by tracking_no.'.$box->tracking_no);
             }
             Helper::writeLog('bulk_restore_put_storage_batch', 'BY WarehouseEntry, id:'.$entry->id);
