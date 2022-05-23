@@ -189,10 +189,10 @@ class BulkPutCommodityBatchManager extends ChargeManager
         }
         $totalCommodityCount = 0;
         foreach ($boxItems as $_boxItem) {
-            list($chargeMoney, $logMeta, $commodityCount) = $this->getBoxItemCharge($_boxItem, $this->bulkCommodity);
+            $totalCommodityCount += $_boxItem->mounted_count;
+            list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->bulkCommodity);
             $totalChargeMoney += $chargeMoney;
             $logMetaList[] = $logMeta;
-            $totalCommodityCount += $commodityCount;
         }
 
         //任何批次至少收1美分
@@ -274,7 +274,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         ];
         Helper::writeLog("bulk-storage-charge", "大宗：ID:{$boxItem->id}, 商品:{$bulkCommodity->barCode}"  . ", 仓租计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
-        return [$finalCharge, $logMeta, $count];
+        return [$finalCharge, $logMeta];
     }
 
     /**
@@ -282,13 +282,21 @@ class BulkPutCommodityBatchManager extends ChargeManager
      */
     public function extraCharge()
     {
+        //处于非旺季区间内，无旺季附加费
+        if (!$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+            return null;
+        }
+
         $boxItems = $this->getChargeableBoxItems();
         $totalChargeMoney = 0;
         $totalCommodityCount = 0;
         foreach ($boxItems as $_boxItem) {
-            list($chargeMoney, $commodityCount) = $this->boxItemExtraCharge($_boxItem, $this->bulkCommodity);
-            $totalChargeMoney += $chargeMoney;
-            $totalCommodityCount += $commodityCount;
+            $totalCommodityCount += $_boxItem->mounted_count;
+            $itemChargeRes = $this->boxItemExtraCharge($_boxItem, $this->bulkCommodity);
+            if (!is_null($itemChargeRes)) {
+                list($chargeMoney) = $itemChargeRes;
+                $totalChargeMoney += $chargeMoney;
+            }
         }
 
         $totalChargeMoney = round($totalChargeMoney, 2);
@@ -304,8 +312,8 @@ class BulkPutCommodityBatchManager extends ChargeManager
     {
         $originPrice =  $boxItem->getCurrentPrice();
 
-        //处于免租期或非旺季区间内，无旺季附加费
-        if ($originPrice <= 0 || !$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+        //处于免租期内，无旺季附加费
+        if ($originPrice <= 0) {
             return null;
         }
 
@@ -318,6 +326,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
         Helper::writeLog("bulk-storage-charge", "大宗：ID:{$boxItem->id}, 商品:{$bulkCommodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 折前{$charge}, 折扣{$discount}, 旺季附加费: {$finalCharge}");
 
-        return [$finalCharge, $count];
+        return [$finalCharge];
     }
 }

@@ -136,7 +136,7 @@ class BulkStorageBoxItem extends Model implements Auditable
                     $originPrice = $record[$commodityType] ?? $record[$commodityType];
                     return $originPrice;
                 } catch (\ErrorException $e) {
-                    throw new LogicException('Cant find price of bulk commodity type ' . $commodityType);
+                    throw new \Exception('Cant find price of bulk commodity type ' . $commodityType);
                 }
             }
         }
