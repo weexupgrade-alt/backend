@@ -44,8 +44,21 @@ class ExportCommodityStorage extends Command
         $commodityIds = \App\Commodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
 
         $commodityBatch = \App\WarehousesStorageCommodity::whereIn('commodity_id', $commodityIds)->whereNull('released_at')->get();
-        foreach ($commodityBatch as $item) {
-            $id = $item->id;
+        foreach ($commodityBatch as $key => $item) {
+            if ($key == 0) {
+                $this->line(implode(',', [
+                    'ID',
+                    'ContainerPID',
+                    'ContainerID',
+                    'WarehouseID',
+                    'MountedCount',
+                    'CommodityID',
+                    'SKU',
+                    'Barcode',
+                    'UserID'
+                ]));
+            }
+
             $commodity = \App\Commodity::find($item->commodity_id);
 
             $this->line(implode(',', [

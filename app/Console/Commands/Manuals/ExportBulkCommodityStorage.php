@@ -43,8 +43,20 @@ class ExportBulkCommodityStorage extends Command
         $bulkCommodityIds = \App\BulkCommodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
         $commodityBatch = \App\BulkStorageBoxItem::whereIn('commodity_id', $bulkCommodityIds)->where('mounted_count', '>', 0)->get();
 
-        foreach ($commodityBatch as $item) {
-            $id = $item->id;
+        foreach ($commodityBatch as $key => $item) {
+            if ($key == 0) {
+                $this->line(implode(',', [
+                    'ID',
+                    'ContainerPID',
+                    'ContainerID',
+                    'WarehouseID',
+                    'MountedCount',
+                    'CommodityID',
+                    'SKU',
+                    'Barcode',
+                    'UserID'
+                ]));
+            }
 
             $box = \App\BulkStorageBox::where('id', $item->box_id)->first();
             $container = \App\BulkWarehouseStorage::find($box->container_id);
