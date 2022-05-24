@@ -56,6 +56,7 @@ class TimingTask extends Command
     {
         $entryErrors = ReturnPlanEntryError::query()
             ->where('state', ReturnPlanEntryError::STATE_WAITING_FOR_PROCESS)
+            ->whereNotNull('user_id')
             ->whereDate('created_at', '<=', Carbon::now()->subDays(5))
             ->get();
 

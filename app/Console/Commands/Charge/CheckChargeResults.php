@@ -77,7 +77,7 @@ class CheckChargeResults extends Command
 
             $detailsSumDiffSchedule = $scheduleResult->sum - $detailsResult->sum;
 
-            $msg .= $type." 当前扣费情况 | schedules表执行扣费单位" . $scheduleResult->count. "，";
+            $msg .= $type." 当前：\n"."schedules执行计划" . $scheduleResult->count. "，";
             if (is_numeric($scheduleDoneDiffCount) && $scheduleDoneDiffCount == 0) {
                 $msg .= '和chargeables一致。';
             }else if (is_numeric($scheduleDoneDiffCount)) {
@@ -85,13 +85,13 @@ class CheckChargeResults extends Command
             }else {
                 $msg  .= 'chargeables无法获取。';
             }
-            $msg .= " | details表完成扣费总额".$detailsResult->sum . ", ";
+            $msg .= " | details完成总额".$detailsResult->sum . ", ";
             if (is_numeric($detailsSumDiffSchedule) && $detailsSumDiffSchedule == 0) {
-                $msg .= '和schedules表一致。';
+                $msg .= '和schedules一致。';
             }else if (is_numeric($detailsSumDiffSchedule)) {
-                $msg .= '比schedules表差了'.$detailsSumDiffSchedule.'。';
+                $msg .= '比schedules差了'.$detailsSumDiffSchedule.'。';
             }else {
-                $msg  .= 'schedules表无法获取。';
+                $msg  .= 'schedules无法获取。';
             }
 
             $msg .= "\n";

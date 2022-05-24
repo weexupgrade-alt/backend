@@ -388,6 +388,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $newItem['count'] += $currentItem->count;
                         $currentItem->update($newItem);
                     } else {
+                        if (!$storageBatch->exists) $storageBatch->save();
                         $newItem['storage_batch_id'] = $storageBatch->id;
                         $newItem['put_on_at'] = $putOnAt;
                         $createdBoxItem = $storageBox->items()->create($newItem);
@@ -422,6 +423,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             }
 
             foreach ($box->items() as $boxItem) {
+                if (!$storageBatch->exists) $storageBatch->save();
                 $createdBoxItem = $storageBox->items()->create([
                     'commodity_id' => $boxItem['commodity_id'],
                     'commodity_type' => BulkCommodity::class,
