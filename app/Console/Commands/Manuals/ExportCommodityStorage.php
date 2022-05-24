@@ -48,7 +48,6 @@ class ExportCommodityStorage extends Command
             if ($key == 0) {
                 $this->line(implode(',', [
                     'ID',
-                    'ContainerPID',
                     'ContainerID',
                     'WarehouseID',
                     'MountedCount',
