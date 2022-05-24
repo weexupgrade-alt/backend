@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Console\Commands\Manuals;
+
+use Illuminate\Console\Command;
+
+class ExportBulkCommodityStorage extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'export:bulk-commodity-storage {--warehouseid=1} {--userid=0} {--save=0}';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '导出大宗产品所有库存';
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return mixed
+     */
+    public function handle()
+    {
+        $userIds = [];
+        $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
+
+        $bulkCommodityIds = \App\BulkCommodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
+        $commodityBatch = \App\BulkStorageBoxItem::whereIn('commodity_id', $bulkCommodityIds)->where('mounted_count', '>', 0)->get();
+
+        foreach ($commodityBatch as $item) {
+            $id = $item->id;
+
+            $box = \App\BulkStorageBox::where('id', $item->box_id)->first();
+            $container = \App\BulkWarehouseStorage::find($box->container_id);
+            $commodity = \App\BulkCommodity::find($item->commodity_id);
+
+            $this->line(implode(',', [
+                $item->id,
+                $container->id,
+                $container->container_id,
+                $container->warehouse_id,
+                $item->mounted_count,
+                $item->commodity_id,
+                $commodity->SKU,
+                $commodity->barCode,
+                $commodity->user_id,
+            ]));
+        }
+    }
+}

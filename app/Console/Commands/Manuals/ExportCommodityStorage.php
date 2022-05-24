@@ -37,45 +37,27 @@ class ExportCommodityStorage extends Command
      */
     public function handle()
     {
-        $userid = $this->option("userid");
-        $warehouseid = $this->option("warehouseid");
-        $query = \App\Commodity::orderBy('id', 'asc');
-        if ($userid) {
-            $query->where('user_id', $userid);
-        }
+        ini_set('memory_limit', '8G');
 
+        $userIds = [];
+        $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
+        $commodityIds = \App\Commodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
 
-        $commodities = \App\Commodity::orderBy('id', 'asc')->get();
-        foreach ($commodities as $commodity) {
-            $barcode = $commodity->barCode;
-            $sku = $commodity->SKU;
-            $userId = $commodity->user_id;
-            $declareChineseName = $commodity->declareChineseName;
-            $declareEnglishName = $commodity->declareEnglishName;
+        $commodityBatch = \App\WarehousesStorageCommodity::whereIn('commodity_id', $commodityIds)->whereNull('released_at')->get();
+        foreach ($commodityBatch as $item) {
+            $id = $item->id;
+            $commodity = \App\Commodity::find($item->commodity_id);
 
-            $storage = $commodity->storageByWarehouse($warehouseid);
-            $inStockCount = $storage ? $commodity->totalCountByWarehouse($warehouseid) : 0;
-
-            $container = $storage->container_id ?? '无';
-            $sortingCount = $commodity->sortingCountByWarehouse($warehouseid);
-
-            $needCount = \App\OrderItem::where('commodity_id', $commodity->id)
-                ->whereHasMorph('orderable', [\App\OutboundOrder::class], function ($q) {
-                    return $q->where('state', 'waiting_for_sort')->where('warehouse_id', 1);
-                })
-                ->sum('count');
-            $outOfStockCount = $inStockCount - $needCount;
-            if ($outOfStockCount < 0) {
-                $outOfStockCount = -$outOfStockCount;
-            }
-            $outOfStockCount = 0;
-
-            $res = [];
-            $list = [$barcode, $sku, $userId, $declareChineseName, $declareEnglishName, $inStockCount, $sortingCount, $outOfStockCount,$container];
-            foreach ($list as $v) {
-                $res[] = str_replace([" ", "　", "\t", "\n", "\r", ","], [" ", " ", " ", " ", " ", " "], $v);
-            }
-            $this->line(implode(",", $res));
+            $this->line(implode(',', [
+                $item->id,
+                $item->container_id,
+                $item->warehouse_id,
+                $item->mounted_count,
+                $item->commodity_id,
+                $commodity->SKU,
+                $commodity->barCode,
+                $item->user_id,
+            ]));
         }
     }
 }
