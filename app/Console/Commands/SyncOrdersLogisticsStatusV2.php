@@ -37,24 +37,26 @@ class SyncOrdersLogisticsStatusV2 extends Command
     {
         $channelKeys = $this->getChannelKeys();
         //要读取的订单，应是：channel_keys 在所属的物流公司的channel中； 其次是未有送达的订单
-        $orders = OutboundOrder::whereIn('shipping_channel_key', $channelKeys)
-            ->where('delivery_info',"<>","送达")
-            ->get();
+        $orders = OutboundOrder::whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
+            $query->whereNull('delivery_info')->orWhere('delivery_info',"<>","送达");
+        })->get();
         foreach ($orders as $order){
             try {
                 $company = $channelKeys[$order->shipping_channel_key];
                 $result = LogisticsService::getTrackingStatus($company, $order->warehouse_id, $order->tracking_no);
+
+                if (isset($result['status']) && isset($result['status_time'])) {
+                    $order->delivery_info = $result['status'];
+                    $order->delivered_time = $result['status_time'];
+                    $order->save();
+                }else{
+                    Helper::WriteLog('track_status',   "接口返回异常" . json_encode($result));
+                }
             } catch (\Exception $exception) {
                 $info = "company: $company, warehouse_id: $order->warehouse_id,trackin: $order->tracking_no";
                 Helper::WriteLog('track_status',   $info . $exception->getLine() . ", " . $exception->getMessage());
             }
-            if (isset($result['status']) && isset($result['status_time'])) {
-                $order->delivery_info = $result['status'];
-                $order->delivered_time = $result['status_time'];
-                $order->save();
-            }else{
-                Helper::WriteLog('track_status',   "接口返回异常" . json_encode($result));
-            }
+
         }
     }
 }
