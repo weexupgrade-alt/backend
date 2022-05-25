@@ -39,6 +39,7 @@ use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
+use App\Console\Commands\SyncOrdersLogisticsStatusV2;
 use App\Console\Commands\SyncOrdersMaBang;
 use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\SyncProductsMabang;
@@ -133,6 +134,7 @@ class Kernel extends ConsoleKernel
 
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
         CommodityBatchCorrect::class,
+        SyncOrdersLogisticsStatusV2::class,
     ];
 
     /**

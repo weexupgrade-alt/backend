@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Helper;
+use App\OutboundOrder;
+use App\Services\Logistics\LogisticsService;
+use Illuminate\Console\Command;
+
+class SyncOrdersLogisticsStatusV2 extends Command
+{
+    protected $signature = 'sync:orders-logistics-status-v2';
+
+    protected $description = '更新物流状态';
+
+    private $companies = [
+        'dhl',
+        'fedex',
+        'osm',
+        'ups',
+        'asendia',
+    ];
+
+    private function getChannelKeys(){
+        $channel_keys = [];
+        foreach ($this->companies as $company) {
+            $config_file = "channel_".$company;
+            $shipping_config = config("shipping.".$config_file);
+            foreach ($shipping_config as $channel => $tmp){
+                $channel_keys[$channel] = $company;
+            }
+        }
+        return $channel_keys;
+    }
+
+    public function handle()
+    {
+        $channelKeys = $this->getChannelKeys();
+        //要读取的订单，应是：channel_keys 在所属的物流公司的channel中； 其次是未有送达的订单
+        $orders = OutboundOrder::whereIn('shipping_channel_key', $channelKeys)
+            ->where('delivery_info',"<>","送达")
+            ->get();
+        foreach ($orders as $order){
+            try {
+                $company = $channelKeys[$order->shipping_channel_key];
+                $result = LogisticsService::getTrackingStatus($company, $order->warehouse_id, $order->tracking_no);
+            } catch (\Exception $exception) {
+                $info = "company: $company, warehouse_id: $order->warehouse_id,trackin: $order->tracking_no";
+                Helper::WriteLog('track_status',   $info . $exception->getLine() . ", " . $exception->getMessage());
+            }
+            if (isset($result['status']) && isset($result['status_time'])) {
+                $order->delivery_info = $result['status'];
+                $order->delivered_time = $result['status_time'];
+                $order->save();
+            }else{
+                Helper::WriteLog('track_status',   "接口返回异常" . json_encode($result));
+            }
+        }
+    }
+}
