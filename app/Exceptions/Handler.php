@@ -24,7 +24,6 @@ class Handler extends ExceptionHandler
         \Illuminate\Validation\ValidationException::class,
         LogicException::class,
         InventoryException::class,
-        ChargeException::class,
     ];
 
     /**
