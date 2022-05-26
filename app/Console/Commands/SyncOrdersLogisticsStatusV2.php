@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Helper;
+use App\Models\OrderLogistics;
 use App\OutboundOrder;
 use App\Services\Logistics\LogisticsService;
 use Illuminate\Console\Command;
@@ -48,7 +49,14 @@ class SyncOrdersLogisticsStatusV2 extends Command
                     if (isset($result['status']) && isset($result['status_time'])) {
                         $order->delivery_info = $result['status'];
                         $order->delivered_time = $result['status_time'];
-                        $order->save();
+                        OrderLogistics::create([
+                            'orderable_id' => $order->id,
+                            'orderable_type' => 'App\OutboundOrder',
+                            'channel' => $company,
+                            'channel_key' => $order->shipping_channel_key,
+                            'status' => $result['status'],
+                            'status_time' => $result['status_time'],
+                        ]);
                     }else{
                         Helper::WriteLog('track_status',   "接口返回异常" . json_encode($result));
                     }
