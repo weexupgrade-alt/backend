@@ -48,7 +48,8 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
 
     private function lastPaidAt()
     {
-        return Carbon::parse($this->chargeable->next_paid_at)->startOfHour();
+        $date = Carbon::parse($this->chargeable->next_paid_at)->format('Y-m-d');
+        return  Carbon::parse($date . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
     }
 
     private function nextPaidAt()

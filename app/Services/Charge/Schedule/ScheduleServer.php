@@ -31,9 +31,9 @@ abstract class ScheduleServer
 
     public static $type = null;
 
-    //public static $scheduleType = null;
+    CONST PAID_AT_STATIC_TIME = '17:00:00';  //写死给paid at的时间，写死是因为会影响到下一个扣费日的时间点。
 
-    public static $separateTimePoint = '17:00';  //注意时区，现在项目DB里都是北京时间，那这里只能先按北京时区配置
+    public static $separateTimePoint = '17:00';  //控制计划当日实际开始运行的时间点。注意时区，现在项目DB里都是北京时间，那这里只能先按北京时区配置
 
     public static $chargeMangerTerm = null;
 
@@ -286,6 +286,12 @@ abstract class ScheduleServer
         return $this->schedule;
     }
 
+    public function getScheduleDate()
+    {
+        if (!$this->scheduleSymbol) throw new \Exception('schedule symbol not set.');
+        return Carbon::parse($this->scheduleSymbol)->format('Y-m-d');
+    }
+
     /**
      * @throws
      * @return ChargeManager
@@ -371,7 +377,7 @@ abstract class ScheduleServer
         $now = Carbon::now();
         $symbolRunTime = Carbon::parse($scheduleSymbol . ' '.static::$separateTimePoint);
         $symbolValidRunTimeStart = Carbon::make($symbolRunTime)->subSeconds(5);
-        $symbolValidRunTimeEnd = Carbon::make($symbolRunTime)->addSeconds(3600*3-600);
+        $symbolValidRunTimeEnd = Carbon::make($symbolRunTime)->addSeconds(3600*3);
         Helper::WriteLog('charge_schedule', 'validSymbol |'.$symbolRunTime.'|'.$symbolValidRunTimeStart.'|'.$symbolValidRunTimeEnd.'|'.$now);
 
         if (!$now->between($symbolValidRunTimeStart, $symbolValidRunTimeEnd)) {

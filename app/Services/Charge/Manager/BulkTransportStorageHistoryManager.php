@@ -69,7 +69,8 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     private function lastPaidAt()
     {
-        return Carbon::now()->startOfHour();
+        $scheduleDate = $this->scheduleService->getScheduleDate();
+        return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
     }
 
     private function nextPaidAt()

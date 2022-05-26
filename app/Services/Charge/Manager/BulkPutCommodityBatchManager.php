@@ -89,7 +89,8 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
     private function lastPaidAt(BulkStorageBoxItem $boxItem)
     {
-        return Carbon::now()->startOfHour();
+        $scheduleDate = $this->scheduleService->getScheduleDate();
+        return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
     }
 
     private function nextPaidAt(BulkStorageBoxItem $boxItem)
@@ -101,7 +102,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
     {
         \DB::transaction(function () {
             $executedAt = $this->today;
-
             foreach ($this->getChargeableBoxItems() as $_boxItem) {
                 $_boxItem->last_executed_at = $executedAt;
                 $_boxItem->last_paid_at = $this->lastPaidAt($_boxItem);
