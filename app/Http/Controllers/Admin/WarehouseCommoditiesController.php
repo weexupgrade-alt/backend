@@ -27,7 +27,7 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '库位' . $newContainerId . '不存在', 422);
         }
 
-        if (!$newContainer->empty()) {
+        if (!is_null($newContainer->commodity_id)) {
             return $this->response([], '库位' . $newContainerId . '不为空', 422);
         }
 

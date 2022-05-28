@@ -58,7 +58,7 @@ class ExportBulkOrder extends Command
         $search = [
             'search-equals-user_id' => $userId,
         ];
-        if ($state != 0) {
+        if ($state !== 0) {
             $search['search-equals-state'] = $state;
         }
 

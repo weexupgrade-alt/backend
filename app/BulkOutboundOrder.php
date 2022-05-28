@@ -1059,20 +1059,20 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
         krsort($packages); // 箱子体积按从大到小排序
 
-        foreach ($this->deliveries as $delivery) {
-            if ($delivery->isTruckChannel()) {
-                $boxes = $delivery->boxes;
-                foreach ($boxes as $box) {
-                    if ($box->packing_material_id > 0) {
-                        if ($box->packing_material_id == current($packages)) {
-                            $bigBox++;
-                        } else {
-                            $middleBox++;
-                        }
-                    }
-                }
-            }
-        }
+        // foreach ($this->deliveries as $delivery) {
+        //     if ($delivery->isTruckChannel()) {
+        //         $boxes = $delivery->boxes;
+        //         foreach ($boxes as $box) {
+        //             if ($box->packing_material_id > 0) {
+        //                 if ($box->packing_material_id == current($packages)) {
+        //                     $bigBox++;
+        //                 } else {
+        //                     $middleBox++;
+        //                 }
+        //             }
+        //         }
+        //     }
+        // }
 
         if ($bigBox == 0) {
             $trayCount = ceil($middleBox / 30);

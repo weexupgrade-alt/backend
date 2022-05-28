@@ -91,6 +91,20 @@ return [
             'schema' => 'public',
             'sslmode' => 'prefer',
         ],
+
+        // 起的临时恢复数据库，后面可清理掉 --@wuhuaji
+        'pg_restore' => [
+            'driver' => 'pgsql',
+            'host' => "172.31.36.19",
+            'port' => 1234,
+            'database' => 'zipto',
+            'username' => 'postgres',
+            'password' => '964CFWwPC%WGo3MP',
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
     ],
 
     /*
