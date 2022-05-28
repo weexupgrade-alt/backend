@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Controllers\Bulk;
+
+use App\BulkCommodity;
+use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
+use Auth;
+use DB;
+use Illuminate\Http\Request;
+
+class WarehouseCommoditiesController extends BaseController
+{
+    // 大宗库存查询
+    public function index(Request $request)
+    {
+        $barCode = $request->input('barCode');
+        $categoryId = $request->input('categoryId');
+        $name = $request->input('name');
+        $isEnabled = $request->input('isEnabled');
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $exportExcel = $request->input('exportExcel', false);
+        $userId      = Auth::user()->id;
+
+        $commodityQuery = BulkCommodity::query()-> where("user_id",$userId)
+            ->leftJoin('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
+                $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
+                    ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
+            })
+            ->select("bulk_commodities.id","bulk_commodities.SKU","bulk_commodities.declareChineseName",
+                "bulk_commodities.declareEnglishName","bulk_commodities.barCode","bulk_commodities.user_id");
+
+        if ($isEnabled == 'true') {
+            $commodityQuery = $commodityQuery->where('state', 'enabled');
+        } else if ($isEnabled == 'false') {
+            $commodityQuery = $commodityQuery->where('state', 'disabled');
+        }
+
+        if ($barCode) {
+            $commodityQuery = $commodityQuery->bySKU($barCode);
+        }
+
+        if ($categoryId) {
+            $commodityQuery = $commodityQuery->where('category_id', $categoryId);
+        }
+
+        if ($name) {
+            $commodityQuery = $commodityQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%')->where('user_id', Auth::user()->id)->orderBy('id');
+        }
+
+        if ($exportExcel) {
+            $resources = $commodityQuery->get();
+        } else {
+            $resources =  $commodityQuery->paginate(request('perPage', 20));
+        }
+
+
+        foreach ($resources as $info){
+            $sql = 'select a."source",sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
+	 inner join bulk_storage_boxes b on a.id=b.container_id
+	 inner join bulk_storage_box_items c on b.id=c.box_id
+	 where b.deleted_at is null and commodity_id= ' . $info->id .'
+	 GROUP BY a."source",c.commodity_id
+	 ORDER BY c.commodity_id';
+            $res = DB::select($sql);
+            $du = array_column($res, 'total',"source");
+
+            if(!array_key_exists('bulk_warehouse_entry',$du)){
+                $du['bulk_warehouse_entry'] = 0;
+            }
+
+            if(!array_key_exists('from_commodity',$du)){
+                $du['from_commodity'] = 0;
+            }
+
+            if(!array_key_exists('return_plan_entry',$du)){
+                $du['return_plan_entry'] = 0;
+            }
+
+            $info['in_stock_count'] = array_sum(array_column($res, 'total'));
+            $info['in_stock_count_detail'] = $du;
+        }
+
+        if ($exportExcel) {
+            return (new BulkWarehouseCommodityWriter(
+                ['resources' => $resources, 'warehouseId' => $warehouseId],
+                Auth::user()->id . '大宗库存列表.csv'
+            ))->download();
+        }
+
+       return $this->response($resources);
+    }
+}
