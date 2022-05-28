@@ -38,9 +38,9 @@ class SyncOrdersLogisticsStatusV2 extends Command
     {
         $channelKeys = $this->getChannelKeys();
         //要读取的订单，应是：channel_keys 在所属的物流公司的 channel 中； 其次是未有送达的订单
-        OutboundOrder::whereNotNull('tracking_no')->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
+        OutboundOrder::where('state','finished')->whereNotNull('tracking_no')->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
             $query->whereNull('delivery_info')->orWhere('delivery_info',"<>","送达");
-        })->chunkById(function ($orders) use ($channelKeys) {
+        })->chunkById(1000,function ($orders) use ($channelKeys) {
             foreach ($orders as $order){
                 try {
                     $company = $channelKeys[$order->shipping_channel_key];
@@ -61,7 +61,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                         Helper::WriteLog('track_status',   "接口返回异常" . json_encode($result));
                     }
                 } catch (\Exception $exception) {
-                    $info = "company: $company, warehouse_id: $order->warehouse_id,trackin: $order->tracking_no";
+                    $info = "company: $company, warehouse_id: $order->warehouse_id,tracking: $order->tracking_no";
                     Helper::WriteLog('track_status',   $info . $exception->getLine() . ", " . $exception->getMessage());
                 }
             }

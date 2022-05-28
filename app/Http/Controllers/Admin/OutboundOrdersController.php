@@ -6,6 +6,7 @@ use App\Commodity;
 use App\DimensionWithUnit;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
+use App\Models\OrderLogistics;
 use App\OutboundOrder;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
@@ -184,8 +185,7 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('state', 'finished')->where('delivery_info', '!=', '送达')->where('scan_order_at', '<', $date);
         }
 
-        $startDate = null;
-        $endDate = null;
+        $ordersQuery->with('logistics');
 
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
@@ -247,7 +247,6 @@ class OutboundOrdersController extends BaseController
             return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv'))->download();
         }
 
-        //$orders = $ordersQuery->without('items.commodity')->paginate(request('perPage', 20));
         $orders = $ordersQuery->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
@@ -260,6 +259,21 @@ class OutboundOrdersController extends BaseController
                 'label_image_url'
             ];
             $orders->makeHidden($hiddenAttribute);
+        }
+
+        //读取物流信息
+        $order_ids = [];
+        foreach ($orders->items() as $order) {
+            $order_ids[] = $order->id;
+        }
+        if (count($order_ids) > 0){
+            $deliveries = OrderLogistics::getLatestStatusByOrderIds($order_ids);
+            foreach ($orders->items() as $order) {
+                if (key_exists($order->id, $deliveries)) {
+                    $order->delivery_info = $deliveries[$order->id][0]['status'];
+                    $order->delivered_time = $deliveries[$order->id][0]['status_time'];
+                }
+            }
         }
 
         return $this->response($orders);
