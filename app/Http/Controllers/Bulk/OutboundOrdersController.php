@@ -103,6 +103,14 @@ class OutboundOrdersController extends BaseController
                 // 转化为前端使用的格式
                 $order->trackings = $order->trackings(true, 2, $trackingsArr);
                 $order->skus      = $order->getCachedSkus(true, 2);
+
+                $references = [];
+                foreach ($order->deliveries as $info){
+                    $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                }
+
+                $order->references = $references;
+                unset($order->deliveries);
             }
         }
 
