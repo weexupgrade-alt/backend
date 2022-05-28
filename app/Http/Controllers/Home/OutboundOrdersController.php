@@ -6,6 +6,7 @@ use App\Commodity;
 use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Models\OrderLogistics;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
