@@ -29,7 +29,5 @@ class EventServiceProvider extends ServiceProvider
     public function boot()
     {
         parent::boot();
-        Commodity::observe(CommodityObserver::class);
-        BulkCommodity::observe(BulkCommodityObserver::class);
     }
 }
