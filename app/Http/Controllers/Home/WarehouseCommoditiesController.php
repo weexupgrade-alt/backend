@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Home;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
+use App\WarehousesStorageCommodity;
 use Auth;
 use DB;
 use Illuminate\Http\Request;
@@ -125,5 +127,28 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         return $this->response(["data" => ["data" => $result,"total" => $total]]);
+    }
+
+    /**
+     * 获取商品库存批次信息
+     * @author taiguangyin
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function batch($id,Request $request)
+    {
+        if(empty($id)){
+            return $this->response([], '商品ID必传', 400);
+        }
+
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $userId = Auth::user()->id;
+
+        $resources = WarehousesStorageCommodity::query()
+            ->where('commodity_id', $id)
+            ->where('user_id',$userId)
+            ->where('warehouse_id',$warehouseId)
+            ->get();
+
+        return $this->response($resources);
     }
 }

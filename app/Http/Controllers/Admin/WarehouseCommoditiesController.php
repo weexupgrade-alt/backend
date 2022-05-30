@@ -210,4 +210,31 @@ class WarehouseCommoditiesController extends BaseController
 
         return $this->response(["data" => ["data" => $result,"total" => $total]]);
     }
+
+
+    /**
+     * 获取商品库存批次信息
+     * @author taiguangyin
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function batch($id,Request $request)
+    {
+        if(empty($id)){
+            return $this->response([], '商品ID必传', 400);
+        }
+
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $userId =  $request->input('userId');;
+
+        $query = WarehousesStorageCommodity::query()
+            ->where('commodity_id', $id)
+            ->where('warehouse_id',$warehouseId);
+        if($userId){
+            $query->where('user_id',$userId);
+        }
+
+        $resources = $query->get();
+
+        return $this->response($resources);
+    }
 }
