@@ -37,7 +37,7 @@ class BulkOutboundOrdersController extends BaseController
         $SKU            = $request->input('SKU');
 
         $searchOpLimits = [
-            'multiEquals' => ['orderId/id'],
+            'multiEquals' => ['orderId'],
             'relatesMultiEquals' => ['boxes|tracking_no'],
         ];
         $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search, $searchOpLimits)
@@ -113,7 +113,7 @@ class BulkOutboundOrdersController extends BaseController
                 $order->skus      = $order->getCachedSkus(true, 2);
 
                 $references = [];
-                foreach ($order->deliveries as $info){
+                foreach ($order->deliveries as $info) {
                     $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
                 }
 
