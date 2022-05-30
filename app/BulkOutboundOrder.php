@@ -1913,12 +1913,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return false;
     }
 
-    public function trackings($insertBr = false, $brCount = 2, $force = false, $forceInput = '')
+    public function trackings($insertBr = false, $brCount = 2, array $forceInputArr = null)
     {
         $s = [];
 
-        if ($force) {
-            $boxes = explode(",", $forceInput);
+        if (!is_null($forceInputArr)) {
+            $boxes = $forceInputArr;
         } else {
             $boxes = $this->deliveryBoxes();
         }

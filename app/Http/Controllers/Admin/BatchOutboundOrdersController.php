@@ -69,7 +69,7 @@ class BatchOutboundOrdersController extends BaseController
             'outbound_orders.id',
             'outbound_orders.user_id',
             'outbound_orders.shipping_channel_key',
-            DB::raw('bool_and((order_items.count <= ( COALESCE((select sum(mounted_count) from warehouses_storage_commodities where commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0)  - COALESCE(commodity_warehouses.sorting_count, 0) ))) as sufficiency')
+            DB::raw('bool_and((order_items.count <= (COALESCE((select sum(mounted_count) from warehouses_storage_commodities where deleted_at is null and commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0) - COALESCE(commodity_warehouses.sorting_count, 0) ))) as sufficiency')
         )
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->leftJoin('order_items', function ($join) {
