@@ -121,6 +121,7 @@ class Kernel extends ConsoleKernel
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
         AddWIdToBatchOutboundOrders::class,
+        Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
