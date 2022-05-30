@@ -62,7 +62,7 @@ trait AdminWarehouseEntriesController
 
         if (isset($entryId)) {
             $resourcesQuery->where(function ($_query) use ($entryId) {
-                $_query->where('entryId', 'like', '%' . $entryId . '%')->orWhere('id', $entryId);
+                $_query->where('entryId', 'like', '%' . $entryId . '%');
             });
         }
 
