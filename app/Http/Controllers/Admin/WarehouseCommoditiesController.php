@@ -235,6 +235,14 @@ class WarehouseCommoditiesController extends BaseController
 
         $resources = $query->get();
 
+        foreach ($resources as $item) {
+            // 计算库龄
+            $begin_date = strtotime($item->put_on_at);
+            $end_date = time();
+            $days = round(($end_date - $begin_date) / 3600 / 24);
+            $item->storage_age = $days;
+        }
+
         return $this->response($resources);
     }
 }
