@@ -44,7 +44,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
             foreach ($orders as $order){
                 try {
                     $company = $channelKeys[$order->shipping_channel_key];
-                    $result = LogisticsService::getTrackingStatus($company, $order->warehouse_id, $order->tracking_no);
+                    $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
 
                     if (isset($result['status']) && isset($result['status_time'])) {
                         $order->delivery_info = $result['status'];
