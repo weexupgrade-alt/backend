@@ -104,16 +104,16 @@ class WarehouseCommoditiesController extends BaseController
         $orderBy   = $request->input('orderBy');
         $orderDir   = $request->input('orderDir');
 
-        $viewSql = "(SELECT warehouse_id,container_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id,container_id ) as a";
+        $viewSql = "(SELECT warehouse_id,container_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id,container_id HAVING sum(mounted_count)>0) as a";
         if($containerId){
             $viewSql = "(SELECT warehouse_id,container_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where container_id=" . $containerId ." GROUP BY warehouse_id, commodity_id,container_id ) as a";
         }
 
-        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,a.container_id,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  "
-            . $viewSql ." inner join commodities b on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=a.warehouse_id"
+        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,a.container_id,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  commodities b"
+             ." left join ". $viewSql ." on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=a.warehouse_id"
             . " where b.deleted_at is null";
 
-        $totalSql = "SELECT count(*) as total FROM " . $viewSql . " inner join commodities b on a.commodity_id=b.id where b.deleted_at is null";
+        $totalSql = "SELECT count(*) as total FROM commodities b inner join ".$viewSql." on a.commodity_id=b.id where b.deleted_at is null";
 
 
         if($userId){
