@@ -49,6 +49,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                     if (isset($result['status']) && isset($result['status_time'])) {
                         $order->delivery_info = $result['status'];
                         $order->delivered_time = $result['status_time'];
+                        $order->save();
                         OrderLogistics::create([
                             'orderable_id' => $order->id,
                             'orderable_type' => 'App\OutboundOrder',

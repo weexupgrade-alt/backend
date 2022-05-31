@@ -284,21 +284,6 @@ class OutboundOrdersController extends BaseController
             $orders->makeHidden($hiddenAttribute);
         }
 
-        // 读取物流信息
-        $order_ids = [];
-        foreach ($orders->items() as $order) {
-            $order_ids[] = $order->id;
-        }
-        if (count($order_ids) > 0){
-            $deliveries = OrderLogistics::getLatestStatusByOrderIds($order_ids);
-            foreach ($orders->items() as $order) {
-                if (key_exists($order->id, $deliveries)) {
-                    $order->delivery_info = $deliveries[$order->id][0]['status'];
-                    $order->delivered_time = $deliveries[$order->id][0]['status_time'];
-                }
-            }
-        }
-
         return $this->response($orders);
     }
 
