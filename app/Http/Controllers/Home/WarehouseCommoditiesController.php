@@ -147,14 +147,11 @@ class WarehouseCommoditiesController extends BaseController
             ->where('commodity_id', $id)
             ->where('user_id',$userId)
             ->where('warehouse_id',$warehouseId)
-            ->get();
+            ->paginate(request('perPage', 20));
 
         foreach ($resources as $item) {
             // 计算库龄
-            $begin_date = strtotime($item->put_on_at);
-            $end_date = time();
-            $days = round(($end_date - $begin_date) / 3600 / 24);
-            $item->storage_age = $days;
+            $item->storage_age =  $item->putOnDays();
         }
 
         return $this->response($resources);
