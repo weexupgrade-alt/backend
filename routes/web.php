@@ -152,6 +152,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 库存
         Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'home', 'only' => 'index']);
+        Route::get('warehouse-commodities/{id}/batch', 'WarehouseCommoditiesController@batch')->name('home.warehouse-commodities.batch');
 
         // 认证信息
         Route::get('certificate', 'CertificateController@index')->name('home.certificate.index');
@@ -290,6 +291,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 库存
     Route::patch('/warehouse-commodities/{id}/transfer', 'WarehouseCommoditiesController@transfer')->name('admin.warehouse-commodities.transfer');
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);
+    Route::get('warehouse-commodities/{id}/batch', 'WarehouseCommoditiesController@batch')->name('admin.warehouse-commodities.batch');
 
     // 库存日志
     Route::get('inventory-logs', 'InventoryLogsController@index')->name('admin.inventory-logs.index');

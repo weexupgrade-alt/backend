@@ -17,8 +17,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
             trans('warehouse-commodities.weight'),
             trans('warehouse-commodities.in-stock-quantity'),
             trans('warehouse-commodities.shipping-quantity'),
-            trans('warehouse-commodities.out-of-stock-quantity'),
-            '库龄'
+            trans('warehouse-commodities.out-of-stock-quantity')
         ];
     }
 
@@ -45,8 +44,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                 $item->weight,
                 $item->in_stock_count,
                 $item->shipping_count,
-                $this->getStockOutCount($item),
-                $item->storage_age
+                $this->getStockOutCount($item)
             ];
         }
 
