@@ -104,12 +104,12 @@ class WarehouseCommoditiesController extends BaseController
         $orderBy   = $request->input('orderBy');
         $orderDir   = $request->input('orderDir');
 
-        $viewSql = "(SELECT warehouse_id,container_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id,container_id HAVING sum(mounted_count)>0) as a";
+        $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id) as a";
         if($containerId){
-            $viewSql = "(SELECT warehouse_id,container_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where container_id=" . $containerId ." GROUP BY warehouse_id, commodity_id,container_id ) as a";
+            $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where container_id=" . $containerId ." GROUP BY warehouse_id, commodity_id ) as a";
         }
 
-        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,a.container_id,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  commodities b"
+        $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  commodities b"
              ." left join ". $viewSql ." on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=a.warehouse_id"
             . " where b.deleted_at is null";
 
@@ -199,6 +199,12 @@ class WarehouseCommoditiesController extends BaseController
         foreach ($result as $item) {
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
+
+            //获取储位信息
+            $info = WarehousesStorage::query()->where('commodity_id',$item->id)->where('warehouse_id',$warehouseId)->first();
+            if(!empty($info)){
+                 $item->container_id = $info->container_id;
+            }
         }
 
         if ($exportExcel) {

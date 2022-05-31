@@ -32,7 +32,7 @@ class WarehouseCommoditiesController extends BaseController
 
         $userId = Auth::user()->id;
 
-        $viewSql = "(SELECT warehouse_id,container_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id,container_id HAVING sum(mounted_count)>0) as a";
+        $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id) as a";
 
         $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,b.created_at,b.id,b.\"SKU\",b.weight,b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state FROM commodities b "
             . " left join ". $viewSql ." on a.commodity_id=b.id where b.deleted_at is null and  b.user_id=" . $userId;
