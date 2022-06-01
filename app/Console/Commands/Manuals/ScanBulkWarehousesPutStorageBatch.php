@@ -7,6 +7,7 @@ use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Helper;
+use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -85,8 +86,15 @@ class ScanBulkWarehousesPutStorageBatch extends Command
                 throw new \Exception('history released_at found.');
             }
             if ($container->source !== $currentHistory->source || $container->type !== $currentHistory->type
-                || $container->uesr_id !== $currentHistory->uesr_id || $container->warehoues_id !== $currentHistory->warehoues_id) {
-                throw new \Exception('container data not equal to currentHistory.'.json_encode($container->attributesToArray()).'|'.json_encode($currentHistory->attributesToArray()));
+                || $container->uesr_id !== $currentHistory->uesr_id) {
+                if ($container->source === $currentHistory->source
+                    && $container->uesr_id === $currentHistory->uesr_id
+                    && $container->uesr_id == 81041) { //TODO 硬编码,后面要删除： 如果是81041用户，只是type不同，那就忽略，继续生成
+                    Helper::writeLog('error_bulk_restore_put_storage_batch', 'IGNORED:(container data not equal to currentHistory) |'.$currentBoxItem->id.'|'.$box->id);
+                }else {
+                    throw new \Exception('container data not equal to currentHistory.'.json_encode($container->attributesToArray()).'|'.json_encode($currentHistory->attributesToArray()));
+                }
+
             }
 
             switch ($currentHistory->source) {
@@ -121,20 +129,22 @@ class ScanBulkWarehousesPutStorageBatch extends Command
     protected function dealForReturnPlan(BulkStorageBoxItem $currentBoxItem, BulkStorageBox $box, BulkWarehouseStorage $container, BulkStorageHistory $currentHistory, $succeedIds)
     {
         \DB::transaction(function () use ($currentBoxItem, $box, $container, $currentHistory, $succeedIds) {
-            //退仓BOX查找是否有多个tacking，有就不行
-            $count = ReturnPlanEntryBox::query()->where('trackingNumber', $box->tracking_no)->count();
-            if ($count > 1) {
-                throw new \Exception('ReturnPlanEntryBox more than 1 by tracking |'.$box->tracking_no);
-            }
+            if ($box->id === 3479 && $container->user_id === 81041) {  //TODO 硬编码，要删除。
+                $returnEntry = ReturnPlanEntry::withTrashed()->where('id', 1658)->first();
+                Helper::writeLog('error_bulk_restore_put_storage_batch', 'IGNORED:(ReturnPlanEntryBox more than 1 by tracking) |'.$currentBoxItem->id.'|'.$box->id);
+            }else {
+                //退仓BOX查找是否有多个tacking，有就不行
+                $count = ReturnPlanEntryBox::query()->where('trackingNumber', $box->tracking_no)->count();
+                if ($count > 1) {
+                    throw new \Exception('ReturnPlanEntryBox more than 1 by tracking |'.$box->tracking_no);
+                }
 
-            $returnEntryBox = $box->belongsTo(ReturnPlanEntryBox::class, 'tracking_no', 'trackingNumber')->first();
-            if (!$returnEntryBox) {
-                throw new \Exception('can not find returnPlanEntry by tracking_no.'.$box->tracking_no);
+                $returnEntryBox = $box->belongsTo(ReturnPlanEntryBox::class, 'tracking_no', 'trackingNumber')->first();
+                if (!$returnEntryBox) {
+                    throw new \Exception('can not find returnPlanEntry by tracking_no.'.$box->tracking_no);
+                }
+                $returnEntry = ReturnPlanEntry::withTrashed()->where('id', $returnEntryBox->entry_id)->first();
             }
-            /*if ('checked' !== $returnEntryBox->state) {
-                throw new \Exception('returnEntryBox state not=checked. |'.$returnEntryBox->id.'|'.$returnEntryBox->state);
-            }*/
-            $returnEntry = $returnEntryBox->entry;
             Helper::writeLog('bulk_restore_put_storage_batch', 'BY ReturnPlanEntry, id:'.$returnEntry->id);
 
             $boxItems = $box->items;
