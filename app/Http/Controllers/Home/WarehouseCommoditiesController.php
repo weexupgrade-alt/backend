@@ -24,7 +24,7 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->input('warehouseId');
         $perPage     = $request->input('perPage',20);
         $page        = $request->input('page',1);
         $orderBy   = $request->input('orderBy',"created_at");

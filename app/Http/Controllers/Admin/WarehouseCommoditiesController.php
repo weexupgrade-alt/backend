@@ -95,7 +95,7 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->input('warehouseId');
         $perPage     = $request->input('perPage',20);
         $page        = $request->input('page',1);
         $userId      = $request->input('userId');
@@ -200,6 +200,7 @@ class WarehouseCommoditiesController extends BaseController
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
 
+            $item->container_id = '';
             //获取储位信息
             $info = WarehousesStorage::query()->where('commodity_id',$item->id)->where('warehouse_id',$warehouseId)->first();
             if(!empty($info)){
