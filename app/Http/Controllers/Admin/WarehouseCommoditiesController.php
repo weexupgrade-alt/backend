@@ -172,6 +172,10 @@ class WarehouseCommoditiesController extends BaseController
             $total = 0;
         }
 
+        if(!$warehouseId){
+            $warehouseId = Commodity::currentWarehouse();
+        }
+
         // 计算 need_count
         $need_counts = DB::select(
             "select order_items.commodity_id,SUM(count) as need_count
