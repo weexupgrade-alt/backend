@@ -14,7 +14,7 @@ class CreateOrderLogisticsTable extends Migration
             $table->string('channel');
             $table->string('channel_key');
             $table->string('status');
-            $table->dateTime('status_time');
+            $table->dateTime('status_time')->nullable();
             $table->timestamps();
         });
     }

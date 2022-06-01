@@ -36,6 +36,8 @@ class MigrateLogisticsToNewTableCommand extends Command
         'osm',
         'ups',
         'asendia',
+        'usps',
+        'exp'
     ];
 
     private function getChannelKeys(){
