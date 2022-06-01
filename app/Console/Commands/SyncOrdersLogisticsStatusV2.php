@@ -2,11 +2,13 @@
 
 namespace App\Console\Commands;
 
+use AlibabaCloud\Dbs\Dbs;
 use App\Helper;
 use App\Models\OrderLogistics;
 use App\OutboundOrder;
 use App\Services\Logistics\LogisticsService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class SyncOrdersLogisticsStatusV2 extends Command
 {
@@ -37,19 +39,21 @@ class SyncOrdersLogisticsStatusV2 extends Command
     public function handle()
     {
         $channelKeys = $this->getChannelKeys();
+        $today = date('Y-m-d');
         //要读取的订单，应是：channel_keys 在所属的物流公司的 channel 中； 其次是未有送达的订单
-        OutboundOrder::where('state','finished')->whereNotNull('tracking_no')->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
+        DB::table('outbound_orders')->where('state','finished')->whereNotNull('tracking_no')->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
             $query->whereNull('delivery_info')->orWhere('delivery_info',"<>","送达");
-        })->chunkById(1000,function ($orders) use ($channelKeys) {
+        })->chunkById(1000,function ($orders) use ($today, $channelKeys) {
             foreach ($orders as $order){
                 try {
                     $company = $channelKeys[$order->shipping_channel_key];
                     $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
 
                     if (isset($result['status']) && isset($result['status_time'])) {
-                        $order->delivery_info = $result['status'];
-                        $order->delivered_time = $result['status_time'];
-                        $order->save();
+                        DB::table('outbound_orders')->where('id',$order->id)->update([
+                            'delivery_info' => $result['status'],
+                            'delivery_time' => $result['status_time'],
+                        ]);
                         OrderLogistics::create([
                             'orderable_id' => $order->id,
                             'orderable_type' => 'App\OutboundOrder',
@@ -58,17 +62,17 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             'status' => $result['status'],
                             'status_time' => $result['status_time'],
                         ]);
-                        $message = "$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
+                        $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
                         \App\Helper::writeLog('track_success', $message);
                     }else{
                         $result_string = json_encode($result);
-                        $message = "$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
+                        $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
                         \App\Helper::writeLog('track_fail', $message);
                         Helper::WriteLog('track_status',   "接口返回异常" . json_encode($result));
                     }
                 } catch (\Exception $exception) {
                     $info = "company: $company, warehouse_id: $order->warehouse_id,tracking: $order->tracking_no";
-                    $message = "$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
+                    $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
                     \App\Helper::writeLog('track_exception', $message);
                     Helper::WriteLog('track_status',   $info . $exception->getLine() . ", " . $exception->getMessage());
                 }
