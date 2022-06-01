@@ -447,36 +447,34 @@ class OutboundOrdersController extends ApiController
         $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'ZIPTO_EXP_PLUS', 'ZIPTO_EXP', 'USPS_PM'];
         $dhlChannelKeys = ['DHL_EC_Expedited', 'DHL_EC_Expedited_Max'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
-            if ($order->tracking_no) {
-                $trackId = $order->tracking_no;
-                $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
-                $url = 'http://production.shippingapis.com/ShippingAPI.dll?API=TrackV2&xml=' . urlencode($parmas);
+            $trackId = $order->tracking_no;
+            $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
+            $url = 'http://production.shippingapis.com/ShippingAPI.dll?API=TrackV2&xml=' . urlencode($parmas);
 
-                $res = file_get_contents($url);
+            $res = file_get_contents($url);
 
-                $xml_parser = xml_parser_create();
-                if (!xml_parse($xml_parser, $res, true)) {
-                    throw new LogicException('暂无物流信息');
-                }
-
-                $xml = simplexml_load_string($res);
-                if (isset($xml->TrackInfo->Error)) {
-                    throw new LogicException('暂无物流信息');
-                }
-
-                $res = [];
-                if (isset($xml->TrackInfo->TrackDetail)) {
-                    $res =  (array) $xml->TrackInfo->TrackDetail;
-                }
-                $summary = (array) $xml->TrackInfo->TrackSummary;
-                if (isset($summary[0])) {
-                    array_unshift($res, $summary[0]);
-                }
-                $res = array_reverse($res);
-                $data['delivery_description'] = $res[0];
-                $data['delivery_status'] = $order->delivery_info;
-                return response()->json($data, 200);
+            $xml_parser = xml_parser_create();
+            if (!xml_parse($xml_parser, $res, true)) {
+                throw new LogicException('暂无物流信息');
             }
+
+            $xml = simplexml_load_string($res);
+            if (isset($xml->TrackInfo->Error)) {
+                throw new LogicException('暂无物流信息');
+            }
+
+            $res = [];
+            if (isset($xml->TrackInfo->TrackDetail)) {
+                $res =  (array) $xml->TrackInfo->TrackDetail;
+            }
+            $summary = (array) $xml->TrackInfo->TrackSummary;
+            if (isset($summary[0])) {
+                array_unshift($res, $summary[0]);
+            }
+            $res = array_reverse($res);
+            $data['delivery_description'] = $res[0];
+            $data['delivery_status'] = $res[0];
+            return response()->json($data, 200);
         }
 
         if (in_array($shippingChannelkey, $dhlChannelKeys)) {
