@@ -181,11 +181,9 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryTrackingStatus) {
-            $date = Carbon::now()->subDays(3)->toDateString();
-            $ordersQuery->where('state', 'finished')->where('delivery_info', '!=', '送达')->where('scan_order_at', '<', $date);
+            $ordersQuery->where('state', 'finished')
+                ->where('delivery_info', $queryTrackingStatus);
         }
-
-        $ordersQuery->with('logistics');
 
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
@@ -259,21 +257,6 @@ class OutboundOrdersController extends BaseController
                 'label_image_url'
             ];
             $orders->makeHidden($hiddenAttribute);
-        }
-
-        //读取物流信息
-        $order_ids = [];
-        foreach ($orders->items() as $order) {
-            $order_ids[] = $order->id;
-        }
-        if (count($order_ids) > 0){
-            $deliveries = OrderLogistics::getLatestStatusByOrderIds($order_ids);
-            foreach ($orders->items() as $order) {
-                if (key_exists($order->id, $deliveries)) {
-                    $order->delivery_info = $deliveries[$order->id][0]['status'];
-                    $order->delivered_time = $deliveries[$order->id][0]['status_time'];
-                }
-            }
         }
 
         return $this->response($orders);
