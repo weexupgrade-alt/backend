@@ -96,7 +96,7 @@ class WarehouseCommoditiesController extends BaseController
             where outbound_orders.deleted_at IS NULL
                 and order_items.orderable_type = 'App\OutboundOrder'
                 and outbound_orders.user_id = {$userId}
-                and outbound_orders.state = 'waiting_for_sort'
+                and outbound_orders.state != 'draft' and outbound_orders.state != 'finished'
                 and outbound_orders.warehouse_id = {$warehouseId}
             group by order_items.commodity_id;");
         $need_counts = array_column($need_counts, 'need_count', "commodity_id");
