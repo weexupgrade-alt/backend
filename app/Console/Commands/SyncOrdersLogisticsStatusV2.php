@@ -58,11 +58,18 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             'status' => $result['status'],
                             'status_time' => $result['status_time'],
                         ]);
+                        $message = "$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
+                        \App\Helper::writeLog('track_success', $message);
                     }else{
+                        $result_string = json_encode($result);
+                        $message = "$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
+                        \App\Helper::writeLog('track_fail', $message);
                         Helper::WriteLog('track_status',   "接口返回异常" . json_encode($result));
                     }
                 } catch (\Exception $exception) {
                     $info = "company: $company, warehouse_id: $order->warehouse_id,tracking: $order->tracking_no";
+                    $message = "$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
+                    \App\Helper::writeLog('track_exception', $message);
                     Helper::WriteLog('track_status',   $info . $exception->getLine() . ", " . $exception->getMessage());
                 }
             }
