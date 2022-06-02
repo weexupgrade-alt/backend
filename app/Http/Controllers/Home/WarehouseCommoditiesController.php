@@ -24,7 +24,7 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $warehouseId = $request->input('warehouseId');
+        $warehouseId = $request->input('warehouseId',Commodity::currentWarehouse());
         $perPage     = $request->input('perPage',20);
         $page        = $request->input('page',1);
         $orderBy   = $request->input('orderBy',"created_at");
@@ -86,10 +86,6 @@ class WarehouseCommoditiesController extends BaseController
             $total = $total[0]->total;
         }else{
             $total = 0;
-        }
-
-        if(!$warehouseId){
-            $warehouseId = Commodity::currentWarehouse();
         }
 
         // 计算 need_count
