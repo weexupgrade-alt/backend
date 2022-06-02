@@ -35,7 +35,7 @@ class WarehouseCommoditiesController extends BaseController
         $viewSql = "(
         SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null and user_id={$userId} GROUP BY warehouse_id, commodity_id
         union
-        select warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id,0
+        select warehouse_entries.warehouse_id,warehouse_entry_box_items.commodity_id,0
                 from warehouse_entry_box_items
                          left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
                          left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
