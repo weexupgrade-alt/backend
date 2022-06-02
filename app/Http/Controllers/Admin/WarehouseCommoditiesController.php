@@ -104,9 +104,38 @@ class WarehouseCommoditiesController extends BaseController
         $orderBy   = $request->input('orderBy');
         $orderDir   = $request->input('orderDir');
 
-        $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id) as a";
+        $viewSql = "(
+        SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id
+        union
+        select warehouse_entries.warehouse_id,warehouse_entry_box_items.commodity_id,0
+                from warehouse_entry_box_items
+                         left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
+                         left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
+                  and warehouse_entries.state = 'shipping'
+                  and warehouse_entries.deleted_at IS NULL
+                  and warehouse_entries.warehouse_id = {$warehouseId}
+                  and warehouse_entry_box_items.commodity_id not in(
+                  	select distinct commodity_id from warehouses_storage_commodities where warehouse_id={$warehouseId}
+                  )
+                group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
+        ) as a";
         if($containerId){
-            $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where container_id=" . $containerId ." GROUP BY warehouse_id, commodity_id ) as a";
+            $viewSql =
+            "(
+                SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null and container_id={$containerId} GROUP BY warehouse_id, commodity_id
+                union
+                select warehouse_entries.warehouse_id,warehouse_entry_box_items.commodity_id,0
+                        from warehouse_entry_box_items
+                                 left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
+                                 left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
+                          and warehouse_entries.state = 'shipping'
+                          and warehouse_entries.deleted_at IS NULL
+                          and warehouse_entries.warehouse_id = {$warehouseId}
+                          and warehouse_entry_box_items.commodity_id not in(
+                            select distinct commodity_id from warehouses_storage_commodities where  warehouse_id={$warehouseId}
+                          )
+                        group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
+                ) as a";
         }
 
         $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  commodities b"
