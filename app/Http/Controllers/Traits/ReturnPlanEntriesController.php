@@ -94,8 +94,7 @@ trait ReturnPlanEntriesController
                     $boxData['trackingNumber'] = $value['trackingNumber'];
                 }
 
-                $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules)->validate();
-                var_dump($validate);exit;
+                $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
                 if ($validate->fails()){
                     throw new LogicException("运单号:{$boxData['trackingNumber']}重复，请检查");
                 }
