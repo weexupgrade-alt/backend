@@ -146,7 +146,7 @@ class Kernel extends ConsoleKernel
         $symbol = Carbon::now()->format('Y-m-d');
         //上大锁
         $scheduleRunTime = ScheduleServer::$separateTimePoint;
-        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(60)->format('H:i');
+        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(120)->format('H:i');
         $scheduleRunTime3 = Carbon::parse($scheduleRunTime)->addSeconds(300)->format('H:i');
 
         $scheduleLockTime = Carbon::parse($scheduleRunTime)->subSeconds(60)->format('H:i');
