@@ -138,7 +138,6 @@ class Kernel extends ConsoleKernel
 
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
         Commands\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutStorageBatch::class,
-        CommodityBatchCorrect::class,
     ];
 
     /**
