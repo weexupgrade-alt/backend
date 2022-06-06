@@ -178,8 +178,8 @@ class ReturnPlanEntriesController extends BaseController
                 $manager->doInventory();
                 $container = $manager->result;
 
-                $entryBox->performCheck($container->id);
                 $entryBox->entry->charge();
+                $entryBox->performCheck($container->id);
             });
         } else {
             DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $unExistBarcodes, $warehouseBox) {

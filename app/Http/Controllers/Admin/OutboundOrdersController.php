@@ -129,12 +129,12 @@ class OutboundOrdersController extends BaseController
 
         if ($queryMultiOrderId) {
             $queryOrderIds = explode(',', $queryMultiOrderId);
+
             if (count($queryOrderIds) > 1) {
                 $ordersQuery->where(function ($_query) use ($queryOrderIds) {
                     $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds);
                 });
-
-            }else if (count($queryOrderIds) == 1) {
+            } else if (count($queryOrderIds) == 1) {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($_query) use ($qOrderId) {
                     $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
@@ -222,8 +222,7 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereIn('id', $orderIds);
         }
 
-        $returnParams = [
-        ];
+        $returnParams = [];
         return [$ordersQuery, $returnParams];
     }
 
@@ -231,10 +230,13 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
+
         $isQueryWarehouse = false;
+
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
+
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
         if ($exportExcel) {
@@ -270,7 +272,7 @@ class OutboundOrdersController extends BaseController
         $currentState = $request->input('queryState');
         if (!$currentState || !in_array($currentState, OutboundOrder::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
-        }else {
+        } else {
             return $this->_spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
         }
     }
@@ -294,15 +296,15 @@ class OutboundOrdersController extends BaseController
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum)
-                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
-        }else { //放入后台异步任务执行
+                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+        } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
-            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search'=>$search]);
+            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
         }
 
-        return $this->response(['totalTargetNum'=>$totalTargetNum]);
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
     public function changeShippingChannel(Request $request)
@@ -362,7 +364,7 @@ class OutboundOrdersController extends BaseController
         if ($order) {
             if ($order->adminCanDelete()) {
                 $order->delete();
-            }else {
+            } else {
                 throw new LogicException('该订单目前状态已无法删除。');
             }
         }

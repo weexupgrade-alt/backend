@@ -19,11 +19,12 @@ use App\Console\Commands\CommodityBatchCorrect;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
-use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
-use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyUserData;
 use App\Console\Commands\Manuals\ExportBulkOrder;
 use App\Console\Commands\Manuals\ExportCommodityStorage;
+use App\Console\Commands\Manuals\ExportBulkCommodityStorage;
+use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
+use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\ImportOSMOrder;
 use App\Console\Commands\Manuals\InitWarehouse;
@@ -107,6 +108,7 @@ class Kernel extends ConsoleKernel
         EmptyUserData::class,
         CreateWarehouseEntry::class,
         ExportCommodityStorage::class,
+        ExportBulkCommodityStorage::class,
         EmptyCommodityStorage::class,
         EmptyBulkCommodityStorage::class,
         ImportOSMOrder::class,

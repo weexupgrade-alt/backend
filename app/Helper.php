@@ -278,9 +278,6 @@ class Helper
         return $messageContent;
     }
 
-    public static function sendMessageToUser($user, $template, $params = [])
-    {
-    }
 
     public static function writeLog($fileName, $message, $level = 200)
     {
@@ -289,7 +286,7 @@ class Helper
         }
 
         $log = new \Monolog\Logger($fileName);
-        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
+        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
         $log->addRecord($level, $message);
     }
 

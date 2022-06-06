@@ -56,12 +56,14 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('entry_type', $entryType);
         }
 
-        if ($trackingNumber){
+        if ($trackingNumber) {
             $resourcesQuery->where('trackingNumber', $trackingNumber);
         }
 
         if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
+            $resourcesQuery->where(function ($_query) use ($entryId) {
+                $_query->where('entryId', 'like', '%' . $entryId . '%');
+            });
         }
 
         if (isset($userId)) {
@@ -123,15 +125,15 @@ trait AdminWarehouseEntriesController
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum)
-                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
-        }else { //放入后台异步任务执行
+                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+        } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
-            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search'=>$search]);
+            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
         }
 
-        return $this->response(['totalTargetNum'=>$totalTargetNum]);
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
     public function show($id)

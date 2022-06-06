@@ -109,8 +109,16 @@ class BulkOutboundOrdersController extends BaseController
             foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
-                $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
+                $order->trackings = $order->trackings(true, 2, $trackingsArr);
                 $order->skus      = $order->getCachedSkus(true, 2);
+
+                $references = [];
+                foreach ($order->deliveries as $info) {
+                    $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                }
+
+                $order->references = $references;
+                unset($order->deliveries);
             }
         }
 
@@ -124,7 +132,7 @@ class BulkOutboundOrdersController extends BaseController
         $currentState = $request->input('search-equals-state');
         if (!$currentState || in_array($currentState, BulkOutboundOrder::adminCanNotDeleteStates())) { //注意是canNot的状态
             throw new LogicException('请先选择合适的状态。');
-        }else {
+        } else {
             return $this->_spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);
         }
     }
@@ -147,15 +155,15 @@ class BulkOutboundOrdersController extends BaseController
         if ($preCheck) { //只是获取可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum)
-                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
-        }else {
+                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+        } else {
             $originTargets = $query->pluck('id')->all();
-            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search'=>$search]);
+            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
         }
 
-        return $this->response(['totalTargetNum'=>$totalTargetNum]);
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
     public function editTracking($id)
