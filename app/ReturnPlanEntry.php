@@ -417,9 +417,9 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 $entry = new self($entryAttributes);
                 $entry->save();
 
-                $validate = Validator::make($boxAttributes, ReturnPlanEntryBox::$rules)->validate();
+                $validate = Validator::make($boxAttributes, ReturnPlanEntryBox::$rules);
                 if ($validate->fails()){
-                    throw new LogicException("trackingNumber{$boxAttributes['trackingNumber']}重复，请检查");
+                    throw new LogicException("运单号:{$boxAttributes['trackingNumber']}重复，请检查");
                 }
 
                 $entryBox = $entry->boxes()->create($boxAttributes);

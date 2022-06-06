@@ -102,7 +102,7 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements OnEachRow, Wit
 
         $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules)->validate();
         if ($validate->fails()){
-            throw new LogicException("trackingNumber{$boxData['trackingNumber']}重复，请检查");
+            throw new LogicException("运单号：{$boxData['trackingNumber']}重复，请检查");
         }
         $box = $this->returnPlanEntry->boxes()->create($boxData);
 
