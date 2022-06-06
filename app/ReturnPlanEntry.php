@@ -8,6 +8,7 @@ use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntry extends WarehouseEntry implements Auditable
@@ -415,6 +416,11 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             try {
                 $entry = new self($entryAttributes);
                 $entry->save();
+
+                $validate = Validator::make($boxAttributes, ReturnPlanEntryBox::$rules)->validate();
+                if ($validate->fails()){
+                    throw new LogicException("trackingNumber{$boxAttributes['trackingNumber']}重复，请检查");
+                }
 
                 $entryBox = $entry->boxes()->create($boxAttributes);
                 $entryBox->performCheck();

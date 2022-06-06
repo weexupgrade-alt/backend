@@ -17,6 +17,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\ReturnPlanEntry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 trait ReturnPlanEntriesController
 {
@@ -92,6 +93,12 @@ trait ReturnPlanEntriesController
                 if (isset($value['trackingNumber'])) {
                     $boxData['trackingNumber'] = $value['trackingNumber'];
                 }
+
+                $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules)->validate();
+                if ($validate->fails()){
+                    throw new LogicException("trackingNumber{$boxData['trackingNumber']}重复，请检查");
+                }
+
                 $box = new $warehouseEntryBoxModelName($boxData);
                 $box->entry_id = $warehouseEntry->id;
                 $box->save();
