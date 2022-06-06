@@ -12,6 +12,7 @@ use App\BulkWarehouseStorage;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
+use App\User;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
@@ -52,8 +53,16 @@ class RestoreBulkWarehousesPutStorageBatch extends Command
      */
     public function handle()
     {
+        $cacheDisabledIdsKey = 'RESTORE_BULK_PUT_DISABLED';
+        $disabledIds = Redis::smembers($cacheDisabledIdsKey);
+        $preDisIds = [80623, 77652];
+        foreach ($preDisIds as $_v) {
+            Redis::sadd($cacheDisabledIdsKey, $_v);
+        }
+
         $cacheErrorIdsKey = 'RESTORE_BULK_PUT_ERRORS';
         $errIds = Redis::smembers($cacheErrorIdsKey);
+        $allSkipIds = array_merge($disabledIds, $errIds);
 
         $currentBoxItemId = BulkStorageBoxItem::query()
             ->select('bulk_storage_box_items.id as item_id')
@@ -61,7 +70,7 @@ class RestoreBulkWarehousesPutStorageBatch extends Command
             //->where('bulk_storage_box_items.mounted_count', '>', 0)
             ->whereNull('bulk_storage_box_items.storage_batch_id')
             ->whereNull('bulk_storage_boxes.deleted_at')
-            ->whereNotIn('bulk_storage_box_items.id', $errIds)
+            ->whereNotIn('bulk_storage_box_items.id', $allSkipIds)
             ->orderBy('bulk_storage_box_items.created_at', 'asc')
             ->first();
 
@@ -85,10 +94,10 @@ class RestoreBulkWarehousesPutStorageBatch extends Command
                 throw new \Exception('history released_at found.');
             }
             if ($container->source !== $currentHistory->source || $container->type !== $currentHistory->type
-                || $container->uesr_id !== $currentHistory->uesr_id) {
+                || $container->user_id !== $currentHistory->user_id) {
                 if ($container->source === $currentHistory->source
-                    && $container->uesr_id === $currentHistory->uesr_id
-                    && $container->uesr_id == 81041) { //TODO 硬编码,后面要删除： 如果是81041用户，只是type不同，那就忽略，继续生成
+                    && $container->user_id === $currentHistory->user_id
+                    && $container->user_id == 81041) { //TODO 硬编码,后面要删除： 如果是81041用户，只是type不同，那就忽略，继续生成
                     Helper::writeLog('error_bulk_restore_put_storage_batch', 'IGNORED:(container data not equal to currentHistory) |'.$currentBoxItem->id.'|'.$box->id);
                 }else {
                     throw new \Exception('container data not equal to currentHistory.'.json_encode($container->attributesToArray()).'|'.json_encode($currentHistory->attributesToArray()));
@@ -115,6 +124,17 @@ class RestoreBulkWarehousesPutStorageBatch extends Command
 
             $this->comment("OK_OK");
         }catch (\Throwable $e) {
+            if (isset($container)) {
+                $user = User::findOrFail($container->user_id);
+                if ($user->state === 'disabled') {
+                    Redis::sadd($cacheDisabledIdsKey, $currentBoxItem->id);
+                    Helper::writeLog('bulk_restore_put_storage_batch', 'DISABLED: '.$currentBoxItem->id.'|'.$currentBoxItem->storage_batch_id.'|'.$e->getMessage().'|'.$e->getFile().'|'.$e->getLine());
+                    Helper::writeLog('disabled_bulk_restore_put_storage_batch', 'DISABLED: '.$currentBoxItem->id.'|'.$e);
+                    $this->comment("OK_OK");
+                    exit();
+                }
+            }
+
             Redis::sadd($cacheErrorIdsKey, $currentBoxItem->id);
             Helper::writeLog('bulk_restore_put_storage_batch', 'ERROR: '.$currentBoxItem->id.'|'.$currentBoxItem->storage_batch_id.'|'.$e->getMessage().'|'.$e->getFile().'|'.$e->getLine());
             Helper::writeLog('error_bulk_restore_put_storage_batch', 'ERROR: '.$currentBoxItem->id.'|'.$e);

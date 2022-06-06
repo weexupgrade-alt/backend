@@ -86,10 +86,10 @@ class ScanBulkWarehousesPutStorageBatch extends Command
                 throw new \Exception('history released_at found.');
             }
             if ($container->source !== $currentHistory->source || $container->type !== $currentHistory->type
-                || $container->uesr_id !== $currentHistory->uesr_id) {
+                || $container->user_id !== $currentHistory->user_id) {
                 if ($container->source === $currentHistory->source
-                    && $container->uesr_id === $currentHistory->uesr_id
-                    && $container->uesr_id == 81041) { //TODO 硬编码,后面要删除： 如果是81041用户，只是type不同，那就忽略，继续生成
+                    && $container->user_id === $currentHistory->user_id
+                    && $container->user_id == 81041) { //TODO 硬编码,后面要删除： 如果是81041用户，只是type不同，那就忽略，继续生成
                     Helper::writeLog('error_bulk_restore_put_storage_batch', 'IGNORED:(container data not equal to currentHistory) |'.$currentBoxItem->id.'|'.$box->id);
                 }else {
                     throw new \Exception('container data not equal to currentHistory.'.json_encode($container->attributesToArray()).'|'.json_encode($currentHistory->attributesToArray()));
