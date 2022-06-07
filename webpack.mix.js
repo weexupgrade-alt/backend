@@ -13,8 +13,8 @@ const { mix } = require("laravel-mix");
 
 mix
   .js("resources/assets/js/app.js", "public/js")
-  .js("resources/assets/js/admin.js", "public/js")
-  .js("resources/assets/js/home.js", "public/js")
+  // .js("resources/assets/js/admin.js", "public/js")
+  // .js("resources/assets/js/home.js", "public/js")
   .sass("resources/assets/sass/app.scss", "public/css")
   .less("resources/assets/less/admin.less", "public/css")
   .less("resources/assets/less/home.less", "public/css")
@@ -25,7 +25,7 @@ mix
   .copy("node_modules/jquery/dist/jquery.min.js", "public/js/")
   .copy("node_modules/font-awesome/fonts/*.*", "public/fonts/")
   .copy("node_modules/ionicons/dist/fonts/*.*", "public/fonts/")
-  .copy("node_modules/iview/dist/styles/fonts/*.*", "public/fonts/")
+  // .copy("node_modules/iview/dist/styles/fonts/*.*", "public/fonts/")
   .version();
 mix.options({ processCssUrls: false });
 mix.disableNotifications();
