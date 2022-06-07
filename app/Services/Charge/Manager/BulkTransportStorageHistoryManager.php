@@ -33,7 +33,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
     public static function getAllChargeables($getCount = false)
     {
         $query = BulkStorageHistory::query()
-            // ->where('next_paid_at', '<=', Carbon::now())
+            ->where('next_paid_at', '<=', Carbon::now())
             ->where(function ($query) {
                 $types = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
                 return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
@@ -121,25 +121,22 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     public function getStorageCharge()
     {
-
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
             throw new ChargeException("last_paid_at was executed in 12 hours.");
         }
-
 
         $releasedAt = $this->chargeable->released_at;
         if ($releasedAt) {
             throw new ChargeException("released_at bulk storage found..");
         }
 
-        // 开始计仓储费的时间 = 开始占用储位的时间；免租期通过 price_table 控制
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour();
+        // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加 costTerm 天，到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
         $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
-
 
         $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {
             return $item->mounted_count >= 0;
@@ -147,6 +144,16 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
         if (count($this->boxIds) > 0 && $totalMountedCount <= 0) {
             throw new ChargeException("bulk storage has box and item total mounted count is 0");
+        }
+
+        // 查询当前在占据的储位下依然存放的箱子tracking；因为是转运储位，其tracking应必然包含头程号；
+        $warehouseEntryId = null;
+        $currentBoxesCollect = BulkStorageBox::where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
+        if ($currentBoxesCollect->count() == 1) {
+            $first = $currentBoxesCollect->first();
+            if (starts_with($first, 'bulk_warehouse_entry-BA')) {
+                $warehouseEntryId = substr($first, 21);
+            }
         }
 
         // 转运大宗储位，仓租按箱收取，即每箱固定N美金
@@ -167,7 +174,12 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         ];
         Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
-        $this->newMessage[] = "储位:{$this->chargeable->container->container_id}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量:" . count($this->boxIds) . ", 仓租:{$charge}";
+        if ($warehouseEntryId) {
+            $warehouseEntryId = $warehouseEntryId . ', ';
+        } else {
+            \App\Services\Notify\Feishu::sendNotifyText('BulkWarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...');
+        }
+        $this->newMessage[] = "储位:{$this->chargeable->container->container_id}, 在{$this->getWarehouseCode()}, {$warehouseEntryId}数量:" . count($this->boxIds) . ", 仓租:{$charge}";
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
@@ -191,7 +203,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         $charge = $this->chargeBusyPerBox * count($this->boxIds);
         Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
 
-        $this->newMessage[] =  "旺季附加费: . {$charge}";
+        $this->newMessage[] =  "旺季附加费:{$charge}";
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),

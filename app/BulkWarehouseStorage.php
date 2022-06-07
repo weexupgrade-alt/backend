@@ -143,7 +143,14 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->save();
 
         $now = Carbon::now();
-        $nextPaidAt = Carbon::now()->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+        // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
+        $transportTypes = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+        if ($source === static::SOURCE_RETURN_PLAN_ENTRY
+            || ($source === static::SOURCE_WAREHOUSE_ENTRY && in_array($this->type, $transportTypes))) {
+            $nextPaidAt = Carbon::now()->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+        }else {
+            $nextPaidAt = Carbon::now();
+        }
 
         // 保存储位占用历史
         $this->histories()->create([
