@@ -10,12 +10,15 @@ services:
       - dispatch
     ports:
       - "80:80"
+      - "8888:8888"
     volumes:
       - ../:/www/zipto:cached
+      - dispatch_public:/var/www/dispatch/public
       - ./nginx.conf:/etc/nginx/nginx.conf
     links:
       - "backend:backend"
       - "dispatch:dispatch"
+
   dispatch:
     image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:latest
     depends_on:
@@ -29,10 +32,12 @@ services:
       - redis
       - backend
       - db
+      - "dispatch_db:dispatch_db"
     cap_add:
       - SYS_PTRACE
     volumes:
       - ~/code/zipto_volume/dispatch_storage:/var/www/dispatch/storage:rw
+      - dispatch_public:/var/www/dispatch/public
 
   backend:
     #    image: iannil/zipto:latest
@@ -82,6 +87,8 @@ services:
 
   dispatch_db:
     image: 'mysql/mysql-server:8.0'
+    ports:
+      - "3306:3306"
     environment:
       MYSQL_ROOT_PASSWORD: 'vmluzL<m792G926}'
       MYSQL_DATABASE: 'dispatch'
@@ -97,3 +104,6 @@ services:
     ports:
       - "6379:6379"
     command: redis-server --appendonly yes
+
+volumes:
+  dispatch_public:
