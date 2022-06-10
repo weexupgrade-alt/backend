@@ -10,6 +10,17 @@ username={{admin}}&password={{pass}}
 %}
 
 
+### /admin/me
+GET {{host}}/admin/me
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+### /admin
+GET {{host}}/admin
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+
 ### bulk entry
 GET {{host}}/admin/bulk-warehouse-entries
 Authorization: Bearer {{token}}
