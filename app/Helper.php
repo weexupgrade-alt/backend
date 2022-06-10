@@ -278,9 +278,6 @@ class Helper
         return $messageContent;
     }
 
-    public static function sendMessageToUser($user, $template, $params = [])
-    {
-    }
 
     public static function writeLog($fileName, $message, $level = 200)
     {

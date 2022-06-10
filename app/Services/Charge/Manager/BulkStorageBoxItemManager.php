@@ -19,6 +19,7 @@ class BulkStorageBoxItemManager extends ChargeManager
 {
     private $busyTime = ['2022-10-01 00:00:00', '2023-03-31 23:59:59'];
     private $today;
+    private $startPaidAt;
 
     // 执行扣费的周期(天)
     private $costTerm = 1;
@@ -52,6 +53,8 @@ class BulkStorageBoxItemManager extends ChargeManager
 
         if ($this->isBoundSchedule()) return;
 
+        // 开始计仓储费的时间 = 开始占用储位的时间；免租期通过 price_table 控制
+        $this->startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
         $this->busyTime = [
             Carbon::parse($this->busyTime[0]),
             Carbon::parse($this->busyTime[1]),
@@ -133,7 +136,6 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function getStorageCharge()
     {
-
         $releasedAt = $this->container->currentHistory()->released_at;
         if ($releasedAt) {
             throw new ChargeException("released_at bulk storage found..");
@@ -143,9 +145,6 @@ class BulkStorageBoxItemManager extends ChargeManager
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
             throw new ChargeException("last_paid_at was executed in 12 hours.");
         }
-
-        // 开始计仓储费的时间 = 开始占用储位的时间；免租期通过 price_table 控制
-        $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
 
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
         $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
@@ -171,8 +170,8 @@ class BulkStorageBoxItemManager extends ChargeManager
             'last_executed_at' => $this->today,
             'last_paid_at' => $this->lastPaidAt(),
             'next_paid_at' => $this->nextPaidAt(),
-            'start_paid_at' => $startPaidAt,
-            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
+            'start_paid_at' => $this->startPaidAt,
+            'diff_in_hours' => $this->lastPaidAt()->diffInHours($this->startPaidAt),
             'meta' => $this->meta,
             'commodity_type' => $commodityType,
             'putOnDays' => $putOnDays,
@@ -194,7 +193,7 @@ class BulkStorageBoxItemManager extends ChargeManager
         Helper::writeLog("bulk-storage-charge", "大宗：{$this->bulkCommodity->barCode}"  . ", 仓租计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
-        $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量 {$this->chargeable->mounted_count}, 仓租{$charge}";
+        $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$this->startPaidAt->format('Y-m-d')}~{$this->today->toDateString()}, 数量{$this->chargeable->mounted_count}, 仓租{$charge}";
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
@@ -222,7 +221,7 @@ class BulkStorageBoxItemManager extends ChargeManager
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->bulkCommodity->volume('m', 4), $count);
         $charge = round(0.1 * $totalVolume, 2);
 
-        $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量 {$this->chargeable->mounted_count}, 旺季附加费{$charge}";
+        $this->newMessage[] = "旺季附加费{$charge}";
         Helper::writeLog("bulk-storage-charge", "大宗：{$this->bulkCommodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 旺季附加费: {$charge}");
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
