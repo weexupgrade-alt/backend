@@ -6,6 +6,7 @@ use App\Jobs\ChargeScheduleCreateJob;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Helper;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
 
 class ScheduleDealer
 {
@@ -46,6 +47,18 @@ class ScheduleDealer
         }
 
         //if ($jobCount>1) break; //测试用代码
+    }
+
+    const BulkStorageBoxItemNoBatch = 'BulkStorageBoxItemNoBatch';
+
+    public static function setNeedForCheckId($checkType, $id)
+    {
+        return Redis::sadd('CHARGE_SCHEDULE_NEED_CHECK|'.$checkType, $id);
+    }
+
+    public static function getNeedForCheckId($checkType)
+    {
+        return Redis::smembers('CHARGE_SCHEDULE_NEED_CHECK|'.$checkType);
     }
 
     public static function setAllChargeablesCount($type, $symbol, $count)

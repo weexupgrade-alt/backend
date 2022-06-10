@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Charge;
 
+use App\BulkStorageBoxItem;
 use App\ChargeDetail;
 use App\ChargeSchedules;
 use App\Helper;
@@ -98,5 +99,19 @@ class CheckChargeResults extends Command
         }
         Helper::WriteLog('charge_schedule', $msg);
         ChargeScheduleNotify::sendInfo($msg);
+
+        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch) as $_itemId)
+        {
+            try {
+                $boxItem = BulkStorageBoxItem::find($_itemId);
+                if ($boxItem->storage_batch_id) continue;
+                $user = $boxItem->box->container->user();
+                if ($user && $user->state !== 'disabled') {
+                    ChargeScheduleNotify::sendError('该BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费：id='.$_itemId);
+                }
+            }catch (\Exception $e) {
+                Helper::writeLog('charge_schedule', 'check for suspicious id error|'.$e->getMessage().'|'.$e->getFile().'|'.$e->getLine());
+            }
+        }
     }
  }
