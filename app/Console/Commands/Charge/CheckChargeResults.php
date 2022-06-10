@@ -9,6 +9,7 @@ use App\Helper;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
+use App\User;
 use Illuminate\Console\Command;
 
 class CheckChargeResults extends Command
@@ -100,18 +101,23 @@ class CheckChargeResults extends Command
         Helper::WriteLog('charge_schedule', $msg);
         ChargeScheduleNotify::sendInfo($msg);
 
+        $bulkItemNoBatchIds = [];
         foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch) as $_itemId)
         {
             try {
                 $boxItem = BulkStorageBoxItem::find($_itemId);
                 if ($boxItem->storage_batch_id) continue;
-                $user = $boxItem->box->container->user();
+                $user = User::find($boxItem->box->container->user_id);
                 if ($user && $user->state !== 'disabled') {
-                    ChargeScheduleNotify::sendError('该BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费：id='.$_itemId);
+                    Helper::writeLog('charge_schedule', 'check for suspicious id: bulk item no batch|'.$_itemId.'|'.$user->id);
+                    $bulkItemNoBatchIds[] = $_itemId;
                 }
             }catch (\Exception $e) {
                 Helper::writeLog('charge_schedule', 'check for suspicious id error|'.$e->getMessage().'|'.$e->getFile().'|'.$e->getLine());
             }
+        }
+        if (!empty($bulkItemNoBatchIds)) {
+            ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: '.json_encode($bulkItemNoBatchIds));
         }
     }
  }
