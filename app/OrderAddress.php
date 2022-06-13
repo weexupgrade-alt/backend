@@ -48,9 +48,30 @@ class OrderAddress extends Model implements Auditable
         return $fullState;
     }
 
+    public function getPhoneAttribute()
+    {
+        return trim($this->attributes['phone'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+    }
+
+    public function getStreet1Attribute()
+    {
+        return trim($this->attributes['street1'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+    }
+
+    public function getStreet2Attribute()
+    {
+        return trim($this->attributes['street2'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+    }
+
+    public function getStreet3Attribute()
+    {
+        return trim($this->attributes['street3'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+    }
+
+    // 清除nbsp、空格、制表符等各种空白字符
     public function getPostalCodeAttribute()
     {
-        return trim(str_replace('-', '', $this->attributes['postal_code']));
+        return trim(str_replace('-', '', $this->attributes['postal_code']), chr(0xC2) . chr(0xA0) . " \t\n\r");
     }
 
     public function order()
