@@ -190,17 +190,25 @@ class BulkPutCommodityBatchManager extends ChargeManager
             }
         }
         $totalCommodityCount = 0;
+        $batchStartPaidAt = null;
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
             list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->bulkCommodity);
             $totalChargeMoney += $chargeMoney;
             $logMetaList[] = $logMeta;
+            
+            if (isset($logMeta['start_paid_at']) && is_object($logMeta['start_paid_at'])) {
+                if (!$batchStartPaidAt || $logMeta['start_paid_at']->lt($batchStartPaidAt)) {
+                    $batchStartPaidAt = $logMeta['start_paid_at'];
+                }
+            }
         }
 
         //任何批次至少收1美分
         $totalChargeMoney = max(0.01, round($totalChargeMoney, 2));
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
-        $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量:{$totalCommodityCount}, 仓租:{$totalChargeMoney}";
+        $batchStartPaidAtText = $batchStartPaidAt ? $batchStartPaidAt->format('Y-m-d') : '?';
+        $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$batchStartPaidAtText}~{$this->today->toDateString()}, 数量:{$totalCommodityCount}, 仓租:{$totalChargeMoney}";
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $totalChargeMoney, [], [], $logMetaList);
     }
