@@ -154,10 +154,16 @@ class BulkPutCommodityBatchManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $meta = $this->priceTable();
-        if (isset($meta['items']) && count($meta['items']) > 1500) { //TODO 硬编码，20220613微信聊天记录：items太多溢出暂时这样处理
-            Helper::writeLog('debug', 'PUT_BATCH| had unset items |'.$this->chargeable->id);
-            unset($meta['items']);
+        //{{{  //TODO 此段为硬编码，20220613微信聊天记录：boxItems太多溢出暂时这样处理
+        if (isset($meta['items'])) {
+            foreach ($meta['items'] as $_k => $_v) {
+                if (isset($_v['logMeta']) && count($_v['logMeta']) > 1600) {
+                    Helper::writeLog('debug', 'PUT_BATCH| had unset logMeta |' . $this->chargeable->id);
+                    $meta['items'][$_k]['logMeta'] = [];
+                }
+            }
         }
+        //}}}
 
         $totalPrice = $this->totalPrice();
         if (count($this->newMessage) > 0) {
