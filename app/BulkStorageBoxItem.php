@@ -35,6 +35,7 @@ class BulkStorageBoxItem extends Model implements Auditable
         'last_executed_at',
         'last_paid_at',
         'next_paid_at',
+        'storage_batch_id'
     ];
 
     public function box()
@@ -45,6 +46,11 @@ class BulkStorageBoxItem extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    public function batch()
+    {
+        return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'storage_batch_id');
     }
 
     public function container()
@@ -112,7 +118,7 @@ class BulkStorageBoxItem extends Model implements Auditable
 
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
-        $priceTable = Helper::readCsv($priceTableFilePath);
+        $priceTable = array_merge(Helper::readCsv($priceTableFilePath), $panelConfig);
 
         foreach ($priceTable as $record) {
             $dayRange = $record['days'];
@@ -123,14 +129,14 @@ class BulkStorageBoxItem extends Model implements Auditable
                 try {
                     // 返回库龄区间，用于获取折扣
                     if ($getDayRange) {
-                        return $dayRange;
+                        return Helper::convertProductTypeRangeFormat($dayRange);
                     }
 
                     $commodityType = trim(strtolower($commodityType));
                     $originPrice = $record[$commodityType] ?? $record[$commodityType];
                     return $originPrice;
                 } catch (\ErrorException $e) {
-                    throw new LogicException('Cant find price of bulk commodity type ' . $commodityType);
+                    throw new \Exception('Cant find price of bulk commodity type ' . $commodityType);
                 }
             }
         }
@@ -171,5 +177,20 @@ class BulkStorageBoxItem extends Model implements Auditable
             UserPanelService::TYPE_BULK_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
+    }
+
+    public static function chargeableItemsQuery(array $select = null)
+    {
+        $query = BulkStorageBoxItem::query()
+            // ->where('next_paid_at', '<=', Carbon::now())
+            ->where('mounted_count', '>', 0)
+            ->whereHas('box.container.histories', function ($query) {
+                $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
+                return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
+            });
+
+        if ($select) $query->select($select);
+        $query->setEagerLoads([]);
+        return $query;
     }
 }

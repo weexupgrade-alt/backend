@@ -8,7 +8,6 @@ use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\DispatchService;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\UserPanel\UserPanelService;
-use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
 use Hashids\Hashids;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -22,15 +21,31 @@ use URL;
 class AppServiceProvider extends ServiceProvider
 {
 
-    public static function appBusinessStart() {
+    public static function appBusinessStart()
+    {
         DataCaches::clear();
         app(SingletonPoolService::class)->init();
     }
 
-    public static function appBusinessEnd() {
-        BusinessEventsContainer::appEnd();
-        DataCaches::doubleMarkAndClear();
-        app(SingletonPoolService::class)->clear();
+    public static function appBusinessEnd()
+    {
+        try {
+            //如果有exception，由里面来发飞书，这里不发
+            BusinessEventsContainer::appEnd();
+        } catch (\Exception $e) {
+        }
+
+        try {
+            DataCaches::doubleMarkAndClear();
+        } catch (\Exception $e) {
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+        }
+
+        try {
+            app(SingletonPoolService::class)->clear();
+        } catch (\Exception $e) {
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+        }
     }
     /**
      * Bootstrap any application services.
@@ -54,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
             //Helper::logTest('App terminating');
             AppServiceProvider::appBusinessEnd();
         });
-        \Queue::before(function() {
+        \Queue::before(function () {
             //Helper::logTest('Queue before');
             AppServiceProvider::appBusinessStart();
         });
@@ -113,6 +128,10 @@ class AppServiceProvider extends ServiceProvider
             $s = new SingletonPoolService();
             $s->isConstructedAsSingleton = true;
             return $s;
+        });
+
+        \Event::listen('Illuminate\Console\Events\CommandStarting', function ($event) {
+            Helper::WriteLog('artisan_command', json_encode($event));
         });
 
         \Horizon::auth(function ($request) {

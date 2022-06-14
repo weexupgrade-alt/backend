@@ -14,7 +14,7 @@ class MakeSchedule extends Command
      */
     protected $signature = 'charge:make-schedule  {--type=""} {--typeId=""} {--symbol=""}';
 
-    //sample: php artisan charge:make-schedule --type='commodity_storage' --typeId=xxx --symbol='2022-03-19'
+    //sample: php artisan charge:make-schedule --type='bulk_put_commodity_batch' --typeId=xxx --symbol='2022-05-20'
 
     /**
      * The console command description.

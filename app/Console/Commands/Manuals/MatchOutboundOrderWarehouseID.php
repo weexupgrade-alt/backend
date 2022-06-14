@@ -73,10 +73,12 @@ class MatchOutboundOrderWarehouseID extends Command
                         ->where('warehouse_id', $warehouseId)
                         ->first();
 
+                    //fix me: 商品表的 warehouse_id 已经废弃掉了，如果这个脚本还用到，那么下面的逻辑需要改 --@wuhuaji --2022-05-16
                     if ($item->commodity->warehouse_id == $warehouseId) {
                         continue;
                     }
 
+                    //fix me: 商品表的 warehouse_id 已经废弃掉了，如果这个脚本还用到，那么下面的逻辑需要改 --@wuhuaji --2022-05-16
                     $this->line("-> 找到[{$item->commodity->id}]使用错误的仓库ID: {$item->commodity->warehouse_id}, 实际应为: {$warehouseId}");
 
                     if ($this->option('save') == 1) {

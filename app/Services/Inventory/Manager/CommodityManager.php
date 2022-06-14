@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Manager;
 
 use App\BulkCommodity;
 use App\BulkWarehouseBox;
+use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
@@ -85,7 +86,7 @@ class CommodityManager extends InventoryManager
             false
         );
 
-        // 增加大宗产品库存
+        // 增加大宗产品库存(先构造箱子)
         $box = BulkWarehouseBox::putAwayBuild(
             [
                 'commodity' => $this->bulkCommodity,
@@ -94,8 +95,21 @@ class CommodityManager extends InventoryManager
             $this->externalData['warehouse_id'],
             BulkWarehouseStorage::SOURCE_FROM_COMMODITY
         );
+
+        //创建上架批次记录
+        $storageBatch = new BulkWarehousesPutStorageBatch();
+        $storageBatch->user_id = $box->userId();
+        $storageBatch->warehouse_id = $box->warehouseId();
+        //$storageBatch->type = $box->storageType();
+        $storageBatch->source = $box->sourceFrom();
+        $storageBatch->source_id = $this->inventoryable->id;
+        $storageBatch->put_at = $put_on_at;
+        $storageBatch->save();
+
+        // 增加大宗产品库存
         $box->setMeta('commodity_id', $this->bulkCommodity->id);
-        $box->setMeta('put_on_at', $put_on_at);
+        //$box->setMeta('put_on_at', $put_on_at);
+        $box->setMeta('storageBatch', $storageBatch);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
         $res2 = $this->bulkWarehouseManager->putAway();
 

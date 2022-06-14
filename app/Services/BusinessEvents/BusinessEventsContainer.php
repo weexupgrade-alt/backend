@@ -4,6 +4,9 @@ namespace App\Services\BusinessEvents;
 
 
 use App\BulkWarehouseStorage;
+use App\Exceptions\InventoryException;
+use App\Helper;
+use App\Services\Notify\NotifyServer;
 use App\WarehousesStorage;
 
 class BusinessEventsContainer extends BusinessEventsAbstract
@@ -15,10 +18,26 @@ class BusinessEventsContainer extends BusinessEventsAbstract
 
     public static function appEnd()
     {
-        static::dealBulkHoldAfter();
-        static::dealBulkReleaseAfter();
-        static::dealCommodityHoldAfter();
-        static::dealCommodityReleaseAfter();
+        try {
+            static::dealBulkHoldAfter();
+        }catch(\Exception $e) {
+            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e), false);
+        }
+        try {
+            static::dealBulkReleaseAfter();
+        }catch(\Exception $e) {
+            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e), false);
+        }
+        try {
+            static::dealCommodityHoldAfter();
+        }catch(\Exception $e) {
+            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e), false);
+        }
+        try {
+            static::dealCommodityReleaseAfter();
+        }catch(\Exception $e) {
+            if (!$e instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($e), false);
+        }
     }
 
     protected static function dealBulkHoldAfter()
@@ -28,11 +47,14 @@ class BusinessEventsContainer extends BusinessEventsAbstract
         }
         //获取最新的储位信息
         $containers = self::getBulkWarehouseStorage(static::$bulkHolds);
-        $service = app('dispatch_service');
-        $service->bulkStorageCheck($containers);
-        //清理
+
+        //先清理，再发请求
         static::$bulkHolds = null;
         static::$bulkHolds = [];
+
+        $service = app('dispatch_service');
+        $service->bulkStorageCheck($containers);
+
     }
 
     protected static function dealBulkReleaseAfter()
@@ -43,13 +65,13 @@ class BusinessEventsContainer extends BusinessEventsAbstract
         //获取最新的储位信息
         $containers = self::getBulkWarehouseStorage(static::$bulkReleases);
 
-        //把最新的数据$containers，一次性发给dispatch，让dispatch检查校正。
-        $service = app('dispatch_service');
-        $service->bulkStorageCheck($containers);
-
         //清理
         static::$bulkReleases = null;
         static::$bulkReleases = [];
+
+        //把最新的数据$containers，一次性发给dispatch，让dispatch检查校正。
+        $service = app('dispatch_service');
+        $service->bulkStorageCheck($containers);
     }
 
     protected static function dealCommodityHoldAfter()
@@ -57,13 +79,16 @@ class BusinessEventsContainer extends BusinessEventsAbstract
         if (empty(static::$commodityholds)) {
             return;
         }
+
         //获取最新的储位信息
         $containers = self::getWarehouseStorage(static::$commodityholds);
-        $service = app('dispatch_service');
-        $service->commodityStorageCheck($containers);
+
         //清理
         static::$commodityholds = null;
         static::$commodityholds = [];
+
+        $service = app('dispatch_service');
+        $service->commodityStorageCheck($containers);
     }
 
     protected static function dealCommodityReleaseAfter()
@@ -75,13 +100,13 @@ class BusinessEventsContainer extends BusinessEventsAbstract
         //获取最新的储位信息
         $containers = self::getWarehouseStorage(static::$commodityReleases);
 
-        //把最新的数据$containers，一次性发给dispatch，让dispatch检查校正。
-        $service = app('dispatch_service');
-        $service->commodityStorageCheck($containers);
-
         //清理
         static::$commodityReleases = null;
         static::$commodityReleases = [];
+
+        //把最新的数据$containers，一次性发给dispatch，让dispatch检查校正。
+        $service = app('dispatch_service');
+        $service->commodityStorageCheck($containers);
     }
 
     public static function addBulkHold(array $data)
@@ -125,7 +150,6 @@ class BusinessEventsContainer extends BusinessEventsAbstract
      * 获取小包流通区储位信息
      *
      * @param [type] $data
-     * @return void
      */
     private static function getWarehouseStorage($data)
     {

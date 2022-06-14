@@ -50,7 +50,7 @@ class OrderAddress extends Model implements Auditable
 
     public function getPostalCodeAttribute()
     {
-        return str_replace('-', '', $this->attributes['postal_code']);
+        return trim(str_replace('-', '', $this->attributes['postal_code']));
     }
 
     public function order()

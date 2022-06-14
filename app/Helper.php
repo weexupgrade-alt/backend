@@ -32,6 +32,25 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
+    public static function convertProductTypeRangeFormat($path)
+    {
+        if (strpos($path, '-') !== false) {
+            return $path;
+        }
+
+        if (strpos($path, '_') === false) {
+            return null;
+        }
+
+        $pathl = explode('_', $path);
+
+        if (count($pathl) != 2) {
+            return null;
+        }
+
+        return '(' . $pathl[0] . '-' . $pathl[1];
+    }
+
     public static function qiniuUrl($originUrl)
     {
         $qiniuDomains = [
@@ -259,9 +278,6 @@ class Helper
         return $messageContent;
     }
 
-    public static function sendMessageToUser($user, $template, $params = [])
-    {
-    }
 
     public static function writeLog($fileName, $message, $level = 200)
     {
@@ -270,7 +286,7 @@ class Helper
         }
 
         $log = new \Monolog\Logger($fileName);
-        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
+        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
         $log->addRecord($level, $message);
     }
 

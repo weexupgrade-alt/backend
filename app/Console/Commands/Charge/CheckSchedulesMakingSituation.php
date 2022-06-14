@@ -4,6 +4,7 @@ namespace App\Console\Commands\Charge;
 
 use App\ChargeSchedules;
 use App\Helper;
+use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\ChargeScheduleNotify;
@@ -46,7 +47,7 @@ class CheckSchedulesMakingSituation extends Command
             SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING => [
                 ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
                 ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
-                ScheduleServer::TYPE_BULK_STORAGE_BOX_ITEM,
+                ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
             ],
         ];
     }
@@ -93,8 +94,7 @@ class CheckSchedulesMakingSituation extends Command
             $typesCanDeleteCount = 0;
             $typesTotalCount = count($_scheTypes);
             foreach ($_scheTypes as $_sType) {
-                $chargeManagerClass = ScheduleServer::getChargeManagerClass($_sType);
-                $chargeablesCount = $chargeManagerClass::getAllChargeables(true);
+                $chargeablesCount = ScheduleDealer::getAllChargeablesCount($_sType, $this->scheduleSymbol, 999999999);
                 $mapChargeables[$_sType]['count'] = $chargeablesCount;
 
                 $schedulesMakedCount = ScheduleServer::getSchedulesCount($_sType, $this->scheduleSymbol);

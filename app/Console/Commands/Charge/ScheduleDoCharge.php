@@ -15,7 +15,7 @@ class ScheduleDoCharge extends Command
      */
     protected $signature = 'charge:schedule-do-Charge  {--type=""} {--typeId=""} {--symbol=""}';
 
-    //sample: php artisan charge:schedule-do-Charge --type='commodity_storage' --typeId=xxx --symbol='2022-03-19'
+    //sample: php artisan charge:schedule-do-Charge --type='bulk_put_commodity_batch' --typeId=xxx --symbol='2022-05-20'
 
     /**
      * The console command description.

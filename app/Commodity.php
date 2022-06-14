@@ -54,10 +54,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
-        'weight' => 'required|numeric',
-        'length' => 'required|numeric',
-        'height' => 'required|numeric',
-        'width' => 'required|numeric',
+        'weight' => 'required|numeric|gt:0',
+        'length' => 'required|numeric|gt:0',
+        'height' => 'required|numeric|gt:0',
+        'width' => 'required|numeric|gt:0',
     ];
 
     protected $appends = ['imageUrl'];
@@ -509,7 +509,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $heightIndex = null;
         $weightIndex = null;
 
-        list($commodityLengh, $commodityWdith, $commodityHeight) = collect([$this->length, $this->width, $this->height])->sortDesc();
+        $list = [$this->length, $this->width, $this->height];
+        rsort($list);
+
+        list($commodityLengh, $commodityWdith, $commodityHeight) = $list;
 
         foreach ($types as $index => $type) {
             if ($commodityLengh > $type['length'][0] && $commodityLengh <= $type['length'][1]) {

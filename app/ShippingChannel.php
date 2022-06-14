@@ -147,6 +147,7 @@ class ShippingChannel
         return $api->extraPrice($apiParams, $withOverResults);
     }
 
+    // 带有附加费逻辑的偏远地区邮编检查，命中后返回偏远地区附加费；
     public function getRemoteExtraPrice($customPostalCode)
     {
         $remoteExtraTable = $this->getAttribute('remote_extra_table');
@@ -163,6 +164,7 @@ class ShippingChannel
         return $remoteExtraPrice[$zone];
     }
 
+    // 无后续计费逻辑的偏远地区邮编检查，返回是否为偏远地区；
     public function isRemoteZone($customPostalCode)
     {
         if ($this->getAttribute('use_remote_zone') != 'true') {
@@ -379,13 +381,26 @@ class ShippingChannel
         $overLongWeight = 0;
 
         // 超长超重附加费限制了最小重量为90磅
-        if (isset($extraCharge['over_long_weight'])) {
-            $overLongWeight = $extraCharge['over_long_weight'];
+        if (empty($extraCharge['over_long_weight'])) {
+            return $overLongWeight;
         }
 
-        if ($unit == 'g') {
-            $overLongWeight = $this->lbToG($overLongWeight);
-        } elseif ($unit == 'lb') {
+        // 默认单位为磅（lb）且为90时，转为40490g
+        $overLongWeight = $extraCharge['over_long_weight'];
+        if ($overLongWeight == 90) {
+            $overLongWeight = 40490;
+        } else {
+            throw new LogicException("Unknown over long weight " . $overLongWeight);
+        }
+
+        if ($unit == 'lb') {
+            $overLongWeight = $this->gToLb($overLongWeight);
+        } elseif ($unit == 'oz') {
+            $overLongWeight = $this->gToOz($overLongWeight);
+        } elseif ($unit == 'kg') {
+            $overLongWeight = $this->gToKg($overLongWeight);
+        } elseif ($unit == 'g') {
+            $overLongWeight = $overLongWeight;
         } else {
             throw new LogicException("Unknown over long weight unit.");
         }
@@ -396,6 +411,7 @@ class ShippingChannel
     public function orderWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $orderWeight = null;
+        // 默认单位为克（g）
         $orderWeightInG = $order->weightG();
 
         if ($unit == 'lb') {
@@ -422,7 +438,7 @@ class ShippingChannel
         }
 
         $volume = $order->calcVolume();
-
+        // 默认单位为克（g）
         $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
 
         if ($unit == 'lb') {
@@ -437,6 +453,16 @@ class ShippingChannel
         }
 
         return $volumeWeight;
+    }
+
+    protected function lbToOz($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('oz');
+    }
+
+    protected function lbToKg($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('kg');
     }
 
     protected function lbToG($weight)
@@ -504,8 +530,15 @@ class ShippingChannel
         // 二维数组转一维,并给定特殊的键，并排序
         $zoneATable = array_flip(array_column($zoneTable, 'zonea'));
         $zoneBTable = array_flip(array_column($zoneTable, 'zoneb'));
+        $mountainousTable = array_flip(array_column($zoneTable, 'mountainous'));
+        $alaskaTable = array_flip(array_column($zoneTable, 'alaska'));
+        $hawaiiTable = array_flip(array_column($zoneTable, 'hawaii'));
+
         unset($zoneATable['']);
         unset($zoneBTable['']);
+        unset($mountainousTable['']);
+        unset($alaskaTable['']);
+        unset($hawaiiTable['']);
 
         array_walk($zoneATable, function (&$value) {
             $value = 'zonea';
@@ -513,7 +546,17 @@ class ShippingChannel
         array_walk($zoneBTable, function (&$value) {
             $value = 'zoneb';
         });
-        $zoneTable = $zoneATable + $zoneBTable;
+        array_walk($mountainousTable, function (&$value) {
+            $value = 'mountainous';
+        });
+        array_walk($alaskaTable, function (&$value) {
+            $value = 'alaska';
+        });
+        array_walk($hawaiiTable, function (&$value) {
+            $value = 'hawaii';
+        });
+
+        $zoneTable = $zoneATable + $zoneBTable + $mountainousTable + $alaskaTable + $hawaiiTable;
 
         $zoneCodeTable = array_keys($zoneTable);
         if (($key = array_search($shortPostalCode, $zoneCodeTable)) !== false) {

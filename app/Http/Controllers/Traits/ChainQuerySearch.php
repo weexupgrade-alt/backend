@@ -18,7 +18,6 @@ trait ChainQuerySearch
 
             if (isset($temp) && $temp == 'search') {
                 //如果某个op下有限制名单，则只有限制名单内的字段才可以搜索
-                info('----', [$op, $k]);
                 if (isset($opLimitList[$op]) && !in_array($k, $opLimitList[$op])) {
                     continue;
                 }
@@ -35,7 +34,7 @@ trait ChainQuerySearch
                     list($relate, $field) = explode('|', $k);
                     $query->whereHas($relate, function ($subQuery) use ($field, $v) {
                         $fields = explode(',', $field);
-                        foreach($fields as $index => $f) {
+                        foreach ($fields as $index => $f) {
                             if ($index == 0) {
                                 $subQuery->where($f, $v);
                             } else {
@@ -45,7 +44,7 @@ trait ChainQuerySearch
                     });
                 }
 
-                // search-relatesMultiEquals-$k|$col=$v1,$v2,$v3...
+                // search-relatesMultiEquals-$relate|$field=$v1,$v2,$v3...
                 if ($op == 'relatesMultiEquals' && isset($k) && isset($v)) {
                     $values = explode(',', $v);
                     if (count($values) < 1) continue;
@@ -56,10 +55,20 @@ trait ChainQuerySearch
                 }
 
                 // search-multiEquals-$k=$v1,$v2,$v3...
+                // search-multiEquals-$k1/$k2=$v1,$v2,$v3...
                 if ($op == 'multiEquals' && isset($k) && isset($v)) {
                     $values = explode(',', $v);
                     if (count($values) < 1) continue;
-                    $query->whereIn($k, $values);
+
+                    if (strpos($k, '/')) {
+                        list($k1, $k2) = explode('/', $k);
+
+                        $query->where(function ($_query) use ($k1, $k2, $v) {
+                            $_query->whereIn($k1, $v)->orWhereIn($k2, $v);
+                        });
+                    } else {
+                        $query->whereIn($k, $values);
+                    }
                 }
             }
         }

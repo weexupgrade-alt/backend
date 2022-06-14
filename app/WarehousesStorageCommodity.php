@@ -8,12 +8,14 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehousesStorageCommodity extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'container_id',
@@ -107,7 +109,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
                 try {
                     // 返回库龄区间，用于获取折扣
                     if ($getDayRange) {
-                        return $dayRange;
+                        return Helper::convertProductTypeRangeFormat($dayRange);
                     }
 
                     $commodityType = trim(strtolower($commodityType));

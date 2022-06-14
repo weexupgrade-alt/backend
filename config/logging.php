@@ -40,6 +40,7 @@ return [
             'driver' => 'single',
             'path' => storage_path('logs/app.log'),
             'level' => 'debug',
+            'permission' => 0666,
         ],
 
         'daily' => [
@@ -47,12 +48,14 @@ return [
             'path' => storage_path('logs/app.log'),
             'level' => 'debug',
             'days' => 7,
+            'permission' => 0666,
         ],
         'db_local' => [
             'driver' => 'daily',
             'path' => storage_path('logs/db.log'),
             'level' => 'debug',
             'days' => 7,
+            'permission' => 0666,
         ],
 
         'slack' => [
