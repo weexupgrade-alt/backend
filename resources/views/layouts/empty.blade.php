@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://cdn.staticfile.org/font-awesome/4.7.0/css/font-awesome.css">
 <link href="/css/daterangepicker.css" rel="stylesheet">
 <script src="/js/jquery.min.js"></script>
-<script src="{{ mix('js/home.js') }}"></script>
+{{--<script src="{{ mix('js/home.js') }}"></script>--}}
 <script src="{{ mix('js/app.js') }}"></script>
 <script src="/js/rails.js"></script>
 <script src="/js/moment.min.js"></script>
