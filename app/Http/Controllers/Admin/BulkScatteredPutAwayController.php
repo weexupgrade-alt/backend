@@ -5,9 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
-use App\Exceptions\InventoryException;
-use App\InventoryLog;
+use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
 
 
@@ -51,7 +49,7 @@ class BulkScatteredPutAwayController extends BaseController
         $batches = BulkStorageBoxItem::where([
             'commodity_id' => $commodities->first()->id
         ])->with('box','box.container')->get()->filter(function ($item) use ($warehouseId) {
-            if ($item->box->container != $warehouseId){
+            if ($item->box->container->warehouse_id != $warehouseId){
                 return false;
             }
             //只能上下架到非转运头程 或 小转大来源 的储位，这里做过滤
@@ -68,31 +66,73 @@ class BulkScatteredPutAwayController extends BaseController
             $container_id = $batch->box->container->id;
             $containers[$container_id] = $batch->box->container;
         }
-        return $this->response(array_values($containers), '查找到对应储位', 422);
+        $data = [
+            'commodity' => $commodities->first(),
+            'containers' => array_values($containers),
+        ];
+        return $this->response($data);
     }
 
-    public function update($id, Request $request)
+    public function change(Request $request)
     {
         $changeMethod = $request->input('change-method');
-        $quantity = $request->input('quantity');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-
-        $commodity = Commodity::find($id);
-
-        if (is_null($commodity)) {
-            return $this->response([], '商品不存在', 400);
+        $count = $request->input('count');
+        $container_id = $request->input('container_id', null);
+        $commodity_id = $request->input('commodity_id', null);
+        if (empty($changeMethod) || !in_array($changeMethod,['add','deduce'])){
+            return $this->response([], '选择上架或下架', 422);
+        }
+        if (empty($count) || $count < 0 ){
+            return $this->response([], '请填写数量', 422);
+        }
+        if (empty($container_id) || $commodity_id ){
+            return $this->response([], '请传入储位及产品', 422);
         }
 
         if ($changeMethod == 'add') {
-            $commodity->addCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
+            // 找到所有的 box_items
+            $box_items = BulkStorageBoxItem::where([
+                'commodity_id' => $commodity_id
+            ])->with('box','box.container')->orderBy('put_on_at','desc')->get()
+                ->filter(function ($item) use ($container_id) {
+                return $item->box->container->id == $container_id;
+            });
+            $putOnItem = $box_items->first(); //上架到最新一个批次中
+            $putOnItem->count += $count;
+            $putOnItem->mounted_count += $count;
+            $putOnItem->save();
+            return $this->response([], '零星上架成功');
+
         } elseif ($changeMethod == 'deduce') {
-            try {
-                $commodity->deduceCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
-            } catch (InventoryException $e) {
-                return $this->response([], $e->getMessage(), 400);
+            $box_items = BulkStorageBoxItem::where([
+                'commodity_id' => $commodity_id
+            ])->with('box','box.container')->orderBy('put_on_at','asc')->get() //因为先进先出的原则，先从最老的批次扣减
+                ->filter(function ($item) use ($container_id) {
+                    return $item->box->container->id == $container_id;
+                });
+            $total_count = $box_items->sum('mounted_count');
+            if ($total_count < $count){
+                return $this->response([], "没有足够库存，当前库存 {$total_count} ",422);
             }
+            \DB::transaction(function () use ($box_items, $count) {
+                try {
+                    $left_count = $count;
+                    foreach ($box_items as $box_item){ //按照先进先出原则，减去数量
+                        if ($left_count == 0){
+                            break;
+                        }
+                        $deduceCount =  $box_item->mounted_count > $left_count ? $box_item->mounted_count - $left_count : $box_item->mounted_count; //这个批次减去的数量
+                        $left_count = $count - $deduceCount;
+                        $box_item->mounted_count = $box_item->mounted_count - $deduceCount;
+                        $box_item->save();
+                    }
+                } catch (LogicException $exception) {
+                    throw new LogicException($exception->getMessage());
+                }
+            });
+            return $this->response([],'零星下架成功');
         }
 
-        return $this->response();
+
     }
 }
