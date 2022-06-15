@@ -41,13 +41,12 @@ class BulkScatteredPutAwayController extends BaseController
         }
         //找到对应商品
         $commodities = BulkCommodity::where($whereCommodity)->get();
-        if (empty($commodities)) {
+        if ($commodities->count() == 0) {
             return $this->response([], '条码对应商品不存在', 422);
         }
         if ($commodities->count() > 1){
             return $this->response([], '找到多个商品，请使用条码搜索', 422);
         }
-
         //找到对应的批次
         $batches = BulkStorageBoxItem::where([
             'commodity_id' => $commodities->first()->id
@@ -89,7 +88,7 @@ class BulkScatteredPutAwayController extends BaseController
         if (empty($count) || $count <= 0 ){
             return $this->response([], '请填写数量', 422);
         }
-        if (empty($container_id) || $commodity_id ){
+        if (empty($container_id) || empty($commodity_id)){
             return $this->response([], '请传入储位及产品', 422);
         }
         if ($changeMethod == 'add') {
@@ -115,9 +114,11 @@ class BulkScatteredPutAwayController extends BaseController
         });
         $current_count = $box_items->sum('mounted_count');
         if ($current_count < $count) {
-            return $this->response([], "没有足够库存，当前库存 {$current_count} ", 422);
+            return $this->response([], "没有足够库存，当前库存:{$current_count} ", 422);
         }
         \DB::transaction(function () use ($current_count, $container_id, $commodity_id, $box_items, $count) {
+            $container = $box_items->first()->container();
+            $before_count = $this->beforeCount($commodity_id, $container->warehouse_id);
             try {
                 $left_count = $count;
                 foreach ($box_items as $box_item) { //按照先进先出原则，减去数量
@@ -129,13 +130,14 @@ class BulkScatteredPutAwayController extends BaseController
                     $box_item->mounted_count -= $deduceCount;
                     $box_item->save();
                 }
-                $this->saveModelLog($commodity_id,$container_id,'deduce',$count);
+                $this->saveModelLog($commodity_id,$container_id,$before_count,'deduce',$count);
+
+                $log = "储位:{$container_id},类型:{$container->type},来源:{$container->source},商品:{$commodity_id},下架数量{$count}";
+                Helper::writeLog('bulk-scatter', $log);
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
             }
         });
-        $log = "储位:{$container_id},类型:{$box_items->container()->type},来源:{$box_items->container()->source},商品:{$commodity_id},下架数量{$count}";
-        Helper::writeLog('bulk-scatter', $log);
         return $this->response([], '零星下架成功');
     }
 
@@ -145,7 +147,7 @@ class BulkScatteredPutAwayController extends BaseController
      * @param $count
      * @return \Illuminate\Http\JsonResponse
      */
-    public function add($commodity_id, $container_id, $count): \Illuminate\Http\JsonResponse
+    private function add($commodity_id, $container_id, $count): \Illuminate\Http\JsonResponse
     {
         \DB::transaction(function () use ($count, $container_id, $commodity_id) {
             try {
@@ -156,15 +158,17 @@ class BulkScatteredPutAwayController extends BaseController
                     ->filter(function ($item) use ($container_id) {
                         return $item->container()->id == $container_id;
                     });
+                $container = $box_items->first()->container();
+                $before_count = $this->beforeCount($commodity_id, $container->warehouse_id);
                 $puton_item = $box_items->first(); //上架到最新一个批次中
                 $puton_item->count += $count;
                 $puton_item->mounted_count += $count;
                 $puton_item->save();
-                $log = "储位:{$container_id},类型:{$box_items->container()->type},来源:{$box_items->container()->source},商品:{$commodity_id},上架到批次:{$puton_item->id},数量{$count}";
+                $log = "储位:{$container_id},类型:{$container->type},来源:{$container->source},商品:{$commodity_id},上架到批次:{$puton_item->id},数量{$count}";
                 Helper::writeLog('bulk-scatter', $log);
 
                 //写出入库日志
-                $this->saveModelLog($commodity_id,$container_id,'add',$count);
+                $this->saveModelLog($commodity_id,$container_id,$before_count,'add',$count);
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -175,21 +179,14 @@ class BulkScatteredPutAwayController extends BaseController
     /**
      * 保存出入库日志
      */
-    function saveModelLog($commodity_id, $container_id,$type,$count): void
+    private function saveModelLog($commodity_id, $container_id,$before_count,$type,$count): void
     {
         $container = BulkWarehouseStorage::find($container_id);
 
         $bulk_commodity = BulkCommodity::find($commodity_id);
         //之所以在这里重新取 box_items，因为这里要获取上下架前数量，之前的box_item是按照储位过滤了的，不一定全，这里取指定 warehouse 的所有 box_items
-        $box_items = BulkStorageBoxItem::where([
-            'commodity_id' => $commodity_id
-        ])->with('box', 'box.container')->orderBy('put_on_at', 'desc')->get()
-            ->filter(function ($item) use ($container) {
-                return $item->container()->warehouse_id == $container->warehouse_id;
-            });
-        $before_count = $box_items->sum('mounted_count');
         $params = [
-            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+            'event' => InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
             'warehouse_id' => $container->warehouse_id,
             'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
             'add_quantity' => $type == 'add' ? $count : 0,
@@ -207,4 +204,19 @@ class BulkScatteredPutAwayController extends BaseController
             ModelLog::build($params)
         );
     }
+
+    /**
+     * 取得上下架之前的数量
+     */
+    public function beforeCount($commodity_id, $warehouse_id)
+    {
+        $box_items = BulkStorageBoxItem::where([
+            'commodity_id' => $commodity_id
+        ])->with('box', 'box.container')->orderBy('put_on_at', 'desc')->get()
+            ->filter(function ($item) use ($warehouse_id) {
+                return $item->container()->warehouse_id == $warehouse_id;
+            });
+        return $box_items->sum('mounted_count');
+    }
+
 }
