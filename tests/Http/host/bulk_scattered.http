@@ -1,0 +1,5 @@
+# 大宗零星上下架
+
+### 查询
+GET {{host}}/admin/bulk-scattered-query?warehouseId=1&barCode=1
+Authorization: Bearer {{token}}
