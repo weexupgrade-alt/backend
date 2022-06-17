@@ -30,7 +30,7 @@ class EmailCode extends Model
             'code' => $code,
             'email' => $email,
             'status' => 0,
-            'expire_time' => $now->addSeconds(600),
+            'expire_time' => $now->addSeconds(1200),
         ];
         if ($user) $data['user_id'] = $user->id;
         $model = EmailCode::create($data);

@@ -172,6 +172,9 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::post('account/send-email-code', 'AccountController@sendEmailCode')->name('home.account.send-email-code');
         // 修改邮箱
         Route::patch('account/change-email', 'AccountController@changeEmail')->name('home.account.change-email');
+        // 修改手机
+        Route::patch('account/change-mobile', 'AccountController@changeMobile')->name('home.account.change-mobile');
+
 
         Route::get('inventory-logs', 'InventoryLogsController@index')->name('home.inventory-logs.index');
 

@@ -26,7 +26,7 @@ class SmsCode extends Model
             $error = '手机验证码错误';
         }else if ($res->status == 1) {
             $error = '手机验证码已使用，请获取新验证码';
-        }else if (time() - $res->expire_time > 300) {
+        }else if (time() - $res->expire_time > 1) {
             $error = '手机验证码已过期，请获取新验证码';
         }
 

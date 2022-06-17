@@ -84,7 +84,8 @@ class AccountController extends BaseController
                 'required',
                 'email',
                 'max:255',
-                Rule::unique('users')->ignore($user->id)
+                //Rule::unique('users')->ignore($user->id)
+                Rule::unique('users')
             ],
             'emailCode' =>  ['required', 'integer'],
             'mobileCode' =>  ['required', 'integer'],
@@ -121,6 +122,54 @@ class AccountController extends BaseController
             //验证成功，保存新邮箱
             $user->email = $newEmail;
             $user->email_verify = 1;
+            $user->save();
+            return $this->response();
+        }
+    }
+
+    public function changeMobile(Request $request)
+    {
+        $user = $this->user;
+        $this->validate($request, [
+            'mobile' => [
+                'required',
+                'integer',
+                Rule::unique('users')
+            ],
+            'mobile_country_code' => 'required|integer',
+            'emailCode' =>  ['required', 'integer'],
+            'mobileCode' =>  ['required', 'integer'],
+        ]);
+
+        $newMobile = trim($request->input('mobile'));
+        $mobileCountryCode = $request->input('mobile_country_code');
+        $mobileCode = $request->input('mobileCode');
+        $emailCode = $request->input('emailCode');
+
+        //验证现有邮箱的验证码，及新手机的验证码
+        $errors = [];
+
+        \DB::transaction(function () use (&$errors, $user, $newMobile, $emailCode, $mobileCode) {
+            //使用事务，防止只错了其中一个验证码的时候，对的那个又要重新生成。
+            $mobileCodeCheck = SmsCode::checkCode($newMobile, $mobileCode);
+            $emailCodeCheck = EmailCode::checkCode($user->email, $emailCode, $user);
+            if (true !== $mobileCodeCheck) {
+                $errors[] = $mobileCodeCheck['errMsg'];
+            }
+            if (true !== $emailCodeCheck) {
+                $errors[] = $emailCodeCheck['errMsg'];
+            }
+            if (count($errors) > 0) {
+                \DB::rollBack();
+            }
+        });
+
+        if (count($errors) > 0) {
+            return $this->response([], join(' | ', $errors), 400);
+        } else {
+            //验证成功，保存新手机
+            $user->mobile = $newMobile;
+            $user->mobile_country_code = $mobileCountryCode;
             $user->save();
             return $this->response();
         }

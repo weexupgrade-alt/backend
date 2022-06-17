@@ -34,31 +34,33 @@ class SmsController
     {
         $phone = $request->input('phone');
         $country = $request->input('countryCode');
+        $type = $request->input('type', 'register_code');
 
         try {
             if (empty($phone)) {
                 throw new \Exception('param error');
             }
+            $templatesConf = config('sms.templates');
+            switch ($type) {
+                case "register_code":
+                case "info_change_code":
+                case "pwd_change_code":
+                    $templateType = $type;
+                    break;
+                default:
+                    throw new \Exception('No such type defined:'.$type);
+            }
 
             $code = rand(100000, 999999);
 
-            SmsCode::where('phone', $phone)->update(['status' => 1]);
-
-            SmsCode::create([
-                'code' => $code,
-                'phone' => $phone,
-                'status' => 0,
-                'expire_time' => time() + 300,
-            ]);
-
             $templateParam = ['code' => $code, 'product' => '至美通'];
-            $templateCode = config('sms.template_code');
+            $templateCode = $templatesConf[$templateType]['template_code'];
 
             // 国家号非中国则发送国际短信
             if ($country != 86) {
                 $phone = $country . $phone;
                 $templateParam = ['code' => $code, 'product' => 'Zipto'];
-                $templateCode = config('sms.international_template_code');
+                $templateCode = $templatesConf[$templateType]['international_template_code'];
             }
 
             $result = AlibabaCloud::rpc()
@@ -78,6 +80,14 @@ class SmsController
                 ])
                 ->request();
             \Log::info(json_encode($result));
+
+            SmsCode::where('phone', $phone)->update(['status' => 1]);
+            SmsCode::create([
+                'code' => $code,
+                'phone' => $phone,
+                'status' => 0,
+                'expire_time' => time() + 300,
+            ]);
 
             return $this->response(['status' => 1]);
         } catch (ClientException $e) {
