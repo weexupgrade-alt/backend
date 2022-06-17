@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
+use App\Models\OrderLogistics;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
@@ -252,6 +253,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function userStatements()
     {
         return $this->hasMany(UserStatement::class, 'orderable');
+    }
+
+
+    /**
+     * 物流状态
+     */
+    public function logistics()
+    {
+        $this->morphMany(OrderLogistics::class,'order');
     }
 
     public function shipTo()
