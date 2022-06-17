@@ -30,6 +30,8 @@ class HomeMiddleware
         'home.account.confirmed-clause',
         'home.me',
         'home.bar',
+        'home.account.send-email-code',
+        'home.account.change-email',
     ];
 
     protected $limitedExcept = [
@@ -55,9 +57,13 @@ class HomeMiddleware
         $userId = Auth::guard('web')->user()->id;
         $confirmed = Auth::guard('web')->user()->confirmed_clause;
         $route = $request->route()->getName();
-
         if (!$confirmed && !in_array($route, $this->except)) {
             return $this->response(['redirect' => 'user.dashboard', 'route' => $route, 'confirmed_clause' => $confirmed], '您还未确认用户协议，请先确认。', 422);
+        }
+
+        $emailVerified = Auth::guard('web')->user()->email_verify;
+        if (1 !== $emailVerified && !in_array($route, $this->except)) {
+            return $this->response(['redirect' => 'home.certificate.index', 'route' => $route, 'email_verify' => $emailVerified], '您的邮箱还未通过验证，请先验证。', 422);
         }
 
         $panel = app('user_panel');

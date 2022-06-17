@@ -36,6 +36,10 @@ class SmsController
         $country = $request->input('countryCode');
 
         try {
+            if (empty($phone)) {
+                throw new \Exception('param error');
+            }
+
             $code = rand(100000, 999999);
 
             SmsCode::where('phone', $phone)->update(['status' => 1]);
@@ -88,24 +92,10 @@ class SmsController
     public function checkCode($phone, $code)
     {
         //验证码短信验证码
-        $res = SmsCode::where(['phone' => $phone, 'code' => $code])->first();
-
-        if (!$res) {
-            return $this->response(['status' => 0], '验证码错误');
+        $checkResult = SmsCode::checkCode($phone, $code);
+        if (true === $checkResult) {
+            return $this->response(['status' => 1]);
         }
-
-        if ($res->status == 1) {
-            return $this->response(['status' => 0], '验证码已使用，请获取新验证码');
-        }
-
-        //判断时间
-        if (time() - $res->expire_time > 300) {
-            return $this->response(['status' => 0], '验证码已失效，请获取新验证码');
-        }
-
-        $res->status = 1;
-        $res->save();
-
-        return $this->response(['status' => 1]);
+        return $this->response(['status' => 0], $checkResult['errMsg']);
     }
 }

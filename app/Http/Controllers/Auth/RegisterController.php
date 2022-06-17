@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Mail\UserRegister;
 use App\ShippingChannel;
+use App\SmsCode;
 use Auth;
 use App\User;
 use App\Http\Controllers\Controller;
@@ -59,19 +60,25 @@ class RegisterController extends Controller
             'email' => 'required|email|max:255|unique:users',
             'name' => 'required',
             'password' => 'required|min:6|confirmed',
-            'mobile' => 'required|numeric'
+            'mobile' => 'required|numeric|unique:users',
+            'sms_code' => ['required', 'integer']
         ]);
     }
 
     public function register(Request $request)
     {
-        $validator = $this->validator($request->all())->errors();
-
+        $registerData = $request->all();
+        $validator = $this->validator($registerData)->errors();
         if ($validator->isNotEmpty()) {
             return response()->json(['errors' => json_encode($validator)], 400);
         }
+        //验证手机验证码
+        $phoneCodeResult = SmsCode::checkCode($registerData['mobile'], $registerData['sms_code']);
+        if (true !== $phoneCodeResult) {
+            return response()->json(['errors' => json_encode(['sms_code'=>[$phoneCodeResult['errMsg']]])], 400);
+        }
 
-        event(new Registered($user = $this->create($request->all())));
+        event(new Registered($user = $this->create($registerData)));
 
         if (!$token = auth()->login($user)) {
             return response()->json(['errors' => 'Unauthorized'], 401);
@@ -107,8 +114,7 @@ class RegisterController extends Controller
         ]);
 
         if ($user) {
-            $url = route('home.verify-email', ['token' => $user->email_verify_token]);
-            Mail::to($user->email)->send(new UserRegister($user, $url));
+            $user->sendEmailVerification();
         }
 
         return $user;

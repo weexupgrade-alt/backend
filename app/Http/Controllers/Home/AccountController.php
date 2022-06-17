@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\EmailCode;
+use App\SmsCode;
 use Illuminate\Http\Request;
 use Auth;
 use Hash;
+use Illuminate\Validation\Rule;
 
 class AccountController extends BaseController
 {
@@ -51,5 +54,75 @@ class AccountController extends BaseController
         $user->save();
 
         return $this->response();
+    }
+
+    public function sendEmailCode(Request $request)
+    {
+        $user = $this->user;
+        $email = $request->input('email');
+        if (empty($email)) { // 给现有邮箱发验证码
+            $email = $user->email;
+        } else { // 给新邮箱发验证码
+            $this->validate($request, [
+                'email' => [
+                    'email',
+                    'max:255',
+                    Rule::unique('users')->ignore($user->id)
+                ],
+            ]);
+        }
+
+        EmailCode::sendCode($email, $user);
+        return $this->response();
+    }
+
+    public function changeEmail(Request $request)
+    {
+        $user = $this->user;
+        $this->validate($request, [
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users')->ignore($user->id)
+            ],
+            'emailCode' =>  ['required', 'integer'],
+            'mobileCode' =>  ['required', 'integer'],
+        ]); //TODO 在前端页面测试这里真的有返回错误吗？
+
+        $newEmail = trim($request->input('email'));
+        if ($newEmail === $user->email) {
+            return $this->response([], '请输入新邮箱', 400);
+        }
+        $mobileCode = $request->input('mobileCode');
+        $emailCode = $request->input('emailCode');
+
+        //验证现有手机的验证码，及新邮箱的验证码
+        $errors = [];
+
+        \DB::transaction(function () use (&$errors, $user, $newEmail, $emailCode, $mobileCode) {
+            //使用事务，防止只错了其中一个验证码的时候，对的那个又要重新生成。
+            $mobileCodeCheck = SmsCode::checkCode($user->mobile, $mobileCode);
+            $emailCodeCheck = EmailCode::checkCode($newEmail, $emailCode, $user);
+            if (true !== $mobileCodeCheck) {
+                $errors[] = $mobileCodeCheck['errMsg'];
+            }
+            if (true !== $emailCodeCheck) {
+                $errors[] = $emailCodeCheck['errMsg'];
+            }
+            if (count($errors) > 0) {
+                \DB::rollBack();
+            }
+        });
+
+        if (count($errors) > 0) {
+            return $this->response([], join(' | ', $errors), 400);
+        } else {
+            //验证成功，保存新邮箱
+            $user->email = $newEmail;
+            $user->email_verify = 1;
+            $user->save();
+            return $this->response();
+        }
     }
 }

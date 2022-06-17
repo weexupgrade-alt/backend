@@ -48,6 +48,7 @@ use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
+use App\Console\Commands\User\SendVerifyEmail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
@@ -102,6 +103,9 @@ class Kernel extends ConsoleKernel
         CompareNoSchedules::class,
         ForeseeAllChargeables::class,
         CheckChargeResults::class,
+
+        // 用户相关
+        SendVerifyEmail::class,
 
         // 手动执行
         EmptyUserData::class,

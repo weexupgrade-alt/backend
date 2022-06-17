@@ -3,10 +3,12 @@
 namespace App;
 
 use App\Interfaces\RoleUserContract;
+use App\Mail\UserRegister;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Mail;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
@@ -440,6 +442,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
             MessageHelper::sendRewardNotice($user->id);
         }
+    }
+
+    public function sendEmailVerification()
+    {
+        $url = route('home.verify-email', ['token' => $this->email_verify_token]);
+        return Mail::to($this->email)->send(new UserRegister($this, $url));
     }
 
     public function hasFullDataAccess($currentWarehouse = null)
