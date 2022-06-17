@@ -41,7 +41,8 @@ class SyncOrdersLogisticsStatusV2 extends Command
         $channelKeys = $this->getChannelKeys();
         $today = date('Y-m-d');
         //要读取的订单，应是：channel_keys 在所属的物流公司的 channel 中； 其次是未有送达的订单
-        DB::table('outbound_orders')->where('state','finished')->whereNotNull('tracking_no')->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
+        DB::table('outbound_orders')->where('state','finished')->whereNotNull('tracking_no')
+            ->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
             $query->whereNull('delivery_info')->orWhere('delivery_info',"<>","送达");
         })->chunkById(1000,function ($orders) use ($today, $channelKeys) {
             foreach ($orders as $order){
@@ -54,7 +55,9 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             'delivery_info' => $result['status'],
                             'delivery_time' => $result['status_time'],
                         ]);
-                        OrderLogistics::create([
+
+                        //使用 firstOrCreate 防止重复写入数据
+                        OrderLogistics::firstOrCreate([
                             'orderable_id' => $order->id,
                             'orderable_type' => 'App\OutboundOrder',
                             'channel' => $company,
@@ -62,6 +65,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             'status' => $result['status'],
                             'status_time' => $result['status_time'],
                         ]);
+
                         $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
                         \App\Helper::writeLog('track_success', $message);
                     }else{
