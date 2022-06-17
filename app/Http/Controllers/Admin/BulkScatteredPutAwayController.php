@@ -50,7 +50,8 @@ class BulkScatteredPutAwayController extends BaseController
         //找到对应的批次
         $batches = BulkStorageBoxItem::where([
             'commodity_id' => $commodities->first()->id
-        ])->with('box','box.container')->get()->filter(function ($item) use ($warehouseId) {
+        ])->where('mounted_count','>',0)
+            ->with('box','box.container')->get()->filter(function ($item) use ($warehouseId) {
             if ($item->container()->warehouse_id != $warehouseId){
                 return false;
             }
@@ -108,7 +109,9 @@ class BulkScatteredPutAwayController extends BaseController
     {
         $box_items = BulkStorageBoxItem::where([
             'commodity_id' => $commodity_id
-        ])->with('box', 'box.container')->orderBy('put_on_at', 'asc')->get() //因为先进先出的原则，先从最老的批次扣减
+        ])->with('box', 'box.container')
+            ->where('mounted_count','>',0)
+            ->orderBy('put_on_at', 'asc')->get() //因为先进先出的原则，先从最老的批次扣减
         ->filter(function ($item) use ($container_id) {
             return $item->container()->id == $container_id;
         });
@@ -154,7 +157,9 @@ class BulkScatteredPutAwayController extends BaseController
                 // 找到该储位的 所有box_items，按 put_on_at 倒序，因为要上架到最新的批次中
                 $box_items = BulkStorageBoxItem::where([
                     'commodity_id' => $commodity_id
-                ])->with('box', 'box.container')->orderBy('put_on_at', 'desc')->get()
+                ])->with('box', 'box.container')
+                    ->where('mounted_count','>',0)
+                    ->orderBy('put_on_at', 'desc')->get()
                     ->filter(function ($item) use ($container_id) {
                         return $item->container()->id == $container_id;
                     });
