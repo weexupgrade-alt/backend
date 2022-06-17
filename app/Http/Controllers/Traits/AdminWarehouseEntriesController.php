@@ -43,7 +43,7 @@ trait AdminWarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->with([
                 'reservation:id,start_at,reservable_id,reservable_type',
-                'items:count,real_count'
+                'items:count,real_count,mounted_count'
             ]);
 
         if ($isOfficialShipper == 'true') {
@@ -78,8 +78,6 @@ trait AdminWarehouseEntriesController
         $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request);
 
-        // $countQuery = clone $resourcesQuery;
-
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
         } else if ($state) {
@@ -88,20 +86,8 @@ trait AdminWarehouseEntriesController
             $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
         }
 
-        // $onShippingCountQuery = clone $countQuery;
-        // $shippingCount = $onShippingCountQuery->where('state', WarehouseEntry::STATE_SHIPPING)->count();
-        // $onShelvesCountQuery = clone $countQuery;
-        // $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
-        // $deletedCountQuery = clone $countQuery;
-        // $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
-
         return $this->response([
             'data' => $resources,
-            // 'meta' => compact(
-            //     'shippingCount',
-            //     'onShelvesCount',
-            //     'deletedCount'
-            // )
         ]);
     }
 

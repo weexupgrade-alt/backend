@@ -537,6 +537,7 @@ trait WarehouseEntriesController
                 if (isset($data[$item->barCode])) {
                     $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
                     $data[$item->barCode]['mounted_count'] = $data[$item->barCode]['mounted_count'] + $item->mounted_count;
+                    $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
                     $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
                 } else {
                     $row['barCode'] = $item->barCode;
@@ -545,6 +546,7 @@ trait WarehouseEntriesController
                     $row['declareEnglishName'] = $item->declareEnglishName;
                     $row['count'] = $item->count;
                     $row['mounted_count'] = $item->mounted_count;
+                    $row['real_count'] = $item->real_count;
                     $row['unqualified_count'] = $item->unqualified_count;
                     $row['put_on_at'] = '';
 

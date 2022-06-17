@@ -16,6 +16,7 @@ class CommodityStorageManager extends ChargeManager
 {
     private $busyTime = ['2022-10-01 00:00:00', '2023-03-31 23:59:59'];
     private $today;
+    private $startPaidAt;
 
     // 执行扣费的周期(天)
     private $costTerm = 1;
@@ -23,15 +24,15 @@ class CommodityStorageManager extends ChargeManager
     private $commodity = null;
     public $newMessage = [];
 
-    public static function getAllChargeables($getCount = false)
+    public static function getAllChargeables()
     {
         $query = WarehousesStorageCommodity::query()
             // ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0);
 
-        if ($getCount) {
+        /*if ($getCount) {
             return $query->count();
-        }
+        }*/
 
         return $query->get();
     }
@@ -43,6 +44,8 @@ class CommodityStorageManager extends ChargeManager
 
         if ($this->isBoundSchedule()) return;
 
+        // 开始计仓储费的时间
+        $this->startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
         $this->busyTime = [
             Carbon::parse($this->busyTime[0]),
             Carbon::parse($this->busyTime[1]),
@@ -52,7 +55,8 @@ class CommodityStorageManager extends ChargeManager
 
     private function lastPaidAt()
     {
-        return Carbon::now()->startOfHour();
+        $scheduleDate = $this->scheduleService->getScheduleDate();
+        return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
     }
 
     private function nextPaidAt()
@@ -120,7 +124,6 @@ class CommodityStorageManager extends ChargeManager
 
     public function getStorageCharge()
     {
-
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
             throw new ChargeException("last_paid_at was executed in 12 hours.");
@@ -130,9 +133,6 @@ class CommodityStorageManager extends ChargeManager
         if ($releasedAt) {
             throw new ChargeException("released_at commodity storage found.");
         }
-
-        // 开始计仓储费的时间
-        $startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
@@ -158,8 +158,8 @@ class CommodityStorageManager extends ChargeManager
             'last_executed_at' => $this->today,
             'last_paid_at' => $this->lastPaidAt(),
             'next_paid_at' => $this->nextPaidAt(),
-            'start_paid_at' => $startPaidAt,
-            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
+            'start_paid_at' => $this->startPaidAt,
+            'diff_in_hours' => $this->lastPaidAt()->diffInHours($this->startPaidAt),
             'meta' => $this->meta,
             'container_id' => $this->chargeable->container_id,
             'storage_id' => $this->chargeable->id,
@@ -183,7 +183,7 @@ class CommodityStorageManager extends ChargeManager
         Helper::writeLog("commodity-storage-charge", "小包: {$this->commodity->barCode}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
-        $this->newMessage[] = "{$this->commodity->barCode},在{$this->getWarehouseCode()},{$this->today->toDateString()},数量{$count},仓租{$charge} ";
+        $this->newMessage[] = "{$this->commodity->barCode}, 在{$this->getWarehouseCode()}, {$this->startPaidAt->format('Y-m-d')}~{$this->today->toDateString()}, 数量{$count}, 仓租{$charge} ";
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
             'discount' => [
@@ -209,11 +209,11 @@ class CommodityStorageManager extends ChargeManager
         }
 
         $count = $this->chargeable->mounted_count;
-        $volume = $this->calcVolume($this->commodity->volume('m', 4), $count);
-        $charge = round(0.1 * $volume['totalVolume'], 2);
+        list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->commodity->volume('m', 4), $count);
+        $charge = round(0.1 * $totalVolume, 2);
 
         $this->newMessage[] = "旺季附加费{$charge}";
-        Helper::writeLog("commodity-storage-charge", "小包：{$this->commodity->barCode}, 体积：{$volume['totalVolume']}, 数量:{$count}, 旺季附加费: {$charge}");
+        Helper::writeLog("commodity-storage-charge", "小包：{$this->commodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 旺季附加费: {$charge}");
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [

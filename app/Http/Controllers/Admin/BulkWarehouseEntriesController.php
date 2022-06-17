@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\InventoryException;
+use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\InventoryLog;
 use App\BulkCommodity;
@@ -83,6 +85,9 @@ class BulkWarehouseEntriesController extends BaseController
         try {
             $labels = $entry->runCharge([$boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport]);
         } catch (\Exception $exception) {
+            if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
+                Helper::writeLog('put_away', Helper::exceptionMsg($exception));
+            }
             throw new LogicException($exception->getMessage());
         }
 

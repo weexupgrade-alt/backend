@@ -95,7 +95,7 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->input('warehouseId',Commodity::currentWarehouse());
         $perPage     = $request->input('perPage',20);
         $page        = $request->input('page',1);
         $userId      = $request->input('userId');
@@ -104,9 +104,38 @@ class WarehouseCommoditiesController extends BaseController
         $orderBy   = $request->input('orderBy');
         $orderDir   = $request->input('orderDir');
 
-        $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id) as a";
+        $viewSql = "(
+        SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id
+        union
+        select warehouse_entries.warehouse_id,warehouse_entry_box_items.commodity_id,0
+                from warehouse_entry_box_items
+                         left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
+                         left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
+                  and warehouse_entries.state = 'shipping'
+                  and warehouse_entries.deleted_at IS NULL
+                  and warehouse_entries.warehouse_id = {$warehouseId}
+                  and warehouse_entry_box_items.commodity_id not in(
+                  	select distinct commodity_id from warehouses_storage_commodities where warehouse_id={$warehouseId}
+                  )
+                group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
+        ) as a";
         if($containerId){
-            $viewSql = "(SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where container_id=" . $containerId ." GROUP BY warehouse_id, commodity_id ) as a";
+            $viewSql =
+            "(
+                SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null and container_id={$containerId} GROUP BY warehouse_id, commodity_id
+                union
+                select warehouse_entries.warehouse_id,warehouse_entry_box_items.commodity_id,0
+                        from warehouse_entry_box_items
+                                 left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
+                                 left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
+                          and warehouse_entries.state = 'shipping'
+                          and warehouse_entries.deleted_at IS NULL
+                          and warehouse_entries.warehouse_id = {$warehouseId}
+                          and warehouse_entry_box_items.commodity_id not in(
+                            select distinct commodity_id from warehouses_storage_commodities where  warehouse_id={$warehouseId}
+                          )
+                        group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
+                ) as a";
         }
 
         $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  commodities b"
@@ -179,7 +208,7 @@ class WarehouseCommoditiesController extends BaseController
                  left join outbound_orders on order_items.orderable_id = outbound_orders.id
             where outbound_orders.deleted_at IS NULL
                 and order_items.orderable_type = 'App\OutboundOrder'
-                and outbound_orders.state = 'waiting_for_sort'
+                and outbound_orders.state != 'draft' and outbound_orders.state != 'finished'
                 and outbound_orders.warehouse_id = {$warehouseId}
             group by order_items.commodity_id;");
         $need_counts = array_column($need_counts, 'need_count', "commodity_id");
@@ -200,6 +229,7 @@ class WarehouseCommoditiesController extends BaseController
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
 
+            $item->container_id = '';
             //获取储位信息
             $info = WarehousesStorage::query()->where('commodity_id',$item->id)->where('warehouse_id',$warehouseId)->first();
             if(!empty($info)){

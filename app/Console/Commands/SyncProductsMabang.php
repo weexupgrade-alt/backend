@@ -46,7 +46,7 @@ class SyncProductsMabang extends Command
         $mabangUsers = User::where('erp_name', User::ERP_MABANG)->whereNotNull('erp_access_token')->get();
 
         foreach ($mabangUsers as $user) {
-            $query = Commodity::query()->where('warehouse_id', 1);
+            $query = Commodity::query();
 
             if ($this->option('commodityid') != 0) {
                 $query = $query->where('id', $this->option('commodityid'));

@@ -6,6 +6,7 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Traits\HasSnowflakePrimary;
+use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkCommodity extends Commodity implements Auditable
@@ -319,7 +320,16 @@ class BulkCommodity extends Commodity implements Auditable
                     $entryError->tracking
                 );
 
+                //创建上架批次记录 (一次异常就是一次上架批次); 并在后续确定需要创建boxItem的时候才save。
+                $storageBatch = new BulkWarehousesPutStorageBatch();
+                $storageBatch->user_id = $warehouseBox->userId();
+                $storageBatch->warehouse_id = $warehouseBox->warehouseId();
+                $storageBatch->source = $warehouseBox->sourceFrom();
+                $storageBatch->source_id = $entryError->entryBox ? $entryError->entryBox->entry_id : null;;
+                $storageBatch->put_at = Carbon::now();
+
                 // 占用储位，储位下的tracking
+                $warehouseBox->setMeta('storageBatch', $storageBatch);
                 BulkWarehouseStorage::putAway($warehouseBox);
 
                 // 货物库存增加

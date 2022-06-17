@@ -22,7 +22,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
     private $costTerm;
 
     public $newMessage = [];
-    public static function getAllChargeables($getCount = false)
+    public static function getAllChargeables()
     {
         $query = BulkStorageHistory::query()
             ->where('next_paid_at', '<=', Carbon::now())
@@ -32,9 +32,9 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
             })
             ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
 
-        if ($getCount) {
+        /*if ($getCount) {
             return $query->count();
-        }
+        }*/
 
         return $query->get();
     }
@@ -48,7 +48,8 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
 
     private function lastPaidAt()
     {
-        return Carbon::parse($this->chargeable->next_paid_at)->startOfHour();
+        $date = Carbon::parse($this->chargeable->next_paid_at)->format('Y-m-d');
+        return  Carbon::parse($date . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
     }
 
     private function nextPaidAt()
