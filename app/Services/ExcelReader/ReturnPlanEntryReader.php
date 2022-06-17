@@ -3,9 +3,11 @@
 namespace App\Services\ExcelReader;
 
 use App\BulkCommodity;
+use App\ReturnPlanEntryBox;
 use App\Warehouse;
 use App\ReturnPlanEntry;
 use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -93,10 +95,16 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements OnEachRow, Wit
             }
         }
 
-        $box = $this->returnPlanEntry->boxes()->create([
+        $boxData = [
             'boxId' => $rowIndex,
             'trackingNumber' => $row['trackingNumber'],
-        ]);
+        ];
+
+        $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
+        if ($validate->fails()){
+            throw new LogicException("运单号：{$boxData['trackingNumber']}重复，请检查");
+        }
+        $box = $this->returnPlanEntry->boxes()->create($boxData);
 
         $commodity = $this->commodityQuery()
             ->withoutDisabled()
