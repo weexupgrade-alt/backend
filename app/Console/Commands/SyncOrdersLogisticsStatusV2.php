@@ -58,7 +58,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                     if (isset($result['status']) && isset($result['status_time'])) {
                         DB::table('outbound_orders')->where('id',$order->id)->update([
                             'delivery_info' => $result['status'],
-                            'delivery_time' => $result['status_time'],
+                            'delivered_time' => $result['status_time'],
                         ]);
 
                         //使用 firstOrCreate 防止重复写入数据
