@@ -21,9 +21,10 @@ class ReturnOrderManager extends InventoryManager
         $this->warehouseManager = new WarehouseManager();
 
         $remark = null;
-
+        $sourceId = null;
         if (isset($this->externalData['order'])) {
             $remark = $this->externalData['order']->orderId;
+            $sourceId = $this->externalData['order']->id;
         }
 
         $this->result = $this->warehouseManager->putAway(
@@ -31,7 +32,9 @@ class ReturnOrderManager extends InventoryManager
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_RETURN_ORDER,
-            $remark
+            $remark,
+            null,
+            $sourceId
         );
 
         return $this->result;
