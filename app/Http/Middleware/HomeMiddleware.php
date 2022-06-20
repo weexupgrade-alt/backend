@@ -32,6 +32,8 @@ class HomeMiddleware
         'home.bar',
         'home.account.send-email-code',
         'home.account.change-email',
+        'home.account.check-email-verify',
+        'home.account.send-email-verify'
     ];
 
     protected $limitedExcept = [
@@ -63,7 +65,7 @@ class HomeMiddleware
 
         $emailVerified = Auth::guard('web')->user()->email_verify;
         if (1 !== $emailVerified && !in_array($route, $this->except)) {
-            return $this->response(['redirect' => 'home.certificate.index', 'route' => $route, 'email_verify' => $emailVerified], '您的邮箱还未通过验证，请先验证。', 422);
+            return $this->response(['redirect' => 'home.account.change-email-index', 'route' => $route, 'email_verify' => $emailVerified], '您的邮箱还未通过验证，请先验证。', 422);
         }
 
         $panel = app('user_panel');

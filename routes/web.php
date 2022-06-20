@@ -168,6 +168,10 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 修改密码
         Route::patch('change-password', 'AccountController@changePassword')->name('home.account.change-password');
+        // 我已完成邮箱验证
+        Route::get('account/check-email-verify', 'AccountController@checkEmailVerify')->name('home.account.check-email-verify');
+        // 重新发送邮箱验证链接
+        Route::post('account/send-email-verify', 'AccountController@sendEmailVerify')->name('home.account.send-email-verify');
         // 发送邮件验证码
         Route::post('account/send-email-code', 'AccountController@sendEmailCode')->name('home.account.send-email-code');
         // 修改邮箱

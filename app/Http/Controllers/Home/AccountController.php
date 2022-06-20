@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Console\Commands\User\SendVerifyEmail;
 use App\EmailCode;
 use App\SmsCode;
 use Illuminate\Http\Request;
@@ -173,5 +174,24 @@ class AccountController extends BaseController
             $user->save();
             return $this->response();
         }
+    }
+
+    public function checkEmailVerify(Request $request)
+    {
+        $user = $this->user;
+        if (1 === $user->email_verify) {
+            return $this->response();
+        }
+        return $this->response([], '您的邮箱还没有通过验证，请到邮箱中检查邮件。', 400);
+    }
+
+    public function sendEmailVerify(Request $request)
+    {
+        $user = $this->user;
+        if (1 === $user->email_verify) {
+            return $this->response([], '您的邮箱已通过验证，请刷新页面。', 400);
+        }
+        $user->sendEmailVerification();
+        return $this->response();
     }
 }
