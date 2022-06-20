@@ -30,6 +30,7 @@ class HomeMiddleware
         'home.account.confirmed-clause',
         'home.me',
         'home.bar',
+        'home.backend-task.active-num'
     ];
 
     protected $limitedExcept = [
