@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\OrderLogistics;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
@@ -248,6 +249,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $this->createMachine($states, static::STATE_DRAFT, $events);
     }
+
+    public function logistics()
+    {
+        $this->morphMany(OrderLogistics::class,'order');
+    }
+
 
     public static function getOrderIdPrefix()
     {
