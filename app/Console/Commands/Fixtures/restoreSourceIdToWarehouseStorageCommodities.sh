@@ -10,6 +10,6 @@ echo $currDir
 
 for ((i=0; i<totalNum; i+=loopNum))
 do
-    echo "offset" $i $loopNum
-    php artisan fixtures:RestoreSourceIdToWarehouseStorageCommodities  --offset=$i --limit=$loopNum
+    echo "count" $i $loopNum
+    php artisan fixtures:RestoreSourceIdToWarehouseStorageCommodities  --limit=$loopNum
 done

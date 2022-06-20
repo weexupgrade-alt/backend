@@ -17,7 +17,7 @@ class RestoreSourceIdToWarehouseStorageCommodities extends Command
      *
      * @var string
      */
-    protected $signature = 'fixtures:RestoreSourceIdToWarehouseStorageCommodities  {--offset=0} {--limit=0}';
+    protected $signature = 'fixtures:RestoreSourceIdToWarehouseStorageCommodities  {--limit=0}';
 
     /**
      * The console command description.
@@ -43,22 +43,22 @@ class RestoreSourceIdToWarehouseStorageCommodities extends Command
      */
     public function handle()
     {
-        $offset = $this->option('offset');
         $limit = $this->option('limit');
 
-        if(!Helper::isIntNum($offset) || $offset<0 || !Helper::isIntNum($limit) || $limit<=0) {
+        if(!Helper::isIntNum($limit) || $limit<=0) {
             throw new \Exception('wrong parameters for offset or limit.');
         }
-        if($limit > 1000) throw new \Exception('limit number is too big.'); 
+        if($limit > 1000) throw new \Exception('limit number is too big.');
 
         $c =WarehousesStorageCommodity::query()
             ->whereNotNull('remark')
             ->whereNull('source_id')
-            ->offset($offset)
+            //->offset($offset)
             ->limit($limit)
             ->orderBy('created_at', 'desc')
             ->get();
         foreach($c as $model) {
+            $this->comment('DO WITH ID:'.$model->id);
             $_id = is_object($model) ? $model->id : null;
             try {
                 switch ($model->source) {
