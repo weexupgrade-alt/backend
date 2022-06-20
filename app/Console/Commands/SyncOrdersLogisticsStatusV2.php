@@ -61,6 +61,12 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             'delivered_time' => $result['status_time'],
                         ]);
 
+                        if (empty($result['status'])){ //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
+                            $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
+                            Helper::writeLog("tracking/{$company}_success", $message);
+                            continue;
+                        }
+
                         //使用 firstOrCreate 防止重复写入数据
                         OrderLogistics::firstOrCreate([
                             'orderable_id' => $order->id,
@@ -68,19 +74,18 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             'channel' => $company,
                             'channel_key' => $order->shipping_channel_key,
                             'status' => $result['status'],
-                            'status_time' => $result['status_time'],
                         ]);
 
                         $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
-                        \App\Helper::writeLog("tracking/{$company}_success", $message);
+                        Helper::writeLog("tracking/{$company}_success", $message);
                     }else{
                         $result_string = json_encode($result);
                         $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
-                        \App\Helper::writeLog("tracking/{$company}_fail", $message);
+                        Helper::writeLog("tracking/{$company}_fail", $message);
                     }
                 } catch (\Exception $exception) {
                     $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
-                    \App\Helper::writeLog("tracking/{$company}_exception", $message);
+                    Helper::writeLog("tracking/{$company}_exception", $message);
                 }
             }
         });
