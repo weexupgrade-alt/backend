@@ -49,9 +49,9 @@ class LogisticsService extends Carrier
     /**
      * 新的获取物流状态接口
      */
-    public static function getTrackingStatusV2($company, $warehouseId, $tracking){
-
-        $url = config('services.logistics.server_uri') . '/v1/tracking-status/' . $company ;
+    public static function getTrackingStatusV2($company, $warehouseId, $tracking)
+    {
+        $url = config('services.logistics.server_uri') . '/v1/tracking-status/' . $company;
         $requestJson = json_encode([
             'tracking' => $tracking,
             'meta' => [
@@ -185,6 +185,17 @@ class LogisticsService extends Carrier
 
     protected function getPackageDimensions()
     {
+        if ($this->order->getOrderType() == \App\OutboundOrder::class) {
+            $totalCount = 0;
+            foreach ($this->order->shipItems() as $item) {
+                $totalCount += intval($item->count);
+            }
+
+            if ($totalCount > 1) {
+                return [];
+            }
+        }
+
         // 大宗长度单位为in，非厘米（cm），需要子类中重写当前方法完成单位转换
         if ($this->order->getOrderType() == \App\BulkOutboundOrder::class) {
             throw new LogicException("BulkOutboundOrder dimensions transform required.");
