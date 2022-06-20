@@ -27,6 +27,10 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         'price_table' => 'array',
     ];
 
+    public static $rules = [
+        'trackingNumber' => 'required|unique:return_plan_entry_boxes',
+    ];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -116,8 +120,8 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public function isLastRevertBox()
     {
         return self::where('entry_id', $this->entry_id)
-            ->where('state', '!=', static::STATE_WAIT)
-            ->count() == 0;
+                ->where('state', '!=', static::STATE_WAIT)
+                ->count() == 0;
     }
 
     public function tryRevertEntry()

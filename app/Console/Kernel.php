@@ -36,10 +36,12 @@ use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
+use App\Console\Commands\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
+use App\Console\Commands\SyncOrdersLogisticsStatusV2;
 use App\Console\Commands\SyncOrdersMaBang;
 use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\SyncProductsMabang;
@@ -141,6 +143,8 @@ class Kernel extends ConsoleKernel
 
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
         Commands\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutStorageBatch::class,
+        SyncOrdersLogisticsStatusV2::class,
+        MigrateLogisticsToNewTableCommand::class,
     ];
 
     /**

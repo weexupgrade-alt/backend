@@ -6,6 +6,7 @@ use App\Commodity;
 use App\DimensionWithUnit;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
+use App\Models\OrderLogistics;
 use App\OutboundOrder;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
@@ -180,12 +181,9 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryTrackingStatus) {
-            $date = Carbon::now()->subDays(3)->toDateString();
-            $ordersQuery->where('state', 'finished')->where('delivery_info', '!=', '送达')->where('scan_order_at', '<', $date);
+            $ordersQuery->where('state', 'finished')
+                ->where('delivery_info', $queryTrackingStatus);
         }
-
-        $startDate = null;
-        $endDate = null;
 
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
@@ -249,7 +247,6 @@ class OutboundOrdersController extends BaseController
             return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv'))->download();
         }
 
-        //$orders = $ordersQuery->without('items.commodity')->paginate(request('perPage', 20));
         $orders = $ordersQuery->paginate(request('perPage', 20));
 
         if ($orders->isNotEmpty()) {
