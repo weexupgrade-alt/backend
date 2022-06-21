@@ -23,6 +23,8 @@ Route::post('sms/send-sms', 'SmsController@sendSms');
 Route::get('sms/checkcode/{phone}/{code}', 'SmsController@checkCode');
 
 Auth::routes();
+//用手机重置密码
+Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
 
 Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
