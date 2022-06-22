@@ -30,6 +30,9 @@ services:
     env_file:
       - ./frontend.env
     container_name: frontend
+    links:
+      - "backend:backend"
+      - "dispatch:dispatch"
     volumes:
       - ./frontend.env:/var/www/frontend/local.env
       - frontend_public:/var/www/frontend/dist/src/public/dist
