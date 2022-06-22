@@ -17,6 +17,7 @@ services:
       - ../:/www/zipto:cached
       - dispatch_public:/var/www/dispatch/public
       - ./nginx.conf:/etc/nginx/nginx.conf
+      - frontend_public:/var/www/frontend/public
     links:
       - "backend:backend"
       - "dispatch:dispatch"
@@ -24,11 +25,14 @@ services:
 
   frontend:
     image: registry.cn-shanghai.aliyuncs.com/iannil/frontend:latest
+    ports:
+      - "3000:3000"
     env_file:
       - ./frontend.env
     container_name: frontend
     volumes:
       - ./frontend.env:/var/www/frontend/local.env
+      - frontend_public:/var/www/frontend/dist/src/public/dist
 
   dispatch:
     image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:latest
@@ -45,11 +49,11 @@ services:
       - db
       - "dispatch_db:dispatch_db"
     cap_add:
-      - SYS_PTRACE
+      - ALL
     volumes:
-      - "$DB_DIR/dispatch_storage:/var/www/dispatch/storage:rw"
+      - "$DB_DIR/dispatch_log:/var/www/dispatch/storage/logs:rw"
       - dispatch_public:/var/www/dispatch/public
-    entrypoint: "php artisan sync:backend"
+#    entrypoint: "sleep 10 && php artisan sync:backend"
 
   # backend 项目
   backend:
@@ -80,7 +84,7 @@ services:
       - "8000:8000"
     restart: always
     volumes:
-      - ~/code/zipto_volume/apilog:/app/logs
+      - $DB_DIR/user_panel_log:/app/logs
     logging:
       driver: json-file
       options:
@@ -124,3 +128,4 @@ services:
 
 volumes:
   dispatch_public:
+  frontend_public:
