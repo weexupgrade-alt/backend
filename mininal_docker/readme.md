@@ -4,6 +4,6 @@
 
 **注意：因为服务多、配置多，如果这里的设定在你那跑不通，还请调试一下 ：）**
 
-### 想要只启动 backend 怎么办？ 
+### 想要只启动 backend 怎么办？ （不建议）
 b-version.yml 为之前的备份，启动一个最小的 backend 。
 包含了 nginx / php-fpm / postgres / redis ，满足系统的最小化启动需求

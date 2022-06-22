@@ -95,7 +95,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ~/code/zipto_volume/postgres:/var/lib/postgresql/data
+      - "$DB_DIR/backend_db:/var/lib/postgresql/data"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: zipto
@@ -112,7 +112,7 @@ services:
       MYSQL_PASSWORD: 'vmluzL<m792G926}'
       MYSQL_ALLOW_EMPTY_PASSWORD: 1
     volumes:
-      - ~/code/zipto_volume/dispatch_db:/var/lib/mysql
+      - "$DB_DIR/dispatch_db:/var/lib/mysql"
 
   redis:
     container_name: zipto-redis
