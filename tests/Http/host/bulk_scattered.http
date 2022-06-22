@@ -1,0 +1,23 @@
+# 大宗零星上下架
+
+### 查询
+GET {{host}}/admin/bulk-scattered-query?warehouseId=1&barCode=20220610
+Authorization: Bearer {{token}}
+
+### 上架
+POST {{host}}/admin/bulk-scattered-change
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+count=1&container_id=375911185075277824&commodity_id=375901312304418816&change-method=add
+
+
+### 下架
+POST {{host}}/admin/bulk-scattered-change
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+count=100&container_id=375911185075277824&commodity_id=375901312304418816&change-method=deduce
+
+
+

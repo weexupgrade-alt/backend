@@ -1,10 +1,9 @@
-### 最小化docker启动
+## Docker 启动
+因为当前至美通系统逐渐微服务化，开发时想要启动完整的服务链路比较复杂。
+这里通过 docker 把所有服务集合到一起。
 
-在这里配置了 nginx / php-fpm / postgres / redis ，已满足系统的最小化启动需求
+**注意：因为服务多、配置多，如果这里的设定在你那跑不通，还请调试一下 ：）**
 
-注意，.env 中，需要对应的修改 redis 和 db 的host:
-
-```env
-REDIS_HOST=redis
-DB_HOST=db
-```
+### 想要只启动 backend 怎么办？ 
+b-version.yml 为之前的备份，启动一个最小的 backend 。
+包含了 nginx / php-fpm / postgres / redis ，满足系统的最小化启动需求
