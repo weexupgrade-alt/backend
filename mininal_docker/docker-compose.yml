@@ -8,9 +8,11 @@ services:
       - db
       - redis
       - dispatch
+      - frontend
     ports:
-      - "80:80"
-      - "8888:8888"
+      - "80:80"  # frontend
+      - "8888:8888" # backend
+      - "9999:9999"  # dispatch
     volumes:
       - ../:/www/zipto:cached
       - dispatch_public:/var/www/dispatch/public
@@ -18,6 +20,15 @@ services:
     links:
       - "backend:backend"
       - "dispatch:dispatch"
+      - "frontend:frontend"
+
+  frontend:
+    image: registry.cn-shanghai.aliyuncs.com/iannil/frontend:latest
+    env_file:
+      - ./frontend.env
+    container_name: frontend
+    volumes:
+      - ./frontend.env:/var/www/frontend/local.env
 
   dispatch:
     image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:latest
@@ -39,6 +50,7 @@ services:
       - ~/code/zipto_volume/dispatch_storage:/var/www/dispatch/storage:rw
       - dispatch_public:/var/www/dispatch/public
 
+  # backend 项目
   backend:
     #    image: iannil/zipto:latest
     image: wuhuaji/php-fpm
@@ -58,6 +70,8 @@ services:
     volumes:
       - ../:/www/zipto:cached
     working_dir: /www/zipto
+
+  # user_panel 项目
   user:
     image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:dev
     env_file: ./user.env
@@ -73,6 +87,8 @@ services:
         max-file: "100"
     depends_on:
       - db
+
+  # db 包含了 backend 的数据库，及 user_panel 的数据库
   db:
     container_name: zipto-db
     image: arm64v8/postgres:9.6.24
