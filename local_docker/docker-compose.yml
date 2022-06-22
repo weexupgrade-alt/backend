@@ -54,7 +54,7 @@ services:
     cap_add:
       - ALL
     volumes:
-      - "$DB_DIR/dispatch_log:/var/www/dispatch/storage/logs:rw"
+      - "$DATA_DIR/dispatch_log:/var/www/dispatch/storage/logs:rw"
       - dispatch_public:/var/www/dispatch/public
 #    entrypoint: "sleep 10 && php artisan sync:backend"
 
@@ -87,7 +87,7 @@ services:
       - "8000:8000"
     restart: always
     volumes:
-      - $DB_DIR/user_panel_log:/app/logs
+      - $DATA_DIR/user_panel_log:/app/logs
     logging:
       driver: json-file
       options:
@@ -100,10 +100,12 @@ services:
   db:
     container_name: zipto-db
     image: arm64v8/postgres:9.6.24
+    # readme: 如果上面的容器启动有问题，换成下面这个：
+#    image: postgres:9.6.3
     ports:
       - "5432:5432"
     volumes:
-      - "$DB_DIR/backend_db:/var/lib/postgresql/data"
+      - "$DATA_DIR/backend_db:/var/lib/postgresql/data"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: zipto
@@ -120,7 +122,7 @@ services:
       MYSQL_PASSWORD: 'vmluzL<m792G926}'
       MYSQL_ALLOW_EMPTY_PASSWORD: 1
     volumes:
-      - "$DB_DIR/dispatch_db:/var/lib/mysql"
+      - "$DATA_DIR/dispatch_db:/var/lib/mysql"
 
   redis:
     container_name: zipto-redis
