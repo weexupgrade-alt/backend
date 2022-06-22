@@ -121,9 +121,7 @@ class AccountController extends BaseController
             return $this->response([], join(' | ', $errors), 400);
         } else {
             //验证成功，保存新邮箱
-            $user->email = $newEmail;
-            $user->email_verify = 1;
-            $user->save();
+            $user->changeEmail($newEmail, true);
             return $this->response();
         }
     }
@@ -169,9 +167,7 @@ class AccountController extends BaseController
             return $this->response([], join(' | ', $errors), 400);
         } else {
             //验证成功，保存新手机
-            $user->mobile = $newMobile;
-            $user->mobile_country_code = $mobileCountryCode;
-            $user->save();
+            $user->changeMobile($newMobile, $mobileCountryCode);
             return $this->response();
         }
     }

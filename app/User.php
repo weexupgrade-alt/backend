@@ -4,6 +4,7 @@ namespace App;
 
 use App\Interfaces\RoleUserContract;
 use App\Mail\UserRegister;
+use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
@@ -448,6 +449,39 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     {
         $url = route('home.verify-email', ['token' => $this->email_verify_token]);
         return Mail::to($this->email)->send(new UserRegister($this, $url));
+    }
+
+    /**
+     * @param $newEmail
+     * @param bool $verified 是否一同设置为已通过邮箱验证
+     * @throws \Throwable
+     */
+    public function changeEmail($newEmail, $verified = true)
+    {
+        \DB::transaction(function () use ($newEmail, $verified) {
+            $this->email = $newEmail;
+            $verified && $this->email_verify = 1;
+            $this->save();
+
+            //TODO 推送dispatch
+
+            $service = app('user_panel');
+            $service->updateUserInfo($this->id, $newEmail);
+        });
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function changeMobile($newMobile, $mobileCountryCode)
+    {
+        \DB::transaction(function () use ($newMobile, $mobileCountryCode) {
+            $this->mobile = $newMobile;
+            $this->mobile_country_code = $mobileCountryCode;
+            $this->save();
+
+            //TODO 推送dispatch
+        });
     }
 
     public function hasFullDataAccess($currentWarehouse = null)
