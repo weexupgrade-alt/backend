@@ -15,6 +15,7 @@
 
 ### 启动服务
 1，laravel 项目常规操作：`clone 代码`；`cp .env.example .env`, 安装 composer 依赖。 Tip: 如果这里装不上或者有问题，可以在第4步启动容器后，进入 zipto_php 安装，容器里已经安装好了composer命令，以及代码目录和主机做好了映射。
+
 2, 给 .env 配置 dispatch 及 user_panel 地址, 以及正确的数据库 和 Redis 地址：
 ```
 USERPANEL_URI=http://user:8000
@@ -32,14 +33,23 @@ REDIS_PASSWORD=null
 REDIS_PORT=6379
 ```
 3, 参考本目录下 docker-compose.yml 中的 **db** 容器给 .env 中填写数据库账号密码
-4，终端中进入 local_docker 目录, 复制一份 .env.example 为 .env, 注意，这里的. env 是 docker-compose 的环境配置; 
+
+4，终端中进入 local_docker 目录, 复制一份 .env.example 为 .env, 注意，这里的. env 是 docker-compose 的环境配置;
+
 5, 启动所有容器：`docker-compose up`
+
 6, 进入 zipto_php 容器：`docker exec -it zipto_php bash`，运行 `php artisan migrate`，初始化表结构
+
 7，进入 dispatch_php 容器：`docker exec -it dispatch_php bash`，运行 `php artisan migrate`，初始化表结构
+
 8，因为 user_panel 不会自动创建数据库，需要连接一下 postgres 数据库，手动创建一个名为 `user_panel` 的数据库： `create database user_panel;`
+
 9，关闭所有容器，再重新启动，user_panel 会自动运行迁移文件
+
 10, 进入 zipto_php 容器：`docker exec -it zipto_php bash`，填充基础数据：`php artisan db:seed --class=LocalSeeder`
+
 11, 进入 dispatch_php 容器：`docker exec -it dispatch bash`，运行 `php artisan sync:backend`，把前一步的基础数据填充到 dispatch 中
+
 ---
 以上完成后，就有了一个干净的环境了，初始化管理员及用户的账号密码在：database/seeds/LocalSeeder.php 中
 浏览器访问：http://localhost 即可打开系统
