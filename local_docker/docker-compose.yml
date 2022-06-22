@@ -47,7 +47,7 @@ services:
     cap_add:
       - SYS_PTRACE
     volumes:
-      - ~/code/zipto_volume/dispatch_storage:/var/www/dispatch/storage:rw
+      - "$DB_DIR/dispatch_storage:/var/www/dispatch/storage:rw"
       - dispatch_public:/var/www/dispatch/public
     entrypoint: "php artisan sync:backend"
 
