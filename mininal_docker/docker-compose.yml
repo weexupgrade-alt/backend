@@ -49,6 +49,7 @@ services:
     volumes:
       - ~/code/zipto_volume/dispatch_storage:/var/www/dispatch/storage:rw
       - dispatch_public:/var/www/dispatch/public
+    entrypoint: "php artisan sync:backend"
 
   # backend 项目
   backend:
