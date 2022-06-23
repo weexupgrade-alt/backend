@@ -11,7 +11,7 @@ class ExportCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'export:commodity-storage {--warehouseid=1} {--userid=0} {--save=0}';
+    protected $signature = 'export:commodity-storage {--agestart=-1}';
 
     /**
      * The console command description.
@@ -30,6 +30,26 @@ class ExportCommodityStorage extends Command
         parent::__construct();
     }
 
+    private function getHeader()
+    {
+        $line = [
+            'ID',
+            'ContainerID',
+            'WarehouseID',
+            'MountedCount',
+            'CommodityID',
+            'SKU',
+            'Barcode',
+            'UserID'
+        ];
+
+        if ($this->option('agestart') != -1) {
+            $line[] = 'PutOnDays';
+        }
+
+        return implode(',', $line);
+    }
+
     /**
      * Execute the console command.
      *
@@ -40,27 +60,19 @@ class ExportCommodityStorage extends Command
         ini_set('memory_limit', '8G');
 
         $userIds = [];
-        $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
+        // $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
+
         $commodityIds = \App\Commodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
 
         $commodityBatch = \App\WarehousesStorageCommodity::whereIn('commodity_id', $commodityIds)->whereNull('released_at')->get();
         foreach ($commodityBatch as $key => $item) {
             if ($key == 0) {
-                $this->line(implode(',', [
-                    'ID',
-                    'ContainerID',
-                    'WarehouseID',
-                    'MountedCount',
-                    'CommodityID',
-                    'SKU',
-                    'Barcode',
-                    'UserID'
-                ]));
+                $this->line($this->getHeader());
             }
 
             $commodity = \App\Commodity::find($item->commodity_id);
 
-            $this->line(implode(',', [
+            $out = [
                 $item->id,
                 $item->container_id,
                 $item->warehouse_id,
@@ -69,7 +81,21 @@ class ExportCommodityStorage extends Command
                 $commodity->SKU,
                 $commodity->barCode,
                 $item->user_id,
-            ]));
+            ];
+
+            if ($this->option('agestart') != -1) {
+                $agestart = $this->option('agestart');
+                $putOnDays = $item->putOnDays();
+
+                // 低于最小库龄的库存跳过
+                if ($putOnDays <= $agestart) {
+                    continue;
+                }
+
+                $out[] = $putOnDays;
+            }
+
+            $this->line(implode(',', $out));
         }
     }
 }
