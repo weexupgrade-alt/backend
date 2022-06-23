@@ -8,16 +8,34 @@ services:
       - db
       - redis
       - dispatch
+      - frontend
     ports:
-      - "80:80"
-      - "8888:8888"
+      - "80:80"  # frontend
+      - "8888:8888" # backend
+      - "9999:9999"  # dispatch
     volumes:
       - ../:/www/zipto:cached
       - dispatch_public:/var/www/dispatch/public
       - ./nginx.conf:/etc/nginx/nginx.conf
+      - frontend_public:/var/www/frontend/public
     links:
       - "backend:backend"
       - "dispatch:dispatch"
+      - "frontend:frontend"
+
+  frontend:
+    image: registry.cn-shanghai.aliyuncs.com/iannil/frontend:latest
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./frontend.env
+    container_name: frontend
+    links:
+      - "backend:backend"
+      - "dispatch:dispatch"
+    volumes:
+      - ./frontend.env:/var/www/frontend/local.env
+      - frontend_public:/var/www/frontend/dist/src/public/dist
 
   dispatch:
     image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:latest
@@ -34,11 +52,13 @@ services:
       - db
       - "dispatch_db:dispatch_db"
     cap_add:
-      - SYS_PTRACE
+      - ALL
     volumes:
-      - ~/code/zipto_volume/dispatch_storage:/var/www/dispatch/storage:rw
+      - "$DATA_DIR/dispatch_log:/var/www/dispatch/storage/logs:rw"
       - dispatch_public:/var/www/dispatch/public
+#    entrypoint: "sleep 10 && php artisan sync:backend"
 
+  # backend 项目
   backend:
     #    image: iannil/zipto:latest
     image: wuhuaji/php-fpm
@@ -58,6 +78,8 @@ services:
     volumes:
       - ../:/www/zipto:cached
     working_dir: /www/zipto
+
+  # user_panel 项目
   user:
     image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:dev
     env_file: ./user.env
@@ -65,7 +87,7 @@ services:
       - "8000:8000"
     restart: always
     volumes:
-      - ~/code/zipto_volume/apilog:/app/logs
+      - $DATA_DIR/user_panel_log:/app/logs
     logging:
       driver: json-file
       options:
@@ -73,13 +95,17 @@ services:
         max-file: "100"
     depends_on:
       - db
+
+  # db 包含了 backend 的数据库，及 user_panel 的数据库
   db:
     container_name: zipto-db
     image: arm64v8/postgres:9.6.24
+    # readme: 如果上面的容器启动有问题，换成下面这个：
+#    image: postgres:9.6.3
     ports:
       - "5432:5432"
     volumes:
-      - ~/code/zipto_volume/postgres:/var/lib/postgresql/data
+      - "$DATA_DIR/backend_db:/var/lib/postgresql/data"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: zipto
@@ -96,7 +122,7 @@ services:
       MYSQL_PASSWORD: 'vmluzL<m792G926}'
       MYSQL_ALLOW_EMPTY_PASSWORD: 1
     volumes:
-      - ~/code/zipto_volume/dispatch_db:/var/lib/mysql
+      - "$DATA_DIR/dispatch_db:/var/lib/mysql"
 
   redis:
     container_name: zipto-redis
@@ -107,3 +133,4 @@ services:
 
 volumes:
   dispatch_public:
+  frontend_public:
