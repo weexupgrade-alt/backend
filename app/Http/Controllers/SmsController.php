@@ -86,7 +86,7 @@ class SmsController
                 'code' => $code,
                 'phone' => $phone,
                 'status' => 0,
-                'expire_time' => time() + 300,
+                'expire_time' => time() + 600,
             ]);
 
             return $this->response(['status' => 1]);
