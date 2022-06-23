@@ -58,7 +58,8 @@ class WarehouseCommoditiesController extends BaseController
             $sql = 'select a."source",sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
 	 inner join bulk_storage_boxes b on a.id=b.container_id
 	 inner join bulk_storage_box_items c on b.id=c.box_id
-	 where b.deleted_at is null and commodity_id= ' . $info->id .'
+	 inner join bulk_warehouse_storages w on b.container_id=w.id
+	 where b.deleted_at is null and commodity_id= ' . $info->id .' and w.warehouse_id= '. $warehouseId .'
 	 GROUP BY a."source",c.commodity_id
 	 ORDER BY c.commodity_id';
             $res = DB::select($sql);

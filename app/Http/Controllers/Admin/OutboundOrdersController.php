@@ -212,7 +212,7 @@ class OutboundOrdersController extends BaseController
                 ->whereIn('outbound_orders.state', [
                     OutboundOrder::STATE_WAITING_FOR_SORT,
                 ])
-                ->where('order_items.count', '>', DB::raw('COALESCE((select sum(count) from warehouses_storage_commodities where commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0) - COALESCE(commodity_warehouses.sorting_count, 0)'));
+                ->where('order_items.count', '>', DB::raw('COALESCE((select sum(mounted_count) from warehouses_storage_commodities where deleted_at is null and commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0) - COALESCE(commodity_warehouses.sorting_count, 0)'));
 
             if ($queryUserId) {
                 $outOfStockQuery->where('outbound_orders.user_id', $queryUserId);

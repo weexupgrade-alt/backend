@@ -1,0 +1,26 @@
+### admin login
+POST {{host}}/admin/login
+Content-Type: application/x-www-form-urlencoded
+
+username={{admin}}&password={{pass}}
+
+> {%
+    client.global.set("token", response.body.access_token);
+    client.log(client.global.get('token'))
+%}
+
+
+### /admin/me
+GET {{host}}/admin/me
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+### /admin
+GET {{host}}/admin
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+
+### bulk entry
+GET {{host}}/admin/bulk-warehouse-entries
+Authorization: Bearer {{token}}

@@ -11,7 +11,7 @@ class ExportBulkCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'export:bulk-commodity-storage {--warehouseid=1} {--userid=0} {--save=0}';
+    protected $signature = 'export:bulk-commodity-storage {--agestart=-1}';
 
     /**
      * The console command description.
@@ -30,6 +30,27 @@ class ExportBulkCommodityStorage extends Command
         parent::__construct();
     }
 
+    private function getHeader()
+    {
+        $line = [
+            'ID',
+            'ContainerPID',
+            'ContainerID',
+            'WarehouseID',
+            'MountedCount',
+            'CommodityID',
+            'SKU',
+            'Barcode',
+            'UserID'
+        ];
+
+        if ($this->option('agestart') != -1) {
+            $line[] = 'PutOnDays';
+        }
+
+        return implode(',', $line);
+    }
+
     /**
      * Execute the console command.
      *
@@ -38,31 +59,21 @@ class ExportBulkCommodityStorage extends Command
     public function handle()
     {
         $userIds = [];
-        $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
+        // $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
 
         $bulkCommodityIds = \App\BulkCommodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
         $commodityBatch = \App\BulkStorageBoxItem::whereIn('commodity_id', $bulkCommodityIds)->where('mounted_count', '>', 0)->get();
 
         foreach ($commodityBatch as $key => $item) {
             if ($key == 0) {
-                $this->line(implode(',', [
-                    'ID',
-                    'ContainerPID',
-                    'ContainerID',
-                    'WarehouseID',
-                    'MountedCount',
-                    'CommodityID',
-                    'SKU',
-                    'Barcode',
-                    'UserID'
-                ]));
+                $this->line($this->getHeader());
             }
 
             $box = \App\BulkStorageBox::where('id', $item->box_id)->first();
             $container = \App\BulkWarehouseStorage::find($box->container_id);
             $commodity = \App\BulkCommodity::find($item->commodity_id);
 
-            $this->line(implode(',', [
+            $out = [
                 $item->id,
                 $container->id,
                 $container->container_id,
@@ -72,7 +83,21 @@ class ExportBulkCommodityStorage extends Command
                 $commodity->SKU,
                 $commodity->barCode,
                 $commodity->user_id,
-            ]));
+            ];
+
+            if ($this->option('agestart') != -1) {
+                $agestart = $this->option('agestart');
+                $putOnDays = $item->putOnDays();
+
+                // 低于最小库龄的库存跳过
+                if ($putOnDays <= $agestart) {
+                    continue;
+                }
+
+                $out[] = $putOnDays;
+            }
+
+            $this->line(implode(',', $out));
         }
     }
 }
