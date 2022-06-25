@@ -199,6 +199,22 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->items->sum('mounted_count');
     }
 
+    /**
+     * 获取首次上架时间
+     * @return void
+     */
+    public function getFirstPutOnTime($id){
+        $info = WarehousesStorageCommodity::query()->where("source","warehouse-entry")
+            ->where("source_id",$id)
+            ->orderBy("put_on_at","asc")
+            ->first();
+        if($info){
+            return $info->put_on_at;
+        }else{
+            return null;
+        }
+    }
+
     protected function getBackendTaskMark($reload = false)
     {
         if (!isset($this->backendTaskMarkLoaded) || $reload) {

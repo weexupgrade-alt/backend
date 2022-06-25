@@ -114,12 +114,18 @@ trait WarehouseEntriesController
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
         foreach ($resources as $info){
-            // 获取上架情况
-            $detail = WarehousesStorageCommodity::where("warehouse_id", $info->warehouse_id)->where("user_id",$info->user->id)
-                ->orderBy("put_on_at")->first();
+            $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
 
-            if($detail){
-                $info['put_on_at'] = $detail->put_on_at;
+            $wrehouseEntry = new WarehouseEntry();
+            if($name == "BulkWarehouseEntry"){
+                $wrehouseEntry = new BulkWarehouseEntry();
+            }
+            // 获取上架情况
+            $info['put_on_at'] = '';
+
+            $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
+            if($putOnAt){
+                $info['put_on_at'] = $putOnAt;
             }
         }
 

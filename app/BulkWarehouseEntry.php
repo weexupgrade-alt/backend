@@ -49,6 +49,22 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return BulkCommodity::query();
     }
 
+    /**
+     * 获取首次上架时间
+     * @return void
+     */
+    public function getFirstPutOnTime($id){
+        $info = BulkWarehousesPutStorageBatch::query()->where("source","warehouse-entry")
+            ->where("source_id",$id)
+            ->orderBy("put_at","asc")
+            ->first();
+        if($info){
+            return $info->put_at;
+        }else{
+            return null;
+        }
+    }
+
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
