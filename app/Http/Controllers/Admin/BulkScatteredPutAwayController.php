@@ -68,7 +68,12 @@ class BulkScatteredPutAwayController extends BaseController
         $containers = [];
         foreach ($batches as $batch){
             $container_id = $batch->box->container->id;
-            $containers[$container_id] = $batch->box->container;
+            if (isset($containers[$container_id])){
+                $containers[$container_id]['mounted_count'] += $batch->mounted_count;
+            }else{
+                $containers[$container_id] = $batch->box->container;
+                $containers[$container_id]['mounted_count'] = $batch->mounted_count;
+            }
         }
         $data = [
             'commodity' => $commodities->first(),
