@@ -385,7 +385,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
                 // 库存变更
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id]));
+                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id'=>$this->id]));
                 $manager->setMeta($this->entryId);
                 $manager->doInventory();
 

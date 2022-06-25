@@ -411,4 +411,9 @@ class Helper
     {
         return str_limit($exception, 3000);
     }
+
+    public static function exceptionSimpleMsg(\Exception $e)
+    {
+        return $e->getMessage() . ' | ' . $e->getCode() . ' | '. $e->getFile() . ' | ' . $e->getLine();
+    }
 }
