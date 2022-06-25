@@ -54,7 +54,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
      * @return void
      */
     public function getFirstPutOnTime($id){
-        $info = BulkWarehousesPutStorageBatch::query()->where("source","warehouse-entry")
+        $info = BulkWarehousesPutStorageBatch::query()->where("source","bulk_warehouse_entry")
             ->where("source_id",$id)
             ->orderBy("put_at","asc")
             ->first();
