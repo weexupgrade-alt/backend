@@ -2,11 +2,14 @@
 
 namespace App\Console\Commands\Charge;
 
+use App\BulkStorageBoxItem;
 use App\ChargeDetail;
 use App\ChargeSchedules;
 use App\Helper;
+use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
+use App\User;
 use Illuminate\Console\Command;
 
 class CheckChargeResults extends Command
@@ -53,7 +56,7 @@ class CheckChargeResults extends Command
             ScheduleServer::TYPE_COMMODITY_STORAGE,
             ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
             ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
-            ScheduleServer::TYPE_BULK_STORAGE_BOX_ITEM,
+            ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
         ];
 
         $msg = "";
@@ -71,12 +74,50 @@ class CheckChargeResults extends Command
                 ->where("cs.schedule_symbol", $this->scheduleSymbol)
                 ->first();
 
-            $msg .= $type." 当前扣费情况 | schedules表执行扣费单位" . $scheduleResult->count. "， 计划总额".$scheduleResult->sum;
-            //$msg .= " \n details表完成扣费单位" . $detailsResult->count. "， 总额".$detailsResult->sum;
-            $msg .= " | details表完成扣费总额".$detailsResult->sum;
+            $chargeablesCount = ScheduleDealer::getAllChargeablesCount($type, $this->scheduleSymbol);
+            $scheduleDoneDiffCount = is_numeric($chargeablesCount) ? $chargeablesCount - $scheduleResult->count : '???';
+
+            $detailsSumDiffSchedule = $scheduleResult->sum - $detailsResult->sum;
+
+            $msg .= $type." 当前：\n"."schedules执行计划" . $scheduleResult->count. "，";
+            if (is_numeric($scheduleDoneDiffCount) && $scheduleDoneDiffCount == 0) {
+                $msg .= '和chargeables一致。';
+            }else if (is_numeric($scheduleDoneDiffCount)) {
+                $msg .= '比chargeables差了'.$scheduleDoneDiffCount.'。';
+            }else {
+                $msg  .= 'chargeables无法获取。';
+            }
+            $msg .= " | details完成总额".$detailsResult->sum . ", ";
+            if (is_numeric($detailsSumDiffSchedule) && $detailsSumDiffSchedule == 0) {
+                $msg .= '和schedules一致。';
+            }else if (is_numeric($detailsSumDiffSchedule)) {
+                $msg .= '比schedules差了'.$detailsSumDiffSchedule.'。';
+            }else {
+                $msg  .= 'schedules无法获取。';
+            }
+
             $msg .= "\n";
         }
         Helper::WriteLog('charge_schedule', $msg);
         ChargeScheduleNotify::sendInfo($msg);
+
+        $bulkItemNoBatchIds = [];
+        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch) as $_itemId)
+        {
+            try {
+                $boxItem = BulkStorageBoxItem::find($_itemId);
+                if ($boxItem->storage_batch_id) continue;
+                $user = User::find($boxItem->box->container->user_id);
+                if ($user && $user->state !== 'disabled') {
+                    Helper::writeLog('charge_schedule', 'check for suspicious id: bulk item no batch|'.$_itemId.'|'.$user->id);
+                    $bulkItemNoBatchIds[] = $_itemId;
+                }
+            }catch (\Exception $e) {
+                Helper::writeLog('charge_schedule', 'check for suspicious id error|'.$e->getMessage().'|'.$e->getFile().'|'.$e->getLine());
+            }
+        }
+        if (!empty($bulkItemNoBatchIds)) {
+            ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: '.json_encode($bulkItemNoBatchIds));
+        }
     }
  }

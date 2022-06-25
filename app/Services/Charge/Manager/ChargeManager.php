@@ -67,6 +67,20 @@ class ChargeManager
     const CHARGE_NAME_LIVE_UNLOADING = '当场卸柜费';
     const CHARGE_NAME_UNLOADING_BOXES = '卸柜箱数附加费';
     const CHARGE_NAME_UNLOADING_SKUS = '卸柜SKU附加费';
+
+    public static function countMoneyByDiscount($money, $discount, $precision = null)
+    {
+        if (!is_numeric($money)) throw new \Exception('money must be numeric. |'.$money);
+        $finalMoney = $money;
+        if (!is_null($discount) && is_numeric($discount)) {
+            $finalMoney = $money * $discount;
+        }
+        if (!is_null($precision) && is_int($precision)) {
+            $finalMoney = round($finalMoney, $precision);
+        }
+        return $finalMoney;
+    }
+
     public function __construct(ShippingOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
@@ -165,11 +179,11 @@ class ChargeManager
     public static function initAddtionChargeItem($addtionName, $addtionPrice, $addtionRemark)
     {
         if (in_array($addtionName, static::supportChargeNames())) {
-            throw new ChargeException("保留费用名不能作为附加费用名, 请检查并修改");
+            throw new LogicException("保留费用名不能作为附加费用名, 请检查并修改");
         }
 
         if (!$addtionName || !$addtionPrice) {
-            throw new ChargeException("附加费用名称和金额必须填写, 请检查并修改");
+            throw new LogicException("附加费用名称和金额必须填写, 请检查并修改");
         }
 
         return new AddtionChargeItem($addtionName, $addtionPrice, $addtionRemark);
@@ -435,37 +449,32 @@ class ChargeManager
             return $this->schedule->chargeItems();
         }
 
-        try {
-            if ($this->isPeriodically()) {
-                // 周期收费项数组，异步、多次执行计费
-                $chargeItems = $this->chargeItemsPeriodically();
-            } elseif ($this->isMutiple()) {
-                // 多性收费项数组，同步、多次执行计费
-                $chargeItems = $this->chargeItemsMutiple();
-            } else {
-                // 一次性收费项数组，同步、单次执行计费
-                $chargeItems = $this->chargeItemsAtOnce();
-            }
-
-            $chargeItems = $this->mergeAddtionPriceTable($chargeItems);
-
-            if (!$this->selectNames) {
-                return $chargeItems;
-            }
-
-            $res = [];
-
-            foreach ($chargeItems as $chargeItem) {
-                if (in_array($chargeItem->name(), $this->selectNames)) {
-                    $res[] = $chargeItem;
-                }
-            }
-
-            return $res;
-        } catch (ChargeException $e) {
-            \Log::info("生成计费表失败 " . get_class($this) . "," . $this->chargeable->id . ", {$e->getTraceAsString()}");
-            return [];
+        if ($this->isPeriodically()) {
+            // 周期收费项数组，异步、多次执行计费
+            $chargeItems = $this->chargeItemsPeriodically();
+        } elseif ($this->isMutiple()) {
+            // 多性收费项数组，同步、多次执行计费
+            $chargeItems = $this->chargeItemsMutiple();
+        } else {
+            // 一次性收费项数组，同步、单次执行计费
+            $chargeItems = $this->chargeItemsAtOnce();
         }
+
+        $chargeItems = $this->mergeAddtionPriceTable($chargeItems);
+
+        if (!$this->selectNames) {
+            return $chargeItems;
+        }
+
+        $res = [];
+
+        foreach ($chargeItems as $chargeItem) {
+            if (in_array($chargeItem->name(), $this->selectNames)) {
+                $res[] = $chargeItem;
+            }
+        }
+
+        return $res;
     }
 
     public function chargeItemsPeriodically()

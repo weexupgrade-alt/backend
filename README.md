@@ -19,7 +19,7 @@ Zipto 至美通 后端接口 2.0
 * 2 更新分支
 * 3 登录docker
    ```
-   docker login --username=taiguangyin@iannil registry.cn-shanghai.aliyuncs.com
+   docker login --username=xxxxxx@iannil registry.cn-shanghai.aliyuncs.com
     ```
 * 4 构建镜像
     ```

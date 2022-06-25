@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Charge\BulkStorageBoxItemMakeSchedules;
 use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\CheckChargeResults;
@@ -35,10 +36,12 @@ use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
+use App\Console\Commands\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
+use App\Console\Commands\SyncOrdersLogisticsStatusV2;
 use App\Console\Commands\SyncOrdersMaBang;
 use App\Console\Commands\SyncOrdersWayfair;
 use App\Console\Commands\SyncProductsMabang;
@@ -90,7 +93,8 @@ class Kernel extends ConsoleKernel
         MakeSchedule::class,
         ScheduleDoCharge::class,
         CommodityStoragesMakeSchedules::class,
-        BulkStorageBoxItemMakeSchedules::class,
+        //BulkStorageBoxItemMakeSchedules::class,
+        BulkPutCommodityBatchMakeSchedules::class,
         BulkTransportStorageHistoryMakeSchedules::class,
         ReturnBulkStorageHistoryMakeSchedules::class,
         LockForSchedulesMaking::class,
@@ -120,6 +124,7 @@ class Kernel extends ConsoleKernel
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
         AddWIdToBatchOutboundOrders::class,
+        Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
@@ -133,6 +138,9 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\ProcessAliOrdersCharge::class,
 
         Commands\Fixtures\ReplaceOutboundTransportBoxes::class,
+        Commands\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutStorageBatch::class,
+        SyncOrdersLogisticsStatusV2::class,
+        MigrateLogisticsToNewTableCommand::class,
     ];
 
     /**
@@ -146,8 +154,8 @@ class Kernel extends ConsoleKernel
         $symbol = Carbon::now()->format('Y-m-d');
         //上大锁
         $scheduleRunTime = ScheduleServer::$separateTimePoint;
-        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(120)->format('H:i');
-        $scheduleRunTime3 = Carbon::parse($scheduleRunTime)->addSeconds(300)->format('H:i');
+        $scheduleRunTime2 = Carbon::parse($scheduleRunTime)->addSeconds(180)->format('H:i');
+        $scheduleRunTime3 = Carbon::parse($scheduleRunTime)->addSeconds(360)->format('H:i');
 
         $scheduleLockTime = Carbon::parse($scheduleRunTime)->subSeconds(60)->format('H:i');
         $scheduleLockDuration = 11460; //比三个小时更多一些
@@ -158,10 +166,10 @@ class Kernel extends ConsoleKernel
         $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=' . $scheduleLockDuration, "--lockType='Small'"])->dailyAt($scheduleLockTime)->onOneServer();
         $schedule->command(LockForSchedulesMaking::class, ['--lockSeconds=' . $scheduleLockDuration, "--lockType='Bulk'"])->dailyAt($scheduleLockTime)->onOneServer();
 
-        $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
-        $schedule->command(BulkStorageBoxItemMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
-        $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
-        $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
+        $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
+        $schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
+        $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
+        $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
 
         //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
         $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();

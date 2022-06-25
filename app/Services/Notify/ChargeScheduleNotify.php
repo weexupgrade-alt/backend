@@ -12,7 +12,7 @@ class ChargeScheduleNotify extends NotifyServer
         $msg = $type.' | 该类job分发完毕。计划应生成数:'.$recordsCount;
         if ($existedScheCount && $existedScheCount>0) $msg .= ' | 计划已存在数：'.$existedScheCount;
         $msg .= "\n 本次job分发数:".$jobCount;
-        if ($jobCount<$recordsCount) $msg .= ' | job失败数：'.($recordsCount-$jobCount);
+        if ($jobCount<$recordsCount) $msg .= ' | job失败(or跳过)数：'.($recordsCount-$jobCount);
         ChargeScheduleNotify::sendInfo($msg);
     }
 }

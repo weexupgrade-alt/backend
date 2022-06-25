@@ -28,7 +28,7 @@ class BulkStorageBoxItemManager extends ChargeManager
     private $bulkCommodity = null;
     public $newMessage = [];
 
-    public static function getAllChargeables($getCount = false)
+    public static function getAllChargeables()
     {
         $query = BulkStorageBoxItem::query()
             // ->where('next_paid_at', '<=', Carbon::now())
@@ -38,9 +38,9 @@ class BulkStorageBoxItemManager extends ChargeManager
                 return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
             });
 
-        if ($getCount) {
+        /*if ($getCount) {
             return $query->count();
-        }
+        }*/
 
         return $query->get();
     }
@@ -218,11 +218,11 @@ class BulkStorageBoxItemManager extends ChargeManager
         }
 
         $count = $this->chargeable->mounted_count;
-        $volume = $this->calcVolume($this->bulkCommodity->volume('m', 4), $count);
-        $charge = round(0.1 * $volume['totalVolume'], 2);
+        list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->bulkCommodity->volume('m', 4), $count);
+        $charge = round(0.1 * $totalVolume, 2);
 
         $this->newMessage[] = "旺季附加费{$charge}";
-        Helper::writeLog("bulk-storage-charge", "大宗：{$this->bulkCommodity->barCode}, 体积：{$volume['totalVolume']}, 数量:{$count}, 旺季附加费: {$charge}");
+        Helper::writeLog("bulk-storage-charge", "大宗：{$this->bulkCommodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 旺季附加费: {$charge}");
 
         return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
             'discount' => [

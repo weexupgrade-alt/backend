@@ -356,8 +356,9 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
 
+        $storageBatch = $box->getMeta('storageBatch');
+        $putOnAt = $storageBatch->put_at; //上架时间
         $storageBox = null;
-        $putOnAt = $box->getMeta("put_on_at") ? $box->getMeta("put_on_at") : Carbon::now(); //上架时间
 
         // 退仓占用的储位，同一个tracking可以继续往里填充货物（如异常货物上架时）
         // 往已有的箱子里装填货物
@@ -375,7 +376,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                         'commodity_type' => BulkCommodity::class,
                         'mounted_count' => $boxItem['count'],
                         'count' => $boxItem['count'],
-                        'put_on_at' => $putOnAt
                     ];
 
                     $currentItem = $storageBox->items()
@@ -388,7 +388,12 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $newItem['count'] += $currentItem->count;
                         $currentItem->update($newItem);
                     } else {
-                        $storageBox->items()->create($newItem);
+                        if (!$storageBatch->exists) $storageBatch->save();
+                        $newItem['storage_batch_id'] = $storageBatch->id;
+                        $newItem['put_on_at'] = $putOnAt;
+                        $createdBoxItem = $storageBox->items()->create($newItem);
+                        // 新建上架商品批次记录
+                        BulkWarehousesPutCommodityBatch::tryGenerate($storageBatch, $createdBoxItem);
                     }
                 }
             }
@@ -418,13 +423,17 @@ class BulkWarehouseStorage extends Model implements Auditable
             }
 
             foreach ($box->items() as $boxItem) {
-                $storageBox->items()->create([
+                if (!$storageBatch->exists) $storageBatch->save();
+                $createdBoxItem = $storageBox->items()->create([
                     'commodity_id' => $boxItem['commodity_id'],
                     'commodity_type' => BulkCommodity::class,
                     'mounted_count' => $boxItem['count'],
                     'count' => $boxItem['count'],
-                    'put_on_at' => $putOnAt
+                    'put_on_at' => $putOnAt,
+                    'storage_batch_id' => $storageBatch->id,
                 ]);
+                // 新建上架商品批次记录
+                BulkWarehousesPutCommodityBatch::tryGenerate($storageBatch, $createdBoxItem);
             }
         }
 
