@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Home;
 
 use App\Console\Commands\User\SendVerifyEmail;
 use App\EmailCode;
+use App\Helper;
 use App\SmsCode;
 use Illuminate\Http\Request;
 use Auth;
@@ -16,7 +17,12 @@ class AccountController extends BaseController
     {
         $this->validate($request, [
             'oldPassword' => 'required',
-            'password' => 'required|min:6|confirmed',
+            'password' => Helper::strongPasswordValidations([
+                'required',
+                'min:8',
+                'max:32',
+                'confirmed'
+            ]),
         ], [
             'oldPassword.required' => '旧密码字段必须填写'
         ]);

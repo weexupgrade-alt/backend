@@ -41,6 +41,30 @@ class ResetPasswordController extends Controller
         $this->middleware('guest');
     }
 
+    protected function passwordRules()
+    {
+        return Helper::strongPasswordValidations([
+            'required',
+            'min:8',
+            'max:32',
+            'confirmed'
+        ]);
+    }
+
+    /**
+     * Get the password reset validation rules.
+     *
+     * @return array
+     */
+    protected function rules()
+    {
+        return [
+            'token' => 'required',
+            'email' => 'required|email',
+            'password' => $this->passwordRules(),
+        ];
+    }
+
     public function resetByMobile(Request $request)
     {
         $this->validate($request, [
@@ -48,7 +72,7 @@ class ResetPasswordController extends Controller
             'mobile_country_code' => 'required|integer',
             'mobileCode' => 'required|integer',
             'userIdentifier' => 'required',
-            'password' => 'required|min:6|confirmed',
+            'password' => $this->passwordRules(),
         ], [
         ]);
         $data = $request->all();

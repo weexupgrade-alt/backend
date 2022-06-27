@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Helper;
 use App\Mail\UserRegister;
 use App\ShippingChannel;
 use App\SmsCode;
@@ -59,7 +60,12 @@ class RegisterController extends Controller
             'username' => 'required|max:255|unique:users',
             'email' => 'required|email|max:255|unique:users',
             'name' => 'required',
-            'password' => 'required|min:6|confirmed',
+            'password' => Helper::strongPasswordValidations([
+                'required',
+                'min:8',
+                'max:32',
+                'confirmed'
+            ]),
             'mobile' => 'required|numeric|unique:users',
             'sms_code' => ['required', 'integer']
         ]);
