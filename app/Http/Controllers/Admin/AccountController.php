@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helper;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
@@ -11,7 +12,12 @@ class AccountController extends Controller
     {
         $this->validate($request, [
             'oldPassword' => 'required',
-            'password' => 'required|min:6|confirmed',
+            'password' => Helper::strongPasswordValidations([
+                'required',
+                'min:8',
+                'max:32',
+                'confirmed'
+            ]),
         ], [
             'oldPassword.required' => '旧密码字段必须填写'
         ]);

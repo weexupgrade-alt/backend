@@ -92,7 +92,11 @@ class AdminUsersController extends BaseController
         $this->validate($request, [
             'name' => 'required',
             'username' => 'required|unique:admin_users',
-            'password' => 'required',
+            'password' => Helper::strongPasswordValidations([
+                'required',
+                'min:8',
+                'max:32',
+            ]),
             'role_id' => 'required'
         ]);
 
@@ -108,7 +112,11 @@ class AdminUsersController extends BaseController
         $this->validate($request, [
             'name' => 'required',
             'username' => 'required',
-            'role_id' => 'required'
+            'role_id' => 'required',
+            'password' => Helper::strongPasswordValidations([
+                'min:8',
+                'max:32',
+            ]),
         ]);
 
         $user = AdminUser::find($id);
