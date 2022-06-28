@@ -104,6 +104,10 @@ API_HOST=http://nginx:9999 # 9999 为 dispatch
 API_HOST=http://nginx:8888 # 9999 为 backend
 ```
 
+### xdebug 
+在 backend 的镜像：php74:base 中，已经加入了 xdebug , 默认配置已经弄好了，即：`xdebug.ini` 和 `error_reporting.ini`， 请根据需要自行调整。
+好像是监听在 9003 端口
+
 ### 想要只启动 backend 怎么办？ （不建议）
 b-version.yml 为之前的备份，启动一个最小的 backend 。
 包含了 nginx / php-fpm / postgres / redis ，满足系统的最小化启动需求
