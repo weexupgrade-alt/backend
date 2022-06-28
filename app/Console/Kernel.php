@@ -129,6 +129,7 @@ class Kernel extends ConsoleKernel
         FindBulkCommodityLog::class,
         AddWIdToBatchOutboundOrders::class,
         Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
+        Commands\Manuals\ScanStrongPw::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
