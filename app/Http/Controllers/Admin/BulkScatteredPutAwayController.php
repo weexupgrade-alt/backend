@@ -24,21 +24,14 @@ class BulkScatteredPutAwayController extends BaseController
     public function query(Request $request)
     {
         $barCode = $request->input('barCode', null);
-        $sku = $request->input('SKU', null);
         $warehouseId = $request->input('warehouseId', null);
         if (empty($warehouseId)) {
             return $this->response([], '请选择仓库', 422);
         }
-        if (empty($barCode) && empty($sku)) {
-            return $this->response([], '条码和SKU必填一个', 422);
+        if (empty($barCode)) {
+            return $this->response([], '请填写barCode', 422);
         }
-        $whereCommodity = [];
-        if ($barCode){
-            $whereCommodity['barCode'] = $barCode;
-        }
-        if ($sku){
-            $whereCommodity['SKU'] = $sku;
-        }
+        $whereCommodity = ['bar_code' => $barCode];
         //找到对应商品
         $commodities = BulkCommodity::where($whereCommodity)->get();
         if ($commodities->count() == 0) {
@@ -55,10 +48,11 @@ class BulkScatteredPutAwayController extends BaseController
             if ($item->container()->warehouse_id != $warehouseId){
                 return false;
             }
-            //只能上下架到非转运头程 或 小转大来源 的储位
+            //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
             return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY  ||
                 (in_array($item->container()->type,[BulkWarehouseStorage::TYPE_BOX,BulkWarehouseStorage::TYPE_TRUCK])
-                    && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY);
+                    && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
+                $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
         });
         if ($batches->count() == 0){
             return $this->response([], '没有符合条件的储位', 422);
@@ -96,6 +90,10 @@ class BulkScatteredPutAwayController extends BaseController
         }
         if (empty($container_id) || empty($commodity_id)){
             return $this->response([], '请传入储位及产品', 422);
+        }
+        //不能上架到退仓储位
+        if ($changeMethod == 'add' && BulkWarehouseStorage::find($container_id)->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY){
+            return $this->response([], '不能上架到退仓储位', 422);
         }
         if ($changeMethod == 'add') {
             return $this->add($commodity_id, $container_id, $count);
