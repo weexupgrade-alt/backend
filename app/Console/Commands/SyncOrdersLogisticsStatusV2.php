@@ -64,6 +64,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                         if (empty($result['status'])){ //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
                             $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
                             Helper::writeLog("tracking/{$company}_success", $message);
+                            $this->update_finished_9_month($order, $company);
                             continue;
                         }
 
@@ -82,12 +83,36 @@ class SyncOrdersLogisticsStatusV2 extends Command
                         $result_string = json_encode($result);
                         $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
                         Helper::writeLog("tracking/{$company}_fail", $message);
+                        $this->update_finished_9_month($order, $company);
                     }
                 } catch (\Exception $exception) {
                     $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
                     Helper::writeLog("tracking/{$company}_exception", $message);
+                    $this->update_finished_9_month($order, $company);
                 }
             }
         });
+    }
+
+    // 如果之前没获取过，并且是超过9个月了，那么更新为已送达状态
+    private function update_finished_9_month($order,$company){
+        if (strtotime($order->created_at) < strtotime('-9 months') && $order->delivery_info ==  null) {
+            //送达时间设置为订单创建时间的五天后
+            $date = date('Y-m-d', strtotime($order->created_at) + 5 * 24 * 60 * 60);
+            DB::table('outbound_orders')->where('id',$order->id)->update([
+                'delivery_info' => '送达',
+                'delivery_time' => $date,
+            ]);
+            OrderLogistics::create([
+                'orderable_id' => $order->id,
+                'orderable_type' => 'App\OutboundOrder',
+                'channel' => $company,
+                'channel_key' => $order->shipping_channel_key,
+                'status' => '送达',
+                'status_time' => $date,
+            ]);
+            $message = "$order->id, $order->created_at, $company,$order->shipping_channel_key, $order->tracking_no, 状态更新为送达";
+            Helper::writeLog('track_update_finished', $message);
+        }
     }
 }
