@@ -101,7 +101,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
             $date = date('Y-m-d', strtotime($order->created_at) + 5 * 24 * 60 * 60);
             DB::table('outbound_orders')->where('id',$order->id)->update([
                 'delivery_info' => '送达',
-                'delivery_time' => $date,
+                'delivered_time' => $date,
             ]);
             OrderLogistics::create([
                 'orderable_id' => $order->id,
