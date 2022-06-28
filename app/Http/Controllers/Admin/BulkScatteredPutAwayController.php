@@ -31,7 +31,7 @@ class BulkScatteredPutAwayController extends BaseController
         if (empty($barCode)) {
             return $this->response([], '请填写barCode', 422);
         }
-        $whereCommodity = ['bar_code' => $barCode];
+        $whereCommodity = ['barCode' => $barCode];
         //找到对应商品
         $commodities = BulkCommodity::where($whereCommodity)->get();
         if ($commodities->count() == 0) {
