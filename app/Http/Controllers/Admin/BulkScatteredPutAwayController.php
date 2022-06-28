@@ -17,6 +17,13 @@ use Illuminate\Http\Request;
  */
 class BulkScatteredPutAwayController extends BaseController
 {
+
+    private $container_source = [
+        BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => '退仓',
+        BulkWarehouseStorage::SOURCE_FROM_COMMODITY => '小转大',
+        BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY => '头程入库',
+    ];
+
     /**
      * @param Request $request
      * 查询
@@ -67,6 +74,7 @@ class BulkScatteredPutAwayController extends BaseController
             }else{
                 $containers[$container_id] = $batch->box->container;
                 $containers[$container_id]['mounted_count'] = $batch->mounted_count;
+                $containers[$container_id]['source_chinese'] = $this->container_source[$batch->box->container->source];
             }
         }
         $data = [
