@@ -55,7 +55,16 @@ REDIS_PORT=6379
 **如果有报错：Target class [LocalSeeder] does not exist**, 解决办法： 先运行：`composer dump-autoload`，再执行：`php artisan db:seed --class=LocalSeeder`
 参考：https://stackoverflow.com/questions/26143315/laravel-5-artisan-seed-reflectionexception-class-songstableseeder-does-not-e
 
-10, 进入 dispatch_php 容器：`docker exec -it dispatch_php bash`，运行 `php artisan sync:backend`，把前一步的基础数据填充到 dispatch 中
+10, 还是在zipto_php容器中，初始化大宗储位。因为第9步中填充的数据不包括大宗储位，需要运行 artisan 脚本来填充，依次运行以下脚本：
+
+```
+php artisan init:warehouse --step=4 --save=1
+php artisan init:warehouse --step=5 --save=1
+php artisan init:warehouse --step=6 --save=1
+php artisan init:warehouse --step=7 --save=1
+```
+
+11, 进入 dispatch_php 容器：`docker exec -it dispatch_php bash`，运行 `php artisan sync:backend`，把前一步的基础数据填充到 dispatch 中
 
 ---
 以上完成后，就有了一个干净的环境了，初始化管理员及用户的账号密码在：database/seeds/LocalSeeder.php 中
