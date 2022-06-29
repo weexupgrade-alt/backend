@@ -130,7 +130,7 @@ class BulkScatteredPutAwayController extends BaseController
         if ($current_count < $count) {
             return $this->response([], "没有足够库存，当前库存:{$current_count} ", 422);
         }
-        \DB::transaction(function () use ($current_count, $container_id, $commodity_id, $box_items, $count) {
+        \DB::transaction(function () use ( $container_id, $commodity_id, $box_items, $count) {
             $container = $box_items->first()->container();
             $before_count = $this->beforeCount($commodity_id, $container->warehouse_id);
             try {
@@ -148,6 +148,17 @@ class BulkScatteredPutAwayController extends BaseController
 
                 $log = "储位:{$container_id},类型:{$container->type},来源:{$container->source},商品:{$commodity_id},下架数量{$count}";
                 Helper::writeLog('bulk-scatter', $log);
+
+                //如果都已经走完了，尝试释放 box
+                if ($box_items->sum('mounted_count') == 0) {
+                    $box_items->first()->box->tryRelease();
+
+                    //如果 container 里 box 都空了，释放 container
+                    if ($container->storageBoxes()->count() == 0) {
+                        $container->tryRelease();
+                    }
+                }
+
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
             }
