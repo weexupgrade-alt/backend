@@ -14,6 +14,9 @@
 - 5，backend 根据业务需要，可能会调用 dispatch 或 user_panel 提供的接口
 
 ### 启动服务
+
+**以下步骤有先后顺序要求，请严格按顺序执行**
+
 1，laravel 项目常规操作：`clone 代码`；`cp .env.example .env`, 安装 composer 依赖。 Tip: 如果这里装不上或者有问题，可以在第4步启动容器后，进入 zipto_php 安装，容器里已经安装好了composer命令，以及代码目录和主机做好了映射。
 
 2, 给 .env 配置 dispatch 及 user_panel 地址, 以及正确的数据库 和 Redis 地址：
@@ -43,13 +46,25 @@ REDIS_PORT=6379
 
 6，进入 dispatch_php 容器：`docker exec -it dispatch_php bash`，运行 `php artisan migrate`，初始化表结构
 
-7，因为 user_panel 不会自动创建数据库，需要连接一下 postgres 数据库，手动创建一个名为 `user_panel` 的数据库： `create database user_panel;`
+7，因为 user_panel 不会自动创建数据库，需要连接一下 postgres 数据库(zipto_db容器)，手动创建一个名为 `user_panel` 的数据库： `create database user_panel;`
 
-8，关闭所有容器，再重新启动，user_panel 会自动运行迁移文件
+8，关闭所有容器，再重新启动，user_panel 会自动运行迁移文件，创建表结构
 
-9, 进入 zipto_php 容器：`docker exec -it zipto_php bash`，填充基础数据：`php artisan db:seed --class=LocalSeeder`
+9, **先确认 user_panel 数据库，已经有表结构了**，然后进入 zipto_php 容器：`docker exec -it zipto_php bash`，填充基础数据：`php artisan db:seed --class=LocalSeeder`
 
-10, 进入 dispatch_php 容器：`docker exec -it dispatch bash`，运行 `php artisan sync:backend`，把前一步的基础数据填充到 dispatch 中
+**如果有报错：Target class [LocalSeeder] does not exist**, 解决办法： 先运行：`composer dump-autoload`，再执行：`php artisan db:seed --class=LocalSeeder`
+参考：https://stackoverflow.com/questions/26143315/laravel-5-artisan-seed-reflectionexception-class-songstableseeder-does-not-e
+
+10, 还是在zipto_php容器中，初始化大宗储位。因为第9步中填充的数据不包括大宗储位，需要运行 artisan 脚本来填充，依次运行以下脚本：
+
+```
+php artisan init:warehouse --step=4 --save=1
+php artisan init:warehouse --step=5 --save=1
+php artisan init:warehouse --step=6 --save=1
+php artisan init:warehouse --step=7 --save=1
+```
+
+11, 进入 dispatch_php 容器：`docker exec -it dispatch_php bash`，运行 `php artisan sync:backend`，把前一步的基础数据填充到 dispatch 中
 
 ---
 以上完成后，就有了一个干净的环境了，初始化管理员及用户的账号密码在：database/seeds/LocalSeeder.php 中
@@ -88,6 +103,10 @@ http://localhost:8888 #backend
 API_HOST=http://nginx:9999 # 9999 为 dispatch
 API_HOST=http://nginx:8888 # 9999 为 backend
 ```
+
+### xdebug 
+在 backend 的镜像：php74:base 中，已经加入了 xdebug , 默认配置已经弄好了，即：`xdebug.ini` 和 `error_reporting.ini`， 请根据需要自行调整。
+好像是监听在 9003 端口
 
 ### 想要只启动 backend 怎么办？ （不建议）
 b-version.yml 为之前的备份，启动一个最小的 backend 。

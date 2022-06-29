@@ -56,12 +56,10 @@ services:
     volumes:
       - "$DATA_DIR/dispatch_log:/var/www/dispatch/storage/logs:rw"
       - dispatch_public:/var/www/dispatch/public
-#    entrypoint: "sleep 10 && php artisan sync:backend"
 
   # backend 项目
   backend:
-    #    image: iannil/zipto:latest
-    image: wuhuaji/php-fpm
+    image: registry.cn-shanghai.aliyuncs.com/iannil/php74:base_with_xdebug
     depends_on:
       - db
       - redis
@@ -77,6 +75,8 @@ services:
       - "9000:9000"
     volumes:
       - ../:/www/zipto:cached
+      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
     working_dir: /www/zipto
 
   # user_panel 项目
