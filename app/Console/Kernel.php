@@ -130,6 +130,7 @@ class Kernel extends ConsoleKernel
         AddWIdToBatchOutboundOrders::class,
         Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
         Commands\Manuals\ScanStrongPw::class,
+        Commands\Manuals\EmailForStrongPw::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
