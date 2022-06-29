@@ -25,7 +25,6 @@ class ScatteredPutAwayController extends BaseController
                     $query->where('warehouse_id', $warehouseId);
                 },
             ])
-                ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                 ->where('barCode', $barCode)
                 ->whereHas('warehouses', function ($q) use ($warehouseId) {
                     $q->where('warehouse_id', $warehouseId);
