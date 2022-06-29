@@ -75,8 +75,8 @@ services:
       - "9000:9000"
     volumes:
       - ../:/www/zipto:cached
-      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
-      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
+#      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+#      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
     working_dir: /www/zipto
 
   # user_panel 项目
@@ -130,6 +130,8 @@ services:
     ports:
       - "6379:6379"
     command: redis-server --appendonly yes
+    volumes:
+      - "$DATA_DIR/redis:/data"
 
 volumes:
   dispatch_public:
