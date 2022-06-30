@@ -15,7 +15,7 @@ RUN cd /tmp/yarn-install && yarn run production
 WORKDIR /var/www/webapp
 COPY . /var/www/webapp
 RUN chown -R composer_user /var/www/webapp  \
-    && cd . /var/www/webapp  \
+    && cd /var/www/webapp  \
     && su composer_user -c 'composer install && composer run-script post-install-cmd'
 
 RUN chmod +x /var/www/webapp/bin/supervisord_0.6.3_linux_amd64 \
