@@ -102,6 +102,7 @@ class AdminUsersController extends BaseController
 
         $user = new AdminUser($request->all());
         $user->password = Hash::make($request->input('password'));
+        $user->password_verify = 1;
         $user->save();
 
         return $this->response();
@@ -123,6 +124,7 @@ class AdminUsersController extends BaseController
 
         if ($request->input('password')) {
             $user->password = Hash::make($request->input('password'));
+            $user->password_verify = 1;
         }
 
         $user->update($request->only(['name', 'username', 'role_id', 'default_warehouse']));

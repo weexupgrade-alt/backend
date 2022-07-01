@@ -32,6 +32,7 @@ class AccountController extends Controller
         }
 
         $user->password = \Hash::make($password);
+        $user->password_verify = 1;
         $user->save();
 
         return $this->response();

@@ -115,6 +115,8 @@ class ScanStrongPw extends Command
                 ]);
                 if ($validator->fails()) {
                     $matchData[$adminUser->id]['fails'] = true;
+                    $adminUser->password_verify = 0;
+                    $adminUser->save();
                 }
             }
 
