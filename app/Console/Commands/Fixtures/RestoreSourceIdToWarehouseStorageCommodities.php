@@ -53,6 +53,7 @@ class RestoreSourceIdToWarehouseStorageCommodities extends Command
         $c =WarehousesStorageCommodity::query()
             ->whereNotNull('remark')
             ->whereNull('source_id')
+            ->whereIn('source', ['warehouse-entry', 'return-order'])
             //->offset($offset)
             ->limit($limit)
             ->orderBy('created_at', 'desc')
