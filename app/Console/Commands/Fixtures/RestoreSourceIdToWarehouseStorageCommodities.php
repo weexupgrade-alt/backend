@@ -87,7 +87,7 @@ class RestoreSourceIdToWarehouseStorageCommodities extends Command
     }
 
     protected function doByEntry(WarehousesStorageCommodity $model) {
-        $sourceQuery = WarehouseEntry::query()->where('entryId', $model->remark);
+        $sourceQuery = WarehouseEntry::withTrashed()->where('entryId', $model->remark);
         if ($sourceQuery->count() !== 1) throw new \Exception('warehouse Entry count not equal 1:'.$model->remark);
         $sourceModel = $sourceQuery->first();
 
@@ -96,7 +96,7 @@ class RestoreSourceIdToWarehouseStorageCommodities extends Command
     }
 
     protected function doByReturnOrder(WarehousesStorageCommodity $model) {
-        $sourceQuery = ReturnOrder::query()->where('orderId', $model->remark);
+        $sourceQuery = ReturnOrder::withTrashed()->where('orderId', $model->remark);
         if ($sourceQuery->count() !== 1) throw new \Exception('return Order count not equal 1:'.$model->remark);
         $sourceModel = $sourceQuery->first();
 
