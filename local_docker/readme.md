@@ -104,9 +104,15 @@ API_HOST=http://nginx:9999 # 9999 为 dispatch
 API_HOST=http://nginx:8888 # 9999 为 backend
 ```
 
-### xdebug 
-在 backend 的镜像：php74:base 中，已经加入了 xdebug , 默认配置已经弄好了，即：`xdebug.ini` 和 `error_reporting.ini`， 请根据需要自行调整。
-好像是监听在 9003 端口
+### 其他配置调整
+#### 1，xdebug 
+在 backend 的镜像：php74:base 中，已经加入了 xdebug , 默认配置已经弄好了，即：`xdebug.ini` 和 `error_reporting.ini`， 监听在9003端口，请根据需要自行调整。
+
+#### 2，php.ini
+php.ini 已经映射出来，如果要调整 php 的行为，也可以直接编辑当前目录下的 php.ini 文件，重启容器即可
+
+#### 3，性能问题
+如果全部启动容器后，碰到卡顿、容器异常关闭、进程重启等情况，可能是由于docker的资源限制，导致容器没有足够资源去运行。可以调整 docker 配置，把容器的资源限制调大，重启容器再看。
 
 ### 想要只启动 backend 怎么办？ （不建议）
 b-version.yml 为之前的备份，启动一个最小的 backend 。
