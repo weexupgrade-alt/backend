@@ -199,6 +199,22 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->items->sum('mounted_count');
     }
 
+    /**
+     * 获取首次上架时间
+     * @return void
+     */
+    public function getFirstPutOnTime($id){
+        $info = WarehousesStorageCommodity::query()->where("source","warehouse-entry")
+            ->where("source_id",$id)
+            ->orderBy("put_on_at","asc")
+            ->first();
+        if($info){
+            return $info->put_on_at;
+        }else{
+            return null;
+        }
+    }
+
     protected function getBackendTaskMark($reload = false)
     {
         if (!isset($this->backendTaskMarkLoaded) || $reload) {
@@ -385,7 +401,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
                 // 库存变更
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id]));
+                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id'=>$this->id]));
                 $manager->setMeta($this->entryId);
                 $manager->doInventory();
 
