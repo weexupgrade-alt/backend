@@ -83,7 +83,11 @@ class Handler extends ExceptionHandler
         if ($exception instanceof TokenMismatchException) {
             return redirect($request->fullUrl())->with('csrf_error', "Oops! Seems you couldn't submit form for a long time. Please try again.");
         } elseif ($exception instanceof \Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException) {
-            return redirect(Helper::frontendUrl());
+            return $request->expectsJson() ?
+            response()->json([
+                'message' => $exception->getMessage(),
+                'code' => $exception->getCode(),
+            ], 401) : redirect(Helper::frontendUrl());
         }
 
         return parent::render($request, $exception);
