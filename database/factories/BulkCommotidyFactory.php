@@ -61,7 +61,6 @@ $factory->define(BulkCommodity::class, function (Faker $faker) {
         'url' => "",
         'category_id' => $faker->randomElement(config('commodity_categories'))['id'],
         'sorting_count' => $faker->randomNumber(),
-        'storage_count' => $faker->randomNumber(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
         'lower_than' => $faker->randomNumber(),

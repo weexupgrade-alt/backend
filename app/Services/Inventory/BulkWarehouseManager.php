@@ -34,21 +34,13 @@ class BulkWarehouseManager
             $warehouseId = $this->bulkWarehouseBox->warehouseId();
 
             // 库存数变更
-            // 大宗产品StorageCount数增减
+            // 大宗产品warehouse total mounted count数增减
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
                 $count = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
+                $warehouse = $commodity->commodityWarehouse($warehouseId, true);
 
-                $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
-
-                if (!$warehouse) {
-                    throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
-                        'warehouseId' => $warehouseId,
-                        'commodityId' => $commodity->id
-                    ]));
-                }
-
-                $beforeCount = $warehouse->storage_count ?? 0;
+                $beforeCount = $warehouse->total_mounted_count ?? 0;
                 $afterCount = $beforeCount + $count;
 
                 $this->changedCount[] = [
@@ -60,10 +52,10 @@ class BulkWarehouseManager
                     'count' => $count,
                 ];
 
-                $warehouse->storage_count = $afterCount;
+                $warehouse->total_mounted_count = $afterCount;
 
                 if (!$warehouse->save()) {
-                    throw new InventoryException('StorageCount保存失败');
+                    throw new InventoryException('Warehouse TotalMountedCount 保存失败');
                 }
 
                 $saved = $saved && true;
@@ -85,15 +77,10 @@ class BulkWarehouseManager
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
                 $count = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
-
-                $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
-
-                if (!$warehouse) {
-                    throw new InventoryException("仓库{$warehouseId}未找到产品{$commodity->id}");
-                }
+                $warehouse = $commodity->commodityWarehouse($warehouseId, true);
 
                 // 库存数变更
-                $beforeCount = $warehouse->storage_count ?? 0;
+                $beforeCount = $warehouse->total_mounted_count ?? 0;
                 \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
                 $afterCount = $beforeCount - $count;
 
@@ -106,22 +93,22 @@ class BulkWarehouseManager
                     'count' => $count,
                 ];
 
-                $warehouse->storage_count = $afterCount;
+                $warehouse->total_mounted_count = $afterCount;
 
                 if (!$warehouse->save()) {
-                    throw new InventoryException('StorageCount保存失败');
+                    throw new InventoryException('Warehouse TotalMountedCount 保存失败');
                 }
 
                 // 储位数变更
-                $warehouseStorageCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+                $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
                 // 该产品在退仓储位中占据的库存数为0
-                if ($warehouseStorageCount <= 0) {
+                if ($warehouseMountedCount <= 0) {
                     continue;
                 }
 
                 // 需要扣减的库存数和退仓储位中的库存数 取小的进行扣减
-                if ($count > $warehouseStorageCount) {
-                    $deduceCount = $warehouseStorageCount;
+                if ($count > $warehouseMountedCount) {
+                    $deduceCount = $warehouseMountedCount;
                 } else {
                     $deduceCount = $count;
                 }

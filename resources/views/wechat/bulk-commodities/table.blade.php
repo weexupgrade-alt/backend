@@ -8,7 +8,6 @@
             <th>{{ __('commodities.english-name') }}</th>
             <th>{{ __('commodities.chinese-name') }}</th>
             <th>{{ __('commodities.status')}}</th>
-            <th>{{ __('attributes.storage count')}}</th>
         </tr>
         </thead>
         <tbody>
@@ -33,7 +32,6 @@
                 <td>{{ $item->declareChineseName }}</td>
                 <td>{{ $item->declareEnglishName }}</td>
                 <td>{{ __('states.' . $item->state) }}</td>
-                <td>{{ $item->storage_count }}</td>
 
 
             </tr>

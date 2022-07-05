@@ -118,7 +118,7 @@ trait AdminCommoditiesController
         return $this->response($commodity);
     }
 
-    public function update($id, Request $request)
+    /*public function update($id, Request $request)
     {
         $commodity = $this->findResourceById($id);
         $modelName = $this->getResourceModelName();
@@ -162,7 +162,7 @@ trait AdminCommoditiesController
                     ->where('warehouse_id', $warehouseId)
                     ->lockForUpdate()
                     ->first();
-                $warehouse->storage_count = $newStorageCount;
+                $warehouse->total_mounted_count = $newStorageCount;
                 $warehouse->save();
             }
 
@@ -176,5 +176,5 @@ trait AdminCommoditiesController
         }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
-    }
+    }*/
 }

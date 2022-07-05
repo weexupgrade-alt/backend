@@ -114,10 +114,10 @@ class ReturnPlanEntryStoragesController extends BaseController
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
                     $beforeCount = $commodity->warehouseMountedCount($warehouseId);
-                    $afterCount = $commodity->warehouseMountedCount($warehouseId) - $item->mounted_count;
+                    $afterCount = $beforeCount - $item->mounted_count;
 
                     if ($afterCount < 0) {
-                        throw new LogicException("mounted count greater than storage count.");
+                        throw new LogicException("mounted count greater than warehouse total mounted count.");
                     }
 
                     $meta = [
@@ -150,7 +150,7 @@ class ReturnPlanEntryStoragesController extends BaseController
 
                     $container->logs()->save(ModelLog::build($params));
 
-                    $commodity->deduceStorage($item->mounted_count, $warehouseId, [], false);
+                    $commodity->deduceWarehouseMountedCount($item->mounted_count, $warehouseId, [], false);
 
                     $item->delete();
                 }

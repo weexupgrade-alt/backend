@@ -201,22 +201,20 @@ class CommoditiesController extends BaseController
             }
 
             try {
-                $commodity->deduceStorage($count, $warehouseId, ['change-type' => 'discard'], false);
-
-                $warehouseStorageCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+                $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
 
                 $deduceCount = 0;
-                if ($warehouseStorageCount > 0) {
+                if ($warehouseMountedCount > 0) {
 
                     $deduceCount = $count;
-                    if ($deduceCount > $warehouseStorageCount) {
-                        $deduceCount = $warehouseStorageCount;
+                    if ($deduceCount > $warehouseMountedCount) {
+                        $deduceCount = $warehouseMountedCount;
                     }
 
                     BulkCommodity::discard($commodity->id, $warehouseId, $deduceCount);
                 }
 
-                if ($count > $deduceCount) {
+                if ($count > $deduceCount) { 
                     BulkCommodityDiscardRecord::create([
                         'entry_id' => BulkCommodityDiscardRecord::createEntryId($commodity->user_id),
                         'user_id' => $commodity->user_id,
