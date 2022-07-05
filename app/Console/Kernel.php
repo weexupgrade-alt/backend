@@ -125,7 +125,6 @@ class Kernel extends ConsoleKernel
         FindBulkCommodityLog::class,
         AddWIdToBatchOutboundOrders::class,
         Commands\Manuals\MountedCount\ScanStorageCountDiff::class,
-        Commands\Manuals\MountedCount\ScanStorageCountDiff2::class,
         Commands\Manuals\MountedCount\OutputStorageCountDiff::class,
         Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
 

@@ -132,28 +132,23 @@ class ScanStorageCountDiff extends Command
                 $_wKey = $_warehouse->code;
                 $retRow['warehouses'][$_wKey] = [];
                 if (!isset($c[$_wKey])) {
-                    $retRow['warehouses'][$_wKey]['mounted_count'] = null;
-                    $retRow['warehouses'][$_wKey]['storage_count'] = null;
+                    $retRow['warehouses'][$_wKey]['mounted_count'] = 0;
+                    $retRow['warehouses'][$_wKey]['storage_count'] = 0;
                 }else {
                     if (!isset($c[$_wKey]['itemMountedCount'])) {
-                        $retRow['warehouses'][$_wKey]['mounted_count'] = null;
+                        $retRow['warehouses'][$_wKey]['mounted_count'] = 0;
                     }else {
                         $retRow['warehouses'][$_wKey]['mounted_count'] = $c[$_wKey]['itemMountedCount'];
                     }
                     if (!isset($c[$_wKey]['storageCount'])) {
-                        $retRow['warehouses'][$_wKey]['storage_count'] = null;
+                        $retRow['warehouses'][$_wKey]['storage_count'] = 0;
                     }else {
                         $retRow['warehouses'][$_wKey]['storage_count'] = $c[$_wKey]['storageCount'];
                     }
                 }
 
                 if ($retRow['warehouses'][$_wKey]['mounted_count'] !== $retRow['warehouses'][$_wKey]['storage_count']) {
-                    if ($retRow['warehouses'][$_wKey]['mounted_count'] === 0
-                        && is_null($retRow['warehouses'][$_wKey]['storage_count'])) {
-                        $_diffByWarehouses[$_wKey] = true;
-                    } else if ($retRow['warehouses'][$_wKey]['mounted_count'] || $retRow['warehouses'][$_wKey]['storage_count']) {
-                        $_diffByWarehouses[$_wKey] = true;
-                    }
+                    $_diffByWarehouses[$_wKey] = true;
                 }
             }
 

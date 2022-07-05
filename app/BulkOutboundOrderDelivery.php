@@ -130,7 +130,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
             // 指定仓库产品 StorageCount小于BulkOutboundOrderDeliveryItem需求数量
             if (
-                $commodity->storageCountByWarehouseId($warehouseId) <
+                $commodity->warehouseMountedCount($warehouseId) <
                 $item->count
             ) {
                 return true;

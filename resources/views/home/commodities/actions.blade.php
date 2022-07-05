@@ -19,7 +19,7 @@
 @endif
 
 @if(\Auth::user()->can_use_bulk_service && $className == \App\BulkCommodity::class)
-    <button class="ivu-btn ivu-btn-error ivu-btn-small discard-bulk-commodity" href="{{ route('bulk.commodities.discard', $item->id) }}" data-barcode="{{ $item->barCode }}" data-storage-count="{{ $item->storageCountByWarehouseId($warehouseId) }}" data-size="{{ $item->width + $item->height + $item->length }}" data-weight="{{ $item->weight }}" data-hasBattery="{{ $item->hasBattery }}">{{__('commodities.discard')}}</button>
+    <button class="ivu-btn ivu-btn-error ivu-btn-small discard-bulk-commodity" href="{{ route('bulk.commodities.discard', $item->id) }}" data-barcode="{{ $item->barCode }}" data-storage-count="{{ $item->warehouseMountedCount($warehouseId) }}" data-size="{{ $item->width + $item->height + $item->length }}" data-weight="{{ $item->weight }}" data-hasBattery="{{ $item->hasBattery }}">{{__('commodities.discard')}}</button>
 @endif
 
 @if(app('permission_guard')->can($className::permissionNameOfAction('destroy')) && $item->state == 'enabled' )

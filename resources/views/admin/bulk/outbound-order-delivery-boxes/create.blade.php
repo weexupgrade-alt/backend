@@ -37,7 +37,7 @@
                                     <td>{{ $item->count }}</td>
                                     <td>{{ $item->commodity->barCode }}</td>
                                     <td>{{ $item->new_barcode }}</td>
-                                    <td>{{ $item->commodity->storageCountByWarehouseId($order->warehouse_id) }}</td>
+                                    <td>{{ $item->commodity->warehouseMountedCount($order->warehouse_id) }}</td>
                                     <td>
                                         @foreach($item->commodity->storageItems as $storageItem)
                                             @if ($storageItem->count > 0)

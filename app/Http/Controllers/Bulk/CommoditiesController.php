@@ -45,7 +45,7 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
         }
 
-        $commodityTotalCount = $bulkCommodity->storageCountByWarehouseId($warehouseId);
+        $commodityTotalCount = $bulkCommodity->warehouseMountedCount($warehouseId);
         if ($changeCount > $commodityTotalCount) {
             return $this->response([], '转换失败 数量不足 库存数量为' . $commodityTotalCount, 400);
         }
@@ -185,7 +185,7 @@ class CommoditiesController extends BaseController
         $count = $request->get('count', 0);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        if ($count > $commodity->storageCountByWarehouseId($warehouseId)) {
+        if ($count > $commodity->warehouseMountedCount($warehouseId)) {
             return $this->response([], '商品库存不足', 400);
         }
 
@@ -203,7 +203,7 @@ class CommoditiesController extends BaseController
             try {
                 $commodity->deduceStorage($count, $warehouseId, ['change-type' => 'discard'], false);
 
-                $warehouseStorageCount = $commodity->warehouseStorageCount($warehouseId);
+                $warehouseStorageCount = $commodity->warehouseMountedCountRealTime($warehouseId);
 
                 $deduceCount = 0;
                 if ($warehouseStorageCount > 0) {

@@ -99,7 +99,7 @@ class EmptyBulkCommodityStorage extends Command
                                 continue;
                             }
 
-                            $w->storage_count = 0;
+                            $w->total_mounted_count = 0;
                             $w->save();
                         }
                     }

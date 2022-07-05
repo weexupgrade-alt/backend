@@ -11,7 +11,7 @@ use App\Warehouse;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
-class ScanStorageCountDiff2 extends Command
+class ScanStorageCountDiff3 extends Command
 {
     const KEY_RESULT = 'ScanStorageCountDiff';
     const LOG = 'scan_storage_count_diff';
@@ -21,7 +21,7 @@ class ScanStorageCountDiff2 extends Command
      *
      * @var string
      */
-    protected $signature = 'scan:StorageCountDiff2';
+    protected $signature = 'scan:StorageCountDiff3';
 
     /**
      * The console command description.
@@ -132,23 +132,28 @@ class ScanStorageCountDiff2 extends Command
                 $_wKey = $_warehouse->code;
                 $retRow['warehouses'][$_wKey] = [];
                 if (!isset($c[$_wKey])) {
-                    $retRow['warehouses'][$_wKey]['mounted_count'] = 0;
-                    $retRow['warehouses'][$_wKey]['storage_count'] = 0;
+                    $retRow['warehouses'][$_wKey]['mounted_count'] = null;
+                    $retRow['warehouses'][$_wKey]['storage_count'] = null;
                 }else {
                     if (!isset($c[$_wKey]['itemMountedCount'])) {
-                        $retRow['warehouses'][$_wKey]['mounted_count'] = 0;
+                        $retRow['warehouses'][$_wKey]['mounted_count'] = null;
                     }else {
                         $retRow['warehouses'][$_wKey]['mounted_count'] = $c[$_wKey]['itemMountedCount'];
                     }
                     if (!isset($c[$_wKey]['storageCount'])) {
-                        $retRow['warehouses'][$_wKey]['storage_count'] = 0;
+                        $retRow['warehouses'][$_wKey]['storage_count'] = null;
                     }else {
                         $retRow['warehouses'][$_wKey]['storage_count'] = $c[$_wKey]['storageCount'];
                     }
                 }
 
                 if ($retRow['warehouses'][$_wKey]['mounted_count'] !== $retRow['warehouses'][$_wKey]['storage_count']) {
-                    $_diffByWarehouses[$_wKey] = true;
+                    if ($retRow['warehouses'][$_wKey]['mounted_count'] === 0
+                        && is_null($retRow['warehouses'][$_wKey]['storage_count'])) {
+                        $_diffByWarehouses[$_wKey] = true;
+                    } else if ($retRow['warehouses'][$_wKey]['mounted_count'] || $retRow['warehouses'][$_wKey]['storage_count']) {
+                        $_diffByWarehouses[$_wKey] = true;
+                    }
                 }
             }
 

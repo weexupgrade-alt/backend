@@ -113,8 +113,8 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
-                    $beforeCount = $commodity->storageCountByWarehouseId($warehouseId);
-                    $afterCount = $commodity->storageCountByWarehouseId($warehouseId) - $item->mounted_count;
+                    $beforeCount = $commodity->warehouseMountedCount($warehouseId);
+                    $afterCount = $commodity->warehouseMountedCount($warehouseId) - $item->mounted_count;
 
                     if ($afterCount < 0) {
                         throw new LogicException("mounted count greater than storage count.");

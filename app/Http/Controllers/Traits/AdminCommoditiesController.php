@@ -47,10 +47,10 @@ trait AdminCommoditiesController
 
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
-            (select COALESCE(SUM(storage_count), 0) from bulk_commodity_warehouses
+            (select COALESCE(SUM(total_mounted_count), 0) from bulk_commodity_warehouses
             where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
             and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as storage_count"));
+            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count")); //TODO STC 要前端改名
         }
 
         $exportExcel = $request->input('exportExcel', false);
@@ -112,7 +112,7 @@ trait AdminCommoditiesController
 
         $commodity = $this->findResourceById($id);
         if ($this->getResourceModelName() == BulkCommodity::class) {
-            $commodity->storage_count = $commodity->storageCountByWarehouseId($warehouseId);
+            $commodity->total_mounted_count = $commodity->warehouseMountedCount($warehouseId);
         }
 
         return $this->response($commodity);

@@ -76,7 +76,7 @@ class BulkOutboundOrderManager extends InventoryManager
         $warehouseId = $this->order->warehouse_id;
         $isTransport = $this->order->is_transport;
 
-        $storageCount = $commodity->storageCountByWarehouseId($warehouseId);
+        $storageCount = $commodity->warehouseMountedCount($warehouseId);
         if ($this->inventoryChangeCount > $storageCount) {
             throw new InventoryException('发货信息' . ($deliveryIndex + 1) . '中SKU为 ' . $commodity->SKU . ' 的商品库存不足，现有 ' . $storageCount . ' 需求 ' . $this->inventoryChangeCount);
         }

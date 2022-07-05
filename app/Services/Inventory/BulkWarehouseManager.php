@@ -40,7 +40,6 @@ class BulkWarehouseManager
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
 
                 $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
-                //$warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
 
                 if (!$warehouse) {
                     throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
@@ -114,7 +113,7 @@ class BulkWarehouseManager
                 }
 
                 // 储位数变更
-                $warehouseStorageCount = $commodity->warehouseStorageCount($warehouseId);
+                $warehouseStorageCount = $commodity->warehouseMountedCountRealTime($warehouseId);
                 // 该产品在退仓储位中占据的库存数为0
                 if ($warehouseStorageCount <= 0) {
                     continue;
