@@ -50,6 +50,7 @@ use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
+use App\Console\Commands\BulkOutboundOrderDeliveryHistoryMigrate;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
@@ -125,6 +126,7 @@ class Kernel extends ConsoleKernel
         FindBulkCommodityLog::class,
         AddWIdToBatchOutboundOrders::class,
         Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
+        BulkOutboundOrderDeliveryHistoryMigrate::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
