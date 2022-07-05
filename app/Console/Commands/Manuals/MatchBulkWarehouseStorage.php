@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals;
 
 use App\BulkWarehouseEntry;
+use App\Exceptions\InventoryException;
 use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\CommodityWarehouse;
@@ -61,34 +62,36 @@ class MatchBulkWarehouseStorage extends Command
             $entryItems[$item->commodity_id] += $item->count;
         }
 
-        foreach ($entryItems as $commodityId => $count) {
-            $query = BulkStorageBoxItem::where('commodity_id', $commodityId)
-                ->whereHas('box', function ($query) use ($entryId) {
-                    return $query->where('tracking_no', 'bulk_warehouse_entry-' . $entryId);
-                })
-                ->orderBy('id', 'asc')
-                ->orderBy('mounted_count', 'desc');
-            $items = $query->get();
-            $leftCount = $count;
+        try {
+            foreach ($entryItems as $commodityId => $count) {
+                $query = BulkStorageBoxItem::where('commodity_id', $commodityId)
+                    ->whereHas('box', function ($query) use ($entryId) {
+                        return $query->where('tracking_no', 'bulk_warehouse_entry-' . $entryId);
+                    })
+                    ->orderBy('id', 'asc')
+                    ->orderBy('mounted_count', 'desc');
+                $items = $query->get();
+                $leftCount = $count;
 
-            foreach ($items as $item) {
-                $countQuery = clone $query;
-                $itemSum = $countQuery->sum('mounted_count');
+                foreach ($items as $item) {
+                    $countQuery = clone $query;
+                    $itemSum = $countQuery->sum('mounted_count');
 
-                if ($itemSum > $count) {
-                    $leftCount -= $item->mounted_count;
-                    $item->mounted_count = 0;
-                    $item->save();
+                    if ($itemSum > $count) {
+                        $leftCount -= $item->mounted_count;
+                        $item->mounted_count = 0;
+                        $item->save();
 
-                    $box = $item->box;
-                    $box->tryRelease();
+                        $box = $item->box;
+                        $box->tryRelease();
 
-                    $container = BulkWarehouseStorage::find($box->container_id);
-                    $container->tryRelease();
+                        $container = BulkWarehouseStorage::find($box->container_id);
+                        $container->tryRelease();
+                    }
                 }
             }
+        } finally {
+            AppServiceProvider::appBusinessEnd();
         }
-
-        AppServiceProvider::appBusinessEnd();
     }
 }

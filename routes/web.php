@@ -122,6 +122,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('home.warehouse-entries.change-state');
         Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'home']);
         Route::get('warehouse-entries/{id}/detail', 'WarehouseEntriesController@entryDetail')->name('home.warehouse-entries.detail');
+        Route::patch('warehouse-entries/{id}/update-before-shipping', 'WarehouseEntriesController@updateBeforeShipping')->name('home.warehouse-entries.update-before-shipping');
 
         Route::resource('direct-warehouse-entries', 'DirectWarehouseEntriesController', ['as' => 'home']);
 
@@ -151,6 +152,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 库存
         Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'home', 'only' => 'index']);
+        Route::get('warehouse-commodities/{id}/batch', 'WarehouseCommoditiesController@batch')->name('home.warehouse-commodities.batch');
 
         // 认证信息
         Route::get('certificate', 'CertificateController@index')->name('home.certificate.index');
@@ -193,6 +195,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::post('messages/read-all', 'MessagesController@readall')->name('home.messages.read-all');
         Route::resource('messages', 'MessagesController', ['as' => 'home']);
 
+        Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('home.backend-task.active-num');
         Route::resource('backend-task', 'BackendTaskController', ['as' => 'home']);
 
         Route::resource('warehouse-address', 'WarehouseAddressController', ['as' => 'home']);
@@ -286,9 +289,14 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('scattered-put-away', 'ScatteredPutAwayController@index')->name('admin.scattered-put-away.index');
     Route::patch('scattered-put-away/{id}', 'ScatteredPutAwayController@update')->name('admin.scattered-put-away.update');
 
+    // 大宗零星上下架
+    Route::get('bulk-scattered-query', 'BulkScatteredPutAwayController@query')->name('admin.bulk-scattered.query');
+    Route::post('bulk-scattered-change', 'BulkScatteredPutAwayController@change')->name('admin.bulk-scattered.change');
+
     // 库存
     Route::patch('/warehouse-commodities/{id}/transfer', 'WarehouseCommoditiesController@transfer')->name('admin.warehouse-commodities.transfer');
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);
+    Route::get('warehouse-commodities/{id}/batch', 'WarehouseCommoditiesController@batch')->name('admin.warehouse-commodities.batch');
 
     // 库存日志
     Route::get('inventory-logs', 'InventoryLogsController@index')->name('admin.inventory-logs.index');
@@ -385,10 +393,13 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('bulk-warehouse-entries', 'BulkWarehouseEntriesController', ['as' => 'admin']);
     Route::post('bulk-warehouse-entries/put-away', 'BulkWarehouseEntriesController@doPutAway')->name('admin.bulk-warehouse-entries.do-put-away');
     Route::any('bulk-warehouse-entries/{id}/items-check', 'BulkWarehouseEntriesController@itemsCheck')->name('admin.bulk-warehouse-entries.items-check');
+    Route::any('bulk-warehouse-entries/{id}/items-check', 'BulkWarehouseEntriesController@itemsCheck')->name('admin.bulk-warehouse-entries.items-check');
 
     // 上架
     // Route::patch('bulk-warehouse-entry-box-items/{id}', 'BulkWarehouseEntryBoxItemsController@putAway')->name('admin.bulk-warehouse-entry-box-items.put-away');
     Route::resource('bulk-warehouse-entry-box-items', 'BulkWarehouseEntryBoxItemsController', ['as' => 'admin', 'only' => 'show']);
+    // 大宗库存
+    Route::get('bulk-commodities-stock', 'BulkWarehouseEntriesController@warehouseCommodities')->name('admin.bulk-warehouse-commodities');
 
     // 大宗商品
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
@@ -420,6 +431,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('messages', 'MessagesController', ['as' => 'admin']);
     Route::delete('messages/destroy-storage/{type}/{planid}/{id}', 'MessagesController@destroyStorage')->name('admin.message.destroy-storage');
 
+    Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('admin.backend-task.active-num');
     Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin']);
 
     Route::resource('return-plan-entry-errors', 'ReturnPlanEntryErrorsController', ['as' => 'admin']);

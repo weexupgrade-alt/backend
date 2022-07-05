@@ -14,11 +14,11 @@ use LogicException;
 class WarehouseManager
 {
     // 库存上架
-    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null)
+    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
-        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark) {
+        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId) {
             $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count);
 
             $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id);
@@ -42,6 +42,10 @@ class WarehouseManager
             ]);
 
             $log->save();
+
+            $storageCommodity->remark = $remark;
+            $storageCommodity->source_id = $sourceId;
+            $storageCommodity->save();
 
             return $container;
         });

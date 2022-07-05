@@ -66,7 +66,6 @@ $factory->define(BulkCommodity::class, function (Faker $faker) {
         'updated_at' => Carbon::now(),
         'lower_than' => $faker->randomNumber(),
         'return_scan' => $faker->randomNumber(),
-        'warehouse_id' => 1,
         'user_id' => function () {
             return factory(User::class)->create()->id;
         },

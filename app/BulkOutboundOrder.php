@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\OrderLogistics;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
@@ -248,6 +249,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $this->createMachine($states, static::STATE_DRAFT, $events);
     }
+
+    public function logistics()
+    {
+        $this->morphMany(OrderLogistics::class,'order');
+    }
+
 
     public static function getOrderIdPrefix()
     {
@@ -1061,20 +1068,20 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
         krsort($packages); // 箱子体积按从大到小排序
 
-        foreach ($this->deliveries as $delivery) {
-            if ($delivery->isTruckChannel()) {
-                $boxes = $delivery->boxes;
-                foreach ($boxes as $box) {
-                    if ($box->packing_material_id > 0) {
-                        if ($box->packing_material_id == current($packages)) {
-                            $bigBox++;
-                        } else {
-                            $middleBox++;
-                        }
-                    }
-                }
-            }
-        }
+        // foreach ($this->deliveries as $delivery) {
+        //     if ($delivery->isTruckChannel()) {
+        //         $boxes = $delivery->boxes;
+        //         foreach ($boxes as $box) {
+        //             if ($box->packing_material_id > 0) {
+        //                 if ($box->packing_material_id == current($packages)) {
+        //                     $bigBox++;
+        //                 } else {
+        //                     $middleBox++;
+        //                 }
+        //             }
+        //         }
+        //     }
+        // }
 
         if ($bigBox == 0) {
             $trayCount = ceil($middleBox / 30);
@@ -1915,12 +1922,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return false;
     }
 
-    public function trackings($insertBr = false, $brCount = 2, $force = false, $forceInput = '')
+    public function trackings($insertBr = false, $brCount = 2, array $forceInputArr = null)
     {
         $s = [];
 
-        if ($force) {
-            $boxes = explode(",", $forceInput);
+        if (!is_null($forceInputArr)) {
+            $boxes = $forceInputArr;
         } else {
             $boxes = $this->deliveryBoxes();
         }

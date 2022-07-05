@@ -49,6 +49,22 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return BulkCommodity::query();
     }
 
+    /**
+     * 获取首次上架时间
+     * @return void
+     */
+    public function getFirstPutOnTime($id){
+        $info = BulkWarehousesPutStorageBatch::query()->where("source","bulk_warehouse_entry")
+            ->where("source_id",$id)
+            ->orderBy("put_at","asc")
+            ->first();
+        if($info){
+            return $info->put_at;
+        }else{
+            return null;
+        }
+    }
+
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
@@ -282,23 +298,39 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         \DB::transaction(function ()  use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport) {
             $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
 
-            foreach ($warehouseBoxCollect as $warehouseBox) {
-                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-                $manager->setMeta(["entry_no" => $this->entryId, 'entry_id' => $this->id]);
-                $manager->doInventory();
+            if (count($warehouseBoxCollect) > 0) {
+                //创建上架批次记录
+                $storageBatch = new BulkWarehousesPutStorageBatch();
+                $storageBatch->user_id = $warehouseBoxCollect[0]->userId();
+                $storageBatch->warehouse_id = $warehouseBoxCollect[0]->warehouseId();
+                //$storageBatch->type = $warehouseBoxCollect[0]->storageType();
+                $storageBatch->source = $warehouseBoxCollect[0]->sourceFrom();
+                $storageBatch->source_id = $this->id;
+                $storageBatch->put_at = Carbon::now();
+                $storageBatch->save();
 
-                $container = $manager->result;
+                foreach ($warehouseBoxCollect as $warehouseBox) {
+                    $warehouseBox->setMeta('storageBatch', $storageBatch);
+                    $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
+                    $manager->setMeta([
+                        "entry_no" => $this->entryId,
+                        'entry_id' => $this->id,
+                    ]);
+                    $manager->doInventory();
 
-                // TODO 卡车批次不打印label
-                if (!$isTruck) {
-                    $container->sort_image_url = $this->sortImageUrl(
-                        $warehouseBox->getMeta('key'),
-                        $warehouseBox->getMeta('box'),
-                        $container->container_id
-                    );
+                    $container = $manager->result;
+
+                    // TODO 卡车批次不打印label
+                    if (!$isTruck) {
+                        $container->sort_image_url = $this->sortImageUrl(
+                            $warehouseBox->getMeta('key'),
+                            $warehouseBox->getMeta('box'),
+                            $container->container_id
+                        );
+                    }
+
+                    $labels[] = $container;
                 }
-
-                $labels[] = $container;
             }
 
             // 保存货柜规格，执行扣费
@@ -355,8 +387,4 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         );
     }
 
-    public function getTotalItemsRealCountAttribute()
-    {
-        return $this->items->sum('mounted_count');
-    }
 }

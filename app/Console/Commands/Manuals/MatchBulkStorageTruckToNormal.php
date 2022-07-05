@@ -62,28 +62,31 @@ class MatchBulkStorageTruckToNormal extends Command
             }
         }
 
-        \DB::transaction(function () use ($boxes, $entry) {
-            foreach ($boxes as $box) {
-                foreach ($box->items as $item) {
-                    $this->line('Release truck storage...' . $item->id);
-                    $item->mounted_count = 0;
-                    $item->save();
+        try {
+            \DB::transaction(function () use ($boxes, $entry) {
+                foreach ($boxes as $box) {
+                    foreach ($box->items as $item) {
+                        $this->line('Release truck storage...' . $item->id);
+                        $item->mounted_count = 0;
+                        $item->save();
+                    }
+
+                    $box->tryRelease();
+                    $container = BulkWarehouseStorage::find($box->container_id);
+                    $container->tryRelease();
                 }
 
-                $box->tryRelease();
-                $container = BulkWarehouseStorage::find($box->container_id);
-                $container->tryRelease();
-            }
+                $this->line('Hold normal storage...');
+                // $warehouseBoxCollect = $entry->averageItemsToBoxes($entry->boxes->count(), false);
+                // foreach ($warehouseBoxCollect as $warehouseBox) {
+                //     $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
+                //     $manager->setMeta(["entryId" => $entry->entryId]);
+                //     $manager->doInventory();
+                // }
+            });
+        } finally {
+            AppServiceProvider::appBusinessEnd();
+        }
 
-            $this->line('Hold normal storage...');
-            // $warehouseBoxCollect = $entry->averageItemsToBoxes($entry->boxes->count(), false);
-            // foreach ($warehouseBoxCollect as $warehouseBox) {
-            //     $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-            //     $manager->setMeta(["entryId" => $entry->entryId]);
-            //     $manager->doInventory();
-            // }
-        });
-
-        AppServiceProvider::appBusinessEnd();
     }
 }

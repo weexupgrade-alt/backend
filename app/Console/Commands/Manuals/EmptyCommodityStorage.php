@@ -42,34 +42,38 @@ class EmptyCommodityStorage extends Command
     {
         $userIds = [];
 
-        foreach ($userIds as $userId) {
-            $warehouseIds = Warehouse::columnList('id');
-            if ($this->option('warehouseid') != 0) {
-                $warehouseIds = [$this->option('warehouseid')];
-            }
 
-            foreach ($warehouseIds as $warehouseId) {
-                $commodities = \App\Commodity::where('user_id', $userId)->get();
-                foreach ($commodities as $commodity) {
-                    $commodityId = $commodity->id;
-                    $storages = \App\WarehousesStorageCommodity::where('warehouse_id', $warehouseId)->where('commodity_id', $commodityId)->get();
-                    $this->line($commodityId . '[' . $warehouseId . ']' . ' find ' . count($storages) . '...');
+        try {
+            foreach ($userIds as $userId) {
+                $warehouseIds = Warehouse::columnList('id');
+                if ($this->option('warehouseid') != 0) {
+                    $warehouseIds = [$this->option('warehouseid')];
+                }
 
-                    foreach ($storages as $storage) {
-                        if ($this->option('save') == 1) {
-                            $storage->mounted_count = 0;
-                            $storage->save();
-                            $storage->tryRelease();
-                            $this->line(json_encode($storage) . ' released...');
+                foreach ($warehouseIds as $warehouseId) {
+                    $commodities = \App\Commodity::where('user_id', $userId)->get();
+                    foreach ($commodities as $commodity) {
+                        $commodityId = $commodity->id;
+                        $storages = \App\WarehousesStorageCommodity::where('warehouse_id', $warehouseId)->where('commodity_id', $commodityId)->get();
+                        $this->line($commodityId . '[' . $warehouseId . ']' . ' find ' . count($storages) . '...');
 
-                            $container = $storage->container;
-                            $container->tryRelease();
+                        foreach ($storages as $storage) {
+                            if ($this->option('save') == 1) {
+                                $this->line(json_encode($storage));
+                                $storage->mounted_count = 0;
+                                $storage->save();
+                                $storage->tryRelease();
+                                $this->line($storage->id . ' released...');
+
+                                $container = $storage->container;
+                                $container->tryRelease();
+                            }
                         }
                     }
                 }
             }
+        } finally {
+            AppServiceProvider::appBusinessEnd();
         }
-
-        AppServiceProvider::appBusinessEnd();
     }
 }

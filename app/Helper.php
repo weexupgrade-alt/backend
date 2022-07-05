@@ -278,9 +278,6 @@ class Helper
         return $messageContent;
     }
 
-    public static function sendMessageToUser($user, $template, $params = [])
-    {
-    }
 
     public static function writeLog($fileName, $message, $level = 200)
     {
@@ -289,7 +286,7 @@ class Helper
         }
 
         $log = new \Monolog\Logger($fileName);
-        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
+        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
         $log->addRecord($level, $message);
     }
 
@@ -413,5 +410,10 @@ class Helper
     public static function exceptionMsg($exception)
     {
         return str_limit($exception, 3000);
+    }
+
+    public static function exceptionSimpleMsg(\Exception $e)
+    {
+        return $e->getMessage() . ' | ' . $e->getCode() . ' | '. $e->getFile() . ' | ' . $e->getLine();
     }
 }
