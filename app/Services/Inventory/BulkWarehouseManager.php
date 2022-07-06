@@ -71,23 +71,17 @@ class BulkWarehouseManager
             $isTransport = $this->bulkWarehouseBox->isTransport();
 
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
-                $count = $boxItem['count'];
+                $deduceCount = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
 
                 // 储位数变更
                 $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
-                // 该产品在退仓储位中占据的库存数为0
-                if ($warehouseMountedCount <= 0) {
-                    continue;
+
+                // 需要扣减的库存数和实际储位中的库存数 不够就报错
+                if ($deduceCount > $warehouseMountedCount) {
+                    throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $deduceCount, 'totalCount' => $warehouseMountedCount]));
                 }
                 $beforeCount = $warehouseMountedCount;
-
-                // 需要扣减的库存数和退仓储位中的库存数 取小的进行扣减
-                if ($count > $warehouseMountedCount) {
-                    $deduceCount = $warehouseMountedCount;
-                } else {
-                    $deduceCount = $count;
-                }
 
                 // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
                 $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
@@ -109,7 +103,7 @@ class BulkWarehouseManager
                     'beforeCount' => $beforeCount,
                     'afterCount' => $beforeCount - $deduceCount,
                     'type' => InventoryLog::METHOD_OUTBOUND,
-                    'count' => $count,
+                    'count' => $deduceCount,
                 ];
 
                 $saved = $saved && true;
