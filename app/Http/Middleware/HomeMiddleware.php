@@ -30,6 +30,7 @@ class HomeMiddleware
         'home.account.confirmed-clause',
         'home.me',
         'home.bar',
+        'home.backend-task.active-num',
         'home.account.send-email-code',
         'home.account.change-email',
         'home.account.check-email-verify',

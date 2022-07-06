@@ -506,7 +506,14 @@ return [
                 'values' => [
                     'admin.return-plan-entry-storage'
                 ],
-            ]
+            ],
+            [
+                'name' => '大宗零星上下架',
+                'values' => [
+                    'admin.bulk-scattered.query',
+                    'admin.bulk-scattered.change'
+                ],
+            ],
         ],
     ],
     [

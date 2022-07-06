@@ -4,6 +4,7 @@ namespace App\Exceptions;
 
 use Exception;
 use Throwable;
+use App\Helper;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Session\TokenMismatchException;
@@ -22,6 +23,7 @@ class Handler extends ExceptionHandler
         \Illuminate\Database\Eloquent\ModelNotFoundException::class,
         \Illuminate\Session\TokenMismatchException::class,
         \Illuminate\Validation\ValidationException::class,
+        \Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException::class,
         LogicException::class,
         InventoryException::class,
     ];
@@ -80,6 +82,12 @@ class Handler extends ExceptionHandler
 
         if ($exception instanceof TokenMismatchException) {
             return redirect($request->fullUrl())->with('csrf_error', "Oops! Seems you couldn't submit form for a long time. Please try again.");
+        } elseif ($exception instanceof \Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException) {
+            return $request->expectsJson() ?
+            response()->json([
+                'message' => $exception->getMessage(),
+                'code' => $exception->getCode(),
+            ], 401) : redirect(Helper::frontendUrl());
         }
 
         return parent::render($request, $exception);

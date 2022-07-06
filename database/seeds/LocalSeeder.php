@@ -1,5 +1,6 @@
 <?php
 
+use App\Commodity;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
@@ -32,7 +33,6 @@ class LocalSeeder extends Seeder
             'type' => 'official',
             'gmt_offset' => 'gmt-6'
         ]);
-//
 
         // 2,创建一个用户
         User::create([
@@ -66,6 +66,20 @@ class LocalSeeder extends Seeder
             'parent_admin_id' => null,
             'default_warehouse' => 1
         ]);
+
+        //创建 产品
+        factory(Commodity::class, 10)->create([
+            'user_id' =>  80000,
+        ]);
+        factory(\App\BulkCommodity::class, 10)->create([
+            'user_id' =>  80000
+        ]);
+
+        // 初始化小包储位
+        $this->call(WarehouseStorageSeeder::class);
+
+        // 初始化大宗储位
+        // 因为这里不好调用 artisan 脚本，请根据 local_docker readme 的命令，自行调用
 
     }
 }

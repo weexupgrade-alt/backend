@@ -63,7 +63,6 @@ $factory->define(Commodity::class, function (Faker $faker) {
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
         'lower_than' => $faker->randomNumber(),
-        'warehouse_id' => 1,
         'shopify_id' => $faker->word(),
         'user_id' => function () {
             return factory(User::class)->create()->id;
