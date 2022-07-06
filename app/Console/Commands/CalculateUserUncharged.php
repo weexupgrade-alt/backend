@@ -57,27 +57,41 @@ class CalculateUserUncharged extends Command
     public function handle()
     {
         $this->info("[" . date('Y-m-d H:i:s') . "] " . "start script time : " . date('Y-m-d H:i:s'));
+        $notify = false;
+        $error_txt = '--------------- Outbound Order ---------------';
+        $error_txt .= PHP_EOL;
 
         // 小包订单
         $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)->get();
         foreach ($outBoundOrders as $order) {
             $table = $order->getPriceTable();
             if (isset($table['error'])) {
-                NotifyServer::sendError(static::TYPE_OUTBOUND .":" . $order->id . "，计算失败，原因：" . $table['error']);
+                $notify = true;
+                $msg = static::TYPE_OUTBOUND .":" . $order->id . "，计算失败，原因：" . $table['error'];
+                Helper::writeLog('calc_uncharged', $msg);
+                $error_txt .= $msg .PHP_EOL;
                 continue;
             }
             $this->addToUserGroup($order->user_id, static::TYPE_OUTBOUND, $table['sum']);
         }
 
+        $error_txt .= '-------------- BulkOutboundOrder --------------';
+        $error_txt .= PHP_EOL;
         // 大宗订单
         $bulkOutBoundOrders = BulkOutboundOrder::whereIn('state', $this->bulk_outbound_uncharged_state)->get();
         foreach ($bulkOutBoundOrders as $bulkOrder) {
             $table = $bulkOrder->getPriceTable();
             if (isset($table['error'])) {
-                NotifyServer::sendError(static::TYPE_BULK_OUTBOUND .":" . $order->id . "，计算失败，原因：" . $table['error']);
+                $notify = true;
+                $msg = static::TYPE_BULK_OUTBOUND .":" . $order->id . "，计算失败，原因：" . $table['error'];
+                Helper::writeLog('calc_uncharged', $msg);
+                $error_txt .= $msg .PHP_EOL;
                 continue;
             }
             $this->addToUserGroup($order->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
+        }
+        if ($notify) {
+            NotifyServer::sendError($error_txt);
         }
 
         foreach ($this->user_group as $userId => $group) {
