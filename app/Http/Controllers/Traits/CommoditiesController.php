@@ -209,7 +209,7 @@ trait CommoditiesController
 
         $commodity = $this->findCommodity($id);
         if ($this->getResourceModelName() == BulkCommodity::class) {
-            $commodity->total_mounted_count = $commodity->warehouseMountedCount($warehouseId);
+            $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
         }
 
         return $this->response($commodity);

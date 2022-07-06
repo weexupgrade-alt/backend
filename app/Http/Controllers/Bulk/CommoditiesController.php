@@ -45,7 +45,7 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
         }
 
-        $commodityTotalCount = $bulkCommodity->warehouseMountedCount($warehouseId);
+        $commodityTotalCount = $bulkCommodity->warehouseMountedCountRealTime($warehouseId);
         if ($changeCount > $commodityTotalCount) {
             return $this->response([], '转换失败 数量不足 库存数量为' . $commodityTotalCount, 400);
         }

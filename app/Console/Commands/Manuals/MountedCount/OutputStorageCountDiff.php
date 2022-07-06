@@ -20,7 +20,7 @@ class OutputStorageCountDiff extends Command
      *
      * @var string
      */
-    protected $signature = 'output:StorageCountDiff';
+    protected $signature = 'mountedCount:OutputStorageCountDiff';
 
     /**
      * The console command description.

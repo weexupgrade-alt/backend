@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Redis;
 class ScanStorageCountDiff extends Command
 {
     const KEY_RESULT = 'ScanStorageCountDiff';
+    //const KEY_RESULT = 'ScanStorageCountDiff_NEW';
     const LOG = 'scan_storage_count_diff';
 
     /**
@@ -21,7 +22,7 @@ class ScanStorageCountDiff extends Command
      *
      * @var string
      */
-    protected $signature = 'scan:StorageCountDiff';
+    protected $signature = 'mountedCount:ScanStorageCountDiff';
 
     /**
      * The console command description.
@@ -47,7 +48,7 @@ class ScanStorageCountDiff extends Command
      */
     public function handle()
     {
-        $storageCountField = 'storage_count';
+        $storageCountField = 'total_mounted_count';
         $warehouses = Warehouse::query()->get();
         Redis::del(static::KEY_RESULT);
 
@@ -161,7 +162,7 @@ class ScanStorageCountDiff extends Command
             }
         }
 
-        Redis::expire(static::KEY_RESULT, 86400);
+        Redis::expire(static::KEY_RESULT, 86400*90);
         $this->comment('DONE. COMMODITY COUNT='.count($commodities).' | diffTotalCount='.$diffTotalCount.' | TTL='.Redis::ttl(static::KEY_RESULT));
     }
 

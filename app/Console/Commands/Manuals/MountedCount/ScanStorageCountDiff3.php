@@ -21,7 +21,7 @@ class ScanStorageCountDiff3 extends Command
      *
      * @var string
      */
-    protected $signature = 'scan:StorageCountDiff3';
+    protected $signature = 'mountedCount:ScanStorageCountDiff3';
 
     /**
      * The console command description.
