@@ -118,7 +118,7 @@ trait AdminCommoditiesController
         return $this->response($commodity);
     }
 
-    /*public function update($id, Request $request)
+    public function update($id, Request $request)
     {
         $commodity = $this->findResourceById($id);
         $modelName = $this->getResourceModelName();
@@ -146,7 +146,7 @@ trait AdminCommoditiesController
         }
 
         try {
-            $newStorageCount = $request->input('storage_count');
+            /*$newStorageCount = $request->input('storage_count');
 
             if (!is_null($newStorageCount)) {
                 $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
@@ -164,7 +164,7 @@ trait AdminCommoditiesController
                     ->first();
                 $warehouse->total_mounted_count = $newStorageCount;
                 $warehouse->save();
-            }
+            }*/
 
             $commodity->update($data);
         } catch (LogicException $ex) {
@@ -176,5 +176,5 @@ trait AdminCommoditiesController
         }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
-    }*/
+    }
 }

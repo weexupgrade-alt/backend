@@ -64,7 +64,7 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     /**
-     * @param bool $lockForUpdate 是否上锁，查询操作不要用！
+     * @param bool $lockForUpdate 是否上锁。注意仅查询的话就不要用！
      * @throws
      */
     public function commodityWarehouse($warehouseId, $lockForUpdate = false)
@@ -377,7 +377,7 @@ class BulkCommodity extends Commodity implements Auditable
         }
 
         if ($needCount > $totalCount) {
-            return;
+            throw new LogicException("商品实际库存不足");
         }
 
         $remainNeedCount = $needCount;
