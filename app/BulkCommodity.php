@@ -172,13 +172,14 @@ class BulkCommodity extends Commodity implements Auditable
         $newCount = $beforeCount + $count;
 
         $warehouse->total_mounted_count = $newCount;
-        $warehouse->save();
-
-        if (!$logger) {
-            return;
+        if (!$warehouse->save()) {
+            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
         }
 
-        $this->logStorageChange($meta, $beforeCount, $newCount, $warehouseId);
+        if ($logger) {
+            $this->logStorageChange($meta, $beforeCount, $newCount, $warehouseId);
+        }
+        return [$beforeCount, $newCount];
     }
 
     // 减少库存
@@ -191,14 +192,14 @@ class BulkCommodity extends Commodity implements Auditable
         $newCount = $beforeCount - $count;
 
         $warehouse->total_mounted_count = $newCount;
-        $warehouse->save();
-
-        if (!$logger) {
-
-            return;
+        if (!$warehouse->save()) {
+            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
         }
 
-        $this->logStorageChange($meta, $beforeCount, $newCount, $warehouseId);
+        if ($logger) {
+            $this->logStorageChange($meta, $beforeCount, $newCount, $warehouseId);
+        }
+        return [$beforeCount, $newCount];
     }
 
     /**

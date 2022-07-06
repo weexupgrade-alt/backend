@@ -38,10 +38,12 @@ class BulkWarehouseManager
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
                 $count = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                $warehouse = $commodity->commodityWarehouse($warehouseId, true);
-
-                $beforeCount = $warehouse->total_mounted_count ?? 0;
-                $afterCount = $beforeCount + $count;
+                list($beforeCount, $afterCount) = $commodity->addWarehouseMountedCount(
+                    $count,
+                    $warehouseId,
+                    ['change-type' => InventoryLog::METHOD_PUTAWAY],
+                    false
+                );
 
                 $this->changedCount[] = [
                     'commodity' => $commodity,
@@ -51,12 +53,6 @@ class BulkWarehouseManager
                     'type' => InventoryLog::METHOD_PUTAWAY,
                     'count' => $count,
                 ];
-
-                $warehouse->total_mounted_count = $afterCount;
-
-                if (!$warehouse->save()) {
-                    throw new InventoryException('Warehouse TotalMountedCount 保存失败');
-                }
 
                 $saved = $saved && true;
             };
@@ -77,27 +73,6 @@ class BulkWarehouseManager
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
                 $count = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                $warehouse = $commodity->commodityWarehouse($warehouseId, true);
-
-                // 库存数变更
-                $beforeCount = $warehouse->total_mounted_count ?? 0;
-                \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
-                $afterCount = $beforeCount - $count;
-
-                $this->changedCount[] = [
-                    'commodity' => $commodity,
-                    'warehouseId' => $warehouseId,
-                    'beforeCount' => $beforeCount,
-                    'afterCount' => $afterCount,
-                    'type' => InventoryLog::METHOD_OUTBOUND,
-                    'count' => $count,
-                ];
-
-                $warehouse->total_mounted_count = $afterCount;
-
-                if (!$warehouse->save()) {
-                    throw new InventoryException('Warehouse TotalMountedCount 保存失败');
-                }
 
                 // 储位数变更
                 $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
@@ -105,6 +80,7 @@ class BulkWarehouseManager
                 if ($warehouseMountedCount <= 0) {
                     continue;
                 }
+                $beforeCount = $warehouseMountedCount;
 
                 // 需要扣减的库存数和退仓储位中的库存数 取小的进行扣减
                 if ($count > $warehouseMountedCount) {
@@ -116,9 +92,26 @@ class BulkWarehouseManager
                 // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
                 $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
                 $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds);
-
-
                 $this->changedStorages = array_merge($this->changedStorages, $changed);
+
+                // 扣减仓库统计库存数
+                \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
+                $commodity->deduceWarehouseMountedCount(
+                    $deduceCount,
+                    $warehouseId,
+                    ['change-type' => InventoryLog::METHOD_OUTBOUND],
+                    false
+                );
+
+                $this->changedCount[] = [
+                    'commodity' => $commodity,
+                    'warehouseId' => $warehouseId,
+                    'beforeCount' => $beforeCount,
+                    'afterCount' => $beforeCount - $deduceCount,
+                    'type' => InventoryLog::METHOD_OUTBOUND,
+                    'count' => $count,
+                ];
+
                 $saved = $saved && true;
             }
         });
