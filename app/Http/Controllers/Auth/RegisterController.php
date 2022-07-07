@@ -67,6 +67,7 @@ class RegisterController extends Controller
                 'confirmed'
             ]),
             'mobile' => 'required|numeric|unique:users',
+            'mobile_country_code' => 'required|integer',
             'sms_code' => ['required', 'integer']
         ]);
     }
@@ -79,7 +80,7 @@ class RegisterController extends Controller
             return response()->json(['errors' => json_encode($validator)], 400);
         }
         //验证手机验证码
-        $phoneCodeResult = SmsCode::checkCode($registerData['mobile'], $registerData['sms_code']);
+        $phoneCodeResult = SmsCode::checkCode($registerData['mobile_country_code'], $registerData['mobile'], $registerData['sms_code']);
         if (true !== $phoneCodeResult) {
             return response()->json(['errors' => json_encode(['sms_code'=>[$phoneCodeResult['errMsg']]])], 400);
         }

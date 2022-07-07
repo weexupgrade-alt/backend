@@ -16,10 +16,10 @@ class SmsCode extends Model
         'expire_time'
     ];
 
-    public static function checkCode($phone, $code)
+    public static function checkCode($mobileCountryCode, $phone, $code)
     {
         //验证码短信验证码
-        $res = SmsCode::where(['phone' => $phone, 'code' => $code])->first();
+        $res = SmsCode::where(['mobile_country_code'=>$mobileCountryCode, 'phone' => $phone, 'code' => $code])->first();
         $error = null;
 
         if (!$res) {

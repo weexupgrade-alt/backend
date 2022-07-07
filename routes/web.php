@@ -20,7 +20,7 @@ Route::any('mabang/mabang-call-back', 'MabangController@mabangAuthorizeCallBack'
 Route::get('mabang/get-order-info', 'MabangController@getOrderInfo')->name('home.mabang.get-order-info');
 
 Route::post('sms/send-sms', 'SmsController@sendSms');
-Route::get('sms/checkcode/{phone}/{code}', 'SmsController@checkCode');
+//Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
 Auth::routes();
 //用手机重置密码

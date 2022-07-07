@@ -93,7 +93,7 @@ class ResetPasswordController extends Controller
         if ($users->count() < 1) return $this->response([], '依据您输入的手机号、及用户名或ID，系统匹配不到该用户。', 400);
         $user = $users->first();
 
-        $codeCheck = SmsCode::checkCode($data['mobile'], $data['mobileCode']);
+        $codeCheck = SmsCode::checkCode($data['mobile_country_code'], $data['mobile'], $data['mobileCode']);
         if (true !== $codeCheck) {
             return $this->response([], $codeCheck['errMsg'], 400);
         }

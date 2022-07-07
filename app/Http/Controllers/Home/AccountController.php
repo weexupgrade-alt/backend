@@ -91,12 +91,11 @@ class AccountController extends BaseController
                 'required',
                 'email',
                 'max:255',
-                //Rule::unique('users')->ignore($user->id)
                 Rule::unique('users')
             ],
             'emailCode' =>  ['required', 'integer'],
             'mobileCode' =>  ['required', 'integer'],
-        ]); //TODO 在前端页面测试这里真的有返回错误吗？
+        ]);
 
         $newEmail = trim($request->input('email'));
         if ($newEmail === $user->email) {
@@ -110,7 +109,7 @@ class AccountController extends BaseController
 
         \DB::transaction(function () use (&$errors, $user, $newEmail, $emailCode, $mobileCode) {
             //使用事务，防止只错了其中一个验证码的时候，对的那个又要重新生成。
-            $mobileCodeCheck = SmsCode::checkCode($user->mobile, $mobileCode);
+            $mobileCodeCheck = SmsCode::checkCode($user->mobile_country_code, $user->mobile, $mobileCode);
             $emailCodeCheck = EmailCode::checkCode($newEmail, $emailCode, $user);
             if (true !== $mobileCodeCheck) {
                 $errors[] = $mobileCodeCheck['errMsg'];
@@ -154,9 +153,9 @@ class AccountController extends BaseController
         //验证现有邮箱的验证码，及新手机的验证码
         $errors = [];
 
-        \DB::transaction(function () use (&$errors, $user, $newMobile, $emailCode, $mobileCode) {
+        \DB::transaction(function () use (&$errors, $user, $mobileCountryCode, $newMobile, $emailCode, $mobileCode) {
             //使用事务，防止只错了其中一个验证码的时候，对的那个又要重新生成。
-            $mobileCodeCheck = SmsCode::checkCode($newMobile, $mobileCode);
+            $mobileCodeCheck = SmsCode::checkCode($mobileCountryCode, $newMobile, $mobileCode);
             $emailCodeCheck = EmailCode::checkCode($user->email, $emailCode, $user);
             if (true !== $mobileCodeCheck) {
                 $errors[] = $mobileCodeCheck['errMsg'];
