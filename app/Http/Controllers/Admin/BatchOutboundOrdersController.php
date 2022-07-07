@@ -79,7 +79,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $sql = "select \"orderId\",a.id,user_id,shipping_channel_key,count(b.count) as items_count from outbound_orders a
 left join order_items b on a.id=b.orderable_id
-where deleted_at is null and a.warehouse_id= $warehouseId";
+where deleted_at is null and a.warehouse_id= $warehouseId and orderable_type='App\OutboundOrder' and a.state= 'waiting_for_sort'";
 
         if ($queryOrderId) {
             $sql = $sql . " and a.\"orderId\" like '%$queryOrderId%'";
