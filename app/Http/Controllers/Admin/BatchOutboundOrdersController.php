@@ -108,7 +108,7 @@ where deleted_at is null and a.warehouse_id= $warehouseId";
             $sql = $sql . " having count(b.count)=1";
         }
 
-        $pageSql = $sql . " limit $page OFFSET $count";
+        $pageSql = $sql . " limit $perPage OFFSET $count";
 
         $totalSql = "select count(*) as total from ($sql) as a";
         $total = DB::select($totalSql);
@@ -144,8 +144,7 @@ where deleted_at is null and a.warehouse_id= $warehouseId";
                 }
             }
         }
-
-        $this->arraySort($orders,"sufficiency");
+        // $this->arraySort($orders,"sufficiency");
         return $this->response(["data" => ["data" => $orders,"total" => $total]]);
     }
 
