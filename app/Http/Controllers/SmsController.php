@@ -33,11 +33,11 @@ class SmsController
     public function sendSms(Request $request)
     {
         $phone = $request->input('phone');
-        $country = $request->input('countryCode');
+        $countryCode = $request->input('countryCode');
         $type = $request->input('type', 'register_code');
 
         try {
-            if (empty($phone)) {
+            if (empty($phone) || empty($countryCode)) {
                 throw new \Exception('param error');
             }
             $templatesConf = config('sms.templates');
@@ -57,8 +57,9 @@ class SmsController
             $templateCode = $templatesConf[$templateType]['template_code'];
 
             // 国家号非中国则发送国际短信
-            if ($country != 86) {
-                $phone = $country . $phone;
+            $fullPhone = $phone;
+            if ($countryCode != 86) {
+                $fullPhone = $countryCode . $phone;
                 $templateParam = ['code' => $code, 'product' => 'Zipto'];
                 $templateCode = $templatesConf[$templateType]['international_template_code'];
             }
@@ -72,7 +73,7 @@ class SmsController
                 ->options([
                     'query' => [
                         'RegionId' => "cn-hangzhou",
-                        'PhoneNumbers' => $phone,
+                        'PhoneNumbers' => $fullPhone,
                         'SignName' => config('sms.sign_name'),
                         'TemplateCode' => $templateCode,
                         'TemplateParam' => json_encode($templateParam),
@@ -81,9 +82,12 @@ class SmsController
                 ->request();
             \Log::info(json_encode($result));
 
-            SmsCode::where('phone', $phone)->update(['status' => 1]);
+            SmsCode::where('phone', $phone)
+                ->where('mobile_country_code', $countryCode)
+                ->update(['status' => 1]);
             SmsCode::create([
                 'code' => $code,
+                'mobile_country_code' => $countryCode,
                 'phone' => $phone,
                 'status' => 0,
                 'expire_time' => time() + 600,

@@ -9,6 +9,7 @@ class SmsCode extends Model
 {
     use HasSnowflakePrimary;
     protected $fillable = [
+        'mobile_country_code',
         'phone',
         'code',
         'status',
