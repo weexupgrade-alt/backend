@@ -90,7 +90,7 @@ class SmsController
                 'mobile_country_code' => $countryCode,
                 'phone' => $phone,
                 'status' => 0,
-                'expire_time' => time() + 600,
+                'expire_time' => time() + 900,
             ]);
 
             return $this->response(['status' => 1]);
