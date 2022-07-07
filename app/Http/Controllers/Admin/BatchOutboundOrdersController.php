@@ -86,7 +86,7 @@ where deleted_at is null and a.warehouse_id= $warehouseId and orderable_type='Ap
         }
 
         if ($queryUserId) {
-            $sql = $sql . " and a.user_id=$queryOrderId";
+            $sql = $sql . " and a.user_id=$queryUserId";
         }
 
         if ($queryShippingChannel) {
@@ -140,6 +140,7 @@ where deleted_at is null and a.warehouse_id= $warehouseId and orderable_type='Ap
                 $left = $mountedCount - $SortingCount;
                 if($item->count > $left){
                     $order->sufficiency = false;
+                    break;
                 }
             }
         }
