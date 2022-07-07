@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BatchOutboundOrder;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
+use App\WarehousesStorageCommodity;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Services\ZFilesService;
@@ -54,6 +57,15 @@ class BatchOutboundOrdersController extends BaseController
         return $this->response($batchOrders);
     }
 
+    protected function arraySort($array, $keys, $sort = SORT_DESC) {
+        $keysValue = [];
+        foreach ($array as $k => $v) {
+            $keysValue[$k] = $v[$keys];
+        }
+        array_multisort($keysValue, $sort, $array);
+        return $array;
+    }
+
     public function create(Request $request)
     {
         $queryOrderId = $request->input('queryOrderId');
@@ -62,64 +74,79 @@ class BatchOutboundOrdersController extends BaseController
         $queryHasPackage = $request->input('queryHasPackage');
         $queryShippingChannel = $request->input('queryShippingChannel');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $pageCount = $request->input('perPage', 50);
+        $perPage     = $request->input('perPage',20);
+        $page        = $request->input('page',1);
 
-        $baseQuery = OutboundOrder::select(
-            'outbound_orders.orderId',
-            'outbound_orders.id',
-            'outbound_orders.user_id',
-            'outbound_orders.shipping_channel_key',
-            DB::raw('bool_and((order_items.count <= (COALESCE((select sum(mounted_count) from warehouses_storage_commodities where deleted_at is null and commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0) - COALESCE(commodity_warehouses.sorting_count, 0) ))) as sufficiency')
-        )
-            ->where('outbound_orders.warehouse_id', $warehouseId)
-            ->leftJoin('order_items', function ($join) {
-                $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
-                    ->where('orderable_type', '=', "App\OutboundOrder");
-            })
-            ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
-                $join->on('commodity_warehouses.commodity_id', '=', 'order_items.commodity_id')
-                    ->where('commodity_warehouses.warehouse_id', $warehouseId);
-            })
-            ->leftJoin('warehouses_storage_commodities', function ($join) use ($warehouseId) {
-                $join->on('warehouses_storage_commodities.commodity_id', '=', 'order_items.commodity_id')
-                    ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
-            })
-            ->where('outbound_orders.state', OutboundOrder::STATE_WAITING_FOR_SORT)
-            ->groupBy(['outbound_orders.id'])
-            ->orderBy('sufficiency', 'desc');
+        $sql = "select \"orderId\",a.id,user_id,shipping_channel_key,count(b.count) as items_count from outbound_orders a
+left join order_items b on a.id=b.orderable_id
+where deleted_at is null and a.warehouse_id= $warehouseId";
 
         if ($queryOrderId) {
-            $baseQuery->where('outbound_orders.orderId', 'like', '%' . $queryOrderId . '%');
+            $sql = $sql . " and a.\"orderId\" like '%$queryOrderId%'";
         }
 
         if ($queryUserId) {
-            $baseQuery->where('outbound_orders.user_id', $queryUserId);
+            $sql = $sql . " and a.user_id=$queryOrderId";
         }
 
         if ($queryShippingChannel) {
-            $baseQuery->where('outbound_orders.shipping_channel_key', $queryShippingChannel);
+            $sql = $sql . " and a.shipping_channel_key='$queryShippingChannel'";
         }
 
         if ($queryHasPackage == 'true') {
-            $baseQuery->where('outbound_orders.package_id', '!=', 0);
+            $sql = $sql . " and a.package_id!=0";
         } else if ($queryHasPackage == 'false') {
-            $baseQuery->where('outbound_orders.package_id', '=', 0);
+            $sql = $sql . " and a.package_id=0";
         }
+
+        $count = ($page - 1) * $perPage;
+        $sql = $sql . " group by a.\"orderId\",a.id,user_id,shipping_channel_key ";
 
         if ($queryIsMultiOrder == 'true') {
-            $baseQuery->has('items', '>', 1);
+            $sql = $sql . " having count(b.count)>1";
         } else if ($queryIsMultiOrder == 'false') {
-            $baseQuery->has('items', '=', 1);
+            $sql = $sql . " having count(b.count)=1";
         }
 
-        $confirmedOrders = $baseQuery->paginate($pageCount);
-        $collect = $confirmedOrders->getCollection()->transform(function ($value) {
-            $value->setAppends([]);
-            return $value;
-        });
-        $confirmedOrders->setCollection($collect);
+        $pageSql = $sql . " limit $page OFFSET $count";
 
-        return $this->response($confirmedOrders);
+        $totalSql = "select count(*) as total from ($sql) as a";
+        $total = DB::select($totalSql);
+        if($total){
+            $total = $total[0]->total;
+        }else {
+            $total = 0;
+        }
+
+        $orders = DB::select($pageSql);
+        foreach ($orders as $order){
+            $orderItems = OrderItem::query()->where("orderable_id",$order->id)
+                ->where('orderable_type', "App\OutboundOrder")
+                ->get();
+
+            $order->sufficiency = true;
+            //计算仓库数量
+            foreach ($orderItems as $item){
+                $mountedCount = WarehousesStorageCommodity::query()->where("deleted_at",null)
+                    ->where('warehouse_id',$warehouseId)
+                    ->where('commodity_id',$item->commodity_id)
+                    ->sum('mounted_count');
+
+                $SortingCount = CommodityWarehouse::query()->where("deleted_at",null)
+                    ->where('commodity_id',$item->commodity_id)
+                    ->where('warehouse_id',$warehouseId)
+                    ->where('commodity_id',$item->commodity_id)
+                    ->sum('sorting_count');
+
+                $left = $mountedCount - $SortingCount;
+                if($item->count > $left){
+                    $order->sufficiency = false;
+                }
+            }
+        }
+
+        $this->arraySort($orders,"sufficiency");
+        return $this->response(["data" => ["data" => $orders,"total" => $total]]);
     }
 
     public function show($id)
