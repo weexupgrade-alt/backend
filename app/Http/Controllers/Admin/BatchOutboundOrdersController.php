@@ -135,7 +135,6 @@ where deleted_at is null and a.warehouse_id= $warehouseId and orderable_type='Ap
                 $SortingCount = CommodityWarehouse::query()->where("deleted_at",null)
                     ->where('commodity_id',$item->commodity_id)
                     ->where('warehouse_id',$warehouseId)
-                    ->where('commodity_id',$item->commodity_id)
                     ->sum('sorting_count');
 
                 $left = $mountedCount - $SortingCount;
