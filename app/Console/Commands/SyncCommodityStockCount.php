@@ -52,6 +52,7 @@ class SyncCommodityStockCount extends Command
                 ->whereNull('outbound_orders.deleted_at')
                 ->where('order_items.orderable_type', OutboundOrder::class)
                 ->where('outbound_orders.state', '!=', OutboundOrder::STATE_FINISHED)
+                ->where('outbound_orders.state', '!=', OutboundOrder::STATE_DRAFT)
                 ->whereIn('order_items.commodity_id', $ids)
                 ->select(\DB::raw("commodity_id,warehouse_id,sum(count) as sum"))
                 ->groupBy('commodity_id', 'warehouse_id')
@@ -77,7 +78,7 @@ class SyncCommodityStockCount extends Command
                     $storage_count = isset($storage[$key]) && $storage[$key] > 0 ? $storage[$key] : 0;
                     $usage_count = isset($usages[$key]) && $usages[$key] > 0 ? $usages[$key] : 0;
 
-                    $stockCount = $storage_count  - $usage_count;
+                    $stockCount = $storage_count  - $usage_count < 0 ? 0 : $storage_count  - $usage_count;
 
                     Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $warehouse_id, $commodity_id, $stockCount);
 
