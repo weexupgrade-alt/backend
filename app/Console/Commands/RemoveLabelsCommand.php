@@ -2,8 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\BulkOutboundOrder;
-use App\OutboundOrder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -38,9 +36,9 @@ class RemoveLabelsCommand extends Command
             if (Str::contains($file, 'label-image-of')) {
                 $order_id = $this->getOrderId($file);
                 if (Str::startsWith($order_id, "O8") || Str::startsWith($order_id, "V8")) {
-                    $order = OutboundOrder::where('orderId', $order_id)->first();
+                    $order = \DB::table('outbound_orders')->where('orderId', $order_id)->first();
                 }else if (Str::startsWith($order_id, "B8")) {
-                    $order = BulkOutboundOrder::where('orderId', $order_id)->first();
+                    $order = \DB::table('bulk_outbound_orders')->where('orderId', $order_id)->first();
                 } else {
                     $order = null;
                     \App\Helper::writeLog("remove_labels", "找不到订单号：" . $order_id);
