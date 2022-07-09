@@ -15,14 +15,23 @@ class RemoveLabelsCommand extends Command
 
     public function handle()
     {
+        //限制使用4G内存
+        ini_set('memory_limit', '4G');
+
         // 遍历 label 目录
-        $allFiles = \Storage::disk('labels')->allFiles();
+        $allFiles = \Storage::disk('labels')->files();
         foreach ($allFiles as $file) {
+
             // 如果是 PDF 文件，并且上次修改时间已有6个月了，移动到 pdf_bak 文件夹
-            if (\Storage::disk('labels')->mimeType($file) == 'application/pdf' &&
+            if (Str::contains($file, 'sort-image-of')){
+                \Storage::disk('labels')->move($file, 'sort_bak/' . $file);
+            }
+
+            // 如果是 PDF 文件，并且上次修改时间已有6个月了，移动到 pdf_bak 文件夹
+            if (Str::contains($file, '.pdf') &&
                 (\Storage::disk('labels')->lastModified($file) + 3600 * 24 * 30 * 6) < time()) {
-                $this->line("距离上次修改已经6个月了，{$file}");
-//                \Storage::disk('labels')->move($file, 'pdf_bak/' . $file);
+                \App\Helper::writeLog("remove_labels","距离上次修改已经6个月了，{$file}");
+                \Storage::disk('labels')->move($file, 'pdf_bak/' . $file);
             }
 
             // 如果是 label-image-of 文件，解析出里面的订单号，查询订单是否存在，如果不存在，则移动到 label_bak 文件夹
@@ -39,7 +48,8 @@ class RemoveLabelsCommand extends Command
                 //如果订单状态是完成，并且创建时间在6个月以上，则移动到 label_back 下
                 if ($order && $order->state == 'finished' &&
                     (strtotime($order->created_at) + 3600 * 24 * 30 * 6) < time()) {
-                    $this->line("订单已经完成六个月了，{$file}");
+                    \App\Helper::writeLog("remove_labels","订单已经完成六个月了，{$file}");
+                    \Storage::disk('labels')->move($file, 'label_bak/' . $file);
                 }
             }
         }
