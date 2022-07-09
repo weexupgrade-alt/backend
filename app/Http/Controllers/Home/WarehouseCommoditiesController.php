@@ -106,8 +106,9 @@ class WarehouseCommoditiesController extends BaseController
         // 计算 need_count, sorting_count 即为当前占用数量
         $need_counts = CommodityWarehouse::where('warehouse_id',$warehouseId)
             ->whereIn('commodity_id',array_column($result,'id'))
-            ->get();
-        $need_counts = array_column($need_counts, 'sorting_count', "commodity_id");
+            ->get()->mapWithKeys(function($item){
+                return [$item->commodity_id => $item->sorting_count];
+            })->toArray();
 
         // 计算 shipping_count
         $shipping_counts = DB::select(
