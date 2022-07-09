@@ -48,7 +48,7 @@ class SyncCommodityStockCount extends Command
 
             // sorting_count 即为当前占用数量
             $usages = CommodityWarehouse::whereIn("commodity_id", $ids)
-                ->where('warehouse_id', $warehouse_ids)
+                ->whereIn('warehouse_id', $warehouse_ids)
                 ->get()->mapWithKeys(function ($item) {
                     return [$item->commodity_id . "_" . $item->warehouse_id => $item->sorting_count];
                 });
