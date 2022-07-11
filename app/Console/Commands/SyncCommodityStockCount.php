@@ -2,10 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\CommodityWarehouse;
-use App\Helper;
 use App\Commodity;
-use App\OutboundOrder;
+use App\CommodityWarehouse;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
@@ -47,27 +45,22 @@ class SyncCommodityStockCount extends Command
         $warehouse_ids = Warehouse::all()->pluck("id");
         Commodity::where("deleted_at", null)->chunk(1000, function ($items) use ($warehouse_ids) {
             $ids = $items->pluck("id");
-            $usages = \DB::table('order_items')
-                ->join('outbound_orders', 'order_items.orderable_id', '=', 'outbound_orders.id')
-                ->whereNull('outbound_orders.deleted_at')
-                ->where('order_items.orderable_type', OutboundOrder::class)
-                ->where('outbound_orders.state', '!=', OutboundOrder::STATE_FINISHED)
-                ->where('outbound_orders.state', '!=', OutboundOrder::STATE_DRAFT)
-                ->whereIn('order_items.commodity_id', $ids)
-                ->select(\DB::raw("commodity_id,warehouse_id,sum(count) as sum"))
-                ->groupBy('commodity_id', 'warehouse_id')
+
+            // sorting_count 即为当前占用数量
+            $usages = CommodityWarehouse::whereIn("commodity_id", $ids)
+                ->whereIn('warehouse_id', $warehouse_ids)
                 ->get()->mapWithKeys(function ($item) {
-                    return [$item->commodity_id . "_" . $item->warehouse_id => $item->sum];
+                    return [$item->commodity_id . "_" . $item->warehouse_id => $item->sorting_count];
                 });
 
-            $storage_batch = WarehousesStorageCommodity::whereIn('commodity_id', $ids)->where('mounted_count','>',0)->get();
+            $storage_batch = WarehousesStorageCommodity::whereIn('commodity_id', $ids)->where('mounted_count', '>', 0)->get();
 
-            $storage = [] ; //库存，按 商品id_仓库id 作为 key
-            foreach ($storage_batch as $batch){
-                if (isset($storage[$batch->commodity_id."_".$batch->warehouse_id])){
-                    $storage[$batch->commodity_id."_".$batch->warehouse_id] += $batch->mounted_count;
-                }else{
-                    $storage[$batch->commodity_id."_".$batch->warehouse_id] = $batch->mounted_count;
+            $storage = []; //库存，按 商品id_仓库id 作为 key
+            foreach ($storage_batch as $batch) {
+                if (isset($storage[$batch->commodity_id . "_" . $batch->warehouse_id])) {
+                    $storage[$batch->commodity_id . "_" . $batch->warehouse_id] += $batch->mounted_count;
+                } else {
+                    $storage[$batch->commodity_id . "_" . $batch->warehouse_id] = $batch->mounted_count;
                 }
             }
 
@@ -78,7 +71,7 @@ class SyncCommodityStockCount extends Command
                     $storage_count = isset($storage[$key]) && $storage[$key] > 0 ? $storage[$key] : 0;
                     $usage_count = isset($usages[$key]) && $usages[$key] > 0 ? $usages[$key] : 0;
 
-                    $stockCount = $storage_count  - $usage_count < 0 ? 0 : $storage_count  - $usage_count;
+                    $stockCount = $storage_count - $usage_count < 0 ? 0 : $storage_count - $usage_count;
 
                     Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $warehouse_id, $commodity_id, $stockCount);
 
