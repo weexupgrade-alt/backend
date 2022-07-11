@@ -143,6 +143,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutStorageBatch::class,
         SyncOrdersLogisticsStatusV2::class,
         MigrateLogisticsToNewTableCommand::class,
+        Commands\Fixtures\RestoreSourceIdToWarehouseStorageCommodities::class,
     ];
 
     /**

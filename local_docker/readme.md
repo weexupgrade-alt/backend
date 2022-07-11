@@ -23,6 +23,7 @@
 ```
 USERPANEL_URI=http://user:8000
 DISPATCHSERVICE_URI=http://nginx:9999
+MESSAGE_SERVER_URI=http://message_server
 
 # 要与 docker-composer.yml 中一致
 DB_CONNECTION=pgsql
@@ -65,6 +66,8 @@ php artisan init:warehouse --step=7 --save=1
 ```
 
 11, 进入 dispatch_php 容器：`docker exec -it dispatch_php bash`，运行 `php artisan sync:backend`，把前一步的基础数据填充到 dispatch 中
+
+12, 初始化 message_server: 进入容器 `docker exec -it message_server bash` , 运行 `php artisan migrate`，初始化表结构
 
 ---
 以上完成后，就有了一个干净的环境了，初始化管理员及用户的账号密码在：database/seeds/LocalSeeder.php 中

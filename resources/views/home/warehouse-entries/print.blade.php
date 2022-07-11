@@ -98,74 +98,17 @@ table, th, td
                     <div class="gutter"></div>
                 </div>
             </div>
+            <div class="gutter"></div>
             <div class="content">
-                <div class="gutter"></div>
-                <div class="box-header" style="margin-top: 20px;">
-                    <div class="header-item">
-                        <div>
-                            <h4>装箱单 Packing List</h4>
-                            <h5>箱子编号 {{ $box->boxId }}</h5>
-                            @if(isset($is_bulk) && $is_bulk)
-                            <h5>箱子序号 {{ $key + 1 }} / {{ count($warehouse_entry->boxes) }}</h5>
-                            @endif
-                        </div>
-
-                        <div style="text-align: left; padding-left: 100px; padding-top: 10px;">
-                            <p>客户ID：{{ $warehouse_entry->user_id }}</p>
-                            <p>时间：{{ \Carbon\Carbon::now() }}</p>
-                            @if(isset($is_bulk) && $is_bulk)
-                            <h5>是否转运 {{ $warehouse_entry->is_transport ? '是' : '否' }}</h5>
-                            @endif
-                        </div>
-                    </div>
-                    @include('partials.barCode', ['barCode' => $warehouse_entry->entryId.".".$box->boxId])
-                </div>
-
-                <table>
-                    <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>产品图片 <br> Image</th>
-                        <th>条形码 <br> Bar Code</th>
-                        <th>产品名称 <br> SKU Name</th>
-                        <th>数量 <br> Quantity</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    @foreach ($box->items as $index => $item)
-                        <tr>
-                            <td>{{ $index + 1 }}</td>
-                            <?php
-                            $imageUrl = \App\Services\ImageService::square($item->commodity->image);
-                            ?>
-                            <td>
-                                <?php
-                                if($imageUrl) {
-                                ?>
-                                <img src="{{ $imageUrl }}" width="80" style="margin-top: 1px; margin-bottom: 1px"/>
-                                <?php
-                                }
-                                ?>
-                            </td>
-                            <td>{{ $item->commodity->barCode }}</td>
-                            <td>{{ $item->commodity->declareChineseName }} <br> (SKU:{{ $item->SKU }})</td>
-                            <td>{{ $item->count }}</td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-                <div class="gutter"></div>
-            </div>
-            <div class="content" style="margin-top: 50px;">
                 <h3>*请贴在包装上外</h3>
                 <div class="cktop">
                     <div class="gutter"></div>
                     <?php
-                    $address = \App\OrderAddress::warehouseAddress(\Auth::user(),$warehouse_entry->warehouse_id);
+                    $address = \App\OrderAddress::warehouseAddress(\Auth::user());
                     ?>
                     <p style="font-size: 25px;line-height: 40px;">
                         仓库地址：{{ $address['street1'] }}, {{ $address['city'] }}, {{ $address['state'] }}<br>
-                        收件人：{{ $address['contact_name']. " (" . $warehouse_entry->user_id . ")" }}<br>收件电话：+1-{{ $address['phone'] }}<br>
+                        收件人：{{ $address['contact_name'] }}<br>收件电话：+1-{{ $address['phone'] }}<br>
                         收件邮编：{{ $address['postal_code'] }}
                     </p>
                     <div class="gutter"></div>
@@ -174,6 +117,67 @@ table, th, td
                     @include('partials.barCode', ['barCode' => $warehouse_entry->entryId])
                 </div>
             </div>
+            <div class="gutter"></div>
         </div>
+        <div class="page">
+                <div class="content">
+                    <div class="gutter"></div>
+                    <div class="box-header" style="margin-top: 20px;">
+                        <div class="header-item">
+                            <div>
+                                <h4>装箱单 Packing List</h4>
+                                <h5>箱子编号 {{ $box->boxId }}</h5>
+                                @if(isset($is_bulk) && $is_bulk)
+                                <h5>箱子序号 {{ $key + 1 }} / {{ count($warehouse_entry->boxes) }}</h5>
+                                @endif
+                            </div>
+
+                            <div style="text-align: left; padding-left: 100px; padding-top: 10px;">
+                                <p>客户ID：{{ $warehouse_entry->user_id }}</p>
+                                <p>时间：{{ \Carbon\Carbon::now() }}</p>
+                                @if(isset($is_bulk) && $is_bulk)
+                                <h5>是否转运 {{ $warehouse_entry->is_transport ? '是' : '否' }}</h5>
+                                @endif
+                            </div>
+                        </div>
+                        @include('partials.barCode', ['barCode' => $warehouse_entry->entryId.".".$box->boxId])
+                    </div>
+                        <table>
+                        <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>产品图片 <br> Image</th>
+                            <th>条形码 <br> Bar Code</th>
+                            <th>产品名称 <br> SKU Name</th>
+                            <th>数量 <br> Quantity</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach ($box->items as $index => $item)
+                            <tr>
+                                <td>{{ $index + 1 }}</td>
+                                <?php
+                                $imageUrl = \App\Services\ImageService::square($item->commodity->image);
+                                ?>
+                                <td>
+                                    <?php
+                                    if($imageUrl) {
+                                    ?>
+                                    <img src="{{ $imageUrl }}" width="80" style="margin-top: 1px; margin-bottom: 1px"/>
+                                    <?php
+                                    }
+                                    ?>
+                                </td>
+                                <td>{{ $item->commodity->barCode }}</td>
+                                <td>{{ $item->commodity->declareChineseName }} <br> (SKU:{{ $item->SKU }})</td>
+                                <td>{{ $item->count }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                        <div class="gutter"></div>
+                </div>
+            </div>
+
     @endforeach
 @endsection

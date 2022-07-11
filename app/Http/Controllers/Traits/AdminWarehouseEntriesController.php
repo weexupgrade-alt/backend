@@ -86,6 +86,22 @@ trait AdminWarehouseEntriesController
             $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
         }
 
+        foreach ($resources as $info){
+            $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
+
+            $wrehouseEntry = new WarehouseEntry();
+            if($name == "BulkWarehouseEntry"){
+                $wrehouseEntry = new BulkWarehouseEntry();
+            }
+            // 获取上架情况
+            $info['put_on_at'] = '';
+
+            $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
+            if($putOnAt){
+                $info['put_on_at'] = $putOnAt;
+            }
+        }
+
         return $this->response([
             'data' => $resources,
         ]);
