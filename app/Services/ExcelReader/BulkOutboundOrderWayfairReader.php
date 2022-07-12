@@ -69,6 +69,8 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
         if ($rowIndex == 0) {
             $order = $this->delivery->order;
             $order->warehouse_id = $row['warehouse_id'];

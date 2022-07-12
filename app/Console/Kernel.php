@@ -3,7 +3,6 @@
 namespace App\Console;
 
 use App\Console\Commands\Charge\BulkPutCommodityBatchMakeSchedules;
-use App\Console\Commands\Charge\BulkStorageBoxItemMakeSchedules;
 use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\CheckChargeResults;
 use App\Console\Commands\Charge\CheckSchedulesMakingSituation;
@@ -19,12 +18,12 @@ use App\Console\Commands\Charge\ScheduleDoCharge;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
-use App\Console\Commands\Manuals\EmptyUserData;
-use App\Console\Commands\Manuals\ExportBulkOrder;
-use App\Console\Commands\Manuals\ExportCommodityStorage;
-use App\Console\Commands\Manuals\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
+use App\Console\Commands\Manuals\EmptyUserData;
+use App\Console\Commands\Manuals\ExportBulkCommodityStorage;
+use App\Console\Commands\Manuals\ExportBulkOrder;
+use App\Console\Commands\Manuals\ExportCommodityStorage;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\ImportOSMOrder;
 use App\Console\Commands\Manuals\InitWarehouse;
@@ -37,6 +36,7 @@ use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
 use App\Console\Commands\MigrateLogisticsToNewTableCommand;
+use App\Console\Commands\RemoveLabelsCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
@@ -50,10 +50,10 @@ use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
-use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
 class Kernel extends ConsoleKernel
 {
@@ -144,6 +144,7 @@ class Kernel extends ConsoleKernel
         SyncOrdersLogisticsStatusV2::class,
         MigrateLogisticsToNewTableCommand::class,
         Commands\Fixtures\RestoreSourceIdToWarehouseStorageCommodities::class,
+        RemoveLabelsCommand::class,
     ];
 
     /**

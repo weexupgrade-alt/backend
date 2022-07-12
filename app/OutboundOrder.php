@@ -11,13 +11,13 @@ use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
-use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -1108,6 +1108,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $month = date('m');
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->orderId;
         Helper::uploadOss($filePath, $fileKey);
+
+        //清理临时文件
+        Helper::writeLog('rm_sort_image', $filePath);
+        @unlink($filePath);
+
         $this->label_image_url = $fileKey;
 
         return $this->label_image_url;

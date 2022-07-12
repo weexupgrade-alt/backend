@@ -55,6 +55,8 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
         if (!isset($row['barCode'])) {
             throw new LogicException("Line: $rowIndex 产品条码必填");
         }

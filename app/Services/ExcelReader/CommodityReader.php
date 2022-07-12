@@ -53,6 +53,8 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
         // 必须填SKU
         if (!isset($row['SKU'])) {
             throw new LogicException("Line: $rowIndex 产品SKU必填");
