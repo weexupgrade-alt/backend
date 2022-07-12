@@ -53,25 +53,24 @@ class ScanStorageCountDiff extends Command
         Redis::del(static::KEY_RESULT);
 
         // 先把boxItem的实际库存分仓库全部扫出来。
-        /*$boxItems = BulkStorageBoxItem::query()
-            ->select('bulk_storage_box_items.id as item_id')
-            ->leftJoin('bulk_storage_boxes','bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
-            ->where('bulk_storage_box_items.mounted_count', '>', 0)
-            ->whereNull('bulk_storage_boxes.deleted_at')
-            ->orderBy('bulk_storage_box_items.created_at', 'asc')
-            ->get();*/
 
         $query = BulkStorageBoxItem::query()
+            ->whereHas('box', function ($query) {
+                return $query->whereNotNull('container_id');
+            })
+            ->where('mounted_count', '>', 0);
+
+        /*$query = BulkStorageBoxItem::query()
             ->where('mounted_count', '>', 0)
             ->whereHas('box.container.histories', function ($query) {
                 return $query->whereRaw('released_at is null');
-            });
+            });*/
 
         $commodities = [];
         foreach ($query->get() as $boxItem) {
             //if ($boxItem->commodity_id !== 2) continue; //调试用
 
-            $this->comment('add item'.$boxItem->id);
+            $this->comment('add item '.$boxItem->id);
             $_container = $boxItem->box->container()->first();
             $_itemWarehouse = $warehouses->first(function ($wItem) use ($_container) {
                 return $wItem->id === $_container->warehouse_id;
@@ -98,18 +97,23 @@ class ScanStorageCountDiff extends Command
         foreach ($bulkCommodityWarehouses->get() as $_bcw) {
             //if ($_bcw->commodity_id !== 2) continue; //调试用
 
-            $this->comment('add bcw'.$_bcw->id);
+            $this->comment('add bcw '.$_bcw->id);
             $_bcwWarehouse = $warehouses->first(function ($wItem) use ($_bcw) {
                 return $wItem->id === $_bcw->warehouse_id;
             });
+            if (!$_bcwWarehouse) {
+                Helper::writeLog(static::LOG, 'BCW WAREHOUSEID NOT FOUND IN WAREHOUSE.'.$_bcw->id.'|'.$_bcw->warehouse_id.'|'.$_bcw->{$storageCountField});
+                continue;
+            }
 
             if (!isset($commodities[$_bcw->commodity_id])) {
-                $this->initComRow($commodities, $warehouses, $_bcw->commodity_id);
+                $_initComRet = $this->initComRow($commodities, $warehouses, $_bcw->commodity_id, false);
+                if (!$_initComRet) continue; //如果是bcw找不到商品，就不管了，因为到时候save的时候统一置为0
             }
             if (!isset($commodities[$_bcw->commodity_id][$_bcwWarehouse->code]['storageCount'] )) {
                 $commodities[$_bcw->commodity_id][$_bcwWarehouse->code]['storageCount'] = 0;
             }
-            Helper::writeLog(static::LOG, 'COM WAREHOUSE ='.$_bcw->id . '|storage_count='.$_bcw->storage_count);
+            Helper::writeLog(static::LOG, 'COM WAREHOUSE ='.$_bcw->id . '|storage_count='.$_bcw->{$storageCountField});
             $commodities[$_bcw->commodity_id][$_bcwWarehouse->code]['storageCount'] += $_bcw->{$storageCountField};
 
             $_bcw = null;
@@ -166,12 +170,21 @@ class ScanStorageCountDiff extends Command
         $this->comment('DONE. COMMODITY COUNT='.count($commodities).' | diffTotalCount='.$diffTotalCount.' | TTL='.Redis::ttl(static::KEY_RESULT));
     }
 
-    protected function initComRow(&$commodities, &$warehouses, $commodityId)
+    protected function initComRow(&$commodities, &$warehouses, $commodityId, $throw = true)
     {
+        $c = BulkCommodity::find($commodityId);
+        if (!$c) {
+            Helper::writeLog(static::LOG, 'COMMODITY NOT FOUND MAYBE DELETED. |'.$commodityId);
+            if ($throw) {
+                throw new \Exception('COMMODITY NOT FOUND MAYBE DELETED. |'.$commodityId);
+            }
+            return false;
+        }
         $commodities[$commodityId] = [];
-        $commodities[$commodityId]['commodity'] = BulkCommodity::findOrFail($commodityId);
+        $commodities[$commodityId]['commodity'] = $c;
         foreach ($warehouses as $_warehouse) {
             $commodities[$commodityId][$_warehouse->code] = [];
         }
+        return true;
     }
 }
