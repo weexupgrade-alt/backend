@@ -42,7 +42,12 @@ class ScanStorageCountDiffWriter extends DefaultWriter
         $warehouses = $this->warehouses();
 
         foreach ($this->data as $v) {
-            $item = json_decode($v, true);
+            if (is_array($v)) {
+                $item = $v;
+            }else {
+                $item = json_decode($v, true);
+            }
+            
             $row = [
                 $item['commodityId'],
                 $item['commodityBarcode'],
