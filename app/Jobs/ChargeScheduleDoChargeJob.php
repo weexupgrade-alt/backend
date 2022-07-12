@@ -52,6 +52,7 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
      */
     public function __construct($type, $chargeable, $scheduleSymbol)
     {
+        Helper::setPostgresTimeout(1000000);
         $this->type = $type;
         if (is_subclass_of($chargeable, Model::class)) {
             $this->chargeable = $chargeable->withoutRelations();
