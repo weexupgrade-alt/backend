@@ -423,6 +423,7 @@ class Helper
      * 设置查询超时时间
      * 注意：只对该函数调用后的查询有效，直到该数据库连接关闭
      * 即如果为 cli 模式，生效至脚本结束。如果为 fpm 模式，生效至请求结束。
+     * 单位为毫秒，默认100000 即 100秒
      */
     public static function setPostgresTimeout($timeout = 100000){
         DB::select("SET statement_timeout = $timeout");
