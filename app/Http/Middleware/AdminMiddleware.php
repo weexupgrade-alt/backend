@@ -15,6 +15,7 @@ class AdminMiddleware
         'admin.dashboard',
         'admin.me',
         'admin.account.change-password',
+        'admin.backend-task.active-num',
     ];
 
     public function handle($request, Closure $next)
