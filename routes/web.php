@@ -276,7 +276,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'admin']);
 
     // 批次
-    Route::get('batch-outbound-orders/test-list', 'BatchOutboundOrdersController@testList')->name('admin.batch-outbound-orders.test-list');
     Route::get('batch-outbound-orders/print-labels', 'BatchOutboundOrdersController@printLabels')->name('admin.batch-outbound-orders.print-labels');
     Route::patch('batch-outbound-orders/{id}/finish', 'BatchOutboundOrdersController@finish')->name('admin.batch-outbound-orders.finish');
     Route::patch('batch-outbound-orders/{id}/cancel', 'BatchOutboundOrdersController@cancel')->name('admin.batch-outbound-orders.cancel');

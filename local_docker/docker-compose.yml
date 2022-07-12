@@ -76,8 +76,8 @@ services:
     volumes:
       - ../:/www/zipto:cached
       - ./php.ini:/usr/local/etc/php/php.ini  # php.ini 文件，根据需要自行调试
-      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
-      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
+#      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+#      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
     working_dir: /www/zipto
 
   # user_panel 项目
