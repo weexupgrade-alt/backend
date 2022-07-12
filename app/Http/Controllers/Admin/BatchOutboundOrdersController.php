@@ -57,15 +57,6 @@ class BatchOutboundOrdersController extends BaseController
         return $this->response($batchOrders);
     }
 
-    protected function arraySort($array, $keys, $sort = SORT_DESC) {
-        $keysValue = [];
-        foreach ($array as $k => $v) {
-            $keysValue[$k] = $v[$keys];
-        }
-        array_multisort($keysValue, $sort, $array);
-        return $array;
-    }
-
     public function create(Request $request)
     {
         $queryOrderId = $request->input('queryOrderId');
@@ -77,38 +68,42 @@ class BatchOutboundOrdersController extends BaseController
         $perPage     = $request->input('perPage',20);
         $page        = $request->input('page',1);
 
-        $sql = "select \"orderId\",a.id,user_id,shipping_channel_key,count(b.count) as items_count from outbound_orders a
-left join order_items b on a.id=b.orderable_id
-where deleted_at is null and a.warehouse_id= $warehouseId and orderable_type='App\OutboundOrder' and a.state= 'waiting_for_sort'";
+        $sql = "select \"orderId\",a.id,user_id,shipping_channel_key from outbound_orders a
+where deleted_at is null and a.warehouse_id= $warehouseId  and a.state= 'waiting_for_sort'";
+
+        if($queryIsMultiOrder == 'true'){
+            $sql = "select \"orderId\",id,user_id,shipping_channel_key from outbound_orders
+where id in
+(
+	select orderable_id from order_items
+	where orderable_type ='App\OutboundOrder' and orderable_id in (select id from outbound_orders where deleted_at is null and warehouse_id= 1  and state= 'waiting_for_sort'";
+        }
 
         if ($queryOrderId) {
-            $sql = $sql . " and a.\"orderId\" like '%$queryOrderId%'";
+            $sql = $sql . " and \"orderId\" like '%$queryOrderId%'";
         }
 
         if ($queryUserId) {
-            $sql = $sql . " and a.user_id=$queryUserId";
+            $sql = $sql . " and user_id=$queryUserId";
         }
 
         if ($queryShippingChannel) {
-            $sql = $sql . " and a.shipping_channel_key='$queryShippingChannel'";
+            $sql = $sql . " and shipping_channel_key='$queryShippingChannel'";
         }
 
         if ($queryHasPackage == 'true') {
-            $sql = $sql . " and a.package_id!=0";
+            $sql = $sql . " and package_id!=0";
         } else if ($queryHasPackage == 'false') {
-            $sql = $sql . " and a.package_id=0";
+            $sql = $sql . " and package_id=0";
         }
 
         $count = ($page - 1) * $perPage;
-        $sql = $sql . " group by a.\"orderId\",a.id,user_id,shipping_channel_key ";
 
-        if ($queryIsMultiOrder == 'true') {
-            $sql = $sql . " having count(b.count)>1";
-        } else if ($queryIsMultiOrder == 'false') {
-            $sql = $sql . " having count(b.count)=1";
+        $pageSql = $sql . "limit $perPage OFFSET $count";
+        if($queryIsMultiOrder == 'true'){
+            $pageSql = $sql.  ") group by orderable_id having count(count)>1 limit $perPage OFFSET $count)";
+            $sql = $sql. ") group by orderable_id having count(count)>1 )";
         }
-
-        $pageSql = $sql . " limit $perPage OFFSET $count";
 
         $totalSql = "select count(*) as total from ($sql) as a";
         $total = DB::select($totalSql);
@@ -144,7 +139,6 @@ where deleted_at is null and a.warehouse_id= $warehouseId and orderable_type='Ap
                 }
             }
         }
-        // $this->arraySort($orders,"sufficiency");
         return $this->response(["data" => ["data" => $orders,"total" => $total]]);
     }
 
