@@ -52,11 +52,15 @@ class EmailForStrongPw extends Command
         $ids = Redis::smembers(ScanStrongPw::KEY_SCAN_STRONG_CLIENTS);
         $this->comment('>>> IDS:'.json_encode($ids));
         foreach ($ids as $_id) {
-            $user = User::findOrFail($_id);
-            if ($user->id === 80000) { //测试一个成功后，再放开群发。
-                Helper::writeLog('scan_strong_pw', 'SEND EMAIL START :'.$_id.'|'.$user->email);
-                Mail::to($user->email)->send(new UserStrongPwd($user));
-                Helper::writeLog('scan_strong_pw', 'SEND EMAIL END :'.$_id);
+            try {
+                $user = User::findOrFail($_id);
+                if ($user->id === 80000) { //测试一个成功后，再放开群发。
+                    Helper::writeLog('scan_strong_pw', 'SEND EMAIL START :'.$_id.'|'.$user->email);
+                    Mail::to($user->email)->send(new UserStrongPwd($user));
+                    Helper::writeLog('scan_strong_pw', 'SEND EMAIL END :'.$_id);
+                }
+            }catch (\Exception $e) {
+                Helper::writeLog('scan_strong_pw', 'SEND EMAIL ERROR :'.$_id.'|'.$e->getMessage());
             }
         }
     }
