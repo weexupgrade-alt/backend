@@ -1,4 +1,4 @@
-FROM php:7.4-fpm
+FROM php:8.0-fpm
 RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" > composer-setup.php \
     && php composer-setup.php \
     && php -r "unlink('composer-setup.php');" \
