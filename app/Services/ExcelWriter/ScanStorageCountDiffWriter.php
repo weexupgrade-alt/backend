@@ -2,6 +2,7 @@
 
 namespace App\Services\ExcelWriter;
 
+use App\BulkCommodity;
 use App\Warehouse;
 use Illuminate\Http\Response;
 use League\Csv\Writer;
@@ -10,11 +11,14 @@ class ScanStorageCountDiffWriter extends DefaultWriter
 {
     protected $warehouses = null;
 
+    //protected $users = [];
+
     protected function header(): array
     {
         $warehouses = $this->warehouses();
         $arr = [
             '商品ID',
+            'User ID',
             '条码',
             'SKU',
         ];
@@ -47,14 +51,21 @@ class ScanStorageCountDiffWriter extends DefaultWriter
             }else {
                 $item = json_decode($v, true);
             }
-            
+            $item['userId'] = BulkCommodity::query()->where('id', $item['commodityId'])->value('user_id');
+
             $row = [
                 $item['commodityId'],
+                $item['userId'],
                 $item['commodityBarcode'],
                 $item['commoditySku'],
             ];
 
             foreach ($warehouses as $w) {
+                if ($item['warehouses'][$w->code]['mounted_count'] == 0
+                    && $item['warehouses'][$w->code]['storage_count'] == 0) {
+                    $item['warehouses'][$w->code]['mounted_count'] = '-';
+                    $item['warehouses'][$w->code]['storage_count'] = '-';
+                }
                 $row[] = $item['warehouses'][$w->code]['mounted_count'];
                 $row[] = $item['warehouses'][$w->code]['storage_count'];
             }
