@@ -59,10 +59,10 @@ class EmailForStrongPw extends Command
                     Helper::writeLog('scan_strong_pw', 'SEND EMAIL START :'.$_id.'|'.$user->email);
                     Mail::to($user->email)->send(new UserStrongPwd($user));
                     Helper::writeLog('scan_strong_pw', 'SEND EMAIL END :'.$_id);
-                    
+
                     $key = ScanStrongPw::KEY_SCAN_STRONG_CLIENTS . '|EMAILED';
                     Redis::sadd($key, $user->id);
-                    Redis::expire($key, 3600*3);
+                    Redis::expire($key, 86400*7);
                 }
             }catch (\Exception $e) {
                 Helper::writeLog('scan_strong_pw', 'SEND EMAIL ERROR :'.$_id.'|'.$e->getMessage());
