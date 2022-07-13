@@ -50,7 +50,7 @@ trait AdminCommoditiesController
             (select COALESCE(SUM(total_mounted_count), 0) from bulk_commodity_warehouses
             where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
             and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count")); //TODO STC 要前端改名
+            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
 
         $exportExcel = $request->input('exportExcel', false);

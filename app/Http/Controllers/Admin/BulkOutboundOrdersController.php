@@ -224,7 +224,7 @@ class BulkOutboundOrdersController extends BaseController
                 $delivery->current_order = $order;
 
                 $delivery->items->each(function ($item) use ($warehouseId) {
-                    //TODO STC  【问前端是改名还是删除】
+                    // STC
                     $item->storage_count = $item->commodity->warehouseMountedCount($warehouseId);
 
                     $storageItems = "";

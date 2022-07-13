@@ -186,6 +186,7 @@ class CommoditiesController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+        Helper::writeLog('debug', 'DISCARD start: comId='.$id.'| count='.$count.'| wId='.$warehouseId.'| warehouseMountedCount='.$warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
             return $this->response([], '商品库存不足', 400);
         }
