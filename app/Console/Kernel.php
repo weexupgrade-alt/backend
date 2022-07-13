@@ -129,7 +129,7 @@ class Kernel extends ConsoleKernel
         FindBulkCommodityLog::class,
         AddWIdToBatchOutboundOrders::class,
         Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
-        Commands\Manuals\ScanStrongPw::class,
+        Commands\Manuals\ScanStrongPw::class, 
         Commands\Manuals\EmailForStrongPw::class,
         Commands\Manuals\InitForStrongPw::class,
 
