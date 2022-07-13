@@ -49,6 +49,7 @@ class EmailForStrongPw extends Command
      */
     public function handle()
     {
+        set_time_limit(0);
         $ids = Redis::smembers(ScanStrongPw::KEY_SCAN_STRONG_CLIENTS);
         $this->comment('>>> IDS:'.json_encode($ids));
         foreach ($ids as $_id) {
@@ -58,6 +59,10 @@ class EmailForStrongPw extends Command
                     Helper::writeLog('scan_strong_pw', 'SEND EMAIL START :'.$_id.'|'.$user->email);
                     Mail::to($user->email)->send(new UserStrongPwd($user));
                     Helper::writeLog('scan_strong_pw', 'SEND EMAIL END :'.$_id);
+                    
+                    $key = ScanStrongPw::KEY_SCAN_STRONG_CLIENTS . '|EMAILED';
+                    Redis::sadd($key, $user->id);
+                    Redis::expire($key, 3600*3);
                 }
             }catch (\Exception $e) {
                 Helper::writeLog('scan_strong_pw', 'SEND EMAIL ERROR :'.$_id.'|'.$e->getMessage());
