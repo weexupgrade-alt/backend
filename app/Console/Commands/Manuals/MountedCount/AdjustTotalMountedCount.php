@@ -47,49 +47,8 @@ class AdjustTotalMountedCount extends Command
     public function handle()
     {
         $warehouses = Warehouse::query()->get();
-
-        $this->comment('START. ');
-
         // 注意有些默认是一定会save的，不然走不下去了。
         $toSave = $this->option('save') == 1 ? true : false;
-
-        $commodities = BulkCommodity::query()->get();
-        $createdBcwCount = 0;
-        $adjustedBcwCount = 0;
-        foreach ($commodities as $c) {
-            foreach ($warehouses as $w) {
-                $bcw = $c->warehouses()->where('warehouse_id', $w->id)->first();
-                if (!$bcw) {
-                    $this->line('CREATE Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id);
-                    // 注意有些默认是一定会save的，不然走不下去了。
-                    $bcw = $c->warehouses()->create([
-                        'warehouse_id' => $w->id,
-                        'total_mounted_count' => 0,
-                    ]);
-                    Helper::writeLog(ScanStorageCountDiff::LOG, 'CREATE Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id);
-                    $createdBcwCount++;
-                }
-
-                $itemMountedCount = $c->warehouseMountedCountRealTime($w->id);
-                if (!is_numeric($itemMountedCount)) throw new \Exception('itemMountedCount not number:'.$c->id.'|'.$w->id);
-                if ($itemMountedCount !== $bcw->total_mounted_count) {
-                    $this->line('ADJUST Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id.' COUNT='.$itemMountedCount);
-                    if ($toSave) {
-                        $bcw->total_mounted_count = $itemMountedCount;
-                        $bcw->save();
-                        Helper::writeLog(ScanStorageCountDiff::LOG, 'ADJUST Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id.' COUNT='.$itemMountedCount);
-                        $adjustedBcwCount++;
-                    }
-                }
-            }
-        }
-        unset($c);
-        unset($w);
-        unset($bcw);
-
-        Helper::writeLog(ScanStorageCountDiff::LOG, 'DONE. createdBcwCount|'.$createdBcwCount.' | adjustedBcwCount'.$adjustedBcwCount);
-        $this->comment('DONE. createdBcwCount='.$createdBcwCount.' | adjustedBcwCount='.$adjustedBcwCount);
-
 
         $this->comment('START trashed. ');
         $trashedCommodities = BulkCommodity::onlyTrashed()->get();
@@ -110,5 +69,45 @@ class AdjustTotalMountedCount extends Command
         }
         Helper::writeLog(ScanStorageCountDiff::LOG, 'DONE. trashUpdatedCount|'.$trashUpdatedCount);
         $this->comment('DONE. trashUpdatedCount|'.$trashUpdatedCount);
+
+        $this->comment('START NORMAL. ');
+        $commodities = BulkCommodity::query()->get();
+        $createdBcwCount = 0;
+        $adjustedBcwCount = 0;
+        foreach ($commodities as $c) {
+            foreach ($warehouses as $w) {
+                $bcw = $c->warehouses()->where('warehouse_id', $w->id)->first();
+                if (!$bcw) {
+                    $this->line('CREATE Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id);
+                    // 注意有些默认是一定会save的，不然走不下去了。
+                    $bcw = $c->warehouses()->create([
+                        'warehouse_id' => $w->id,
+                        'total_mounted_count' => 0,
+                    ]);
+                    Helper::writeLog(ScanStorageCountDiff::LOG, 'CREATE Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id);
+                    $createdBcwCount++;
+                }
+
+                $itemMountedCount = $c->warehouseMountedCountRealTime($w->id);
+                if (!is_numeric($itemMountedCount)) throw new \Exception('itemMountedCount not number:'.$c->id.'|'.$w->id);
+                $oriBcwCount = $bcw->total_mounted_count;
+                if ($itemMountedCount !== $bcw->total_mounted_count) {
+                    $this->line('ADJUST Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id.' COUNT='.$itemMountedCount. ' oriBcwCount='.$oriBcwCount);
+                    if ($toSave) {
+                        $bcw->total_mounted_count = $itemMountedCount;
+                        $bcw->save();
+                        Helper::writeLog(ScanStorageCountDiff::LOG, 'ADJUST Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id.' COUNT='.$itemMountedCount. ' oriBcwCount='.$oriBcwCount);
+                        $adjustedBcwCount++;
+                    }
+                }
+            }
+        }
+        unset($c);
+        unset($w);
+        unset($bcw);
+
+        Helper::writeLog(ScanStorageCountDiff::LOG, 'DONE. createdBcwCount|'.$createdBcwCount.' | adjustedBcwCount'.$adjustedBcwCount);
+        $this->comment('DONE. trashUpdatedCount|'.$trashUpdatedCount);
+        $this->comment('DONE. createdBcwCount='.$createdBcwCount.' | adjustedBcwCount='.$adjustedBcwCount);
     }
 }

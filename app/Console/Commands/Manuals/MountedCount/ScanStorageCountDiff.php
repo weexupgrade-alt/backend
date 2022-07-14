@@ -166,7 +166,7 @@ class ScanStorageCountDiff extends Command
             }
         }
 
-        Redis::expire(static::KEY_RESULT, 86400*90);
+        Redis::expire(static::KEY_RESULT, 86400*1000);
         $this->comment('DONE. COMMODITY COUNT='.count($commodities).' | diffTotalCount='.$diffTotalCount.' | TTL='.Redis::ttl(static::KEY_RESULT));
     }
 
