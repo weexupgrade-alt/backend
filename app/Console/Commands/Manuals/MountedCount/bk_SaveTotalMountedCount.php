@@ -12,7 +12,7 @@ use App\Warehouse;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
-class SaveTotalMountedCount extends Command
+class bk_SaveTotalMountedCount extends Command
 {
 
     /**

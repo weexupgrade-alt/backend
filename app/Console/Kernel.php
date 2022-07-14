@@ -127,6 +127,7 @@ class Kernel extends ConsoleKernel
         Commands\Manuals\MountedCount\ScanStorageCountDiff::class,
         Commands\Manuals\MountedCount\OutputStorageCountDiff::class,
         Commands\Manuals\MountedCount\OutputMountedGtStorageCount::class,
+        Commands\Manuals\MountedCount\AdjustTotalMountedCount::class,
         Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
 
         // 单次执行数据修复
