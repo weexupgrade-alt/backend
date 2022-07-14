@@ -150,7 +150,7 @@ class ReturnPlanEntryStoragesController extends BaseController
 
                     $container->logs()->save(ModelLog::build($params));
 
-                    $commodity->deduceWarehouseMountedCount($item->mounted_count, $warehouseId, [], false);
+                    $commodity->deduceWarehouseMountedCount($item->mounted_count, $warehouseId);
 
                     $item->delete();
                 }

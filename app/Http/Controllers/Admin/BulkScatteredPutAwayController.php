@@ -161,7 +161,7 @@ class BulkScatteredPutAwayController extends BaseController
                 }
 
                 // 减少仓库统计总数
-                $commodity->deduceWarehouseMountedCount($count, $container->warehouse_id, ['action' => 'scatter-deduce'], false);
+                $commodity->deduceWarehouseMountedCount($count, $container->warehouse_id);
 
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
@@ -199,7 +199,7 @@ class BulkScatteredPutAwayController extends BaseController
                 $log = "储位:{$container_id},类型:{$container->type},来源:{$container->source},商品:{$commodity_id},上架到批次:{$puton_item->id},数量{$count}";
                 Helper::writeLog('bulk-scatter', $log);
                 // 增加仓库统计总数
-                $commodity->addWarehouseMountedCount($count, $container->warehouse_id, ['action' => 'scatter-add'], false);
+                $commodity->addWarehouseMountedCount($count, $container->warehouse_id);
 
                 //写出入库日志
                 $this->saveModelLog($commodity_id,$container_id,$before_count,'add',$count);

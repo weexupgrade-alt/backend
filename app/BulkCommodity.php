@@ -144,27 +144,8 @@ class BulkCommodity extends Commodity implements Auditable
         $this->save();
     }
 
-    // 库存变更记录
-    public function logStorageChange($meta, $beforeCount, $newCount, $warehouseId)
-    {
-        $this->logs()->save(
-            ModelLog::build(
-                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                array_merge(
-                    [
-                        'commodity_id' => $this->id,
-                        'before_count' => $beforeCount,
-                        'after_count' => $newCount,
-                    ],
-                    $meta
-                ),
-                $warehouseId
-            )
-        );
-    }
-
     // 增加库存
-    public function addWarehouseMountedCount($count, $warehouseId, $meta = [], $logger = true)
+    public function addWarehouseMountedCount($count, $warehouseId)
     {
         $warehouse = $this->commodityWarehouse($warehouseId, true);
 
@@ -176,14 +157,11 @@ class BulkCommodity extends Commodity implements Auditable
             throw new InventoryException('Warehouse TotalMountedCount 保存失败');
         }
 
-        if ($logger) {
-            $this->logStorageChange($meta, $beforeCount, $newCount, $warehouseId);
-        }
         return [$beforeCount, $newCount];
     }
 
     // 减少库存
-    public function deduceWarehouseMountedCount($count, $warehouseId, $meta = [], $logger = true)
+    public function deduceWarehouseMountedCount($count, $warehouseId)
     {
         $count = $count > 0 ? $count : 0;
         $warehouse = $this->commodityWarehouse($warehouseId, true);
@@ -196,9 +174,6 @@ class BulkCommodity extends Commodity implements Auditable
             throw new InventoryException('Warehouse TotalMountedCount 保存失败');
         }
 
-        if ($logger) {
-            $this->logStorageChange($meta, $beforeCount, $newCount, $warehouseId);
-        }
         return [$beforeCount, $newCount];
     }
 
@@ -315,12 +290,24 @@ class BulkCommodity extends Commodity implements Auditable
                 BulkWarehouseStorage::putAway($warehouseBox);
 
                 // 货物库存增加
-                $this->addWarehouseMountedCount($entryError->count, $warehouseId, [
-                    'action' => 'error-commodity-barcode-matched',
-                ]);
+                list($_beforeCount, $_afterCount) = $this->addWarehouseMountedCount($entryError->count, $warehouseId);
 
                 // 异常货物转为正常货物, 该barcode不再属于异常货物
                 $entryError->delete();
+
+                $params = [
+                    'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                    'meta' => ['action'=>'error-commodity-barcode-matched'],
+                    'warehouse_id'=> $warehouseId,
+                    'change_method' => 'error-commodity-matched',
+                    'before_quantity' => $_beforeCount,
+                    'after_quantity' => $_afterCount,
+                    'commodity_id' => $this->id,
+                    'commodity_name' => $this->declareChineseName,
+                    'commodity_barcode' => $this->barCode,
+                    'user_id' => $this->user_id,
+                ];
+                $this->logs()->save(ModelLog::build($params));
             }
         });
     }
@@ -491,7 +478,7 @@ class BulkCommodity extends Commodity implements Auditable
                     }
                 }
 
-                $commodity->deduceWarehouseMountedCount($needCount, $warehouseId, ['change-type' => 'discard'], false);
+                $commodity->deduceWarehouseMountedCount($needCount, $warehouseId);
 
             } catch (\Exception $exception) {
                 throw new InventoryException($exception->getMessage());

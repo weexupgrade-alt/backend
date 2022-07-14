@@ -38,12 +38,7 @@ class BulkWarehouseManager
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
                 $count = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                list($beforeCount, $afterCount) = $commodity->addWarehouseMountedCount(
-                    $count,
-                    $warehouseId,
-                    ['change-type' => InventoryLog::METHOD_PUTAWAY],
-                    false
-                );
+                list($beforeCount, $afterCount) = $commodity->addWarehouseMountedCount($count, $warehouseId);
 
                 $this->changedCount[] = [
                     'commodity' => $commodity,
@@ -90,12 +85,7 @@ class BulkWarehouseManager
 
                 // 扣减仓库统计库存数
                 \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
-                $commodity->deduceWarehouseMountedCount(
-                    $deduceCount,
-                    $warehouseId,
-                    ['change-type' => InventoryLog::METHOD_OUTBOUND],
-                    false
-                );
+                $commodity->deduceWarehouseMountedCount($deduceCount, $warehouseId);
 
                 $this->changedCount[] = [
                     'commodity' => $commodity,
