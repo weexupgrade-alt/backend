@@ -186,8 +186,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
-        // 计算用户未扣费的总额
-        $schedule->command(CalculateUserUncharged::class)->hourly();
+        // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
+        $scheduleSkipStart = Carbon::parse($scheduleRunTime)->subSeconds(360)->format('H:i');
+        $scheduleSkipEnd = Carbon::parse($scheduleRunTime)->addSeconds(360)->format('H:i');
+        $schedule->command(CalculateUserUncharged::class)->hourly()->unlessBetween($scheduleSkipStart, $scheduleSkipEnd);
 
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
