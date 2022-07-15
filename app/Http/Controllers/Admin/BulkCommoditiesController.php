@@ -73,6 +73,10 @@ class BulkCommoditiesController extends BaseController
                     case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY :
                         $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
                         break;
+                    case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY :
+                        $name = $log['add_quantity'] > 0 ? '零星上架' : '零星下架';
+                        $log['type'] =  $isChinese ?  $name : 'BULK SCATTER PUTAWAY';
+                        break;
                     case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY :
                         $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
                         break;
