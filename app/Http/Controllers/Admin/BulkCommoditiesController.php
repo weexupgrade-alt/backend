@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
-use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class BulkCommoditiesController extends BaseController
 {
@@ -32,7 +32,7 @@ class BulkCommoditiesController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
+        $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId);
 
         if ($queryCommodityName) {
