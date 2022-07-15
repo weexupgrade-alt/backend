@@ -5,13 +5,12 @@ namespace App\Jobs;
 use App\Helper;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
-use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class ChargeScheduleDoChargeJob implements ShouldQueue
 {
@@ -36,7 +35,7 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
      *
      * @var int
      */
-    public $retryAfter = 70; //因为每次创建计划，都是一大批的，所以要考虑下，重试太快会不会造成后面的堵塞
+    public $backoff = 70; //因为每次创建计划，都是一大批的，所以要考虑下，重试太快会不会造成后面的堵塞
 
 
     protected $type;
