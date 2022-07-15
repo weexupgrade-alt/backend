@@ -1,8 +1,8 @@
 <?php
-
+namespace Database\Seeders;
 use App\Warehouse;
-use Illuminate\Database\Seeder;
 use App\WarehousesStorage;
+use Illuminate\Database\Seeder;
 
 class WarehouseStorageSeeder extends Seeder
 {
