@@ -187,8 +187,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
         // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
-        $scheduleSkipStart = Carbon::parse($scheduleRunTime)->subSeconds(360)->format('H:i');
-        $scheduleSkipEnd = Carbon::parse($scheduleRunTime)->addSeconds(360)->format('H:i');
+        $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
+        $scheduleSkipEnd = Carbon::parse($scheduleRunTime)->ceilHour()->addSeconds(3900)->format('H:i'); // 18:05
         $schedule->command(CalculateUserUncharged::class)->hourly()->unlessBetween($scheduleSkipStart, $scheduleSkipEnd);
 
         // 同步阿里订单信息和物流信息
