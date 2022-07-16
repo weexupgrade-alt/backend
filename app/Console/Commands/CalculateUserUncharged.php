@@ -67,7 +67,7 @@ class CalculateUserUncharged extends Command
             $table = $order->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
-                $msg = static::TYPE_OUTBOUND .":" . $order->id . "，计算失败，原因：" . $table['error'];
+                $msg =  "OrderId:". $order->orderId . "，计算失败：" . $table['error'] ."。Id:". $order->id;
                 Helper::writeLog('calc_uncharged', $msg);
                 $error_txt .= $msg .PHP_EOL;
                 continue;
@@ -83,7 +83,7 @@ class CalculateUserUncharged extends Command
             $table = $bulkOrder->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
-                $msg = static::TYPE_BULK_OUTBOUND .":" . $order->id . "，计算失败，原因：" . $table['error'];
+                $msg =  "OrderId:". $order->orderId . "，计算失败：" . $table['error'] ."。Id:". $order->id;
                 Helper::writeLog('calc_uncharged', $msg);
                 $error_txt .= $msg .PHP_EOL;
                 continue;
