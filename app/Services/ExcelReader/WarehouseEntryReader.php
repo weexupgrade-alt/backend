@@ -80,6 +80,8 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
         if (!empty($row['trackingNumber'])) {
             if (!isset($row['warehouse_id'])) {
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
