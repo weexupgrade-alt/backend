@@ -65,6 +65,8 @@ class ReturnOrderReader extends DefaultValueBinder implements OnEachRow, WithHea
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
         $shippingChannelKey = $row['shippingChannelKey'];
 
         if (!in_array($shippingChannelKey, ['USPS_PM', 'USPS_FC_PACKAGE', 'PAC_SS'])) {
