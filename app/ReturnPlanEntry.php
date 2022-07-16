@@ -2,12 +2,12 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Traits\HasSnowflakePrimary;
-use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -396,6 +396,10 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $month = date('m');
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->getOrderId();
         Helper::uploadOss($filePath, $fileKey);
+
+        Helper::writeLog('rm_sort_image', $filePath);
+        @unlink($filePath);
+
         $this->label_image_url = $fileKey;
         $originUrl =  Helper::ossUrl($fileKey);
 

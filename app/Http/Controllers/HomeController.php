@@ -8,6 +8,7 @@ use App\User;
 use App\UserBill;
 use App\Warehouse;
 use Illuminate\Support\Facades\Auth;
+use App\Console\Commands\CalculateUserUncharged;
 
 class HomeController extends BaseController
 {
@@ -18,6 +19,8 @@ class HomeController extends BaseController
 
         $balance = $user['balance'];
         $credit = $user['credit'];
+        $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
+        $bulkOutboundUncharged = CalculateUserUncharged::getUserBulkOutBoundUncharged($user['id']);
 
         $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id, 'main', 999, true);
         $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
@@ -49,7 +52,7 @@ class HomeController extends BaseController
         if (\App::getLocale() != 'zh_CN') {
         }
 
-        return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications'));
+        return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications', 'outboundUncharged', 'bulkOutboundUncharged'));
     }
 
     public function bar()
