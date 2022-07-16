@@ -2,11 +2,11 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Services\Inventory\AssignWarehouse;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
-use App\Traits\HasSnowflakePrimary;
-use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
@@ -47,6 +47,22 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     protected static function commodityQuery()
     {
         return BulkCommodity::query();
+    }
+
+    /**
+     * 获取首次上架时间
+     * @return void
+     */
+    public function getFirstPutOnTime($id){
+        $info = BulkWarehousesPutStorageBatch::query()->where("source","bulk_warehouse_entry")
+            ->where("source_id",$id)
+            ->orderBy("put_at","asc")
+            ->first();
+        if($info){
+            return $info->put_at;
+        }else{
+            return null;
+        }
     }
 
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
@@ -112,7 +128,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             }
         }
 
-        \App\Helper::writeLog('debug', json_encode($tempBoxItemMap));
+        Helper::writeLog('debug', json_encode($tempBoxItemMap));
 
         foreach ($tempBoxItemMap as $boxItems) {
             $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, true, $isTransport);
@@ -262,6 +278,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
         Helper::uploadOss($filePath, $fileKey);
         $originUrl =  Helper::ossUrl($fileKey);
+
+        //清理临时文件
+        Helper::writeLog('rm_sort_image', $filePath);
+        @unlink($filePath);
+
         return  $originUrl;
     }
 

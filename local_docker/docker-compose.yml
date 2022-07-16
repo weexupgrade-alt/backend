@@ -75,6 +75,7 @@ services:
       - "9000:9000"
     volumes:
       - ../:/www/zipto:cached
+      - ./php.ini:/usr/local/etc/php/php.ini  # php.ini 文件，根据需要自行调试
 #      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
 #      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
     working_dir: /www/zipto
@@ -83,6 +84,7 @@ services:
   user:
     image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:dev
     env_file: ./user.env
+    container_name: user_panel
     ports:
       - "8000:8000"
     restart: always
@@ -113,6 +115,7 @@ services:
 
   dispatch_db:
     image: 'mysql/mysql-server:8.0'
+    container_name: dispatch_db
     ports:
       - "3306:3306"
     environment:
@@ -123,6 +126,32 @@ services:
       MYSQL_ALLOW_EMPTY_PASSWORD: 1
     volumes:
       - "$DATA_DIR/dispatch_db:/var/lib/mysql"
+  message_server:
+    image: registry.cn-shanghai.aliyuncs.com/iannil/message-server:latest
+    container_name: message_server
+    depends_on:
+      - message_db
+    environment:
+      - LANG=C.UTF-8
+      - APP_DEBUG=false
+      - APP_ENV=production
+      - APP_KEY=base64:C3wpldfEhxWXC2W9kysV443SicHjZOJqECFGOtpZuHM=
+      - DB_CONNECTION=mysql
+      - DB_HOST=message_db
+      - DB_DATABASE=message_server
+      - DB_USERNAME=root
+      - DB_PASSWORD=pass
+      - APP_TIMEZONE=PRC
+      - DB_TIMEZONE=+08:00
+  message_db:
+    image: mysql:5.7
+    restart: always
+    container_name: message_db
+    volumes:
+      - "$DATA_DIR/message-data:/var/lib/mysql"
+    environment:
+      MYSQL_ROOT_PASSWORD: pass
+      MYSQL_DATABASE: message_server
 
   redis:
     container_name: zipto-redis

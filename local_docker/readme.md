@@ -23,6 +23,7 @@
 ```
 USERPANEL_URI=http://user:8000
 DISPATCHSERVICE_URI=http://nginx:9999
+MESSAGE_SERVER_URI=http://message_server
 
 # 要与 docker-composer.yml 中一致
 DB_CONNECTION=pgsql
@@ -66,6 +67,8 @@ php artisan init:warehouse --step=7 --save=1
 
 11, 进入 dispatch_php 容器：`docker exec -it dispatch_php bash`，运行 `php artisan sync:backend`，把前一步的基础数据填充到 dispatch 中
 
+12, 初始化 message_server: 进入容器 `docker exec -it message_server bash` , 运行 `php artisan migrate`，初始化表结构
+
 ---
 以上完成后，就有了一个干净的环境了，初始化管理员及用户的账号密码在：database/seeds/LocalSeeder.php 中
 浏览器访问：http://localhost 即可打开系统
@@ -104,9 +107,15 @@ API_HOST=http://nginx:9999 # 9999 为 dispatch
 API_HOST=http://nginx:8888 # 9999 为 backend
 ```
 
-### xdebug 
-在 backend 的镜像：php74:base 中，已经加入了 xdebug , 默认配置已经弄好了，即：`xdebug.ini` 和 `error_reporting.ini`， 请根据需要自行调整。
-好像是监听在 9003 端口
+### 其他配置调整
+#### 1，xdebug 
+在 backend 的镜像：php74:base 中，已经加入了 xdebug , 默认配置已经弄好了，即：`xdebug.ini` 和 `error_reporting.ini`， 监听在9003端口，请根据需要自行调整。
+
+#### 2，php.ini
+php.ini 已经映射出来，如果要调整 php 的行为，也可以直接编辑当前目录下的 php.ini 文件，重启容器即可
+
+#### 3，性能问题
+如果全部启动容器后，碰到卡顿、容器异常关闭、进程重启等情况，可能是由于docker的资源限制，导致容器没有足够资源去运行。可以调整 docker 配置，把容器的资源限制调大，重启容器再看。
 
 ### 想要只启动 backend 怎么办？ （不建议）
 b-version.yml 为之前的备份，启动一个最小的 backend 。

@@ -45,6 +45,21 @@ class BackendTask extends Model implements Auditable
         ];
     }
 
+    public static function activeNum($user)
+    {
+        $activeStatusList = BackendTask::activeStatusList();
+        $query = BackendTask::query()->select(['progress_total', 'progress_current']);
+        $d = $query->where('user_id', $user->id)
+            ->where('user_type', $user->getMorphClass())
+            ->whereIn('status', $activeStatusList)
+            ->get();
+        $activeNum = 0;
+        foreach ($d as $v) {
+            $activeNum += max(0, $v['progress_total'] - $v['progress_current']);
+        }
+        return $activeNum;
+    }
+
     public static function showListsQuery($user)
     {
         $now = Carbon::now();

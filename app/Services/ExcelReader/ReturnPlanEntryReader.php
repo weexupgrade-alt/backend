@@ -72,6 +72,8 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements OnEachRow, Wit
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
         if (!empty($row['is_truck']) && !empty($row['is_check_repair'])) {
             $row['user_id'] = \Auth::user()->id;
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
@@ -101,7 +103,7 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements OnEachRow, Wit
         ];
 
         $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
-        if ($validate->fails()){
+        if ($validate->fails()) {
             throw new LogicException("运单号：{$boxData['trackingNumber']}重复，请检查");
         }
         $box = $this->returnPlanEntry->boxes()->create($boxData);
