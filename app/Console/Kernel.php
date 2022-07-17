@@ -65,6 +65,7 @@ class Kernel extends ConsoleKernel
      * @var array
      */
     protected $commands = [
+        Commands\User\CreateEmailTokenForNull::class,
         // 定时执行
         SyncProductsMabang::class,
         SyncOrdersMaBang::class,
