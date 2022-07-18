@@ -57,9 +57,9 @@ class OutboundOrderDeliveriesController extends BaseController
             $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
             $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking)
-                ->leftjoin('bulk_outbound_order_deliveries','bulk_outbound_order_delivery_boxes.delivery_id','=','bulk_outbound_order_deliveries.id')
-                ->leftjoin('bulk_outbound_orders','bulk_outbound_order_deliveries.order_id','=','bulk_outbound_orders.id')
-                ->where('bulk_outbound_orders.state','finished')
+                ->leftjoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
+                ->leftjoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
+                ->where('bulk_outbound_orders.state', 'finished')
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
             if ($boxes->isEmpty() === false) {
@@ -89,7 +89,7 @@ class OutboundOrderDeliveriesController extends BaseController
     public function addressSave(Request $request, $id)
     {
         $delivery = $this->findResource($id);
-        $address = $request->only(['company_name', 'state', 'city', 'street1', 'postal_code']);
+        $address = $request->only(['country','company_name', 'state', 'city', 'street1', 'postal_code']);
 
         if ($delivery->shipTo) {
             $delivery->shipTo->update($address);

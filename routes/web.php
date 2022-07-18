@@ -20,9 +20,11 @@ Route::any('mabang/mabang-call-back', 'MabangController@mabangAuthorizeCallBack'
 Route::get('mabang/get-order-info', 'MabangController@getOrderInfo')->name('home.mabang.get-order-info');
 
 Route::post('sms/send-sms', 'SmsController@sendSms');
-Route::get('sms/checkcode/{phone}/{code}', 'SmsController@checkCode');
+//Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
 Auth::routes();
+//用手机重置密码
+Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
 
 Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
@@ -168,6 +170,17 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 修改密码
         Route::patch('change-password', 'AccountController@changePassword')->name('home.account.change-password');
+        // 我已完成邮箱验证
+        Route::get('account/check-email-verify', 'AccountController@checkEmailVerify')->name('home.account.check-email-verify');
+        // 重新发送邮箱验证链接
+        Route::post('account/send-email-verify', 'AccountController@sendEmailVerify')->name('home.account.send-email-verify');
+        // 发送邮件验证码
+        Route::post('account/send-email-code', 'AccountController@sendEmailCode')->name('home.account.send-email-code');
+        // 修改邮箱
+        Route::patch('account/change-email', 'AccountController@changeEmail')->name('home.account.change-email');
+        // 修改手机
+        Route::patch('account/change-mobile', 'AccountController@changeMobile')->name('home.account.change-mobile');
+
 
         Route::get('inventory-logs', 'InventoryLogsController@index')->name('home.inventory-logs.index');
 

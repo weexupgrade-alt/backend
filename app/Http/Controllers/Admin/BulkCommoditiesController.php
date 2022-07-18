@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
-use Illuminate\Pagination\LengthAwarePaginator;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class BulkCommoditiesController extends BaseController
 {
@@ -32,7 +32,7 @@ class BulkCommoditiesController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
+        $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId);
 
         if ($queryCommodityName) {
@@ -72,6 +72,10 @@ class BulkCommoditiesController extends BaseController
                 switch($log->change_method) {
                     case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY :
                         $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
+                        break;
+                    case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY :
+                        $name = $log['add_quantity'] > 0 ? '零星上架' : '零星下架';
+                        $log['type'] =  $isChinese ?  $name : 'BULK SCATTER PUTAWAY';
                         break;
                     case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY :
                         $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';

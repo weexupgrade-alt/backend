@@ -253,9 +253,18 @@ class UserPanelService
 
     public function changeUserStatus($userid, $status)
     {
-        return $this->request("User", "POST", "/users/{$userid}/change_status", [
+        return $this->request("User", "POST", "/users/{$userid}/update_info", [
             "json" => [
                 "status" => $status,
+            ],
+        ]);
+    }
+
+    public function updateUserInfo($userid, $email)
+    {
+        return $this->request("User", "POST", "/users/{$userid}/update_info", [
+            "json" => [
+                "email" => $email,
             ],
         ]);
     }
