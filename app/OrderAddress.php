@@ -116,7 +116,7 @@ class OrderAddress extends Model implements Auditable
             }
 
             // 美国邮编必须为纯数字
-            if ($model->country == 'US') {
+            if ($model->country == 'US' && !empty($model->postal_code)) {
                 $postalCode = $model->postal_code;
                 $regex = preg_match_all('/\d+/', $postalCode, $match);
                 if ($regex === 0 || $regex === false || $postalCode != implode('', $match[0])) {
