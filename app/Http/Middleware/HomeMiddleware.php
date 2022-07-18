@@ -56,6 +56,7 @@ class HomeMiddleware
         if (!Auth::guard('web')->check()) {
             return $this->response([], 'Unauthenticated', 401);
         }
+        $limitedExcept = array_merge($this->limitedExcept, $this->except); //应该包含基础的except
 
         $userId = Auth::guard('web')->user()->id;
         $confirmed = Auth::guard('web')->user()->confirmed_clause;
@@ -65,8 +66,11 @@ class HomeMiddleware
         }
 
         $emailVerified = Auth::guard('web')->user()->email_verify;
-        if (1 !== $emailVerified && !in_array($route, $this->except)) {
-            return $this->response(['redirect' => 'home.account.show-change-email', 'route' => $route, 'email_verify' => $emailVerified], '您的邮箱还未通过验证，请先验证。', 422);
+        $emailVeriTimeAfter = Carbon::parse('2022-07-15');
+        if (Carbon::parse(Auth::guard('web')->user()->created_at)->gt($emailVeriTimeAfter)) {
+            if (1 !== $emailVerified && !in_array($route, $this->except)) {
+                return $this->response(['redirect' => 'home.account.show-change-email', 'route' => $route, 'email_verify' => $emailVerified], '您的邮箱还未通过验证，请先验证。', 422);
+            }
         }
 
         $panel = app('user_panel');
@@ -77,7 +81,7 @@ class HomeMiddleware
             return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '账户已禁用', 422);
         }
 
-        if ($user['status'] == 'limited' && !in_array($route, $this->limitedExcept) && !$request->isMethod('get')) {
+        if ($user['status'] == 'limited' && !in_array($route, $limitedExcept) && !$request->isMethod('get')) {
             $message = '您有未付账单，请及时续费！';
 
             // 判断用户今日是否已发送过欠费站内信通知
