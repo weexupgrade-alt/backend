@@ -71,6 +71,7 @@ class OrderAddress extends Model implements Auditable
     // 清除nbsp、空格、制表符等各种空白字符
     public function getPostalCodeAttribute()
     {
+        if (!isset($this->attributes['postal_code'])) return null;
         return trim(str_replace('-', '', $this->attributes['postal_code']), chr(0xC2) . chr(0xA0) . " \t\n\r");
     }
 
