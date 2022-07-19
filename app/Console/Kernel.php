@@ -135,6 +135,7 @@ class Kernel extends ConsoleKernel
         Commands\Manuals\ScanStrongPw::class,
         Commands\Manuals\EmailForStrongPw::class,
         Commands\Manuals\InitForStrongPw::class,
+        Commands\Manuals\MountedCount\Transport2NotTransport::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
