@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\CalculateUserUncharged;
 use App\Console\Commands\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\CheckChargeResults;
@@ -17,6 +18,7 @@ use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\ScheduleDoCharge;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\EmptyCommodityStorage;
@@ -50,7 +52,6 @@ use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
-use App\Console\Commands\CalculateUserUncharged;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
@@ -145,6 +146,7 @@ class Kernel extends ConsoleKernel
         MigrateLogisticsToNewTableCommand::class,
         Commands\Fixtures\RestoreSourceIdToWarehouseStorageCommodities::class,
         RemoveLabelsCommand::class,
+        AddPermissionToRole::class,
     ];
 
     /**
