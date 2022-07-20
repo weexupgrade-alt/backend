@@ -8,6 +8,7 @@ use App\BulkOutboundOrder;
 use App\Helper;
 use App\Services\Notify\NotifyServer;
 use Illuminate\Support\Facades\Redis;
+use Carbon\Carbon;
 
 class CalculateUserUncharged extends Command
 {
@@ -38,6 +39,7 @@ class CalculateUserUncharged extends Command
     const TYPE_OUTBOUND = 'outbound_uncharged';
     const TYPE_BULK_OUTBOUND = 'bulk_outbound_uncharged';
     const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
+    const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
 
     /**
      * Create a new command instance.
@@ -67,7 +69,7 @@ class CalculateUserUncharged extends Command
             $table = $order->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
-                $msg = static::TYPE_OUTBOUND .":" . $order->id . "，计算失败，原因：" . $table['error'];
+                $msg =  "OrderId:". $order->orderId . "，计算失败：" . $table['error'] ."。Id:". $order->id;
                 Helper::writeLog('calc_uncharged', $msg);
                 $error_txt .= $msg .PHP_EOL;
                 continue;
@@ -83,19 +85,23 @@ class CalculateUserUncharged extends Command
             $table = $bulkOrder->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
-                $msg = static::TYPE_BULK_OUTBOUND .":" . $order->id . "，计算失败，原因：" . $table['error'];
+                $msg =  "OrderId:". $order->orderId . "，计算失败：" . $table['error'] ."。Id:". $order->id;
                 Helper::writeLog('calc_uncharged', $msg);
                 $error_txt .= $msg .PHP_EOL;
                 continue;
             }
             $this->addToUserGroup($order->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
         }
-        if ($notify) {
+
+        $notified = Redis::get(static::CACHE_NOTIFY_KEY);
+        if ($notify && empty($notified)) {
+            Redis::set(static::CACHE_NOTIFY_KEY, 1);
+            Redis::expire(static::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds());
             NotifyServer::sendError($error_txt);
         }
 
         foreach ($this->user_group as $userId => $group) {
-            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND,$userId]), $group[static::TYPE_OUTBOUND], );
+            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND,$userId]), $group[static::TYPE_OUTBOUND]);
             Redis::set(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId]), $group[static::TYPE_BULK_OUTBOUND]);
         }
     }
