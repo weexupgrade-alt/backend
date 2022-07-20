@@ -2,7 +2,6 @@
 
 namespace App\Console;
 
-use App\Console\Commands\CalculateUserUncharged;
 use App\Console\Commands\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\CheckChargeResults;
@@ -18,14 +17,13 @@ use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\ScheduleDoCharge;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
-use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
-use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
-use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\EmptyUserData;
-use App\Console\Commands\Manuals\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\ExportBulkOrder;
 use App\Console\Commands\Manuals\ExportCommodityStorage;
+use App\Console\Commands\Manuals\ExportBulkCommodityStorage;
+use App\Console\Commands\Manuals\EmptyBulkCommodityStorage;
+use App\Console\Commands\Manuals\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\ImportOSMOrder;
 use App\Console\Commands\Manuals\InitWarehouse;
@@ -52,10 +50,12 @@ use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
-use App\Services\Charge\Schedule\ScheduleServer;
-use Carbon\Carbon;
+use App\Console\Commands\CalculateUserUncharged;
+use App\Console\Commands\User\SendVerifyEmail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Services\Charge\Schedule\ScheduleServer;
+use Carbon\Carbon;
 
 class Kernel extends ConsoleKernel
 {
@@ -65,6 +65,7 @@ class Kernel extends ConsoleKernel
      * @var array
      */
     protected $commands = [
+        Commands\User\CreateEmailTokenForNull::class,
         // 定时执行
         SyncProductsMabang::class,
         SyncOrdersMaBang::class,
@@ -108,6 +109,9 @@ class Kernel extends ConsoleKernel
         CheckChargeResults::class,
         CalculateUserUncharged::class,
 
+        // 用户相关
+        SendVerifyEmail::class,
+
         // 手动执行
         EmptyUserData::class,
         CreateWarehouseEntry::class,
@@ -128,6 +132,9 @@ class Kernel extends ConsoleKernel
         FindBulkCommodityLog::class,
         AddWIdToBatchOutboundOrders::class,
         Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
+        Commands\Manuals\ScanStrongPw::class,
+        Commands\Manuals\EmailForStrongPw::class,
+        Commands\Manuals\InitForStrongPw::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
@@ -146,7 +153,6 @@ class Kernel extends ConsoleKernel
         MigrateLogisticsToNewTableCommand::class,
         Commands\Fixtures\RestoreSourceIdToWarehouseStorageCommodities::class,
         RemoveLabelsCommand::class,
-        AddPermissionToRole::class,
     ];
 
     /**
@@ -182,7 +188,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
 
         //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
-        $schedule->command(CheckSchedulesMakingSituation::class, ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
+        $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         //}}}
 
 
