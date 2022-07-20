@@ -95,6 +95,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ];
     }
 
+    public static function typesForScan()
+    {
+        return [
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+        ];
+    }
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -738,6 +747,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $delivery = $deliveries[0];
 
         $boxes = $delivery['boxes'];
+        if (count($boxes) > 1) throw new LogicException('该订单类型只能创建一个箱子。');
         $formData = $delivery['formData'];
 
         $channel = $formData['shipping_channel_key'];
@@ -824,6 +834,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function createWayfairOrderFromData($boxes, $packingSlipB64 = null, $deliveryData = [])
     {
+        if (count($boxes) > 1) throw new LogicException('该订单类型只能创建一个箱子。');
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery();
         if (!empty($deliveryData)) {
@@ -915,6 +926,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function createOrderFromData($data, $isTransport = false)
     {
+        if (in_array($this->type, static::typesForScan())) {
+            if (count($data) > 1 || count($data['boxes']) > 1) {
+                throw new LogicException('该订单类型只能创建一个箱子。');
+            }
+        }
         foreach ($data as $index => $deliveryData) {
             if (!isset($deliveryData['formData'])) {
                 throw new LogicException(__("exceptions.delivery-shipto-error", [

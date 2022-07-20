@@ -475,6 +475,9 @@ class BulkOutboundOrdersController extends BaseController
         if ($eventName == 'confirm-ship') {
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
+                if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+                    throw new LogicException("Must scan");
+                }
                 if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {
                     throw new LogicException("Unsupport MWS FBA");
                 }

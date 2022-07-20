@@ -49,4 +49,8 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::resource('outbound-order-deliveries', 'OutboundOrderDeliveriesController');
 
     Route::resource('outbound-order-delivery-boxes', 'OutboundOrderDeliveryBoxesController');
+
+    // 扫描出库
+    Route::patch('bulk-scan-order/{id}/charge', 'BulkScanOrderController@charge')->name('admin.bulk-scan-order.charge');
+    Route::get('bulk-scan-order/search', 'BulkScanOrderController@search')->name('admin.bulk-scan-order.search');
 });

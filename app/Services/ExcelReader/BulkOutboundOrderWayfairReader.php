@@ -78,6 +78,9 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
         }
 
         if (!empty($row['tracking_no'])) {
+            if ($this->delivery->boxes->count() > 0) {
+                throw new LogicException("Line: $rowIndex 」一个订单只能上传一个箱子。");
+            }
             $this->box = new BulkOutboundOrderDeliveryBox();
             $this->box->type = 'box';
             $this->box->tracking_no = $row['tracking_no'];

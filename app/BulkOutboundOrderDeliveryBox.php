@@ -34,6 +34,15 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     {
         parent::boot();
 
+        self::creating(function (BulkOutboundOrderDeliveryBox $model) {
+            $order = $model->delivery->order;
+            if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+                if ($order->boxes->count() > 0) {
+                    throw new LogicException('该订单类型只能创建一个箱子。');
+                }
+            }
+        });
+
         self::created(function (BulkOutboundOrderDeliveryBox $model) {
             if(strlen($model->tracking_no)>0) { //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
