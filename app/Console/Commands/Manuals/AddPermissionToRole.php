@@ -24,7 +24,7 @@ class AddPermissionToRole extends Command
         $add_permissions = [
             // 形式类似这样，把一级目录也写上，才能知道要加到哪一个一级目录里面去
             // "return-orders" => ["admin.checked.all"],
-            "accounts" => ["admin.admin-users.index,admin.admin-users.user-manager"]
+            "bulk-warehouse-storages" => ["admin.bulk-warehouse-commodities"]
         ];
 
 
@@ -43,12 +43,16 @@ class AddPermissionToRole extends Command
                     if (isset($menu[$add_menu])){ // 如果存在
                         foreach ($add_item as $add_item_name){
                             // 如果已经有了，就不添加了
-                            if (!in_array($add_item_name, $menu[$add_menu])){
-                                $menu[$add_menu][] = $add_item_name;
+                            if (in_array($add_item_name, $menu[$add_menu])){
+                                continue;
                             }
+
+                            // note: 有大宗储位查询权限， 才加上大宗库存列表的权限；
+                            // 后面如果有具体的添加逻辑，在这里修改代码
+//                            if (in_array('admin.return-plan-entry-storage,admin.bulk-warehouse-commodities', $menu[$add_menu])){
+//                                $menu[$add_menu][] = $add_item_name;
+//                            }
                         }
-                    }else{
-                        $menu[$add_menu] = $add_item;
                     }
                 }
             }
