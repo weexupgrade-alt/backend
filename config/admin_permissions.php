@@ -504,7 +504,8 @@ return [
             [
                 'name' => '大宗储位查询',
                 'values' => [
-                    'admin.return-plan-entry-storage'
+                    'admin.return-plan-entry-storage',
+                    'admin.bulk-warehouse-commodities'
                 ],
             ],
             [
