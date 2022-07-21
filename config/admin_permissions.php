@@ -515,6 +515,12 @@ return [
                     'admin.bulk-scattered.change'
                 ],
             ],
+            [
+                'name' => '大宗库存列表',
+                'values' => [
+                    'admin.bulk-warehouse-commodities',
+                ],
+            ]
         ],
     ],
     [

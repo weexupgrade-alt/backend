@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
@@ -159,6 +160,17 @@ class BulkScatteredPutAwayController extends BaseController
                     }
                 }
 
+                // 减去 storage_count
+                $commodity_warehouse = BulkCommodityWarehouse::where([
+                    'commodity_id' => $commodity_id,
+                    'warehouse_id' => $container->warehouse_id
+                ])->first();
+                if ($commodity_warehouse->storage_count < $count){
+                    throw new LogicException('storage_count不足');
+                }else{
+                    $commodity_warehouse->storage_count -= $count;
+                    $commodity_warehouse->save();
+                }
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -196,6 +208,15 @@ class BulkScatteredPutAwayController extends BaseController
 
                 //写出入库日志
                 $this->saveModelLog($commodity_id,$container_id,$before_count,'add',$count);
+
+                //加上 storage_count
+                $commodity_warehouse = BulkCommodityWarehouse::where([
+                    'commodity_id' => $commodity_id,
+                    'warehouse_id' => $container->warehouse_id
+                ])->first();
+                $commodity_warehouse->storage_count += $count;
+                $commodity_warehouse->save();
+
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -245,5 +266,6 @@ class BulkScatteredPutAwayController extends BaseController
             });
         return $box_items->sum('mounted_count');
     }
+
 
 }
