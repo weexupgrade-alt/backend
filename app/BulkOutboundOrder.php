@@ -2210,6 +2210,32 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
+    /**
+     * 历史订单：如果一个订单有多个box，其中有tracking不相同的box。
+     * 对于这种订单就不能够扫描发货，保留在订单列表中发货和确认发货的按钮，告诉host按以前的操作来发货。
+     */
+    public function scanTypeButIgnore($boxes = null)
+    {
+        $ret = false;
+        if (in_array($this->type, static::typesForScan())
+            && $this->state === static::STATE_WAITING_FOR_SHIP) {
+            $trackings = [];
+            $hasNull = 0;
+            if (is_null($boxes)) $boxes = $this->boxes;
+            foreach ($boxes as $box) {
+                if (!is_null($box->tracking_no)) {
+                    $trackings[$box->tracking_no] = 1;
+                } else {
+                    $hasNull = 1;
+                }
+            }
+            if ((count($trackings) + $hasNull) > 1) {
+                $ret = true;
+            }
+        }
+        return $ret;
+    }
+
     public static function boot()
     {
         parent::boot();

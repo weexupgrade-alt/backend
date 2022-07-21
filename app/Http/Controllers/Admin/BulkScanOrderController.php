@@ -24,21 +24,27 @@ class BulkScanOrderController extends BaseController
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
+        if (strlen($query1) < 1 || strlen($query2) < 1) {
+            return $this->response([], 'tracking不能为空', 404);
+        }
 
         $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
-            //->with('items.commodity')
             ->orWhere('tracking_no', $query1)
             ->orWhere('tracking_no', $query2)
             ->get();
-
         if (!$deliveryBoxes) {
             return $this->response([], '未找到订单记录', 404);
         }
 
         $orderLists = [];
         foreach ($deliveryBoxes as $_dBox) {
-            $_order = $_dBox->delivery->order;
-            if ($_order) $orderLists[$_order->id] = $_order;
+            $_orderId = BulkOutboundOrder::deliveryOrderMap($_dBox->delivery_id);
+            if (!isset($orderLists[$_orderId])) {
+                $_orderQuery = BulkOutboundOrder::query()->where('id', $_orderId);
+                $_orderQuery->setEagerLoads([]);
+                $_order = $_orderQuery->first();
+                if ($_order) $orderLists[$_orderId] = $_order;
+            }
         }
         if (count($orderLists) > 1) {
             return $this->response([], '该tracking关联的订单记录超过了1条。', 404);
@@ -56,25 +62,34 @@ class BulkScanOrderController extends BaseController
             return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
         }
 
+        //$order = BulkOutboundOrder::find($order->id); //读取一堆附加数据
         $data = $order->toArray();
-
         $newItems = [];
-        foreach ($data['items'] as $item) {
-            $exists = false;
-
-            foreach ($newItems as $key => $newItem) {
-                // 存在一样的商品 需要合并
-                if ($newItem['commodity_id'] == $item['commodity_id']) {
-                    $newItems[$key]['count'] += $item['count'];
-                    $exists = true;
-                    break;
+        $boxes = $order->boxes;
+        if ($order->scanTypeButIgnore($boxes)) { //历史订单：如果一个订单有多个box，其中有tracking不相同的box。
+            return $this->response([], '订单：' . $order->orderId .' 里的箱子包含有2个以上的tracking，请到大宗订单列表中操作发货。', 422);
+        }
+        foreach ($boxes as $_box) {
+            foreach ($_box->items as $item) {
+                $exists = false;
+                foreach ($newItems as $key => $newItem) {
+                    // 存在一样的商品 需要合并
+                    if ($newItem['commodity_id'] == $item->commodity_id) {
+                        $newItems[$key]['count'] += $item->count;
+                        $exists = true;
+                        break;
+                    }
+                }
+                if (!$exists) {
+                    $_new = [
+                        'commodity_id' => $item->commodity_id,
+                        'count' => $item->count,
+                        'commodity' => BulkCommodity::find($item->commodity_id)
+                    ];
+                    $newItems[] = $_new;
                 }
             }
-            if (!$exists) {
-                $newItems[] = $item;
-            }
         }
-
         $data['items'] = $newItems;
 
         return $this->response($data);
@@ -91,9 +106,11 @@ class BulkScanOrderController extends BaseController
         if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
             throw new LogicException('该订单类型不能通过扫描来发货。');
         }
+        Helper::WriteLog('debug', "Bulk: go charge after scan:" . $order->id);
+        $order->scan_order_at  = \Carbon\Carbon::now();
+        $order->save();
 
         try {
-            Helper::WriteLog('debug', "Bulk: go charge after scan:" . $order->id);
             $order->charge();
         } catch (LogicException $e) {
             throw new LogicException($e->getMessage());

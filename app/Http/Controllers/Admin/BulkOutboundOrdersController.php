@@ -112,6 +112,8 @@ class BulkOutboundOrdersController extends BaseController
                 $order->trackings = $order->trackings(true, 2, $trackingsArr);
                 $order->skus      = $order->getCachedSkus(true, 2);
 
+                $order->scan_type_but_ignore = $order->scanTypeButIgnore();
+
                 $references = [];
                 foreach ($order->deliveries as $info) {
                     $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
@@ -476,7 +478,9 @@ class BulkOutboundOrdersController extends BaseController
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
                 if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
-                    throw new LogicException("Must scan");
+                    if (!$order->scanTypeButIgnore()) {
+                        throw new LogicException("Must scan");
+                    }
                 }
                 if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {
                     throw new LogicException("Unsupport MWS FBA");
