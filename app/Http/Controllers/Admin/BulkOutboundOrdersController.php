@@ -477,7 +477,8 @@ class BulkOutboundOrdersController extends BaseController
         if ($eventName == 'confirm-ship') {
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
-                if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+                if (in_array($order->type, BulkOutboundOrder::typesForScan())
+                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP) {
                     if (!$order->scanTypeButIgnore()) {
                         throw new LogicException("Must scan");
                     }
