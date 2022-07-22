@@ -69,7 +69,7 @@ class BulkScanOrderController extends BaseController
         $newItems = [];
         $boxes = $order->boxes;
         if ($order->scanTypeButIgnore($boxes)) { //历史订单：如果一个订单有多个box，其中有tracking不相同的box。
-            return $this->response([], '订单：' . $order->orderId .' 里的箱子包含有2个以上的tracking，请到大宗订单列表中操作发货。', 422);
+            return $this->response([], '订单：' . $order->orderId .' 里的箱子包含有两种以上的tracking，请到大宗订单列表中操作发货。', 422);
         }
         foreach ($boxes as $_box) {
             foreach ($_box->items as $item) {
