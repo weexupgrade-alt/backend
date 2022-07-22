@@ -480,7 +480,7 @@ class BulkOutboundOrdersController extends BaseController
                 if (in_array($order->type, BulkOutboundOrder::typesForScan())
                     && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP) {
                     if (!$order->scanTypeButIgnore()) {
-                        throw new LogicException("Must scan");
+                        throw new LogicException("该订单必须通过扫描来发货。");
                     }
                 }
                 if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {

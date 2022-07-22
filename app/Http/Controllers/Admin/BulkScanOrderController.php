@@ -43,14 +43,16 @@ class BulkScanOrderController extends BaseController
                 $_orderQuery = BulkOutboundOrder::query()->where('id', $_orderId);
                 $_orderQuery->setEagerLoads([]);
                 $_order = $_orderQuery->first();
-                if ($_order) $orderLists[$_orderId] = $_order;
+                if ($_order && in_array($_order->type, BulkOutboundOrder::typesForScan())) {
+                    $orderLists[$_orderId] = $_order;
+                }
             }
         }
         if (count($orderLists) > 1) {
             return $this->response([], '该tracking关联的订单记录超过了1条。', 404);
         }
         if (count($orderLists) < 1) {
-            return $this->response([], '未找到订单记录', 404);
+            return $this->response([], '未找到可扫描类型的订单记录', 404);
         }
         $order = current($orderLists);
 
