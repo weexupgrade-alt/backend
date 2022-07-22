@@ -20,9 +20,13 @@ class RemoveLabelsCommand extends Command
         $allFiles = \Storage::disk('labels')->files();
         foreach ($allFiles as $file) {
 
+            \App\Helper::writeLog("remove_labels","开始遍历，{$file}");
+
             // 如果是 PDF 文件，并且上次修改时间已有6个月了，移动到 pdf_bak 文件夹
-            if (Str::contains($file, 'sort-image-of')){
-                \Storage::disk('labels')->delete($file);
+
+            if (Str::contains($file, 'sort-image-of') &&
+                (\Storage::disk('labels')->lastModified($file) + 3600 * 24 * 30 * 6) < time()) {
+                \Storage::disk('labels')->move($file, 'sort_bak/' . $file);
             }
 
             // 如果是 PDF 文件，并且上次修改时间已有6个月了，移动到 pdf_bak 文件夹

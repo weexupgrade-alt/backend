@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Commodity;
-use App\Exceptions\LogicException;
+use App\CommodityWarehouse;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\WarehousesStorageCommodity;
 use Auth;
@@ -103,18 +103,12 @@ class WarehouseCommoditiesController extends BaseController
             $total = 0;
         }
 
-        // 计算 need_count
-        $need_counts = DB::select(
-            "select order_items.commodity_id,SUM(count) as need_count
-            from order_items
-                 left join outbound_orders on order_items.orderable_id = outbound_orders.id
-            where outbound_orders.deleted_at IS NULL
-                and order_items.orderable_type = 'App\OutboundOrder'
-                and outbound_orders.user_id = {$userId}
-                and outbound_orders.state != 'draft' and outbound_orders.state != 'finished'
-                and outbound_orders.warehouse_id = {$warehouseId}
-            group by order_items.commodity_id;");
-        $need_counts = array_column($need_counts, 'need_count', "commodity_id");
+        // 计算 need_count, sorting_count 即为当前占用数量
+        $need_counts = CommodityWarehouse::where('warehouse_id',$warehouseId)
+            ->whereIn('commodity_id',array_column($result,'id'))
+            ->get()->mapWithKeys(function($item){
+                return [$item->commodity_id => $item->sorting_count];
+            })->toArray();
 
         // 计算 shipping_count
         $shipping_counts = DB::select(

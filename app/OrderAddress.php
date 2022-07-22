@@ -71,6 +71,7 @@ class OrderAddress extends Model implements Auditable
     // 清除nbsp、空格、制表符等各种空白字符
     public function getPostalCodeAttribute()
     {
+        if (!isset($this->attributes['postal_code'])) return null;
         return trim(str_replace('-', '', $this->attributes['postal_code']), chr(0xC2) . chr(0xA0) . " \t\n\r");
     }
 
@@ -116,7 +117,7 @@ class OrderAddress extends Model implements Auditable
             }
 
             // 美国邮编必须为纯数字
-            if ($model->country == 'US') {
+            if ($model->country == 'US' && !empty($model->postal_code)) {
                 $postalCode = $model->postal_code;
                 $regex = preg_match_all('/\d+/', $postalCode, $match);
                 if ($regex === 0 || $regex === false || $postalCode != implode('', $match[0])) {

@@ -390,6 +390,18 @@ class Helper
         return  $uuid;
     }
 
+    public static function strongPasswordValidations(array $baseRules = null)
+    {
+        $strongRules = [
+            'regex:/[a-z]/',      // must contain at least one lowercase letter
+            'regex:/[A-Z]/',      // must contain at least one uppercase letter
+            'regex:/[0-9]/',      // must contain at least one digit
+            'regex:/[~!@#$%^&*?_-]/', // must contain a special character
+        ];
+        if (is_null($baseRules)) return $strongRules;
+        return array_merge($baseRules, $strongRules);
+    }
+
     /**
      * @param $connection
      * @param $table
