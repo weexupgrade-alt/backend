@@ -22,14 +22,14 @@ class RemoveLabelsCommand extends Command
 
             // 如果是 PDF 文件，并且上次修改时间已有6个月了，移动到 pdf_bak 文件夹
             if (Str::contains($file, 'sort-image-of')){
-                \Storage::disk('labels')->move($file, 'sort_bak/' . $file);
+                \Storage::disk('labels')->delete($file);
             }
 
             // 如果是 PDF 文件，并且上次修改时间已有6个月了，移动到 pdf_bak 文件夹
             if (Str::contains($file, '.pdf') &&
                 (\Storage::disk('labels')->lastModified($file) + 3600 * 24 * 30 * 6) < time()) {
                 \App\Helper::writeLog("remove_labels","距离上次修改已经6个月了，{$file}");
-                \Storage::disk('labels')->move($file, 'pdf_bak/' . $file);
+                \Storage::disk('labels')->delete($file);
             }
 
             // 如果是 label-image-of 文件，解析出里面的订单号，查询订单是否存在，如果不存在，则移动到 label_bak 文件夹
@@ -47,7 +47,7 @@ class RemoveLabelsCommand extends Command
                 if ($order && $order->state == 'finished' &&
                     (strtotime($order->created_at) + 3600 * 24 * 30 * 6) < time()) {
                     \App\Helper::writeLog("remove_labels","订单已经完成六个月了，{$file}");
-                    \Storage::disk('labels')->move($file, 'label_bak/' . $file);
+                    \Storage::disk('labels')->delete($file);
                 }
             }
         }
