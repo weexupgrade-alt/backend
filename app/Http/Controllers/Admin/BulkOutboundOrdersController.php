@@ -247,6 +247,7 @@ class BulkOutboundOrdersController extends BaseController
                     $box->current_delivery = $delivery;
                 });
             });
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
         }
 
         $packingMaterials = PackingMaterial::all();
