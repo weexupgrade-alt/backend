@@ -94,7 +94,7 @@ class BulkScanOrderController extends BaseController
         }
         $data['items'] = $newItems;
 
-        return $this->response($data);
+        return $this->response(['order' => $data]);
     }
 
     /**
