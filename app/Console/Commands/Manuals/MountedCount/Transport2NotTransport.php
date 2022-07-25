@@ -57,20 +57,17 @@ class Transport2NotTransport extends Command
 
         // 【以下针对问题：#503 清空82286在TX1的所有转运库存，然后把这些库存以非转运的方式上回去】
 
-        $userId = 81000;
+        $userId = 80000;
         $warehouseId = 3;
         $toSave = $this->option('save') == 1 ? true : false;
         $issueId = '#503'; //记录log里
         $clearInType = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
-        //$clearInType = [BulkWarehouseStorage::TYPE_BOX]; //TODO only测试用
+        // only测试用 //$clearInType = [BulkWarehouseStorage::TYPE_BOX];
         // 指明增加的数量。比如有些商品因为已经发货了部分数量，那么它们不能转化这部分数量.
         $specificAddCount = [
             /*96648 => [
                 'addCount' => 500,
             ],*/
-            370060957956837376 => [
-                'addCount' => 164,
-            ]
         ];
 
         $this->comment('START '.$userId.'|'.$warehouseId.'| toSave='.(int)$toSave);
