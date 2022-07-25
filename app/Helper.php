@@ -2,12 +2,13 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\App;
-use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
-use Illuminate\Support\Str;
 
 class Helper
 {
@@ -427,5 +428,23 @@ class Helper
     public static function exceptionSimpleMsg(\Exception $e)
     {
         return $e->getMessage() . ' | ' . $e->getCode() . ' | '. $e->getFile() . ' | ' . $e->getLine();
+    }
+
+
+    /**
+     * 设置查询超时时间
+     * 注意：只对该函数调用后的查询有效，直到该数据库连接关闭
+     * 即如果为 cli 模式，生效至脚本结束。如果为 fpm 模式，生效至请求结束。
+     * 单位为毫秒，默认100000 即 100秒
+     */
+    public static function setPostgresTimeout($timeout = 100000){
+        DB::select("SET statement_timeout = $timeout");
+    }
+
+    /**
+     * 关闭 postgres 超时设置
+     */
+    public static function closePostgresTimeout(){
+        self::setPostgresTimeout(0);
     }
 }

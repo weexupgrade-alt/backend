@@ -17,6 +17,7 @@ use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\ScheduleDoCharge;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\CreateWarehouseEntry;
 use App\Console\Commands\Manuals\EmptyUserData;
 use App\Console\Commands\Manuals\ExportBulkOrder;
@@ -155,6 +156,7 @@ class Kernel extends ConsoleKernel
         MigrateLogisticsToNewTableCommand::class,
         Commands\Fixtures\RestoreSourceIdToWarehouseStorageCommodities::class,
         RemoveLabelsCommand::class,
+        AddPermissionToRole::class,
     ];
 
     /**
