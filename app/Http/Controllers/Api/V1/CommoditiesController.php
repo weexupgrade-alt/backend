@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Warehouse;
+use App\WarehousesStorageCommodity;
 use Auth;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Exceptions\LogicException;
 use App\User;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 class CommoditiesController extends ApiController
@@ -105,15 +104,14 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => 'data not found.'], 404);
         }
 
+        $totalCount = $this->getTotalCount($commodities);
+
         $commodityList = [];
         foreach ($commodities->items() as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
-            $commodityList[$key]['totalCount'] = Redis::hget(
-                CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $commodity->warehouse_id,
-                $commodity->commodity_id
-            );
+            $commodityList[$key]['totalCount'] = $totalCount[$commodity->commodity_id][$commodity->warehouse_id];
         }
 
         $commodities = $commodities->toArray();
@@ -136,7 +134,7 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = CommodityWarehouse::select(['commodity_id', 'warehouse_id'])
+        $query = CommodityWarehouse::select(['commodity_id', 'warehouse_id','sorting_count'])
             ->whereHas('commodity', function ($q) use ($key) {
                 $q->where('user_id', Auth::user()->id)
                     ->where(function ($query) use ($key) {
@@ -155,17 +153,56 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => 'data not found.'], 404);
         }
 
+        $totalCount = $this->getTotalCount($commodities);
+
         $commodityList = [];
         foreach ($commodities as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
-            $commodityList[$key]['totalCount'] = Redis::hget(
-                CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $commodity->warehouse_id,
-                $commodity->commodity_id
-            );
+            $commodityList[$key]['totalCount'] = $totalCount[$commodity->commodity_id][$commodity->warehouse_id];
         }
 
         return response()->json($commodityList);
+    }
+
+
+    public function getTotalCount($commodityWarehouses)
+    {
+        $result = [];
+        if ($commodityWarehouses->count() == 0){
+            return $result;
+        }
+        $warehouse_ids = $commodityWarehouses->unique('warehouse_id')->pluck('warehouse_id');
+        $commodity_ids = $commodityWarehouses->pluck("commodity_id");
+
+        // sorting_count 即为当前占用数量
+        $usages = $commodityWarehouses->mapWithKeys(function ($item) {
+                return [$item->commodity_id . "_" . $item->warehouse_id => $item->sorting_count];
+            });
+
+        $storage_batch = WarehousesStorageCommodity::whereIn('commodity_id', $commodity_ids)
+            ->where('mounted_count', '>', 0)
+            ->get();
+
+        $storage = []; //库存，按 商品id_仓库id 作为 key
+        foreach ($storage_batch as $batch) {
+            if (isset($storage[$batch->commodity_id . "_" . $batch->warehouse_id])) {
+                $storage[$batch->commodity_id . "_" . $batch->warehouse_id] += $batch->mounted_count;
+            } else {
+                $storage[$batch->commodity_id . "_" . $batch->warehouse_id] = $batch->mounted_count;
+            }
+        }
+
+        foreach ($commodity_ids as $commodity_id) {
+            foreach ($warehouse_ids as $warehouse_id) {
+                $key = $commodity_id . "_" . $warehouse_id;
+                $storage_count = isset($storage[$key]) && $storage[$key] > 0 ? $storage[$key] : 0;
+                $usage_count = isset($usages[$key]) && $usages[$key] > 0 ? $usages[$key] : 0;
+                $stockCount = $storage_count - $usage_count < 0 ? 0 : $storage_count - $usage_count;
+                $result[$commodity_id][$warehouse_id] = $stockCount;
+            }
+        }
+        return $result;
     }
 }

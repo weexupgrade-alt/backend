@@ -12,9 +12,7 @@ class CommodityWarehouse extends AppModel implements Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    const CACHE_STOCK_COUNT_SKIP_NAME = 'cache-commodity-stock-count-skip';
     const CACHE_STOCK_COUNT_NAME = 'cache-commodity-stock-count-hash';
-    const CACHE_STOCK_LATEST_TIME = 'cache-commodity-stock-latest-time'; //上次缓存的时间
 
 
     protected $fillable = [
