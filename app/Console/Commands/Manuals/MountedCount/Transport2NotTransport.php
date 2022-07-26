@@ -62,13 +62,23 @@ class Transport2NotTransport extends Command
         $toSave = $this->option('save') == 1 ? true : false;
         $issueId = '#503'; //记录log里
         $clearInType = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
-        // only测试用 //$clearInType = [BulkWarehouseStorage::TYPE_BOX];
-        // 指明增加的数量。比如有些商品因为已经发货了部分数量，那么它们不能转化这部分数量.
-        $specificAddCount = [
-            /*96648 => [
-                'addCount' => 500,
-            ],*/
+        $specificAddCount = [ //指明增加的数量。比如有些商品因为已经发货了部分数量，那么它们不能转化这部分数量.
+            96648 => ['addCount' => 1],
         ];
+
+        /*$userId = 82286;
+        $warehouseId = 11;
+        $toSave = $this->option('save') == 1 ? true : false;
+        $issueId = '#503'; //记录log里
+        $clearInType = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+        $specificAddCount = [
+            96648 => [
+                'addCount' => 384,
+            ],
+            94715 => [
+                'addCount' => 928,
+            ],
+        ];*/
 
         $this->comment('START '.$userId.'|'.$warehouseId.'| toSave='.(int)$toSave);
         \DB::transaction(function () use ($userId, $warehouseId, $clearInType, $specificAddCount, $issueId, $toSave) {
@@ -126,7 +136,7 @@ class Transport2NotTransport extends Command
 
                 $this->line('==> ' . $userId . ' to put away ' . '[' . $_commodityId . '] ' . $addCount.'|'. json_encode($logMeta));
                 // 分配储位，特殊零星上架
-                $isTruck = FALSE; //TODO 看这个怎么搞。因为是可能从多个储位合并过来统一上架的，那么怎么知道是否卡车？
+                $isTruck = FALSE; // 看这个怎么搞。因为是可能从多个储位合并过来统一上架的，那么怎么知道是否卡车？
                 if ($toSave) {
                     SpecNewContainerScatPutAway::deal($userId, $_commodityId, $warehouseId, $addCount, $isTruck, $logMeta);
                 }
