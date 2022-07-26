@@ -12,6 +12,7 @@ class ScheduleDealer
 {
     public static function makeSchedules($type, $scheduleSymbol)
     {
+        Helper::closePostgresTimeout();
         $logHead = $type.'| makeSchedules ';
         Helper::WriteLog('charge_schedule', $logHead.' START'.'|'.$type.'|'.$scheduleSymbol);
         try {

@@ -11,6 +11,13 @@ class AdminMiddleware
 {
     use ResponseJSON;
 
+    protected $except = [
+        'admin.dashboard',
+        'admin.me',
+        'admin.account.change-password',
+        'admin.backend-task.active-num',
+    ];
+
     public function handle($request, Closure $next)
     {
         if (Auth::guard('admin')->guest()) {
@@ -18,6 +25,14 @@ class AdminMiddleware
         }
 
         $currentAdmin = Auth::guard('admin')->user();
+        $route = $request->route()->getName();
+
+        // {{{ 密码不达标准，则强制修改密码
+        $passwordVerify = $currentAdmin->password_verify;
+        if (1 !== $passwordVerify && !in_array($route, $this->except)) {
+            return $this->response(['redirect' => 'admin.account.show-change-password', 'route' => $route, 'password_verify' => $passwordVerify], '您的密码强度还没达到标准，请先修改。', 422);
+        }
+        // }}}
 
         // 没有切换仓库的权限，则不接受修改仓库的传参
         $warehouseId = $request->input("warehouseId");

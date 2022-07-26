@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;

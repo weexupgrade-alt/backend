@@ -33,9 +33,9 @@ class BulkOutboundOrderDeliveriesController extends Controller
             $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
             $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking)
-                ->leftjoin('bulk_outbound_order_deliveries','bulk_outbound_order_delivery_boxes.delivery_id','=','bulk_outbound_order_deliveries.id')
-                ->leftjoin('bulk_outbound_orders','bulk_outbound_order_deliveries.order_id','=','bulk_outbound_orders.id')
-                ->where('bulk_outbound_orders.state','finished')
+                ->leftjoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
+                ->leftjoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
+                ->where('bulk_outbound_orders.state', 'finished')
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
             if ($boxes->isEmpty() === false) {
@@ -67,6 +67,7 @@ class BulkOutboundOrderDeliveriesController extends Controller
         $delivery = BulkOutboundOrderDelivery::find($id);
         $address = $request->all();
         $addressData['company_name'] = $address['company_name'];
+        $addressData['country'] = $address['country'];
         $addressData['state'] = $address['state'];
         $addressData['city'] = $address['city'];
         $addressData['street1'] = $address['street1'];

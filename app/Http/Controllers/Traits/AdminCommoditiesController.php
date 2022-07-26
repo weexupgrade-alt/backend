@@ -137,10 +137,15 @@ trait AdminCommoditiesController
 
         $image = $request->input('image');
         if ($image) {
-            if ($this->getResourceModelName() == BulkCommodity::class && !starts_with($image, 'bulk-commodities/') && !starts_with($image, 'images/')) {
-                return $this->response([], 'Image url must starts with bulk-commodities/', 422);
-            }
-            if ($this->getResourceModelName() == Commodity::class && !starts_with($image, 'commodities/') && !starts_with($image, 'images/')) {
+            if(starts_with($image, 'bulk-commodities/') ||
+                starts_with($image, 'images/') ||
+                starts_with($image, 'commodities/')
+            ) {
+                //pass
+            } else {
+                if($this->getResourceModelName() == BulkCommodity::class) {
+                    return $this->response([], 'Image url must starts with bulk-commodities/', 422);
+                }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }

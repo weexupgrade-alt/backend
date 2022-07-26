@@ -10,6 +10,7 @@ use App\Warehouse;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\ReturnPlanEntryError;
+use App\Services\UserPanel\UserPanelService;
 
 class EmptyBulkCommodityStorage extends Command
 {
@@ -18,7 +19,7 @@ class EmptyBulkCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--save=0}';
+    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--save=0} {--disableuser}';
 
     /**
      * The console command description.
@@ -103,6 +104,12 @@ class EmptyBulkCommodityStorage extends Command
                             $w->save();
                         }
                     }
+                }
+
+                if ($this->option('disableuser')) {
+                    $service = new UserPanelService();
+                    $service->changeUserStatus($userId, 'disabled');
+                    $this->line('==> ' . $userId . ' user disabled...');
                 }
             }
         } finally {
