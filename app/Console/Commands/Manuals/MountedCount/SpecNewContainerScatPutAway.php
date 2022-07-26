@@ -96,7 +96,7 @@ class SpecNewContainerScatPutAway extends Command
             \DB::transaction(function () use ($commodity, $warehouse, $addCount, $isTruck, $logMeta) {
                 // #503 计费时间就不用追溯原始的头程订单的上架时间了，就按处理完之后重新零星上架的时间开始计就可以了
                 $putOnAt = Carbon::now();
-                $before_count = $commodity->warehouseStorageCount($warehouse->id);
+                $before_count = $commodity->warehouseMountedCountRealTime($warehouse->id);
 
                 $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(
                     [
