@@ -48,16 +48,18 @@ class BackendTask extends Model implements Auditable
     public static function activeNum($user)
     {
         $activeStatusList = BackendTask::activeStatusList();
-        $query = BackendTask::query()->select(['progress_total', 'progress_current']);
+        $query = BackendTask::query()->select(['progress_total', 'progress_current', 'succeed_num']);
         $d = $query->where('user_id', $user->id)
             ->where('user_type', $user->getMorphClass())
             ->whereIn('status', $activeStatusList)
             ->get();
         $activeNum = 0;
+        $failedNum = 0;
         foreach ($d as $v) {
             $activeNum += max(0, $v['progress_total'] - $v['progress_current']);
+            $failedNum += max(0, $v['progress_current'] - $v['succeed_num']);
         }
-        return $activeNum;
+        return [$activeNum, $failedNum];
     }
 
     public static function showListsQuery($user)
@@ -116,5 +118,4 @@ class BackendTask extends Model implements Auditable
     {
         return count($this->failed_ids);
     }
-
 }
