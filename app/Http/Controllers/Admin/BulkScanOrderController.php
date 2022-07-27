@@ -49,7 +49,12 @@ class BulkScanOrderController extends BaseController
             }
         }
         if (count($orderLists) > 1) {
-            return $this->response([], '该tracking关联的订单记录超过了1条。', 404);
+            $msg = '根据tracking查找到了多条订单：[';
+            foreach ($orderLists as $_order) {
+                $msg .= $_order->orderId . ',';
+            }
+            $msg .= ']。';
+            return $this->response([], $msg, 404);
         }
         if (count($orderLists) < 1) {
             return $this->response([], '未找到可扫描类型的订单记录', 404);
