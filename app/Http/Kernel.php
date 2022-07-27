@@ -42,7 +42,7 @@ class Kernel extends HttpKernel
 
         'api' => [
             'api.token',
-            'throttle:150,15',
+            'throttle:180,1',
             'bindings',
         ],
     ];
