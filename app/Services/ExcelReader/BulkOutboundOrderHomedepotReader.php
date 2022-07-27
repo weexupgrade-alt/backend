@@ -86,6 +86,8 @@ class BulkOutboundOrderHomedepotReader extends DefaultValueBinder implements OnE
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
         if (!empty($row['shipto|street1'])) {
             if (!isset($row['warehouse_id'])) {
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");

@@ -1,0 +1,66 @@
+<?php
+
+namespace App;
+
+use App\Mail\CodeVerify;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\Mail;
+
+class EmailCode extends Model
+{
+    use HasSnowflakePrimary;
+    protected $fillable = [
+        'email',
+        'code',
+        'user_id',
+        'status',
+        'expire_date',
+        'expire_time'
+    ];
+
+    public static function sendCode($email, $user = null)
+    {
+        $code = rand(100000, 999999);
+        $now = Carbon::now();
+        EmailCode::where('email', $email)->update(['status' => 1]);
+
+        $data = [
+            'code' => $code,
+            'email' => $email,
+            'status' => 0,
+            'expire_time' => $now->addSeconds(1200),
+        ];
+        if ($user) $data['user_id'] = $user->id;
+        $model = EmailCode::create($data);
+
+        $userName = $user ? $user->username : '亲爱的用户';
+        return Mail::to($model->email)->send(new CodeVerify($userName, $model->code));
+    }
+
+    public static function checkCode($email, $code, $user = null)
+    {
+        //验证码短信验证码
+        $query = EmailCode::where(['email' => $email, 'code' => $code]);
+        if ($user) $query->where('user_id', $user->id);
+        $res = $query->first();
+        $error = null;
+        $now = Carbon::now();
+
+        if (!$res) {
+            $error = '邮箱验证码错误';
+        }else if ($res->status == 1) {
+            $error = '邮箱验证码已使用，请获取新验证码';
+        }else if ($now->gt(Carbon::parse($res->expire_time))) {
+            $error = '邮箱验证码已过期，请获取新验证码';
+        }
+
+        if (is_null($error)) { //成功
+            $res->status = 1;
+            $res->save();
+            return true;
+        }
+        return ['errMsg' => $error];
+    }
+}

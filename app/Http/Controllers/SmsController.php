@@ -33,28 +33,35 @@ class SmsController
     public function sendSms(Request $request)
     {
         $phone = $request->input('phone');
-        $country = $request->input('countryCode');
+        $countryCode = $request->input('countryCode');
+        $type = $request->input('type', 'register_code');
 
         try {
+            if (empty($phone) || empty($countryCode)) {
+                throw new \Exception('param error');
+            }
+            $templatesConf = config('sms.templates');
+            switch ($type) {
+                case "register_code":
+                case "info_change_code":
+                case "pwd_change_code":
+                    $templateType = $type;
+                    break;
+                default:
+                    throw new \Exception('No such type defined:'.$type);
+            }
+
             $code = rand(100000, 999999);
 
-            SmsCode::where('phone', $phone)->update(['status' => 1]);
-
-            SmsCode::create([
-                'code' => $code,
-                'phone' => $phone,
-                'status' => 0,
-                'expire_time' => time() + 300,
-            ]);
-
             $templateParam = ['code' => $code, 'product' => '至美通'];
-            $templateCode = config('sms.template_code');
+            $templateCode = $templatesConf[$templateType]['template_code'];
 
             // 国家号非中国则发送国际短信
-            if ($country != 86) {
-                $phone = $country . $phone;
+            $fullPhone = $phone;
+            if ($countryCode != 86) {
+                $fullPhone = $countryCode . $phone;
                 $templateParam = ['code' => $code, 'product' => 'Zipto'];
-                $templateCode = config('sms.international_template_code');
+                $templateCode = $templatesConf[$templateType]['international_template_code'];
             }
 
             $result = AlibabaCloud::rpc()
@@ -66,7 +73,7 @@ class SmsController
                 ->options([
                     'query' => [
                         'RegionId' => "cn-hangzhou",
-                        'PhoneNumbers' => $phone,
+                        'PhoneNumbers' => $fullPhone,
                         'SignName' => config('sms.sign_name'),
                         'TemplateCode' => $templateCode,
                         'TemplateParam' => json_encode($templateParam),
@@ -74,6 +81,17 @@ class SmsController
                 ])
                 ->request();
             \Log::info(json_encode($result));
+
+            SmsCode::where('phone', $phone)
+                ->where('mobile_country_code', $countryCode)
+                ->update(['status' => 1]);
+            SmsCode::create([
+                'code' => $code,
+                'mobile_country_code' => $countryCode,
+                'phone' => $phone,
+                'status' => 0,
+                'expire_time' => time() + 900,
+            ]);
 
             return $this->response(['status' => 1]);
         } catch (ClientException $e) {
@@ -85,27 +103,13 @@ class SmsController
         }
     }
 
-    public function checkCode($phone, $code)
+    /*public function checkCode($mobileCountryCode, $phone, $code)
     {
         //验证码短信验证码
-        $res = SmsCode::where(['phone' => $phone, 'code' => $code])->first();
-
-        if (!$res) {
-            return $this->response(['status' => 0], '验证码错误');
+        $checkResult = SmsCode::checkCode($mobileCountryCode, $phone, $code);
+        if (true === $checkResult) {
+            return $this->response(['status' => 1]);
         }
-
-        if ($res->status == 1) {
-            return $this->response(['status' => 0], '验证码已使用，请获取新验证码');
-        }
-
-        //判断时间
-        if (time() - $res->expire_time > 300) {
-            return $this->response(['status' => 0], '验证码已失效，请获取新验证码');
-        }
-
-        $res->status = 1;
-        $res->save();
-
-        return $this->response(['status' => 1]);
-    }
+        return $this->response(['status' => 0], $checkResult['errMsg']);
+    }*/
 }
