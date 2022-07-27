@@ -49,11 +49,11 @@ class BulkScanOrderController extends BaseController
             }
         }
         if (count($orderLists) > 1) {
-            $msg = '根据tracking查找到了多条订单：[';
+            $msg = '根据tracking查找到了多条订单：';
             foreach ($orderLists as $_order) {
-                $msg .= $_order->orderId . ',';
+                $msg .= $_order->orderId . ', ';
             }
-            $msg .= ']。';
+            $msg = rtrim($msg, ', ');
             return $this->response([], $msg, 422);
         }
         if (count($orderLists) < 1) {
