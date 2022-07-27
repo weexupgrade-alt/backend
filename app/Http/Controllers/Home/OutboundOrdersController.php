@@ -333,13 +333,36 @@ class OutboundOrdersController extends BaseController
             if ($totalTargetNum > $serviceClass::$maxTargetsNum)
                 throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
         }else { //放入后台异步任务执行
-            $originTargets = $query->pluck('id')->all();
-            $service = $serviceClass::makeNew($originTargets, $this->user, ['search'=>$search]);
-            $service->dispatch();
-            $totalTargetNum = $service->getTotalTargetNum();
+            $originTargetList = $query->select(['id', 'shipping_channel_key'])->all();
+            $targetOsm = [];
+            $targetNotOsm = [];
+            $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+            foreach ($originTargetList as $_oriTarget) {
+                if (in_array($_oriTarget->shipping_channel_key, $osmChannels)) {
+                    $targetOsm[] = $_oriTarget->id;
+                }else {
+                    $targetNotOsm[] = $_oriTarget->id;
+                }
+            }
+
+            $specificMsg = '';
+            $totalTargetNum = 0;
+            if (count($targetNotOsm) > 0) {
+                $service = $serviceClass::makeNew($targetOsm, $this->user, ['search'=>$search]);
+                $service->dispatch();
+                $totalTargetNum += $service->getTotalTargetNum();
+            }
+            if (count($targetOsm) > 0) {
+                $service = $serviceClass::makeNew($targetOsm, $this->user, ['search'=>$search]);
+                $service->dispatch('backend_task_osm');
+                $totalTargetNum += $service->getTotalTargetNum();
+            }
+            if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
+                $specificMsg = '任务提交成功！系统已为您分配了两个后台任务以待进行批量操作。';
+            }
         }
 
-        return $this->response(['totalTargetNum'=>$totalTargetNum]);
+        return $this->response(['totalTargetNum'=>$totalTargetNum, 'specificMsg'=>$specificMsg]);
     }
 
     public function create()

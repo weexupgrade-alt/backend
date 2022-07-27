@@ -17,7 +17,7 @@ abstract class BackendTaskService
 {
     public static $logFile = 'backend_task';
 
-    public static $maxTargetsNum = 3000;
+    public static $maxTargetsNum = 1000;
 
     protected static $types = [];
 
@@ -184,15 +184,20 @@ abstract class BackendTaskService
     {
     }
 
-    public function dispatch()
+    public function dispatch($specificQueue = null)
     {
-        //交替使用两个队列，防止堵死
-        $queue = 'backend_task';
-        $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
-        $queueSeq = Cache::get($queueCacheKey, 0);
-        if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
-            $queue = 'backend_task_second';
+        if (!is_null($specificQueue)) {
+            $queue = $specificQueue;
+        }else {
+            //交替使用两个队列，防止堵死
+            $queue = 'backend_task';
+            $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
+            $queueSeq = Cache::get($queueCacheKey, 0);
+            if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
+                $queue = 'backend_task_second';
+            }
         }
+
         Helper::writeLog(static::$logFile, 'Using queue:'.$queue);
 
         foreach ($this->model->targets as $targetId => $_v) {
