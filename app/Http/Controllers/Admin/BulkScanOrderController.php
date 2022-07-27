@@ -25,7 +25,7 @@ class BulkScanOrderController extends BaseController
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
         if (strlen($query1) < 1 || strlen($query2) < 1) {
-            return $this->response([], 'tracking不能为空', 404);
+            return $this->response([], 'tracking不能为空', 422);
         }
 
         $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
@@ -33,7 +33,7 @@ class BulkScanOrderController extends BaseController
             ->orWhere('tracking_no', $query2)
             ->get();
         if (!$deliveryBoxes) {
-            return $this->response([], '未找到订单记录', 404);
+            return $this->response([], '未找到订单记录', 422);
         }
 
         $orderLists = [];
@@ -54,10 +54,10 @@ class BulkScanOrderController extends BaseController
                 $msg .= $_order->orderId . ',';
             }
             $msg .= ']。';
-            return $this->response([], $msg, 404);
+            return $this->response([], $msg, 422);
         }
         if (count($orderLists) < 1) {
-            return $this->response([], '未找到可扫描类型的订单记录', 404);
+            return $this->response([], '未找到可扫描类型的订单记录', 422);
         }
         $order = current($orderLists);
 
