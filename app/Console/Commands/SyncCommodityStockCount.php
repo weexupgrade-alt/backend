@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
@@ -45,6 +46,7 @@ class SyncCommodityStockCount extends Command
         $warehouse_ids = Warehouse::all()->pluck("id");
         Commodity::where("deleted_at", null)->chunk(1000, function ($items) use ($warehouse_ids) {
             $ids = $items->pluck("id");
+            $infos = $items->keyBy("id");
 
             // sorting_count 即为当前占用数量
             $usages = CommodityWarehouse::whereIn("commodity_id", $ids)
@@ -75,8 +77,7 @@ class SyncCommodityStockCount extends Command
 
                     Redis::hset(CommodityWarehouse::CACHE_STOCK_COUNT_NAME . '-' . $warehouse_id, $commodity_id, $stockCount);
 
-                    // TODO 日志量过于巨大，待优化
-                    // Helper::WriteLog('cache_commodity_stock_count', CommodityWarehouse::CACHE_STOCK_COUNT_NAME . "-{$warehouse_id}, {$commodity_id}, {$stockCount}, {$usage_count}");
+                    // Helper::WriteLog('cache_commodity_stock_count', "商品id: $commodity_id, 用户库存缓存：用户id {$infos[$commodity_id]['user_id']} , 商品sku: {$infos[$commodity_id]['SKU']}，商品barcode: {$infos[$commodity_id]['barCode']} 仓库id: {$warehouse_id}  当前库存：{$stockCount}");
                 }
             }
         });

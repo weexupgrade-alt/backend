@@ -214,6 +214,8 @@ class BulkWarehouseBox
                 throw new LogicException("非法的头程ID, BulkWarehouseBox构造失败");
             }
             return $this->source . static::joinKey() . $entryId;
+        } else if ($this->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY) {
+            return $this->source . static::joinKey() . time();
         }
 
         throw new LogicException("BulkWarehouseBox获取Tracking Number失败");

@@ -31,15 +31,18 @@ class BulkWarehouseStorage extends Model implements Auditable
     const SOURCE_WAREHOUSE_ENTRY = 'bulk_warehouse_entry';
     // 小包转大宗占用储位
     const SOURCE_FROM_COMMODITY = 'from_commodity';
+    // 零星上架
+    const SOURCE_SCATTERED_PUT_AWAY = 'scattered-put-away';
 
     // 来源决定出库顺序
-    // 小转大，大宗头程，退仓扫描，卡车批次
+    // 小转大，大宗头程，退仓扫描，零星上架，卡车批次
     public static function outboundOrderBySource()
     {
         return [
             static::SOURCE_FROM_COMMODITY,
             static::SOURCE_WAREHOUSE_ENTRY,
             static::SOURCE_RETURN_PLAN_ENTRY,
+            static::SOURCE_SCATTERED_PUT_AWAY,
         ];
     }
 
