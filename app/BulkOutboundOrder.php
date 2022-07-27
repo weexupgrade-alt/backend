@@ -741,7 +741,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $formData = $delivery['formData'];
 
         $channel = $formData['shipping_channel_key'];
-        $customChannel = $formData['custom_channel'];
+        $customChannel = 0;
+        if(array_key_exists('custom_channel',$formData)){
+            $customChannel = $formData['custom_channel'];
+        }
+
 
         $addressData = isset($formData['ship_to']) ? $formData['ship_to'] : null;
         unset($formData['ship_to']);
