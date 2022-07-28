@@ -147,7 +147,7 @@ class BulkScanOrderController extends BaseController
                         $bulkCommodity = BulkCommodity::find($item->commodity_id);
                         $product .= $bulkCommodity->declareChineseName . ",";
                         $count .= $item->count . ",";
-                        $storage .= $bulkCommodity->storageCountByWarehouseId($order->warehouse_id) . ",";
+                        $storage .= $bulkCommodity->warehouseMountedCountRealTime($order->warehouse_id) . ",";
                     }
                 }
 
