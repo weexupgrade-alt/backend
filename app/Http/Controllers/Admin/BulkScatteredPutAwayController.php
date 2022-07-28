@@ -10,6 +10,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\ModelLog;
+use App\Traits\RoleUser;
 use Illuminate\Http\Request;
 
 
@@ -91,21 +92,51 @@ class BulkScatteredPutAwayController extends BaseController
         $count = $request->input('count');
         $container_id = $request->input('container_id', null);
         $commodity_id = $request->input('commodity_id', null);
+        $warehouse_id = $request->input('warehouse_id', null);
         if (empty($changeMethod) || !in_array($changeMethod,['add','deduce'])){
             return $this->response([], '选择上架或下架', 422);
         }
         if (empty($count) || $count <= 0 ){
             return $this->response([], '请填写数量', 422);
         }
-        if (empty($container_id) || empty($commodity_id)){
-            return $this->response([], '请传入储位及产品', 422);
+        if (empty($warehouse_id)){
+            return $this->response([], '请提交仓库id', 422);
         }
+        if (empty($commodity_id)){
+            return $this->response([], '请传入要上下架的产品', 422);
+        }
+        // 如果不是特殊管理员，则必须传入储位id
+        if ( ! RoleUser::isSpecialAdmin() && empty($container_id)){
+            return $this->response([], '请传入储位id', 422);
+        }
+        // 及时是特殊管理员，但如果是下架，也必须传入储位 id
+        if (RoleUser::isSpecialAdmin() && $changeMethod == 'deduce' && empty($container_id) ){
+            return $this->response([], '请传入储位id', 422);
+        }
+
         //不能上架到退仓储位
         if ($changeMethod == 'add' && BulkWarehouseStorage::find($container_id)->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY){
             return $this->response([], '不能上架到退仓储位', 422);
         }
         if ($changeMethod == 'add') {
-            return $this->add($commodity_id, $container_id, $count);
+
+            // 如果是超级管理员，可以分配新储位
+            if (RoleUser::isSpecialAdmin() && empty($container_id)){
+                try {
+                    BulkWarehouseStorage::scatterPutawayWithNewContainer($commodity_id, $warehouse_id, $count, [
+                        'commodity_id' => $commodity_id,
+                        'warehouse_id' => $warehouse_id,
+                        'count' => $count,
+                        'from' => 'special_admin_scatter_putaway',
+                    ]);
+                } catch (\Exception $e) {
+                    return $this->response([], $e->getMessage(), 422);
+                }
+            }else{
+                return $this->add($commodity_id, $container_id, $count);
+            }
+
+
         } elseif ($changeMethod == 'deduce') {
             return $this->deduce($commodity_id, $container_id, $count);
         }
