@@ -206,7 +206,7 @@ abstract class BackendTaskService
                 'targetId' => $targetId,
                 'lastTaskId' => $this->model->taskId,
             ];
-            Cache::put($jobMarkKey, $jobMarkData, 3600*12);
+            Cache::put($jobMarkKey, $jobMarkData, 3600*6);
         }
         Cache::increment($queueCacheKey);
     }
