@@ -225,7 +225,7 @@ class BulkOutboundOrdersController extends BaseController
 
                 $delivery->items->each(function ($item) use ($warehouseId) {
                     // STC
-                    $item->storage_count = $item->commodity->warehouseMountedCount($warehouseId);
+                    $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
 
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
