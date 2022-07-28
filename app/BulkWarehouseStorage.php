@@ -565,10 +565,6 @@ class BulkWarehouseStorage extends Model implements Auditable
             $commodity = BulkCommodity::findOrFail($commodityId);
             $warehouse = Warehouse::findOrFail($warehouseId);
 
-            if (!is_int($addCount) || $addCount < 1) {
-                throw new \Exception('addCount param failed.'.$addCount);
-            }
-
             \DB::transaction(function () use ($commodity, $warehouse, $addCount, $logMeta) {
 
                 $putOnAt = Carbon::now();

@@ -112,7 +112,7 @@ class BulkScatteredPutAwayController extends BaseController
         }
 
         //不能上架到退仓储位
-        if ($changeMethod == 'add' && BulkWarehouseStorage::find($container_id)->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY){
+        if ($changeMethod == 'add' && !empty($container_id) && BulkWarehouseStorage::find($container_id)->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY){
             return $this->response([], '不能上架到退仓储位', 422);
         }
         if ($changeMethod == 'add') {
