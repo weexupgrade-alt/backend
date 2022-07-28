@@ -618,18 +618,11 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'container_id' => $container->id,
                     'container' => $container->container_id,
                 ];
-
                 $modelLog = $commodity->logs()->save(
                     ModelLog::build($params)
                 );
-
-                //加上 storage_count
-                $commodity_warehouse = BulkCommodityWarehouse::where([
-                    'commodity_id' => $commodity->id,
-                    'warehouse_id' => $container->warehouse_id
-                ])->first();
-                $commodity_warehouse->storage_count += $addCount;
-                $commodity_warehouse->save();
+                // 增加仓库统计总数
+                $commodity->addWarehouseMountedCount($addCount, $warehouse->id);
             });
         }catch (\Exception $e) {
             throw $e;
