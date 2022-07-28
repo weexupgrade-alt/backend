@@ -138,6 +138,7 @@ class Kernel extends ConsoleKernel
         Commands\Manuals\InitForStrongPw::class,
         Commands\Manuals\MountedCount\Transport2NotTransport::class,
         Commands\Manuals\MountedCount\SpecNewContainerScatPutAway::class,
+        Commands\Manuals\MountedCount\BatchSpecScatPutAway::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
