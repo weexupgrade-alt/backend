@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals\MountedCount;
 
 use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
 use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
@@ -150,6 +151,14 @@ class SpecNewContainerScatPutAway extends Command
                 $modelLog = $commodity->logs()->save(
                     ModelLog::build($params)
                 );
+
+                //加上 storage_count
+                $commodity_warehouse = BulkCommodityWarehouse::where([
+                    'commodity_id' => $commodity->id,
+                    'warehouse_id' => $container->warehouse_id
+                ])->first();
+                $commodity_warehouse->storage_count += $addCount;
+                $commodity_warehouse->save();
             });
 
         }catch (\Exception $e) {
