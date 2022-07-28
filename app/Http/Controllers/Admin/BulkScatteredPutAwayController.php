@@ -24,7 +24,7 @@ class BulkScatteredPutAwayController extends BaseController
         BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => '退仓',
         BulkWarehouseStorage::SOURCE_FROM_COMMODITY => '小转大',
         BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY => '头程入库',
-        //BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY => '零星上架', //TODO 如果增加了零星上架作为储位来源，那么这里要打开注释
+        BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY => '零星上架',
     ];
 
     /**

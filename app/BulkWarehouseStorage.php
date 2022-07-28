@@ -568,7 +568,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             \DB::transaction(function () use ($commodity, $warehouse, $addCount, $logMeta) {
 
                 $putOnAt = Carbon::now();
-                $before_count = $commodity->warehouseStorageCount($warehouse->id);
+                $before_count = $commodity->warehouseMountedCountRealTime($warehouse->id);
 
                 $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(
                     [
