@@ -42,16 +42,13 @@ class BulkScatteredPutAwayController extends BaseController
         }
         $whereCommodity = ['barCode' => $barCode];
         //找到对应商品
-        $commodities = BulkCommodity::where($whereCommodity)->get();
-        if ($commodities->count() == 0) {
+        $commodity = BulkCommodity::where($whereCommodity)->first();
+        if (empty($commodity)) {
             return $this->response([], '条码对应商品不存在', 422);
-        }
-        if ($commodities->count() > 1){
-            return $this->response([], '找到多个商品，请使用条码搜索', 422);
         }
         //找到对应的批次
         $batches = BulkStorageBoxItem::where([
-            'commodity_id' => $commodities->first()->id
+            'commodity_id' => $commodity->id,
         ])->where('mounted_count','>',0)
             ->with('box','box.container')->get()->filter(function ($item) use ($warehouseId) {
             if ($item->container()->warehouse_id != $warehouseId){
@@ -80,7 +77,7 @@ class BulkScatteredPutAwayController extends BaseController
             }
         }
         $data = [
-            'commodity' => $commodities->first(),
+            'commodity' => $commodity,
             'containers' => array_values($containers),
         ];
         return $this->response($data);
@@ -119,7 +116,6 @@ class BulkScatteredPutAwayController extends BaseController
             return $this->response([], '不能上架到退仓储位', 422);
         }
         if ($changeMethod == 'add') {
-
             // 如果是超级管理员，可以分配新储位
             if (RoleUser::isSpecialAdmin() && empty($container_id)){
                 try {
@@ -135,8 +131,6 @@ class BulkScatteredPutAwayController extends BaseController
             }else{
                 return $this->add($commodity_id, $container_id, $count);
             }
-
-
         } elseif ($changeMethod == 'deduce') {
             return $this->deduce($commodity_id, $container_id, $count);
         }
