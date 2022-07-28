@@ -61,7 +61,10 @@ class BulkScatteredPutAwayController extends BaseController
                 $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
         });
         if ($batches->count() == 0){
-            return $this->response([], '没有符合条件的储位', 200);
+            return $this->response([
+                    'commodity' => $commodity,
+                    'containers' => [],
+            ], '没有符合条件的储位');
         }
 
         //根据批次提取出储位
