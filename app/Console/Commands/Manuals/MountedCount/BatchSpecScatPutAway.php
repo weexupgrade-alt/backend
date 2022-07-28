@@ -57,11 +57,6 @@ class BatchSpecScatPutAway extends Command
     public function handle()
     {
         /*$conf = array(
-            array("val0"=>"X00ABCDEFG","val1"=>"38","val2"=>"NC1"),
-            array("val0"=>"6793274299","val1"=>"63","val2"=>"CA1"),
-        );*/
-
-        /*$conf = array(
             array("val0"=>"116Q-LIGHT-GREY","val1"=>"38","val2"=>"NC1"),
             array("val0"=>"116Q-NATURAL","val1"=>"63","val2"=>"NC1"),
             array("val0"=>"116F-LIGHT-GREY","val1"=>"23","val2"=>"NC1"),
