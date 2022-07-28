@@ -29,7 +29,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     protected $hidden = ['password', 'remember_token'];
 
-    protected $appends = ['warehouse_code', 'role_name'];
+    protected $appends = ['warehouse_code', 'role_name', 'is_special_admin'];
 
     public function role()
     {
@@ -59,6 +59,11 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public function getRoleNameAttribute()
     {
         return $this->role->name;
+    }
+
+    public function getIsSpecialAdminAttribute()
+    {
+        return RoleUser::isSpecialAdmin();
     }
 
     public function getJWTIdentifier()
