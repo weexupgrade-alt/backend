@@ -41,7 +41,7 @@ class CommodityWriter extends DefaultWriter
         if (get_class($item) == Commodity::class) {
             return $item->totalCountByWarehouse($warehouseId);
         } else {
-            return $item->storageCountByWarehouseId($warehouseId);
+            return $item->warehouseMountedCount($warehouseId);
         }
     }
 
