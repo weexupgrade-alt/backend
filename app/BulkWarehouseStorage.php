@@ -336,7 +336,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 // 非转运普通批次；每个头程上架的储位内限制放置20个箱子
                 // 转运普通批次 和 转运卡车批次；每个头程上架的储位内无限放置箱子
                 if ($storageType == self::TYPE_BOX) {
-                    $existsContainerList->filter(function ($container) {
+                    $existsContainerList = $existsContainerList->filter(function ($container) {
                         return $container->storage_boxes_count < 20;
                     });
                 }
