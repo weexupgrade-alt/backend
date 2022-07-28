@@ -59,7 +59,7 @@ class BulkScatteredPutAwayController extends BaseController
             return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY  ||
                 (in_array($item->container()->type,[BulkWarehouseStorage::TYPE_BOX,BulkWarehouseStorage::TYPE_TRUCK])
                     && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
-                $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+                $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
         });
         if ($batches->count() == 0){
             return $this->response([
@@ -129,6 +129,7 @@ class BulkScatteredPutAwayController extends BaseController
                         'count' => $count,
                         'from' => 'special_admin_scatter_putaway',
                     ]);
+                    return $this->response([], '零星上架成功，上架到新储位');
                 } catch (\Exception $e) {
                     return $this->response([], $e->getMessage(), 422);
                 }
