@@ -25,7 +25,7 @@ class Ups extends LogisticsService
             $this->billThirdPartyPostalCode = $custom['bill_third_party_postal_code'];
         } else {
             if (strtolower($key) == 'vc') {
-                $this->billThirdPartyAccount = '1Y750E';
+                $this->billThirdPartyAccount = 'Y77524';
                 $this->billThirdPartyPostalCode = '98109';
             } else {
                 $this->billThirdPartyAccount = '14XF86';

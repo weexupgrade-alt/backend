@@ -34,23 +34,11 @@ class BulkWarehouseManager
             $warehouseId = $this->bulkWarehouseBox->warehouseId();
 
             // 库存数变更
-            // 大宗产品StorageCount数增减
+            // 大宗产品warehouse total mounted count数增减
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
                 $count = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
-
-                $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
-                //$warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
-
-                if (!$warehouse) {
-                    throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
-                        'warehouseId' => $warehouseId,
-                        'commodityId' => $commodity->id
-                    ]));
-                }
-
-                $beforeCount = $warehouse->storage_count ?? 0;
-                $afterCount = $beforeCount + $count;
+                list($beforeCount, $afterCount) = $commodity->addWarehouseMountedCount($count, $warehouseId);
 
                 $this->changedCount[] = [
                     'commodity' => $commodity,
@@ -60,12 +48,6 @@ class BulkWarehouseManager
                     'type' => InventoryLog::METHOD_PUTAWAY,
                     'count' => $count,
                 ];
-
-                $warehouse->storage_count = $afterCount;
-
-                if (!$warehouse->save()) {
-                    throw new InventoryException('StorageCount保存失败');
-                }
 
                 $saved = $saved && true;
             };
@@ -84,55 +66,36 @@ class BulkWarehouseManager
             $isTransport = $this->bulkWarehouseBox->isTransport();
 
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
-                $count = $boxItem['count'];
+                $deduceCount = $boxItem['count'];
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
 
-                $warehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+                // 储位数变更
+                $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
 
-                if (!$warehouse) {
-                    throw new InventoryException("仓库{$warehouseId}未找到产品{$commodity->id}");
+                // 需要扣减的库存数和实际储位中的库存数 不够就报错
+                if ($deduceCount > $warehouseMountedCount) {
+                    throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $deduceCount, 'totalCount' => $warehouseMountedCount]));
                 }
+                $beforeCount = $warehouseMountedCount;
 
-                // 库存数变更
-                $beforeCount = $warehouse->storage_count ?? 0;
+                // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
+                $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
+                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds);
+                $this->changedStorages = array_merge($this->changedStorages, $changed);
+
+                // 扣减仓库统计库存数
                 \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
-                $afterCount = $beforeCount - $count;
+                $commodity->deduceWarehouseMountedCount($deduceCount, $warehouseId);
 
                 $this->changedCount[] = [
                     'commodity' => $commodity,
                     'warehouseId' => $warehouseId,
                     'beforeCount' => $beforeCount,
-                    'afterCount' => $afterCount,
+                    'afterCount' => $beforeCount - $deduceCount,
                     'type' => InventoryLog::METHOD_OUTBOUND,
-                    'count' => $count,
+                    'count' => $deduceCount,
                 ];
 
-                $warehouse->storage_count = $afterCount;
-
-                if (!$warehouse->save()) {
-                    throw new InventoryException('StorageCount保存失败');
-                }
-
-                // 储位数变更
-                $warehouseStorageCount = $commodity->warehouseStorageCount($warehouseId);
-                // 该产品在退仓储位中占据的库存数为0
-                if ($warehouseStorageCount <= 0) {
-                    continue;
-                }
-
-                // 需要扣减的库存数和退仓储位中的库存数 取小的进行扣减
-                if ($count > $warehouseStorageCount) {
-                    $deduceCount = $warehouseStorageCount;
-                } else {
-                    $deduceCount = $count;
-                }
-
-                // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
-                $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
-                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds);
-
-
-                $this->changedStorages = array_merge($this->changedStorages, $changed);
                 $saved = $saved && true;
             }
         });

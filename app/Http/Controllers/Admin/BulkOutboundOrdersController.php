@@ -226,7 +226,8 @@ class BulkOutboundOrdersController extends BaseController
                 $delivery->current_order = $order;
 
                 $delivery->items->each(function ($item) use ($warehouseId) {
-                    $item->storage_count = $item->commodity->storageCountByWarehouseId($warehouseId);
+                    // STC
+                    $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
 
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
@@ -296,7 +297,7 @@ class BulkOutboundOrdersController extends BaseController
 
                 // 首次计算的产品先获取当前库存
                 if (!isset($tempStoragesCount[$commodityId])) {
-                    $tempStoragesCount[$commodityId] = $commodity->storage_count;
+                    $tempStoragesCount[$commodityId] = $commodity->total_mounted_count;
                 }
 
                 if (!isset($orderInventoryChecks[$commodityId])) {
@@ -518,7 +519,7 @@ class BulkOutboundOrdersController extends BaseController
                         $bulkCommodity = BulkCommodity::find($item->commodity_id);
                         $product .= $bulkCommodity->declareChineseName . ",";
                         $count .= $item->count . ",";
-                        $storage .= $bulkCommodity->storageCountByWarehouseId($order->warehouse_id) . ",";
+                        $storage .= $bulkCommodity->warehouseMountedCount($order->warehouse_id) . ",";
                     }
                 }
 

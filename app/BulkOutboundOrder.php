@@ -2091,7 +2091,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                             $this->transportEntryBoxes(),
                             $this->canPrintBatchAt()
                         ),
-                        "storageSum" => $item->commodity->warehouseStorageCount($this->warehouse_id),
+                        "storageSum" => $item->commodity->warehouseMountedCountRealTime($this->warehouse_id),
                     ];
                     continue;
                 }
