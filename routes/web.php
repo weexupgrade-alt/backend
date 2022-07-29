@@ -4,14 +4,6 @@ Route::get('/', function () {
     return redirect('/home');
 });
 
-Route::get('/docs.html', function () {
-    return response(view('docs.index')->render());
-})->name('api-doc');
-
-Route::get('/chukouyi-docs.html', function () {
-    return response(view('docs.chukouyi')->render());
-})->name('chukouyi-api-doc');
-
 Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
 });
