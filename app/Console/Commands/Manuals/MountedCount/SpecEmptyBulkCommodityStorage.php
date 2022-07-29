@@ -82,7 +82,7 @@ class SpecEmptyBulkCommodityStorage extends Command
 
                 foreach ($box->items as $item) {
                     $commodity = BulkCommodity::findOrFail($item->commodity_id);
-                    $beforeCount = $commodity->warehouseStorageCount($warehouseId);
+                    $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
                     $deduceCount = 0;
 
                     if ($commodity->user_id !== $userId) throw new \Exception('c not user');

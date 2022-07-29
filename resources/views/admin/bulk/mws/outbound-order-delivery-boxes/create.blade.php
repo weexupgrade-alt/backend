@@ -26,7 +26,6 @@
                                 <th>{{ __('数量') }}</th>
                                 <th>{{ __('条码') }}</th>
                                 <th>{{ __('新条码') }}</th>
-                                <th>{{ __('库存总数') }}</th>
                                 <th>{{ __('库存信息') }}</th>
                             </tr>
                             </thead>
@@ -37,7 +36,6 @@
                                     <td>{{ $item->count }}</td>
                                     <td>{{ $item->commodity->barCode }}</td>
                                     <td>{{ $item->new_barcode }}</td>
-                                    <td>{{ $item->commodity->storage_count }}</td>
                                     <td>
                                         @foreach($item->commodity->storageItems as $storageItem)
                                             @if ($storageItem->count > 0)

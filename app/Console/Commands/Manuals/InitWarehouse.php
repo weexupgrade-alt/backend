@@ -114,7 +114,7 @@ class InitWarehouse extends Command
                     if ($this->option('save') == 1) {
                         $commodity->warehouses()->create([
                             'warehouse_id' => $warehouseId,
-                            'storage_count' => 0,
+                            'total_mounted_count' => 0,
                         ]);
                     }
                 }

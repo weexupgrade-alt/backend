@@ -41,6 +41,7 @@ abstract class DefaultWriter
         $writer = Writer::createFromString();
         $writer->insertOne($this->header());
         $writer->insertAll($this->transform($this->data));
+        $writer->setOutputBOM(Reader::BOM_UTF8);
 
         file_put_contents(storage_path($this->filename), $writer->getContent());
     }

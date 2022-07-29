@@ -104,7 +104,7 @@ class RevertTransportBulkWarehouseEntry extends Command
         ];
         foreach ($commodityIds as $cwId) {
             $i = \App\BulkCommodityWarehouse::find($cwId[0]);
-            $i->storage_count -= $cwId[1];
+            $i->total_mounted_count -= $cwId[1];
             $i->save();
         }
     }

@@ -134,7 +134,7 @@ abstract class BackendTaskService
                 $predecessorQ->where('type', static::$type);
             }
             $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
-                ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*48));
+                ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*3));
             if ($predecessorQ->first()) {
                 if (AdminUser::class === static::$userType) {
                     throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
@@ -211,7 +211,7 @@ abstract class BackendTaskService
                 'targetId' => $targetId,
                 'lastTaskId' => $this->model->taskId,
             ];
-            Cache::put($jobMarkKey, $jobMarkData, 3600*12);
+            Cache::put($jobMarkKey, $jobMarkData, 3600*6);
         }
         Cache::increment($queueCacheKey);
     }

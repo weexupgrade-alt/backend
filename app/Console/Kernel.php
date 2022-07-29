@@ -132,12 +132,17 @@ class Kernel extends ConsoleKernel
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
         AddWIdToBatchOutboundOrders::class,
+        Commands\Manuals\MountedCount\ScanStorageCountDiff::class,
+        Commands\Manuals\MountedCount\OutputStorageCountDiff::class,
+        Commands\Manuals\MountedCount\OutputMountedGtStorageCount::class,
+        Commands\Manuals\MountedCount\AdjustTotalMountedCount::class,
         Commands\Manuals\ScanBulkWarehousesPutStorageBatch::class,
         Commands\Manuals\ScanStrongPw::class,
         Commands\Manuals\EmailForStrongPw::class,
         Commands\Manuals\InitForStrongPw::class,
         Commands\Manuals\MountedCount\Transport2NotTransport::class,
         Commands\Manuals\MountedCount\SpecNewContainerScatPutAway::class,
+        Commands\Manuals\MountedCount\BatchSpecScatPutAway::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
