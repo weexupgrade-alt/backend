@@ -24,7 +24,7 @@ services:
       - "frontend:frontend"
 
   frontend:
-    image: registry.cn-shanghai.aliyuncs.com/iannil/frontend:latest
+    image: registry.cn-shanghai.aliyuncs.com/iannil/frontend:master
     ports:
       - "3000:3000"
     env_file:
