@@ -476,6 +476,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
                 $box = $item->box;
 
+                /** @var BulkWarehouseStorage $container */
                 $container = self::find($box->container_id); // 储位表主键
 
                 $log = new ModelLog();

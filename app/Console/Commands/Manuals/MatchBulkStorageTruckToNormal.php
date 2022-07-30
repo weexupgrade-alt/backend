@@ -72,6 +72,7 @@ class MatchBulkStorageTruckToNormal extends Command
                     }
 
                     $box->tryRelease();
+                    /** @var BulkWarehouseStorage $container */
                     $container = BulkWarehouseStorage::find($box->container_id);
                     $container->tryRelease();
                 }

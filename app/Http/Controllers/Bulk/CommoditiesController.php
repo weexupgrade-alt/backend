@@ -181,6 +181,7 @@ class CommoditiesController extends BaseController
 
     public function discard(Request $request, $id)
     {
+        /** @var BulkCommodity $commodity */
         $commodity = BulkCommodity::find($id);
         $count = $request->get('count', 0);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());

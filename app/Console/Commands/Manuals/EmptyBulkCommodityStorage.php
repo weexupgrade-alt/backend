@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals;
 
 use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\Exceptions\InventoryException;
 use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
@@ -77,6 +78,7 @@ class EmptyBulkCommodityStorage extends Command
                         foreach ($storages as $storage) {
                             /** @var BulkStorageBox $box */
                             foreach ($storage->storageBoxes as $box) {
+                                /** @var BulkStorageBoxItem $item */
                                 foreach ($box->items as $item) {
                                     $this->line(json_encode($storage));
                                     $item->mounted_count = 0;

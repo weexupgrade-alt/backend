@@ -380,6 +380,7 @@ class BulkCommodity extends Commodity implements Auditable
                     $box = $item->box;
                     $containerId = $box->container_id;
                     $containerIds[] = $containerId;
+                    /** @var BulkWarehouseStorage $container */
                     $container = BulkWarehouseStorage::find($containerId);
                     $commodity = $item->commodity;
 
