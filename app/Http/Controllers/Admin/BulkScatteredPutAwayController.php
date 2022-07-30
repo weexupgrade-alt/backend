@@ -163,6 +163,7 @@ class BulkScatteredPutAwayController extends BaseController
         }
         \DB::transaction(function () use ( $container_id, $commodity_id, $box_items, $count) {
             $commodity = BulkCommodity::findOrFail($commodity_id);
+            /** @var BulkWarehouseStorage $container */
             $container = $box_items->first()->container();
             $before_count = $this->beforeCount($commodity_id, $container->warehouse_id);
             try {

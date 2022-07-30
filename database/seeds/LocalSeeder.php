@@ -40,6 +40,7 @@ class LocalSeeder extends Seeder
             'username' => 'test_user',
             'name' => 'test_user',
             'email' => 'test_user@gmail.com',
+            'email_verify' => 1,
             'password' => Hash::make('test_user'),
         ]);
 
