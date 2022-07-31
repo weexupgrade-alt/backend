@@ -71,7 +71,7 @@ class BackendTask extends Model implements Auditable
             ->where('user_type', $user->getMorphClass());
         $query->where(function ($_query) use ($activeStatusList, $now) {
             $_query->whereIn('status', $activeStatusList)
-                ->orWhere('created_at', '>', Carbon::parse($now)->subSeconds(3600*3));
+                ->orWhere('created_at', '>', Carbon::parse($now)->subSeconds(3600*1));
         });
 
         $tasksQuery = $query->orderBy('status', 'asc')
@@ -83,7 +83,7 @@ class BackendTask extends Model implements Auditable
     protected static function decoratedSelects()
     {
         $selects = ['id', 'type', 'status', 'user_type', 'user_id', 'progress_total', 'progress_current',
-            'succeed_num', 'failed_ids', 'started_at', 'ended_at', 'created_at'];
+            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at'];
         return $selects;
     }
 
@@ -103,6 +103,9 @@ class BackendTask extends Model implements Auditable
 
     public function getNameAttribute()
     {
+        if (isset($this->params['taskName']) && !empty($this->params['taskName'])) {
+            return $this->params['taskName'];
+        }
         $typeConf = BackendTaskService::types($this->type);
         return $typeConf['name'];
     }
