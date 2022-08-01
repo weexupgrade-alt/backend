@@ -5,7 +5,7 @@ namespace App\Services\ExcelReader;
 use App\Commodity;
 use App\Warehouse;
 use App\WarehouseEntry;
-use LogicException;
+use App\Exceptions\LogicException;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -79,6 +79,8 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
 
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
+
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
         if (!empty($row['trackingNumber'])) {
             if (!isset($row['warehouse_id'])) {

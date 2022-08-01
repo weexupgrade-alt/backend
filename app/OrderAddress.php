@@ -3,12 +3,15 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
+use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
-use LogicException;
 
 class OrderAddress extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
@@ -45,9 +48,31 @@ class OrderAddress extends Model implements Auditable
         return $fullState;
     }
 
+    public function getPhoneAttribute()
+    {
+        return trim($this->attributes['phone'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+    }
+
+    public function getStreet1Attribute()
+    {
+        return trim($this->attributes['street1'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+    }
+
+    public function getStreet2Attribute()
+    {
+        return trim($this->attributes['street2'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+    }
+
+    public function getStreet3Attribute()
+    {
+        return trim($this->attributes['street3'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+    }
+
+    // 清除nbsp、空格、制表符等各种空白字符
     public function getPostalCodeAttribute()
     {
-        return str_replace('-', '', $this->attributes['postal_code']);
+        if (!isset($this->attributes['postal_code'])) return null;
+        return trim(str_replace('-', '', $this->attributes['postal_code']), chr(0xC2) . chr(0xA0) . " \t\n\r");
     }
 
     public function order()
@@ -86,14 +111,21 @@ class OrderAddress extends Model implements Auditable
             $state = $model->state;
             $model->state = OrderAddress::fullStateToAbbr($state);
 
+            $country = trim($model->country);
+            if (!$country && $model->orderable_type == OutboundOrder::class) {
+                throw new LogicException("Country required.");
+            }
+
             // 美国邮编必须为纯数字
-            if ($model->country == 'US') {
+            if ($model->country == 'US' && !empty($model->postal_code)) {
                 $postalCode = $model->postal_code;
                 $regex = preg_match_all('/\d+/', $postalCode, $match);
                 if ($regex === 0 || $regex === false || $postalCode != implode('', $match[0])) {
                     throw new LogicException("Postal code in US must be number.");
                 }
             }
+
+            $model->country = $country;
         });
     }
 }

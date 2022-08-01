@@ -154,6 +154,59 @@ return [
                 'processes' => 1,
                 'tries' => 1,
             ],
+            'supervisor-3' => [
+                'connection' => 'redis',
+                'queue' => ['charge_schedule'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 2,
+                'delay' => 10,
+                'timeout' => 60,
+                'sleep' => 3,
+            ],
+            'supervisor-4' => [
+                'connection' => 'redis',
+                'queue' => ['charge_schedule_make1'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 2,
+                'delay' => 10,
+                'timeout' => 60,
+                'sleep' => 2,
+            ],
+            'supervisor-5' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-6' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_second'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-7' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_osm'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 1800,
+                'sleep' => 3,
+            ],
         ],
 
         'develop' => [
@@ -170,6 +223,96 @@ return [
                 'balance' => 'false',
                 'processes' => 1,
                 'tries' => 1,
+            ],
+            'supervisor-3' => [
+                'connection' => 'redis',
+                'queue' => ['charge_schedule'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 2,
+                'delay' => 10,
+                'timeout' => 60,
+                'sleep' => 3,
+            ],
+            'supervisor-4' => [
+                'connection' => 'redis',
+                'queue' => ['charge_schedule_make1'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 2,
+                'delay' => 10,
+                'timeout' => 60,
+                'sleep' => 2,
+            ],
+        ],
+
+        'local' => [
+            'supervisor-1' => [
+                'connection' => 'redis',
+                'queue' => ['default', 'charge'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
+            'supervisor-2' => [
+                'connection' => 'redis',
+                'queue' => ['message'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+            ],
+            'supervisor-3' => [
+                'connection' => 'redis',
+                'queue' => ['charge_schedule'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 2,
+                'delay' => 10,
+                'timeout' => 60,
+                'sleep' => 3,
+            ],
+            'supervisor-4' => [
+                'connection' => 'redis',
+                'queue' => ['charge_schedule_make1'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 2,
+                'delay' => 10,
+                'timeout' => 60,
+                'sleep' => 2,
+            ],
+            'supervisor-5' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-6' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_second'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-7' => [
+                'connection' => 'redis',
+                'queue' => ['backend_task_osm'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'delay' => 30,
+                'timeout' => 60,
+                'retry_after' => 1800,
+                'sleep' => 3,
             ],
         ],
     ],

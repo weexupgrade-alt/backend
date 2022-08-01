@@ -2,15 +2,15 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\Commodity;
 use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
-use App\ModelLog;
+use App\Commodity;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\Services\Inventory\WarehouseManager;
+use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\WarehouseManager;
 
 class BulkCommodityManager extends InventoryManager
 {
@@ -30,7 +30,6 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
 
@@ -47,10 +46,10 @@ class BulkCommodityManager extends InventoryManager
             $params = [
                 'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
-                'warehouse_id'=> $this->externalData['warehouse_id'],
+                'warehouse_id' => $this->externalData['warehouse_id'],
                 'change_method' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $this->inventoryable->id,
@@ -74,6 +73,18 @@ class BulkCommodityManager extends InventoryManager
             'count' => $this->inventoryChangeCount
         ], $this->externalData['warehouse_id']);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+
+        // 取出大宗上架的时间
+        // todo: 在这里取不够优雅，需要优化
+        $isTransport = $box->isTransport();
+        $entryBoxIds = $box->getMeta('entryBoxIds');
+        $items = BulkWarehouseStorage::getOrderedContainers(
+            $this->inventoryable->id,
+            $this->externalData['warehouse_id'],
+            $isTransport,
+            $entryBoxIds
+        );
+
         $res1 = $this->bulkWarehouseManager->outbound();
 
         // 增加一般产品库存
@@ -82,7 +93,9 @@ class BulkCommodityManager extends InventoryManager
             $this->commodity->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY
+            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+            null,
+            $items[0]->put_on_at
         );
 
         return $res1 && $res2;
@@ -97,7 +110,7 @@ class BulkCommodityManager extends InventoryManager
             $bulkCommodity->barCode,
             $this->commodity->barCode,
             $this->inventoryChangeCount,
-            $this->commodity->rackContainerId(),
+            $this->commodity->storageContainerId(),
             $this->bulkWarehouseManager->changedStorages
         );
     }

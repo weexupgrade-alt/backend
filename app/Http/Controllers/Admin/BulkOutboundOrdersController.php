@@ -9,7 +9,9 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\PackingMaterial;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\WeChatService;
 use App\Services\ZFilesService;
 use App\Traits\ImagesToPdf;
@@ -23,19 +25,25 @@ class BulkOutboundOrdersController extends BaseController
 {
     use ImagesToPdf;
 
-    public function index(Request $request)
+    protected function currentUser()
     {
-        $search         = $request->all();
+        return \Auth::guard('admin')->user();
+    }
+
+    protected function dealCommonQueries(Request $request, array $search, bool $isQueryWarehouse)
+    {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $SKU            = $request->input('SKU');
-        $exportExcel    = $request->input('exportExcel', false);
-        $ids            = $request->input('ids', null);
 
-        $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search)
+        $searchOpLimits = [
+            'multiEquals' => ['orderId'],
+            'relatesMultiEquals' => ['boxes|tracking_no'],
+        ];
+        $query = $this->chainQueryFromSearch(BulkOutboundOrder::query(), $search, $searchOpLimits)
             ->where('is_mws', false);
 
-        if (!$exportExcel || ($exportExcel && !$ids)) {
+        if ($isQueryWarehouse) {
             $query->where('warehouse_id', $warehouseId);
         }
 
@@ -57,6 +65,20 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         $query->setEagerLoads([]);
+
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        $search         = $request->all();
+        $exportExcel    = $request->input('exportExcel', false);
+        $ids            = $request->input('ids', null);
+        $isQueryWarehouse = false;
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $isQueryWarehouse = true;
+        }
+        $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
 
         if ($exportExcel) {
             if ($ids) {
@@ -87,12 +109,61 @@ class BulkOutboundOrdersController extends BaseController
             foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
-                $order->trackings = $order->trackings(true, 2, true, join(',', $trackingsArr));
+                $order->trackings = $order->trackings(true, 2, $trackingsArr);
                 $order->skus      = $order->getCachedSkus(true, 2);
+
+                $references = [];
+                foreach ($order->deliveries as $info) {
+                    $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                }
+
+                $order->references = $references;
+                unset($order->deliveries);
             }
         }
 
         return $this->response($orders);
+    }
+
+    public function spreadBatchDelete(Request $request)
+    {
+        //只有某些状态的订单可以作废。
+        //如果没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
+        $currentState = $request->input('search-equals-state');
+        if (!$currentState || in_array($currentState, BulkOutboundOrder::adminCanNotDeleteStates())) { //注意是canNot的状态
+            throw new LogicException('请先选择合适的状态。');
+        } else {
+            return $this->_spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);
+        }
+    }
+
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws Exception
+     */
+    public function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    {
+        $preCheck = $request->input('preCheck', true);
+        $search = $request->all();
+        $isQueryWarehouse = true;
+        $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+
+        if ($preCheck) { //只是获取可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+        } else {
+            $originTargets = $query->pluck('id')->all();
+            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search' => $search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+        }
+
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
     public function editTracking($id)
@@ -153,14 +224,19 @@ class BulkOutboundOrdersController extends BaseController
                 $delivery->current_order = $order;
 
                 $delivery->items->each(function ($item) use ($warehouseId) {
-                    $item->storage_count = $item->commodity->storageCountByWarehouseId($warehouseId);
+                    // STC
+                    $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
 
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
-                        if ($storageItem->count <= 0) {
+                        $box = $storageItem->box;
+                        $container = $box->container;
+
+                        if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
                             continue;
                         }
-                        $storageItems .= $storageItem->box->tracking_no . ':' . $storageItem->box->container->container_id . ':' . $storageItem->count . '; ';
+
+                        $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
                     }
                     $item->storage_infos = $storageItems;
                 });
@@ -218,7 +294,7 @@ class BulkOutboundOrdersController extends BaseController
 
                 // 首次计算的产品先获取当前库存
                 if (!isset($tempStoragesCount[$commodityId])) {
-                    $tempStoragesCount[$commodityId] = $commodity->storage_count;
+                    $tempStoragesCount[$commodityId] = $commodity->total_mounted_count;
                 }
 
                 if (!isset($orderInventoryChecks[$commodityId])) {
@@ -398,6 +474,7 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         if ($eventName == 'confirm-ship') {
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
                 $order->charge();
             } catch (LogicException $e) {
@@ -429,7 +506,7 @@ class BulkOutboundOrdersController extends BaseController
                         $bulkCommodity = BulkCommodity::find($item->commodity_id);
                         $product .= $bulkCommodity->declareChineseName . ",";
                         $count .= $item->count . ",";
-                        $storage .= $bulkCommodity->storageCountByWarehouseId($order->warehouse_id) . ",";
+                        $storage .= $bulkCommodity->warehouseMountedCount($order->warehouse_id) . ",";
                     }
                 }
 
@@ -474,7 +551,7 @@ class BulkOutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = BulkOutboundOrder::find($id);
-        $order->delete();
+        if ($order && $order->canAdminDelete()) $order->delete();
 
         return $this->response();
     }

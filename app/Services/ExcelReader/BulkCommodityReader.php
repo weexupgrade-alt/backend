@@ -3,7 +3,7 @@
 namespace App\Services\ExcelReader;
 
 use App\BulkCommodity;
-use LogicException;
+use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
@@ -30,11 +30,11 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
                 '申报中文名称' => 'declareChineseName',
                 '申报英文名称' => 'declareEnglishName',
                 '描述' => 'description',
-                '申报价值' => 'declareValue',
-                '重量' => 'weight',
-                '长' => 'length',
-                '宽' => 'width',
-                '高' => 'height',
+                '申报价值($)' => 'declareValue',
+                '重量(g)' => 'weight',
+                '长(cm)' => 'length',
+                '宽(cm)' => 'width',
+                '高(cm)' => 'height',
                 '海关编码' => 'hsCode',
                 '是否带电池' => 'hasBattery',
                 '平台SKU' => 'platformSKU',
@@ -54,6 +54,8 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
 
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
+
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
         if (!isset($row['barCode'])) {
             throw new LogicException("Line: $rowIndex 产品条码必填");

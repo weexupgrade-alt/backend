@@ -2,15 +2,16 @@
 
 namespace App;
 
+use App\Services\BackendTask\BackendTaskService;
+use App\Services\Inventory\AssignWarehouse;
+use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\Traits\StateMachine;
-use App\Services\Inventory\AssignWarehouse;
-use App\Reservation;
-use LogicException;
 use DB;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\HasSnowflakePrimary;
+use App\Exceptions\LogicException;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntry extends AppModel implements Auditable
 {
@@ -18,6 +19,7 @@ class WarehouseEntry extends AppModel implements Auditable
     use StateMachine;
     use SoftDeletes;
     use AssignWarehouse;
+    use HasSnowflakePrimary;
 
     const TYPE_SHIPPER_OFFICIAL = 'official';
     const TYPE_SHIPPER_THIRDPARTY = 'thirdparty';
@@ -68,7 +70,9 @@ class WarehouseEntry extends AppModel implements Auditable
 
     protected $appends = [
         'total_items_count',
+        'total_items_mounted_count',
         'total_items_real_count',
+        'show_state'
     ];
 
     public function __construct(array $attributes = [])
@@ -140,6 +144,11 @@ class WarehouseEntry extends AppModel implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function boxes()
     {
         return $this->hasMany(WarehouseEntryBox::class, 'entry_id');
@@ -185,6 +194,58 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->items->sum('real_count');
     }
 
+    public function getTotalItemsMountedCountAttribute()
+    {
+        return $this->items->sum('mounted_count');
+    }
+
+    /**
+     * 获取首次上架时间
+     * @return void
+     */
+    public function getFirstPutOnTime($id){
+        $info = WarehousesStorageCommodity::query()->where("source","warehouse-entry")
+            ->where("source_id",$id)
+            ->orderBy("put_on_at","asc")
+            ->first();
+        if($info){
+            return $info->put_on_at;
+        }else{
+            return null;
+        }
+    }
+
+    protected function getBackendTaskMark($reload = false)
+    {
+        if (!isset($this->backendTaskMarkLoaded) || $reload) {
+            $this->backendTaskMark = BackendTaskService::getJobMark(static::class, $this->id);
+            $this->backendTaskMarkLoaded = true;
+            if (empty($this->backendTaskMark)) {
+                $this->backendTaskMark = [
+                    'action' => null,
+                ];
+            }
+        }
+        return $this->backendTaskMark;
+    }
+
+    public function getShowStateAttribute()
+    {
+        $showState = $this->state;
+        $backendTaskMark = $this->getBackendTaskMark();
+        if (!empty($backendTaskMark['action'])) {
+            switch ($backendTaskMark['action']) {
+                case 'confirm':
+                    $showState = 'confirming';
+                    break;
+                case 'delete':
+                    $showState = 'deleting';
+                    break;
+            }
+        }
+        return $showState;
+    }
+
     // 用户看到的 在途状态
     public static function userShippingState()
     {
@@ -193,6 +254,17 @@ class WarehouseEntry extends AppModel implements Auditable
             static::STATE_SHIPPING,
             static::STATE_RESERVED
         ];
+    }
+
+    public static function adminCanDeleteStates()
+    {
+        $r = [
+            static::STATE_DRAFT,
+            static::STATE_CONFIRMED,
+            static::STATE_SHIPPING,
+            static::STATE_RESERVED
+        ];
+        return $r;
     }
 
     public static function calcEntryId($user_id)
@@ -329,7 +401,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
                 // 库存变更
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id]));
+                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id'=>$this->id]));
                 $manager->setMeta($this->entryId);
                 $manager->doInventory();
 

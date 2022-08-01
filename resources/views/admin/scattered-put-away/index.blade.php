@@ -51,15 +51,13 @@
                         <thead>
                         <tr>
                             <th>库位号</th>
-                            <th>流通区数量</th>
-                            <th>密集区数量</th>
+                            <th>库存数量</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr>
-                            <td>{{ $commodity->rackContainerIdByWarehouse($warehouseId) ?? '无' }}</td>
-                            <td>{{ $commodity->rackCountByWarehouse($warehouseId) }}</td>
-                            <td>{{ $commodity->stackCountByWarehouse($warehouseId) }}</td>
+                            <td>{{ $item->storageByWarehouse($warehouseId) ? $item->storageByWarehouse($warehouseId)->container_id  : __('无') }}</td>
+                            <td>{{ $item->totalCountByWarehouse($warehouseId) }}</td>
                         </tr>
                         </tbody>
                     </table>

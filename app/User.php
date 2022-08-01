@@ -3,10 +3,13 @@
 namespace App;
 
 use App\Interfaces\RoleUserContract;
+use App\Mail\UserRegister;
+use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Mail;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
@@ -36,6 +39,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     const ERP_S2 = 'S2';
     const ERP_IKAI = 'IKAI';
     const ERP_JHERP = 'jherp';
+    const ERP_COFFEE = 'CoffeeErp';
+    const ERP_JUNGLE = 'JUNGLE';
 
     const SALES_WAYFAIR = 'wayfair';
     const SALES_WALMART = 'walmart';
@@ -200,7 +205,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_LINGXING,
             static::ERP_S2,
             static::ERP_IKAI,
-            static::ERP_JHERP
+            static::ERP_JHERP,
+            static::ERP_COFFEE,
+            static::ERP_JUNGLE,
         ];
 
         // 用户自建ERP
@@ -229,7 +236,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     {
         $user = User::find($id);
 
-        if ($user->state == $state) {
+        if (!$user || $user->state == $state) {
             return false;
         }
 
@@ -298,10 +305,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->creditPlusAmount() >= $amount;
     }
 
-    public function getDiscount($warehouseId, $name, $productType, $mode, $shippingChannelKey = null)
+    public function getDiscount($warehouseId, $name, $productType, $mode, $path = null)
     {
         $service = app('user_panel');
-        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $shippingChannelKey);
+        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $path);
     }
 
     public function updateDiscount($discounts, $submitterId)
@@ -436,6 +443,54 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
             MessageHelper::sendRewardNotice($user->id);
         }
+    }
+
+    public function sendEmailVerification()
+    {
+        $url = route('home.verify-email', ['token' => $this->email_verify_token]);
+        return Mail::to($this->email)->send(new UserRegister($this, $url));
+    }
+
+    /**
+     * @param $newEmail
+     * @param bool $verified 是否一同设置为已通过邮箱验证
+     * @throws \Throwable
+     */
+    public function changeEmail($newEmail, $verified = true)
+    {
+        \DB::transaction(function () use ($newEmail, $verified) {
+            $this->email = $newEmail;
+            $verified && $this->email_verify = 1;
+            $this->save();
+
+            $dispatch = app('dispatch_service');
+            $dispatch->updateUser([
+                'user_id' => $this->id,
+                'email' => $newEmail,
+            ]);
+
+            $service = app('user_panel');
+            $service->updateUserInfo($this->id, $newEmail);
+        });
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function changeMobile($newMobile, $mobileCountryCode)
+    {
+        \DB::transaction(function () use ($newMobile, $mobileCountryCode) {
+            $this->mobile = $newMobile;
+            $this->mobile_country_code = $mobileCountryCode;
+            $this->save();
+
+            $dispatch = app('dispatch_service');
+            $dispatch->updateUser([
+                'user_id' => $this->id,
+                'mobile' => $newMobile,
+                'mobile_country_code' => $mobileCountryCode,
+            ]);
+        });
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

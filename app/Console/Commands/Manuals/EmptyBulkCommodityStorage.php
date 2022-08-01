@@ -2,11 +2,17 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\Exceptions\InventoryException;
+use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\User;
 use App\Warehouse;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
+use App\ReturnPlanEntryError;
+use App\Services\UserPanel\UserPanelService;
 
 class EmptyBulkCommodityStorage extends Command
 {
@@ -15,7 +21,7 @@ class EmptyBulkCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--userid=0} {--disableuser=0} {--clearcount=0} {--save=0}';
+    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--save=0} {--disableuser}';
 
     /**
      * The console command description.
@@ -41,71 +47,78 @@ class EmptyBulkCommodityStorage extends Command
      */
     public function handle()
     {
-        $userIds = $this->option('userid');
+        $userIds = [];
 
-        if ($userIds == 0) {
-            return;
-        }
-
-        if (str_contains($userIds, ',')) {
-            $userIds = explode(',', $userIds);
-        } else {
-            $userIds = [$userIds];
-        }
-
-        foreach ($userIds as $userId) {
-            $warehouseIds = Warehouse::columnList('id');
-            if ($this->option('warehouseid') != 0) {
-                $warehouseIds = [$this->option('warehouseid')];
-            }
-
-            foreach ($warehouseIds as $warehouseId) {
-                $storages = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->get();
-
-                if (count($storages) > 0) {
-                    $this->line('==> ' . $userId . ' Found bulk storages ' . '[' . $warehouseId . '] ' . count($storages) . '...');
+        try {
+            foreach ($userIds as $userId) {
+                $warehouseIds = Warehouse::columnList('id');
+                if ($this->option('warehouseid') != 0) {
+                    $warehouseIds = [$this->option('warehouseid')];
                 }
 
-                if ($this->option('save') != 0) {
-                    foreach ($storages as $storage) {
-                        foreach ($storage->storageBoxes as $box) {
-                            foreach ($box->items as $item) {
-                                $item->mounted_count = 0;
-                                $item->save();
+                $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
+                $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
 
-                                $box->tryRelease();
+                if ($this->option('save') == 1) {
+                    foreach ($returnPlanErrors as $returnPlanError) {
+                        $returnPlanError->delete();
+                        $this->line('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
+                    }
+                }
+
+                foreach ($warehouseIds as $warehouseId) {
+                    $storages = BulkWarehouseStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->get();
+
+                    if (count($storages) > 0) {
+                        $this->line('==> ' . $userId . ' Found bulk storages ' . '[' . $warehouseId . '] ' . count($storages) . '...');
+                    }
+
+                    if ($this->option('save') != 0) {
+                        /** @var BulkWarehouseStorage $storage */
+                        foreach ($storages as $storage) {
+                            /** @var BulkStorageBox $box */
+                            foreach ($storage->storageBoxes as $box) {
+                                /** @var BulkStorageBoxItem $item */
+                                foreach ($box->items as $item) {
+                                    $this->line(json_encode($storage));
+                                    $item->mounted_count = 0;
+                                    $item->save();
+
+                                    $box->tryRelease();
+                                }
                                 $storage->tryRelease();
                             }
+                            $this->line('BulkWarehouseStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                         }
-                        $this->line($storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                    }
+
+                    $commodities = BulkCommodity::where('user_id', $userId)->get();
+
+                    if (count($commodities) > 0) {
+                        $this->line('==> ' . $userId . ' Found bulk commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
+                    }
+
+                    if ($this->option('save') != 0) {
+                        foreach ($commodities as $commodity) {
+                            $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+                            if (!$w) {
+                                continue;
+                            }
+
+                            $w->total_mounted_count = 0;
+                            $w->save();
+                        }
                     }
                 }
 
-                $commodities = BulkCommodity::where('user_id', $userId)->get();
-
-                if (count($commodities) > 0) {
-                    $this->line('==> ' . $userId . ' Found bulk commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
-                }
-
-                if ($this->option('save') != 0 && $this->option('clearcount') != 0) {
-                    foreach ($commodities as $commodity) {
-                        $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
-                        if (!$w) {
-                            continue;
-                        }
-
-                        $w->storage_count = 0;
-                        $w->save();
-                    }
+                if ($this->option('disableuser')) {
+                    $service = new UserPanelService();
+                    $service->changeUserStatus($userId, 'disabled');
+                    $this->line('==> ' . $userId . ' user disabled...');
                 }
             }
-
-            if ($this->option('save') != 0 && $this->option('disableuser') != 0) {
-                $user = User::find($userId);
-                $user->state = 'disabled';
-                $user->save();
-                $this->line('==> Disable user ' . $userId);
-            }
+        } finally {
+            AppServiceProvider::appBusinessEnd();
         }
     }
 }

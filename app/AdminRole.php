@@ -4,12 +4,14 @@ namespace App;
 
 use App\Interfaces\RoleContract;
 use App\Traits\Role;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class AdminRole extends AppModel implements RoleContract, Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use Role;
+    use HasSnowflakePrimary;
 
     protected $fillable = ['name', 'permissions'];
     protected $casts = [

@@ -55,6 +55,12 @@ return [
             'visibility' => 'public',
         ],
 
+        'labels' => [
+            'driver' => 'local',
+            'root' => storage_path('labels'),
+        ],
+
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_KEY'),

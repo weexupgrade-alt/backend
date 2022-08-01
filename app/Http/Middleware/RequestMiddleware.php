@@ -76,7 +76,7 @@ class RequestMiddleware
             DB::statement("
                 create table if not exists {$table}(
                     id serial primary key,
-                    user_id int,
+                    user_id bigint,
                     route varchar(128),
                     url text,
                     path varchar(128),

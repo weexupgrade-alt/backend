@@ -25,7 +25,7 @@ class Ups extends LogisticsService
             $this->billThirdPartyPostalCode = $custom['bill_third_party_postal_code'];
         } else {
             if (strtolower($key) == 'vc') {
-                $this->billThirdPartyAccount = '1Y750E';
+                $this->billThirdPartyAccount = 'Y77524';
                 $this->billThirdPartyPostalCode = '98109';
             } else {
                 $this->billThirdPartyAccount = '14XF86';
@@ -54,6 +54,7 @@ class Ups extends LogisticsService
                 ],
                 "serviceCode" => $this->params['Service']['Code'],
                 "shipperNumber" => static::ACCOUNT_ID[$warehouseId],
+                "costCenter" => 1234, // 随意4位数字
             ],
             'shipFrom' => [],
             'shipTo' => [],
@@ -63,7 +64,7 @@ class Ups extends LogisticsService
         ];
 
         if ($this->order->getOrderType() == \App\ReturnOrder::class) {
-            $meta['default']['labelType'] = 'RETURN_ORDER';
+            $meta['default']['labelType'] = $this->params['Service']['ReturnLabelType'];
         }
 
         $meta['package'] = array_merge(
@@ -111,6 +112,17 @@ class Ups extends LogisticsService
 
     protected function getPackageDimensions()
     {
+        if ($this->order->getOrderType() == \App\OutboundOrder::class) {
+            $totalCount = 0;
+            foreach ($this->order->shipItems() as $item) {
+                $totalCount += intval($item->count);
+            }
+
+            if ($totalCount > 1) {
+                return [];
+            }
+        }
+
         // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
         // 大宗的尺寸长宽高都为DimensionConverter对象，直接转为in
         $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'in');
@@ -147,14 +159,13 @@ class Ups extends LogisticsService
 
     /**
      * 计算渠道额外的价格
+     * @param array $params
      * @param bool $withOverResults
      * @return mixed
      * @throws LogicException
      */
-    public function extraPrice($withOverResults = false)
+    public function extraPrice($params, $withOverResults = false)
     {
-        $priceList = [0];
-
         $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
         $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
 
@@ -162,53 +173,18 @@ class Ups extends LogisticsService
         $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
         $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
-        $lengthArr = [$length, $width, $height];
-        rsort($lengthArr);
-
-        $calcLength = $length + ($width + $height) * 2;
-
-        $overlength = $calcLength > 330 && $calcLength <= 419;
-        $overlength2 = $calcLength > 267 && $calcLength <= 330;
-        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
-
-        $calcWeight = max($weight, $overlengthWeight);
-        $overWeight = $calcWeight > 50;
-
-        // 超长超重附加费；虽然和重量没关系，但就叫这个名字；
-        if ($overlength || $lengthArr[0] > 243) {
-            $priceList[] = 80;
+        if (!isset($params['extra_price_func'])) {
+            return parent::extraPrice($params, $withOverResults);
         }
 
-        // 超长附加费
-        if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-            $priceList[] = 10;
-        }
-
-        // 超重附加费
-        if ($overWeight) {
-            $priceList[] = 15;
-        }
-
-        $price = max($priceList);
-
-        if ($withOverResults) {
-            return [
-                "extra_price" => $price,
-                "over_long_weight" => $overlengthWeight,
-                "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
-                "over_weight" => $overWeight,
-                "meta" => [
-                    'weight' => $weight,
-                    'calc_weight' => $calcWeight,
-                    'length' => $length,
-                    'width' => $width,
-                    'height' => $height,
-                    'calc_length' => $calcLength,
-                ],
-            ];
-        }
-
-        return $price;
+        return call_user_func_array($params['extra_price_func'], [
+            $weight,
+            $length,
+            $width,
+            $height,
+            $withOverResults,
+            $this->order->user_id
+        ]);
     }
 
     // 1号仓不需要支付到三方

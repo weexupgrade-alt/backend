@@ -1,0 +1,71 @@
+<?php
+
+use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
+use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
+use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
+
+return [
+    'types' => [
+        BTaskOutboundOrdersConfirm::TYPE => [
+            'class' => BTaskOutboundOrdersConfirm::class,
+            'name' => '跨页批量确认订单',
+        ],
+        BTaskOutboundOrdersDelete::TYPE => [
+            'class' => BTaskOutboundOrdersDelete::class,
+            'name' => '跨页批量作废订单',
+        ],
+
+        BTaskAdminOutboundOrdersDelete::TYPE => [
+            'class' => BTaskAdminOutboundOrdersDelete::class,
+            'name' => '跨页批量作废订单',
+        ],
+
+        BTaskWarehouseEntriesDelete::TYPE => [
+            'class' => BTaskWarehouseEntriesDelete::class,
+            'name' => '跨页批量作废入库单',
+        ],
+
+        BTaskAdminWarehouseEntriesDelete::TYPE => [
+            'class' => BTaskAdminWarehouseEntriesDelete::class,
+            'name' => '跨页批量作废入库单',
+        ],
+
+        BTaskBulkOutboundOrdersConfirm::TYPE => [
+            'class' => BTaskBulkOutboundOrdersConfirm::class,
+            'name' => '跨页批量确认大宗订单',
+        ],
+        BTaskBulkOutboundOrdersDelete::TYPE => [
+            'class' => BTaskBulkOutboundOrdersDelete::class,
+            'name' => '跨页批量作废大宗订单',
+        ],
+
+        BTaskAdminBulkOutboundOrdersDelete::TYPE => [
+            'class' => BTaskAdminBulkOutboundOrdersDelete::class,
+            'name' => '跨页批量作废大宗订单',
+        ],
+
+        BTaskBulkWarehouseEntriesDelete::TYPE => [
+            'class' => BTaskBulkWarehouseEntriesDelete::class,
+            'name' => '跨页批量作废大宗入库单',
+        ],
+        BTaskAdminBulkWarehouseEntriesDelete::TYPE => [
+            'class' => BTaskAdminBulkWarehouseEntriesDelete::class,
+            'name' => '跨页批量作废大宗入库单',
+        ],
+
+    ],
+
+    //类型间的排他配置
+    'exclusiveTypeGroups' => [
+        [BTaskOutboundOrdersConfirm::TYPE, BTaskOutboundOrdersDelete::TYPE],
+        [BTaskBulkOutboundOrdersConfirm::TYPE, BTaskBulkOutboundOrdersDelete::TYPE],
+    ],
+];
+

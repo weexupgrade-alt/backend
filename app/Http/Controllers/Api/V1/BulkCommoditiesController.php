@@ -87,11 +87,11 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = BulkCommodityWarehouse::select(['commodity_id', 'storage_count', 'warehouse_id'])
+        $query = BulkCommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id'])
             ->whereHas('commodity', function ($q) {
                 $q->where('user_id', Auth::user()->id);
             })
-            ->orderBy('commodity_id', 'asc');
+            ->orderBy('id', 'asc');
 
         if ($warehouseId) {
             $query = $query->where('warehouse_id', $warehouseId);
@@ -106,9 +106,10 @@ class BulkCommoditiesController extends ApiController
         $commodityList = [];
         foreach ($commodities->items() as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
+            $commodityList[$key]['sid'] = $commodity->id;
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
-            $commodityList[$key]['totalCount'] = $commodity->storage_count;
+            $commodityList[$key]['totalCount'] = $commodity->total_mounted_count;
         }
 
         $commodities = $commodities->toArray();
@@ -130,7 +131,7 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = BulkCommodityWarehouse::select(['commodity_id', 'storage_count', 'warehouse_id'])
+        $query = BulkCommodityWarehouse::select(['commodity_id', 'total_mounted_count', 'warehouse_id'])
             ->whereHas('commodity', function ($q) use ($key) {
                 $q->where('user_id', Auth::user()->id)
                     ->where(function ($query) use ($key) {
@@ -154,7 +155,7 @@ class BulkCommoditiesController extends ApiController
             $commodityList[$key]['id'] = $commodity->commodity_id;
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
-            $commodityList[$key]['totalCount'] = $commodity->storage_count;
+            $commodityList[$key]['totalCount'] = $commodity->total_mounted_count;
         }
 
         return response()->json($commodityList);

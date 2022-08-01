@@ -5,11 +5,13 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Services\Logistics\Carrier;
 use App\Services\Logistics\Ups;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     public $current_order;
 
@@ -128,7 +130,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
             // 指定仓库产品 StorageCount小于BulkOutboundOrderDeliveryItem需求数量
             if (
-                $commodity->storageCountByWarehouseId($warehouseId) <
+                $commodity->warehouseMountedCount($warehouseId) <
                 $item->count
             ) {
                 return true;
@@ -217,7 +219,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             $containerInPay = false;
 
             foreach ($storageItems as $storageItem) {
-                if (!$storageItem->currentContainer()->isFree()) {
+                if ($storageItem->currentContainer() && !$storageItem->currentContainer()->isFree()) {
                     $containerInPay = true;
                     break;
                 }

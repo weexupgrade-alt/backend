@@ -2,19 +2,17 @@
 
 namespace App;
 
-use DB;
-use App\Traits\StateMachine;
 use App\Traits\HasPriceTable;
-use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
+use App\Traits\StateMachine;
+use DB;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\IChargeable;
-use App\Services\Charge\Manager\ChargeManager;
 
 class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use StateMachine, HasPriceTable;
+    use HasSnowflakePrimary;
 
     private $chargeManager = null;
     public $unExistsBarcodes = [];
@@ -27,6 +25,10 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
 
     protected $casts = [
         'price_table' => 'array',
+    ];
+
+    public static $rules = [
+        'trackingNumber' => 'required|unique:return_plan_entry_boxes',
     ];
 
     public function __construct(array $attributes = [])
@@ -118,8 +120,8 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public function isLastRevertBox()
     {
         return self::where('entry_id', $this->entry_id)
-            ->where('state', '!=', static::STATE_WAIT)
-            ->count() == 0;
+                ->where('state', '!=', static::STATE_WAIT)
+                ->count() == 0;
     }
 
     public function tryRevertEntry()

@@ -8,11 +8,6 @@ $defaultVolWeightConf = [
   "allow" => ["*"],
   "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
   "operate" => "and",
-  "settings" => [
-    "UPS_Grd" => [
-      "vol_weight_parameter" => 5000
-    ]
-  ]
 ];
 
 return [
@@ -118,27 +113,11 @@ return [
     ],
   ],
   "outbound_order" => [
-    "80000" => [
-      "allow" => ["*"],
-      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
-      "operate" => "and",
-    ],
     "81412" => [
       "allow" => ["*"], // 允许所有渠道
       "deny" => ["FedEx"], // 禁止FedEx渠道
       "operate" => "and",
     ],
-    "81941" => $defaultVolWeightConf,
-    "81961" => $defaultVolWeightConf,
-    "81197" => $defaultVolWeightConf,
-    "82114" => $defaultVolWeightConf,
-    "81961" => $defaultVolWeightConf,
-    "81941" => $defaultVolWeightConf,
-    "81593" => $defaultVolWeightConf,
-    "82057" => $defaultVolWeightConf,
-    "82005" => $defaultVolWeightConf,
-    "82052" => $defaultVolWeightConf,
-    "82187" => $defaultVolWeightConf,
     "81413" => [
       // TODO 2021-10-21 ZIPTO_EXP_PLUS_SP disabled
       "allow" => ["ZIPTO_EXP", "PAC_SS"],
@@ -155,16 +134,6 @@ return [
       "allow" => ["PAC_SS"],
       "deny" => ["*"],
       "operate" => "or",
-    ],
-    "82170" => [
-      "allow" => ["*"],
-      "deny" => ["ZIPTO_LTWT", "ZIPTO_PS", "ZIPTO_USPS"],
-      "operate" => "and",
-      "settings" => [
-        "FedEx" => [
-          "vol_weight_parameter" => 6000
-        ]
-      ]
     ],
     "default" => [
       "allow" => ["*"],

@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Helper;
+use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Notify\ChargeScheduleNotify;
+use App\Services\Notify\Feishu;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\InteractsWithQueue;
+
+class ChargeScheduleDoChargeJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    /**
+     * The number of seconds the job can run before timing out.
+     *
+     * @var int
+     */
+    public $timeout = 60;
+
+    /**
+     * The number of times the job may be attempted.
+     *
+     * @var int
+     */
+    public $tries = 2;
+
+    /**
+     * The number of seconds to wait before retrying the job.
+     *
+     * @var int
+     */
+    public $retryAfter = 70; //因为每次创建计划，都是一大批的，所以要考虑下，重试太快会不会造成后面的堵塞
+
+
+    protected $type;
+
+    protected $chargeable;
+
+    protected $scheduleSymbol;
+
+    /**
+     * Create a new job instance.
+     *
+     * @return void
+     */
+    public function __construct($type, $chargeable, $scheduleSymbol)
+    {
+        Helper::setPostgresTimeout(1000000);
+        $this->type = $type;
+        if (is_subclass_of($chargeable, Model::class)) {
+            $this->chargeable = $chargeable->withoutRelations();
+        }else {
+            $this->chargeable = $chargeable;
+        }
+        $this->scheduleSymbol = $scheduleSymbol;
+    }
+
+    /**
+     * Execute the job.
+     * @throws
+     * @return void
+     */
+    public function handle()
+    {
+        Helper::WriteLog('charge_schedule', 'ChargeScheduleDoChargeJob start: '.$this->scheduleSymbol.'|' .json_encode($this->chargeable->toArray()));
+
+        $server = ScheduleServer::makeFromExistedSchedule($this->type, $this->chargeable, $this->scheduleSymbol);
+        $server->doCharge();
+    }
+
+    public function failed($exception)
+    {
+        $errMsg = __CLASS__.' ERROR: '.$this->type.'|' . $this->scheduleSymbol.'|';
+        if (is_object($this->chargeable) && isset($this->chargeable->id)) $errMsg .= $this->chargeable->id .'|';
+        $errMsg .= Helper::exceptionMsg($exception);
+        Helper::WriteLog('charge_schedule', $errMsg);
+        ChargeScheduleNotify::sendError('单个计划执行扣费失败：'.$errMsg);
+    }
+}

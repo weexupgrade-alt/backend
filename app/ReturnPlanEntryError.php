@@ -2,20 +2,21 @@
 
 namespace App;
 
-use DB;
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
+use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\IChargeable;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntryError extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use SoftDeletes;
 
     private $chargeManager = null;
@@ -155,14 +156,10 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         \DB::transaction(function () {
             try {
-                $commodity = BulkCommodity::where(
-                    'barCode',
-                    $this->barcode
-                )->first();
+                $commodity = BulkCommodity::where('barCode', $this->barcode)->where('user_id', $this->user_id)->first();
+
                 if (!is_null($commodity)) {
-                    throw new LogicException(
-                        $this->barcode . " 正常产品，无法弃置"
-                    );
+                    throw new LogicException($this->barcode . " 正常产品，无法弃置");
                 }
 
                 $this->state = static::STATE_DISCARDED;

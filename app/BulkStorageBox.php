@@ -2,14 +2,19 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
+use App\Services\Charge\Manager\BulkStorageBoxItemManager;
+use App\Services\Charge\Manager\BulkStorageBoxManager;
+use App\Services\UserPanel\UserPanelService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkStorageBox extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
@@ -22,8 +27,9 @@ class BulkStorageBox extends Model implements Auditable
         'boxId',
     ];
 
-    public static function appendOrderProps($boxes) {
-        foreach($boxes as $_stBox) {
+    public static function appendOrderProps($boxes)
+    {
+        foreach ($boxes as $_stBox) {
             $_stBox->occupiedByOrder();
         }
     }
@@ -48,6 +54,13 @@ class BulkStorageBox extends Model implements Auditable
         return $this->hasMany(BulkStorageBoxMap::class, 'bulk_storage_box_id');
     }
 
+
+    public function getUserIdAttribute()
+    {
+
+        return $this->container->currentHistory()->user_id;
+    }
+
     // 根据特殊格式的tracking（bulk_warehouse_entry-BA810842011100001）查找大宗入库单
     public function entry()
     {
@@ -63,11 +76,14 @@ class BulkStorageBox extends Model implements Auditable
         return null;
     }
 
-    public function occupiedByOrder() {
+    public function occupiedByOrder()
+    {
         $this->occupiedByOrder = null;
-        foreach($this->chainedEntryBoxes() as $_entryBox) {
-            if(!is_null($_entryBox->order_id)
-                && !$_entryBox->order->isState(BulkOutboundOrder::STATE_FINISHED)) {
+        foreach ($this->chainedEntryBoxes() as $_entryBox) {
+            if (
+                !is_null($_entryBox->order_id)
+                && !$_entryBox->order->isState(BulkOutboundOrder::STATE_FINISHED)
+            ) {
                 $this->occupiedByOrder = $_entryBox->order->id;
             }
         }
@@ -77,12 +93,13 @@ class BulkStorageBox extends Model implements Auditable
     /**
      * 弃用关联的转运头程箱子
      */
-    public function disableChainedEntryBoxes() {
-        foreach($this->chainedEntryBoxes() as $_entryBox) {
+    public function disableChainedEntryBoxes()
+    {
+        foreach ($this->chainedEntryBoxes() as $_entryBox) {
             $entry = $_entryBox->entry;
-            if($entry->is_transport && $entry->is_truck) {
-                //TODO 卡车转运批次暂时不处理
-            }else if($entry->is_transport) {
+            if ($entry->is_transport && $entry->is_truck) {
+                $_entryBox->disable();
+            } else if ($entry->is_transport) {
                 $_entryBox->disable();
             }
         }
@@ -92,11 +109,12 @@ class BulkStorageBox extends Model implements Auditable
      * 找出关联的转运头程箱子（如果有的话）
      * @return array
      */
-    public function chainedEntryBoxes() {
+    public function chainedEntryBoxes()
+    {
         $chainedEntryBoxes = [];
-        foreach($this->boxMap as $_map) {
+        foreach ($this->boxMap as $_map) {
             $entryBox = $_map->entryBox;
-            if(!empty($entryBox->entry) && $entryBox->entry->is_transport) {
+            if (!empty($entryBox->entry) && $entryBox->entry->is_transport) {
                 $chainedEntryBoxes[] = $entryBox;
             }
         }

@@ -3,7 +3,7 @@
 namespace App\Services\ExcelReader;
 
 use App\Commodity;
-use LogicException;
+use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
@@ -28,11 +28,11 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
                 '申报中文名称' => 'declareChineseName',
                 '申报英文名称' => 'declareEnglishName',
                 '描述' => 'description',
-                '申报价值' => 'declareValue',
-                '重量' => 'weight',
-                '长' => 'length',
-                '宽' => 'width',
-                '高' => 'height',
+                '申报价值($)' => 'declareValue',
+                '重量(g)' => 'weight',
+                '长(cm)' => 'length',
+                '宽(cm)' => 'width',
+                '高(cm)' => 'height',
                 '海关编码' => 'hsCode',
                 '是否带电池' => 'hasBattery',
                 '平台SKU' => 'platformSKU',
@@ -52,6 +52,8 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
 
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
+
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
         // 必须填SKU
         if (!isset($row['SKU'])) {

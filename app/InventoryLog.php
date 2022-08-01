@@ -2,8 +2,12 @@
 
 namespace App;
 
+use App\Traits\HasSnowflakePrimary;
+
 class InventoryLog extends AppModel
 {
+    use HasSnowflakePrimary;
+
     // 小包头程上架
     const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
     // 小包出库
@@ -41,6 +45,7 @@ class InventoryLog extends AppModel
     const AREA_BULK = 'bulk';
 
     const EVENT_BULK_COMMODITY_STORAGE_CHANGE = 'bulk-commodity-storage-change';
+    const EVENT_BULK_SCATTERED_CHANGE = 'bulk-scattered-change';
     const EVENT_BULK_STORAGE_CHANGE = 'bulk-storage-change';
 
     const MIGRATION = 'migration';
@@ -113,7 +118,7 @@ class InventoryLog extends AppModel
                 return '订单出库';
             case static::MIGRATION:
                 return '数据迁移';
-            case static:: CHANGE_METHOD_TO_COMMON_COMMODITY:
+            case static::CHANGE_METHOD_TO_COMMON_COMMODITY:
                 return '大宗货物转移';
             case  static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
@@ -125,6 +130,15 @@ class InventoryLog extends AppModel
     public function getHumanChangeMethodAttribute()
     {
         return $this->humanChangeMethod();
+    }
+
+    public function setRemarkAttribute($value)
+    {
+        if (is_array($value)) {
+            $this->attributes['remark'] = implode(';', $value);
+        } else {
+            $this->attributes['remark'] = $value;
+        }
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

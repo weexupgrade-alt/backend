@@ -5,15 +5,21 @@ namespace App\Http\Controllers\Home;
 use App\Commodity;
 use App\DirectOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Models\OrderLogistics;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\BackendTask\BackendTaskService;
+use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\ShippingChannel;
+use App\ShippingOrder;
 use Auth;
 use Carbon\Carbon;
 use DB;
@@ -55,6 +61,10 @@ class OutboundOrdersController extends BaseController
         $json = request()->input('json');
 
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
+
+        if (!$order) {
+            throw new LogicException('找不到订单' . $id);
+        }
 
         if ($json) {
             return $this->response($order);
@@ -119,10 +129,10 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    public function index(Request $request)
+    protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)
     {
+        $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
-        $queryOrderId = $request->input('queryOrderId');
         $queryShopName = $request->input('queryShopName');
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');
@@ -130,17 +140,14 @@ class OutboundOrdersController extends BaseController
         $queryContactName = $request->input('queryContactName');
         $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-
-        $exportExcel = $request->input('exportExcel', false);
         $isOutOfStock = $request->input('isOutOfStock', false);
-        $ids = $request->input('ids', null);
 
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc');
 
-        if (!$exportExcel || ($exportExcel && !$ids)) {
+        if ($isQueryWarehouse) {
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
@@ -158,8 +165,19 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
-        if ($queryOrderId) {
-            $ordersQuery->byTracking($queryOrderId);
+        if ($queryMultiOrderId) {
+            $queryOrderIds = explode(',', $queryMultiOrderId);
+            if (count($queryOrderIds) > 1) {
+                $ordersQuery->where(function ($_query) use ($queryOrderIds) {
+                    $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds);
+                });
+
+            }else if (count($queryOrderIds) == 1) {
+                $qOrderId = array_pop($queryOrderIds);
+                $ordersQuery->where(function ($_query) use ($qOrderId) {
+                    $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
+                });
+            }
         }
 
         if ($queryRefNo) {
@@ -207,28 +225,41 @@ class OutboundOrdersController extends BaseController
                     $join->on('commodity_warehouses.commodity_id', '=', 'order_items.commodity_id')
                         ->where('commodity_warehouses.warehouse_id', $warehouseId);
                 })
-                ->leftJoin('warehouse_storage_rakes', function ($join) use ($warehouseId) {
-                    $join->on('warehouse_storage_rakes.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('warehouse_storage_rakes.warehouse_id', $warehouseId);
-                })
-                ->leftJoin('warehouse_storage_stacks', function ($join) use ($warehouseId) {
-                    $join->on('warehouse_storage_stacks.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('warehouse_storage_stacks.warehouse_id', $warehouseId);
+                ->leftJoin('warehouses_storage_commodities', function ($join) use ($warehouseId) {
+                    $join->on('warehouses_storage_commodities.commodity_id', '=', 'order_items.commodity_id')
+                        ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
                 })
                 ->where('outbound_orders.user_id', \Auth::user()->id)
                 ->whereIn('outbound_orders.state', [
                     OutboundOrder::STATE_WAITING_FOR_SORT,
                 ])
-                ->where('order_items.count', '>', DB::raw('COALESCE(warehouse_storage_stacks.count, 0) + COALESCE(warehouse_storage_rakes.count, 0) - COALESCE(commodity_warehouses.sorting_count, 0)'))
+                ->where('order_items.count', '>', DB::raw('COALESCE((select sum(mounted_count) from warehouses_storage_commodities where deleted_at is null and commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0) - COALESCE(commodity_warehouses.sorting_count, 0)'))
                 ->groupBy(['outbound_orders.id'])
                 ->pluck('id');
 
             $ordersQuery->whereIn('id', $orderIds);
         }
 
+        $returnParams = [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+        ];
+        return [$ordersQuery, $returnParams];
+    }
+
+    public function index(Request $request)
+    {
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
+        $isQueryWarehouse = false;
+        if (!$exportExcel || ($exportExcel && !$ids)) {
+            $isQueryWarehouse = true;
+        }
+        list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+
         if ($exportExcel) {
-            $startDate = Carbon::parse($startDate);
-            $endDate = Carbon::parse($endDate);
+            $startDate = Carbon::parse($qParams['startDate']);
+            $endDate = Carbon::parse($qParams['endDate']);
 
             if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 30) {
                 return $this->response([], '导出记录最多不能超过30天，请核对', 400);
@@ -258,9 +289,130 @@ class OutboundOrdersController extends BaseController
         return $this->response($orders);
     }
 
+    public function spreadBatchConfirm(Request $request)
+    {
+        //只有草稿状态的订单可以确认。
+        $currentState = $request->input('currentState');
+        if (!$currentState || OutboundOrder::STATE_DRAFT !== $currentState) {
+            throw new LogicException('请先选择合适的状态。');
+        }else {
+            //只选择草稿状态的订单
+            $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
+            return $this->_spreadBatchConfirm($request, BTaskOutboundOrdersConfirm::class);
+        }
+    }
+
+    /**
+     * @param Request $request
+     * @param $serviceClass
+     * @return \Illuminate\Http\JsonResponse
+     * @throws
+     */
+    protected function _spreadBatchConfirm(Request $request, $serviceClass)
+    {
+        $preCheck = $request->input('preCheck', true);
+        $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
+        $isQueryWarehouse = true;
+        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+        $specificMsg = '';
+
+        if ($preCheck) { //预检，只是返回可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
+        }else { //放入后台异步任务执行
+            $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
+            $totalTargetNum = 0;
+
+            \DB::transaction(function () use($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search) {
+                $targetOsm = [];
+                $targetNotOsm = [];
+                $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+                foreach ($originTargetList as $_oriTarget) {
+                    if (in_array($_oriTarget->shipping_channel_key, $osmChannels)) {
+                        $targetOsm[] = $_oriTarget->id;
+                    }else {
+                        $targetNotOsm[] = $_oriTarget->id;
+                    }
+                }
+
+                $taskHasSplited = false;
+                if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
+                    $specificMsg = '任务提交成功！系统已为您分配了两个后台任务以进行批量操作。';
+                    $taskHasSplited = true;
+                    Helper::WriteLog(BackendTaskService::$logFile, 'outbound order split tasks for confirm:osmCount='.count($targetOsm).' | notCount='.count($targetNotOsm) );
+                }
+
+                $taskParams = ['search'=>$search];
+                if (count($targetNotOsm) > 0) {
+                    $taskHasSplited && $taskParams['taskName'] = '跨页批量确认订单-1';
+                    $service = $serviceClass::makeNew($targetNotOsm, $this->user, $taskParams);
+                    $service->dispatch();
+                    $totalTargetNum += $service->getTotalTargetNum();
+                }
+                if (count($targetOsm) > 0) {
+                    if ($taskHasSplited) {
+                        $taskParams['taskName'] = '跨页批量确认订单-2';
+                        $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
+                    }
+                    $service = $serviceClass::makeNew($targetOsm, $this->user, $taskParams);
+                    $service->dispatch('backend_task_osm');
+                    $totalTargetNum += $service->getTotalTargetNum();
+                }
+            });
+        }
+
+        return $this->response(['totalTargetNum'=>$totalTargetNum, 'specificMsg'=>$specificMsg]);
+    }
+
+    public function spreadBatchDelete(Request $request)
+    {
+        //只有某些状态的订单可以作废。
+        //如果用户没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
+        $currentState = $request->input('currentState');
+        if (!$currentState || !in_array($currentState, OutboundOrder::canDeleteStates())) {
+            throw new LogicException('请先选择合适的状态。');
+        }else {
+            return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersDelete::class);
+        }
+    }
+
+    /**
+     * @param Request $request
+     * @param $serviceClass
+     * @return \Illuminate\Http\JsonResponse
+     * @throws
+     */
+    protected function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    {
+        $preCheck = $request->input('preCheck', true);
+        $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
+        $isQueryWarehouse = true;
+        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+
+        if ($preCheck) { //预检，只是返回可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
+        }else { //放入后台异步任务执行
+            $originTargets = $query->pluck('id')->all();
+            $service = $serviceClass::makeNew($originTargets, $this->user, ['search'=>$search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+        }
+
+        return $this->response(['totalTargetNum'=>$totalTargetNum]);
+    }
+
     public function create()
     {
-        $originCommodidy = Commodity::with(['stack', 'rack'])
+        $originCommodidy = Commodity::query()
             ->where('user_id', Auth::user()->id)
             ->withoutDisabled()
             ->get();
@@ -546,11 +698,12 @@ class OutboundOrdersController extends BaseController
             $query = $query->withTrashed();
         }
 
-        $row = \DB::table('outbound_orders')->where('id', $id)->first();
+        /*$row = \DB::table('outbound_orders')->where('id', $id)->first();
 
         if ($row && $row->order_type == 'direct_order') {
             $query->setModel((new DirectOrder()));
-        }
+        }*/
+        OutboundOrder::tryResetOrderModel($query, $id);
 
         return $query->find($id);
     }
@@ -558,7 +711,7 @@ class OutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = $this->baseQuery->canDeleted()->find($id);
-        $order->delete();
+        if ($order) $order->delete();
 
         return $this->response();
     }

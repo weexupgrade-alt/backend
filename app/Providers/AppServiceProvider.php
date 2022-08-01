@@ -2,21 +2,50 @@
 
 namespace App\Providers;
 
-use App\DataCaches;
+use App;
 use App\Message;
+use App\Services\BusinessEvents\BusinessEventsContainer;
+use App\Services\DispatchService;
+use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
-use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Queue\Events\JobFailed;
+use App\DataCaches;
+use App\Helper;
+use URL;
 
 class AppServiceProvider extends ServiceProvider
 {
 
-    public static function appAfter() {
-        DataCaches::doubleMarkAndClear();
+    public static function appBusinessStart()
+    {
+        DataCaches::clear();
+        app(SingletonPoolService::class)->init();
+    }
+
+    public static function appBusinessEnd()
+    {
+        try {
+            //如果有exception，由里面来发飞书，这里不发
+            BusinessEventsContainer::appEnd();
+        } catch (\Exception $e) {
+        }
+
+        try {
+            DataCaches::doubleMarkAndClear();
+        } catch (\Exception $e) {
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+        }
+
+        try {
+            app(SingletonPoolService::class)->clear();
+        } catch (\Exception $e) {
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+        }
     }
     /**
      * Bootstrap any application services.
@@ -25,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        URL::forceRootUrl(config('app.url'));
+
         if (!env('http')) {
             app('url')->forceScheme('https');
         }
@@ -33,14 +64,22 @@ class AppServiceProvider extends ServiceProvider
             return preg_match('/^[a-zA-Z\pN_-_-]+$/u', $value);
         });
 
-        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating
-            AppServiceProvider::appAfter();
+
+        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
+            //Helper::logTest('App terminating');
+            AppServiceProvider::appBusinessEnd();
+        });
+        \Queue::before(function () {
+            //Helper::logTest('Queue before');
+            AppServiceProvider::appBusinessStart();
         });
         \Queue::failing(function (JobFailed $event) {
-            AppServiceProvider::appAfter();
+            //Helper::logTest('Queue failing');
+            AppServiceProvider::appBusinessEnd();
         });
         \Queue::after(function () {
-            AppServiceProvider::appAfter();
+            //Helper::logTest('Queue after');
+            AppServiceProvider::appBusinessEnd();
         });
     }
 
@@ -53,6 +92,11 @@ class AppServiceProvider extends ServiceProvider
     {
         if ($this->app->environment() !== 'production') {
             $this->app->register(\Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class);
+        }
+
+
+        if (config('app.enable_telescope')) {
+            $this->app->register(TelescopeServiceProvider::class);
         }
 
         $this->app->singleton('hash_id', function () {
@@ -75,6 +119,19 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('user_panel', function () {
             return new UserPanelService();
+        });
+        $this->app->singleton('dispatch_service', function () {
+            return new DispatchService();
+        });
+
+        $this->app->singleton(SingletonPoolService::class, function () {
+            $s = new SingletonPoolService();
+            $s->isConstructedAsSingleton = true;
+            return $s;
+        });
+
+        \Event::listen('Illuminate\Console\Events\CommandStarting', function ($event) {
+            Helper::WriteLog('artisan_command', json_encode($event));
         });
 
         \Horizon::auth(function ($request) {

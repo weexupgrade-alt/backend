@@ -2,18 +2,18 @@
 
 namespace App;
 
-use OwenIt\Auditing\Contracts\Auditable;
-use Carbon\Carbon;
-use App\Traits\HasStateTable;
-use Illuminate\Support\Facades\Storage;
+use App\Exceptions\LogicException;
 use App\Services\Inventory\AssignWarehouse;
-use LogicException;
-use DB;
-use OSS\OssClient;
+use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\HasStateTable;
+use Carbon\Carbon;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use HasStateTable, AssignWarehouse;
 
     protected $casts = [
@@ -50,10 +50,38 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return BulkCommodity::query();
     }
 
+    /**
+     * 获取首次上架时间
+     * @return void
+     */
+    public function getFirstPutOnTime($id){
+        $info = BulkWarehousesPutStorageBatch::query()->where("source","bulk_warehouse_entry")
+            ->where("source_id",$id)
+            ->orderBy("put_at","asc")
+            ->first();
+        if($info){
+            return $info->put_at;
+        }else{
+            return null;
+        }
+    }
+
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
         $tempResult = $this->mapBoxesByPrimaryId($boxItems, true);
+        $warehouseBoxes = [];
+
+        //如果是转运，则储位箱数要与头程一致，不在拆分
+        if($isTransport) {
+
+            foreach ($tempResult['boxMap'] as $box) {
+                $warehouseBoxes[] = $this->buildBulkWarehouseBox($box, true, $isTransport);
+            }
+
+            return $warehouseBoxes;
+        }
+
 
         $itemCollect = $tempResult['boxMap'];
         $planTotalItemsCount = $tempResult['totalCount'];
@@ -101,9 +129,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             }
         }
 
-        \App\Helper::writeLog('debug', json_encode($tempBoxItemMap));
+        Helper::writeLog('debug', json_encode($tempBoxItemMap));
 
-        $warehouseBoxes = [];
         foreach ($tempBoxItemMap as $boxItems) {
             $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, true, $isTransport);
         }
@@ -139,7 +166,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     private function buildBulkWarehouseBox($box, $isTruck, $isTransport): BulkWarehouseBox
     {
         $barcodes = [];
-
         foreach ($box['items'] as $commodityId => $count) {
             $barcodes[] = [
                 'barcode' => BulkCommodity::find($commodityId)->barCode,
@@ -197,7 +223,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $boxMap[$boxItem['box_id']] = [];
             }
 
-            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = $boxItem['count'];
+            if (!isset($boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']])) {
+                $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = 0;
+            }
+
+            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] += $boxItem['count'];
             $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
             $boxMap[$boxItem['box_id']]['entryBoxIds'] = [$boxItem['box_id']];
 
@@ -249,6 +279,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
         Helper::uploadOss($filePath, $fileKey);
         $originUrl =  Helper::ossUrl($fileKey);
+
+        //清理临时文件
+        Helper::writeLog('rm_sort_image', $filePath);
+        @unlink($filePath);
+
         return  $originUrl;
     }
 
@@ -267,8 +302,48 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport) = $params;
 
         \DB::transaction(function ()  use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport) {
+            $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
+
+            if (count($warehouseBoxCollect) > 0) {
+                //创建上架批次记录
+                $storageBatch = new BulkWarehousesPutStorageBatch();
+                $storageBatch->user_id = $warehouseBoxCollect[0]->userId();
+                $storageBatch->warehouse_id = $warehouseBoxCollect[0]->warehouseId();
+                //$storageBatch->type = $warehouseBoxCollect[0]->storageType();
+                $storageBatch->source = $warehouseBoxCollect[0]->sourceFrom();
+                $storageBatch->source_id = $this->id;
+                $storageBatch->put_at = Carbon::now();
+                $storageBatch->save();
+
+                /** @var BulkWarehouseBox $warehouseBox */
+                foreach ($warehouseBoxCollect as $warehouseBox) {
+                    $warehouseBox->setMeta('storageBatch', $storageBatch);
+                    /** @var BulkWarehouseEntryManager $manager */
+                    $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
+                    $manager->setMeta([
+                        "entry_no" => $this->entryId,
+                        'entry_id' => $this->id,
+                    ]);
+                    $manager->doInventory();
+
+                    $container = $manager->result;
+
+                    // TODO 卡车批次不打印label
+                    if (!$isTruck) {
+                        $container->sort_image_url = $this->sortImageUrl(
+                            $warehouseBox->getMeta('key'),
+                            $warehouseBox->getMeta('box'),
+                            $container->container_id
+                        );
+                    }
+
+                    $labels[] = $container;
+                }
+            }
+
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
+            // 确保库存被正确扣除，异步扣费置于库存扣减之后
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
                 $this->container_standard = $containerStandard;
@@ -277,29 +352,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $manager = $this->getChargeManager();
                 $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
                 $manager->doCharge();
-            }
-
-            $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
-
-            foreach ($warehouseBoxCollect as $warehouseBox) {
-
-                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-                $manager->setMeta(["entry_no" => $this->entryId, 'entry_id' => $this->id]);
-                $manager->doInventory();
-
-                $container = $manager->result;
-
-                // TODO 卡车批次不打印label
-                if (!$isTruck) {
-
-                    $container->sort_image_url = $this->sortImageUrl(
-                        $warehouseBox->getMeta('key'),
-                        $warehouseBox->getMeta('box'),
-                        $container->container_id
-                    );
-                }
-
-                $labels[] = $container;
             }
 
             // 只更新已选择且已上架的箱子中的货物数
@@ -343,8 +395,4 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         );
     }
 
-    public function getTotalItemsRealCountAttribute()
-    {
-        return $this->items->sum('mounted_count');
-    }
 }

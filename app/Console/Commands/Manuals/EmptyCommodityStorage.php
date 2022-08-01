@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\User;
 use App\Warehouse;
-use App\WarehouseStorageRake;
-use App\WarehouseStorageStack;
+use App\Services\UserPanel\UserPanelService;
 
 class EmptyCommodityStorage extends Command
 {
@@ -15,7 +15,7 @@ class EmptyCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:commodity-storage {--warehouseid=0} {--userid=0} {--disableuser=0} {--save=0}';
+    protected $signature = 'empty:commodity-storage {--warehouseid=0} {--save=0} {--disableuser}';
 
     /**
      * The console command description.
@@ -41,64 +41,45 @@ class EmptyCommodityStorage extends Command
      */
     public function handle()
     {
-        $userIds = $this->option('userid');
+        $userIds = [];
 
-        if ($userIds == 0) {
-            return;
-        }
-
-        if (str_contains($userIds, ',')) {
-            $userIds = explode(',', $userIds);
-        } else {
-            $userIds = [$userIds];
-        }
-
-        foreach ($userIds as $userId) {
-            $warehouseIds = Warehouse::columnList('id');
-            if ($this->option('warehouseid') != 0) {
-                $warehouseIds = [$this->option('warehouseid')];
-            }
-
-            foreach ($warehouseIds as $warehouseId) {
-                $rakes = WarehouseStorageRake::where('warehouse_id', $warehouseId)->whereHas('commodity', function ($q) use ($userId) {
-                    $q->where('user_id', $userId);
-                })->get();
-
-                if (count($rakes) > 0) {
-                    $this->line('==> ' . $userId . ' Found rake storage ' . '[' . $warehouseId . '] ' . count($rakes) . '...');
+        try {
+            foreach ($userIds as $userId) {
+                $warehouseIds = Warehouse::columnList('id');
+                if ($this->option('warehouseid') != 0) {
+                    $warehouseIds = [$this->option('warehouseid')];
                 }
 
-                if ($this->option('save') != 0) {
-                    foreach ($rakes as $rake) {
-                        $rake->count = 0;
-                        $rake->save();
-                        $this->line($rake->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                foreach ($warehouseIds as $warehouseId) {
+                    $commodities = \App\Commodity::where('user_id', $userId)->get();
+                    foreach ($commodities as $commodity) {
+                        $commodityId = $commodity->id;
+                        $storages = \App\WarehousesStorageCommodity::where('warehouse_id', $warehouseId)->where('commodity_id', $commodityId)->get();
+                        $this->line($commodityId . '[' . $warehouseId . ']' . ' find ' . count($storages) . '...');
+
+                        foreach ($storages as $storage) {
+                            if ($this->option('save') == 1) {
+                                $this->line(json_encode($storage));
+                                $storage->mounted_count = 0;
+                                $storage->save();
+                                $storage->tryRelease();
+                                $this->line($storage->id . ' released...');
+
+                                $container = $storage->container;
+                                $container->tryRelease();
+                            }
+                        }
                     }
                 }
 
-                $stacks = WarehouseStorageStack::where('warehouse_id', $warehouseId)->whereHas('commodity', function ($q) use ($userId) {
-                    $q->where('user_id', $userId);
-                })->get();
-
-                if (count($stacks) > 0) {
-                    $this->line('==> ' . $userId . ' Found stack storage ' . '[' . $warehouseId . '] ' . count($stacks) . '...');
-                }
-
-                if ($this->option('save') != 0) {
-                    foreach ($stacks as $stack) {
-                        $stack->count = 0;
-                        $stack->save();
-                        $this->line($stack->container_id . '[' . $warehouseId . ']' . ' cleared...');
-                    }
+                if ($this->option('disableuser')) {
+                    $service = new UserPanelService();
+                    $service->changeUserStatus($userId, 'disabled');
+                    $this->line('==> ' . $userId . ' user disabled...');
                 }
             }
-
-            if ($this->option('save') != 0 && $this->option('disableuser') != 0) {
-                $user = User::find($userId);
-                $user->state = 'disabled';
-                $user->save();
-                $this->line('==> Disable user ' . $userId);
-            }
+        } finally {
+            AppServiceProvider::appBusinessEnd();
         }
     }
 }

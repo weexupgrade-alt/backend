@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Warehouse;
 use App\ReturnOrder;
 use App\ShippingChannel;
-use LogicException;
+use App\Exceptions\LogicException;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -64,6 +64,8 @@ class ReturnOrderReader extends DefaultValueBinder implements OnEachRow, WithHea
 
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
+
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
         $shippingChannelKey = $row['shippingChannelKey'];
 

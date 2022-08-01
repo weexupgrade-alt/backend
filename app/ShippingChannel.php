@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\SingletonPool\PoolShippingChannel;
+use App\Services\SingletonPool\SingletonPoolService;
 use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel
@@ -120,12 +122,32 @@ class ShippingChannel
         return null;
     }
 
+    public function getExtraPriceWithRemote($order)
+    {
+        $class = get_class($order);
+        $isReturnOrder = $class == ReturnOrder::class;
+
+        $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
+        if (!$address) {
+            throw new LogicException('Cant find order address...', 100);
+        }
+
+        $customPostalCode = $address->postal_code;
+
+        $extraCharge = $this->getExtraPrice($order);
+        $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
+
+        return $extraCharge + $remoteExtraCharge;
+    }
+
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
     {
         $api = $this->getApiClassInstance($order);
-        return $api->extraPrice($withOverResults);
+        $apiParams = $this->getAttribute('api_params');
+        return $api->extraPrice($apiParams, $withOverResults);
     }
 
+    // 带有附加费逻辑的偏远地区邮编检查，命中后返回偏远地区附加费；
     public function getRemoteExtraPrice($customPostalCode)
     {
         $remoteExtraTable = $this->getAttribute('remote_extra_table');
@@ -142,6 +164,7 @@ class ShippingChannel
         return $remoteExtraPrice[$zone];
     }
 
+    // 无后续计费逻辑的偏远地区邮编检查，返回是否为偏远地区；
     public function isRemoteZone($customPostalCode)
     {
         if ($this->getAttribute('use_remote_zone') != 'true') {
@@ -170,6 +193,7 @@ class ShippingChannel
 
         $shippingCharge = null;
         $class = get_class($order);
+        $isReturnOrder = $class == ReturnOrder::class;
         $key = $class . "-" . ($order->getOrderId() ?: $order->id);
 
         // 固定价格
@@ -178,14 +202,10 @@ class ShippingChannel
             return $res;
         }
 
-        $address = $order->shipToAddress();
+        // 退件订单，运费邮编以发件人为准
+        $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
             throw new LogicException('Cant find order address...', 100);
-        }
-
-        // 退件订单，运费邮编以发件人为准
-        if ($class == ReturnOrder::class) {
-            $address = $order->shipFromAddress();
         }
 
         $customPostalCode = $address->postal_code;
@@ -237,33 +257,36 @@ class ShippingChannel
             }
 
             $extraCharge = $this->getExtraPrice($order, true);
-            $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
-            $shippingCharge += $remoteExtraCharge;
+            // 退件订单不收取zonea/zoneb附加费
+            $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
         }
 
         $this->setChargeable(array_merge($this->getChargeable(), [
             "key" => $key,
+            "attributes" => $this->toArray(),
             "warehouse" => $warehouseId,
             "address" => $address,
             "zone" => $zone,
-            "api_params" => $this->getAttribute('api_params'),
             // 扫描实重
-            "actual_weight" => (isset($order->actual_weight) ? $order->actual_weight : 0),
+            "actual_weight" => data_get($order, 'actual_weight', 0),
+            "actual_weight_unit" => 'g',
             // 产品总重
             "items_weight" => $order->itemsWeight(),
+            "items_weight_unit" => 'g',
             // 体积重
             "volume_weight" => $this->volumeWeight($order, 'g'),
+            "volume_weight_unit" => 'g',
             // 计费重 = max(扫描实重, 体积重, 产品总重)
             "weight" => $shippingWeight,
             "weight_unit" => $priceTableUnit,
-            "length" => (isset($order->length) ? $order->length : 0),
-            "width" => (isset($order->width) ? $order->width : 0),
-            "height" => (isset($order->height) ? $order->height : 0),
-            "over_long" => $extraCharge['over_long'],
-            "over_long_weight" => $extraCharge['over_long_weight'],
-            "over_weight" => $extraCharge['over_weight'],
+            "length" => data_get($order, 'length', 0),
+            "width" => data_get($order, 'width', 0),
+            "height" => data_get($order, 'height', 0),
             "base_shipping_charge" => $baseCharge,
-            "extra_shipping_charge" => $extraCharge['extra_price'],
+            "over_long" => data_get($extraCharge, 'over_long'),
+            "over_long_weight" => data_get($extraCharge, 'over_long_weight'),
+            "over_weight" => data_get($extraCharge, 'over_weight'),
+            "extra_shipping_charge" => data_get($extraCharge, 'extra_price'),
             "remote_extra_shipping_charge" => $remoteExtraCharge,
             "shipping_charge" => $shippingCharge,
             "cal_price_without_zone" => $calPriceWithoutZone,
@@ -344,12 +367,7 @@ class ShippingChannel
      */
     public function shippingWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
-        $extraCharge = $this->getExtraPrice($order, true);
-        $overLongWeight = 0;
-        if (isset($extraCharge['over_long_weight'])) {
-            $overLongWeight = $extraCharge['over_long_weight'];
-        }
-
+        $overLongWeight = $this->overLongWeight($order, $unit);
         $orderWeight = $this->orderWeight($order, $unit);
         $volumeWeight = $this->volumeWeight($order, $unit);
 
@@ -357,17 +375,55 @@ class ShippingChannel
         return max($volumeWeight, $orderWeight, $overLongWeight);
     }
 
+    public function overLongWeight(ShippingOrderInterface $order, $unit = 'lb')
+    {
+        $extraCharge = $this->getExtraPrice($order, true);
+        $overLongWeight = 0;
+
+        // 超长超重附加费限制了最小重量为90磅
+        if (empty($extraCharge['over_long_weight'])) {
+            return $overLongWeight;
+        }
+
+        // 默认单位为磅（lb）且为90时，转为40490g
+        $overLongWeight = $extraCharge['over_long_weight'];
+        if ($overLongWeight == 90) {
+            $overLongWeight = 40490;
+        } else {
+            throw new LogicException("Unknown over long weight " . $overLongWeight);
+        }
+
+        if ($unit == 'lb') {
+            $overLongWeight = $this->gToLb($overLongWeight);
+        } elseif ($unit == 'oz') {
+            $overLongWeight = $this->gToOz($overLongWeight);
+        } elseif ($unit == 'kg') {
+            $overLongWeight = $this->gToKg($overLongWeight);
+        } elseif ($unit == 'g') {
+            $overLongWeight = $overLongWeight;
+        } else {
+            throw new LogicException("Unknown over long weight unit.");
+        }
+
+        return $overLongWeight;
+    }
+
     public function orderWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
         $orderWeight = null;
+        // 默认单位为克（g）
         $orderWeightInG = $order->weightG();
 
         if ($unit == 'lb') {
             $orderWeight = $this->gToLb($orderWeightInG);
         } elseif ($unit == 'oz') {
             $orderWeight = $this->gToOz($orderWeightInG);
+        } elseif ($unit == 'kg') {
+            $orderWeight = $this->gToKg($orderWeightInG);
         } elseif ($unit == 'g') {
             $orderWeight = $orderWeightInG;
+        } else {
+            throw new LogicException("Unknown order weight unit.");
         }
 
         return $orderWeight;
@@ -382,36 +438,51 @@ class ShippingChannel
         }
 
         $volume = $order->calcVolume();
-
+        // 默认单位为克（g）
         $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
 
         if ($unit == 'lb') {
             $volumeWeight = $this->gToLb($volumeWeight);
         } elseif ($unit == 'oz') {
             $volumeWeight = $this->gToOz($volumeWeight);
+        } elseif ($unit == 'kg') {
+            $volumeWeight = $this->gToKg($volumeWeight);
+        } elseif ($unit == 'g') {
+        } else {
+            throw new LogicException("Unknown volume weight unit.");
         }
 
         return $volumeWeight;
     }
 
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     */
+    protected function lbToOz($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('oz');
+    }
+
+    protected function lbToKg($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('kg');
+    }
+
+    protected function lbToG($weight)
+    {
+        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('g');
+    }
+
     protected function gToLb($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
     }
 
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     */
     protected function gToOz($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
+    }
+
+    protected function gToKg($weight)
+    {
+        return (new WeightConverter($weight, 'g'))->getWeightInUnit('kg');
     }
 
     /**
@@ -459,8 +530,15 @@ class ShippingChannel
         // 二维数组转一维,并给定特殊的键，并排序
         $zoneATable = array_flip(array_column($zoneTable, 'zonea'));
         $zoneBTable = array_flip(array_column($zoneTable, 'zoneb'));
+        $mountainousTable = array_flip(array_column($zoneTable, 'mountainous'));
+        $alaskaTable = array_flip(array_column($zoneTable, 'alaska'));
+        $hawaiiTable = array_flip(array_column($zoneTable, 'hawaii'));
+
         unset($zoneATable['']);
         unset($zoneBTable['']);
+        unset($mountainousTable['']);
+        unset($alaskaTable['']);
+        unset($hawaiiTable['']);
 
         array_walk($zoneATable, function (&$value) {
             $value = 'zonea';
@@ -468,7 +546,17 @@ class ShippingChannel
         array_walk($zoneBTable, function (&$value) {
             $value = 'zoneb';
         });
-        $zoneTable = $zoneATable + $zoneBTable;
+        array_walk($mountainousTable, function (&$value) {
+            $value = 'mountainous';
+        });
+        array_walk($alaskaTable, function (&$value) {
+            $value = 'alaska';
+        });
+        array_walk($hawaiiTable, function (&$value) {
+            $value = 'hawaii';
+        });
+
+        $zoneTable = $zoneATable + $zoneBTable + $mountainousTable + $alaskaTable + $hawaiiTable;
 
         $zoneCodeTable = array_keys($zoneTable);
         if (($key = array_search($shortPostalCode, $zoneCodeTable)) !== false) {
@@ -1155,15 +1243,14 @@ class ShippingChannel
         return new ShippingChannel(array_merge($channelConfig, $panelConfig));
     }
 
-    private static $panelConfigPool = [];
-
-    public static function getFromPool($key, $userId, $warehouseId) {
-        if(empty($userId) || empty($warehouseId)) throw new \Exception('getFromPool expect userId and warehouseId.');
-        $poolId = $key.'|'.$userId.'|'.$warehouseId;
-        if(!array_key_exists($poolId, self::$panelConfigPool)) {
-            self::$panelConfigPool[$poolId] = self::get($key, $userId, $warehouseId, true);
+    public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
+    {
+        $singletonId = $key . '|' . (string)$userId . '|' . (string)$warehouseId;
+        $sPool = PoolShippingChannel::i();
+        if (!$sPool->exists($singletonId)) {
+            $sPool->set($singletonId, static::get($key, $userId, $warehouseId, $noException));
         }
-        return self::$panelConfigPool[$poolId];
+        return $sPool->get($singletonId);
     }
 
     public static function all($userId = null, $warehouseId = null)

@@ -29,9 +29,8 @@ trait AdminWarehouseEntriesController
         return 'admin.warehouse-entries';
     }
 
-    public function index(Request $request)
+    protected function dealCommonQueries(Request $request)
     {
-        $state = $request->input('state');
         $entryId = $request->input('entryId', null);
         $userId = $request->input('userId', null);
         $isOfficialShipper = $request->input('isOfficialShipper');
@@ -44,7 +43,7 @@ trait AdminWarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->with([
                 'reservation:id,start_at,reservable_id,reservable_type',
-                'items:count,real_count'
+                'items:count,real_count,mounted_count'
             ]);
 
         if ($isOfficialShipper == 'true') {
@@ -57,19 +56,27 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('entry_type', $entryType);
         }
 
-        if ($trackingNumber){
+        if ($trackingNumber) {
             $resourcesQuery->where('trackingNumber', $trackingNumber);
         }
 
         if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
+            $resourcesQuery->where(function ($_query) use ($entryId) {
+                $_query->where('entryId', 'like', '%' . $entryId . '%');
+            });
         }
 
         if (isset($userId)) {
             $resourcesQuery->where('user_id', $userId);
         }
 
-        // $countQuery = clone $resourcesQuery;
+        return $resourcesQuery;
+    }
+
+    public function index(Request $request)
+    {
+        $state = $request->input('state');
+        $resourcesQuery = $this->dealCommonQueries($request);
 
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
@@ -79,21 +86,56 @@ trait AdminWarehouseEntriesController
             $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
         }
 
-        // $onShippingCountQuery = clone $countQuery;
-        // $shippingCount = $onShippingCountQuery->where('state', WarehouseEntry::STATE_SHIPPING)->count();
-        // $onShelvesCountQuery = clone $countQuery;
-        // $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
-        // $deletedCountQuery = clone $countQuery;
-        // $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
+        foreach ($resources as $info){
+            $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
+
+            $wrehouseEntry = new WarehouseEntry();
+            if($name == "BulkWarehouseEntry"){
+                $wrehouseEntry = new BulkWarehouseEntry();
+            }
+            // 获取上架情况
+            $info['put_on_at'] = '';
+
+            $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
+            if($putOnAt){
+                $info['put_on_at'] = $putOnAt;
+            }
+        }
 
         return $this->response([
             'data' => $resources,
-            // 'meta' => compact(
-            //     'shippingCount',
-            //     'onShelvesCount',
-            //     'deletedCount'
-            // )
         ]);
+    }
+
+    /**
+     * @param Request $request
+     * @param $serviceClass
+     * @return \Illuminate\Http\JsonResponse
+     * @throws
+     */
+    protected function _spreadBatchCommonDeal(Request $request, $state, $serviceClass)
+    {
+        $preCheck = $request->input('preCheck', true);
+        $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。
+        $query = $this->dealCommonQueries($request);
+        $query->where('state', $state);
+
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+
+        if ($preCheck) { //预检，只是返回可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+        } else { //放入后台异步任务执行
+            $originTargets = $query->pluck('id')->all();
+            $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search' => $search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+        }
+
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
     public function show($id)
@@ -202,7 +244,8 @@ trait AdminWarehouseEntriesController
                 'boxes' => function ($q) {
                     $q->orderBy('id', 'asc');
                 },
-                'boxes.items'
+                'boxes.items',
+                'boxes.items.commodity'
             ])
             ->where(['id' => $id])
             ->first();

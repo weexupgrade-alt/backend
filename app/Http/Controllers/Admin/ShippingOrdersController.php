@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\ChargeItem;
+use App\Services\Charge\ChargeItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use Illuminate\Http\Request;

@@ -7,6 +7,7 @@ use App\AdminUser;
 use App\User;
 use Illuminate\Http\Request;
 use Auth;
+use App\Exceptions\LogicException;
 
 class UsersController extends BaseController
 {
@@ -45,6 +46,7 @@ class UsersController extends BaseController
             $currentKey = array_search($value->id, array_column($panelUsers, 'id'));
             if ($currentKey !== false) {
                 $current = $panelUsers[$currentKey];
+                $value->status = $current['status'];
                 $value->balance = $current['balance'];
                 $value->credit = $current['credit'];
                 if ($current['status'] == 'disabled') {

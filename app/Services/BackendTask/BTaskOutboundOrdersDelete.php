@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Services\BackendTask;
+
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\OutboundOrder;
+use Illuminate\Database\Eloquent\Builder;
+
+class BTaskOutboundOrdersDelete extends BackendTaskService
+{
+    CONST TYPE = 'outbound_orders_delete';
+
+    protected static $type = self::TYPE;
+
+    protected static $targetType = OutboundOrder::class;
+
+    protected static $action = 'delete';
+
+    public static function validTargetsQuery(Builder $query)
+    {
+        $validatedState = false;
+        $validatedWarehouse = false;
+
+        $wheres = $query->getQuery()->wheres;
+        foreach ($wheres as $where) {
+            if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
+                if (in_array($where["value"], OutboundOrder::canDeleteStates())) {
+                    $validatedState = true;
+                }
+            }else if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
+                $validatedWarehouse = true;
+            }
+        }
+
+        if (true !== $validatedState || true !== $validatedWarehouse) {
+            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:'.$query->toSql());
+            throw new \Exception('The Query is not validated to make a task.');
+        }
+    }
+
+    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    {
+        return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
+    }
+
+    protected function doJob($targetId, &$target) : int
+    {
+        $orderId = $targetId;
+
+        //必须限定当前用户
+        $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
+        $order = $query->find($orderId);
+
+        if (!$order) {
+            null;
+        }else if (!$order->canDelete()) {
+            throw new LogicException('该订单的当前状态已不允许删除。');
+        }else {
+            if ($order->canDelete()) $order->delete();
+        }
+
+        return 1;
+    }
+}

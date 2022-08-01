@@ -38,6 +38,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         return $query->where('orderId', $tracking)->orWhere('tracking_no', $tracking);
     }
 
+    public function scopeByMultiTrackings($query, $trackings)
+    {
+        return $query->whereIn('orderId', $trackings)->orWhereIn('tracking_no', $trackings);
+    }
+
     public function scopeByRefNo($query, $ref_no)
     {
         return $query->where('ref_no', 'like', '%' . $ref_no . '%');
@@ -575,19 +580,20 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      * @return \App\ShippingChannel ShippingChannel
      * @throws LogicException
      */
-    public function getShippingChannel($usePool=false)
+    public function getShippingChannel($usePool = false)
     {
         if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $this->shipping_channel_key) {
             return $this->shipping_channel;
         }
 
-        if($usePool && !empty($this->user_id) && !empty($this->warehouse_id)) {
+        if ($usePool && !empty($this->user_id) && !empty($this->warehouse_id)) {
             $this->shipping_channel = ShippingChannel::getFromPool(
                 $this->shipping_channel_key,
                 $this->user_id,
-                $this->warehouse_id
+                $this->warehouse_id,
+                true
             );
-        }else {
+        } else {
             $this->shipping_channel = ShippingChannel::get(
                 $this->shipping_channel_key,
                 $this->user_id,

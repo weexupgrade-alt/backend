@@ -28,9 +28,6 @@ class ReturnPlanEntryStoragesController extends BaseController
 
         if ($request->has('commit')) {
             $query = BulkCommodity::query()
-                ->whereHas('warehouses', function ($query) use ($warehouseId) {
-                    return $query->where('warehouse_id', $warehouseId);
-                })
                 ->whereHas('storageItems.box.container', function ($query) use ($warehouseId) {
                     return $query->whereNotNull('user_id')
                         ->where('warehouse_id', $warehouseId)
@@ -62,17 +59,16 @@ class ReturnPlanEntryStoragesController extends BaseController
         }
 
         foreach ($items as $k => $item) {
-            $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId);
+            $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
             $rows = [];
             foreach ($storageItems as $key => $val) {
-                $rows[$key]['container_id'] = $val->box->container->container_id;
-                $rows[$key]['tracking_no'] = $val->box->tracking_no;
+                $rows[$key]['container_id'] = $val->storage_container_id;
+                $rows[$key]['tracking_no'] = $val->box_tracking_no;
                 $rows[$key]['mounted_count'] = $val->mounted_count;
                 $rows[$key]['time'] = $val->created_at->format('Y-m-d H:i:s');
             }
             $items[$k]->storageItems = $rows;
         }
-
         return $this->response(['data' => $items, 'meta' => compact('commodityTotal')]);
     }
 
@@ -107,21 +103,22 @@ class ReturnPlanEntryStoragesController extends BaseController
             foreach ($ids as $id) {
                 $box = BulkStorageBox::findOrFail($id);
                 //如果已被头程箱子关联，且client已经选择了该头程箱子来创建发货订单，那么就不能被删除
-                if(!is_null($box->occupiedByOrder())) {
-                    throw new LogicException('The storage box is occupied by an order. ID:'.$box->id);
+                if (!is_null($box->occupiedByOrder())) {
+                    throw new LogicException('The storage box is occupied by an order. ID:' . $box->id);
                 }
 
+                /** @var BulkWarehouseStorage $container */
                 $container = $box->container;
                 $warehouseId = $container->warehouse_id;
 
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
-                    $beforeCount = $commodity->storageCountByWarehouseId($warehouseId);
-                    $afterCount = $commodity->storageCountByWarehouseId($warehouseId) - $item->mounted_count;
+                    $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+                    $afterCount = $beforeCount - $item->mounted_count;
 
                     if ($afterCount < 0) {
-                        throw new LogicException("mounted count greater than storage count.");
+                        throw new LogicException("mounted count greater than warehouse total mounted count.");
                     }
 
                     $meta = [
@@ -154,7 +151,7 @@ class ReturnPlanEntryStoragesController extends BaseController
 
                     $container->logs()->save(ModelLog::build($params));
 
-                    $commodity->deduceStorage($item->mounted_count, $warehouseId, [], false);
+                    $commodity->deduceWarehouseMountedCount($item->mounted_count, $warehouseId);
 
                     $item->delete();
                 }

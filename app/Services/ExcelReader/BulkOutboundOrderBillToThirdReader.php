@@ -11,7 +11,7 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use LogicException;
+use App\Exceptions\LogicException;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -80,6 +80,8 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
 
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
+
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
         if (!empty($row['shipto|street1'])) {
             if (!isset($row['warehouse_id'])) {

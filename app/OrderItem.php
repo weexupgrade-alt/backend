@@ -3,11 +3,14 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class OrderItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
@@ -40,28 +43,6 @@ class OrderItem extends Model implements Auditable
         }
 
         return $order;
-    }
-
-    public static function getOnlyOneSKUSmallOutBoundOrders($fromTimeStr, $commodityIds)
-    {
-        return self::query()
-            ->where("orderable_type", "=", "App\OutboundOrder")
-            ->where('count', 1)
-            ->whereIn("commodity_id", $commodityIds)
-            ->groupBy("orderable_id")
-            ->orderBy('orderable_id', 'desc')
-            ->havingRaw("count(1) = 1")
-            ->selectRaw("orderable_id,max(commodity_id) as commodity_id")
-            ->whereExists(function ($query) use ($fromTimeStr) {
-                $query
-                    ->selectRaw("1")
-                    ->from("outbound_orders")
-                    ->where("updated_at", ">", $fromTimeStr)
-                    ->whereNotNull("outbound_orders.actual_weight")
-                    ->whereRaw("order_items.orderable_id = outbound_orders.id");
-            })
-            ->limit(10)
-            ->get();
     }
 
     public function orderSortingCount()

@@ -2,12 +2,13 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\App;
-use LogicException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
-use Illuminate\Support\Str;
 
 class Helper
 {
@@ -19,6 +20,36 @@ class Helper
     public static function isStaging()
     {
         return env('FRONTEND_URL') == 'https://staging.zipto.cn';
+    }
+
+    public static function isAliUser($userId)
+    {
+        $aliUser = ['82528'];
+
+        if (Helper::isStaging()) {
+            $aliUser = ['81115'];
+        }
+
+        return in_array($userId, $aliUser);
+    }
+
+    public static function convertProductTypeRangeFormat($path)
+    {
+        if (strpos($path, '-') !== false) {
+            return $path;
+        }
+
+        if (strpos($path, '_') === false) {
+            return null;
+        }
+
+        $pathl = explode('_', $path);
+
+        if (count($pathl) != 2) {
+            return null;
+        }
+
+        return '(' . $pathl[0] . '-' . $pathl[1];
     }
 
     public static function qiniuUrl($originUrl)
@@ -194,7 +225,8 @@ class Helper
         return $min + mt_rand() / mt_getrandmax() * ($max - $min);
     }
 
-    public static function isIntNum ($x) {
+    public static function isIntNum($x)
+    {
         return (is_numeric($x) ? intval($x) == $x : false);
     }
 
@@ -247,9 +279,6 @@ class Helper
         return $messageContent;
     }
 
-    public static function sendMessageToUser($user, $template, $params = [])
-    {
-    }
 
     public static function writeLog($fileName, $message, $level = 200)
     {
@@ -258,11 +287,12 @@ class Helper
         }
 
         $log = new \Monolog\Logger($fileName);
-        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO));
+        $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
         $log->addRecord($level, $message);
     }
 
-    public static function logTest($msg, array $context=[]) {
+    public static function logTest($msg, array $context = [])
+    {
         if (App::environment('local', 'develop')) {
             info($msg, $context);
         }
@@ -361,19 +391,60 @@ class Helper
         return  $uuid;
     }
 
+    public static function strongPasswordValidations(array $baseRules = null)
+    {
+        $strongRules = [
+            'regex:/[a-z]/',      // must contain at least one lowercase letter
+            'regex:/[A-Z]/',      // must contain at least one uppercase letter
+            'regex:/[0-9]/',      // must contain at least one digit
+            'regex:/[~!@#$%^&*?_-]/', // must contain a special character
+        ];
+        if (is_null($baseRules)) return $strongRules;
+        return array_merge($baseRules, $strongRules);
+    }
+
     /**
      * @param $connection
      * @param $table
      * @param $indexBaseName  string 注意这个只是migrate里面写的基础索引名，和实际生成的索引名不一样
      */
-    public static function tableIndexExists($connection, $table, $indexBaseName) {
+    public static function tableIndexExists($connection, $table, $indexBaseName)
+    {
         $sm = $connection->getDoctrineSchemaManager();
         $indexesFound = $sm->listTableIndexes($table->getTable());
-        $indexFullName = $table->getTable().'_'.$indexBaseName.'_index';
+        $indexFullName = $table->getTable() . '_' . $indexBaseName . '_index';
         //Helper::writeLog('debug', 'table indexes found | '.json_encode($indexesFound).' | '.$indexFullName);
-        if(array_key_exists($indexFullName, $indexesFound)) {
+        if (array_key_exists($indexFullName, $indexesFound)) {
             return true;
         }
         return false;
+    }
+
+    public static function exceptionMsg($exception)
+    {
+        return str_limit($exception, 3000);
+    }
+
+    public static function exceptionSimpleMsg(\Exception $e)
+    {
+        return $e->getMessage() . ' | ' . $e->getCode() . ' | '. $e->getFile() . ' | ' . $e->getLine();
+    }
+
+
+    /**
+     * 设置查询超时时间
+     * 注意：只对该函数调用后的查询有效，直到该数据库连接关闭
+     * 即如果为 cli 模式，生效至脚本结束。如果为 fpm 模式，生效至请求结束。
+     * 单位为毫秒，默认100000 即 100秒
+     */
+    public static function setPostgresTimeout($timeout = 100000){
+        DB::select("SET statement_timeout = $timeout");
+    }
+
+    /**
+     * 关闭 postgres 超时设置
+     */
+    public static function closePostgresTimeout(){
+        self::setPostgresTimeout(0);
     }
 }

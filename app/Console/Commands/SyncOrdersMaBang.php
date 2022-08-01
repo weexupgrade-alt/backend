@@ -11,6 +11,7 @@ use App\OrderItem;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
 use App\Services\ERP\MaBangService;
+use Storage;
 
 class SyncOrdersMaBang extends Command
 {
@@ -52,6 +53,7 @@ class SyncOrdersMaBang extends Command
         $maxPage = 100;
 
         $users = User::where('erp_name', User::ERP_MABANG)->where('erp_account_id', '>', 0)->get();
+
         $mabangService = new MaBangService();
 
         foreach ($users as $user) {

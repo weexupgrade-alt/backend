@@ -27,7 +27,21 @@ class HomeMiddleware
 
     protected $except = [
         'user.dashboard',
+        'home.account.confirmed-clause',
         'home.me',
+        'home.bar',
+        'home.backend-task.active-num',
+        'home.account.send-email-code',
+        'home.account.change-email',
+        'home.account.check-email-verify',
+        'home.account.send-email-verify'
+    ];
+
+    protected $limitedExcept = [
+        'user.dashboard',
+        'home.account.confirmed-clause',
+        'home.me',
+        'home.bar',
         'home.user-statements.bill',
         'home.online-charge.index',
         'home.online-charge.create',
@@ -42,19 +56,32 @@ class HomeMiddleware
         if (!Auth::guard('web')->check()) {
             return $this->response([], 'Unauthenticated', 401);
         }
+        $limitedExcept = array_merge($this->limitedExcept, $this->except); //应该包含基础的except
 
         $userId = Auth::guard('web')->user()->id;
+        $confirmed = Auth::guard('web')->user()->confirmed_clause;
         $route = $request->route()->getName();
+        if (!$confirmed && !in_array($route, $this->except)) {
+            return $this->response(['redirect' => 'user.dashboard', 'route' => $route, 'confirmed_clause' => $confirmed], '您还未确认用户协议，请先确认。', 422);
+        }
+
+        $emailVerified = Auth::guard('web')->user()->email_verify;
+        $emailVeriTimeAfter = Carbon::parse('2022-07-15');
+        if (Carbon::parse(Auth::guard('web')->user()->created_at)->gt($emailVeriTimeAfter)) {
+            if (1 !== $emailVerified && !in_array($route, $this->except)) {
+                return $this->response(['redirect' => 'home.account.show-change-email', 'route' => $route, 'email_verify' => $emailVerified], '您的邮箱还未通过验证，请先验证。', 422);
+            }
+        }
 
         $panel = app('user_panel');
         $user = $panel->getUser($userId);
 
         // 禁止访问
         if (!isset($user) || $user['status'] == 'disabled') {
-            return $this->response(['redirect' => 'user.dashboard'], '账户已禁用', 422);
+            return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '账户已禁用', 422);
         }
 
-        if ($user['status'] == 'limited' && !in_array($route, $this->except) && !$request->isMethod('get')) {
+        if ($user['status'] == 'limited' && !in_array($route, $limitedExcept) && !$request->isMethod('get')) {
             $message = '您有未付账单，请及时续费！';
 
             // 判断用户今日是否已发送过欠费站内信通知

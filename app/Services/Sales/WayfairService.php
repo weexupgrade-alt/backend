@@ -7,7 +7,7 @@ use Qiniu\Storage\UploadManager;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\Cache;
-use LogicException;
+use App\Exceptions\LogicException;
 
 class WayfairService
 {

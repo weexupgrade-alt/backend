@@ -9,7 +9,7 @@
 
 namespace App;
 
-use LogicException;
+use App\Exceptions\LogicException;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {

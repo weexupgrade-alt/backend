@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Commodity;
+use App\Models\OrderLogistics;
+use App\Services\Logistics\LogisticsService;
 use Illuminate\Http\Request;
 use App\DirectOrder;
 use App\OrderAddress;
@@ -121,7 +123,7 @@ class OutboundOrdersController extends ApiController
     {
         $items = $request->json('orderIds');
 
-        if (count($items) == 0 || !$items) {
+        if (empty($items) || count($items) == 0) {
             return response()->json(['message' => '订单号必须填写'], 400);
         }
 
@@ -155,7 +157,7 @@ class OutboundOrdersController extends ApiController
             }
         });
 
-        if (key_exists('orderIds',$res) === false) {
+        if (key_exists('orderIds', $res) === false) {
             return response()->json(['message' => '取消失败'], 400);
         }
 
@@ -437,79 +439,52 @@ class OutboundOrdersController extends ApiController
         $shippingChannelkey  = $request->json('shipping_channel_key');
         $trackId = $request->json('track_id');
 
+        $order = OutboundOrder::where('tracking_no', $trackId)->first();
+        if (!$order) {
+            throw new LogicException('订单不存在');
+        }
+
         $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'ZIPTO_EXP_PLUS', 'ZIPTO_EXP', 'USPS_PM'];
         $dhlChannelKeys = ['DHL_EC_Expedited', 'DHL_EC_Expedited_Max'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
-            $order = OutboundOrder::where('tracking_no', $trackId)->first();
-            if (!$order) {
-                throw new LogicException('订单不存在');
+            $trackId = $order->tracking_no;
+            $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
+            $url = 'http://production.shippingapis.com/ShippingAPI.dll?API=TrackV2&xml=' . urlencode($parmas);
+
+            $res = file_get_contents($url);
+
+            $xml_parser = xml_parser_create();
+            if (!xml_parse($xml_parser, $res, true)) {
+                throw new LogicException('暂无物流信息');
             }
-            if ($order->tracking_no) {
-                $trackId = $order->tracking_no;
-                $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
-                $url = 'http://production.shippingapis.com/ShippingAPI.dll?API=TrackV2&xml=' . urlencode($parmas);
 
-                $res = file_get_contents($url);
-
-                $xml_parser = xml_parser_create();
-                if (!xml_parse($xml_parser, $res, true)) {
-                    throw new LogicException('暂无物流信息');
-                }
-
-                $xml = simplexml_load_string($res);
-                if (isset($xml->TrackInfo->Error)) {
-                    throw new LogicException('暂无物流信息');
-                }
-
-                $res = [];
-                if (isset($xml->TrackInfo->TrackDetail)) {
-                    $res =  (array) $xml->TrackInfo->TrackDetail;
-                }
-                $summary = (array) $xml->TrackInfo->TrackSummary;
-                if (isset($summary[0])) {
-                    array_unshift($res, $summary[0]);
-                }
-                $res = array_reverse($res);
-                $data['delivery_description'] = $res[0];
-                $data['delivery_status'] = $order->delivery_info;
-                return response()->json($data, 200);
+            $xml = simplexml_load_string($res);
+            if (isset($xml->TrackInfo->Error)) {
+                throw new LogicException('暂无物流信息');
             }
+
+            $res = [];
+            if (isset($xml->TrackInfo->TrackDetail)) {
+                $res =  (array) $xml->TrackInfo->TrackDetail;
+            }
+            $summary = (array) $xml->TrackInfo->TrackSummary;
+            if (isset($summary[0])) {
+                array_unshift($res, $summary[0]);
+            }
+            $res = array_reverse($res);
+            $data['delivery_description'] = $res[0];
+            $data['delivery_status'] = $res[0];
+            return response()->json($data, 200);
         }
 
         if (in_array($shippingChannelkey, $dhlChannelKeys)) {
-            $order = OutboundOrder::where('tracking_no', $trackId)->first();
-            if (!$order) {
-                throw new LogicException('订单不存在');
+            $result = LogisticsService::getTrackingStatusV2('dhl', $order->warehouse_id, $order->tracking_no);
+            $data = [];
+            if (isset($result['status']) && isset($result['status_time'])) {
+                $data['delivery_description'] = $result['status_time'];
+                $data['delivery_status'] = $result['status'];
             }
-            $tokenCacheKey = 'dhl_access_token';
-            if (Cache::has($tokenCacheKey)) {
-                $accesstoken =  Cache::get($tokenCacheKey);
-            } else {
-                $tokenResponse = static::getAccessTokenFromApiServer();
-
-                $accesstoken = $tokenResponse['data']['access_token'];
-                $expires_in = $tokenResponse['data']['expires_in'];
-
-                Cache::put($tokenCacheKey, $accesstoken, $expires_in / 60);
-            }
-
-            $params = [
-                'number' => $order->tracking_no,
-                'access_token' => $accesstoken,
-                'client_id' => static::CLIENT_ID
-            ];
-
-            $url = static::ENDPOINTS['get_tack'] . '?' . http_build_query($params);
-
-            $res = Helper::curl($url);
-            $res = json_decode($res, true);
-
-            if (isset($res['data'])) {
-                $events = $res['data']['mailItems'][0]['events'][0];
-                $data['delivery_description'] = $events['description'] . " " . $events['date'] . " " . $events['time'];
-                $data['delivery_status'] = $order->delivery_info;
-                return response()->json($data, 200);
-            }
+            return response()->json($data, 200);
         }
 
         throw new LogicException('渠道不可用 请选择其他渠道');

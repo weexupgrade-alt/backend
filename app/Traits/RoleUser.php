@@ -49,7 +49,9 @@ trait RoleUser
             "admin.logout",
             "admin.qiniu-token",
             "admin.shipping-channels.all",
-            "admin.account.change-password"
+            "admin.account.change-password",
+            "admin.backend-task.index",
+            "admin.backend-task.active-num",
         ];
 
         // 指定特殊账号扩展白名单

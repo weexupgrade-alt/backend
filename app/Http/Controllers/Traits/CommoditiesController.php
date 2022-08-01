@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Traits;
 
 use App\BulkCommodity;
-use App\Exceptions\LogicException;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
 use Auth;
+use DB;
+use Excel;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Excel;
-use DB;
 
 trait CommoditiesController
 {
@@ -47,10 +47,10 @@ trait CommoditiesController
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $query = $query->select(DB::raw("*,
         (
-            select COALESCE(SUM(storage_count), 0) from bulk_commodity_warehouses
+            select COALESCE(SUM(total_mounted_count), 0) from bulk_commodity_warehouses
             where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
             and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as storage_count"));
+            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
 
         $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');
@@ -127,10 +127,13 @@ trait CommoditiesController
         $data = $request->all();
         $image = $request->input('image');
         if ($image) {
-            if ($this->getResourceModelName() == BulkCommodity::class && !starts_with($image, 'bulk-commodities/')) {
-                return $this->response([], 'Image url must starts with bulk-commodities/', 422);
-            }
-            if ($this->getResourceModelName() == Commodity::class && !starts_with($image, 'commodities/')) {
+            if(starts_with($image, 'bulk-commodities/') || starts_with($image, 'commodities/')
+            ) {
+                //pass
+            } else {
+                if($this->getResourceModelName() == BulkCommodity::class) {
+                    return $this->response([], 'Image url must starts with bulk-commodities/', 422);
+                }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }
@@ -152,10 +155,15 @@ trait CommoditiesController
         $image = $request->input('image');
 
         if ($image) {
-            if ($this->getResourceModelName() == BulkCommodity::class && !starts_with($image, 'bulk-commodities/') && !starts_with($image, 'images/')) {
-                return $this->response([], 'Image url must starts with bulk-commodities/', 422);
-            }
-            if ($this->getResourceModelName() == Commodity::class && !starts_with($image, 'commodities/') && !starts_with($image, 'images/')) {
+            if(starts_with($image, 'bulk-commodities/') ||
+                starts_with($image, 'images/') ||
+                starts_with($image, 'commodities/')
+            ) {
+                //pass
+            } else {
+                if($this->getResourceModelName() == BulkCommodity::class) {
+                    return $this->response([], 'Image url must starts with bulk-commodities/', 422);
+                }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }
@@ -181,6 +189,9 @@ trait CommoditiesController
 
         $this->validate($request, $rules);
 
+        //客户端不能更新重量尺寸
+        unset($data['weight'], $data['length'], $data['width'], $data['height']);
+
         $commodity->update($data);
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
@@ -188,19 +199,9 @@ trait CommoditiesController
 
     public function create()
     {
-        if ($this->confirmedClause()) {
-            return $this->response([
-                'commodity' => $this->getResourceModel()
-            ]);
-        } else {
-            return $this->response();
-        }
-    }
-
-    public function confirmClause()
-    {
-        $this->userConfirmClause();
-        return $this->response();
+        return $this->response([
+            'commodity' => $this->getResourceModel()
+        ]);
     }
 
     public function edit($id)
@@ -216,7 +217,7 @@ trait CommoditiesController
 
         $commodity = $this->findCommodity($id);
         if ($this->getResourceModelName() == BulkCommodity::class) {
-            $commodity->storage_count = $commodity->storageCountByWarehouseId($warehouseId);
+            $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
         }
 
         return $this->response($commodity);
@@ -253,17 +254,5 @@ trait CommoditiesController
     protected function findCommodity($id)
     {
         return $this->findResourceById($id);
-    }
-
-    protected function confirmedClause()
-    {
-        return \Auth::user()->confirmed_clause;
-    }
-
-    protected function userConfirmClause()
-    {
-        $user = \Auth::user();
-        $user->confirmed_clause = true;
-        $user->save();
     }
 }

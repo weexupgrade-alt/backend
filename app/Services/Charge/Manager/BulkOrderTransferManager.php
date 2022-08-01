@@ -21,27 +21,6 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         })->toArray();
     }
 
-    public function getChangeBarcodeCharge()
-    {
-        $charge = 0;
-        $perTagCharge = 0.5;
-
-        foreach ($this->chargeable->deliveries as $delivery) {
-            foreach ($delivery->items as $item) {
-                if ($item->new_barcode) {
-                    $charge += $perTagCharge * $item->count;
-                }
-            }
-        }
-
-        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge, [
-            'discount' => [
-                'value' => $this->getChangeBarcodeChargeDiscount(),
-                'operator' => "*"
-            ]
-        ]);
-    }
-
     public function getHandleCharge()
     {
         $charge = 4 * $this->chargeable->deliveryBoxes()->count();
@@ -52,7 +31,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
 
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [
-                'value' => $this->getProcessingChargeDiscount(),
+                'value' => $this->chargeable->getProcessingChargeDiscount(),
                 'operator' => "*"
             ]
         ]);
@@ -70,7 +49,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
 
         return new ChargeItem(static::CHARGE_NAME_PICKUP_SELF, $charge, [
             'discount' => [
-                'value' => $this->getPickupSelfChargeDiscount(),
+                'value' => $this->chargeable->getPickupSelfChargeDiscount(),
                 'operator' => "*"
             ]
         ]);

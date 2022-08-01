@@ -7,11 +7,13 @@ use App\Services\Charge\Manager\ReturnOrderManager;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnOrder extends ShippingOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use StateMachine, SoftDeletes, AssignWarehouse;
 
     private $chargeManager = null;
@@ -343,7 +345,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope);
 
-        self::created(function (ReturnOrder $model) {
+        self::creating(function (ReturnOrder $model) {
+            if (Helper::isAliUser($model->user_id)) {
+                $model->source = static::SOURCE_ALI;
+            }
         });
     }
 }

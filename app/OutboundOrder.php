@@ -5,21 +5,25 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
+use App\Models\OrderLogistics;
+use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
-use Storage;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use HasSnowflakePrimary;
 
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
@@ -49,8 +53,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     protected $with = [
         'items.commodity',
         'shipTo',
-        // 'items.commodity.racks',
-        // 'items.commodity.stacks',
     ];
 
     protected $table = 'outbound_orders';
@@ -102,6 +104,31 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'actions',
         'show_state',
     ];
+
+    public static function tryResetOrderModel(Builder $query, $id)
+    {
+        $row = \DB::table('outbound_orders')->where('id', $id)->first();
+
+        if ($row && $row->order_type == 'direct_order') {
+            $query->setModel((new DirectOrder()));
+        }
+    }
+
+    public static function canDeleteStates()
+    {
+        return [
+            static::STATE_DRAFT,
+            static::STATE_WAITING_FOR_SORT,
+            static::STATE_SORTING,
+        ];
+    }
+
+    public static function adminCanDeleteStates()
+    {
+        $r = static::canDeleteStates();
+        $r[] = static::STATE_SORTED;
+        return $r;
+    }
 
     protected function confirmToState()
     {
@@ -205,7 +232,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     // 扣减库存
                     $this->deduceInventory();
                     // 计算是否要覆盖实重
-                    // $this->calCommodityWeight();
+                    $this->calCommodityWeight();
                 },
             ],
             [
@@ -226,6 +253,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function userStatements()
     {
         return $this->hasMany(UserStatement::class, 'orderable');
+    }
+
+
+    /**
+     * 物流状态
+     */
+    public function logistics()
+    {
+        $this->morphMany(OrderLogistics::class,'order');
     }
 
     public function shipTo()
@@ -319,12 +355,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function scopeCanDeleted($query)
     {
-        return $query->whereIn('state', [
-            static::STATE_DRAFT,
-            static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-            static::STATE_SORTED,
-        ]);
+        return $query->whereIn('state', static::canDeleteStates());
+    }
+
+    public function scopeAdminCanDeleted($query)
+    {
+        return $query->whereIn('state', static::adminCanDeleteStates());
     }
 
     public function scopeDecideTrashed($query)
@@ -357,12 +393,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function canDelete()
     {
-        return in_array($this->state, [
-            static::STATE_DRAFT,
-            static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-            static::STATE_SORTED,
-        ]) && is_null($this->deleted_at);
+        return in_array($this->state, static::canDeleteStates()) && is_null($this->deleted_at);
+    }
+
+    public function adminCanDelete()
+    {
+        return in_array($this->state, static::adminCanDeleteStates()) && is_null($this->deleted_at);
     }
 
     public function hasScanOrderAt()
@@ -434,16 +470,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function getShowStateAttribute()
     {
+        $backendTaskMark = $this->getBackendTaskMark();
+
         if ($this->deleted_at) {
             return 'deleted';
+        }else if ($backendTaskMark['action'] === 'delete') {
+            return 'deleting';
         }
 
         if (starts_with(\Route::currentRouteName(), 'admin')) {
+            if ($backendTaskMark['action'] === 'confirm') {
+                return 'confirming';
+            }
             return $this->state;
         }
 
         if ($this->isUserConfirmedState()) {
             return 'confirmed';
+        }else if ($backendTaskMark['action'] === 'confirm') {
+            return 'confirming';
         }
 
         if ($this->isShowUserState()) {
@@ -458,7 +503,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $item = $this->items->first();
 
-        return $item->commodity->rackContainerId();
+        return $item->commodity->storageContainerId();
     }
 
     public function getHasVolumeWeightAttribute()
@@ -474,17 +519,34 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return !empty($attributes['vol_weight_parameter']) ? true : false;
     }
 
+    protected function getBackendTaskMark($reload = false)
+    {
+        if (!isset($this->backendTaskMarkLoaded) || $reload) {
+            $this->backendTaskMark = BackendTaskService::getJobMark(OutboundOrder::class, $this->id);
+            $this->backendTaskMarkLoaded = true;
+            if (empty($this->backendTaskMark)) {
+                $this->backendTaskMark = [
+                    'action' => null,
+                ];
+            }
+        }
+        return $this->backendTaskMark;
+    }
+
     protected function getUserActions()
     {
         $actions = [];
         $channel = $this->getShippingChannel(true);
+        $backendTaskMark = $this->getBackendTaskMark();
 
-        if ($this->deleted_at) {
+        if ($this->deleted_at || $backendTaskMark['action'] === 'delete') {
             return ['view'];
         }
 
         if ($this->state == static::STATE_DRAFT) {
-            $actions = array_merge($actions, ['edit', 'confirm']);
+            if ($backendTaskMark['action'] !== 'confirm') {
+                $actions = array_merge($actions, ['edit', 'confirm']);
+            }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             $actions = ['view'];
             if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT) {
@@ -512,8 +574,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     protected function getAdminActions()
     {
         $actions = [];
+        $backendTaskMark = $this->getBackendTaskMark();
 
-        if ($this->canDelete()) {
+        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete') {
             $actions = array_merge($actions, ['view', 'delete']);
         } else {
             $actions[] = 'view';
@@ -842,35 +905,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //重新称重
     public function calCommodityWeight()
     {
-        //判断订单是否是单一SKU单件货物
+        //判断订单是否是单一SKU单件货物, 及数量是1
         $items = $this->items;
-        if (count($items) == 1) {
-            //如果是单一sku单件货物 ，则查找最新的相同sku的5个订单，同样也是要单一sku
-            $fromTimeStr = '2018-04-01 10:00:00';
-            $needDBCommodityIds[] = $items[0]->commodity_id;
-            $orders = OrderItem::getOnlyOneSKUSmallOutBoundOrders(
-                $fromTimeStr,
-                $needDBCommodityIds
-            );
-            $weight = [];
-            foreach ($orders as $val) {
-                $order = OutboundOrder::find($val->orderable_id);
-                $orderItems = isset($order->items) ? $order->items : [];
-                if (count($orderItems) == 1) {
-                    //计算商品的裸重 如果订单有包材则减去包材重量
-                    if ($order->packing_id) {
-                        $package = PackingMaterial::find($order->package_id);
-                        $weight[] = $order->actual_weight - $package->weight;
-                    } else {
-                        $weight[] = $order->actual_weight;
-                    }
-                }
-            }
-            if (!empty($weight)) {
-                $c = Commodity::where('id', $items[0]->commodity_id)->first();
-                $c->weight = max($weight);
-                $c->save();
-            }
+        if (count($items) != 1 || $items->first()->count != 1) {
+            return;
+        }
+        $orderItem = $items->first();
+
+        $actual_weight = $this->actual_weight;
+
+        $weight = $actual_weight > $this->weight ? $actual_weight : $this->weight;
+        $commodity = $orderItem->commodity;
+
+        if (abs($weight - $commodity->weight) / $commodity->weight > 0.3) { // 更新重量只能浮动在 30% 以内
+            return;
+        }
+        if ($weight > $commodity->weight) { //更新重量
+            $commodity->weight = $weight;
+            $commodity->save();
         }
     }
 
@@ -1056,6 +1108,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $month = date('m');
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->orderId;
         Helper::uploadOss($filePath, $fileKey);
+
+        //清理临时文件
+        Helper::writeLog('rm_sort_image', $filePath);
+        @unlink($filePath);
+
         $this->label_image_url = $fileKey;
 
         return $this->label_image_url;
@@ -1404,7 +1461,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($model->erp_name) {
                 $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
                 if ($order) {
-                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists.");
+                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
                 }
             }
         });

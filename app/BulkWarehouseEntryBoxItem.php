@@ -2,12 +2,15 @@
 
 namespace App;
 
-use LogicException;
+use Carbon\Carbon;
+use App\Traits\HasSnowflakePrimary;
+use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
 
     protected $appends = [
         // 'is_in_order'
@@ -36,8 +39,12 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
             throw new LogicException("实到数" . $this->mounted_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
         }
 
+        //记录上架时间
+        $this->put_on_at = Carbon::now();
+
         $this->save();
 
         $this->box->check();
     }
+
 }

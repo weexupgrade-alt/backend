@@ -32,10 +32,11 @@ class CommoditiesController extends BaseController
         }
 
         \DB::transaction(function () use ($commodity, $changeCount, $warehouseId, $newBarCode) {
-            $bulkCommodity = BulkCommodity::query()
-                ->where('barCode', $newBarCode)
-                ->where('user_id', \Auth::user()->id)
-                ->first();
+            $bulkCommodity = BulkCommodity::where('barCode', $newBarCode)->first();
+
+            if ($bulkCommodity && $bulkCommodity->user_id != \Auth::user()->id) {
+                throw new LogicException("Barcode is exists, please choose new one.");
+            }
 
             $data = $commodity->toArray();
             $attributes = Commodity::changeAbleColumns();

@@ -2,17 +2,19 @@
 
 namespace App;
 
-use App\Traits\StateMachine;
-use App\Traits\HasPriceTable;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
-use OwenIt\Auditing\Contracts\Auditable;
+use App\Exceptions\LogicException;
 use App\Services\Inventory\AssignWarehouse;
-use LogicException;
+use App\Traits\HasPriceTable;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Validator;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
     use StateMachine;
     use HasPriceTable;
     use SoftDeletes;
@@ -228,10 +230,17 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     public function charge($unExistsBarCode = [])
     {
         \DB::transaction(function () use ($unExistsBarCode) {
-            // 所有box都checked时，勾选优先入库另收费
-            if ($this->isAllChecked() && $this->is_inbound_first) {
+            // 所有box都checked时收费
+            if ($this->isAllChecked()) {
+                // 保存价格表
+                $this->savePriceTable();
+
+                // 计费以及扣费
                 $chargeManager = $this->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+                $chargeManager->setMeta([
+                    'warehouse_id' => $this->warehouse_id,
+                    'is_inbound_first' => $this->is_inbound_first,
+                ]);
                 $chargeManager->doCharge();
             }
 
@@ -249,9 +258,15 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         });
     }
 
+    public function savePriceTable()
+    {
+        $this->price_table = $this->getPriceTable();
+        $this->save();
+    }
+
     public function chargeItems()
     {
-        return [];
+        return $this->getChargeManager()->chargeItemsSelected();
     }
 
     // IChargeable implements
@@ -381,6 +396,10 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $month = date('m');
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->getOrderId();
         Helper::uploadOss($filePath, $fileKey);
+
+        Helper::writeLog('rm_sort_image', $filePath);
+        @unlink($filePath);
+
         $this->label_image_url = $fileKey;
         $originUrl =  Helper::ossUrl($fileKey);
 
@@ -401,6 +420,11 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             try {
                 $entry = new self($entryAttributes);
                 $entry->save();
+
+                $validate = Validator::make($boxAttributes, ReturnPlanEntryBox::$rules);
+                if ($validate->fails()){
+                    throw new LogicException("运单号:{$boxAttributes['trackingNumber']}重复，请检查");
+                }
 
                 $entryBox = $entry->boxes()->create($boxAttributes);
                 $entryBox->performCheck();
@@ -424,7 +448,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
                 return $entry;
             } catch (\Exception $ex) {
-                throw new \Exception($ex->getMessage());
+                throw new LogicException($ex->getMessage());
             }
         });
     }

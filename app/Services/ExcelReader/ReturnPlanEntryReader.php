@@ -3,9 +3,11 @@
 namespace App\Services\ExcelReader;
 
 use App\BulkCommodity;
+use App\ReturnPlanEntryBox;
 use App\Warehouse;
 use App\ReturnPlanEntry;
-use LogicException;
+use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -70,6 +72,8 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements OnEachRow, Wit
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
         if (!empty($row['is_truck']) && !empty($row['is_check_repair'])) {
             $row['user_id'] = \Auth::user()->id;
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
@@ -93,10 +97,16 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements OnEachRow, Wit
             }
         }
 
-        $box = $this->returnPlanEntry->boxes()->create([
+        $boxData = [
             'boxId' => $rowIndex,
             'trackingNumber' => $row['trackingNumber'],
-        ]);
+        ];
+
+        $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
+        if ($validate->fails()) {
+            throw new LogicException("运单号：{$boxData['trackingNumber']}重复，请检查");
+        }
+        $box = $this->returnPlanEntry->boxes()->create($boxData);
 
         $commodity = $this->commodityQuery()
             ->withoutDisabled()

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
+use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use Illuminate\Http\Request;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -17,6 +18,11 @@ use Carbon\Carbon;
 class WarehouseEntriesController extends BaseController
 {
     use AdminWarehouseEntriesController;
+
+    protected function currentUser()
+    {
+        return \Auth::guard('admin')->user();
+    }
 
     public function doPutAway(Request $request)
     {
@@ -64,5 +70,16 @@ class WarehouseEntriesController extends BaseController
         }
 
         return $this->response($res);
+    }
+
+    public function spreadBatchDelete(Request $request)
+    {
+        //只有某些状态的订单可以作废。
+        $currentState = $request->input('state');
+        if (!$currentState || !in_array($currentState, WarehouseEntry::adminCanDeleteStates())) {
+            throw new LogicException('请先选择合适的状态。');
+        }else {
+            return $this->_spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);
+        }
     }
 }

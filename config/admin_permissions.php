@@ -324,6 +324,7 @@ return [
                 'name' => '删除一件代发订单',
                 'values' => [
                     'admin.outbound-orders.destroy',
+                    'admin.outbound-orders.spread-batch-delete',
                     'admin.direct-orders.destroy',
                     'admin.shipping-orders.edit-order-manually',
                     'admin.shipping-orders.update-order-manually'
@@ -503,7 +504,21 @@ return [
             [
                 'name' => '大宗储位查询',
                 'values' => [
-                    'admin.return-plan-entry-storage'
+                    'admin.return-plan-entry-storage',
+                    'admin.bulk-warehouse-commodities'
+                ],
+            ],
+            [
+                'name' => '大宗零星上下架',
+                'values' => [
+                    'admin.bulk-scattered.query',
+                    'admin.bulk-scattered.change'
+                ],
+            ],
+            [
+                'name' => '大宗库存列表',
+                'values' => [
+                    'admin.bulk-warehouse-commodities',
                 ],
             ]
         ],
@@ -622,7 +637,8 @@ return [
             [
                 'name' => '删除大宗订单',
                 'values' => [
-                    'admin.bulk-outbound-orders.destroy'
+                    'admin.bulk-outbound-orders.destroy',
+                    'admin.bulk-outbound-orders.spread-batch-delete'
                 ],
             ],
             [

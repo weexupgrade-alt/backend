@@ -15,7 +15,8 @@ class ReturnPlanEntryManager extends ChargeManager
     public function chargeItemsAtOnce()
     {
         return collect([
-            $this->getInboundFirstCharge()
+            $this->getInboundFirstCharge(),
+            $this->getCheckCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -23,14 +24,20 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function executeChargeAtOnce()
     {
+        $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
-        $message = $this->chargeable->entryId . '退仓优先入库费用';
+        $entryId = $this->chargeable->entryId;
+        $message = '退仓入库' . $entryId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message);
+        return $this->executeAtomicCharge($totalPrice, $message, $entryId, null, $meta);
     }
 
     public function getInboundFirstCharge()
     {
+        if (!isset($this->meta['is_inbound_first']) || !$this->meta['is_inbound_first']) {
+            return null;
+        }
+
         $pricePerItem = 0.2;
         $charge = 0;
 
@@ -39,5 +46,19 @@ class ReturnPlanEntryManager extends ChargeManager
         }
 
         return new ChargeItem(static::CHARGE_NAME_INBOUND_FIRST, $charge);
+    }
+
+    public function getCheckCharge()
+    {
+        $pricePerItem = 0.3;
+        $charge = 0;
+
+        $items = $this->chargeable->items()->get();
+
+        foreach ($items as $item) {
+            $charge += $pricePerItem * $item->count;
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_CHECK, $charge);
     }
 }

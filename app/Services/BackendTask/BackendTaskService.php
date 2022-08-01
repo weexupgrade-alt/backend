@@ -1,0 +1,362 @@
+<?php
+
+namespace App\Services\BackendTask;
+
+use App\AdminUser;
+use App\BackendTask;
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Jobs\BackendTaskProcessJob;
+use App\Services\Lock\LockDefine;
+use App\User;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
+
+abstract class BackendTaskService
+{
+    public static $logFile = 'backend_task';
+
+    public static $maxTargetsNum = 1000;
+
+    protected static $types = [];
+
+    protected static $type;
+
+    protected static $targetType;
+
+    protected static $userType = User::class;
+
+    protected static $action = '';
+
+    /**
+     * @var BackendTask
+     */
+    protected $model;
+
+    final public static function types($specificType = null)
+    {
+        if(empty(static::$types)) {
+            static::$types = config('backend_task.types');
+        }
+
+        if ($specificType) {
+            return static::$types[$specificType];
+        }
+        return static::$types;
+    }
+
+    public static function exclusiveTypes($type)
+    {
+        $config = config('backend_task.exclusiveTypeGroups');
+        foreach ($config as $group) {
+            if (in_array($type, $group)) {
+                return $group;
+            }
+        }
+        return null;
+    }
+
+
+    public static function getJobMark($targetType, $asynMarkChildId)
+    {
+        $ret = Cache::get(static::jobMarkKey($targetType, $asynMarkChildId), null);
+        if ($ret && !empty($ret)) {
+            !is_array($ret) && $ret = json_decode($ret, true);
+            return $ret;
+        }
+        return null;
+    }
+
+    protected static function jobMarkKey($targetType, $asynMarkChildId)
+    {
+        //要保证不同的task，只要类型和标的一样，那么生成的key是一样的。
+        return 'BACKEND_TASK|JOB_MARK|'.$targetType.'|'.$asynMarkChildId;
+    }
+
+    abstract public static function validTargetsQuery(Builder $query);
+
+    /**
+     * @param $id
+     * @return BackendTaskService
+     * @throws \Exception
+     */
+    final public static function makeFromExisted($id)
+    {
+        $model = BackendTask::findOrFail($id);
+        $types = self::types();
+        if (isset($types[$model->type])) {
+            $service = new $types[$model->type]['class']();
+            $service->model = $model;
+            return $service;
+        }
+        throw new \Exception('no such type. |id='.$model->id);
+    }
+
+    /**
+     * @param array $originTargets
+     * @param $user
+     * @param array $originParams
+     * @return static
+     * @throws \Exception
+     */
+    public static function makeNew(array $originTargets, $user, array $originParams = []) {
+        $isSubsequenceTask = false;
+        if (isset($originParams['isSubsequenceTask']) && true === $originParams['isSubsequenceTask']) {
+            $isSubsequenceTask = true; // 指定这是分割出来的跟随任务，只要第一任务成功，那么后续应该不受一些限制
+            Cache::lock(LockDefine::backendTaskUser($user))->forceRelease(); //把前一个锁解掉，真正的锁在后面
+            Helper::WriteLog(BackendTaskService::$logFile, 'isSubsequenceTask=true. count='.count($originTargets));
+        }
+
+        // 基础快速验证
+        if (!static::$type) throw new \Exception('can run only in concrete class.');
+        if ($user->getMorphClass() !== static::$userType) {
+            throw new \Exception(__CLASS__.'this user type is not supported.');
+        }
+        $originTotal = count($originTargets);
+        if ($originTotal > static::$maxTargetsNum) {
+            throw new LogicException('当前可执行的标的数目为'.$originTotal.'，数目过大，请缩小筛选范围。');
+        }
+        if ($originTotal <= 0) {
+            throw new LogicException('当前可执行的标的数目为0。');
+        }
+
+        $service = new static();
+
+        Cache::lock(LockDefine::backendTaskUser($user), 30)->get(function() use($originTargets, $user, $originParams, $service, $isSubsequenceTask) {
+            $now = Carbon::now();
+
+            if (!$isSubsequenceTask) {
+                //{{{ 判断当前该用户是否已经有在运行中的同类型任务，如果有，则可能拒绝
+                //（ 如果是HOST，那么所有admin共用一个限制? [先这样限制] ）
+                $predecessorQ = BackendTask::query();
+                if (User::class === static::$userType) {
+                    $predecessorQ->where('user_id', $user->id);
+                }
+                $predecessorQ->where('user_type', static::$userType);
+                //如果是有同组的操作存在，也一样禁止。例如：用户一般是选择“草稿”状态的订单来确认或废弃的，那么这两种跨页操作就不应该允许同时创建。
+                $exclusiveTypes = static::exclusiveTypes(static::$type);
+                if (!empty($exclusiveTypes)) {
+                    $predecessorQ->whereIn('type', $exclusiveTypes);
+                } else {
+                    $predecessorQ->where('type', static::$type);
+                }
+                $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
+                    ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*3));
+                if ($predecessorQ->first()) {
+                    if (AdminUser::class === static::$userType) {
+                        throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
+                    }else {
+                        throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+                    }
+                }
+                //}}}
+            }
+
+            Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: '.static::$type.'|'.$user->id.'|'.json_encode($originParams));
+
+            \DB::transaction(function () use($service, $originTargets, $user, $originParams, $now) {
+
+                list($targets, $params, $progressTotal) = $service->validAndInitData($originTargets, $user, $originParams);
+                foreach ($targets as &$_t) {
+                    $_t['status'] = BackendTask::TARGET_STATUS_INIT;
+                }
+
+                $model = new BackendTask();
+                $model->type = static::$type;
+                $model->user_type = $user->getMorphClass();
+                $model->user_id = $user->id;
+                $model->status = BackendTask::STATUS_INIT;
+                $model->targets = $targets;
+                $model->params = $params;
+                $model->progress_total = $progressTotal;
+                $model->progress_current = 0;
+                $model->succeed_num = 0;
+                $model->failed_ids = [];
+                $model->save();
+                $service->model = $model;
+                Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: '.static::$type.'|'.$user->id.'|'.$model->id);
+            });
+        });
+
+        return $service;
+    }
+
+    protected function __construct()
+    {
+        if (empty(static::$type) || empty(static::$targetType)) {
+            throw new \Exception('construct lacks properties.');
+        }
+    }
+
+    protected function __clone()
+    {
+    }
+
+    public function dispatch($specificQueue = null)
+    {
+        if (!is_null($specificQueue)) {
+            $queue = $specificQueue;
+        }else {
+            //交替使用两个队列，防止堵死
+            $queue = 'backend_task';
+            $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
+            $queueSeq = Cache::get($queueCacheKey, 0);
+            if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
+                $queue = 'backend_task_second';
+            }
+        }
+
+        Helper::writeLog(static::$logFile, 'Using queue:'.$queue);
+
+        foreach ($this->model->targets as $targetId => $_v) {
+            BackendTaskProcessJob::dispatch($this->model->id, $targetId)
+                ->onQueue($queue);
+            //给标的记录一个执行中的标记
+            $jobMarkKey = static::jobMarkKey(static::$targetType, $targetId);
+            $jobMarkData = [
+                'type' => static::$type,
+                'action' => static::$action,
+                'targetId' => $targetId,
+                'lastTaskId' => $this->model->taskId,
+            ];
+            Cache::put($jobMarkKey, $jobMarkData, 3600*6);
+        }
+        isset($queueCacheKey) && Cache::increment($queueCacheKey);
+    }
+
+    /**
+     * @param array $originTargets
+     * @param $user
+     * @param array $originParams
+     * @return array 必须返回 [array $targets, array $params, int $progressTotal]
+     */
+    abstract protected function validAndInitData(array $originTargets, $user, array $originParams) : array;
+
+    protected function _defaultValidAndInitData(array $originTargets, $user, array $originParams)
+    {
+        $targets = [];
+        foreach ($originTargets as $targetId) {
+            $targets[$targetId] = [
+            ];
+        }
+        return [$targets, $originParams, count($targets)];
+    }
+
+    /**
+     * @param $targetId
+     * @throws \Exception
+     */
+    public function processJob($targetId)
+    {
+        if (BackendTask::STATUS_ENDED === $this->model->status) {
+            return true;
+        }
+        $provedStatuses = [
+            BackendTask::STATUS_INIT,
+            BackendTask::STATUS_PROCESSING,
+        ];
+        if (!in_array($this->model->status, $provedStatuses)) {
+            throw new \Exception('The backend task status failed to process job. | id='.$this->model->id);
+        }
+        $target = $this->model->targets[$targetId];
+        if (BackendTask::TARGET_STATUS_ENDED == $target['status']) {
+            return true;
+        }
+
+        //先把task的开始运行状态保存了
+        $this->trySaveTaskStarted();
+
+        \DB::transaction(function () use($targetId) {
+
+            $succeedPlusNum = $this->doJob($targetId, $target);
+            Helper::WriteLog(BackendTaskService::$logFile, 'Process job Succeed: '.$this->model->id.'|'.$targetId);
+
+            $target['status'] = BackendTask::TARGET_STATUS_ENDED;
+            $this->updateTarget($targetId, $target);
+
+            if (isset($this->model->failed_ids[$targetId])) {
+                $tmpFailedIds = $this->model->failed_ids;
+                unset($tmpFailedIds[$targetId]);
+                $this->model->failed_ids = $tmpFailedIds;
+            }
+
+            $this->model->succeed_num += $succeedPlusNum;
+
+            $this->forwardProgress($targetId);
+            $this->model->save();
+        });
+
+        return true;
+    }
+
+    protected function updateTarget($targetId, $target)
+    {
+        $tmpTargets = $this->model->targets;
+        $tmpTargets[$targetId] = $target;
+        $this->model->targets = $tmpTargets;
+    }
+
+    protected function trySaveTaskStarted()
+    {
+        $now = Carbon::now();
+        if (BackendTask::STATUS_INIT === $this->model->status) {
+            $this->model->status = BackendTask::STATUS_PROCESSING;
+            $this->model->started_at = $now;
+            $this->model->save();
+        }
+    }
+
+    /**
+     * @param $targetId
+     * @param $target
+     * @throws
+     * @return int $succeedNum=成功数加N
+     */
+    abstract protected function doJob($targetId, &$target) : int;
+
+    protected function forwardProgress($targetId)
+    {
+        $now = Carbon::now();
+        $this->model->progress_current = $this->model->succeed_num + $this->model->failed_num;
+        if ($this->model->progress_current >= $this->model->progress_total) {
+            $this->model->status = BackendTask::STATUS_ENDED;
+            $this->model->ended_at = $now;
+        }
+
+        //把执行中的标记给去除
+        $markKey = static::jobMarkKey(static::$targetType, $targetId);
+        Cache::forget($markKey);
+    }
+
+    public function dealFailedJobs($targetId, \Throwable $exception)
+    {
+        $target = $this->model->targets[$targetId];
+        if (BackendTask::TARGET_STATUS_ENDED == $target['status']) {
+            return;
+        }
+
+        $this->trySaveTaskStarted();
+
+        $target['status'] = BackendTask::TARGET_STATUS_FAILED;
+        try {
+            $target['error'] = str_limit($exception->getMessage(), 500);
+            $target['errLine'] = $exception->getLine();
+        }catch (\Exception  $te) {}
+        $this->updateTarget($targetId, $target);
+
+        $failedIds = $this->model->failed_ids;
+        $failedIds[$targetId] = 1;
+        $this->model->failed_ids = $failedIds;
+
+        //失败也照样算进度。
+        $this->forwardProgress($targetId);
+
+        $this->model->save();
+    }
+
+    public function getTotalTargetNum()
+    {
+        return $this->model->progress_total;
+    }
+}

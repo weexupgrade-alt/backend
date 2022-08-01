@@ -10,8 +10,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkStorageBox;
+use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -142,6 +144,10 @@ class ReturnPlanEntriesController extends BaseController
             throw new InventoryException('退仓扫描追踪号tracking不可为空');
         }
 
+        if (empty($barcodes)) {
+            throw new InventoryException('退仓可用条码不可为空');
+        }
+
         //检查tracking是否存在
         $hasTracking = BulkStorageBox::where('tracking_no', $tracking)->count();
         if ($hasTracking) {
@@ -157,91 +163,109 @@ class ReturnPlanEntriesController extends BaseController
             $isTruck
         );
 
-        if (!empty($barcodes)) {
-            // 检查是否存在用户自建的退仓计划
-            $entryBox = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
+        // 检查是否存在用户自建的退仓计划
+        $entryBox = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
 
-            if ($entryBox) {
-                if (!$entryBox->canCheck()) {
-                    return $this->response([], 'Tracking状态不正确: ' . $entryBox->state, 422);
-                }
-
-                if (!$entryBox->entry->canCheck()) {
-                    return $this->response([], '退仓计划状态不正确: ' . $entryBox->entry->state, 422);
-                }
-
-                DB::transaction(function () use (&$container, $entryBox, $warehouseBox) {
-                    $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
-                    $manager->doInventory();
-                    $container = $manager->result;
-
-                    $entryBox->performCheck($container->id);
-                    $entryBox->entry->charge();
-                });
-            } else {
-                DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $unExistBarcodes, $warehouseBox) {
-                    $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
-                    $manager->doInventory();
-                    $container = $manager->result;
-
-                    $entryAttributes = [
-                        'is_truck' => (bool) $isTruck,
-                        'is_inbound_first' => (bool) $isInboundFirst,
-                        'user_id' => $warehouseBox->userId(),
-                        'boxes_count' => 1,
-                    ];
-                    $boxAttributes = [
-                        'boxId' => 1,
-                        'trackingNumber' => $tracking,
-                        'container_id' => $container->id,
-                    ];
-
-                    $entry = ReturnPlanEntry::build($entryAttributes, $boxAttributes, $barcodes);
-                    // TODO 异常条码要在Manager里单独合并 寻找更好的办法
-                    $entry->charge($unExistBarcodes);
-                });
+        if ($entryBox) {
+            if (!$entryBox->canCheck()) {
+                return $this->response([], 'Tracking状态不正确: ' . $entryBox->state, 422);
             }
+
+            if (!$entryBox->entry->canCheck()) {
+                return $this->response([], '退仓计划状态不正确: ' . $entryBox->entry->state, 422);
+            }
+
+            //检查barCode是否属于该用户
+            foreach ($barcodes as $_barcode) {
+                $_barcode['commodity'] = BulkCommodity::query()
+                    ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
+                    ->where('barCode', $_barcode['barcode'])
+                    ->first();
+                if (!$_barcode['commodity']) throw new LogicException('找不到该商品：条码 '.$_barcode['barcode']);
+                if ($_barcode['commodity']->user_id !== $entryBox->entry->user_id) throw new LogicException('该商品不属于该用户：条码 '.$_barcode['barcode']);
+            }
+
+            DB::transaction(function () use (&$container, $entryBox, $warehouseBox) {
+                //创建上架批次记录
+                $storageBatch = $this->createStorageBatch($warehouseBox, $entryBox->entry);
+                $warehouseBox->setMeta('storageBatch', $storageBatch);
+
+                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                $manager->doInventory();
+                $container = $manager->result;
+
+                $entryBox->entry->charge();
+                $entryBox->performCheck($container->id);
+            });
+        } else {
+            DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $unExistBarcodes, $warehouseBox) {
+                //先创建上架批次记录，后面再给source Id 赋值。
+                $storageBatch = $this->createStorageBatch($warehouseBox, null);
+                $warehouseBox->setMeta('storageBatch', $storageBatch);
+
+                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                $manager->doInventory();
+                $container = $manager->result;
+
+                $entryAttributes = [
+                    'is_truck' => (bool) $isTruck,
+                    'is_inbound_first' => (bool) $isInboundFirst,
+                    'user_id' => $warehouseBox->userId(),
+                    'boxes_count' => 1,
+                ];
+                $boxAttributes = [
+                    'boxId' => 1,
+                    'trackingNumber' => $tracking,
+                    'container_id' => $container->id,
+                ];
+
+                $entry = ReturnPlanEntry::build($entryAttributes, $boxAttributes, $barcodes);
+                //给上架批次保存source id
+                $storageBatch->source_id = $entry->id;
+                $storageBatch->save();
+
+                // TODO 异常条码要在Manager里单独合并 寻找更好的办法
+                $entry->charge($unExistBarcodes);
+            });
         }
 
         ReturnPlanEntryError::build($unExistBarcodes, $warehouseBox->userId(), $tracking);
 
-        if (!empty($barcodes)) {
-            $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
-            $newContainer = Redis::get('new_container_' . $box->entry->user_id);
+        $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
+        $newContainer = Redis::get('new_container_' . $box->entry->user_id);
 
-            $wxUser = WxUser::where('user_id', $box->entry->user_id)->first();
-            if ($wxUser) {
-                if ($box) {
-                    try {
-                        $wechatService = new WeChatService();
-                        $params = [
-                            'first' => ['value' => '退仓订单：' . $box->entry->entryId . '已上架'],
-                            'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
-                            'keyword2' => ['value' => $box->entry->warehouse->getAddress()],
-                        ];
-                        $templateId = config('weixin.template.warehousing_notice');
-                        $wechatService->sendTpl($templateId, $params, $wxUser->openid);
-                    } catch (\Exception $exception) {
-                        Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
-                    }
+        $wxUser = WxUser::where('user_id', $box->entry->user_id)->first();
+        if ($wxUser) {
+            if ($box) {
+                try {
+                    $wechatService = new WeChatService();
+                    $params = [
+                        'first' => ['value' => '退仓订单：' . $box->entry->entryId . '已上架'],
+                        'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
+                        'keyword2' => ['value' => $box->entry->warehouse->getAddress()],
+                    ];
+                    $templateId = config('weixin.template.warehousing_notice');
+                    $wechatService->sendTpl($templateId, $params, $wxUser->openid);
+                } catch (\Exception $exception) {
+                    Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
                 }
+            }
 
-                if ($newContainer) {
-                    try {
-                        $wechatService = new WeChatService();
-                        $params = [
-                            'first' => ['value' => '你好，你的仓位的使用时间还剩15天。'],
-                            'keyword1' => ['value' => $box->entry->warehouse->getAddress()],
-                            'keyword2' => ['value' => $container],
-                            'keyword3' => ['value' => Carbon::now()->toDateString()],
-                            'keyword4' => ['value' => Carbon::now()->addDays(15)->toDateString()],
-                        ];
+            if ($newContainer) {
+                try {
+                    $wechatService = new WeChatService();
+                    $params = [
+                        'first' => ['value' => '你好，你的仓位的使用时间还剩15天。'],
+                        'keyword1' => ['value' => $box->entry->warehouse->getAddress()],
+                        'keyword2' => ['value' => $container],
+                        'keyword3' => ['value' => Carbon::now()->toDateString()],
+                        'keyword4' => ['value' => Carbon::now()->addDays(15)->toDateString()],
+                    ];
 
-                        $templateId = config('weixin.template.store_expire_notice');
-                        $wechatService->sendTpl($templateId, $params, $wxUser->openid);
-                    } catch (\Exception $exception) {
-                        Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
-                    }
+                    $templateId = config('weixin.template.store_expire_notice');
+                    $wechatService->sendTpl($templateId, $params, $wxUser->openid);
+                } catch (\Exception $exception) {
+                    Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
                 }
             }
         }
@@ -249,6 +273,20 @@ class ReturnPlanEntriesController extends BaseController
         $container->tracking = $tracking;
 
         return $this->response($container);
+    }
+
+    protected function createStorageBatch(BulkWarehouseBox $warehouseBox, $entry = null)
+    {
+        //创建上架批次记录
+        $storageBatch = new BulkWarehousesPutStorageBatch();
+        $storageBatch->user_id = $warehouseBox->userId();
+        $storageBatch->warehouse_id = $warehouseBox->warehouseId();
+        //$storageBatch->type = $warehouseBox->storageType();
+        $storageBatch->source = $warehouseBox->sourceFrom();
+        $storageBatch->source_id = $entry ? $entry->id : null;
+        $storageBatch->put_at = Carbon::now();
+        $storageBatch->save();
+        return $storageBatch;
     }
 
     public function showBox($boxId)

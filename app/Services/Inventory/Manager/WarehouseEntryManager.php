@@ -19,12 +19,15 @@ class WarehouseEntryManager extends InventoryManager
     public function saveInventories()
     {
         $this->warehouseManager = new WarehouseManager();
+        $sourceId = isset($this->externalData['warehouse_entry_id']) ? $this->externalData['warehouse_entry_id'] : null;
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-            $this->meta
+            $this->getMeta(),
+            null,
+            $sourceId
         );
 
         return $this->result;

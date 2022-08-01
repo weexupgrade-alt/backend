@@ -1,0 +1,167 @@
+version: "3"
+services:
+  nginx:
+    image: nginx:1.17.6
+    container_name: zipto_nginx
+    depends_on:
+      - backend
+      - db
+      - redis
+      - dispatch
+      - frontend
+    ports:
+      - "80:80"  # frontend
+      - "8888:8888" # backend
+      - "9999:9999"  # dispatch
+    volumes:
+      - ../:/www/zipto:cached
+      - dispatch_public:/var/www/dispatch/public
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - frontend_public:/var/www/frontend/public
+    links:
+      - "backend:backend"
+      - "dispatch:dispatch"
+      - "frontend:frontend"
+
+  frontend:
+    image: registry.cn-shanghai.aliyuncs.com/iannil/frontend:master
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./frontend.env
+    container_name: frontend
+    links:
+      - "backend:backend"
+      - "dispatch:dispatch"
+    volumes:
+      - ./frontend.env:/var/www/frontend/local.env
+      - frontend_public:/var/www/frontend/dist/src/public/dist
+
+  dispatch:
+    image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:latest
+    depends_on:
+      - redis
+      - backend
+      - dispatch_db
+    env_file:
+      - ./dispatch.env
+    container_name: dispatch_php
+    links:
+      - redis
+      - backend
+      - db
+      - "dispatch_db:dispatch_db"
+    cap_add:
+      - ALL
+    volumes:
+      - "$DATA_DIR/dispatch_log:/var/www/dispatch/storage/logs:rw"
+      - dispatch_public:/var/www/dispatch/public
+
+  # backend 项目
+  backend:
+    image: registry.cn-shanghai.aliyuncs.com/iannil/php74:base_with_xdebug
+    depends_on:
+      - db
+      - redis
+      - user
+    container_name: zipto_php
+    links:
+      - "db:db"
+      - "redis:redis"
+      - "user:user"
+    cap_add:
+      - SYS_PTRACE
+    ports:
+      - "9000:9000"
+    volumes:
+      - ../:/www/zipto:cached
+      - ./php.ini:/usr/local/etc/php/php.ini  # php.ini 文件，根据需要自行调试
+#      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+#      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
+    working_dir: /www/zipto
+
+  # user_panel 项目
+  user:
+    image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:dev
+    env_file: ./user.env
+    container_name: user_panel
+    ports:
+      - "8000:8000"
+    restart: always
+    volumes:
+      - $DATA_DIR/user_panel_log:/app/logs
+    logging:
+      driver: json-file
+      options:
+        max-size: "2g"
+        max-file: "100"
+    depends_on:
+      - db
+
+  # db 包含了 backend 的数据库，及 user_panel 的数据库
+  db:
+    container_name: zipto-db
+    image: arm64v8/postgres:9.6.24
+    # readme: 如果上面的容器启动有问题，换成下面这个：
+#    image: postgres:9.6.3
+    ports:
+      - "5432:5432"
+    volumes:
+      - "$DATA_DIR/backend_db:/var/lib/postgresql/data"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: zipto
+      POSTGRES_PASSWORD: 964CFWwPC%WGo3MP
+
+  dispatch_db:
+    image: 'mysql/mysql-server:8.0'
+    container_name: dispatch_db
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: 'vmluzL<m792G926}'
+      MYSQL_DATABASE: 'dispatch'
+      MYSQL_USER: 'dispatch'
+      MYSQL_PASSWORD: 'vmluzL<m792G926}'
+      MYSQL_ALLOW_EMPTY_PASSWORD: 1
+    volumes:
+      - "$DATA_DIR/dispatch_db:/var/lib/mysql"
+  message_server:
+    image: registry.cn-shanghai.aliyuncs.com/iannil/message-server:latest
+    container_name: message_server
+    depends_on:
+      - message_db
+    environment:
+      - LANG=C.UTF-8
+      - APP_DEBUG=false
+      - APP_ENV=production
+      - APP_KEY=base64:C3wpldfEhxWXC2W9kysV443SicHjZOJqECFGOtpZuHM=
+      - DB_CONNECTION=mysql
+      - DB_HOST=message_db
+      - DB_DATABASE=message_server
+      - DB_USERNAME=root
+      - DB_PASSWORD=pass
+      - APP_TIMEZONE=PRC
+      - DB_TIMEZONE=+08:00
+  message_db:
+    image: mysql:5.7
+    restart: always
+    container_name: message_db
+    volumes:
+      - "$DATA_DIR/message-data:/var/lib/mysql"
+    environment:
+      MYSQL_ROOT_PASSWORD: pass
+      MYSQL_DATABASE: message_server
+
+  redis:
+    container_name: zipto-redis
+    image: redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - "$DATA_DIR/redis:/data"
+
+volumes:
+  dispatch_public:
+  frontend_public:

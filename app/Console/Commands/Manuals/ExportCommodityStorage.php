@@ -11,7 +11,7 @@ class ExportCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'export:commodity-storage {--warehouseid=0} {--userid=0} {--save=0}';
+    protected $signature = 'export:commodity-storage {--agestart=-1}';
 
     /**
      * The console command description.
@@ -30,6 +30,26 @@ class ExportCommodityStorage extends Command
         parent::__construct();
     }
 
+    private function getHeader()
+    {
+        $line = [
+            'ID',
+            'ContainerID',
+            'WarehouseID',
+            'MountedCount',
+            'CommodityID',
+            'SKU',
+            'Barcode',
+            'UserID'
+        ];
+
+        if ($this->option('agestart') != -1) {
+            $line[] = 'PutOnDays';
+        }
+
+        return implode(',', $line);
+    }
+
     /**
      * Execute the console command.
      *
@@ -37,41 +57,45 @@ class ExportCommodityStorage extends Command
      */
     public function handle()
     {
-        $commodities = \App\Commodity::orderBy('id', 'asc')->get();
-        foreach ($commodities as $commodity) {
-            $barcode = $commodity->barCode;
-            $sku = $commodity->SKU;
-            $userId = $commodity->user_id;
-            $declareChineseName = $commodity->declareChineseName;
-            $declareEnglishName = $commodity->declareEnglishName;
+        ini_set('memory_limit', '8G');
 
-            $rack = $commodity->rackByWarehouse(1);
-            $rackCount = $rack ? $rack->count : 0;
-            $rackContainer = $rack->container_id ?? '无';
-            $stack = $commodity->stackByWarehouse(1);
-            $stackCount = $stack ? $stack->count : 0;
-            $stackContainer = $stack->container_id ?? '无';
+        $userIds = [];
+        // $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
 
-            $sortingCount = $commodity->sortingCountByWarehouse(1);
+        $commodityIds = \App\Commodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
 
-            $inStockCount = $rackCount + $stackCount;
-            $needCount = \App\OrderItem::where('commodity_id', $commodity->id)
-                ->whereHasMorph('orderable', [\App\OutboundOrder::class], function ($q) {
-                    return $q->where('state', 'waiting_for_sort')->where('warehouse_id', 1);
-                })
-                ->sum('count');
-            $outOfStockCount = $inStockCount - $needCount;
-            if ($outOfStockCount < 0) {
-                $outOfStockCount = -$outOfStockCount;
+        $commodityBatch = \App\WarehousesStorageCommodity::whereIn('commodity_id', $commodityIds)->whereNull('released_at')->get();
+        foreach ($commodityBatch as $key => $item) {
+            if ($key == 0) {
+                $this->line($this->getHeader());
             }
-            $outOfStockCount = 0;
 
-            $res = [];
-            $list = [$barcode, $sku, $userId, $declareChineseName, $declareEnglishName, $inStockCount, $sortingCount, $outOfStockCount, $rackCount, $rackContainer, $stackCount, $stackContainer];
-            foreach ($list as $v) {
-                $res[] = str_replace([" ", "　", "\t", "\n", "\r", ","], [" ", " ", " ", " ", " ", " "], $v);
+            $commodity = \App\Commodity::find($item->commodity_id);
+
+            $out = [
+                $item->id,
+                $item->container_id,
+                $item->warehouse_id,
+                $item->mounted_count,
+                $item->commodity_id,
+                $commodity->SKU,
+                $commodity->barCode,
+                $item->user_id,
+            ];
+
+            if ($this->option('agestart') != -1) {
+                $agestart = $this->option('agestart');
+                $putOnDays = $item->putOnDays();
+
+                // 低于最小库龄的库存跳过
+                if ($putOnDays <= $agestart) {
+                    continue;
+                }
+
+                $out[] = $putOnDays;
             }
-            $this->line(implode(",", $res));
+
+            $this->line(implode(',', $out));
         }
     }
 }

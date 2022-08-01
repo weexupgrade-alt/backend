@@ -49,27 +49,15 @@
         }
       ],
       [
-        'title' => '流通区数量',
+        'title' => '库存数量',
         'render' => function($item) use($warehouseId) {
-            return $item->rackCountByWarehouse($warehouseId);
+            return $item->totalCountByWarehouse($warehouseId);
         }
       ],
       [
-        'title' => '流通区位置',
+        'title' => '库存位置',
         'render' => function($item) use($warehouseId) {
-            return $item->rackContainerIdByWarehouse($warehouseId) ?? '无';
-        }
-      ],
-      [
-        'title' => '密集区数量',
-        'render' => function($item) use($warehouseId) {
-            return $item->stackCountByWarehouse($warehouseId);
-        }
-      ],
-      [
-        'title' => '密集区位置',
-        'render' => function($item) use($warehouseId) {
-            return $item->stackContainerIdByWarehouse($warehouseId);
+          return $item->storageByWarehouse($warehouseId) ? $item->storageByWarehouse($warehouseId)->container_id  : __('无');
         }
       ],
     ]

@@ -35,7 +35,7 @@ class OutboundOrderManager extends ChargeManager
         if ($this->chargeable->isUserDefinedChannelOrder()) {
             $priceTable = $this->chargeable->getRawOriginal('price_table');
 
-            if (!$priceTable) {
+            if ($this->chargeable->hasScanOrderAt() && !$priceTable) {
                 throw new ChargeException("Undefined price table of PAC_SS.");
             }
 
@@ -80,6 +80,7 @@ class OutboundOrderManager extends ChargeManager
         $this->meta['charged_meta'] = $channel->getChargeable();
 
         // 基础价格是单价，则基础价格要乘以订单重量
+        // TODO 2022-04-24 是否要考虑体积重？此处是以实重为准
         if ($channel->getAttribute('use_price_unit')) {
             $priceTableUnit = $channel->getAttribute('price_table_weight_unit', 'g');
             $shippingCharge *= (new WeightConverter($this->chargeable->weight, 'g'))->getWeightInUnit($priceTableUnit);
@@ -136,7 +137,7 @@ class OutboundOrderManager extends ChargeManager
         $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
         $channel = $this->chargeable->getShippingChannel();
 
-        $charge = $channel->getExtraPrice($this->chargeable);
+        $charge = $channel->getExtraPriceWithRemote($this->chargeable);
 
         return new ChargeItem($chargeName, $charge);
     }

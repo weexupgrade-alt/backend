@@ -10,16 +10,68 @@ return [
         'api' => 'ups',
         'api_params' => [
             'Service' => [
-                'Code' => '03'
+                'Code' => '03',
+                'ReturnLabelType' => 'RETURN_ORDER',
             ],
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+                $priceList = [0];
+
+                $lengthArr = [$length, $width, $height];
+                rsort($lengthArr);
+
+                $calcLength = $length + ($width + $height) * 2;
+
+                $overlength = $calcLength > 330 && $calcLength <= 419;
+                $overlength2 = $calcLength > 267 && $calcLength <= 330;
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+
+                $calcWeight = max($weight, $overlengthWeight);
+                $overWeight = $calcWeight > 50;
+
+                // 超长超重附加费；虽然和重量没关系，但就叫这个名字；
+                if ($overlength || $lengthArr[0] > 243) {
+                    $priceList[] = 120;
+                }
+
+                // 超长附加费
+                if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
+                    $priceList[] = 13.5;
+                }
+
+                // 超重附加费
+                if ($overWeight) {
+                    $priceList[] = 18.5;
+                }
+
+                $price = max($priceList);
+
+                if ($withOverResults) {
+                    return [
+                        "extra_price" => $price,
+                        "over_long_weight" => $overlengthWeight,
+                        "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                        "over_weight" => $overWeight,
+                        "meta" => [
+                            'weight' => $weight,
+                            'calc_weight' => $calcWeight,
+                            'length' => $length,
+                            'width' => $width,
+                            'height' => $height,
+                            'calc_length' => $calcLength,
+                        ],
+                    ];
+                }
+
+                return $price;
+            },
             'sigconPrice' => 5.5,
             'requiredMeta' => ['service'],
         ],
         'vol_weight_parameter' => 6000,
         'zone_table' => 'ups_ground',
-        // 'remote_zone_table' => 'ups_ground',
         'use_warehouse_zone' => 'true',
         // 'use_remote_zone' => 'true',
+        // 'remote_zone_table' => 'ups_ground',
         'price_table' => 'ups_ground',
         'price_table_weight_unit' => 'g',
         'weight_limit' => '0-150',
@@ -28,6 +80,9 @@ return [
         'remote_extra_price' => [
             'zonea' => 4.5,
             'zoneb' => 5.5,
+            'mountainous' => 15,
+            'alaska' => 40,
+            'hawaii' => 15,
         ],
         'label_image_params' => [
             'rotate' => '90'
@@ -38,6 +93,77 @@ return [
         ],
         'tracking_url' => $trackingUrl,
         'outbound_channel' => true,
+        'return_channel' => true,
+    ],
+    'UPS_Mail_Innovations_Return' => [
+        'name' => 'UPS Mail Innovations Return',
+        'chinese_name' => '邮政退件渠道',
+        'english_name' => 'UPS Mail Innovations Return',
+        'api' => 'ups',
+        'api_params' => [
+            'Service' => [
+                'Code' => 'M7',
+                'ReturnLabelType' => 'SINGLE_MAIL_INNOVATIONS_RETURN',
+            ],
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+                $priceList = [0];
+
+                if (Helper::isAliUser($userId)) {
+                    $lengthArr = [$length, $width, $height];
+                    rsort($lengthArr);
+
+                    if ($lengthArr[0] >= 40 && $lengthArr[1] >= 40) {
+                        $priceList[] = 15;
+                    }
+
+                    if ($length >= 65 || $width >= 65 || $height >= 65) {
+                        $priceList[] = 15;
+                    }
+                } else {
+                    if ($length >= 50 || $width >= 50 || $height >= 50) {
+                        $priceList[] = 5;
+                    }
+
+                    if ($length >= 70 || $width >= 70 || $height >= 70) {
+                        $priceList[] = 15;
+                    }
+                }
+
+                $price = max($priceList);
+
+                if ($withOverResults) {
+                    return [
+                        "extra_price" => $price,
+                        "over_long" => $price > 0,
+                        "meta" => [
+                            'weight' => $weight,
+                            'length' => $length,
+                            'width' => $width,
+                            'height' => $height,
+                        ],
+                    ];
+                }
+
+                return $price;
+            },
+        ],
+        'vol_weight_parameter' => 10000,
+        'zone_table' => 'ups_mail_return',
+        'use_warehouse_zone' => 'true',
+        'use_remote_zone' => 'true',
+        'price_table' => 'ups_mail_return',
+        'price_table_weight_unit' => 'g',
+        'weight_limit' => '0-70',
+        'weight_limit_unit' => 'lb',
+        'label_image_params' => [
+            'rotate' => '90'
+        ],
+        'label_watermark_params' => [
+            'g' => 'sw',
+            'y' => '85'
+        ],
+        'tracking_url' => $trackingUrl,
+        'outbound_channel' => false,
         'return_channel' => true,
     ],
     // 'UPS_Express' => [

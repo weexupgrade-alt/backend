@@ -10,6 +10,7 @@
 Homestead.json
 Homestead.yaml
 .env
+.env.local
 .DS_Store
 /public/js/admin.*.js
 /public/js/app.*.js
@@ -25,6 +26,8 @@ Homestead.yaml
 /storage/clockwork/*
 /storage/*.json
 /storage/*.csv
+/local_docker/c-version.yml
+/local_docker/.env
 !/storage/labels/.gitkeeper
 /.sync
 /public/plugins/*

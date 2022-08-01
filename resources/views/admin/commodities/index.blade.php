@@ -122,7 +122,7 @@
                 $columns[] = [
                     'title' => '库存',
                     'render' => function ($item) use($warehouseId) {
-                        return $item->storageCountByWarehouseId($warehouseId);
+                        return $item->warehouseMountedCount($warehouseId);
                     }
                 ];
             }

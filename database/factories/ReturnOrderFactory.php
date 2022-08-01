@@ -1,0 +1,33 @@
+<?php
+
+use App\ReturnOrder;
+use App\User;
+use Faker\Generator as Faker;
+use Illuminate\Support\Carbon;
+
+/** @var \Illuminate\Database\Eloquent\Factory $factory */
+$factory->define(ReturnOrder::class, function (Faker $faker) {
+    return [
+        'orderId' => "R" . microtime(true),
+        'price_table' => null,
+        'label_image_url' => null,
+        'tracking_no' => $faker->word(),
+        'label_fetched' => $faker->boolean(),
+        'state' => "finished",
+        'shipping_channel_key' => "FedEx",
+        'ref_no' => $faker->word(),
+        'package_type' => 'package',
+        'remark' => $faker->word(),
+        'created_at' => Carbon::now(),
+        'updated_at' => Carbon::now(),
+        'dhl_packing_id' => $faker->word(),
+        'dhl_packing_request_id' => $faker->word(),
+        'dhl_packing_is_closeout' => $faker->boolean(),
+        'warehouse_id' => 1,
+        'source' => 'ali',
+        'extend_info' => [],
+        'user_id' => function () {
+            return factory(User::class)->create()->id;
+        },
+    ];
+});

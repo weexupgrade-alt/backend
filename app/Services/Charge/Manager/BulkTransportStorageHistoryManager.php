@@ -1,0 +1,215 @@
+<?php
+
+namespace App\Services\Charge\Manager;
+
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkStorageHistory;
+use App\BulkWarehouseStorage;
+use App\DimensionConverter;
+use App\Exceptions\ChargeException;
+use App\Helper;
+use App\Services\Charge\ChargeItem;
+use App\Services\Notify\Feishu;
+use App\Warehouse;
+use Carbon\Carbon;
+use Illuminate\Support\Str;
+
+class BulkTransportStorageHistoryManager extends ChargeManager
+{
+    private $busyTime = ['2022-10-01 00:00:00', '2023-03-31 23:59:59'];
+    private $chargeBusyPerBox = 0.1;
+
+    private $today;
+
+    // 执行扣费的周期(天)
+    private $costTerm = 1;
+    private $chargePerBox = 0.1;
+
+    private $containerId = null;
+    private $boxIds = [];
+    public  $newMessage = [];
+
+    public static function getAllChargeables()
+    {
+        $query = BulkStorageHistory::query()
+            ->where('next_paid_at', '<=', Carbon::now())
+            ->where(function ($query) {
+                $types = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+                return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
+            });
+
+        /*if ($getCount) {
+            return $query->count();
+        }*/
+
+        return $query->get();
+    }
+
+    public function __construct(BulkStorageHistory $currentStorage)
+    {
+        // 大宗储位，转运，按每箱固定N美金收费
+        $this->chargeable = $currentStorage;
+        $this->today = Carbon::now();
+
+        if ($this->isBoundSchedule()) return;
+
+        $this->busyTime = [
+            Carbon::parse($this->busyTime[0]),
+            Carbon::parse($this->busyTime[1]),
+        ];
+
+        $this->containerId = $currentStorage->container_id;
+        $this->boxIds = BulkStorageBox::where('container_id', $this->containerId)->pluck('id');
+
+        if (!$this->chargeable->isTransport()) {
+            throw new ChargeException("Bulk storage charge of box must be from transport container.");
+        }
+    }
+
+    private function lastPaidAt()
+    {
+        $scheduleDate = $this->scheduleService->getScheduleDate();
+        return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
+    }
+
+    private function nextPaidAt()
+    {
+        return $this->lastPaidAt()->addDays($this->costTerm);
+    }
+
+    private function refreshPaidAt()
+    {
+        $this->chargeable->last_executed_at = $this->today;
+        $this->chargeable->last_paid_at = $this->lastPaidAt();
+        $this->chargeable->next_paid_at = $this->nextPaidAt();
+        $this->chargeable->save();
+    }
+
+    private function getWarehouseCode()
+    {
+        $warehouse = Warehouse::singleton($this->meta['warehouse_id']);
+        return $warehouse->code;
+    }
+
+    public function chargeItemsPeriodically()
+    {
+        return collect([
+            $this->getStorageCharge(),
+            $this->extraCharge(),
+        ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function executeChargePeriodically()
+    {
+        $meta = $this->priceTable();
+        $totalPrice = $this->totalPrice();
+        if (count($this->newMessage) > 0) {
+            $message = implode(";", array_unique($this->newMessage));
+        } else {
+            $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
+        }
+
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
+    }
+
+    protected function _doChargeBefore()
+    {
+        $this->refreshPaidAt();
+    }
+
+    public function getStorageCharge()
+    {
+        $lastExecuted = $this->chargeable->last_executed_at;
+        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
+            throw new ChargeException("last_paid_at was executed in 12 hours.");
+        }
+
+        $releasedAt = $this->chargeable->released_at;
+        if ($releasedAt) {
+            throw new ChargeException("released_at bulk storage found..");
+        }
+
+        // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+
+        // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加 costTerm 天，到下次扣费周期的开始日期结束
+        $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
+        $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
+
+        $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {
+            return $item->mounted_count >= 0;
+        })->sum("mounted_count");
+
+        if (count($this->boxIds) > 0 && $totalMountedCount <= 0) {
+            throw new ChargeException("bulk storage has box and item total mounted count is 0");
+        }
+
+        // 查询当前在占据的储位下依然存放的箱子tracking；因为是转运储位，其tracking应必然包含头程号；
+        $warehouseEntryId = null;
+        $currentBoxesCollect = BulkStorageBox::where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
+        if ($currentBoxesCollect->count() == 1) {
+            $first = $currentBoxesCollect->first();
+            if (starts_with($first, 'bulk_warehouse_entry-BA')) {
+                $warehouseEntryId = substr($first, 21);
+            }
+        }
+
+        // 转运大宗储位，仓租按箱收取，即每箱固定N美金
+        // 暂定为一箱 0.1 美金
+        $charge = $this->chargePerBox * count($this->boxIds);
+
+        $logMeta = [
+            'last_executed_at' => $this->today,
+            'last_paid_at' => $this->lastPaidAt(),
+            'next_paid_at' => $this->nextPaidAt(),
+            'start_paid_at' => $startPaidAt,
+            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
+            'meta' => $this->meta,
+            'container_id' => $this->containerId,
+            'box_count' => count($this->boxIds),
+            'originPrice' => $this->chargePerBox,
+            'charge' => $charge,
+        ];
+        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
+
+        if ($warehouseEntryId) {
+            $warehouseEntryId = $warehouseEntryId . ', ';
+        } else {
+            \App\Services\Notify\Feishu::sendNotifyText('BulkWarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...');
+        }
+        $this->newMessage[] = "储位:{$this->chargeable->container->container_id}, 在{$this->getWarehouseCode()}, {$warehouseEntryId}数量:" . count($this->boxIds) . ", 仓租:{$charge}";
+
+        return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
+            'discount' => [
+                'value' => $this->chargeable->getStorageChargeDiscount(),
+                'operator' => "*"
+            ]
+        ], [], $logMeta);
+    }
+
+    /**
+     * 旺季附加费
+     *
+     * @return void
+     */
+    public function extraCharge()
+    {
+        if (!$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+            return null;
+        }
+
+        $charge = $this->chargeBusyPerBox * count($this->boxIds);
+        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
+
+        $this->newMessage[] =  "旺季附加费:{$charge}";
+        return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
+            'discount' => [
+                'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
+                'operator' => "*"
+            ]
+        ]);
+    }
+}
