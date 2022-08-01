@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
@@ -314,8 +315,10 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $storageBatch->put_at = Carbon::now();
                 $storageBatch->save();
 
+                /** @var BulkWarehouseBox $warehouseBox */
                 foreach ($warehouseBoxCollect as $warehouseBox) {
                     $warehouseBox->setMeta('storageBatch', $storageBatch);
+                    /** @var BulkWarehouseEntryManager $manager */
                     $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
                     $manager->setMeta([
                         "entry_no" => $this->entryId,

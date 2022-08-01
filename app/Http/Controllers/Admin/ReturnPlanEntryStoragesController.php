@@ -107,6 +107,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                     throw new LogicException('The storage box is occupied by an order. ID:' . $box->id);
                 }
 
+                /** @var BulkWarehouseStorage $container */
                 $container = $box->container;
                 $warehouseId = $container->warehouse_id;
 
