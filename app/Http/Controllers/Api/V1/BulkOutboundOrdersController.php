@@ -200,6 +200,7 @@ class BulkOutboundOrdersController extends ApiController
         if ($type != BulkOutboundOrder::SOURCE_WAYFAIR) {
             return response()->json(['message' => '不支持的大宗订单类型'], 400);
         }
+        $orderSource = $type;
 
         if (!isset($erpName) || !isset($erpOrderId)) {
             return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
@@ -215,7 +216,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $type, &$res) {
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $orderSource, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->erp_name = $erpName;
@@ -227,7 +228,8 @@ class BulkOutboundOrdersController extends ApiController
 
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \Auth::user()->id;
-                $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+                $order->source = $orderSource;
+                $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL; //TODO SIM 这里要改成动态从source获取type
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
