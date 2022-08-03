@@ -229,7 +229,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \Auth::user()->id;
                 $order->source = $orderSource;
-                $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL; //TODO SIM 这里要改成动态从source获取type
+                $order->type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, $packingSlip);

@@ -61,13 +61,23 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const SOURCE_OVERSTOCK = 'overstock';
     const SOURCE_OTHER = 'other';
 
-    // 批量中转
-    const TYPE_TRANSFER = 'transfer';
-    // 三方面单（上传）
-    const TYPE_CUSTOMER_LABEL = 'customer_label';
-    // 三方面单（直连）
-    const TYPE_BILL_TO_THIRD = 'bill_to_third';
+    const TYPE_TRANSFER = 'transfer';               // 批量中转
+    const TYPE_CUSTOMER_LABEL = 'customer_label';   // 三方面单（上传）
+    const TYPE_BILL_TO_THIRD = 'bill_to_third';     // 三方面单（直连）
 
+    protected static $typeSourceMap = [
+        self::TYPE_TRANSFER => [
+            self::SOURCE_FBA,
+            self::SOURCE_OTHER,
+        ],
+        self::TYPE_CUSTOMER_LABEL => [
+            self::SOURCE_WAYFAIR,
+        ],
+        self::TYPE_BILL_TO_THIRD => [
+            self::SOURCE_HOMEDEPOT,
+            self::SOURCE_OVERSTOCK,
+        ],
+    ];
 
     const STATE_DRAFT = 'draft';
     const STATE_WAITING_FOR_SUB_BOX = 'waiting_for_sub_box';
@@ -99,6 +109,19 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return [
             static::STATE_FINISHED,
         ];
+    }
+
+    public static function sourceToType(string $source)
+    {
+        $type = null;
+        foreach (static::$typeSourceMap as $t => $v) {
+            if (in_array($source, $v)) {
+                $type = $t;
+                break;
+            }
+        }
+        if (is_null($type)) throw new \Exception('no such source defined int type map: '.$source);
+        return $type;
     }
 
     public function __construct(array $attributes = [])
