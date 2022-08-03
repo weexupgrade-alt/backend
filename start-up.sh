@@ -13,6 +13,7 @@ echo "start cron..."
 cron
 
 echo "start supervisord..."
+chmod a+x /var/www/webapp/bin/supervisord_0.6.3_linux_amd64
 /var/www/webapp/bin/supervisord_0.6.3_linux_amd64 -c /var/www/webapp/bin/laravel-worker.conf -d
 
 echo "start php-fpm..."
