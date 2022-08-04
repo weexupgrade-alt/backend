@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Home;
 use App\AccountChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPayGatewayService;
 use App\Services\Payment\JoinPayUniService;
 use GuzzleHttp\Client;
@@ -125,6 +126,7 @@ class OnlineChargeController extends Controller
         } catch (\Exception $exception) {
             $message = $exception->getMessage();
             \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+            NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message);
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
@@ -171,6 +173,7 @@ class OnlineChargeController extends Controller
             $message = $exception->getMessage();
             $data = $exception->getData();
             \Log::error('paypal exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
+            NotifyServer::sendError('paypalCallback exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
@@ -205,6 +208,7 @@ class OnlineChargeController extends Controller
                     'message' => '请求成功'
                 ]);
             } catch (ClientException $exception) {
+                NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage());
                 return response()->json(['message' => $exception->getMessage()], 400);
             }
         } else {
@@ -256,6 +260,7 @@ class OnlineChargeController extends Controller
         } catch (PayPalConnectionException $exception) {
             $data = $exception->getData();
             \Log::error('paypal exception: ' . $data);
+            NotifyServer::sendError('paypal exception: ' . $data);
             throw new LogicException('PayPalConnectionException ' . $exception->getMessage());
         }
     }
