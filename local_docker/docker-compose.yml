@@ -38,7 +38,7 @@ services:
       - frontend_public:/var/www/frontend/dist/src/public/dist
 
   dispatch:
-    image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:latest
+    image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:master
     depends_on:
       - redis
       - backend
