@@ -367,6 +367,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('bulk-outbound-orders/{id}/print-pick-list', 'BulkOutboundOrdersController@printPickList')->name('admin.bulk-outbound-orders.print-pick-list');
     Route::get('bulk-outbound-orders/{id}/print-subbox-list', 'BulkOutboundOrdersController@printSubBoxList')->name('admin.bulk-outbound-orders.print-subbox-list');
 
+    // 大宗订单 扫描出库
+    Route::get('bulk-scan-order/search', 'BulkScanOrderController@search')->name('admin.bulk-scan-order.search');
+    Route::patch('bulk-scan-order/{id}/charge', 'BulkScanOrderController@charge')->name('admin.bulk-scan-order.charge');
+
     // 大宗订单 特殊费用
     Route::get('bulk-outbound-orders/{id}/create-addtion-price', 'BulkOutboundOrdersController@createAddtionPrice')->name('admin.bulk-outbound-orders.create-addtion-price');
     Route::patch('bulk-outbound-orders/{id}/store-addtion-price', 'BulkOutboundOrdersController@storeAddtionPrice')->name('admin.bulk-outbound-orders.store-addtion-price');

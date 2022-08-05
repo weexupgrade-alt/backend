@@ -95,6 +95,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ];
     }
 
+    public static function typesForScan()
+    {
+        return [
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+        ];
+    }
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -738,6 +747,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $delivery = $deliveries[0];
 
         $boxes = $delivery['boxes'];
+        if (count($boxes) > 1) throw new LogicException('该订单类型只能创建一个箱子。');
         $formData = $delivery['formData'];
 
         $channel = $formData['shipping_channel_key'];
@@ -824,6 +834,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function createWayfairOrderFromData($boxes, $packingSlipB64 = null, $deliveryData = [])
     {
+        if (count($boxes) > 1) throw new LogicException('该订单类型只能创建一个箱子。');
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery();
         if (!empty($deliveryData)) {
@@ -915,6 +926,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function createOrderFromData($data, $isTransport = false)
     {
+        if (in_array($this->type, static::typesForScan())) {
+            if (count($data) > 1 || count($data['boxes']) > 1) {
+                throw new LogicException('该订单类型只能创建一个箱子。');
+            }
+        }
         foreach ($data as $index => $deliveryData) {
             if (!isset($deliveryData['formData'])) {
                 throw new LogicException(__("exceptions.delivery-shipto-error", [
@@ -2192,6 +2208,32 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $box->holdOrder($this->id);
             }
         }
+    }
+
+    /**
+     * 历史订单：如果一个订单有多个box，其中有tracking不相同的box。
+     * 对于这种订单就不能够扫描发货，保留在订单列表中发货和确认发货的按钮，告诉host按以前的操作来发货。
+     */
+    public function scanTypeButIgnore($boxes = null)
+    {
+        $ret = false;
+        if (in_array($this->type, static::typesForScan())
+            && $this->state === static::STATE_WAITING_FOR_SHIP) {
+            $trackings = [];
+            $hasNull = 0;
+            if (is_null($boxes)) $boxes = $this->boxes;
+            foreach ($boxes as $box) {
+                if (!is_null($box->tracking_no)) {
+                    $trackings[$box->tracking_no] = 1;
+                } else {
+                    $hasNull = 1;
+                }
+            }
+            if ((count($trackings) + $hasNull) > 1) {
+                $ret = true;
+            }
+        }
+        return $ret;
     }
 
     public static function boot()
