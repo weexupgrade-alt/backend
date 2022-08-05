@@ -48,6 +48,6 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('outbound-order-deliveries.batch-upload-tracking');
     Route::resource('outbound-order-deliveries', 'OutboundOrderDeliveriesController');
 
-    Route::resource('outbound-order-delivery-boxes', 'OutboundOrderDeliveryBoxesController');
     Route::patch('outbound-order-delivery-boxes/batch-labels', 'OutboundOrderDeliveryBoxesController@batchLabels')->name('outbound-order-delivery-boxes.batch-labels');
+    Route::resource('outbound-order-delivery-boxes', 'OutboundOrderDeliveryBoxesController');
 });

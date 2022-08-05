@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Bulk;
 
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
 use App\Helper;
 use Illuminate\Http\Request;
 
@@ -60,8 +61,10 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 
     public function batchLabels(Request $request) {
         $labels = $request->json('labels');
+        if (empty($labels) || !is_array($labels)) throw new LogicException('上传内容错误');
         $user = \Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
+        //$orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL, 'wayfair']; //TODO SIM 仅测试用
 
         $fails = [];
         $succeeds = [];
@@ -75,23 +78,20 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 
             try {
                 $matchedBoxes = BulkOutboundOrderDeliveryBox::query()
-                    ->leftJoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
-                    ->leftJoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
-                    ->where('bulk_outbound_order_delivery_boxes.tracking_no', $_tracking)
-                    ->where('bulk_outbound_orders.user_id', $user->id)
-                    ->whereIn('bulk_outbound_orders.type', $orderTypes)
-                    ->whereNull('bulk_outbound_orders.deleted_at')
-                    ->get();
-                /*$matchedBoxes = BulkOutboundOrderDeliveryBox::query()
                     ->where('tracking_no', $_tracking)
-                    ->whereHas('delivery.order', function ($query) {
-                        $query->where('user_id', \Auth::user()->id)
-                            ->where('type', BulkOutboundOrder::TYPE_CUSTOMER_LABEL);
-                    })->get();*/
+                    ->whereHas('delivery.order', function ($query) use ($user, $orderTypes) {
+                        $query->where('user_id', $user->id)
+                            ->whereIn('type', $orderTypes);
+                    })->get();
                 if ($matchedBoxes->count() > 1) {
+                    $_errMsg = '匹配到了您多条订单: ';
+                    foreach ($matchedBoxes as $_box) {
+                        $_errMsg .= $_box->delivery->order->orderId . ', ';
+                    }
+                    $_errMsg = rtrim(rtrim($_errMsg), ',');
                     $fails[] = [
                         'tracking' => $_tracking,
-                        'error' => '匹配到了多条订单：', //TODO  显示是哪些订单
+                        'error' => $_errMsg,
                     ];
                     continue;
                 }
@@ -104,14 +104,28 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                 }
 
                 $matchedBox = $matchedBoxes->first();
-
-                //TODO 判断订单状态是否合适等。
-
-                //TODO 问前端看看是否由前端来上传
-                if (!isset($v['label_image_url']) || empty($v['label_image_url'])) { //TODO 看看label_image_url是否还有格式要求
+                $_order = $matchedBox->delivery->order;
+                //判断订单状态是否合适等。
+                if ($_order->status === BulkOutboundOrder::STATE_FINISHED) {
                     $fails[] = [
                         'tracking' => $_tracking,
-                        'error' => 'Label未上传成功',
+                        'error' => '订单当前状态已无法上传Label',
+                    ];
+                    continue;
+                }
+
+                //TODO SIM 问前端看看是否由前端来上传
+                if (!isset($v['label_image_url']) || empty($v['label_image_url'])) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => 'Label文件未上传成功',
+                    ];
+                    continue;
+                }
+                if (!starts_with($v['label_image_url'], 'label-of')) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => 'Label文件上传出错: url format wrong.',
                     ];
                     continue;
                 }
@@ -120,7 +134,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                 $matchedBox->save();
                 $succeeds[] = [
                     'tracking' => $_tracking,
-                    'orderId' => '',  //TODO
+                    'orderId' => $_order->orderId,
                     'box_id' => $matchedBox->id,
                 ];
                 // }}}
