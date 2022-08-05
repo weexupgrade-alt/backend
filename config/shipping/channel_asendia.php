@@ -12,8 +12,8 @@ return [
             'ProductCode' => 'A123'
         ],
         'international_channel' => true,
-        'weight_limit' => '0-29.7',
-        'weight_limit_unit' => 'kg',
+        'weight_limit' => '0-29700',
+        'weight_limit_unit' => 'g',
         'length_limit' => '<78.5',
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<137',
