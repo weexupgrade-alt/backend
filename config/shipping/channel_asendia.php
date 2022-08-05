@@ -20,7 +20,7 @@ return [
         'dimension_limit_unit' => 'cm',
         'zone_table' => 'asendia_e_paq_zone',
         'price_table' => 'asendia_e_paq_select',
-        'price_table_weight_unit' => 'kg',
+        'price_table_weight_unit' => 'g',
         'label_watermark_params' => [
             'fontsize' => 700,
             'g' => 'nw',
