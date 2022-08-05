@@ -1,9 +1,11 @@
 <?php
+namespace Database\Seeders;
 
 use App\Commodity;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * 本地开发填充基础数据
