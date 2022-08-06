@@ -90,6 +90,7 @@ class OnlineChargeController extends Controller
         }
 
         if ($sign != $hmac) {
+            NotifyServer::sendError('joinpayCallback sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
             return response('false');
         }
 
@@ -198,6 +199,7 @@ class OnlineChargeController extends Controller
                 $sign = JoinPayUniService::sign($params, false);
 
                 if ($sign != $hmac) {
+                    NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
                     // return response()->json(['message' => '签名验证失败，请重新提交'], 400);
                 }
 
