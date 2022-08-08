@@ -12,15 +12,15 @@ return [
             'ProductCode' => 'A123'
         ],
         'international_channel' => true,
-        'weight_limit' => '0-29.7',
-        'weight_limit_unit' => 'kg',
+        'weight_limit' => '0-29700',
+        'weight_limit_unit' => 'g',
         'length_limit' => '<78.5',
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<137',
         'dimension_limit_unit' => 'cm',
         'zone_table' => 'asendia_e_paq_zone',
         'price_table' => 'asendia_e_paq_select',
-        'price_table_weight_unit' => 'kg',
+        'price_table_weight_unit' => 'g',
         'label_watermark_params' => [
             'fontsize' => 700,
             'g' => 'nw',
