@@ -34,8 +34,8 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 
         $label = $request->input('label');
 
-        if ($label && !starts_with($label, 'label-of—pdfs/')) {
-            return $this->response([], 'Label url must starts with label-of—pdfs/', 422);
+        if ($label && !starts_with($label, 'label-of-pdfs/')) {
+            return $this->response([], 'Label url must starts with label-of-pdfs/', 422);
         }
 
         $tracking_no = $request->input('tracking_number');

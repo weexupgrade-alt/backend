@@ -65,7 +65,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const TYPE_TRANSFER = 'transfer';               // 批量中转
     const TYPE_CUSTOMER_LABEL = 'customer_label';   // 三方面单（上传）
     const TYPE_BILL_TO_THIRD = 'bill_to_third';     // 三方面单（直连）
-    const TYPE_VC = 'vc';     // VC
+    const TYPE_VC = 'vc';                           // VC
 
     protected static $typeSourceMap = [
         self::TYPE_TRANSFER => [
@@ -1890,16 +1890,17 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $errors = [];
             foreach ($this->deliveries as $index => $delivery) {
                 if (strlen($delivery->packing_slip_url) < 1) {
-                    //throw new LogicException('有箱唛仍未上传。');
-                    $errors[] = '发货信息' . ($index + 1);
+                    //$errors[] = '发货信息' . ($index + 1);
+                    $errors[] = '发货信息' . ($index + 1) . '未上传箱唛';
                 }
             }
             if (!empty($errors)) {
-                $msg = '以下箱唛未上传: ';
+                /*$msg = '以下箱唛未上传: ';
                 foreach ($errors as $e) {
                     $msg .= $e.', ';
                 }
-                $msg = rtrim(rtrim($msg), ',');
+                $msg = rtrim(rtrim($msg), ',');*/
+                $msg = join('; ', $errors);
                 throw new LogicException($msg);
             }
         }
