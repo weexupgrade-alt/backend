@@ -60,10 +60,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     const SOURCE_HOMEDEPOT = 'homedepot';
     const SOURCE_OVERSTOCK = 'overstock';
     const SOURCE_OTHER = 'other';
+    const SOURCE_VC = 'vc';
 
     const TYPE_TRANSFER = 'transfer';               // 批量中转
     const TYPE_CUSTOMER_LABEL = 'customer_label';   // 三方面单（上传）
     const TYPE_BILL_TO_THIRD = 'bill_to_third';     // 三方面单（直连）
+    const TYPE_VC = 'vc';     // VC
 
     protected static $typeSourceMap = [
         self::TYPE_TRANSFER => [
@@ -76,6 +78,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         self::TYPE_BILL_TO_THIRD => [
             self::SOURCE_HOMEDEPOT,
             self::SOURCE_OVERSTOCK,
+        ],
+        self::TYPE_VC => [
+            self::SOURCE_VC,
         ],
     ];
 
@@ -222,6 +227,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'to' => static::STATE_WAITING_FOR_TRACKING,
                 'before' => function () {
+                    $this->checkForcePackingSlip();
                     $this->calcBaseShippingCharge();
                 },
                 'after' => function () {
@@ -472,6 +478,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             static::TYPE_TRANSFER,
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
+            static::TYPE_VC,
         ];
     }
 
@@ -481,6 +488,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             ['type' => static::TYPE_TRANSFER, 'name' => '中转'],
             ['type' => static::TYPE_CUSTOMER_LABEL, 'name' => '客户自传'],
             ['type' => static::TYPE_BILL_TO_THIRD, 'name' => '第三方打单'],
+            ['type' => static::TYPE_VC, 'name' => 'VC'],
         ];
     }
 
@@ -1794,6 +1802,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
             static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
             static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
+            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
         ];
     }
 
@@ -1871,6 +1880,27 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 }
             } catch (LogicException $exception) {
                 throw new LogicException('发货信息' . ($index + 1) . $exception->getMessage());
+            }
+        }
+    }
+
+    public function checkForcePackingSlip()
+    {
+        if (static::TYPE_VC === $this->type) {
+            $errors = [];
+            foreach ($this->deliveries as $index => $delivery) {
+                if (strlen($delivery->packing_slip_url) < 1) {
+                    //throw new LogicException('有箱唛仍未上传。');
+                    $errors[] = '发货信息' . ($index + 1);
+                }
+            }
+            if (!empty($errors)) {
+                $msg = '以下箱唛未上传: ';
+                foreach ($errors as $e) {
+                    $msg .= $e.', ';
+                }
+                $msg = rtrim(rtrim($msg), ',');
+                throw new LogicException($msg);
             }
         }
     }

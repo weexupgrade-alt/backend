@@ -256,6 +256,10 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     public function isBillThirdParty()
     {
         if ($this->isUPSChannel()) {
+            if ($this->order->type == BulkOutboundOrder::TYPE_VC) {
+                return true;
+            }
+
             // FBA或Other 且订单来自AccountID支持的仓库
             $supportWarehouses = Ups::supportThirdPartyWarehouses();
             if (($this->order->type == BulkOutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
