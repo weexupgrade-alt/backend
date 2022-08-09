@@ -68,6 +68,7 @@ class WarehouseManager
             throw new InventoryException('找不到产品' . $commodityId);
         }
 
+        /** @var WarehousesStorage $container */
         $container = WarehousesStorage::where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'asc')

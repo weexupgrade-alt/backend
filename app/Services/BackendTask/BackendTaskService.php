@@ -17,7 +17,7 @@ abstract class BackendTaskService
 {
     public static $logFile = 'backend_task';
 
-    public static $maxTargetsNum = 3000;
+    public static $maxTargetsNum = 1000;
 
     protected static $types = [];
 
@@ -101,6 +101,13 @@ abstract class BackendTaskService
      * @throws \Exception
      */
     public static function makeNew(array $originTargets, $user, array $originParams = []) {
+        $isSubsequenceTask = false;
+        if (isset($originParams['isSubsequenceTask']) && true === $originParams['isSubsequenceTask']) {
+            $isSubsequenceTask = true; // 指定这是分割出来的跟随任务，只要第一任务成功，那么后续应该不受一些限制
+            Cache::lock(LockDefine::backendTaskUser($user))->forceRelease(); //把前一个锁解掉，真正的锁在后面
+            Helper::WriteLog(BackendTaskService::$logFile, 'isSubsequenceTask=true. count='.count($originTargets));
+        }
+
         // 基础快速验证
         if (!static::$type) throw new \Exception('can run only in concrete class.');
         if ($user->getMorphClass() !== static::$userType) {
@@ -116,33 +123,35 @@ abstract class BackendTaskService
 
         $service = new static();
 
-        Cache::lock(LockDefine::backendTaskUser($user), 30)->get(function() use($originTargets, $user, $originParams, $service) {
+        Cache::lock(LockDefine::backendTaskUser($user), 30)->get(function() use($originTargets, $user, $originParams, $service, $isSubsequenceTask) {
             $now = Carbon::now();
 
-            //{{{ 判断当前该用户是否已经有在运行中的同类型任务，如果有，则可能拒绝
-            //（ 如果是HOST，那么所有admin共用一个限制? [先这样限制] ）
-            $predecessorQ = BackendTask::query();
-            if (User::class === static::$userType) {
-                $predecessorQ->where('user_id', $user->id);
-            }
-            $predecessorQ->where('user_type', static::$userType);
-            //如果是有同组的操作存在，也一样禁止。例如：用户一般是选择“草稿”状态的订单来确认或废弃的，那么这两种跨页操作就不应该允许同时创建。
-            $exclusiveTypes = static::exclusiveTypes(static::$type);
-            if (!empty($exclusiveTypes)) {
-                $predecessorQ->whereIn('type', $exclusiveTypes);
-            } else {
-                $predecessorQ->where('type', static::$type);
-            }
-            $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
-                ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*3));
-            if ($predecessorQ->first()) {
-                if (AdminUser::class === static::$userType) {
-                    throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
-                }else {
-                    throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+            if (!$isSubsequenceTask) {
+                //{{{ 判断当前该用户是否已经有在运行中的同类型任务，如果有，则可能拒绝
+                //（ 如果是HOST，那么所有admin共用一个限制? [先这样限制] ）
+                $predecessorQ = BackendTask::query();
+                if (User::class === static::$userType) {
+                    $predecessorQ->where('user_id', $user->id);
                 }
+                $predecessorQ->where('user_type', static::$userType);
+                //如果是有同组的操作存在，也一样禁止。例如：用户一般是选择“草稿”状态的订单来确认或废弃的，那么这两种跨页操作就不应该允许同时创建。
+                $exclusiveTypes = static::exclusiveTypes(static::$type);
+                if (!empty($exclusiveTypes)) {
+                    $predecessorQ->whereIn('type', $exclusiveTypes);
+                } else {
+                    $predecessorQ->where('type', static::$type);
+                }
+                $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
+                    ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*3));
+                if ($predecessorQ->first()) {
+                    if (AdminUser::class === static::$userType) {
+                        throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
+                    }else {
+                        throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+                    }
+                }
+                //}}}
             }
-            //}}}
 
             Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: '.static::$type.'|'.$user->id.'|'.json_encode($originParams));
 
@@ -184,15 +193,20 @@ abstract class BackendTaskService
     {
     }
 
-    public function dispatch()
+    public function dispatch($specificQueue = null)
     {
-        //交替使用两个队列，防止堵死
-        $queue = 'backend_task';
-        $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
-        $queueSeq = Cache::get($queueCacheKey, 0);
-        if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
-            $queue = 'backend_task_second';
+        if (!is_null($specificQueue)) {
+            $queue = $specificQueue;
+        }else {
+            //交替使用两个队列，防止堵死
+            $queue = 'backend_task';
+            $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
+            $queueSeq = Cache::get($queueCacheKey, 0);
+            if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
+                $queue = 'backend_task_second';
+            }
         }
+
         Helper::writeLog(static::$logFile, 'Using queue:'.$queue);
 
         foreach ($this->model->targets as $targetId => $_v) {
@@ -208,7 +222,7 @@ abstract class BackendTaskService
             ];
             Cache::put($jobMarkKey, $jobMarkData, 3600*6);
         }
-        Cache::increment($queueCacheKey);
+        isset($queueCacheKey) && Cache::increment($queueCacheKey);
     }
 
     /**

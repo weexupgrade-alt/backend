@@ -138,7 +138,7 @@ class Transport2NotTransport extends Command
                 // 分配储位，特殊零星上架
                 $isTruck = FALSE; // 看这个怎么搞。因为是可能从多个储位合并过来统一上架的，那么怎么知道是否卡车？
                 if ($toSave) {
-                    SpecNewContainerScatPutAway::deal($userId, $_commodityId, $warehouseId, $addCount, $isTruck, $logMeta);
+//                    SpecNewContainerScatPutAway::deal($userId, $_commodityId, $warehouseId, $addCount, $isTruck, $logMeta);
                 }
             }
         });

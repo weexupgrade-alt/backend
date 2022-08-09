@@ -37,6 +37,7 @@ class BulkWarehouseManager
             // 大宗产品warehouse total mounted count数增减
             foreach ($this->bulkWarehouseBox->items() as $boxItem) {
                 $count = $boxItem['count'];
+                /** @var BulkCommodity $commodity */
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
                 list($beforeCount, $afterCount) = $commodity->addWarehouseMountedCount($count, $warehouseId);
 

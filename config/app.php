@@ -169,7 +169,7 @@ return [
         Collective\Html\HtmlServiceProvider::class,
         Maatwebsite\Excel\ExcelServiceProvider::class,
         Milon\Barcode\BarcodeServiceProvider::class,
-        MartinLindhe\VueInternationalizationGenerator\GeneratorProvider::class,
+//        MartinLindhe\VueInternationalizationGenerator\GeneratorProvider::class,
         Felixkiss\UniqueWithValidator\ServiceProvider::class,
         Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
 
@@ -240,5 +240,4 @@ return [
     ],
 
     'frontend_url' => env('FRONTEND_URL', ''),
-    'enable_telescope' => env('ENABLE_TELESCOPE', false),
 ];

@@ -50,10 +50,10 @@ class BulkCommodity extends Commodity implements Auditable
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
-        'weight' => 'required|numeric',
-        'length' => 'required|numeric',
-        'height' => 'required|numeric',
-        'width' => 'required|numeric',
+        'weight' => 'required|numeric|gt:0',
+        'length' => 'required|numeric|gt:0',
+        'height' => 'required|numeric|gt:0',
+        'width' => 'required|numeric|gt:0',
     ];
 
     protected static $miniPool = [];
@@ -380,6 +380,7 @@ class BulkCommodity extends Commodity implements Auditable
                     $box = $item->box;
                     $containerId = $box->container_id;
                     $containerIds[] = $containerId;
+                    /** @var BulkWarehouseStorage $container */
                     $container = BulkWarehouseStorage::find($containerId);
                     $commodity = $item->commodity;
 

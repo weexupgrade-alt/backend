@@ -56,6 +56,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                     $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
 
                     if (isset($result['status']) && isset($result['status_time'])) {
+
                         DB::table('outbound_orders')->where('id',$order->id)->update([
                             'delivery_info' => $result['status'],
                             'delivered_time' => $result['status_time'],
@@ -75,6 +76,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             'channel' => $company,
                             'channel_key' => $order->shipping_channel_key,
                             'status' => $result['status'],
+                            'status_time' => $result['status_time']
                         ]);
 
                         $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";

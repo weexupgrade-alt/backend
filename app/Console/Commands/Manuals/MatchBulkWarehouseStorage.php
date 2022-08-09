@@ -85,6 +85,7 @@ class MatchBulkWarehouseStorage extends Command
                         $box = $item->box;
                         $box->tryRelease();
 
+                        /** @var BulkWarehouseStorage $container */
                         $container = BulkWarehouseStorage::find($box->container_id);
                         $container->tryRelease();
                     }

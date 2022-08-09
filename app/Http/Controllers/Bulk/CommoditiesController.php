@@ -112,7 +112,7 @@ class CommoditiesController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $user = Auth::user();
-        $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
+        $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId)->where('user_id', $user->id);
 
         if ($queryCommodityName) {
@@ -140,6 +140,10 @@ class CommoditiesController extends BaseController
 
                 $log['count'] = $log->add_quantity > 0 ?  $log->add_quantity : $log->deduce_quantity;
                 switch ($log->change_method) {
+                    case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY :
+                        $name = $log['add_quantity'] > 0 ? '零星上架' : '零星下架';
+                        $log['type'] =  $isChinese ?  $name : 'BULK SCATTER PUTAWAY';
+                        break;
                     case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
                         $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
                         break;
@@ -181,6 +185,7 @@ class CommoditiesController extends BaseController
 
     public function discard(Request $request, $id)
     {
+        /** @var BulkCommodity $commodity */
         $commodity = BulkCommodity::find($id);
         $count = $request->get('count', 0);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
