@@ -43,15 +43,10 @@ class MatchBulkOutboundOrderWatermark extends Command
     {
         Helper::writeLog('bulk_outbound_orders_watermark', 'started........');
 
-        // TODO 2022-02-10 过渡阶段，历史订单中还在使用wayfair/homedepot/overstock作为订单类型
-        $types = array_merge([
-            \App\BulkOutboundOrder::SOURCE_WAYFAIR,
-            \App\BulkOutboundOrder::SOURCE_HOMEDEPOT,
-            \App\BulkOutboundOrder::SOURCE_OVERSTOCK,
-        ], [
+        $types = [
             \App\BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-        ]);
+        ];
 
         $query = \App\BulkOutboundOrder::whereIn('type', $types)
             ->where('state', 'waiting_for_ship');

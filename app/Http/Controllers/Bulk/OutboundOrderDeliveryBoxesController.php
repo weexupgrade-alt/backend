@@ -64,7 +64,6 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         if (empty($labels) || !is_array($labels)) throw new LogicException('上传内容错误');
         $user = \Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
-        //$orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL, 'wayfair']; //TODO SIM 仅测试用
 
         $fails = [];
         $succeeds = [];
@@ -114,7 +113,6 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                     continue;
                 }
 
-                //TODO SIM 问前端看看是否由前端来上传
                 if (!isset($v['label_image_url']) || empty($v['label_image_url'])) {
                     $fails[] = [
                         'tracking' => $_tracking,

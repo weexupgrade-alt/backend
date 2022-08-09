@@ -1744,7 +1744,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         }
 
-        if ($this->source == static::SOURCE_WAYFAIR) {
+        if ($this->source == static::SOURCE_WAYFAIR) { //TODO SIM 这个怎么整？除了API创建的订单，其它渠道创建订单都不知道是wayfair
             $accessData = config('services.wayfair');
 
             if (!isset($accessData[$this->user_id])) {
