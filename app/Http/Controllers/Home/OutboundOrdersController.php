@@ -153,7 +153,11 @@ class OutboundOrdersController extends BaseController
 
         if ($SKU) {
             $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {
-                $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+                $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
+                if($commodities->isNotEmpty()) {
+                    $commodityIds = $commodities->pluck("id");
+                    $query->whereIn("commodity_id", $commodityIds);
+                }
             });
         }
 
