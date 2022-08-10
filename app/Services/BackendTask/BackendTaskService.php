@@ -19,6 +19,8 @@ abstract class BackendTaskService
 
     public static $maxTargetsNum = 1000;
 
+    public static $maxRunTime = 3600*3; // 超时时长
+
     protected static $types = [];
 
     protected static $type;
@@ -220,7 +222,7 @@ abstract class BackendTaskService
                 'targetId' => $targetId,
                 'lastTaskId' => $this->model->taskId,
             ];
-            Cache::put($jobMarkKey, $jobMarkData, 3600*6);
+            Cache::put($jobMarkKey, $jobMarkData, static::$maxRunTime+600);
         }
         isset($queueCacheKey) && Cache::increment($queueCacheKey);
     }
@@ -284,7 +286,12 @@ abstract class BackendTaskService
             $this->model->succeed_num += $succeedPlusNum;
 
             $this->forwardProgress($targetId);
-            $this->model->save();
+
+            if (Cache::has(LockDefine::backendTaskEnded($this->model->id))) {
+                Helper::WriteLog(BackendTaskService::$logFile, 'Process job NotUpdated by lock: '.$this->model->id.'|'.$targetId.'|'.json_encode($target));
+            } else {
+                $this->model->save();
+            }
         });
 
         return true;
@@ -331,6 +338,11 @@ abstract class BackendTaskService
 
     public function dealFailedJobs($targetId, \Throwable $exception)
     {
+        if (Cache::has(LockDefine::backendTaskEnded($this->model->id))) {
+            Helper::WriteLog(BackendTaskService::$logFile, 'Process job NotFailed by lock: '.$this->model->id.'|'.$targetId.'|'.$exception->getMessage());
+            return;
+        }
+
         $target = $this->model->targets[$targetId];
         if (BackendTask::TARGET_STATUS_ENDED == $target['status']) {
             return;
@@ -353,6 +365,36 @@ abstract class BackendTaskService
         $this->forwardProgress($targetId);
 
         $this->model->save();
+    }
+
+    public function endAllByTimeout()
+    {
+        $now = Carbon::now();
+        $newTargets = $this->model->targets;
+        $newFailedIds = $this->model->failed_ids;
+        foreach ($newTargets as $_targetId => &$_target) {
+            if ($_target['status'] === BackendTask::TARGET_STATUS_FAILED
+                || $_target['status'] === BackendTask::TARGET_STATUS_ENDED) {
+                continue;
+            }
+            $_target['status'] = BackendTask::TARGET_STATUS_FAILED;
+            $_target['error'] = '超时终止';
+            $_target['errLine'] = 0;
+            $newFailedIds[$_targetId] = 1;
+            //把执行中的标记给去除
+            $markKey = static::jobMarkKey(static::$targetType, $_targetId);
+            Cache::forget($markKey);
+        }
+
+        $this->model->targets = $newTargets;
+        $this->model->failed_ids = $newFailedIds;
+        $this->model->progress_current = $this->model->progress_total;
+        $this->model->status = BackendTask::STATUS_ENDED;
+        $this->model->ended_at = $now;
+        if (is_null($this->model->started_at))  $this->model->started_at = $now;
+        $this->model->save();
+
+        Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout succeed:'.$this->model->id);
     }
 
     public function getTotalTargetNum()

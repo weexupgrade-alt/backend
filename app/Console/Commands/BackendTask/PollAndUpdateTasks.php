@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Console\Commands\BackendTask;
+
+use App\BackendTask;
+use App\Helper;
+use App\Services\BackendTask\BackendTaskService;
+use App\Services\Lock\LockDefine;
+use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
+
+class PollAndUpdateTasks extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'backendTask:PollAndUpdateTasks';
+
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '定时轮询和更新异步任务';
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     * @throws
+     * @return mixed
+     */
+    public function handle()
+    {
+        $now = Carbon::now();
+
+        // 超时强制结束
+        $timeoutPoint = Carbon::parse($now)->subSeconds(BackendTaskService::$maxRunTime);
+        $shouldEndTasks = BackendTask::query()
+            ->where('status', '!=', BackendTask::STATUS_ENDED)
+            ->where('created_at', '<', $timeoutPoint)
+            ->limit(50)
+            ->pluck('id');
+
+        foreach ($shouldEndTasks as $_taskId) {
+            $lockKey = LockDefine::backendTaskEnded($_taskId);
+            try {
+                Cache::put($lockKey, 1, 240); //自己用cache来上锁
+                \DB::transaction(function() use ($_taskId) {
+                    $service = BackendTaskService::makeFromExisted($_taskId);
+                    $service->endAllByTimeout();
+                });
+                Cache::put($lockKey, 1, 3600*3); // 锁n个小时不释放。
+            }catch (\Exception $e) {
+                Cache::forget($lockKey);
+                Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout error:'.Helper::exceptionSimpleMsg($e));
+            }
+        }
+
+        //TODO 对很久以前的任务物理删除
+    }
+ }
