@@ -222,7 +222,7 @@ abstract class BackendTaskService
                 'targetId' => $targetId,
                 'lastTaskId' => $this->model->taskId,
             ];
-            Cache::put($jobMarkKey, $jobMarkData, static::$maxRunTime+600);
+            Cache::put($jobMarkKey, $jobMarkData, static::$maxRunTime+900);
         }
         isset($queueCacheKey) && Cache::increment($queueCacheKey);
     }
@@ -378,7 +378,7 @@ abstract class BackendTaskService
                 continue;
             }
             $_target['status'] = BackendTask::TARGET_STATUS_FAILED;
-            $_target['error'] = '超时终止';
+            $_target['error'] = '任务超时终止';
             $_target['errLine'] = 0;
             $newFailedIds[$_targetId] = 1;
             //把执行中的标记给去除

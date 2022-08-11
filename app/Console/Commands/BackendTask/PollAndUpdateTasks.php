@@ -54,6 +54,7 @@ class PollAndUpdateTasks extends Command
             ->limit(50)
             ->pluck('id');
 
+        Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout query:'.json_encode($shouldEndTasks->toArray()));
         foreach ($shouldEndTasks as $_taskId) {
             $lockKey = LockDefine::backendTaskEnded($_taskId);
             try {
