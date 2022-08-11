@@ -20,9 +20,6 @@ use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
 class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
-    private $order = null;
-    private $delivery = null;
-    private $box = null;
     private $rowsCount = 0;
 
     public function __construct()
@@ -62,27 +59,25 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
 
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
-        if (!$this->order) {
-            $modelName = $this->newOrder();
-            $order = new $modelName();
-            $warehouse = Warehouse::byCode($row['warehouse_id']);
-            if (!$warehouse) throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
-            $order->warehouse_id = $warehouse->id;
-            $order->user_id = \Auth::user()->id;
-            $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
-            $order->save();
-            $this->order = $order;
+        $modelName = $this->newOrder();
+        $order = new $modelName();
+        $warehouse = Warehouse::byCode($row['warehouse_id']);
+        if (!$warehouse) throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+        $order->warehouse_id = $warehouse->id;
+        $order->user_id = \Auth::user()->id;
+        $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
+        $order->save();
 
-            $this->delivery = new BulkOutboundOrderDelivery();
-            $order->deliveries()->save($this->delivery);
-        }
+        $delivery = new BulkOutboundOrderDelivery();
+        $order->deliveries()->save($delivery);
 
-        if (!empty($row['tracking_no'])) {
-            $this->box = new BulkOutboundOrderDeliveryBox();
-            $this->box->type = 'box';
-            $this->box->tracking_no = $row['tracking_no'];
-            $this->delivery->boxes()->save($this->box);
+        if (empty($row['tracking_no'])) {
+            throw new LogicException("Line: $rowIndex 运单号不能为空, 请检查后重新上传");
         }
+        $box = new BulkOutboundOrderDeliveryBox();
+        $box->type = 'box';
+        $box->tracking_no = $row['tracking_no'];
+        $delivery->boxes()->save($box);
 
         $commodity = $this->commodityQuery()
             ->withoutDisabled()
@@ -103,12 +98,12 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
             'commodity_id' => $commodity->id,
             'count' => $row['count']
         ]);
-        $this->delivery->items()->save($deliveryItem);
+        $delivery->items()->save($deliveryItem);
 
         $boxItem = new BulkOutboundOrderDeliveryBoxItem();
         $boxItem->commodity_id = $commodity->id;
         $boxItem->count = $row['count'];
-        $this->box->items()->save($boxItem);
+        $box->items()->save($boxItem);
     }
 
     public function getRowCount(): int

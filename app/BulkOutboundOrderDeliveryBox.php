@@ -41,7 +41,8 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                     throw new LogicException('该订单类型只能创建一个箱子。');
                 }
                 if (!is_null($model->tracking_no)) {
-                    $trackingExBoxes = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
+                    $trackingExBoxes = BulkOutboundOrderDeliveryBox::dontCache()
+                        ->where('tracking_no', $model->tracking_no)
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
                         $errMsg = 'Tracking '.$model->tracking_no.' 已存在于以下订单: ';
