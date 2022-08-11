@@ -112,6 +112,7 @@ class Kernel extends ConsoleKernel
 
         // 用户相关
         SendVerifyEmail::class,
+        Commands\User\ChangeContactInfo::class,
 
         // 手动执行
         EmptyUserData::class,
