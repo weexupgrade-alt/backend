@@ -42,44 +42,7 @@ class ChangeContactInfo extends Command
      */
     public function handle()
     {
-        $data = [
-            [
-                'user_id' => 81009,
-                'email' => '222@test.com',
-                'mobile' => 22212345678,
-            ],
-            [
-                'user_id' => 81144,
-                'email' => '333@163.COM',
-                'mobile' => 11112345,
-            ],
-        ];
         /*$data = [
-            [
-                'user_id' => 81474,
-                'email' => 'LYNN_WEIMENGHUAN@163.COM',
-                'mobile' => 13349095605,
-            ],
-            [
-                'user_id' => 82683,
-                'email' => '766161424@qq.com',
-                'mobile' => 15255796811,
-            ],
-            [
-                'user_id' => 81054,
-                'email' => 'robin@dockcase.com',
-                'mobile' => 15243690087,
-            ],
-            [
-                'user_id' => 82327,
-                'email' => '1535029941@qq.com',
-                'mobile' => 15362428356,
-            ],
-            [
-                'user_id' => 82161,
-                'email' => '1341513958@qq.com',
-                'mobile' => 13790105662,
-            ],
             [
                 'user_id' => 82238,
                 'email' => '1076353906@qq.com',
