@@ -27,5 +27,7 @@ class UpdateCommoditiesSkuAndBarCodeIndex extends Migration
     {
         DB::statement('DROP INDEX IF EXISTS commodities_sku_index');
         DB::statement('DROP INDEX IF EXISTS commodities_barcode_index');
+        DB::statement('CREATE INDEX commodities_sku_index ON commodities  USING btree("SKU")');
+        DB::statement('CREATE INDEX commodities_barcode_index ON commodities  USING btree("barCode")');
     }
 }
