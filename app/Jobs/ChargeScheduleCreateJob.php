@@ -6,13 +6,12 @@ use App\ChargeSchedules;
 use App\Helper;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
-use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class ChargeScheduleCreateJob implements ShouldQueue
 {
@@ -38,7 +37,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
      * @var int
      */
     //因为每次创建计划，都是一大批的，所以要考虑下，重试太快会不会造成后面的堵塞。（但是也要考虑最迟能到多迟，因为数据一直在变。)
-    public $retryAfter = 120;
+    public $backoff = 120;
 
     protected $type;
 
@@ -55,6 +54,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
      */
     public function __construct($type, $chargeable, $scheduleSymbol, $requestDoCharge = false)
     {
+        Helper::setPostgresTimeout(1000000);
         $this->type = $type;
         if (is_subclass_of($chargeable, Model::class)) {
             $this->chargeable = $chargeable->withoutRelations();

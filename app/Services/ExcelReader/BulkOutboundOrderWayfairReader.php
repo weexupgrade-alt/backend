@@ -20,6 +20,7 @@ use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
 class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
+    private $order = null;
     private $delivery = null;
     private $box = null;
     private $rowsCount = 0;
@@ -35,16 +36,6 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
             ];
             return $map[$value] ?? null;
         });
-
-        $modelName = $this->newOrder();
-        $order = new $modelName();
-        $order->warehouse_id = BulkCommodity::currentWarehouse();
-        $order->user_id = \Auth::user()->id;
-        $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
-        $order->save();
-
-        $this->delivery = new BulkOutboundOrderDelivery();
-        $order->deliveries()->save($this->delivery);
     }
 
     public function newOrder()
@@ -69,10 +60,21 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
-        if ($rowIndex == 0) {
-            $order = $this->delivery->order;
-            $order->warehouse_id = $row['warehouse_id'];
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
+        if (!$this->order) {
+            $modelName = $this->newOrder();
+            $order = new $modelName();
+            $warehouse = Warehouse::byCode($row['warehouse_id']);
+            if (!$warehouse) throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+            $order->warehouse_id = $warehouse->id;
+            $order->user_id = \Auth::user()->id;
+            $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
             $order->save();
+            $this->order = $order;
+
+            $this->delivery = new BulkOutboundOrderDelivery();
+            $order->deliveries()->save($this->delivery);
         }
 
         if (!empty($row['tracking_no'])) {

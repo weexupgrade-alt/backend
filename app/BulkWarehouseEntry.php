@@ -2,11 +2,12 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
-use App\Traits\HasSnowflakePrimary;
-use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
@@ -128,7 +129,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             }
         }
 
-        \App\Helper::writeLog('debug', json_encode($tempBoxItemMap));
+        Helper::writeLog('debug', json_encode($tempBoxItemMap));
 
         foreach ($tempBoxItemMap as $boxItems) {
             $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, true, $isTransport);
@@ -278,6 +279,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
         Helper::uploadOss($filePath, $fileKey);
         $originUrl =  Helper::ossUrl($fileKey);
+
+        //清理临时文件
+        Helper::writeLog('rm_sort_image', $filePath);
+        @unlink($filePath);
+
         return  $originUrl;
     }
 
@@ -309,8 +315,10 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $storageBatch->put_at = Carbon::now();
                 $storageBatch->save();
 
+                /** @var BulkWarehouseBox $warehouseBox */
                 foreach ($warehouseBoxCollect as $warehouseBox) {
                     $warehouseBox->setMeta('storageBatch', $storageBatch);
+                    /** @var BulkWarehouseEntryManager $manager */
                     $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
                     $manager->setMeta([
                         "entry_no" => $this->entryId,

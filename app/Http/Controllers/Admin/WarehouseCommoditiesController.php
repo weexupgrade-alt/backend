@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Helper;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
@@ -123,19 +124,7 @@ class WarehouseCommoditiesController extends BaseController
             $viewSql =
             "(
                 SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null and container_id={$containerId} GROUP BY warehouse_id, commodity_id
-                union
-                select warehouse_entries.warehouse_id,warehouse_entry_box_items.commodity_id,0
-                        from warehouse_entry_box_items
-                                 left join warehouse_entry_boxes on warehouse_entry_boxes.id = warehouse_entry_box_items.box_id
-                                 left join warehouse_entries on warehouse_entries.id = warehouse_entry_boxes.entry_id
-                          and warehouse_entries.state = 'shipping'
-                          and warehouse_entries.deleted_at IS NULL
-                          and warehouse_entries.warehouse_id = {$warehouseId}
-                          and warehouse_entry_box_items.commodity_id not in(
-                            select distinct commodity_id from warehouses_storage_commodities where  warehouse_id={$warehouseId}
-                          )
-                        group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
-                ) as a";
+             ) as a";
         }
 
         $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  commodities b"
@@ -201,17 +190,12 @@ class WarehouseCommoditiesController extends BaseController
             $total = 0;
         }
 
-        // 计算 need_count
-        $need_counts = DB::select(
-            "select order_items.commodity_id,SUM(count) as need_count
-            from order_items
-                 left join outbound_orders on order_items.orderable_id = outbound_orders.id
-            where outbound_orders.deleted_at IS NULL
-                and order_items.orderable_type = 'App\OutboundOrder'
-                and outbound_orders.state != 'draft' and outbound_orders.state != 'finished'
-                and outbound_orders.warehouse_id = {$warehouseId}
-            group by order_items.commodity_id;");
-        $need_counts = array_column($need_counts, 'need_count', "commodity_id");
+        // 计算 need_count, sorting_count 即为当前占用数量
+        $need_counts = CommodityWarehouse::where('warehouse_id',$warehouseId)
+            ->whereIn('commodity_id',array_column($result,'id'))
+            ->get()->mapWithKeys(function($item){
+                return [$item->commodity_id => $item->sorting_count];
+            })->toArray();
 
         // 计算 shipping_count
         $shipping_counts = DB::select(

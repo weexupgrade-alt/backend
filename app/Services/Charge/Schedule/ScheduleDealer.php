@@ -12,6 +12,7 @@ class ScheduleDealer
 {
     public static function makeSchedules($type, $scheduleSymbol)
     {
+        Helper::closePostgresTimeout();
         $logHead = $type.'| makeSchedules ';
         Helper::WriteLog('charge_schedule', $logHead.' START'.'|'.$type.'|'.$scheduleSymbol);
         try {
@@ -64,7 +65,7 @@ class ScheduleDealer
     public static function setAllChargeablesCount($type, $symbol, $count)
     {
         $key = 'CHARGE_SCHEDULE_COUNT|'.$type.'|'.$symbol;
-        Cache::put($key, $count, 3600*3);
+        Cache::put($key, $count, 3600*3+1800);
     }
 
     public static function getAllChargeablesCount($type, $symbol, $default = null)

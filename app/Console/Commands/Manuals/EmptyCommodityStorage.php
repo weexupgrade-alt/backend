@@ -6,6 +6,7 @@ use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\User;
 use App\Warehouse;
+use App\Services\UserPanel\UserPanelService;
 
 class EmptyCommodityStorage extends Command
 {
@@ -14,7 +15,7 @@ class EmptyCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:commodity-storage {--warehouseid=0} {--save=0}';
+    protected $signature = 'empty:commodity-storage {--warehouseid=0} {--save=0} {--disableuser}';
 
     /**
      * The console command description.
@@ -41,7 +42,6 @@ class EmptyCommodityStorage extends Command
     public function handle()
     {
         $userIds = [];
-
 
         try {
             foreach ($userIds as $userId) {
@@ -70,6 +70,12 @@ class EmptyCommodityStorage extends Command
                             }
                         }
                     }
+                }
+
+                if ($this->option('disableuser')) {
+                    $service = new UserPanelService();
+                    $service->changeUserStatus($userId, 'disabled');
+                    $this->line('==> ' . $userId . ' user disabled...');
                 }
             }
         } finally {

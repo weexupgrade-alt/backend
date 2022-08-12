@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Home;
 use App\Commodity;
 use App\DirectOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
 use App\Models\OrderLogistics;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\ExcelReader\DirectOrderReader;
@@ -150,9 +152,15 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {
-                $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
-            });
+            $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
+            if($commodities->isNotEmpty()) {
+                $commodityIds = $commodities->pluck("id");
+                $orderItems = \App\OrderItem::query()->select(['orderable_id'])->whereIn("commodity_id", $commodityIds)->where("orderable_type", OutboundOrder::class)->get();
+                if($orderItems->isNotEmpty()) {
+                    $orderableIds = $orderItems->pluck("orderable_id");
+                    $ordersQuery->whereIn("id", $orderableIds);
+                }
+            }
         }
 
         if ($queryShopName) {
@@ -296,8 +304,74 @@ class OutboundOrdersController extends BaseController
         }else {
             //只选择草稿状态的订单
             $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
-            return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersConfirm::class);
+            return $this->_spreadBatchConfirm($request, BTaskOutboundOrdersConfirm::class);
         }
+    }
+
+    /**
+     * @param Request $request
+     * @param $serviceClass
+     * @return \Illuminate\Http\JsonResponse
+     * @throws
+     */
+    protected function _spreadBatchConfirm(Request $request, $serviceClass)
+    {
+        $preCheck = $request->input('preCheck', true);
+        $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
+        $isQueryWarehouse = true;
+        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        $query->setEagerLoads([]);
+
+        $serviceClass::validTargetsQuery($query);
+        $specificMsg = '';
+
+        if ($preCheck) { //预检，只是返回可执行的单位的总数
+            $totalTargetNum = $query->count();
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
+        }else { //放入后台异步任务执行
+            $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
+            $totalTargetNum = 0;
+
+            \DB::transaction(function () use($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search) {
+                $targetOsm = [];
+                $targetNotOsm = [];
+                $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+                foreach ($originTargetList as $_oriTarget) {
+                    if (in_array($_oriTarget->shipping_channel_key, $osmChannels)) {
+                        $targetOsm[] = $_oriTarget->id;
+                    }else {
+                        $targetNotOsm[] = $_oriTarget->id;
+                    }
+                }
+
+                $taskHasSplited = false;
+                if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
+                    $specificMsg = '任务提交成功！系统已为您分配了两个后台任务以进行批量操作。';
+                    $taskHasSplited = true;
+                    Helper::WriteLog(BackendTaskService::$logFile, 'outbound order split tasks for confirm:osmCount='.count($targetOsm).' | notCount='.count($targetNotOsm) );
+                }
+
+                $taskParams = ['search'=>$search];
+                if (count($targetNotOsm) > 0) {
+                    $taskHasSplited && $taskParams['taskName'] = '跨页批量确认订单-1';
+                    $service = $serviceClass::makeNew($targetNotOsm, $this->user, $taskParams);
+                    $service->dispatch();
+                    $totalTargetNum += $service->getTotalTargetNum();
+                }
+                if (count($targetOsm) > 0) {
+                    if ($taskHasSplited) {
+                        $taskParams['taskName'] = '跨页批量确认订单-2';
+                        $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
+                    }
+                    $service = $serviceClass::makeNew($targetOsm, $this->user, $taskParams);
+                    $service->dispatch('backend_task_osm');
+                    $totalTargetNum += $service->getTotalTargetNum();
+                }
+            });
+        }
+
+        return $this->response(['totalTargetNum'=>$totalTargetNum, 'specificMsg'=>$specificMsg]);
     }
 
     public function spreadBatchDelete(Request $request)

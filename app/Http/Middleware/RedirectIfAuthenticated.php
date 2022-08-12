@@ -20,7 +20,7 @@ class RedirectIfAuthenticated
     public function handle($request, Closure $next, $guard = null)
     {
         if (Auth::guard($guard)->check()) {
-            return $this->response([], 'Unauthenticated', 401);
+            return $this->response([], '您当前已登录。', 401);
         }
 
         return $next($request);

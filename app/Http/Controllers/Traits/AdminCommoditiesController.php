@@ -47,10 +47,10 @@ trait AdminCommoditiesController
 
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
-            (select COALESCE(SUM(storage_count), 0) from bulk_commodity_warehouses
+            (select COALESCE(SUM(total_mounted_count), 0) from bulk_commodity_warehouses
             where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
             and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as storage_count"));
+            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
 
         $exportExcel = $request->input('exportExcel', false);
@@ -112,7 +112,7 @@ trait AdminCommoditiesController
 
         $commodity = $this->findResourceById($id);
         if ($this->getResourceModelName() == BulkCommodity::class) {
-            $commodity->storage_count = $commodity->storageCountByWarehouseId($warehouseId);
+            $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
         }
 
         return $this->response($commodity);
@@ -137,35 +137,20 @@ trait AdminCommoditiesController
 
         $image = $request->input('image');
         if ($image) {
-            if ($this->getResourceModelName() == BulkCommodity::class && !starts_with($image, 'bulk-commodities/') && !starts_with($image, 'images/')) {
-                return $this->response([], 'Image url must starts with bulk-commodities/', 422);
-            }
-            if ($this->getResourceModelName() == Commodity::class && !starts_with($image, 'commodities/') && !starts_with($image, 'images/')) {
+            if(starts_with($image, 'bulk-commodities/') ||
+                starts_with($image, 'images/') ||
+                starts_with($image, 'commodities/')
+            ) {
+                //pass
+            } else {
+                if($this->getResourceModelName() == BulkCommodity::class) {
+                    return $this->response([], 'Image url must starts with bulk-commodities/', 422);
+                }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }
 
         try {
-            $newStorageCount = $request->input('storage_count');
-
-            if (!is_null($newStorageCount)) {
-                $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
-                $mountedCount = $commodity->storageItems()->whereHas('box.container', function ($q) use ($warehouseId) {
-                    $q->where('warehouse_id', $warehouseId);
-                })->sum('mounted_count');
-
-                if ($newStorageCount < $mountedCount) {
-                    throw new LogicException("新库存为{$newStorageCount}, 小于储位记录总库存{$mountedCount}, 修改失败");
-                }
-
-                $warehouse = $commodity->warehouses()
-                    ->where('warehouse_id', $warehouseId)
-                    ->lockForUpdate()
-                    ->first();
-                $warehouse->storage_count = $newStorageCount;
-                $warehouse->save();
-            }
-
             $commodity->update($data);
         } catch (LogicException $ex) {
             $errorMessage = $ex->getMessage();

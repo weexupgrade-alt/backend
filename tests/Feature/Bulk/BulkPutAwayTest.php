@@ -72,8 +72,9 @@ class BulkPutAwayTest extends ZiptoTestCase
 
 
         // 5， 判断大宗库存是否正确
-        $afterStorage = BulkCommodityWarehouse::getOne($warehouse_id, $bulkCommodity->id);
-        $this->assertEquals($afterStorage->storage_count, $beforeStoage->storage_count - 1);
+        //$afterStorage = BulkCommodityWarehouse::getOne($warehouse_id, $bulkCommodity->id);
+        $afterStorage = $bulkCommodity->commodityWarehouse($warehouse_id);
+        $this->assertEquals($afterStorage->total_mounted_count, $beforeStoage->total_mounted_count - 1);
 
 
         // 7，判断最新一条上架记录，记录的是原大宗的上架时间

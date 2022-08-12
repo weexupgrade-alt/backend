@@ -24,7 +24,7 @@ services:
       - "frontend:frontend"
 
   frontend:
-    image: registry.cn-shanghai.aliyuncs.com/iannil/frontend:latest
+    image: registry.cn-shanghai.aliyuncs.com/iannil/frontend:master
     ports:
       - "3000:3000"
     env_file:
@@ -38,7 +38,7 @@ services:
       - frontend_public:/var/www/frontend/dist/src/public/dist
 
   dispatch:
-    image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:latest
+    image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:master
     depends_on:
       - redis
       - backend
@@ -84,6 +84,7 @@ services:
   user:
     image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:dev
     env_file: ./user.env
+    container_name: user_panel
     ports:
       - "8000:8000"
     restart: always
@@ -114,6 +115,7 @@ services:
 
   dispatch_db:
     image: 'mysql/mysql-server:8.0'
+    container_name: dispatch_db
     ports:
       - "3306:3306"
     environment:
@@ -144,6 +146,7 @@ services:
   message_db:
     image: mysql:5.7
     restart: always
+    container_name: message_db
     volumes:
       - "$DATA_DIR/message-data:/var/lib/mysql"
     environment:

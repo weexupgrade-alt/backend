@@ -120,3 +120,11 @@ php.ini 已经映射出来，如果要调整 php 的行为，也可以直接编�
 ### 想要只启动 backend 怎么办？ （不建议）
 b-version.yml 为之前的备份，启动一个最小的 backend 。
 包含了 nginx / php-fpm / postgres / redis ，满足系统的最小化启动需求
+
+### 前端有缓存怎么办
+当前的架构下，前端会有缓存，导致的结果是：如果更新了前端镜像，可能还是呈现的老镜像的页面，按照如下步骤即可清理缓存：
+- 1，执行 `docker-compose down` 关闭容器
+- 2，运行 docker container prune ，确保容器都清理了；
+- 3，删除数据卷 `docker volume rm local_docker_frontend_public` 启动容器
+
+接着正常启动容器就行了

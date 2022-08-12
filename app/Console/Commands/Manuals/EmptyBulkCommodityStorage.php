@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\Exceptions\InventoryException;
 use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
@@ -10,6 +12,7 @@ use App\Warehouse;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\ReturnPlanEntryError;
+use App\Services\UserPanel\UserPanelService;
 
 class EmptyBulkCommodityStorage extends Command
 {
@@ -18,7 +21,7 @@ class EmptyBulkCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--save=0}';
+    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--save=0} {--disableuser}';
 
     /**
      * The console command description.
@@ -71,16 +74,19 @@ class EmptyBulkCommodityStorage extends Command
                     }
 
                     if ($this->option('save') != 0) {
+                        /** @var BulkWarehouseStorage $storage */
                         foreach ($storages as $storage) {
+                            /** @var BulkStorageBox $box */
                             foreach ($storage->storageBoxes as $box) {
+                                /** @var BulkStorageBoxItem $item */
                                 foreach ($box->items as $item) {
                                     $this->line(json_encode($storage));
                                     $item->mounted_count = 0;
                                     $item->save();
 
                                     $box->tryRelease();
-                                    $storage->tryRelease();
                                 }
+                                $storage->tryRelease();
                             }
                             $this->line('BulkWarehouseStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                         }
@@ -99,10 +105,16 @@ class EmptyBulkCommodityStorage extends Command
                                 continue;
                             }
 
-                            $w->storage_count = 0;
+                            $w->total_mounted_count = 0;
                             $w->save();
                         }
                     }
+                }
+
+                if ($this->option('disableuser')) {
+                    $service = new UserPanelService();
+                    $service->changeUserStatus($userId, 'disabled');
+                    $this->line('==> ' . $userId . ' user disabled...');
                 }
             }
         } finally {

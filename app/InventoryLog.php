@@ -49,6 +49,7 @@ class InventoryLog extends AppModel
     const EVENT_BULK_STORAGE_CHANGE = 'bulk-storage-change';
 
     const MIGRATION = 'migration';
+    const MIGRATE = 'migrate';
 
     const METHOD_PUTAWAY = 'putaway';
     const METHOD_OUTBOUND = 'outbound';
@@ -75,6 +76,24 @@ class InventoryLog extends AppModel
     protected $appends = [
         'human_change_method'
     ];
+    private $hideAutoOperationChangeMethod = [
+        self::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+        self::CHANGE_METHOD_OUTBOUND_ORDER,
+        self::CHANGE_METHOD_RETURN_ORDER,
+        self::CHANGE_METHOD_RETURN_CLAIM,
+        self::CHANGE_METHOD_TO_BULK_COMMODITY,
+        self::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY, // 数据库未看到使用
+        self::CHANGE_METHOD_BULK_OUTBOUND_ORDER, // 数据库未看到使用
+        self::CHANGE_METHOD_RETURN_PLAN_ENTRY,  // 数据库未看到使用
+        self::CHANGE_METHOD_RETURN_PLAN_ERROR,  // 数据库未看到使用
+        self::CHANGE_METHOD_TO_COMMON_COMMODITY,
+        self::CHANGE_METHOD_RETURN_PLAN_DELETE,
+        self::CHANGE_METHOD_BULK_COMMODITY_DISCARD,  // 数据库未看到使用
+        self::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+        self::CHANGE_METHOD_INVENTORY_CHECK,
+        self::MIGRATION, // 数据库老数据，可考虑去掉
+        self::MIGRATE, // 数据库老数据，可考虑去掉
+    ];
 
     public function commodity()
     {
@@ -83,9 +102,7 @@ class InventoryLog extends AppModel
 
     public function scopeHideAutoOperation($query)
     {
-        return $query->whereNotIn('changeMethod', [
-            static::CHANGE_METHOD_AUTO_TRANSFER,
-        ]);
+        return $query->whereRaw(sprintf("\"changeMethod\"||'' in ('%s')", implode("','", $this->hideAutoOperationChangeMethod)));
     }
 
     public function humanWarehouseArea()

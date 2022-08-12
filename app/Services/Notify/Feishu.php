@@ -2,10 +2,10 @@
 
 namespace App\Services\Notify;
 
+use App\Helper;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\App;
-use App\Helper;
 use Illuminate\Support\Facades\Cache;
 
 class Feishu
@@ -56,7 +56,7 @@ class Feishu
 
     public static function sendNotifyText($content)
     {
-        if (App::environment("local")) {
+        if (App::environment("local") || App::environment("testing")) {
             Helper::writeLog('debug', 'feishu |' . $content);
             return;
         }
@@ -97,6 +97,7 @@ class Feishu
                     'headers' => static::getTokenHeader()
                 ]
             );
+            Helper::writeLog('feishu_notify', 'feishu |' . $content);
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());

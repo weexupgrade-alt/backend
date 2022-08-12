@@ -45,7 +45,7 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
         }
 
-        $commodityTotalCount = $bulkCommodity->storageCountByWarehouseId($warehouseId);
+        $commodityTotalCount = $bulkCommodity->warehouseMountedCountRealTime($warehouseId);
         if ($changeCount > $commodityTotalCount) {
             return $this->response([], '转换失败 数量不足 库存数量为' . $commodityTotalCount, 400);
         }
@@ -112,7 +112,7 @@ class CommoditiesController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $user = Auth::user();
-        $query = ModelLog::where('event', InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
+        $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId)->where('user_id', $user->id);
 
         if ($queryCommodityName) {
@@ -140,6 +140,10 @@ class CommoditiesController extends BaseController
 
                 $log['count'] = $log->add_quantity > 0 ?  $log->add_quantity : $log->deduce_quantity;
                 switch ($log->change_method) {
+                    case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY :
+                        $name = $log['add_quantity'] > 0 ? '零星上架' : '零星下架';
+                        $log['type'] =  $isChinese ?  $name : 'BULK SCATTER PUTAWAY';
+                        break;
                     case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
                         $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
                         break;
@@ -181,36 +185,26 @@ class CommoditiesController extends BaseController
 
     public function discard(Request $request, $id)
     {
+        /** @var BulkCommodity $commodity */
         $commodity = BulkCommodity::find($id);
         $count = $request->get('count', 0);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        if ($count > $commodity->storageCountByWarehouseId($warehouseId)) {
+        $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+        Helper::writeLog('debug', 'DISCARD start: comId='.$id.'| count='.$count.'| wId='.$warehouseId.'| warehouseMountedCount='.$warehouseMountedCount);
+        if ($count > $warehouseMountedCount) {
             return $this->response([], '商品库存不足', 400);
         }
 
-        DB::transaction(function () use ($commodity, $warehouseId, $count) {
-            try {
-                $commodity->transferCount = $count;
-
-                $chargeManager = $commodity->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
-                $chargeManager->doCharge();
-            } catch (UserStatementException $exception) {
-                return $this->response([], $exception->getMessage(), 400);
-            }
+        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
+            $commodity->transferCount = $count;
 
             try {
-                $commodity->deduceStorage($count, $warehouseId, ['change-type' => 'discard'], false);
-
-                $warehouseStorageCount = $commodity->warehouseStorageCount($warehouseId);
-
                 $deduceCount = 0;
-                if ($warehouseStorageCount > 0) {
-
+                if ($warehouseMountedCount > 0) {
                     $deduceCount = $count;
-                    if ($deduceCount > $warehouseStorageCount) {
-                        $deduceCount = $warehouseStorageCount;
+                    if ($deduceCount > $warehouseMountedCount) {
+                        $deduceCount = $warehouseMountedCount;
                     }
 
                     BulkCommodity::discard($commodity->id, $warehouseId, $deduceCount);
@@ -231,8 +225,16 @@ class CommoditiesController extends BaseController
                 return $this->response([], $exception->getMessage(), 400);
             }
 
-            MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count);
+            try {
+                $chargeManager = $commodity->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
+                $chargeManager->doCharge();
+            } catch (UserStatementException $exception) {
+                return $this->response([], $exception->getMessage(), 400);
+            }
         });
+
+        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count);
 
         return $this->response();
     }

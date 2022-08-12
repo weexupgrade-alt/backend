@@ -42,7 +42,7 @@ return [
     */
 
     'extensions' => [
-        League\CommonMark\Extension\Table\TableExtension::class,
+//        League\CommonMark\Extension\Table\TableExtension::class,
     ],
 
     /*
