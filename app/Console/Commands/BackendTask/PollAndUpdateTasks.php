@@ -59,8 +59,10 @@ class PollAndUpdateTasks extends Command
             $lockKey = LockDefine::backendTaskEnded($_taskId);
             try {
                 Cache::put($lockKey, 1, 240); //自己用cache来上锁
-                \DB::transaction(function() use ($_taskId) {
-                    $service = BackendTaskService::makeFromExisted($_taskId);
+                $service = BackendTaskService::makeFromExisted($_taskId);
+                if (!$service->canEndByTimeout()) continue; // 增加子类控制可能性
+
+                \DB::transaction(function() use ($service) {
                     $service->endAllByTimeout();
                 });
                 Cache::put($lockKey, 1, 3600*3); // 锁n个小时不释放。

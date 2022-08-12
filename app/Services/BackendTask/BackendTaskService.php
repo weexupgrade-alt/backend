@@ -288,7 +288,7 @@ abstract class BackendTaskService
             $this->forwardProgress($targetId);
 
             if (Cache::has(LockDefine::backendTaskEnded($this->model->id))) {
-                Helper::WriteLog(BackendTaskService::$logFile, 'Process job NotUpdated by lock: '.$this->model->id.'|'.$targetId.'|'.json_encode($target));
+                Helper::WriteLog(BackendTaskService::$logFile, 'Process job TaskNotUpdated by lock: '.$this->model->id.'|'.$targetId.'|'.json_encode($target));
             } else {
                 $this->model->save();
             }
@@ -378,7 +378,7 @@ abstract class BackendTaskService
                 continue;
             }
             $_target['status'] = BackendTask::TARGET_STATUS_FAILED;
-            $_target['error'] = '任务超时终止';
+            $_target['error'] = '任务超时';
             $_target['errLine'] = 0;
             $newFailedIds[$_targetId] = 1;
             //把执行中的标记给去除
@@ -395,6 +395,20 @@ abstract class BackendTaskService
         $this->model->save();
 
         Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout succeed:'.$this->model->id);
+    }
+
+    public function canEndByTimeout()
+    {
+        $now = Carbon::now();
+        if ($this->model->status === BackendTask::STATUS_ENDED) {
+            return false;
+        }
+        $timeoutPoint = Carbon::parse($now)->subSeconds(static::$maxRunTime);
+        if ($this->model->created_at > $timeoutPoint) {
+            return false;
+        }
+
+        return true;
     }
 
     public function getTotalTargetNum()
