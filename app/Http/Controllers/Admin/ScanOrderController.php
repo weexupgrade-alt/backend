@@ -57,6 +57,7 @@ class ScanOrderController extends BaseController
     public function batchCharge(Request $request)
     {
         $ids = $request->json('ids');
+        // from_scan 0:批量扣费 1:扫描出库 目前暂无用途
         $from_scan  = $request->json('is_from_scan', 0);
         $res = [
             'success' => 0,
@@ -65,23 +66,18 @@ class ScanOrderController extends BaseController
 
         foreach ($ids as $id) {
             $order = OutboundOrder::find($id);
-            if (empty($order) && $from_scan == 1) { //扫描页面可能提交两个数据源的订单，如果找不到，跳过
+            if (empty($order)) { //扫描页面可能提交两个数据源的订单，如果找不到，跳过
+                $res['fail'] += 1;
                 continue;
             }
             try {
                 $order->charge();
                 $res['success'] += 1;
+                // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
+                // $this->sendWeChatTpl($order);
             } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
                 $res['fail'] += 1;
             }
-        }
-
-        foreach ($ids as $id) {
-            $order = OutboundOrder::find($id);
-            if (empty($order) && $from_scan == 1) {  //扫描页面可能有两个数据源的订单，如果找不到，跳过
-                continue;
-            }
-            $this->sendWeChatTpl($order);
         }
 
         return $this->response($res);
