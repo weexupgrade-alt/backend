@@ -73,7 +73,7 @@ class BackendTask extends Model implements Auditable
             ->where('user_type', $user->getMorphClass());
         $query->where(function ($_query) use ($activeStatusList, $now) {
             $_query->whereIn('status', $activeStatusList)
-                ->orWhere('created_at', '>', Carbon::parse($now)->subSeconds(3600*1));
+                ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600*1)); // 已结束的保留显示1小时
         });
 
         $tasksQuery = $query->orderBy('status', 'asc')
