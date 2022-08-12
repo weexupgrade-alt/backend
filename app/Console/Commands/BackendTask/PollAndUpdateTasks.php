@@ -72,6 +72,15 @@ class PollAndUpdateTasks extends Command
             }
         }
 
-        //TODO 对很久以前的任务物理删除
+        // 对很久以前的任务物理删除
+        $deleteTimePoint = Carbon::parse($now)->subSeconds(3600*24*90);
+        $forceDeleteTasks = BackendTask::query()
+            ->where('status', '=', BackendTask::STATUS_ENDED)
+            ->where('created_at', '<', $deleteTimePoint)
+            ->get();
+        foreach ($forceDeleteTasks as $_dTask) {
+            Helper::writeLog(BackendTaskService::$logFile, 'force delete |'.json_encode($_dTask->toArray()));
+            $_dTask->forceDelete();
+        }
     }
  }
