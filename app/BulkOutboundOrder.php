@@ -161,6 +161,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
+                    $this->validateLable();
                     $this->validateShippingChannel();
                     if (!$this->autoGetLable()) {
                         throw new LogicException('get label failed.');
@@ -1896,6 +1897,19 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     'deliveryIndex' => ($deliveryIndex + 1),
                     'message' => $exception->getMessage()
                 ]));
+            }
+        }
+    }
+
+    public function validateLable()
+    {
+        if (!$this->canGetLabel()) {
+            foreach ($this->deliveries as $deliveryIndex => $delivery) {
+                foreach ($delivery->boxes as $box) {
+                    if (strlen($box->label_image_url) < 1) {
+                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Lable');
+                    }
+                }
             }
         }
     }
