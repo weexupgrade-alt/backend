@@ -80,13 +80,15 @@ class BulkOutboundOrderWayfairReader extends DefaultValueBinder implements OnEac
         $delivery->boxes()->save($box);
 
         $commodity = $this->commodityQuery()
-            ->withoutDisabled()
             ->where('barCode', $row['barCode'])
             ->where('user_id', \Auth::user()->id)
             ->first();
 
         if (!$commodity) {
             throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
+        }
+        if ($commodity->state !== 'enabled') {
+            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品已禁用, 请检查后重新上传");
         }
 
         $itemCount = intval($row['count']);
