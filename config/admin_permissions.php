@@ -655,6 +655,13 @@ return [
                 ],
             ],
             [
+                'name' => '大宗扫描出库',
+                'values' => [
+                    'admin.bulk-scan-order.search',
+                    'admin.bulk-scan-order.charge',
+                ],
+            ],
+            [
                 'name' => '大宗订单附加费调整',
                 'values' => [
                     'admin.bulk-outbound-orders.create-addtion-price',
