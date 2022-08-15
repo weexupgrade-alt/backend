@@ -382,7 +382,7 @@ class BulkOutboundOrdersController extends BaseController
                 if (count($jumpedLabels) > 0) {
                     $noLabelMsg .= ' These labels is jumped because of printed before: ';
                     foreach ($jumpedLabels as $_j) {
-                        $noLabelMsg .= $_j['tracking'] . ', ';
+                        $noLabelMsg .= '['.$_j['tracking'] . '], ';
                     }
                     $noLabelMsg = rtrim(rtrim($noLabelMsg), ',');
                 }
