@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
@@ -336,7 +337,7 @@ class BulkOutboundOrdersController extends BaseController
     {
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
-        $printedMarkTitle = 'BulkOutboundLabelPrinted|';
+        $printedMarkTitle = BulkOutboundOrderDeliveryBox::BULK_LABEL_PRINTED;
 
         $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('id', $ids)
@@ -348,6 +349,7 @@ class BulkOutboundOrdersController extends BaseController
         $fileKey = "";
 
         $jumpedOrders = [];
+        $newMarkedOrders = [];
         foreach ($orders as $order) {
             $printedMarkKey = $printedMarkTitle . $order->id;
             $key = array_search($order->id, $ids);
@@ -358,10 +360,15 @@ class BulkOutboundOrdersController extends BaseController
                     $jumpedOrders[$key] = $order->id;
                     continue;
                 }
+                Cache::put($printedMarkKey, 1, 3600*4);
+                $newMarkedOrders[$key] = $order->id;
             }
 
-            Cache::put($printedMarkKey, 1, 3600*4);
             $printOrders[$key] = $order;
+        }
+        Helper::writeLog('debug', 'PRINT_LABELS|'.$ids.'|'.json_encode($jumpedOrders).'|'.json_encode($newMarkedOrders));
+        if (count($printOrders) < 1) {
+            throw new LogicException("No orders need to print label (because they have been printed?)");
         }
 
         try {
@@ -375,7 +382,7 @@ class BulkOutboundOrdersController extends BaseController
             }
 
             if (!$fileKey) {
-                throw new LogicException("没有需要打印的Label");
+                throw new LogicException("No labels found");
             }
 
             $fileName = md5($fileKey);
@@ -397,8 +404,8 @@ class BulkOutboundOrdersController extends BaseController
                 ])));
             }
         }catch (\Exception $e) {
-            foreach ($printOrders as $order) {
-                $printedMarkKey = $printedMarkTitle . $order->id;
+            foreach ($newMarkedOrders as $orderId) {
+                $printedMarkKey = $printedMarkTitle . $orderId;
                 Cache::forget($printedMarkKey);
             }
             throw $e;
