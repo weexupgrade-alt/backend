@@ -75,6 +75,9 @@ class Helper
 
     public static function ossUrl($originUrl)
     {
+        if (empty($originUrl)) {
+            return '';
+        }
         $originUrl = config('filesystems.disks.oss.domains') . '/' .ltrim($originUrl, '/');
         if (!starts_with($originUrl, 'https://')) {
             $originUrl = str_replace("http", "https", $originUrl);
@@ -84,11 +87,7 @@ class Helper
         try {
             $client->get($originUrl);
         } catch (GuzzleException $e) {
-            if ($e->getCode() == '404') {
-                throw new LogicException('OSS图片不存在');
-            } else {
-                throw new LogicException($e->getMessage());
-            }
+            self::writeLog('ossfile-not-found', $originUrl);
         }
 
         return $originUrl;
