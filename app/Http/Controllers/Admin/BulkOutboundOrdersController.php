@@ -348,41 +348,37 @@ class BulkOutboundOrdersController extends BaseController
         $labelUrls = [];
         $fileKey = "";
 
-        $jumpedOrders = [];
-        $newMarkedOrders = [];
         foreach ($orders as $order) {
-            $printedMarkKey = $printedMarkTitle . $order->id;
             $key = array_search($order->id, $ids);
-
-            //有些订单一定时间内不能重复打印
-            if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
-                if (Cache::has($printedMarkKey)) {
-                    $jumpedOrders[$key] = $order->id;
-                    continue;
-                }
-                Cache::put($printedMarkKey, 1, 3600*4);
-                $newMarkedOrders[$key] = $order->id;
-            }
-
             $printOrders[$key] = $order;
         }
-        Helper::writeLog('debug', 'PRINT_LABELS|'.$ids.'|'.json_encode($jumpedOrders).'|'.json_encode($newMarkedOrders));
-        if (count($printOrders) < 1) {
-            throw new LogicException("No orders need to print label (because they have been printed?)");
-        }
 
+        $jumpedLabels = [];
+        $newMarkedLabels = [];
         try {
             foreach ($printOrders as $order) {
                 foreach ($order->boxes as $box) {
                     if ($box->label_image_url) {
+                        //有些订单一定时间内不能重复打印
+                        if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+                            $printedMarkKey = $printedMarkTitle . $box->id;
+                            if (Cache::has($printedMarkKey)) {
+                                $jumpedLabels[] = $box->id;
+                                continue;
+                            }
+                            Cache::put($printedMarkKey, 1, 3600*4);
+                            $newMarkedLabels[] = $box->id;
+                        }
+
                         $labelUrls[] = $box->label_image_url;
                         $fileKey .= $box->label_image_url;
                     }
                 }
             }
+            Helper::writeLog('debug', 'PRINT_LABELS|'.json_encode($ids).'|'.json_encode($jumpedLabels).'|'.json_encode($newMarkedLabels));
 
             if (!$fileKey) {
-                throw new LogicException("No labels found");
+                throw new LogicException("No labels found or need to be printed");
             }
 
             $fileName = md5($fileKey);
@@ -404,8 +400,8 @@ class BulkOutboundOrdersController extends BaseController
                 ])));
             }
         }catch (\Exception $e) {
-            foreach ($newMarkedOrders as $orderId) {
-                $printedMarkKey = $printedMarkTitle . $orderId;
+            foreach ($newMarkedLabels as $boxId) {
+                $printedMarkKey = $printedMarkTitle . $boxId;
                 Cache::forget($printedMarkKey);
             }
             throw $e;
