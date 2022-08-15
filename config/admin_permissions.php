@@ -659,6 +659,7 @@ return [
                 'values' => [
                     'admin.bulk-scan-order.search',
                     'admin.bulk-scan-order.charge',
+                    'admin.bulk-outbound-orders.charge'
                 ],
             ],
             [
