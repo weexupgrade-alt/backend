@@ -363,7 +363,7 @@ class BulkOutboundOrdersController extends BaseController
                         if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
                             $printedMarkKey = $printedMarkTitle . $box->id;
                             if (Cache::has($printedMarkKey)) {
-                                $jumpedLabels[] = $box->id;
+                                $jumpedLabels[] = ['id' => $box->id, 'tracking' => $box->tracking_no];
                                 continue;
                             }
                             Cache::put($printedMarkKey, 1, 3600*4);
@@ -378,7 +378,15 @@ class BulkOutboundOrdersController extends BaseController
             Helper::writeLog('debug', 'PRINT_LABELS|'.json_encode($ids).'|'.json_encode($jumpedLabels).'|'.json_encode($newMarkedLabels));
 
             if (!$fileKey) {
-                throw new LogicException("No labels found or need to be printed");
+                $noLabelMsg = "No label's found to be printed. ";
+                if (count($jumpedLabels) > 0) {
+                    $noLabelMsg .= ' These labels is jumped because of printed before: ';
+                    foreach ($jumpedLabels as $_j) {
+                        $noLabelMsg .= $_j['tracking'] . ', ';
+                    }
+                    $noLabelMsg = rtrim(rtrim($noLabelMsg), ',');
+                }
+                throw new LogicException($noLabelMsg);
             }
 
             $fileName = md5($fileKey);
