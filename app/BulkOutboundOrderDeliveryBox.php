@@ -88,7 +88,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             }
             if($model->wasChanged('label_image_url')) {
                 $printedMarkTitle = static::BULK_LABEL_PRINTED;
-                Cache::forget($printedMarkTitle.$model->delivery->order_id);
+                Cache::forget($printedMarkTitle.$model->id);
                 Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|'.$model->id);
             }
         });
