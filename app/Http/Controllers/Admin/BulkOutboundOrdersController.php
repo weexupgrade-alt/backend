@@ -19,6 +19,7 @@ use App\WxUser;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class BulkOutboundOrdersController extends BaseController
@@ -327,11 +328,15 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response($availableOrderIds);
     }
 
-    // 批量打印大宗订单label；合并多个PDF为一个PDF
+    /**
+     * 批量打印大宗订单label；合并多个PDF为一个PDF
+     * @throws
+     */
     public function printLabels(Request $request)
     {
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
+        $printedMarkTitle = 'BulkOutboundLabelPrinted|';
 
         $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('id', $ids)
@@ -342,41 +347,61 @@ class BulkOutboundOrdersController extends BaseController
         $labelUrls = [];
         $fileKey = "";
 
+        $jumpedOrders = [];
         foreach ($orders as $order) {
+            $printedMarkKey = $printedMarkTitle . $order->id;
             $key = array_search($order->id, $ids);
+
+            //有些订单一定时间内不能重复打印
+            if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+                if (Cache::has($printedMarkKey)) {
+                    $jumpedOrders[$key] = $order->id;
+                    continue;
+                }
+            }
+
+            Cache::put($printedMarkKey, 1, 3600*4);
             $printOrders[$key] = $order;
         }
 
-        foreach ($printOrders as $order) {
-            foreach ($order->boxes as $box) {
-                if ($box->label_image_url) {
-                    $labelUrls[] = $box->label_image_url;
-                    $fileKey .= $box->label_image_url;
+        try {
+            foreach ($printOrders as $order) {
+                foreach ($order->boxes as $box) {
+                    if ($box->label_image_url) {
+                        $labelUrls[] = $box->label_image_url;
+                        $fileKey .= $box->label_image_url;
+                    }
                 }
             }
-        }
 
-        if (!$fileKey) {
-            throw new LogicException("No labels found");
-        }
-
-        $fileName = md5($fileKey);
-        $localFilePath = storage_path('labels') . '/' . $fileName . '.pdf';
-
-        if (!file_exists($localFilePath)) {
-            $service = new ZFilesService();
-            $markedUrl = $service->generatePDF($labelUrls, $fileName);
-
-            if (!$markedUrl) {
-                throw new LogicException(json_encode([$labelUrls, $fileKey, $fileName]));
+            if (!$fileKey) {
+                throw new LogicException("没有需要打印的Label");
             }
 
-            file_put_contents($localFilePath, file_get_contents($markedUrl, false, stream_context_create([
-                "ssl" => [
-                    "verify_peer" => false,
-                    "verify_peer_name" => false,
-                ]
-            ])));
+            $fileName = md5($fileKey);
+            $localFilePath = storage_path('labels') . '/' . $fileName . '.pdf';
+
+            if (!file_exists($localFilePath)) {
+                $service = new ZFilesService();
+                $markedUrl = $service->generatePDF($labelUrls, $fileName);
+
+                if (!$markedUrl) {
+                    throw new LogicException(json_encode([$labelUrls, $fileKey, $fileName]));
+                }
+
+                file_put_contents($localFilePath, file_get_contents($markedUrl, false, stream_context_create([
+                    "ssl" => [
+                        "verify_peer" => false,
+                        "verify_peer_name" => false,
+                    ]
+                ])));
+            }
+        }catch (\Exception $e) {
+            foreach ($printOrders as $order) {
+                $printedMarkKey = $printedMarkTitle . $order->id;
+                Cache::forget($printedMarkKey);
+            }
+            throw $e;
         }
 
         return redirect('/labels-dir/' . basename($localFilePath));
