@@ -4,12 +4,15 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+
+    const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 
     public $current_order;
 
@@ -82,6 +85,11 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             if($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
                 //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
+            }
+            if($model->wasChanged('label_image_url')) {
+                $printedMarkTitle = static::BULK_LABEL_PRINTED;
+                Cache::forget($printedMarkTitle.$model->delivery->order_id);
+                Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|'.$model->id);
             }
         });
         self::deleting(function (BulkOutboundOrderDeliveryBox $model) {
