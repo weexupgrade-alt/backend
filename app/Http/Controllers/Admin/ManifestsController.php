@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Manifest;
 use App\Http\Controllers\Controller;
-use App\Jobs\CreateManifestsJob;
 use App\Services\BackendTask\BTaskCreateManifests;
 use Illuminate\Support\Facades\Auth;
 
