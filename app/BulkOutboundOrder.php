@@ -123,6 +123,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             static::TYPE_BILL_TO_THIRD,
         ];
     }
+
     public static function sourceToType(string $source)
     {
         $type = null;
@@ -2274,7 +2275,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
      */
     public function scanTypeButIgnore($boxes = null)
     {
-        return true;
         $ret = false;
         if (in_array($this->type, static::typesForScan())
             && $this->state === static::STATE_WAITING_FOR_SHIP) {

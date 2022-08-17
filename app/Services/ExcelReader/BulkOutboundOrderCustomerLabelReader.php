@@ -65,7 +65,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
         if (!$warehouse) throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
         $order->warehouse_id = $warehouse->id;
         $order->user_id = \Auth::user()->id;
-        $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
+        $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
         $order->save();
 
         $delivery = new BulkOutboundOrderDelivery();
