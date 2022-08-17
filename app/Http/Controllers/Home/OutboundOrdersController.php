@@ -152,9 +152,15 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $ordersQuery->whereHas('items.commodity', function ($query) use ($SKU) {
-                $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
-            });
+            $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
+            if($commodities->isNotEmpty()) {
+                $commodityIds = $commodities->pluck("id");
+                $orderItems = \App\OrderItem::query()->select(['orderable_id'])->whereIn("commodity_id", $commodityIds)->where("orderable_type", OutboundOrder::class)->get();
+                if($orderItems->isNotEmpty()) {
+                    $orderableIds = $orderItems->pluck("orderable_id");
+                    $ordersQuery->whereIn("id", $orderableIds);
+                }
+            }
         }
 
         if ($queryShopName) {
@@ -326,8 +332,9 @@ class OutboundOrdersController extends BaseController
         }else { //放入后台异步任务执行
             $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
             $totalTargetNum = 0;
+            $serviceList = [];
 
-            \DB::transaction(function () use($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search) {
+            \DB::transaction(function () use($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList) {
                 $targetOsm = [];
                 $targetNotOsm = [];
                 $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
@@ -346,23 +353,38 @@ class OutboundOrdersController extends BaseController
                     Helper::WriteLog(BackendTaskService::$logFile, 'outbound order split tasks for confirm:osmCount='.count($targetOsm).' | notCount='.count($targetNotOsm) );
                 }
 
-                $taskParams = ['search'=>$search];
                 if (count($targetNotOsm) > 0) {
+                    $taskParams = ['search'=>$search];
                     $taskHasSplited && $taskParams['taskName'] = '跨页批量确认订单-1';
-                    $service = $serviceClass::makeNew($targetNotOsm, $this->user, $taskParams);
-                    $service->dispatch();
-                    $totalTargetNum += $service->getTotalTargetNum();
+                    $notOsmService = $serviceClass::makeNew($targetNotOsm, $this->user, $taskParams);
+                    $totalTargetNum += $notOsmService->getTotalTargetNum();
+                    $serviceList[] = [
+                        'srv' => $notOsmService,
+                        'specQueue' => null,
+                    ];
                 }
                 if (count($targetOsm) > 0) {
+                    $taskParams = ['search'=>$search];
                     if ($taskHasSplited) {
                         $taskParams['taskName'] = '跨页批量确认订单-2';
                         $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
                     }
-                    $service = $serviceClass::makeNew($targetOsm, $this->user, $taskParams);
-                    $service->dispatch('backend_task_osm');
-                    $totalTargetNum += $service->getTotalTargetNum();
+                    $osmService = $serviceClass::makeNew($targetOsm, $this->user, $taskParams);
+                    $totalTargetNum += $osmService->getTotalTargetNum();
+                    $serviceList[] = [
+                        'srv' => $osmService,
+                        'specQueue' => 'backend_task_osm',
+                    ];
                 }
             });
+            // 事务成功再分配队列
+            foreach ($serviceList as $_v) {
+                if (!empty($_v['specQueue'])) {
+                    $_v['srv']->dispatch($_v['specQueue']);
+                }else {
+                    $_v['srv']->dispatch();
+                }
+            }
         }
 
         return $this->response(['totalTargetNum'=>$totalTargetNum, 'specificMsg'=>$specificMsg]);

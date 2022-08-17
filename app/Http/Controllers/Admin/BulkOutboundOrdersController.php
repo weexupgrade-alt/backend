@@ -112,6 +112,8 @@ class BulkOutboundOrdersController extends BaseController
                 $order->trackings = $order->trackings(true, 2, $trackingsArr);
                 $order->skus      = $order->getCachedSkus(true, 2);
 
+                $order->scan_type_but_ignore = $order->scanTypeButIgnore();
+
                 $references = [];
                 foreach ($order->deliveries as $info) {
                     $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
@@ -246,6 +248,7 @@ class BulkOutboundOrdersController extends BaseController
                     $box->current_delivery = $delivery;
                 });
             });
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
         }
 
         $packingMaterials = PackingMaterial::all();
@@ -476,6 +479,13 @@ class BulkOutboundOrdersController extends BaseController
         if ($eventName == 'confirm-ship') {
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
+                if (in_array($order->type, BulkOutboundOrder::typesForScan())
+                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP) {
+                    if (!$order->scanTypeButIgnore()) {
+                        throw new LogicException("该订单必须通过扫描来发货。");
+                    }
+                }
+
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());

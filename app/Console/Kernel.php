@@ -112,8 +112,13 @@ class Kernel extends ConsoleKernel
 
         // 用户相关
         SendVerifyEmail::class,
+        Commands\User\ChangeContactInfo::class,
+
+        // 异步任务相关
+        Commands\BackendTask\PollAndUpdateTasks::class,
 
         // 手动执行
+        Commands\Manuals\BulkOrderToNotTransport::class,
         EmptyUserData::class,
         CreateWarehouseEntry::class,
         ExportCommodityStorage::class,
@@ -215,6 +220,9 @@ class Kernel extends ConsoleKernel
 
         // 同步客户状态
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));
+
+        // 异步任务轮询更新
+        $schedule->command('backendTask:PollAndUpdateTasks')->everyFiveMinutes()->withoutOverlapping(15);
     }
 
     /**

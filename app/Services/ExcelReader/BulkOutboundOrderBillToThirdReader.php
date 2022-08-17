@@ -157,6 +157,10 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
 
     private function createBoxes($delivery, $row, $rowIndex)
     {
+        /*if ($delivery->order->boxes->count() > 0) {
+            throw new LogicException("Line: $rowIndex barCode为「" . $row['barCode'] . "」，一个订单只能上传一个箱子。");
+        }*/
+
         $commodity = $this->commodityQuery()
             ->withoutDisabled()
             ->where('barCode', $row['barCode'])
