@@ -98,9 +98,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function typesForScan()
     {
         return [
-            static::TYPE_WAYFAIR,
-            static::TYPE_HOMEDEPOT,
-            static::TYPE_OVERSTOCK,
+            //static::TYPE_WAYFAIR,
+            //static::TYPE_HOMEDEPOT,
+            //static::TYPE_OVERSTOCK,
         ];
     }
 
@@ -2228,6 +2228,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
      */
     public function scanTypeButIgnore($boxes = null)
     {
+        return true;
         $ret = false;
         if (in_array($this->type, static::typesForScan())
             && $this->state === static::STATE_WAITING_FOR_SHIP) {

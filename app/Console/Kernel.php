@@ -118,6 +118,7 @@ class Kernel extends ConsoleKernel
         Commands\BackendTask\PollAndUpdateTasks::class,
 
         // 手动执行
+        Commands\Manuals\BulkOrderToNotTransport::class,
         EmptyUserData::class,
         CreateWarehouseEntry::class,
         ExportCommodityStorage::class,
