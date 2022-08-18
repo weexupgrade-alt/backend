@@ -73,7 +73,7 @@ class BulkOutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $search         = $request->all();
+        $search         = $request->all(); 
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
         $isQueryWarehouse = false;
