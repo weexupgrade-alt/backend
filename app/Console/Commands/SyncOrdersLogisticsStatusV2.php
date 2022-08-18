@@ -51,9 +51,14 @@ class SyncOrdersLogisticsStatusV2 extends Command
             $query->whereNull('delivery_info')->orWhere('delivery_info',"<>","送达");
         })->chunkById(1000,function ($orders) use ($today, $channelKeys) {
             foreach ($orders as $order){
+                $diff_time = 0;
                 try {
                     $company = $channelKeys[$order->shipping_channel_key];
+
+                    $start_time = microtime(true);
                     $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
+                    $end_time = microtime(true);
+                    $diff_time = floor(($end_time - $start_time) * 1000);
 
                     if (isset($result['status']) && isset($result['status_time'])) {
 
@@ -63,7 +68,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                         ]);
 
                         if (empty($result['status'])){ //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
-                            $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
+                            $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
                             Helper::writeLog("tracking/{$company}_success", $message);
                             $this->update_finished_9_month($order, $company);
                             continue;
@@ -79,16 +84,16 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             'status_time' => $result['status_time']
                         ]);
 
-                        $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
+                        $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
                         Helper::writeLog("tracking/{$company}_success", $message);
                     }else{
                         $result_string = json_encode($result);
-                        $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
+                        $message = "$diff_time,$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
                         Helper::writeLog("tracking/{$company}_fail", $message);
                         $this->update_finished_9_month($order, $company);
                     }
                 } catch (\Exception $exception) {
-                    $message = "$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
+                    $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
                     Helper::writeLog("tracking/{$company}_exception", $message);
                     $this->update_finished_9_month($order, $company);
                 }

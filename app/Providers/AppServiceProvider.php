@@ -130,7 +130,7 @@ class AppServiceProvider extends ServiceProvider
             Helper::WriteLog('artisan_command', json_encode($event));
         });
         \Event::listen('Illuminate\Console\Events\CommandFinished', function ($event) {
-            Helper::WriteLog('artisan_command', 'Finished: '.$event->command);
+            Helper::WriteLog('artisan_command', 'Finished: '.$event->command .' | ExitCode='.$event->exitCode);
         });
 
         \Horizon::auth(function ($request) {
