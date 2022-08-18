@@ -177,6 +177,25 @@ trait MessagesController
         ], '全部标记为阅读成功');
     }
 
+    /**
+     * 批量设置全部消息为已读
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function readAllBatch()
+    {
+        try {
+            app('message_server')->readAllMessageBatch($this->currentUserIdentification());
+        } catch (\Exception $e) {
+        }
+
+        $response = app('message_server')->getUnreadMessageCount($this->currentUserIdentification());
+        $unreadMessageCount = $response ? $response['data'] : 0;
+
+        return $this->response([
+            'unreadMessageCount' => $unreadMessageCount,
+        ], '全部标记为阅读成功');
+    }
+
     public function show($id)
     {
         $message = $this->read($id);

@@ -336,7 +336,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 // 非转运普通批次；每个头程上架的储位内限制放置20个箱子
                 // 转运普通批次 和 转运卡车批次；每个头程上架的储位内无限放置箱子
                 if ($storageType == self::TYPE_BOX) {
-                    $existsContainerList->filter(function ($container) {
+                    $existsContainerList = $existsContainerList->filter(function ($container) {
                         return $container->storage_boxes_count < 20;
                     });
                 }
@@ -476,6 +476,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
                 $box = $item->box;
 
+                /** @var BulkWarehouseStorage $container */
                 $container = self::find($box->container_id); // 储位表主键
 
                 $log = new ModelLog();
@@ -559,6 +560,76 @@ class BulkWarehouseStorage extends Model implements Auditable
         // 出库所使用的储位ID数组
         return $cache->result();
     }
+
+    public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta){
+        try {
+            $commodity = BulkCommodity::findOrFail($commodityId);
+            $warehouse = Warehouse::findOrFail($warehouseId);
+
+            \DB::transaction(function () use ($commodity, $warehouse, $addCount, $logMeta) {
+
+                $putOnAt = Carbon::now();
+                $before_count = $commodity->warehouseMountedCountRealTime($warehouse->id);
+
+                $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(
+                    [
+                        'commodity' => $commodity,
+                        'count' => $addCount
+                    ],
+                    $warehouse->id,
+                    BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+                    null,
+                    false,
+                    false
+                );
+
+                //创建上架批次记录
+                $storageBatch = new BulkWarehousesPutStorageBatch();
+                $storageBatch->user_id = $bulkWarehouseBox->userId();
+                $storageBatch->warehouse_id = $bulkWarehouseBox->warehouseId();
+                $storageBatch->source = $bulkWarehouseBox->sourceFrom();
+                $storageBatch->source_id = null;
+                $storageBatch->put_at = $putOnAt;
+                $storageBatch->save();
+
+                $bulkWarehouseBox->setMeta('storageBatch', $storageBatch);
+
+                // 储位变更
+                // 大宗/退仓 储位/Box/BoxItems的占用
+                $container = BulkWarehouseStorage::putAway($bulkWarehouseBox);
+
+                // log记录
+                $logString = "特殊上架 | 储位:{$container->id},类型:{$container->type},来源:{$container->source},商品:{$commodity->id},上架到大批次:{$storageBatch->id},数量{$addCount}";
+                Helper::writeLog('bulk-scatter', $logString);
+
+                $logMeta['storageBatch'] = $storageBatch->id;
+                $params = [
+                    'meta' => $logMeta,
+                    'event' => InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
+                    'warehouse_id' => $warehouse->id,
+                    'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+                    'add_quantity' => $addCount,
+                    'deduce_quantity' => 0,
+                    'before_quantity' => $before_count,
+                    'after_quantity' => $before_count + $addCount,
+                    'commodity_id' => $commodity->id,
+                    'commodity_name' => $commodity->declareChineseName,
+                    'commodity_barcode' => $commodity->barCode,
+                    'user_id' => $commodity->user_id,
+                    'container_id' => $container->id,
+                    'container' => $container->container_id,
+                ];
+                $modelLog = $commodity->logs()->save(
+                    ModelLog::build($params)
+                );
+                // 增加仓库统计总数
+                $commodity->addWarehouseMountedCount($addCount, $warehouse->id);
+            });
+        }catch (\Exception $e) {
+            throw $e;
+        }
+    }
+
 
     public function hasFullDataAccess($currentWarehouse = null)
     {

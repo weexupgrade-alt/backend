@@ -56,6 +56,7 @@ class BulkWarehouseEntriesController extends BaseController
         // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
         $isTransport = $request->input('isTransport', false);
 
+        /** @var BulkWarehouseEntry $entry */
         $entry = $this->findResourceById($id);
 
         if (!$entry) {

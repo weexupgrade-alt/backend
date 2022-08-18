@@ -107,17 +107,18 @@ class ReturnPlanEntryStoragesController extends BaseController
                     throw new LogicException('The storage box is occupied by an order. ID:' . $box->id);
                 }
 
+                /** @var BulkWarehouseStorage $container */
                 $container = $box->container;
                 $warehouseId = $container->warehouse_id;
 
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
-                    $beforeCount = $commodity->storageCountByWarehouseId($warehouseId);
-                    $afterCount = $commodity->storageCountByWarehouseId($warehouseId) - $item->mounted_count;
+                    $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+                    $afterCount = $beforeCount - $item->mounted_count;
 
                     if ($afterCount < 0) {
-                        throw new LogicException("mounted count greater than storage count.");
+                        throw new LogicException("mounted count greater than warehouse total mounted count.");
                     }
 
                     $meta = [
@@ -150,7 +151,7 @@ class ReturnPlanEntryStoragesController extends BaseController
 
                     $container->logs()->save(ModelLog::build($params));
 
-                    $commodity->deduceStorage($item->mounted_count, $warehouseId, [], false);
+                    $commodity->deduceWarehouseMountedCount($item->mounted_count, $warehouseId);
 
                     $item->delete();
                 }

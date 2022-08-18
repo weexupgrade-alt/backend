@@ -137,8 +137,8 @@ class CommodityPutAwayTest extends ZiptoTestCase
         $this->assertNotNull($bulkCommodity);
 
         //5， 判断大宗库存是否正确
-        $bulkWarehouse = $bulkCommodity->warehouseByWarehouseId(1);
-        $this->assertEquals(1, $bulkWarehouse->storage_count);
+        $bulkWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $this->assertEquals(1, $bulkWarehouse->total_mounted_count);
 
 
         // 6，判断最新一条上架记录，写的是原小包的上架时间；

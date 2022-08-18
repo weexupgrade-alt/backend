@@ -109,6 +109,21 @@ class Message
         ]);
     }
 
+    /**
+     * 标记所有消息为已读
+     * @since 2022-07-07 12:00:57
+     * @param int|string $userId
+     * @return mixed
+     */
+    public function readAllMessageBatch($userId)
+    {
+        $url = $this->buildRequestBaseUrl('/messages/read_all_batch');
+
+        return $this->sendPostRequest($url, [
+            'user_id' => $userId,
+        ]);
+    }
+
     //获取Merge消息
     public function getMergedMessage(
         $userId,

@@ -112,6 +112,8 @@ class BulkOutboundOrdersController extends BaseController
                 $order->trackings = $order->trackings(true, 2, $trackingsArr);
                 $order->skus      = $order->getCachedSkus(true, 2);
 
+                $order->scan_type_but_ignore = $order->scanTypeButIgnore();
+
                 $references = [];
                 foreach ($order->deliveries as $info) {
                     $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
@@ -224,7 +226,8 @@ class BulkOutboundOrdersController extends BaseController
                 $delivery->current_order = $order;
 
                 $delivery->items->each(function ($item) use ($warehouseId) {
-                    $item->storage_count = $item->commodity->storageCountByWarehouseId($warehouseId);
+                    // STC
+                    $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
 
                     $storageItems = "";
                     foreach ($item->commodity->storageItems as $storageItem) {
@@ -245,6 +248,7 @@ class BulkOutboundOrdersController extends BaseController
                     $box->current_delivery = $delivery;
                 });
             });
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
         }
 
         $packingMaterials = PackingMaterial::all();
@@ -293,7 +297,7 @@ class BulkOutboundOrdersController extends BaseController
 
                 // 首次计算的产品先获取当前库存
                 if (!isset($tempStoragesCount[$commodityId])) {
-                    $tempStoragesCount[$commodityId] = $commodity->storage_count;
+                    $tempStoragesCount[$commodityId] = $commodity->total_mounted_count;
                 }
 
                 if (!isset($orderInventoryChecks[$commodityId])) {
@@ -475,6 +479,12 @@ class BulkOutboundOrdersController extends BaseController
         if ($eventName == 'confirm-ship') {
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
+                if (in_array($order->type, BulkOutboundOrder::typesForScan())
+                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP) {
+                    if (!$order->scanTypeButIgnore()) {
+                        throw new LogicException("该订单必须通过扫描来发货。");
+                    }
+                }
                 if ($order->type == BulkOutboundOrder::TYPE_FBA && $order->user->isMws()) {
                     throw new LogicException("Unsupport MWS FBA");
                 }
@@ -509,7 +519,7 @@ class BulkOutboundOrdersController extends BaseController
                         $bulkCommodity = BulkCommodity::find($item->commodity_id);
                         $product .= $bulkCommodity->declareChineseName . ",";
                         $count .= $item->count . ",";
-                        $storage .= $bulkCommodity->storageCountByWarehouseId($order->warehouse_id) . ",";
+                        $storage .= $bulkCommodity->warehouseMountedCount($order->warehouse_id) . ",";
                     }
                 }
 
