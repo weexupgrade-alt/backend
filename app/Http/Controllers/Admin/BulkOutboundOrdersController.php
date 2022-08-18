@@ -360,7 +360,7 @@ class BulkOutboundOrdersController extends BaseController
                 foreach ($order->boxes as $box) {
                     if ($box->label_image_url) {
                         //有些订单一定时间内不能重复打印
-                        if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+                        if (in_array($order->type, [BulkOutboundOrder::TYPE_WAYFAIR, BulkOutboundOrder::TYPE_HOMEDEPOT, BulkOutboundOrder::TYPE_OVERSTOCK])) {
                             $printedMarkKey = $printedMarkTitle . $box->id;
                             if (Cache::has($printedMarkKey)) {
                                 $jumpedLabels[] = ['id' => $box->id, 'tracking' => $box->tracking_no];
@@ -382,7 +382,7 @@ class BulkOutboundOrdersController extends BaseController
                 if (count($jumpedLabels) > 0) {
                     $noLabelMsg .= ' These labels is jumped because of printed before: ';
                     foreach ($jumpedLabels as $_j) {
-                        $noLabelMsg .= $_j['tracking'] . ', ';
+                        $noLabelMsg .= '['.$_j['tracking'] . '], ';
                     }
                     $noLabelMsg = rtrim(rtrim($noLabelMsg), ',');
                 }
