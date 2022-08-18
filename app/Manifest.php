@@ -205,5 +205,7 @@ class Manifest extends Model implements Auditable
                 }
             }
         }
+
+        return true;
     }
 }
