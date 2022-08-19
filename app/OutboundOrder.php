@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
+use App\Jobs\UploadOssJob;
 use App\Models\OrderLogistics;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
@@ -15,6 +16,9 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
+use GuzzleHttp\Client;
+use GuzzleHttp\Pool;
+use GuzzleHttp\Psr7\Request;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
@@ -988,6 +992,80 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         return $labelImage;
+    }
+
+    // 批量生成打印image, 把getSortImageUrlsAttribute相关逻辑整合成一个，以便批量发起请求
+    public function batchGenerateImageUrls(&$orders)
+    {
+        $images = [];
+        $imagesUrlForWaterMark = [];
+        foreach ($orders as $order) {
+
+            if ($order->isUserDefinedChannelOrder()) {
+                $url = $order->sortImageUrl() . '?x-oss-process=image' .  $order->labelParams();
+
+                $images[] = str_replace('|', '?', $url);
+            } else {
+                $imageUrl = parent::getLabelImageUrlAttribute();
+
+                if (!is_null($imageUrl) && str_contains($imageUrl, 'label-of-pdfs')) {
+                    $res = explode('?', $imageUrl);
+                    return $res[0];
+                }
+
+                if ($order->isUserDefinedChannelOrder()) {
+                    return $imageUrl;
+                }
+
+                if ($order->returnOrderIDLabel()) {
+                    return $order->orderIdImageUrl();
+                }
+
+                if (is_null($imageUrl)) {
+                    return null;
+                }
+
+                $imagesUrlForWaterMark[] = [
+                    'id' => $order->id,
+                    'url' => $imageUrl . $order->labelParams(),
+                    'needBarCodeOnLabel' => $this->needBarCodeOnLabel(),
+                ];
+                $images[$order->id] = '';
+            }
+
+            if ($cn22FromUrl = $order->cn22_form_url) {
+                $images[] = $cn22FromUrl;
+            }
+        }
+
+        $client = new Client([
+            'verify' => false,
+        ]);
+        $requests = function ($imageUrls) use ($client) {
+            foreach ($imageUrls as $imageUrl) {
+                $info = parse_url($imageUrl['url']);
+                $path = ltrim($info['path'], '/');
+                $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
+                yield new Request('GET', $url);
+            }
+        };
+        $pool = new Pool($client, $requests($imagesUrlForWaterMark), [
+            'fulfilled' => function ($response, $index) use ($imagesUrlForWaterMark, &$images) {
+                $labelImage = $response->getBody()->getContents();
+                if ($imagesUrlForWaterMark[$index]['needBarCodeOnLabel']) {
+                    $labelImage = $this->addBarCodeToImage($labelImage);
+                }
+                $images[$imagesUrlForWaterMark[$index]['id']] = $labelImage;
+            },
+            'rejected' => function ($reason, $index) {
+            }
+        ]);
+
+        $promise = $pool->promise();
+        $promise->wait();
+
+        \App\Helper::writeLog('batchGenerateImageUrls', json_encode($images));
+        return $images;
     }
 
     public function getCn22FormUrlAttribute()
