@@ -162,6 +162,26 @@ services:
     volumes:
       - "$DATA_DIR/redis:/data"
 
+  file-service-api:
+    container_name: zipto-file-service-api
+    image: registry.cn-shanghai.aliyuncs.com/iannil/file-service-api:latest
+    expose:
+      - "4000"
+    volumes:
+      #- labels-data:/var/www/webapp/static
+      - ../storage/labels:/var/www/webapp/static
+    env_file:
+      - ./file-service-env.env
+
+  zfiles:
+    container_name: zipto-zfiles
+    image: registry.cn-shanghai.aliyuncs.com/iannil/zipto-files:latest
+    expose:
+      - "80"
+    environment:
+      ZFILES_PORT: :80
+      ZFILES_ENV: staging
+
 volumes:
   dispatch_public:
   frontend_public:

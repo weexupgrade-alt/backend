@@ -42,6 +42,7 @@
         "predis/predis": "^1.1",
         "rennokki/laravel-eloquent-query-cache": "^2.1",
         "rmccue/requests": "^1.7",
+        "sentry/sentry-laravel": "^2.12",
         "symfony/yaml": "^5.0",
         "tymon/jwt-auth": "1.0.x-dev",
         "vinkla/hashids": "9.*",

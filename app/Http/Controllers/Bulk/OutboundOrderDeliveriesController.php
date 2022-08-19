@@ -62,7 +62,7 @@ class OutboundOrderDeliveriesController extends BaseController
                 ->where('bulk_outbound_orders.state', 'finished')
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
-            if ($boxes->isEmpty() === false) {
+            if ($tracking && $boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
             }
 
@@ -89,7 +89,7 @@ class OutboundOrderDeliveriesController extends BaseController
     public function addressSave(Request $request, $id)
     {
         $delivery = $this->findResource($id);
-        $address = $request->only(['country','company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
+        $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 
         if ($delivery->shipTo) {
             $delivery->shipTo->update($address);
