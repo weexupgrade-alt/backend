@@ -994,11 +994,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $labelImage;
     }
 
+    public function callParentGetLabelImageUrlAttribute()
+    {
+        return parent::getLabelImageUrlAttribute();
+    }
+
     // 批量生成打印image, 把getSortImageUrlsAttribute相关逻辑整合成一个，以便批量发起请求
     public function batchGenerateImageUrls(&$orders)
     {
         $images = [];
         $imagesUrlForWaterMark = [];
+        /** @var OutboundOrder $order */
         foreach ($orders as $order) {
 
             if ($order->isUserDefinedChannelOrder()) {
@@ -1006,7 +1012,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 $images[] = str_replace('|', '?', $url);
             } else {
-                $imageUrl = parent::getLabelImageUrlAttribute();
+                $imageUrl = $order->callParentGetLabelImageUrlAttribute();
 
                 if (!is_null($imageUrl) && str_contains($imageUrl, 'label-of-pdfs')) {
                     $res = explode('?', $imageUrl);
@@ -1028,7 +1034,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $imagesUrlForWaterMark[] = [
                     'id' => $order->id,
                     'url' => $imageUrl . $order->labelParams(),
-                    'needBarCodeOnLabel' => $this->needBarCodeOnLabel(),
+                    'needBarCodeOnLabel' => $order->needBarCodeOnLabel(),
                 ];
                 $images[$order->id] = '';
             }
