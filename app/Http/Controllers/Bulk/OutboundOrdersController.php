@@ -105,12 +105,14 @@ class OutboundOrdersController extends BaseController
                 $order->skus      = $order->getCachedSkus(true, 2);
 
                 $references = [];
-                $custom_channel = [];
+                $has_custom_channel = false;
                 foreach ($order->deliveries as $info){
                     $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
-                    $custom_channel[] = ["delivery_id" =>$info->id, "custom_id" =>$info->custom_channel];
+                    if($info->custom_channel == 1){
+                        $has_custom_channel = true;
+                    }
                 }
-                $order->references = $custom_channel;
+                $order->has_custom_channel = $has_custom_channel;
                 $order->references = $references;
                 unset($order->deliveries);
             }
