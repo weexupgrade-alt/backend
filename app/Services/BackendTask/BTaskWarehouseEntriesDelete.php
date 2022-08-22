@@ -15,6 +15,8 @@ class BTaskWarehouseEntriesDelete extends BackendTaskService
 
     protected static $targetType = WarehouseEntry::class;
 
+    protected static $detailsSelects = ['entryId as target_name'];
+
     protected static $action = 'delete';
 
     public static function validTargetsQuery(Builder $query)

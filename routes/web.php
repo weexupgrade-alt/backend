@@ -202,6 +202,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::resource('messages', 'MessagesController', ['as' => 'home']);
 
         Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('home.backend-task.active-num');
+        Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('home.backend-task.details');
         Route::resource('backend-task', 'BackendTaskController', ['as' => 'home']);
 
         Route::resource('warehouse-address', 'WarehouseAddressController', ['as' => 'home']);
@@ -443,6 +444,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::delete('messages/destroy-storage/{type}/{planid}/{id}', 'MessagesController@destroyStorage')->name('admin.message.destroy-storage');
 
     Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('admin.backend-task.active-num');
+    Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('admin.backend-task.details');
     Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin']);
 
     Route::resource('return-plan-entry-errors', 'ReturnPlanEntryErrorsController', ['as' => 'admin']);

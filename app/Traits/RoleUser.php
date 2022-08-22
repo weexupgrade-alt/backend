@@ -51,6 +51,7 @@ trait RoleUser
             "admin.shipping-channels.all",
             "admin.account.change-password",
             "admin.backend-task.index",
+            "admin.backend-task.details",
             "admin.backend-task.active-num",
         ];
 
