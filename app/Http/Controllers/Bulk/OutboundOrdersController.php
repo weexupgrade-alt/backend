@@ -397,24 +397,24 @@ class OutboundOrdersController extends BaseController
 
             // 自提增加client 端确认tracking
             if ($eventName == 'confirm_tracking') {
-                $count = 0;
-                foreach ($order->deliveries() as $deliveryIndex => $delivery) {
-                    if ($delivery->isCustomChannel()) {
-                        $bool = $delivery->boxes->every(function ($value, $key) {
-                            return $value->tracking_no;
-                        });
-                        if ($bool) {
-                            $count++;
-                        }
-                    }
-                }
+//                $count = 0;
+//                foreach ($order->deliveries() as $deliveryIndex => $delivery) {
+//                    if ($delivery->isCustomChannel()) {
+//                        $bool = $delivery->boxes->every(function ($value, $key) {
+//                            return $value->tracking_no;
+//                        });
+//                        if ($bool) {
+//                            $count++;
+//                        }
+//                    }
+//                }
 
-                if (count($order->deliveries()) == $count) {
+//                if (count($order->deliveries()) == $count) {
                     $order->runEvent('confirm_tracking');
                     $message = '已确认tracking';
-                }else{
-                    $message = '请确认所有箱子tracking已上传';
-                }
+//                }else{
+//                    $message = '请确认所有箱子tracking已上传';
+//                }
             }
         } catch (UserStatementException | LogicException | Exception $e) {
             return $this->response([], $e->getMessage(), 400);
