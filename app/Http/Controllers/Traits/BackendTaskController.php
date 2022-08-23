@@ -29,10 +29,18 @@ trait BackendTaskController
         return $this->response($data);
     }
 
+    public function details($id)
+    {
+        //$id = $request->input('id');
+        $details = BackendTaskService::makeFromExisted($id)->getDetails();
+
+        return $this->response(['details' => $details]);
+    }
+
     public function activeNum()
     {
         $user = $this->currentUser();
-        $activeNum = BackendTask::activeNum($user);
-        return  $this->response(['activeNum' => $activeNum]);
+        list($activeNum, $failedNum) = BackendTask::activeNum($user);
+        return  $this->response(['activeNum' => $activeNum, 'failedNum' => $failedNum]);
     }
 }

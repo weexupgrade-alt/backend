@@ -15,6 +15,8 @@ class BTaskBulkWarehouseEntriesDelete extends BackendTaskService
 
     protected static $targetType = BulkWarehouseEntry::class;
 
+    protected static $detailsSelects = ['entryId as target_name'];
+
     protected static $action = 'delete';
 
     public static function validTargetsQuery(Builder $query)
