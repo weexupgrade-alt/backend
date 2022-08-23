@@ -15,6 +15,8 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
 
     protected static $targetType = OutboundOrder::class;
 
+    protected static $detailsSelects = ['orderId as target_name'];
+
     protected static $action = 'confirm';
 
     public static function validTargetsQuery(Builder $query)
