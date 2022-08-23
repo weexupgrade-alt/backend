@@ -1000,7 +1000,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     // 批量生成打印image, 把getSortImageUrlsAttribute相关逻辑整合成一个，以便批量发起请求
-    public function batchGenerateImageUrls(&$orders)
+    public static function batchGenerateImageUrls(&$orders)
     {
         $images = [];
         $imagesUrlForWaterMark = [];
@@ -1047,11 +1047,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $client = new Client([
             'verify' => false,
         ]);
-        $requests = function ($imageUrls) use ($client) {
+        $serverUri = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?';
+        $requests = function ($imageUrls) use ($client, $serverUri) {
             foreach ($imageUrls as $imageUrl) {
                 $info = parse_url($imageUrl['url']);
                 $path = ltrim($info['path'], '/');
-                $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
+                $url = $serverUri . $info['query'] . '&key=' . $path;
                 yield new Request('GET', $url);
             }
         };

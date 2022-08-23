@@ -25,6 +25,7 @@ class BatchOutboundOrdersController extends BaseController
         $orders = OutboundOrder::whereIn('batch_id', $ids)->get()->sortBy('sortIndex');
 
         $imageUrls = OutboundOrder::batchGenerateImageUrls($orders);
+        $imageUrls = array_values($imageUrls);
 //        $imageUrls = $orders->map(function ($order) {
 //            return $order->sort_image_urls;
 //        })->flatten()->all();
