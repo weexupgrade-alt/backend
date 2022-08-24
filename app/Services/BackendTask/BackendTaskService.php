@@ -27,6 +27,8 @@ abstract class BackendTaskService
 
     protected static $targetType;
 
+    protected static $detailsSelects = [];
+
     protected static $userType = User::class;
 
     protected static $action = '';
@@ -414,5 +416,21 @@ abstract class BackendTaskService
     public function getTotalTargetNum()
     {
         return $this->model->progress_total;
+    }
+
+    public function getDetails()
+    {
+        BackendTask::decorateTask($this->model);
+        $details = $this->model->toArray();
+        $details['failedDetails'] = [];
+        foreach ($this->model->targets as $tId => $t) {
+            if ($t['status'] !== BackendTask::TARGET_STATUS_FAILED) continue;
+            $item = $t;
+            $query = static::$targetType::withTrashed();
+            $_targetModel = $query->select(static::$detailsSelects)->where('id', (int)$tId)->first();
+            $item['target_name'] = $_targetModel->target_name;
+            $details['failedDetails'][] = $item;
+        }
+        return $details;
     }
 }
