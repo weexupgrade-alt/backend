@@ -20,7 +20,8 @@ use Illuminate\Http\Request;
 
 trait WarehouseEntriesController
 {
-    use ControllerHelpers, ResponseJSON;
+    use ControllerHelpers;
+    use ResponseJSON;
 
     public function __construct()
     {
@@ -69,7 +70,7 @@ trait WarehouseEntriesController
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
-        } else if ($isOfficialShipper == 'false') {
+        } elseif ($isOfficialShipper == 'false') {
             $resourcesQuery->where('is_official_shipper', false);
         }
 
@@ -97,7 +98,7 @@ trait WarehouseEntriesController
 
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
-        } else if ($state == 'user_shipping') {
+        } elseif ($state == 'user_shipping') {
             // 用户看到的 在途状态
             $resources = $resourcesQuery->orderBy('id', 'desc')->shipping()->paginate(request('perPage', 20));
         } else {
@@ -113,18 +114,18 @@ trait WarehouseEntriesController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        foreach ($resources as $info){
+        foreach ($resources as $info) {
             $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
 
             $wrehouseEntry = new WarehouseEntry();
-            if($name == "BulkWarehouseEntry"){
+            if ($name == "BulkWarehouseEntry") {
                 $wrehouseEntry = new BulkWarehouseEntry();
             }
             // 获取上架情况
             $info['put_on_at'] = '';
 
             $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
-            if($putOnAt){
+            if ($putOnAt) {
                 $info['put_on_at'] = $putOnAt;
             }
         }
@@ -156,9 +157,10 @@ trait WarehouseEntriesController
 
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
                 throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
-        }else { //放入后台异步任务执行
+            }
+        } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
             $service = $serviceClass::makeNew($originTargets, \Auth::user(), ['search'=>$search]);
             $service->dispatch();
@@ -367,7 +369,7 @@ trait WarehouseEntriesController
     }
 
     // 已预约前修改
-    public function updateBeforeShipping($id,Request $request)
+    public function updateBeforeShipping($id, Request $request)
     {
         $warehouseEntry = $this->findResourceById($id);
         if (!$warehouseEntry) {
@@ -385,11 +387,11 @@ trait WarehouseEntriesController
 
         $data = [];
 
-        if($trackingNumber){
+        if ($trackingNumber) {
             $data['trackingNumber'] = $trackingNumber;
         }
 
-        if($boxes){
+        if ($boxes) {
             $data['boxes'] = $boxes;
             $boxes = collect($boxes)->filter(function ($value, $key) {
                 if (!isset($value['items']) || count($value['items']) < 1) {
@@ -409,14 +411,14 @@ trait WarehouseEntriesController
             }
         }
 
-        if($remark){
+        if ($remark) {
             $data['remark'] = $remark;
         }
 
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
 
-            if(array_key_exists('boxes',$data)){
+            if (array_key_exists('boxes', $data)) {
                 $warehouseEntry->items()->delete();
                 $warehouseEntry->boxes()->delete();
 
@@ -439,7 +441,6 @@ trait WarehouseEntriesController
                     $warehouseEntry->boxes()->save($box);
                 }
             }
-
         });
 
         return $this->response();
@@ -447,10 +448,14 @@ trait WarehouseEntriesController
 
     public function show($id)
     {
-        $warehouseEntry = $this->getResourceQuery()
-            ->withTrashed()
+        $model = $this->getResourceModel();
+        $isBulk = $model instanceof BulkWarehouseEntry;
+        $warehouseEntry = $model->query()->withTrashed()
             ->with([
-                'boxes' => function ($q) {
+                'boxes' => function ($q) use ($isBulk) {
+                    if ($isBulk) {
+                        $q->doesntHave('order');
+                    }
                     $q->orderBy('id', 'asc');
                 },
                 'boxes.items'
@@ -557,10 +562,10 @@ trait WarehouseEntriesController
                     $row['put_on_at'] = '';
 
                     // 获取上架情况
-                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id",$res->user->id)
+                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
                         ->where("commodity_id", $item->commodity_id)->first();
 
-                    if($info){
+                    if ($info) {
                         $row['put_on_at'] = $info->put_on_at;
                     }
 
