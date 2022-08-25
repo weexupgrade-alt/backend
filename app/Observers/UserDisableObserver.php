@@ -13,10 +13,16 @@ class UserDisableObserver
      */
     private $isSpecialAdmin;
 
+    /**
+     * @var bool
+     */
+    private $isInConsole;
+
 
     public function __construct()
     {
         $this->isSpecialAdmin = RoleUser::isSpecialAdmin();
+        $this->isInConsole = app()->runningInConsole();
     }
 
     public function creating($obj)
@@ -35,6 +41,10 @@ class UserDisableObserver
     }
 
     public function onlySpecialAdminCanDealWithDisabledUser($obj){
+        if ($this->isInConsole){
+            return true;
+        }
+
         // check if the $obj has the user_id field
         if (!isset($obj->user_id) || $obj->user_id < 80000 ) {
             return true;
