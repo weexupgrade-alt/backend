@@ -31,7 +31,10 @@ class WarehouseEntriesController extends BaseController
         // 货柜规格，影响头程计费
         $containerStandard = $request->input('containerStandard');
         $commodities = $request->input('commodities');
+        // 是否有当场卸柜费
+        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
 
+        /** @var WarehouseEntry $entry */
         $entry = $this->findResourceById($id);
 
         if (!$entry) {
@@ -47,7 +50,7 @@ class WarehouseEntriesController extends BaseController
         }
 
         try {
-            $res = $entry->runCharge([$commodities, $containerStandard]);
+            $res = $entry->runCharge([$commodities, $containerStandard, $hasLiveUnloadingCharge]);
         } catch (\Exception $exception) {
             throw new LogicException($exception->getMessage());
         }

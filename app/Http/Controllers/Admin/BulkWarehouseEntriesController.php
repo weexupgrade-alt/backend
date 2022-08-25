@@ -44,6 +44,8 @@ class BulkWarehouseEntriesController extends BaseController
 
         // 货柜规格，影响头程计费
         $containerStandard = $request->input('containerStandard');
+        // 是否有当场卸柜费
+        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
 
         // [{id: 195355,count: 50,commodity_id: 86702,box_id: 191759}]
         // 实到的箱子以及货物（每20箱占据一个箱子储位）
@@ -84,7 +86,7 @@ class BulkWarehouseEntriesController extends BaseController
         }
 
         try {
-            $labels = $entry->runCharge([$boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport]);
+            $labels = $entry->runCharge([$boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport, $hasLiveUnloadingCharge]);
         } catch (\Exception $exception) {
             if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
                 Helper::writeLog('put_away', Helper::exceptionMsg($exception));
