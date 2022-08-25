@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\OrderLogistics;
+use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
@@ -2295,5 +2296,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         self::deleted(function (BulkOutboundOrder $model) {
             $model->releaseEntryBox();
         });
+
+        self::observe(UserDisableObserver::class);
+
     }
 }
