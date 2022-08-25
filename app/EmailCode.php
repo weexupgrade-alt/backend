@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Mail\CodeVerify;
+use App\Observers\UserDisableObserver;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -62,5 +63,11 @@ class EmailCode extends Model
             return true;
         }
         return ['errMsg' => $error];
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::observe(UserDisableObserver::class);
     }
 }

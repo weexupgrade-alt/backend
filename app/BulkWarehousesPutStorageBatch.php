@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -42,5 +43,11 @@ class BulkWarehousesPutStorageBatch extends Model implements Auditable
     public function chargeDetails()
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::observe(UserDisableObserver::class);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
@@ -535,5 +536,7 @@ class WarehouseEntry extends AppModel implements Auditable
         self::updated(function ($model) {
             $model->performWarehouseHandleItems();
         });
+
+        self::observe(UserDisableObserver::class);
     }
 }

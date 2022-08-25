@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
@@ -156,5 +157,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
             UserPanelService::MODE_BY_CARGO,
             $path
         );
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::observe(UserDisableObserver::class);
     }
 }
