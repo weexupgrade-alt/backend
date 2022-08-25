@@ -20,7 +20,8 @@ use Illuminate\Http\Request;
 
 trait WarehouseEntriesController
 {
-    use ControllerHelpers, ResponseJSON;
+    use ControllerHelpers;
+    use ResponseJSON;
 
     public function __construct()
     {
@@ -447,11 +448,14 @@ trait WarehouseEntriesController
 
     public function show($id)
     {
-        $warehouseEntry = $this->getResourceQuery()
-            ->withTrashed()
+        $model = $this->getResourceModel();
+        $isBulk = $model instanceof BulkWarehouseEntry;
+        $warehouseEntry = $model->query()->withTrashed()
             ->with([
-                'boxes' => function ($q) {
-                    $q->doesntHave('order');
+                'boxes' => function ($q) use ($isBulk) {
+                    if ($isBulk) {
+                        $q->doesntHave('order');
+                    }
                     $q->orderBy('id', 'asc');
                 },
                 'boxes.items'
