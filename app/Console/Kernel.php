@@ -113,6 +113,7 @@ class Kernel extends ConsoleKernel
         // 用户相关
         SendVerifyEmail::class,
         Commands\User\ChangeContactInfo::class,
+        Commands\User\SendTestEmail::class,
 
         // 异步任务相关
         Commands\BackendTask\PollAndUpdateTasks::class,
