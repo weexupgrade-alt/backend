@@ -104,4 +104,13 @@ class Handler extends ExceptionHandler
     {
         return response()->json(['errors' => 'Unauthenticated.'], 401);
     }
+
+    public function register()
+    {
+        $this->reportable(function (Throwable $e) {
+            if (app()->bound('sentry')) {
+                app('sentry')->captureException($e);
+            }
+        });
+    }
 }
