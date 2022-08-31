@@ -36,12 +36,12 @@ class AddColumnsToCommoditiesTable extends Migration
     public function down()
     {
         Schema::table('commodities', function (Blueprint $table) {
-            $table->dropColumn('class');
+            $table->dropColumn('classification');
             $table->dropColumn('batteryCapacity');
             DB::statement('ALTER TABLE "public"."commodities" ALTER COLUMN "hasBattery" TYPE bool USING "hasBattery"::bool;');
         });
         Schema::table('bulk_commodities', function (Blueprint $table) {
-            $table->dropColumn('class');
+            $table->dropColumn('classification');
             $table->dropColumn('batteryCapacity');
             DB::statement('ALTER TABLE "public"."bulk_commodities" ALTER COLUMN "hasBattery" TYPE bool USING "hasBattery"::bool;');
         });
