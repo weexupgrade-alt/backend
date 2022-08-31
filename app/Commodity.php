@@ -25,8 +25,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public $transferCount = 0;
 
-    const BATTERY_ATTR_INCLUDE = 0; // 不含电池
-    const BATTERY_ATTR_EXCLUDE = 1; // 含电池
+    const BATTERY_ATTR_EXCLUDE = 0; // 不含电池
+    const BATTERY_ATTR_INCLUDE = 1; // 含电池
     const BATTERY_ATTR_WHOLE = 2; // 纯电池
 
     protected $fillable = [
@@ -66,7 +66,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'width' => 'required|numeric|gt:0',
         'class' => 'integer',
         'hasBattery' => 'integer',
-        'batteryCapacity' => 'integer',
+        'batteryCapacity' => 'integer', //单位毫安(mAh)
     ];
 
     protected $appends = ['imageUrl'];
