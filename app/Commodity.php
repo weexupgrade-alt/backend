@@ -51,6 +51,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'class',
+        'batteryCapacity',
     ];
 
     public static $rules = [

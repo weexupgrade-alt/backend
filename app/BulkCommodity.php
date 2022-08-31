@@ -42,6 +42,8 @@ class BulkCommodity extends Commodity implements Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'class',
+        'batteryCapacity',
     ];
 
     public static $rules = [
