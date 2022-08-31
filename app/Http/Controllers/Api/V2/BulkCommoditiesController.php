@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers\Api\V2;
+
+use Auth;
+use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
+use App\Exceptions\LogicException;
+use App\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
+
+class BulkCommoditiesController extends ApiController
+{
+    public function index(Request $request)
+    {
+        $barCode = $request->input('barCode');
+        $SKU = $request->input('SKU');
+        $name = $request->input('name');
+        $erpName = $request->input('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        $commoditiesQuery = BulkCommodity::where('user_id', Auth::user()->id)->orderBy('id');
+
+        if ($barCode) {
+            $commoditiesQuery = $commoditiesQuery->where('barCode', $barCode);
+        }
+
+        if ($SKU) {
+            $commoditiesQuery = $commoditiesQuery->where('SKU', $SKU);
+        }
+
+        if ($name) {
+            $commoditiesQuery = $commoditiesQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+        }
+
+        $commodities = $commoditiesQuery->paginate(request('limit'));
+        $data = $commodities->makeHidden(['warehouse_id']);
+        $commodities->data = $data;
+
+        return response()->json($commodities);
+    }
+
+    public function show($key)
+    {
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        $commodity = BulkCommodity::where('user_id', Auth::user()->id)
+            ->where(function ($query) use ($key) {
+                $query->where('barCode', $key)
+                    ->orWhere('SKU', $key);
+            })->first();
+
+        if ($commodity) {
+            return response()->json($commodity->makeHidden(['warehouse_id']));
+        } else {
+            return response()->json(['message' => 'data not found.'], 404);
+        }
+    }
+
+    public function stockInfoList(Request $request)
+    {
+        $warehouseId = $request->input('warehouse_id');
+        $erpName = $request->input('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        $query = BulkCommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id'])
+            ->whereHas('commodity', function ($q) {
+                $q->where('user_id', Auth::user()->id);
+            })
+            ->orderBy('id', 'asc');
+
+        if ($warehouseId) {
+            $query = $query->where('warehouse_id', $warehouseId);
+        }
+
+        $commodities = $query->paginate(50);
+
+        if (!$commodities) {
+            return response()->json(['message' => 'data not found.'], 404);
+        }
+
+        $commodityList = [];
+        foreach ($commodities->items() as $key => $commodity) {
+            $commodityList[$key]['id'] = $commodity->commodity_id;
+            $commodityList[$key]['sid'] = $commodity->id;
+            $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
+            $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
+            $commodityList[$key]['totalCount'] = $commodity->total_mounted_count;
+        }
+
+        $commodities = $commodities->toArray();
+        $commodities['data'] = $commodityList;
+
+        return response()->json($commodities);
+    }
+
+    public function stockInfo($key)
+    {
+        $warehouseId = request('warehouse_id');
+        $erpName = request('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        $query = BulkCommodityWarehouse::select(['commodity_id', 'total_mounted_count', 'warehouse_id'])
+            ->whereHas('commodity', function ($q) use ($key) {
+                $q->where('user_id', Auth::user()->id)
+                    ->where(function ($query) use ($key) {
+                        $query->where('barCode', 'like', "%$key%")
+                            ->orWhere('SKU', 'like', "%$key%");
+                    });
+            });
+
+        if ($warehouseId) {
+            $query = $query->where('warehouse_id', $warehouseId);
+        }
+
+        $commodities = $query->get();
+
+        if (!$commodities) {
+            return response()->json(['message' => 'data not found.'], 404);
+        }
+
+        $commodityList = [];
+        foreach ($commodities as $key => $commodity) {
+            $commodityList[$key]['id'] = $commodity->commodity_id;
+            $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
+            $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
+            $commodityList[$key]['totalCount'] = $commodity->total_mounted_count;
+        }
+
+        return response()->json($commodityList);
+    }
+}
