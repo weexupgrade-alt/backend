@@ -61,6 +61,9 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 
         $modelName = $this->newOrder();
         $order = new $modelName();
+        if (strlen($row['warehouse_id']) < 1) {
+            throw new LogicException("Line: $rowIndex 仓库代码不能为空, 请检查后重新上传");
+        }
         $warehouse = Warehouse::byCode($row['warehouse_id']);
         if (!$warehouse) throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
         $order->warehouse_id = $warehouse->id;

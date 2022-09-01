@@ -16,6 +16,8 @@ class BTaskAdminWarehouseEntriesDelete extends BackendTaskService
 
     protected static $targetType = WarehouseEntry::class;
 
+    protected static $detailsSelects = ['entryId as target_name'];
+
     protected static $userType = AdminUser::class;
 
     protected static $action = 'delete';

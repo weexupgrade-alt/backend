@@ -40,13 +40,13 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 
         $tracking_no = $request->input('tracking_number');
         $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('bulk_outbound_order_deliveries','bulk_outbound_order_delivery_boxes.delivery_id','=','bulk_outbound_order_deliveries.id')
-            ->leftjoin('bulk_outbound_orders','bulk_outbound_order_deliveries.order_id','=','bulk_outbound_orders.id')
-            ->where('bulk_outbound_orders.state','finished')
+            ->leftjoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
+            ->leftjoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
+            ->where('bulk_outbound_orders.state', 'finished')
             ->select("bulk_outbound_order_delivery_boxes.*")
             ->get();
 
-        if ($boxes->isEmpty() === false) {
+        if ($tracking_no && $boxes->isEmpty() === false) {
             return $this->response([], 'Duplicate tracking are used', 422);
         }
 
