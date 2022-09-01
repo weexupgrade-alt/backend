@@ -23,7 +23,7 @@ class WarehouseCommoditiesController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $userId      = Auth::user()->id;
-
+        DB::enableQueryLog();// 开启日志支持
         $commodityQuery = BulkCommodity::query()->where("bulk_commodities.user_id",$userId)
             ->select("bulk_commodities.id","bulk_commodities.SKU","bulk_commodities.declareChineseName",
                 "bulk_commodities.declareEnglishName","bulk_commodities.barCode","bulk_commodities.user_id");
@@ -33,12 +33,19 @@ class WarehouseCommoditiesController extends BaseController
         $order_by = $request->input('order_by', 'id');
         $order = $request->input('order', 'desc');
         if ($order_by == 'in_stock_count') {
-            $commodityQuery->join('bulk_storage_box_items', 'bulk_storage_box_items.commodity_id', '=', 'bulk_commodities.id')
-                ->join('bulk_storage_boxes', 'bulk_storage_boxes.id', '=', 'bulk_storage_box_items.box_id')
-                ->join('bulk_warehouse_storages', 'bulk_warehouse_storages.id', '=', 'bulk_storage_boxes.container_id')
-                ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
+
+
+            $commodityQuery->leftJoin('bulk_storage_box_items', 'bulk_storage_box_items.commodity_id', '=', 'bulk_commodities.id')
+                ->leftJoin('bulk_storage_boxes', 'bulk_storage_boxes.id', '=', 'bulk_storage_box_items.box_id')
+                ->leftJoin('bulk_warehouse_storages', 'bulk_warehouse_storages.id', '=', 'bulk_storage_boxes.container_id')
+                // warehouse_id 为传入的 warehouse_id 或者为空，则筛选出来
+                ->where(function ($query) use ($warehouseId) {
+                    $query->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
+                        ->orWhereNull('bulk_warehouse_storages.warehouse_id');
+                })
                 ->groupBy('bulk_commodities.id')
-                ->orderBy(DB::raw('sum(bulk_storage_box_items.mounted_count)'), $order);
+                ->orderByRaw('sum(bulk_storage_box_items.mounted_count) DESC NULLS LAST')->orderBy('id');
+//            dd(DB::getQueryLog());// 输出执行的 SQL 日志
         }
 
 
@@ -66,6 +73,7 @@ class WarehouseCommoditiesController extends BaseController
             $resources =  $commodityQuery->paginate(request('perPage', 20));
         }
 
+        \App\Helper::writeLog('sql', DB::getQueryLog());
 
         foreach ($resources as $info){
             $sql = 'select a."source",sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
