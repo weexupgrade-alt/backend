@@ -24,13 +24,23 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $userId      = Auth::user()->id;
 
-        $commodityQuery = BulkCommodity::query()-> where("user_id",$userId)
-            ->leftJoin('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
-                $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
-                    ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
-            })
+        $commodityQuery = BulkCommodity::query()->where("bulk_commodities.user_id",$userId)
             ->select("bulk_commodities.id","bulk_commodities.SKU","bulk_commodities.declareChineseName",
                 "bulk_commodities.declareEnglishName","bulk_commodities.barCode","bulk_commodities.user_id");
+
+        // 如果 order_by 为 in_stock_count , 则按照 BulkStorageBoxItem 的 sum('mounted_count') 来排序，
+        // 但需要 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
+        $order_by = $request->input('order_by', 'id');
+        $order = $request->input('order', 'desc');
+        if ($order_by == 'in_stock_count') {
+            $commodityQuery->join('bulk_storage_box_items', 'bulk_storage_box_items.commodity_id', '=', 'bulk_commodities.id')
+                ->join('bulk_storage_boxes', 'bulk_storage_boxes.id', '=', 'bulk_storage_box_items.box_id')
+                ->join('bulk_warehouse_storages', 'bulk_warehouse_storages.id', '=', 'bulk_storage_boxes.container_id')
+                ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
+                ->groupBy('bulk_commodities.id')
+                ->orderBy(DB::raw('sum(bulk_storage_box_items.mounted_count)'), $order);
+        }
+
 
         if ($isEnabled == 'true') {
             $commodityQuery = $commodityQuery->where('state', 'enabled');
@@ -107,7 +117,7 @@ class WarehouseCommoditiesController extends BaseController
 
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $resources = BulkStorageBoxItem::query()->where('commodity_id', $id)
+        $resources = BulkStorageBoxItem::query()->where('commodity_id', $id)->where('mounted_count', '>', 0)
             // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
             ->whereHas('box', function ($query) use ($warehouseId) {
                 $query->whereHas('container', function ($query) use ($warehouseId) {
