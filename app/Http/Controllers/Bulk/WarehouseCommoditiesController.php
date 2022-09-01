@@ -105,7 +105,7 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '商品ID必传', 400);
         }
 
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $resources = BulkStorageBoxItem::query()->where('commodity_id', $id)
             // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
