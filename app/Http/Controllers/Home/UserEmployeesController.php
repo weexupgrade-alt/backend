@@ -56,6 +56,11 @@ class UserEmployeesController extends BaseController
         ]);
     }
 
+    public function create()
+    {
+        return $this->response(['permission_list' => config('employee_permissions')]);
+    }
+
     public function store(Request $request)
     {
         $data = $this->handleRequestData($request->all());
