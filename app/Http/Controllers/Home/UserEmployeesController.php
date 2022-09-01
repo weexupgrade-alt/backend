@@ -2,29 +2,24 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Exceptions\LogicException;
 use App\UserEmployee;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-class UserEmployeesController extends BaseResourcesController
+class UserEmployeesController extends BaseController
 {
-    protected $viewNameSpace = 'home.resources';
-    protected $formView = 'home.user-employees._form';
-    protected $resourceModelName = UserEmployee::class;
 
-    protected $columns = [
-        [
-            'title' => '名称',
-            'key' => 'username'
-        ],
-        [
-            'title' => '创建时间',
-            'key' => 'created_at'
-        ]
-    ];
+    protected $baseQuery;
 
-    protected function getIndexHeader()
+    public function __construct()
     {
-        return 'home.user-employees.header';
+        parent::__construct();
+        $this->middleware(function ($request, $next) {
+            $this->baseQuery = UserEmployee::query()->where('user_id', $this->user->id);
+
+            return $next($request);
+        });
     }
 
     public function handleRequestData($requestData)
@@ -61,13 +56,90 @@ class UserEmployeesController extends BaseResourcesController
         ]);
     }
 
-    protected function findResourceById($id)
+    public function create()
     {
-        return $this->getResourceModel()->where('user_id', $this->user->id)->where('id', $id)->first();
+        return $this->response(['permission_list' => config('employee_permissions')]);
     }
 
-    protected function chainIndexQuery($query)
+    public function store(Request $request)
     {
-        return $query->where('user_id', $this->user->id);
+        $data = $this->handleRequestData($request->all());
+
+        $model = new UserEmployee;
+        $rules = $this->getValidateRulesOnStore($model->getValidateRules());
+        $model->validate($data, $rules);
+        $model->create($data);
+
+        return $this->response();
+    }
+
+    public function update($id, Request $request)
+    {
+        $employee = $this->baseQuery->find($id);
+
+        if (!$employee) {
+            throw new LogicException('找不到子账号' . $id);
+        }
+
+        $data = $this->handleRequestData($request->all());
+
+        // validation
+        $model = new UserEmployee;
+        $rules = $this->getValidateRulesOnUpdate($model->getValidateRules(), $id);
+        $model->validate($data, $rules);
+
+        $employee->update($data);
+        return $this->response();
+    }
+
+    public function index(Request $request)
+    {
+        $username   = $request->input('username');
+        $name       = $request->input('name');
+        $id         = $request->input('id');
+        $status     = $request->input('status');
+
+        $employeesQuery = $this->baseQuery
+        ->orderBy('id', 'desc');
+
+        $username           && $employeesQuery = $employeesQuery->where('username', 'like', '%' . $username . '%');
+        $name               && $employeesQuery = $employeesQuery->where('name', 'like', '%' . $name . '%');
+        $id                 && $employeesQuery = $employeesQuery->where('id', $id);
+        \is_bool($status)   && $employeesQuery = $employeesQuery->where('status', $status);
+
+        $employees = $employeesQuery->paginate(request('perPage', 20));
+
+        if ($employees->isNotEmpty()) {
+            $hiddenAttribute = [
+                'permissions',
+                'permission_list'
+            ];
+            $employees->makeHidden($hiddenAttribute);
+        }
+
+        return $this->response($employees);
+    }
+
+    public function show($id)
+    {
+        $employee = $this->baseQuery->find($id);
+
+        if (!$employee) {
+            throw new LogicException('找不到子账号' . $id);
+        }
+
+        return $this->response($employee);
+    }
+
+    public function destroy($id)
+    {
+        $employee = $this->baseQuery->find($id);
+
+        if (!$employee) {
+            throw new LogicException('找不到子账号' . $id);
+        }
+        $employee->delete();
+
+        return $this->response([], '删除成功');
     }
 }

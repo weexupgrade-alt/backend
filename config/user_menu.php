@@ -230,14 +230,14 @@ return [
             //         return app('permission_guard')->can('account.employee-role-management');
             //     }
             // ],
-            // [
-            //     'title' => 'menu.user_employees',
-            //     'route' => 'home.user-employees.index',
-            //     'actives' => 'home.user-employees.index|home.user-employees.create|home.user-employees.edit',
-            //     'show' => function () {
-            //         return app('permission_guard')->can('account.employee-management');
-            //     }
-            // ],
+            [
+                'title' => 'menu.user_employees',
+                'route' => 'home.user-employees.index',
+                'actives' => 'home.user-employees.index|home.user-employees.create|home.user-employees.edit',
+                'show' => function () {
+                    return app('permission_guard')->can('account.employee-management');
+                }
+            ],
             [
                 'title' => 'API TOKENS',
                 'route' => 'home.account.personal-tokens',
