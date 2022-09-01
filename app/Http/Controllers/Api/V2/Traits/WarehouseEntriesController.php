@@ -18,15 +18,15 @@ trait WarehouseEntriesController
 
     protected function validateRequest($request)
     {
-        $isOfficial = $request->input('data.isOfficialShipper', null);
-        $entryType = $request->input('data.entryType');
-        $trackingNumber = $request->input('data.trackingNumber');
+        $isOfficial = $request->input('isOfficialShipper', null);
+        $entryType = $request->input('entryType');
+        $trackingNumber = $request->input('trackingNumber');
 
-        $commercialInvoiceUrl = $request->input('data.commercialInvoiceUrl');
-        $packingListUrl = $request->input('data.packingListUrl');
-        $customsFileUrl = $request->input('data.customsFileUrl');
-        $isTransport = $request->input('data.isTransport', false);
-        $remark = $request->input('data.remark', '');
+        $commercialInvoiceUrl = $request->input('commercialInvoiceUrl');
+        $packingListUrl = $request->input('packingListUrl');
+        $customsFileUrl = $request->input('customsFileUrl');
+        $isTransport = $request->input('isTransport', false);
+        $remark = $request->input('remark', '');
 
         if (is_null($isOfficial)) {
             throw new LogicException("是否至美通承运必填，请核对");
@@ -44,7 +44,7 @@ trait WarehouseEntriesController
             throw new LogicException('不支持的发货类型，请核对');
         }
 
-        $boxes = $request->input('data.boxes');
+        $boxes = $request->input('boxes');
         $boxes = collect($boxes)->filter(function ($value, $key) {
             if (!isset($value['items']) || count($value['items']) < 1) {
                 return false;

@@ -19,16 +19,6 @@ class BulkWarehouseEntriesController extends ApiController
         return BulkWarehouseEntry::class;
     }
 
-    protected function getCommodities()
-    {
-        return \Auth::user()->bulkCommodities;
-    }
-
-    protected function getCommodityModelName()
-    {
-        return BulkCommodity::class;
-    }
-
     protected function getWarehouseEntryBoxModelName()
     {
         return BulkWarehouseEntryBox::class;
