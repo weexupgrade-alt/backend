@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V2\Traits;
 
 use DB;
 use Auth;
-use App\Commodity;
 use App\BulkWarehouseEntry;
 use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
@@ -89,8 +88,8 @@ trait WarehouseEntriesController
     public function store(Request $request)
     {
         $data = $this->validateRequest($request);
-
-        DB::transaction(function () use ($data) {
+        $res = null;
+        DB::transaction(function () use ($data, &$res) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
             $data['user_id'] = Auth::user()->id;
@@ -115,24 +114,15 @@ trait WarehouseEntriesController
 
                 $warehouseEntry->boxes()->save($box);
             }
+            $res = ["entryId" => $warehouseEntry->entryId];
         });
 
-        return $this->response();
+        return response()->json($res, 200);
     }
 
     protected function getResourceModelName()
     {
         return WarehouseEntry::class;
-    }
-
-    protected function routeNameSpace()
-    {
-        return 'home.warehouse-entries';
-    }
-
-    protected function getCommodityModelName()
-    {
-        return Commodity::class;
     }
 
     protected function getWarehouseEntryBoxModelName()

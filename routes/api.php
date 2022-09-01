@@ -96,6 +96,10 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
         Route::get('bulk-commodities', ['as' => 'api.v2.bulk-commodities.index', 'uses' => 'BulkCommoditiesController@index']);
         Route::get('bulk-commodities/{key}', ['as' => 'api.v2.bulk-commodities.show', 'uses' => 'BulkCommoditiesController@show']);
 
+        // 创建头程
+        Route::post('warehouse-entries', ['as' => 'api.v2.warehouse-entries.store', 'uses' => 'WarehouseEntriesController@store']);
+        Route::post('bulk-warehouse-entries', ['as' => 'api.v2.bulk-warehouse-entries.store', 'uses' => 'BulkWarehouseEntriesController@store']);
+
         // 库存信息查询
         Route::get('commodities/{key}/stockInfo', ['as' => 'api.v2.commodities.stockInfo', 'uses' => 'CommoditiesController@stockInfo']);
         Route::get('commodity-stock-infos', ['as' => 'api.v2.commodities.stockInfoList', 'uses' => 'CommoditiesController@stockInfoList']);
