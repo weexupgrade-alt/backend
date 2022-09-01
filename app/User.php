@@ -294,7 +294,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function getJWTCustomClaims()
     {
-        return [];
+        return [
+            'employee_token' => $this->employee_token ?: null
+        ];
     }
 
     public function hasPermission($permission)
