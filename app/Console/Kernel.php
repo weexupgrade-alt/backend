@@ -150,6 +150,7 @@ class Kernel extends ConsoleKernel
         Commands\Manuals\MountedCount\BatchSpecScatPutAway::class,
 
         // 单次执行数据修复
+        Commands\Fixtures\BulkOrder\CombineOrderTypes::class,
         Commands\Fixtures\InitWarehouseHandleItems::class,
         Commands\Fixtures\InitNextPaidAtCharging::class,
         Commands\Fixtures\RevertTransportBulkWarehouseEntry::class,

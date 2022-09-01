@@ -257,13 +257,13 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
             // FBA或Other 且订单来自AccountID支持的仓库
             $supportWarehouses = Ups::supportThirdPartyWarehouses();
-            if (($this->order->type == BulkOutboundOrder::TYPE_FBA || $this->order->type == BulkOutboundOrder::TYPE_OTHER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
+            if (($this->order->type == BulkOutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
                 return true;
             }
         }
 
         if ($this->isFedExChannel() || $this->isUPSChannel()) {
-            if ($this->order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $this->order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
+            if ($this->order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 if (!$this->order->bill_third_party_account || !$this->order->bill_third_party_postal_code) {
                     throw new LogicException('bill third party account required.');
                 }
