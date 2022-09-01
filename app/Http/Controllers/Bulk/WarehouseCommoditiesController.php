@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Bulk;
 
 use App\BulkCommodity;
+use App\BulkStorageBoxItem;
+use App\Commodity;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
+use App\WarehousesStorageCommodity;
 use Auth;
 use DB;
 use Illuminate\Http\Request;
@@ -89,5 +92,35 @@ class WarehouseCommoditiesController extends BaseController
         }
 
        return $this->response($resources);
+    }
+
+    /**
+     * 大宗商品库存批次信息
+     * @author wuhuaji
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function batch($id,Request $request)
+    {
+        if(empty($id)){
+            return $this->response([], '商品ID必传', 400);
+        }
+
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+
+        $resources = BulkStorageBoxItem::query()->where('commodity_id', $id)
+            // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
+            ->whereHas('box', function ($query) use ($warehouseId) {
+                $query->whereHas('container', function ($query) use ($warehouseId) {
+                    $query->where('warehouse_id', $warehouseId);
+                });
+            })
+            ->paginate(request('perPage', 20));
+
+        foreach ($resources as $item) {
+            // 计算库龄
+            $item->storage_age =  $item->putOnDays();
+        }
+
+        return $this->response($resources);
     }
 }
