@@ -73,7 +73,7 @@ class BulkOutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $search         = $request->all(); 
+        $search         = $request->all();
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
         $isQueryWarehouse = false;
@@ -360,7 +360,7 @@ class BulkOutboundOrdersController extends BaseController
                 foreach ($order->boxes as $box) {
                     if ($box->label_image_url) {
                         //有些订单一定时间内不能重复打印
-                        if (in_array($order->type, [BulkOutboundOrder::TYPE_WAYFAIR, BulkOutboundOrder::TYPE_HOMEDEPOT, BulkOutboundOrder::TYPE_OVERSTOCK])) {
+                        if (in_array($order->type, [BulkOutboundOrder::TYPE_CUSTOMER_LABEL, BulkOutboundOrder::TYPE_BILL_TO_THIRD])) {
                             $printedMarkKey = $printedMarkTitle . $box->id;
                             if (Cache::has($printedMarkKey)) {
                                 $jumpedLabels[] = ['id' => $box->id, 'tracking' => $box->tracking_no];
