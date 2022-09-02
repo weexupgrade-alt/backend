@@ -348,6 +348,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
                 $this->container_standard = $containerStandard;
+                if ($this->entry_type == static::TYPE_FULL) {
+                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
+                }
                 $this->save();
 
                 $manager = $this->getChargeManager();
@@ -364,9 +367,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $this->is_truck = $isTruck;
             $this->container_standard = $containerStandard;
             $this->is_transport = $isTransport;
-            if ($this->entry_type == static::TYPE_FULL) {
-                $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
-            }
             $this->save();
             $this->saveStateTable();
 
