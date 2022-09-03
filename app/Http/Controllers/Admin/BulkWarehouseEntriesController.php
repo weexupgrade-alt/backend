@@ -166,12 +166,13 @@ class BulkWarehouseEntriesController extends BaseController
         // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
         if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
             $commodityQuery = $commodityQuery->leftJoin('bulk_storage_box_items', function ($join) use ($orderBy, $warehouseId) {
+                $whereSource = "";
+                if ($orderBy != 'in_stock_count') {
+                    $whereSource = "and bulk_warehouse_storages.source = '$orderBy'";
+                }
                 $whereRaw = "bulk_storage_box_items.box_id in (
                            select id from bulk_storage_boxes where container_id in (
-                           select id from bulk_warehouse_storages where warehouse_id = $warehouseId))";
-                if ($orderBy != 'in_stock_count') {
-                    $whereRaw .= " and bulk_warehouse_storages.source = '$orderBy'";
-                }
+                           select id from bulk_warehouse_storages where warehouse_id = $warehouseId $whereSource))";
                 $join->on('bulk_storage_box_items.commodity_id', '=', 'bulk_commodities.id')
                     ->where("bulk_storage_box_items.deleted_at", null)
                     ->where("bulk_storage_box_items.mounted_count", ">", 0)
