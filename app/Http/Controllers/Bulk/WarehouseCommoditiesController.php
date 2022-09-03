@@ -41,14 +41,12 @@ class WarehouseCommoditiesController extends BaseController
                     $whereRaw .= " and bulk_warehouse_storages.source = '$orderBy'";
                 }
                 $join->on('bulk_storage_box_items.commodity_id', '=', 'bulk_commodities.id')
-                    ->where("bulk_storage_box_items.delete_at", null)
+                    ->where("bulk_storage_box_items.deleted_at", null)
                     ->where("bulk_storage_box_items.mounted_count", ">", 0)
                     ->whereRaw($whereRaw);
             });
             $orderRaw = "sum(bulk_storage_box_items.mounted_count) $orderDir";
-            if ($orderDir == "desc"){ // 如果倒序，nulls last
-                $orderRaw .= " nulls last";
-            }
+            $orderRaw .= $orderDir == "desc" ? " nulls last" : " nulls first"; # 正确处理 null 值的顺序
             $commodityQuery = $commodityQuery->groupBy('bulk_commodities.id')
                 ->orderByRaw($orderRaw)->orderBy('id');
         }
