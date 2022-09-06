@@ -109,7 +109,7 @@ API_HOST=http://nginx:8888 # 9999 为 backend
 
 ### 其他配置调整
 #### 1，xdebug 
-在 backend 的镜像：php74:base 中，已经加入了 xdebug , 默认配置已经弄好了，即：`xdebug.ini` 和 `error_reporting.ini`， 监听在9003端口，请根据需要自行调整。
+在 backend 的镜像：php80:base 中，已经加入了 xdebug , 默认配置已经弄好了，即：`xdebug.ini` 和 `error_reporting.ini`， 监听在9003端口，请根据需要自行调整。
 
 #### 2，php.ini
 php.ini 已经映射出来，如果要调整 php 的行为，也可以直接编辑当前目录下的 php.ini 文件，重启容器即可
