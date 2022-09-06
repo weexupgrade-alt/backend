@@ -119,8 +119,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function typesForScan()
     {
         return [
-            //static::TYPE_CUSTOMER_LABEL,
-            //static::TYPE_BILL_TO_THIRD,
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
         ];
     }
 
