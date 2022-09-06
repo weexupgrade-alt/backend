@@ -127,5 +127,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
 
         //获取物流信息
         Route::post('outbound-orders/get-tracking-status', ['as' => 'api.v2.outboundOrders.tracking', 'uses' => 'OutboundOrdersController@getTrackStatus']);
+        // 文件上传
+        Route::post('upload-file', ['as' => 'api.v2.uploadFile', 'uses' => 'FileUploadController@upload']);
     });
 });
