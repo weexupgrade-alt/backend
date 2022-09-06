@@ -11,8 +11,11 @@ class JoinPayUniService
 {
     const ENDPOINT = 'https://www.joinpay.com/trade/uniPayApi.action';
 
+    /** 报备商户号*/
     const TRADER_MERCHANT_NO = '777106500239472';
+    /** 商户号 */
     const MERCHANT_NO = '888106900005727';
+
     const MERCHANT_KEY = '3f5e41e478f648f1a3bc5333080f3d3a';
 
     const FRP_CODE_WEIXIN = 'WEIXIN_NATIVE';
@@ -40,7 +43,7 @@ class JoinPayUniService
         }
 
         $params = [
-            'p0_Version' => '1.0',
+            'p0_Version' => '2.1',
             'p1_MerchantNo' => self::MERCHANT_NO,
             'p2_OrderNo' => $today . $userId . $id,
             'p3_Amount' => $amount,
@@ -48,7 +51,6 @@ class JoinPayUniService
             'p5_ProductName' => 'Zipto （' . $userId . '）, ' . $exchangeRate,
             'p6_ProductDesc' => '',
             'p7_Mp' => $originAmount . '|' . $userId,
-            'p8_ReturnUrl' => route('home.online-charge.joinpay-callback'),
             'p9_NotifyUrl' => route('home.online-charge.joinpay-callback'),
             'q1_FrpCode' => $frpCode,
             'q2_MerchantBankCode' => '',
@@ -61,6 +63,7 @@ class JoinPayUniService
             'q9_TransactionModel' => '',
             'qa_TradeMerchantNo' => self::TRADER_MERCHANT_NO,
             'qb_buyerId' => '',
+            'qj_DJPlan' => '',
         ];
 
         return $params;
