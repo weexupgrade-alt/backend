@@ -1,0 +1,73 @@
+# 商品相关接口
+
+### 小包商品修改
+PATCH {{host}}/admin/commodities/382461013632618496
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "user_id": 80000,
+    "barCode": "sit",
+    "SKU": "2022081803",
+    "category_id": 206,
+    "declareChineseName": "Lucio Kub",
+    "declareEnglishName": "Mya Ernser",
+    "description": "Totam eius rerum hic et. Quis itaque repellat saepe placeat. Expedita animi et aut dolorem quos laudantium.",
+    "declareValue": "1613.00",
+    "weight": "7089.00",
+    "length": "144.00",
+    "width": "12.00",
+    "height": "11.00",
+    "platformSKU": "debitis",
+    "hsCode": "inventore",
+    "provenance": "ratione",
+    "imageUrl": null,
+    "hasBattery": true,
+    "state": "enabled",
+    "url": "http://www.oreilly.com/",
+    "lower_than": 6885078,
+    "id": "382461013632618496",
+    "image": "",
+    "sorting_count": 31,
+    "created_at": "2022-06-28T09:31:39.000000Z",
+    "updated_at": "2022-06-28T09:31:39.000000Z",
+    "deleted_at": null,
+    "shopify_id": "velit"
+}
+
+### 大宗商品修改
+PATCH {{host}}/admin/bulk-commodities/382461015276785664
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "user_id": 80000,
+    "barCode": "adipisci",
+    "SKU": "unde",
+    "category_id": 210,
+    "declareChineseName": "Pinkie Bashirian",
+    "declareEnglishName": "Prof. Jerrold Gerlach",
+    "description": "Quasi doloribus molestias ipsam sunt placeat minima temporibus. Eum quia hic aspernatur. Et eveniet optio fugit necessitatibus.",
+    "declareValue": "1000.00",
+    "weight": "5356.00",
+    "length": "3633.00",
+    "width": "85.00",
+    "height": "34.00",
+    "platformSKU": "soluta",
+    "hsCode": "natus",
+    "provenance": "et",
+    "imageUrl": null,
+    "hasBattery": false,
+    "state": "enabled",
+    "url": "",
+    "lower_than": 70567996,
+    "id": "382461015276785664",
+    "image": "",
+    "sorting_count": 8343,
+    "deprecated_storage_count": 5666010,
+    "deleted_at": null,
+    "created_at": "2022-06-28T09:31:39.000000Z",
+    "updated_at": "2022-06-28T09:31:39.000000Z",
+    "return_scan": 59184,
+    "total_mounted_count": 100
+}
