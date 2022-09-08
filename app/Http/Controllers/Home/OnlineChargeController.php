@@ -6,6 +6,7 @@ use App\AccountChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Notify\NotifyServer;
+use App\Services\Payment\JoinPayBankService;
 use App\Services\Payment\JoinPayGatewayService;
 use App\Services\Payment\JoinPayUniService;
 use GuzzleHttp\Client;
@@ -41,6 +42,10 @@ class OnlineChargeController extends Controller
 
         $amount = $request->input('amount');
         $payment = $request->input('payment');
+        $bank = $request->input('bank');
+        if ($payment == 'joinpay-union' && empty($bank)){
+            throw new LogicException('请选择银行', 400);
+        }
 
         if ($payment == 'paypal') {
             return $this->requestPaypalPayment($amount);
@@ -48,7 +53,7 @@ class OnlineChargeController extends Controller
 
         if ($payment == 'joinpay-union' || $payment == 'joinpay-wechat') {
             $frpCode = ($payment == 'joinpay-union') ? JoinPayUniService::FRP_CODE_UNION : JoinPayUniService::FRP_CODE_WEIXIN;
-            return $this->requestJoinpayPayment($amount, $frpCode);
+            return $this->requestJoinpayPayment($amount, $frpCode,$bank);
         }
     }
 
@@ -180,8 +185,9 @@ class OnlineChargeController extends Controller
         }
     }
 
-    protected function requestJoinpayPayment($amount, $frpCode)
+    protected function requestJoinpayPayment($amount, $frpCode, $bank="")
     {
+        // 微信支付的逻辑
         if ($frpCode == JoinPayUniService::FRP_CODE_WEIXIN) {
             $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id, $frpCode);
             $url = JoinPayUniService::ENDPOINT;
@@ -214,9 +220,22 @@ class OnlineChargeController extends Controller
                 return response()->json(['message' => $exception->getMessage()], 400);
             }
         } else {
-            $params = JoinPayGatewayService::paramsWithSign($amount, \Auth::user()->id);
-            $url = JoinPayGatewayService::ENDPOINT;
-            return view('home.online-charge.join-pay-form', compact('url', 'params'));
+            # 网银支付的逻辑
+            $params = JoinPayBankService::paramsWithSign($amount, \Auth::user()->id,$bank);
+            $url = JoinPayBankService::ENDPOINT;
+            try {
+                $client = new Client();
+                $response = $client->request('POST', $url, [
+                    'form_params' => $params
+                ]);
+
+                // todo : 处理响应并跳转到 joinpay 指定的收银地址
+
+            } catch (ClientException $exception) {
+
+//                NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage());
+//                return response()->json(['message' => $exception->getMessage()], 400);
+            }
         }
     }
 
