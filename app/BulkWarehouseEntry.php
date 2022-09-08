@@ -299,9 +299,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public function runCharge($params)
     {
         $labels = [];
-        list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport) = $params;
+        list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport, $hasLiveUnloadingCharge) = $params;
 
-        \DB::transaction(function ()  use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport) {
+        \DB::transaction(function ()  use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport, $hasLiveUnloadingCharge) {
             $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
 
             if (count($warehouseBoxCollect) > 0) {
@@ -347,6 +347,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
                 $this->container_standard = $containerStandard;
+                if ($this->entry_type == static::TYPE_FULL) {
+                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
+                }
                 $this->save();
 
                 $manager = $this->getChargeManager();
