@@ -42,14 +42,16 @@
                         ],
                     ])
 
-
-                    @include('components.form-item', [
+                    <div class="bank_div ant-tag-hidden">
+                        @include('components.form-item', [
                         'name' => 'bank',
                         'id' => 'bank',
                         'field' => __('app.select-bank'),
                         # 读取 config('payment.joinpay.bank_list') 配置
                         'collections' => config('payments.joinpay.bank_list')
                     ])
+                    </div>
+
 
                     <div class="ant-row ant-form-item">
                         <div
@@ -76,6 +78,12 @@
         $(function () {
             $('input[name=payment]').change(function () {
                 var target = $('#amount .help-block');
+                // 如果选择的是网银支付，显示银行选择框
+                if ($(this).val() === 'joinpay-union') {
+                    $('.bank_div').removeClass('ant-tag-hidden');
+                } else {
+                    $('.bank_div').addClass('ant-tag-hidden');
+                }
                 if (this.value === 'paypal') {
                     target.show();
                 } else {
