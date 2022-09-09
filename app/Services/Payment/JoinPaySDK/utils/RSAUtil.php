@@ -26,7 +26,7 @@ class RSAUtil
 
         $crypted = '';
         $isSuccess = openssl_public_encrypt($data, $crypted, $pubKey);
-        openssl_free_key($pubKey);
+//        openssl_free_key($pubKey);
         if($isSuccess == false){
             throw new SDKException(SDKException::BIZ_ERROR, "rsa加密失败");
         }
@@ -48,7 +48,7 @@ class RSAUtil
 
         $decrypted = '';
         $isSuccess = openssl_private_decrypt(base64_decode($data), $decrypted, $priKey);
-        openssl_free_key($priKey);
+//        openssl_free_key($priKey);
         if(! $isSuccess){
             throw new SDKException(SDKException::BIZ_ERROR, "rsa解密失败");
         }
@@ -70,7 +70,7 @@ class RSAUtil
 
         $binary_signature = '';
         $isSuccess = openssl_sign($data, $binary_signature, $priKey, OPENSSL_ALGO_MD5);
-        openssl_free_key($priKey);
+//        openssl_free_key($priKey);
         if(! $isSuccess){
             throw new SDKException(SDKException::BIZ_ERROR, "rsa签名失败");
         }
@@ -93,7 +93,7 @@ class RSAUtil
 
         $signParam = base64_decode($signParam);
         $isMatch = openssl_verify($signData, $signParam, $pubKey, OPENSSL_ALGO_MD5) === 1;
-        openssl_free_key($pubKey);
+//        openssl_free_key($pubKey);
         return $isMatch;
     }
 }
