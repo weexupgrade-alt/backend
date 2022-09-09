@@ -12,6 +12,7 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\ExcelReader\DirectOrderReader;
@@ -297,6 +298,16 @@ class OutboundOrdersController extends BaseController
 
     public function spreadBatchConfirm(Request $request)
     {
+        $serviceClass = BTaskOutboundOrdersConfirm::class;
+
+        $specificIds = $request->input('specificIds', null);
+        if ($specificIds && strlen($specificIds) > 1) {
+            $specificIds = explode(',', $specificIds);
+            if (count($specificIds) < 2) throw new LogicException('当前页有错误发生，请刷新重试。');
+            if (count($specificIds) > 50) throw new LogicException('您选择的标的数已超过单页操作上限。');
+            return $this->_spreadBatchConfirm($request, $serviceClass, $specificIds);
+        }
+
         //只有草稿状态的订单可以确认。
         $currentState = $request->input('currentState');
         if (!$currentState || OutboundOrder::STATE_DRAFT !== $currentState) {
@@ -304,7 +315,7 @@ class OutboundOrdersController extends BaseController
         }else {
             //只选择草稿状态的订单
             $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
-            return $this->_spreadBatchConfirm($request, BTaskOutboundOrdersConfirm::class);
+            return $this->_spreadBatchConfirm($request, $serviceClass);
         }
     }
 
@@ -314,10 +325,18 @@ class OutboundOrdersController extends BaseController
      * @return \Illuminate\Http\JsonResponse
      * @throws
      */
-    protected function _spreadBatchConfirm(Request $request, $serviceClass)
+    protected function _spreadBatchConfirm(Request $request, $serviceClass, $specificIds = [])
     {
-        $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
+
+        if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
+            $service = $serviceClass::makeNew($specificIds, \Auth::user(), ['search'=>$search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+            return $this->response(['totalTargetNum'=>$totalTargetNum]);
+        }
+
+        $preCheck = $request->input('preCheck', true);
         $isQueryWarehouse = true;
         list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
         $query->setEagerLoads([]);
