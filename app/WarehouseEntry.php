@@ -7,7 +7,7 @@ use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
-use DB;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use App\Exceptions\LogicException;
@@ -21,27 +21,27 @@ class WarehouseEntry extends AppModel implements Auditable
     use AssignWarehouse;
     use HasSnowflakePrimary;
 
-    const TYPE_SHIPPER_OFFICIAL = 'official';
-    const TYPE_SHIPPER_THIRDPARTY = 'thirdparty';
+    public const TYPE_SHIPPER_OFFICIAL = 'official';
+    public const TYPE_SHIPPER_THIRDPARTY = 'thirdparty';
 
-    const STATE_DRAFT = 'draft';
-    const STATE_CONFIRMED = 'confirmed';
-    const STATE_SHIPPING = 'shipping';
-    const STATE_RESERVED = 'reserved';
-    const STATE_ON_SHELVES = 'on_shelves';
+    public const STATE_DRAFT = 'draft';
+    public const STATE_CONFIRMED = 'confirmed';
+    public const STATE_SHIPPING = 'shipping';
+    public const STATE_RESERVED = 'reserved';
+    public const STATE_ON_SHELVES = 'on_shelves';
 
-    const TYPE_EXPRESS = 'express'; // 快递
-    const TYPE_PARTLY = 'partly'; // 散卡
-    const TYPE_FULL = 'full'; // 整柜
+    public const TYPE_EXPRESS = 'express'; // 快递
+    public const TYPE_PARTLY = 'partly'; // 散卡
+    public const TYPE_FULL = 'full'; // 整柜
 
-    const CHARGE_COUNTING = 'charge_counting';
-    const CHARGE_UNLOADING = 'charge_unloading';
+    public const CHARGE_COUNTING = 'charge_counting';
+    public const CHARGE_UNLOADING = 'charge_unloading';
 
-    const CHARGE_UNLOADING_OFFICIAL_FULL = 'unloading_official_full';
-    const CHARGE_UNLOADING_OFFICIAL_PARTLY = 'unloading_official_partly';
-    const CHARGE_UNLOADING_THIRDPARTY_FULL = 'unloading_thirdparty_full';
-    const CHARGE_UNLOADING_THIRDPARTY_PARTLY = 'unloading_thirdparty_partly';
-    const CHARGE_UNLOADING_THIRDPARTY_EXPRESS = 'unloading_thirdparty_express';
+    public const CHARGE_UNLOADING_OFFICIAL_FULL = 'unloading_official_full';
+    public const CHARGE_UNLOADING_OFFICIAL_PARTLY = 'unloading_official_partly';
+    public const CHARGE_UNLOADING_THIRDPARTY_FULL = 'unloading_thirdparty_full';
+    public const CHARGE_UNLOADING_THIRDPARTY_PARTLY = 'unloading_thirdparty_partly';
+    public const CHARGE_UNLOADING_THIRDPARTY_EXPRESS = 'unloading_thirdparty_express';
 
     protected $chargeManager = null;
     protected $chargeType = null;
@@ -184,33 +184,58 @@ class WarehouseEntry extends AppModel implements Auditable
         return $query->whereIn('state', static::userShippingState());
     }
 
+    public function getBoxInstances()
+    {
+        return new WarehouseEntryBox();
+    }
+    public function getBoxItemInstances()
+    {
+        return new WarehouseEntryBoxItem();
+    }
+
     public function getTotalItemsCountAttribute()
     {
-        return $this->items->sum('count');
+        $box_name = $this->getBoxInstances()->getTable();
+        $item_name = $this->getBoxItemInstances()->getTable();
+        return DB::table($box_name)
+        ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+        ->where("{$box_name}.entry_id", $this->id)
+        ->sum("{$item_name}.count");
     }
 
     public function getTotalItemsRealCountAttribute()
     {
-        return $this->items->sum('real_count');
+        $box_name = $this->getBoxInstances()->getTable();
+        $item_name = $this->getBoxItemInstances()->getTable();
+        return DB::table($box_name)
+        ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+        ->where("{$box_name}.entry_id", $this->id)
+        ->sum("{$item_name}.real_count");
     }
 
     public function getTotalItemsMountedCountAttribute()
     {
-        return $this->items->sum('mounted_count');
+        $box_name = $this->getBoxInstances()->getTable();
+        $item_name = $this->getBoxItemInstances()->getTable();
+        return DB::table($box_name)
+        ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+        ->where("{$box_name}.entry_id", $this->id)
+        ->sum("{$item_name}.mounted_count");
     }
 
     /**
      * 获取首次上架时间
      * @return void
      */
-    public function getFirstPutOnTime($id){
-        $info = WarehousesStorageCommodity::query()->where("source","warehouse-entry")
-            ->where("source_id",$id)
-            ->orderBy("put_on_at","asc")
+    public function getFirstPutOnTime($id)
+    {
+        $info = WarehousesStorageCommodity::query()->where("source", "warehouse-entry")
+            ->where("source_id", $id)
+            ->orderBy("put_on_at", "asc")
             ->first();
-        if($info){
+        if ($info) {
             return $info->put_on_at;
-        }else{
+        } else {
             return null;
         }
     }
@@ -341,7 +366,7 @@ class WarehouseEntry extends AppModel implements Auditable
         if ($this->state == static::STATE_SHIPPING && in_array($this->entry_type, [static::TYPE_EXPRESS, static::TYPE_PARTLY])) {
             // 快递和散卡允许「在途」状态上架
             return true;
-        } else if ($this->state == static::STATE_RESERVED && in_array($this->entry_type, [static::TYPE_FULL, static::TYPE_PARTLY])) {
+        } elseif ($this->state == static::STATE_RESERVED && in_array($this->entry_type, [static::TYPE_FULL, static::TYPE_PARTLY])) {
             // 整柜和散卡允许在「已预约」状态上架
             return true;
         }
@@ -379,7 +404,7 @@ class WarehouseEntry extends AppModel implements Auditable
         $res = [];
         list($commodities, $containerStandard, $hasLiveUnloadingCharge) = $params;
 
-        \DB::transaction(function ()  use (&$res, $commodities, $containerStandard, $hasLiveUnloadingCharge) {
+        DB::transaction(function () use (&$res, $commodities, $containerStandard, $hasLiveUnloadingCharge) {
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
@@ -391,7 +416,7 @@ class WarehouseEntry extends AppModel implements Auditable
                 $this->save();
 
                 $manager = $this->getChargeManager();
-                $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+                $manager->setMeta(['warehouse_id' => $this->warehouse_id]);
                 $manager->doCharge();
             }
 
