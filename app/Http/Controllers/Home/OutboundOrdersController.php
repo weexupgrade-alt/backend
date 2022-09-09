@@ -300,8 +300,10 @@ class OutboundOrdersController extends BaseController
     {
         $serviceClass = BTaskOutboundOrdersConfirm::class;
 
-        $specificIds = explode(',', $request->input('specificIds', ''));
-        if (is_array($specificIds) && count($specificIds) > 0) {
+        $specificIds = $request->input('specificIds', null);
+        if ($specificIds && strlen($specificIds) > 1) {
+            $specificIds = explode(',', $specificIds);
+            if (count($specificIds) < 2) throw new LogicException('当前页有错误发生，请刷新重试。');
             if (count($specificIds) > 50) throw new LogicException('您选择的标的数已超过单页操作上限。');
             return $this->_spreadBatchConfirm($request, $serviceClass, $specificIds);
         }
