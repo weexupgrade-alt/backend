@@ -124,11 +124,10 @@ class OutboundOrdersController extends BaseController
     {
         $serviceClass = BTaskBulkOutboundOrdersConfirm::class;
 
-        $specificIds = $request->input('specificIds', null);
-        if ($specificIds) $specificIds = explode(',', $specificIds);
-        if (count($specificIds) > 0) {
+        $specificIds = explode(',', $request->input('specificIds', ''));
+        if (is_array($specificIds) && count($specificIds) > 0) {
             if (count($specificIds) > 50) throw new LogicException('您选择的标的数已超过单页操作上限。');
-            return $this->_spreadBatchCommonDeal($request, $serviceClass, $specificIds);
+            return $this->_spreadBatchConfirm($request, $serviceClass, $specificIds);
         }
 
         //只有草稿状态的订单可以确认。
