@@ -23,9 +23,9 @@ class UnloadingFullManager extends ChargeManager
             ],
             static::CHARGE_NAME_LIVE_UNLOADING => [
                 '20GP' => 50.00,
-                '40GP' => 80.00,
+                '40GP' => 100.00,
                 '40HQ' => 100.00,
-                '45HQ' => 120.00,
+                '45HQ' => 150.00,
             ],
             // 某规格的箱子，其分箱数大于某数，收对应费用
             static::CHARGE_NAME_UNLOADING_BOXES => [

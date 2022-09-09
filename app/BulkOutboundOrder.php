@@ -120,8 +120,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function typesForScan()
     {
         return [
-            //static::TYPE_CUSTOMER_LABEL,
-            //static::TYPE_BILL_TO_THIRD,
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
         ];
     }
 
@@ -1767,7 +1767,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         }
 
-        if ($this->source == static::SOURCE_WAYFAIR) { //TODO SIM 这个怎么整？除了API创建的订单，其它渠道创建订单都不知道是wayfair
+        //因 20220908 backend-app#248 注释掉
+        /*if ($this->source == static::SOURCE_WAYFAIR) {
             $accessData = config('services.wayfair');
 
             if (!isset($accessData[$this->user_id])) {
@@ -1783,7 +1784,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             Helper::WriteLog('zipto_sales', "[Wayfair] " . json_encode($accessData) . " send notification");
             $wayfairService = new WayfairService($accessData[$this->user_id]['client_id'], $accessData[$this->user_id]['client_secret']);
             $wayfairService->sendShipNotification(json_decode($this->sales_order_meta, true));
-        }
+        }*/
     }
 
     //保存价格表

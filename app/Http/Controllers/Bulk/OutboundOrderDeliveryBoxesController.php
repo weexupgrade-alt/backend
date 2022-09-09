@@ -105,7 +105,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                 $matchedBox = $matchedBoxes->first();
                 $_order = $matchedBox->delivery->order;
                 //判断订单状态是否合适等。
-                if ($_order->status === BulkOutboundOrder::STATE_FINISHED) {
+                if ($_order->state === BulkOutboundOrder::STATE_FINISHED) {
                     $fails[] = [
                         'tracking' => $_tracking,
                         'error' => '订单当前状态已无法上传Label',

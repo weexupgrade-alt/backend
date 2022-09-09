@@ -1,7 +1,7 @@
-# 在 php74:base 的基础上，引入 xdebug ，构建镜像： php74:base_with_xdebug， 供本地使用
+# 在 php80:base 的基础上，引入 xdebug ，构建镜像： php80:base_with_xdebug， 供本地使用
 # 构建：进入本目录下
-# 运行 docker build -f DockerfileWithXdebug -t registry.cn-shanghai.aliyuncs.com/iannil/php74:base_with_xdebug --platform linux/amd64 ./
-FROM registry.cn-shanghai.aliyuncs.com/iannil/php74:base
+# 运行 docker build -f DockerfileWithXdebug -t registry.cn-shanghai.aliyuncs.com/iannil/php80:base_with_xdebug --platform linux/amd64 ./
+FROM registry.cn-shanghai.aliyuncs.com/iannil/php80:base
 
 RUN pecl install xdebug \
     && docker-php-ext-enable xdebug
