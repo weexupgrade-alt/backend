@@ -28,11 +28,11 @@ class RequestUtil{
      * @param string $url
      * @param Request $request
      * @param SecretKey $secretKey
-     * @return Response
+     * @return bool|string
      * @throws SdkException
      * @throws \ReflectionException
      */
-    public static function doRequest(string $url, Request $request, SecretKey $secretKey){
+    public static function doRequest(string $url, Request $request, SecretKey $secretKey, $returnHtml = false){
         //1.参数校验
         self::requestParamValid($request, $secretKey);
 
@@ -61,6 +61,10 @@ class RequestUtil{
             throw new SDKException(SDKException::BIZ_ERROR, "请求完成，但响应信息为空");
         }
 
+        if ($returnHtml){
+            return $respJson;
+        }
+
         //5.响应结果转换
         $response = new Response();
         try{
@@ -72,8 +76,6 @@ class RequestUtil{
         $isOk = false;
         try{
             $signStr = SignUtil::getSortedString($response, false);
-//            var_dump($response);exit;
-
             $isOk = SignUtil::verify($signStr, $response->getSign(), $response->getSignType(), $secretKey->getRespVerifyKey());
         }catch (Exception $e){
             throw new SDKException(SDKException::BIZ_ERROR, "请求完成，但响应信息验签异常: " . $e->getMessage() . "，respJson = " . $respJson);

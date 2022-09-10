@@ -220,22 +220,10 @@ class OnlineChargeController extends Controller
                 return response()->json(['message' => $exception->getMessage()], 400);
             }
         } else {
-            # 网银支付的逻辑
-            $params = JoinPayBankService::paramsWithSign($amount, \Auth::user()->id,$bank);
-            $url = JoinPayBankService::ENDPOINT;
-            try {
-                $client = new Client();
-                $response = $client->request('POST', $url, [
-                    'form_params' => $params
-                ]);
+            // 网银支付的逻辑
+            $response = JoinPayBankService::requestJoinPay($amount, \Auth::user()->id, $bank);
+            return $response;
 
-                // todo : 处理响应并跳转到 joinpay 指定的收银地址
-
-            } catch (ClientException $exception) {
-
-//                NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage());
-//                return response()->json(['message' => $exception->getMessage()], 400);
-            }
         }
     }
 
