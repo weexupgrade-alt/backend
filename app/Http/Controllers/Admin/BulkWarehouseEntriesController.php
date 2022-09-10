@@ -227,4 +227,21 @@ class BulkWarehouseEntriesController extends BaseController
 
         return $this->response($resources);
     }
+
+    // 入库单详情
+    public function countDetail(Request $request, $id)
+    {
+        $warehouseEntry = $this->findResourceById($id);
+        if (!$warehouseEntry) {
+            return $this->response([], '未找到对应的入库单，请核对', 400);
+        } else {
+            $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
+                return $query;
+            })->whereHas('commodity', function ($query) {
+                return $query;
+            })->orderBy('id')->get();
+
+            return $this->response($items);
+        }
+    }
 }
