@@ -26,6 +26,7 @@ Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->nam
 
 Route::get('/home/online-charge/paypal', 'Home\OnlineChargeController@paypalCallback')->name('home.online-charge.paypal-callback');
 Route::get('/home/online-charge/join-pay', 'Home\OnlineChargeController@joinpayCallback')->name('home.online-charge.joinpay-callback');
+Route::post('/home/online-charge/join-pay-bank', 'Home\OnlineChargeController@joinpayCallbackBank')->name('home.online-charge.joinpay-callback-bank');
 
 Route::get('/support-tickets-notice', 'SupportTicketController@index');
 

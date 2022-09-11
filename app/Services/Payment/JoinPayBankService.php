@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Services\Payment;
+
+use App\Helper;
+use App\Incrementer;
+use App\Services\ExchangeRate;
+use App\Services\Payment\JoinPaySDK\entity\Request;
+use App\Services\Payment\JoinPaySDK\entity\SecretKey;
+use App\Services\Payment\JoinPaySDK\utils\RandomUtil;
+use App\Services\Payment\JoinPaySDK\utils\RequestUtil;
+use App\Services\Payment\JoinPaySDK\utils\RSAUtil;
+use App\Services\Payment\JoinPaySDK\utils\SignUtil;
+use Exception;
+
+class JoinPayBankService
+{
+    const ENDPOINT = 'https://api.joinpay.com/netpay';
+
+    const MERCHANT_NO = '888106900005727';
+
+    /**
+     * 向 joinpay 发起请求
+     */
+    public static function requestJoinPay($amount, $userId,$bank){
+        $today = date('ymd');
+        $namespace = 'joinpay' . $userId . $today;
+        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        $exchangeRate = ExchangeRate::getRate();
+        if (!$exchangeRate) {
+            throw new Exception("Cant get current rate.");
+        }
+        $amount = Helper::roundUp($amount * $exchangeRate, 2);
+
+        // 开发环境
+        if (env('PAYPAL_MODE', 'sandbox') != 'live') {
+            $amount = 0.10;
+        }
+        # amount 必须有两位小数
+        $amount = number_format($amount, 2, '.', '');
+
+        # 时区一定要设置为北京时间
+        ini_set('date.timezone','Asia/Shanghai');
+        $data["mch_req_time"] = date('Y-m-d H:i:s');
+        $data = [
+            'mch_order_no' => $today . $userId . $id,
+            "mch_req_time" => date('Y-m-d H:i:s'),
+            "order_amount" => $amount,
+            "callback_url" => route('home.online-charge.joinpay-callback-bank'),
+            "page_url" => route('home.user-statements.index'),
+            "pay_way_code" => $bank,
+            "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
+        ];
+
+
+        $request = new Request();
+        $request->setMethod("netPay.prePay");
+        $request->setVersion("1.0");
+        $request->setMchNo(self::MERCHANT_NO);
+        $request->setSignType("2");
+        $request->setRandStr(RandomUtil::randomStr(32));
+        $request->setData($data);
+        $request->setSecKey("");//rsa有效
+
+        $secretKey = new SecretKey();
+        $mchPrivateKey = config('payments.joinpay.mac_private_key');
+        $platPublicKey = config('payments.joinpay.plat_public_key');
+
+        $secretKey->setReqSignKey($mchPrivateKey);//签名：使用商户私钥
+        $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
+        $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
+        $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
+        $url = self::ENDPOINT;
+        $html = RequestUtil::doRequest($url, $request, $secretKey,true);
+        return $html;
+    }
+
+
+    /**
+     * 从 joinpay 获取回调
+     */
+    public static function joinpayCallback(\Illuminate\Http\Request $request){
+        $data = $request->all();
+        if(! is_string($data['data'])){
+            $data['data'] = json_encode($data['data'], JSON_UNESCAPED_UNICODE);
+        }
+        $sortedString = SignUtil::getSortedStringByArr($data);
+        /**
+         *
+         */
+        $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
+        \Log::info('----> joinpay callback: 签名校验' . ($verify ? '成功' : '失败'));
+        return "error";
+    }
+
+}
