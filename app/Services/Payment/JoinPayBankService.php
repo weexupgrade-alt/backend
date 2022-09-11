@@ -6,6 +6,7 @@ use App\AccountChargeOrder;
 use App\Helper;
 use App\Incrementer;
 use App\Services\ExchangeRate;
+use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Services\Payment\JoinPaySDK\entity\SecretKey;
 use App\Services\Payment\JoinPaySDK\utils\RandomUtil;
@@ -101,32 +102,39 @@ class JoinPayBankService
             $data['data'] = json_decode($data['data'], true);
         }
 
-        \DB::transaction(function () use ($data, $request) {
-            $orderNumber = $data['data']['mch_order_no'];
+        try {
+            \DB::transaction(function () use ($data, $request) {
+                $orderNumber = $data['data']['mch_order_no'];
 
-            $order = AccountChargeOrder::query()
-                ->where('payment_id', $orderNumber)
-                ->lockForUpdate()
-                ->first();
-            $callback_para = json_decode($data['data']['callback_param'], true);
+                $order = AccountChargeOrder::query()
+                    ->where('payment_id', $orderNumber)
+                    ->lockForUpdate()
+                    ->first();
+                $callback_para = json_decode($data['data']['callback_param'], true);
 
-            if (is_null($order)) {
-                $order = new AccountChargeOrder([
-                    'amount' => $callback_para['amount'],
-                    'currency' => 'USD',
-                    'payment' => 'joinpay',
-                    'user_id' => $callback_para['user_id'],
-                    'payment_id' => $orderNumber,
-                    'meta' => $data
-                ]);
+                if (is_null($order)) {
+                    $order = new AccountChargeOrder([
+                        'amount' => $callback_para['amount'],
+                        'currency' => 'USD',
+                        'payment' => 'joinpay',
+                        'user_id' => $callback_para['user_id'],
+                        'payment_id' => $orderNumber,
+                        'meta' => $data
+                    ]);
 
-                $order->save();
-                $order->pay();
-            }
+                    $order->save();
+                    $order->pay();
+                }
+            });
             return 'success';
-        });
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+            \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
+            NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message);
+            return 'error';
+        }
 
-        return 'error';
+
     }
 
 }
