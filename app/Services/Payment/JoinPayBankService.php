@@ -24,6 +24,7 @@ class JoinPayBankService
      * 向 joinpay 发起请求
      */
     public static function requestJoinPay($amount, $userId,$bank){
+        $originAmount = $amount;
         $today = date('ymd');
         $namespace = 'joinpay' . $userId . $today;
         $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
@@ -35,7 +36,7 @@ class JoinPayBankService
 
         // 开发环境
         if (env('PAYPAL_MODE', 'sandbox') != 'live') {
-            $amount = 0.10;
+            $amount = 0.01;
         }
         # amount 必须有两位小数
         $amount = number_format($amount, 2, '.', '');
@@ -50,13 +51,14 @@ class JoinPayBankService
             "callback_url" => route('home.online-charge.joinpay-callback-bank'),
             "page_url" => route('home.user-statements.index'),
             "pay_way_code" => $bank,
-            'callback_para' => json_encode([
+            'callback_param' => json_encode([
                 'user_id' => $userId,
-                'amount' => $amount,
+                'amount' => $originAmount,
             ]),
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
 
+        \Log::info('----> joinpay request' . json_encode($data));
 
         $request = new Request();
         $request->setMethod("netPay.prePay");
@@ -85,9 +87,7 @@ class JoinPayBankService
      */
     public static function joinpayCallback(\Illuminate\Http\Request $request){
         $data = $request->all();
-        if(! is_string($data['data'])){
-            $data['data'] = json_encode($data['data'], JSON_UNESCAPED_UNICODE);
-        }
+
         $sortedString = SignUtil::getSortedStringByArr($data);
 
         $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
@@ -97,15 +97,18 @@ class JoinPayBankService
             //todo: 发送飞书消息
             return 'error';
         }
+        if (!is_array($data['data'])) {
+            $data['data'] = json_decode($data['data'], true);
+        }
 
         \DB::transaction(function () use ($data, $request) {
-            $orderNumber = $data['mch_order_no'];
+            $orderNumber = $data['data']['mch_order_no'];
 
             $order = AccountChargeOrder::query()
-                ->where('mch_order_no', $orderNumber)
+                ->where('payment_id', $orderNumber)
                 ->lockForUpdate()
                 ->first();
-            $callback_para = json_decode($data['callback_para'], true);
+            $callback_para = json_decode($data['data']['callback_param'], true);
 
             if (is_null($order)) {
                 $order = new AccountChargeOrder([
