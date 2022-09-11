@@ -138,6 +138,16 @@ class OnlineChargeController extends Controller
         }
     }
 
+
+    /**
+     * 网银支付回调
+     */
+    public function joinpayCallbackBank(Request $request){
+        $params = $request->all();
+        \Log::info('----> joinpay callback' . json_encode($params));
+        return JoinPayBankService::joinpayCallback($request);
+    }
+
     public function paypalCallback(Request $request)
     {
         $url = Helper::frontendUrl();

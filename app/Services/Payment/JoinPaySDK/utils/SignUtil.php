@@ -96,4 +96,29 @@ class SignUtil {
         }
         return $str;
     }
+
+    public static function getSortedStringByArr(array $arr){
+        //按key的字典序升序排序，并保留key值
+        ksort($arr);
+        //拼接字符串
+        $str = '';
+        $i = 0;
+        foreach($arr as $key => $value) {
+            //不参与签名、验签
+            if($key == "sign" || $key == "sec_key"){
+                continue;
+            }
+
+            if($value === null){
+                $value = '';
+            }
+
+            if($i !== 0){
+                $str .= '&';
+            }
+            $str .= $key . '=' . $value;
+            $i ++;
+        }
+        return $str;
+    }
 }
