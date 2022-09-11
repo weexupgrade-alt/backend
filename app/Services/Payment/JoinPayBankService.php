@@ -2,6 +2,7 @@
 
 namespace App\Services\Payment;
 
+use App\AccountChargeOrder;
 use App\Helper;
 use App\Incrementer;
 use App\Services\ExchangeRate;
@@ -49,6 +50,10 @@ class JoinPayBankService
             "callback_url" => route('home.online-charge.joinpay-callback-bank'),
             "page_url" => route('home.user-statements.index'),
             "pay_way_code" => $bank,
+            'callback_para' => json_encode([
+                'user_id' => $userId,
+                'amount' => $amount,
+            ]),
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
 
@@ -70,8 +75,7 @@ class JoinPayBankService
         $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
         $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
         $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
-        $url = self::ENDPOINT;
-        $html = RequestUtil::doRequest($url, $request, $secretKey,true);
+        $html = RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey,true);
         return $html;
     }
 
@@ -85,12 +89,41 @@ class JoinPayBankService
             $data['data'] = json_encode($data['data'], JSON_UNESCAPED_UNICODE);
         }
         $sortedString = SignUtil::getSortedStringByArr($data);
-        /**
-         *
-         */
+
         $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
         \Log::info('----> joinpay callback: 签名校验' . ($verify ? '成功' : '失败'));
-        return "error";
+
+        if (!$verify){
+            //todo: 发送飞书消息
+            return 'error';
+        }
+
+        \DB::transaction(function () use ($data, $request) {
+            $orderNumber = $data['mch_order_no'];
+
+            $order = AccountChargeOrder::query()
+                ->where('mch_order_no', $orderNumber)
+                ->lockForUpdate()
+                ->first();
+            $callback_para = json_decode($data['callback_para'], true);
+
+            if (is_null($order)) {
+                $order = new AccountChargeOrder([
+                    'amount' => $callback_para['amount'],
+                    'currency' => 'USD',
+                    'payment' => 'joinpay',
+                    'user_id' => $callback_para['user_id'],
+                    'payment_id' => $orderNumber,
+                    'meta' => $data
+                ]);
+
+                $order->save();
+                $order->pay();
+            }
+            return 'success';
+        });
+
+        return 'error';
     }
 
 }
