@@ -133,8 +133,6 @@ class JoinPayBankService
             NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message);
             return 'error';
         }
-
-
     }
 
 }

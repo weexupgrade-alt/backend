@@ -241,7 +241,13 @@ class OnlineChargeController extends Controller
     protected function requestJoinpayBank($amount, $bank)
     {
         $html = JoinPayBankService::requestJoinPay($amount, \Auth::user()->id, $bank);
-        // todo: 这里要判断响应状态
+        // 如果是 json，则是参数有问题，记录日志，并且返回错误信息
+        if (Helper::is_json($html)){
+            $data = json_decode($html, true);
+            Helper::writeLog('payment', 'joinpay-bank-error: ' . json_encode($data));
+            NotifyServer::sendError('joinpay bank error: ' . json_encode($data));
+            return response()->json(['message' => 'biz_msg'], 400);
+        }
         return view('home.online-charge.joinpay-bank',compact('html'));
     }
 
