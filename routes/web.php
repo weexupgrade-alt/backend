@@ -26,6 +26,7 @@ Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->nam
 
 Route::get('/home/online-charge/paypal', 'Home\OnlineChargeController@paypalCallback')->name('home.online-charge.paypal-callback');
 Route::get('/home/online-charge/join-pay', 'Home\OnlineChargeController@joinpayCallback')->name('home.online-charge.joinpay-callback');
+Route::post('/home/online-charge/join-pay-bank', 'Home\OnlineChargeController@joinpayCallbackBank')->name('home.online-charge.joinpay-callback-bank');
 
 Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
@@ -99,7 +100,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::get('/shipping-charge-calculator', 'ShippingChargeCalculateController@index')->name('user.shipping-charge-calculator.index');
         Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.index');
 
-        Route::get('/online-charge', 'OnlineChargeController@index')->name('home.online-charge.index');
+//        Route::get('/online-charge', 'OnlineChargeController@index')->name('home.online-charge.index');
         Route::get('/online-charge/search', 'OnlineChargeController@search')->name('home.online-charge.search');
         Route::post('/online-charge', 'OnlineChargeController@create')->name('home.online-charge.create');
 
@@ -281,6 +282,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('warehouse-entries/search', 'WarehouseEntriesController@search')->name('admin.warehouse-entries.search');
     Route::post('warehouse-entries/put-away', 'WarehouseEntriesController@doPutAway')->name('admin.warehouse-entries.do-put-away');
     Route::get('warehouse-entries/{id}/print', 'WarehouseEntriesController@print')->name('admin.warehouse-entries.print');
+    Route::get('warehouse-entries/{id}/detail', 'WarehouseEntriesController@entryDetail')->name('admin.warehouse-entries.detail');
     Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('admin.warehouse-entries.change-state');
     Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'admin']);
 
@@ -402,6 +404,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::delete('bulk-warehouse-entries/spread-batch-delete', 'BulkWarehouseEntriesController@spreadBatchDelete')->name('admin.bulk-warehouse-entries.spread-batch-delete');
     Route::get('bulk-warehouse-entries/search', 'BulkWarehouseEntriesController@search')->name('admin.bulk-warehouse-entries.search');
     Route::get('bulk-warehouse-entries/{id}/print', 'BulkWarehouseEntriesController@print')->name('admin.bulk-warehouse-entries.print');
+    Route::get('bulk-warehouse-entries/{id}/count-tail', 'BulkWarehouseEntriesController@countDetail')->name('admin.bulk-warehouse-entries.count-tail');
     Route::patch('bulk-warehouse-entries/{id}/change-state', 'BulkWarehouseEntriesController@changeState')->name('admin.bulk-warehouse-entries.change-state');
     Route::resource('bulk-warehouse-entries', 'BulkWarehouseEntriesController', ['as' => 'admin']);
     Route::post('bulk-warehouse-entries/put-away', 'BulkWarehouseEntriesController@doPutAway')->name('admin.bulk-warehouse-entries.do-put-away');
