@@ -53,10 +53,10 @@ class OnlineChargeController extends Controller
 
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount);
-        }else if ($payment == self::JOINPAY_UNION){
-            return $this->requestJoinpayWechat($amount, $bank);
+        }else if ($payment == self::JOINPAY_WECHAT){
+            return $this->requestJoinpayWechat($amount, JoinPayUniService::FRP_CODE_WEIXIN);
         }else{
-            return $this->requestJoinpayBank($amount, JoinPayUniService::FRP_CODE_WEIXIN);
+            return $this->requestJoinpayBank($amount, $bank);
         }
     }
 
@@ -80,6 +80,7 @@ class OnlineChargeController extends Controller
     {
         $url = Helper::frontendUrl();
         $params = $request->all();
+
         \Log::info('----> joinpay callback' . json_encode($params));
 
         $hmac = $params['hmac'];
@@ -93,6 +94,8 @@ class OnlineChargeController extends Controller
 
         if (!empty($params['r6_FrpCode'])) {
             $sign = JoinPayUniService::sign($params);
+        } else {
+            $sign = JoinPayUniService::sign($params,true);
         }
 
         if ($sign != $hmac) {
