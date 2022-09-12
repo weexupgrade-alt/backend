@@ -9,17 +9,15 @@ use App\Services\ExchangeRate;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Services\Payment\JoinPaySDK\entity\SecretKey;
-use App\Services\Payment\JoinPaySDK\utils\RandomUtil;
 use App\Services\Payment\JoinPaySDK\utils\RequestUtil;
 use App\Services\Payment\JoinPaySDK\utils\RSAUtil;
 use App\Services\Payment\JoinPaySDK\utils\SignUtil;
 use Exception;
+use Illuminate\Support\Str;
 
 class JoinPayBankService
 {
     const ENDPOINT = 'https://api.joinpay.com/netpay';
-
-    const MERCHANT_NO = '888106900005727';
 
     /**
      * 向 joinpay 发起请求
@@ -64,9 +62,11 @@ class JoinPayBankService
         $request = new Request();
         $request->setMethod("netPay.prePay");
         $request->setVersion("1.0");
-        $request->setMchNo(self::MERCHANT_NO);
+        $request->setMchNo(config('payments.joinpay.MERCHANT_NO'));
         $request->setSignType("2");
-        $request->setRandStr(RandomUtil::randomStr(32));
+        # 32位随机字符串
+
+        $request->setRandStr(Str::random(32));
         $request->setData($data);
         $request->setSecKey("");//rsa有效
 

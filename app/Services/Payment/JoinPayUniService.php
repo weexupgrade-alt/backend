@@ -13,8 +13,7 @@ class JoinPayUniService
 
     /** 报备商户号*/
     const TRADER_MERCHANT_NO = '777106500239472';
-    /** 商户号 */
-    const MERCHANT_NO = '888106900005727';
+
 
     const MERCHANT_KEY = '3f5e41e478f648f1a3bc5333080f3d3a';
 
@@ -44,7 +43,7 @@ class JoinPayUniService
 
         $params = [
             'p0_Version' => '2.1',
-            'p1_MerchantNo' => self::MERCHANT_NO,
+            'p1_MerchantNo' => config('payments.joinpay.MERCHANT_NO'),
             'p2_OrderNo' => $today . $userId . $id,
             'p3_Amount' => $amount,
             'p4_Cur' => '1',

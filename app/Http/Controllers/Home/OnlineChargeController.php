@@ -7,7 +7,6 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPayBankService;
-use App\Services\Payment\JoinPayGatewayService;
 use App\Services\Payment\JoinPayUniService;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
@@ -90,8 +89,6 @@ class OnlineChargeController extends Controller
 
         if (!empty($params['r6_FrpCode'])) {
             $sign = JoinPayUniService::sign($params);
-        } else {
-            $sign = JoinPayGatewayService::sign($params);
         }
 
         if ($sign != $hmac) {
