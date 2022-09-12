@@ -51,6 +51,8 @@ class OnlineChargeController extends Controller
             throw new LogicException('请选择银行', 400);
         }
 
+        Helper::writeLog('payment', 'payment-create-param' . json_encode($request->all()));
+
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount);
         }else if ($payment == self::JOINPAY_WECHAT){
@@ -81,7 +83,7 @@ class OnlineChargeController extends Controller
         $url = Helper::frontendUrl();
         $params = $request->all();
 
-        \Log::info('----> joinpay callback' . json_encode($params));
+        Helper::writeLog('payment', 'joinpay-callback-wechat: ' . json_encode($params));
 
         $hmac = $params['hmac'];
 
@@ -131,8 +133,8 @@ class OnlineChargeController extends Controller
                 if ($request->method() == 'GET' && \Auth::user()) {
                     return redirect()->to($url . route('home.online-charge.index', [], false));
                 }
-                return 'success';
             });
+            return 'success';
         } catch (\Exception $exception) {
             $message = $exception->getMessage();
             \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
@@ -148,7 +150,7 @@ class OnlineChargeController extends Controller
      */
     public function joinpayCallbackBank(Request $request){
         $params = $request->all();
-        \Log::info('----> joinpay callback' . json_encode($params));
+        Helper::writeLog('payment', 'joinpay-callback-bank: ' . json_encode($params));
         return JoinPayBankService::joinpayCallback($request);
     }
 
@@ -203,6 +205,7 @@ class OnlineChargeController extends Controller
     protected function requestJoinpayWechat($amount, $frpCode)
     {
         $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id, $frpCode);
+        Helper::writeLog('payment', 'joinpay-wechat-param: ' . json_encode($params));
         $url = JoinPayUniService::ENDPOINT;
 
         try {
@@ -222,7 +225,7 @@ class OnlineChargeController extends Controller
                 // return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
 
-            \Log::info('---->' . (string) $response->getBody());
+            Helper::writeLog('payment', 'joinpay-response-wechat: ' . (string) $response->getBody());
             return response()->json([
                 'qrcode' => $params['rd_Pic'],
                 'orderid' => $params['r2_OrderNo'],
@@ -237,8 +240,9 @@ class OnlineChargeController extends Controller
     // 网银支付的逻辑
     protected function requestJoinpayBank($amount, $bank)
     {
-        $response = JoinPayBankService::requestJoinPay($amount, \Auth::user()->id, $bank);
-        return $response;
+        $html = JoinPayBankService::requestJoinPay($amount, \Auth::user()->id, $bank);
+        // todo: 这里要判断响应状态
+        return view('home.online-charge.joinpay-bank',compact('html'));
     }
 
     protected function requestPaypalPayment($charge_amount)

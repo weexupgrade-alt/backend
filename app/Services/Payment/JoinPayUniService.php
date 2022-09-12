@@ -18,7 +18,6 @@ class JoinPayUniService
     const MERCHANT_KEY = '3f5e41e478f648f1a3bc5333080f3d3a';
 
     const FRP_CODE_WEIXIN = 'WEIXIN_NATIVE';
-    const FRP_CODE_UNION = 'UNIONPAY_NATIVE';
 
     public static function params($amount, $userId, $frpCode)
     {
@@ -75,7 +74,6 @@ class JoinPayUniService
         if ($withKey) {
             array_push($items, self::MERCHANT_KEY);
         }
-        \Log::info(join('', $items));
         return md5(join('', $items));
     }
 

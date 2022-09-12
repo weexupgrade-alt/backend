@@ -57,7 +57,7 @@ class JoinPayBankService
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
 
-        \Log::info('----> joinpay request' . json_encode($data));
+        Helper::writeLog('payment', 'joinpay-request-bank-params: ' . json_encode($data));
 
         $request = new Request();
         $request->setMethod("netPay.prePay");
@@ -92,10 +92,10 @@ class JoinPayBankService
         $sortedString = SignUtil::getSortedStringByArr($data);
 
         $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
-        \Log::info('----> joinpay callback: 签名校验' . ($verify ? '成功' : '失败'));
+        Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' .  ($verify ? '成功' : '失败'));
 
         if (!$verify){
-            //todo: 发送飞书消息
+            NotifyServer::sendError('joinpay callback sign verify error' . json_encode($data));
             return 'error';
         }
         if (!is_array($data['data'])) {
