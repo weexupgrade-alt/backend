@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class FileUploadController extends ApiController
 {
@@ -44,17 +46,17 @@ class FileUploadController extends ApiController
         if (!$file->isValid()) {
             throw new LogicException("文件上传失败", 400);
         }
-        if (in_array($file->extension(), self::CATEGORY_EXTENSION_LIMIT[$category])) {
+        if (!in_array($file->extension(), self::CATEGORY_EXTENSION_LIMIT[$category])) {
             throw new LogicException("文件上传格式不支持", 400);
         }
         if ($file->getSize() > self::FILE_SIZE_LIMIT * 1024 * 1024) {
             throw new LogicException("文件大小超过限制", 400);
         }
-        $now = Carbon::now();
-        $savePath = sprintf("%s/%d/%d", self::CATEGORY_PATH_MAP[$category], $now->year, $now->month);
-        $fileName = sprintf("%d-%d-%s", Auth::user()->id, $now->getTimestampMs(), $file->getClientOriginalName());
+        $savePath = sprintf("%s/%s/", self::CATEGORY_PATH_MAP[$category], date('Y/m'));
+        $fileName = sprintf("%d-%d-%s", Auth::user()->id, Carbon::now()->getTimestampMs(), $file->getClientOriginalName());
 
-        $path = $file->storeAs($savePath , $fileName, 'oss');
+        $realPath = $request->file('file')->getRealPath();
+        $path = Helper::uploadOss($realPath, $savePath . $fileName);
 
         return response()->json(config('filesystems.disks.oss.domains') . $path, 200);
     }
