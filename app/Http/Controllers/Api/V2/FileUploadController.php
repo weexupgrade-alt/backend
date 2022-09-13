@@ -56,7 +56,7 @@ class FileUploadController extends ApiController
         $fileName = sprintf("%d-%d-%s", Auth::user()->id, Carbon::now()->getTimestampMs(), $file->getClientOriginalName());
 
         $realPath = $request->file('file')->getRealPath();
-        $path = Helper::uploadOss($realPath, $savePath . $fileName);
+        $path = Helper::uploadOss($realPath, $savePath . $fileName, 'application/vnd.ms-excel');
 
         return response()->json(config('filesystems.disks.oss.domains') . $path, 200);
     }
