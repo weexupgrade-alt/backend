@@ -67,13 +67,11 @@ class JoinPayUniService
         return $params;
     }
 
-    public static function sign($params, $withKey = true)
+    public static function sign($params)
     {
         ksort($params);
         $items = array_values($params);
-        if ($withKey) {
-            array_push($items, self::MERCHANT_KEY);
-        }
+        array_push($items, self::MERCHANT_KEY);
         return md5(join('', $items));
     }
 
@@ -82,7 +80,6 @@ class JoinPayUniService
         $params = JoinPayUniService::params($amount, $userId, $frpCode);
         $sign = JoinPayUniService::sign($params);
         $params['hmac'] = $sign;
-
         return self::ENDPOINT . '?' . http_build_query($params);
     }
 
@@ -91,7 +88,6 @@ class JoinPayUniService
         $params = JoinPayUniService::params($amount, $userId, $frpCode);
         $sign = JoinPayUniService::sign($params);
         $params['hmac'] = $sign;
-
         return $params;
     }
 }

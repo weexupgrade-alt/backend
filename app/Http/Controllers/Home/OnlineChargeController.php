@@ -94,13 +94,9 @@ class OnlineChargeController extends Controller
             return urldecode($item);
         }, $params);
 
-        if (!empty($params['r6_FrpCode'])) {
-            $sign = JoinPayUniService::sign($params);
-        } else {
-            $sign = JoinPayUniService::sign($params,true);
-        }
+        $sign = JoinPayUniService::sign($params);
 
-        if ($sign != $hmac) {
+        if (strtolower($sign) != strtolower($hmac)) {
             NotifyServer::sendError('joinpayCallback sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
             return response('false');
         }
@@ -215,14 +211,17 @@ class OnlineChargeController extends Controller
             ]);
 
             $params = json_decode((string) $response->getBody(), true);
+
+            Helper::writeLog('payment', 'joinpay-wechat-response: ' . $response->getBody());
+
             $hmac = $params['hmac'];
             unset($params['hmac']);
 
-            $sign = JoinPayUniService::sign($params, false);
+            $sign = JoinPayUniService::sign($params);
 
-            if ($sign != $hmac) {
-                // NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
-                // return response()->json(['message' => '签名验证失败，请重新提交'], 400);
+            if (strtolower($sign) != strtolower($hmac)) {
+                 NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
+                 return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
 
             Helper::writeLog('payment', 'joinpay-response-wechat: ' . (string) $response->getBody());
