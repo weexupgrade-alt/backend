@@ -28,11 +28,12 @@ class JoinPayUniService
         }
 
         $amount = Helper::roundUp($amount * $exchangeRate, 2);
-
         // 开发环境
         if (env('PAYPAL_MODE', 'sandbox') != 'live') {
             $amount = 0.10;
         }
+        # amount 必须有两位小数
+        $amount = number_format($amount, 2, '.', '');
 
         $params = [
             'p0_Version' => '2.1',

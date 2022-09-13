@@ -247,7 +247,7 @@ class OnlineChargeController extends Controller
             NotifyServer::sendError('joinpay bank error: ' . json_encode($data));
             return response()->json(['message' => 'biz_msg'], 400);
         }
-        return view('home.online-charge.joinpay-bank',compact('html'));
+        return $html;
     }
 
     protected function requestPaypalPayment($charge_amount)
