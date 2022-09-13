@@ -95,8 +95,8 @@ return [
     'wechat-pay' => 'Wechat Pay',
     'payment' => 'Payment Method',
     'charge-success' => 'Charge Successful',
+    'select-bank' => 'Select Bank',
 
-    'operation' => 'Operation',
 
     /*
      * 地址信息相关

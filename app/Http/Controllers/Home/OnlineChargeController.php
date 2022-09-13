@@ -6,7 +6,7 @@ use App\AccountChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Notify\NotifyServer;
-use App\Services\Payment\JoinPayGatewayService;
+use App\Services\Payment\JoinPayBankService;
 use App\Services\Payment\JoinPayUniService;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
@@ -25,30 +25,38 @@ use PayPal\Exception\PayPalConnectionException;
 
 class OnlineChargeController extends Controller
 {
-    public function index()
-    {
-        return view('home.online-charge.form');
-    }
+
+    const JOINPAY_UNION = "joinpay-union"; // 网银支付
+    const JOINPAY_WECHAT = "joinpay-wechat";
+    const PAYPAL = "paypal";
+
+//    public function index()
+//    {
+//        return view('home.online-charge.form');
+//    }
 
     public function create(Request $request)
     {
         $this->validate($request, [
             'amount' => 'required|numeric|min:1|max:1000000',
             'payment' => [
-                Rule::in(['paypal', 'joinpay-union', 'joinpay-wechat'])
+                Rule::in([self::PAYPAL, self::JOINPAY_UNION, self::JOINPAY_WECHAT])
             ]
         ]);
 
         $amount = $request->input('amount');
         $payment = $request->input('payment');
-
-        if ($payment == 'paypal') {
-            return $this->requestPaypalPayment($amount);
+        $bank = $request->input('bank');
+        if ($payment == self::JOINPAY_UNION && empty($bank)){
+            throw new LogicException('请选择银行', 400);
         }
 
-        if ($payment == 'joinpay-union' || $payment == 'joinpay-wechat') {
-            $frpCode = ($payment == 'joinpay-union') ? JoinPayUniService::FRP_CODE_UNION : JoinPayUniService::FRP_CODE_WEIXIN;
-            return $this->requestJoinpayPayment($amount, $frpCode);
+        if ($payment == self::PAYPAL) {
+            return $this->requestPaypalPayment($amount);
+        }else if ($payment == self::JOINPAY_WECHAT){
+            return $this->requestJoinpayWechat($amount, JoinPayUniService::FRP_CODE_WEIXIN);
+        }else{
+            return $this->requestJoinpayBank($amount, $bank);
         }
     }
 
@@ -72,6 +80,7 @@ class OnlineChargeController extends Controller
     {
         $url = Helper::frontendUrl();
         $params = $request->all();
+
         \Log::info('----> joinpay callback' . json_encode($params));
 
         $hmac = $params['hmac'];
@@ -86,7 +95,7 @@ class OnlineChargeController extends Controller
         if (!empty($params['r6_FrpCode'])) {
             $sign = JoinPayUniService::sign($params);
         } else {
-            $sign = JoinPayGatewayService::sign($params);
+            $sign = JoinPayUniService::sign($params,true);
         }
 
         if ($sign != $hmac) {
@@ -131,6 +140,16 @@ class OnlineChargeController extends Controller
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
+    }
+
+
+    /**
+     * 网银支付回调
+     */
+    public function joinpayCallbackBank(Request $request){
+        $params = $request->all();
+        \Log::info('----> joinpay callback' . json_encode($params));
+        return JoinPayBankService::joinpayCallback($request);
     }
 
     public function paypalCallback(Request $request)
@@ -180,44 +199,46 @@ class OnlineChargeController extends Controller
         }
     }
 
-    protected function requestJoinpayPayment($amount, $frpCode)
+    // 微信支付的逻辑
+    protected function requestJoinpayWechat($amount, $frpCode)
     {
-        if ($frpCode == JoinPayUniService::FRP_CODE_WEIXIN) {
-            $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id, $frpCode);
-            $url = JoinPayUniService::ENDPOINT;
+        $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id, $frpCode);
+        $url = JoinPayUniService::ENDPOINT;
 
-            try {
-                $client = new Client();
-                $response = $client->request('POST', $url, [
-                    'form_params' => $params
-                ]);
+        try {
+            $client = new Client();
+            $response = $client->request('POST', $url, [
+                'form_params' => $params
+            ]);
 
-                $params = json_decode((string) $response->getBody(), true);
-                $hmac = $params['hmac'];
-                unset($params['hmac']);
+            $params = json_decode((string) $response->getBody(), true);
+            $hmac = $params['hmac'];
+            unset($params['hmac']);
 
-                $sign = JoinPayUniService::sign($params, false);
+            $sign = JoinPayUniService::sign($params, false);
 
-                if ($sign != $hmac) {
-                    // NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
-                    // return response()->json(['message' => '签名验证失败，请重新提交'], 400);
-                }
-
-                \Log::info('---->' . (string) $response->getBody());
-                return response()->json([
-                    'qrcode' => $params['rd_Pic'],
-                    'orderid' => $params['r2_OrderNo'],
-                    'message' => '请求成功'
-                ]);
-            } catch (ClientException $exception) {
-                NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage());
-                return response()->json(['message' => $exception->getMessage()], 400);
+            if ($sign != $hmac) {
+                // NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
+                // return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
-        } else {
-            $params = JoinPayGatewayService::paramsWithSign($amount, \Auth::user()->id);
-            $url = JoinPayGatewayService::ENDPOINT;
-            return view('home.online-charge.join-pay-form', compact('url', 'params'));
+
+            \Log::info('---->' . (string) $response->getBody());
+            return response()->json([
+                'qrcode' => $params['rd_Pic'],
+                'orderid' => $params['r2_OrderNo'],
+                'message' => '请求成功'
+            ]);
+        } catch (ClientException $exception) {
+            NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage());
+            return response()->json(['message' => $exception->getMessage()], 400);
         }
+    }
+
+    // 网银支付的逻辑
+    protected function requestJoinpayBank($amount, $bank)
+    {
+        $response = JoinPayBankService::requestJoinPay($amount, \Auth::user()->id, $bank);
+        return $response;
     }
 
     protected function requestPaypalPayment($charge_amount)

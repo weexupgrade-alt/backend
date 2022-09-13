@@ -4,9 +4,11 @@ namespace App;
 
 use App\Interfaces\RoleUserContract;
 use App\Mail\UserRegister;
+use App\Observers\UserDisableObserver;
 use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
+use Cache;
 use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Mail;
@@ -292,7 +294,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function getJWTCustomClaims()
     {
-        return [];
+        return [
+            'employee_token' => $this->employee_token ?: null
+        ];
     }
 
     public function hasPermission($permission)
@@ -501,6 +505,28 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         );
     }
 
+    /**
+     * read all the disabled user to cache
+     * @return null
+     */
+    public static function disableUsersToCache(){
+        $users_id = User::where('state', 'disabled')->get()->pluck('id');
+        Helper::writeLog('disabled_users', $users_id);
+        Cache::forever('disabled_users_id', $users_id);
+    }
+
+    /**
+     * check if a user is disabled
+     */
+    public static function isDisabledUser($user_id){
+        $users_id = Cache::get('disabled_users_id');
+        if(!$users_id){
+            self::disableUsersToCache();
+            $users_id = Cache::get('disabled_users_id');
+        }
+        return $users_id->contains($user_id);
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -510,5 +536,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $panel = app('user_panel');
             $panel->pushUser($model);
         });
+
+        self::updated(function ($model) {
+            // update disabled users cache
+            self::disableUsersToCache();
+        });
+
+        User::observe(UserDisableObserver::class);
     }
 }

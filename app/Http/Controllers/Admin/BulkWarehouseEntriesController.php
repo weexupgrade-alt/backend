@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkStorageBoxItem;
+use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
@@ -161,6 +163,28 @@ class BulkWarehouseEntriesController extends BaseController
             ->select("bulk_commodities.id","bulk_commodities.SKU","bulk_commodities.declareChineseName",
                 "bulk_commodities.declareEnglishName","bulk_commodities.barCode","bulk_commodities.user_id");
 
+        $orderBy = $request->input('orderBy', 'id');
+        $orderDir = $request->input('orderDir', 'asc');
+        // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
+        if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
+            $commodityQuery = $commodityQuery->leftJoin('bulk_storage_box_items', function ($join) use ($orderBy, $warehouseId) {
+                $whereSource = "";
+                if ($orderBy != 'in_stock_count') {
+                    $whereSource = "and bulk_warehouse_storages.source = '$orderBy'";
+                }
+                $whereRaw = "bulk_storage_box_items.box_id in (
+                           select id from bulk_storage_boxes where container_id in (
+                           select id from bulk_warehouse_storages where warehouse_id = $warehouseId $whereSource))";
+                $join->on('bulk_storage_box_items.commodity_id', '=', 'bulk_commodities.id')
+                    ->where("bulk_storage_box_items.deleted_at", null)
+                    ->where("bulk_storage_box_items.mounted_count", ">", 0)
+                    ->whereRaw($whereRaw);
+            });
+            $orderRaw = "sum(bulk_storage_box_items.mounted_count) $orderDir";
+            $orderRaw .= $orderDir == "desc" ? " nulls last" : " nulls first"; # 正确处理 null 值的顺序
+            $commodityQuery = $commodityQuery->groupBy('bulk_commodities.id')
+                ->orderByRaw($orderRaw)->orderBy('id');
+        }
 
         if ($isEnabled == 'true') {
             $commodityQuery = $commodityQuery->where('state', 'enabled');
@@ -226,5 +250,52 @@ class BulkWarehouseEntriesController extends BaseController
         }
 
         return $this->response($resources);
+    }
+
+    /**
+     * 大宗商品库存批次信息
+     * @author wuhuaji
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function batch($id,Request $request)
+    {
+        if(empty($id)){
+            return $this->response([], '商品ID必传', 400);
+        }
+
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+
+        $resources = BulkStorageBoxItem::query()->where('commodity_id', $id)
+            // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
+            ->whereHas('box', function ($query) use ($warehouseId) {
+                $query->whereHas('container', function ($query) use ($warehouseId) {
+                    $query->where('warehouse_id', $warehouseId);
+                });
+            })
+            ->paginate(request('perPage', 20));
+
+        foreach ($resources as $item) {
+            // 计算库龄
+            $item->storage_age =  $item->putOnDays();
+        }
+
+        return $this->response($resources);
+    }
+
+    // 入库单详情
+    public function countDetail(Request $request, $id)
+    {
+        $warehouseEntry = $this->findResourceById($id);
+        if (!$warehouseEntry) {
+            return $this->response([], '未找到对应的入库单，请核对', 400);
+        } else {
+            $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
+                return $query;
+            })->whereHas('commodity', function ($query) {
+                return $query;
+            })->orderBy('id')->get();
+
+            return $this->response($items);
+        }
     }
 }

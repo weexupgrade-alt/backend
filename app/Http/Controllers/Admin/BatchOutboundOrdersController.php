@@ -24,13 +24,15 @@ class BatchOutboundOrdersController extends BaseController
         $ids = $request->input('ids');
         $orders = OutboundOrder::whereIn('batch_id', $ids)->get()->sortBy('sortIndex');
 
-        $imageUrls = $orders->map(function ($order) {
-            return $order->sort_image_urls;
-        })->flatten()->all();
+        $imageUrls = OutboundOrder::batchGenerateImageUrls($orders);
+//        $imageUrls = $orders->map(function ($order) {
+//            return $order->sort_image_urls;
+//        })->flatten()->all();
 
         if (empty($imageUrls)) {
             throw new LogicException('no labels found.');
         }
+        $imageUrls = array_values($imageUrls);
 
         $fileService = new ZFilesService();
         $labelLink = $fileService->batchPrintLabels($imageUrls);

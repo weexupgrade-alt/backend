@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
+use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
@@ -24,6 +25,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
     private $inventoryManager = null;
 
     public $transferCount = 0;
+
+    const BATTERY_ATTR_EXCLUDE = 0; // 不含电池
+    const BATTERY_ATTR_INCLUDE = 1; // 含电池
+    const BATTERY_ATTR_WHOLE = 2; // 纯电池
 
     protected $fillable = [
         'SKU',
@@ -47,6 +52,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'classification',
+        'batteryCapacity',
     ];
 
     public static $rules = [
@@ -58,6 +65,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
+        'classification' => 'integer',
+        'hasBattery' => 'integer',
+        'batteryCapacity' => 'integer', //单位毫安(mAh)
     ];
 
     protected $appends = ['imageUrl'];
@@ -496,6 +506,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $mabangService->sendHwcProduct($model->user, [$model]);
             }
         });
+
+        Commodity::observe(UserDisableObserver::class);
     }
 
     /**

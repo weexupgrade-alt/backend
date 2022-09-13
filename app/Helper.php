@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Qiniu\Auth;
 use zgldh\QiniuStorage\QiniuStorage;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 
 class Helper
 {
@@ -73,9 +75,19 @@ class Helper
 
     public static function ossUrl($originUrl)
     {
-        $originUrl = config('filesystems.disks.oss.domains') . $originUrl;
+        if (empty($originUrl)) {
+            return '';
+        }
+        $originUrl = config('filesystems.disks.oss.domains') . '/' .ltrim($originUrl, '/');
         if (!starts_with($originUrl, 'https://')) {
             $originUrl = str_replace("http", "https", $originUrl);
+        }
+
+        $client = new Client(['verify' => false]);
+        try {
+            $client->get($originUrl);
+        } catch (GuzzleException $e) {
+            self::writeLog('ossfile-not-found', $originUrl);
         }
 
         return $originUrl;
@@ -151,7 +163,7 @@ class Helper
 
     public static function uploadOss($local_path, $aliyunImg, $type = 'image/png', $isBase64 = false)
     {
-        $accessKeyId = config('filesystems.disks.oss.access_key');;
+        $accessKeyId = config('filesystems.disks.oss.access_key');
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
         $endpoint = config('filesystems.disks.oss.endpoint');
         $bucket = config('filesystems.disks.oss.bucket');
@@ -159,7 +171,6 @@ class Helper
         if (!$isBase64) {
             $local_path = file_get_contents($local_path);
         } else {
-
             $imgdata = base64_decode($local_path);
             $f = finfo_open();
             $type = finfo_buffer($f, $imgdata, FILEINFO_MIME_TYPE);
@@ -399,7 +410,9 @@ class Helper
             'regex:/[0-9]/',      // must contain at least one digit
             'regex:/[~!@#$%^&*?_-]/', // must contain a special character
         ];
-        if (is_null($baseRules)) return $strongRules;
+        if (is_null($baseRules)) {
+            return $strongRules;
+        }
         return array_merge($baseRules, $strongRules);
     }
 
@@ -437,14 +450,16 @@ class Helper
      * 即如果为 cli 模式，生效至脚本结束。如果为 fpm 模式，生效至请求结束。
      * 单位为毫秒，默认100000 即 100秒
      */
-    public static function setPostgresTimeout($timeout = 100000){
+    public static function setPostgresTimeout($timeout = 100000)
+    {
         DB::select("SET statement_timeout = $timeout");
     }
 
     /**
      * 关闭 postgres 超时设置
      */
-    public static function closePostgresTimeout(){
+    public static function closePostgresTimeout()
+    {
         self::setPostgresTimeout(0);
     }
 }

@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
@@ -234,15 +235,15 @@ class BulkWarehouseStorage extends Model implements Auditable
         // 卡车批次 提取
         $truckQuery = clone $query;
 
-        // 2021-09-08 如果使用指定的储位箱子,存在可能扣减其他头程箱子对应的储位箱子的库存情况
-        // 2021-09-08 所以取所有头程箱子的库存
+        // Deprecated: 2021-09-08 如果使用指定的储位箱子,存在可能扣减其他头程箱子对应的储位箱子的库存情况
+        // Deprecated: 2021-09-08 所以取所有头程箱子的库存
         if ($isTransport === true) {
             if (!$entryBoxIds) {
                 $entryBoxIds = [];
             }
 
-            $entryId = BulkWarehouseEntryBox::query()->whereIn('id', $entryBoxIds)->pluck('entry_id');
-            $entryBoxIds = BulkWarehouseEntryBox::query()->whereIn('entry_id', $entryId)->pluck('id');
+            //$entryId = BulkWarehouseEntryBox::query()->whereIn('id', $entryBoxIds)->pluck('entry_id');
+            //$entryBoxIds = BulkWarehouseEntryBox::query()->whereIn('entry_id', $entryId)->pluck('id');
 
             $truckQuery = $truckQuery->whereHas('box.boxMap', function ($q) use ($entryBoxIds) {
                 $q->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds);
@@ -643,6 +644,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(UserDisableObserver::class);
     }
 }
 

@@ -64,7 +64,7 @@ class ExportCode extends Command
             ],
             '海外仓退仓换标系统' => [
                 'backend' => [
-                    'Console/Commands/Manuals/SendShippingRequest.php',
+                    //'Console/Commands/Manuals/SendShippingRequest.php',
                     'Http/Controllers/Bulk/CommoditiesController.php',
                     'Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php',
                     'Http/Controllers/Admin/ReturnPlanEntriesController.php',

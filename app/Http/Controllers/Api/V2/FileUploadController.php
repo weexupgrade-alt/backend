@@ -7,7 +7,6 @@ use App\Helper;
 use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 class FileUploadController extends ApiController
 {
@@ -46,6 +45,7 @@ class FileUploadController extends ApiController
         if (!$file->isValid()) {
             throw new LogicException("文件上传失败", 400);
         }
+
         if (!in_array($file->extension(), self::CATEGORY_EXTENSION_LIMIT[$category])) {
             throw new LogicException("文件上传格式不支持", 400);
         }

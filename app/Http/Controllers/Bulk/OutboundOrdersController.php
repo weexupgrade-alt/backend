@@ -12,9 +12,8 @@ use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
-use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
-use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
-use App\Services\ExcelReader\BulkOutboundOrderWayfairReader;
+use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
@@ -105,10 +104,14 @@ class OutboundOrdersController extends BaseController
                 $order->skus      = $order->getCachedSkus(true, 2);
 
                 $references = [];
+                $has_custom_channel = false;
                 foreach ($order->deliveries as $info){
                     $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                    if($info->custom_channel == 1){
+                        $has_custom_channel = true;
+                    }
                 }
-
+                $order->has_custom_channel = $has_custom_channel;
                 $order->references = $references;
                 unset($order->deliveries);
             }
@@ -289,10 +292,10 @@ class OutboundOrdersController extends BaseController
 
             $order->deliveries()->delete();
 
-            if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->createWayfairOrderFromData($boxes, null, $deliveries);
-            } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
-                $order->createHomedepotOrderFromData($deliveries);
+            if ($order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+            } else if ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                $order->createBillToThirdOrderFromData($deliveries);
             } else {
                 $order->createOrderFromData($deliveries, $order->is_transport);
             }
@@ -342,10 +345,10 @@ class OutboundOrdersController extends BaseController
             $order->type = $type;
             $order->save();
 
-            if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $order->createWayfairOrderFromData($boxes, null, []);
-            } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
-                $order->createHomedepotOrderFromData($deliveries);
+            if ($order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                $order->createCustomerLabelOrderFromData($boxes, null, []);
+            } else if ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                $order->createBillToThirdOrderFromData($deliveries);
             } else {
                 $order->createOrderFromData($deliveries, $isTransport);
             }
@@ -359,12 +362,10 @@ class OutboundOrdersController extends BaseController
         $type = $request->input('type');
 
         try {
-            if ($type == BulkOutboundOrder::TYPE_WAYFAIR) {
-                $orderReader = new BulkOutboundOrderWayfairReader();
-            } else if ($type == BulkOutboundOrder::TYPE_HOMEDEPOT) {
-                $orderReader = new BulkOutboundOrderHomedepotReader();
-            } else if ($type == BulkOutboundOrder::TYPE_OVERSTOCK) {
-                $orderReader = new BulkOutboundOrderOverstockReader();
+            if ($type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                $orderReader = new BulkOutboundOrderCustomerLabelReader();
+            } else if ($type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                $orderReader = new BulkOutboundOrderBillToThirdReader();
             } else {
                 throw new LogicException("Unknown order type.");
             }
@@ -408,6 +409,28 @@ class OutboundOrdersController extends BaseController
                 $order->runEvent('revert_sub_box');
                 $message = '已请求重新分箱';
             }
+
+            // 自提增加client 端确认tracking
+            if ($eventName == 'confirm-tracking') {
+//                $count = 0;
+//                foreach ($order->deliveries() as $deliveryIndex => $delivery) {
+//                    if ($delivery->isCustomChannel()) {
+//                        $bool = $delivery->boxes->every(function ($value, $key) {
+//                            return $value->tracking_no;
+//                        });
+//                        if ($bool) {
+//                            $count++;
+//                        }
+//                    }
+//                }
+
+//                if (count($order->deliveries()) == $count) {
+                    $order->runEvent('confirm_tracking');
+                    $message = '已确认tracking';
+//                }else{
+//                    $message = '请确认所有箱子tracking已上传';
+//                }
+            }
         } catch (UserStatementException | LogicException | Exception $e) {
             return $this->response([], $e->getMessage(), 400);
         }
@@ -418,19 +441,6 @@ class OutboundOrdersController extends BaseController
     public function uploadPackingSlip($id)
     {
         $order = $this->findOrder($id);
-
-        //获取箱唛
-        if ($order->type == BulkOutboundOrder::TYPE_FBA && \Auth::user()->isMws()) {
-            $deliveries = $order->deliveries()->get();
-
-            require_once(base_path('app/Services/Mws/FBAInboundServiceMWS/GetPackageLabels.php'));
-            $model = new \GetPackageLabels();
-
-            foreach ($deliveries as $key => $delivery) {
-                $shipmentId = $delivery->third_part_order_id;
-                $model->getPackageLabels($shipmentId, 1);
-            }
-        }
 
         return $this->response(['order' => $order]);
     }
