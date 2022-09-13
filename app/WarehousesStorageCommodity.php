@@ -2,8 +2,11 @@
 
 namespace App;
 
+use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
+use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
@@ -162,6 +165,21 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+
+        self::created(function (WarehousesStorageCommodity $model) {
+            BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id);
+        });
+
+        self::updated(function (WarehousesStorageCommodity $model) {
+            if ($model->mounted_count > $model->getOriginal('mounted_count')) {
+                Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:'.$model->id.'|'.$model->commodity_id);
+                BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id);
+            }
+        });
+
+        self::deleted(function (WarehousesStorageCommodity $model) {
+
+        });
         self::observe(UserDisableObserver::class);
     }
 }

@@ -127,7 +127,7 @@ abstract class BackendTaskService
 
         $service = new static();
 
-        Cache::lock(LockDefine::backendTaskUser($user), 30)->get(function() use($originTargets, $user, $originParams, $service, $isSubsequenceTask) {
+        Cache::lock(LockDefine::backendTaskUser($user), 50)->get(function() use($originTargets, $user, $originParams, $service, $isSubsequenceTask) {
             $now = Carbon::now();
 
             if (!$isSubsequenceTask) {
