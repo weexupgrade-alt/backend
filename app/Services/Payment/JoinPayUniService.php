@@ -13,7 +13,7 @@ class JoinPayUniService
 
     const FRP_CODE_WEIXIN = 'WEIXIN_NATIVE';
 
-    public static function params($amount, $userId, $frpCode)
+    public static function params($amount, $userId)
     {
         $originAmount = $amount;
         $today = date('ymd');
@@ -45,7 +45,7 @@ class JoinPayUniService
             'p6_ProductDesc' => '',
             'p7_Mp' => $originAmount . '|' . $userId,
             'p9_NotifyUrl' => route('home.online-charge.joinpay-callback'),
-            'q1_FrpCode' => $frpCode,
+            'q1_FrpCode' => self::FRP_CODE_WEIXIN,
             'q2_MerchantBankCode' => '',
             'q3_SubMerchantNo' => '',
             'q4_IsShowPic' => '1',
@@ -70,9 +70,9 @@ class JoinPayUniService
         return md5(join('', $items));
     }
 
-    public static function paramsWithSign($amount, $userId, $frpCode)
+    public static function paramsWithSign($amount, $userId)
     {
-        $params = JoinPayUniService::params($amount, $userId, $frpCode);
+        $params = JoinPayUniService::params($amount, $userId);
         $sign = JoinPayUniService::sign($params);
         $params['hmac'] = $sign;
         return $params;

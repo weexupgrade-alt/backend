@@ -48,7 +48,7 @@ class JoinPayBankService
             "mch_req_time" => date('Y-m-d H:i:s'),
             "order_amount" => $amount,
             "callback_url" => route('home.online-charge.joinpay-callback-bank'),
-            "page_url" => route('home.user-statements.index'),
+            "page_url" => Helper::frontendUrl() . "/home/user-statements",
             "pay_way_code" => $bank,
             'callback_param' => json_encode([
                 'user_id' => $userId,

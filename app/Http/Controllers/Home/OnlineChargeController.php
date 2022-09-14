@@ -51,7 +51,7 @@ class OnlineChargeController extends Controller
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount);
         }else if ($payment == self::JOINPAY_WECHAT){
-            return $this->requestJoinpayWechat($amount, JoinPayUniService::FRP_CODE_WEIXIN);
+            return $this->requestJoinpayWechat($amount);
         }else{
             return $this->requestJoinpayBank($amount, $bank);
         }
@@ -193,9 +193,9 @@ class OnlineChargeController extends Controller
     }
 
     // 微信支付的逻辑
-    protected function requestJoinpayWechat($amount, $frpCode)
+    protected function requestJoinpayWechat($amount)
     {
-        $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id, $frpCode);
+        $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id);
         Helper::writeLog('payment', 'joinpay-wechat-param: ' . json_encode($params));
         $url = JoinPayUniService::ENDPOINT;
 
