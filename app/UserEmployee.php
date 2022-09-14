@@ -54,7 +54,6 @@ class UserEmployee extends AuthenticatableUser implements
         return [
             'name' => 'required',
             'username' => 'required',
-            'permissions' => 'required',
             'user_id' => 'required',
         ];
     }

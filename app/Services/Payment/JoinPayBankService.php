@@ -42,13 +42,12 @@ class JoinPayBankService
 
         # 时区一定要设置为北京时间
         ini_set('date.timezone','Asia/Shanghai');
-        $data["mch_req_time"] = date('Y-m-d H:i:s');
         $data = [
             'mch_order_no' => $today . $userId . $id,
             "mch_req_time" => date('Y-m-d H:i:s'),
             "order_amount" => $amount,
             "callback_url" => route('home.online-charge.joinpay-callback-bank'),
-            "page_url" => route('home.user-statements.index'),
+            "page_url" => Helper::frontendUrl() . "/home/user-statements",
             "pay_way_code" => $bank,
             'callback_param' => json_encode([
                 'user_id' => $userId,
@@ -57,16 +56,14 @@ class JoinPayBankService
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
 
-        \Log::info('----> joinpay request' . json_encode($data));
+        Helper::writeLog('payment', 'joinpay-request-bank-params: ' . json_encode($data));
 
         $request = new Request();
         $request->setMethod("netPay.prePay");
         $request->setVersion("1.0");
         $request->setMchNo(config('payments.joinpay.MERCHANT_NO'));
         $request->setSignType("2");
-        # 32位随机字符串
-
-        $request->setRandStr(Str::random(32));
+        $request->setRandStr(Str::random(32)); # 32位随机字符串
         $request->setData($data);
         $request->setSecKey("");//rsa有效
 
@@ -78,8 +75,7 @@ class JoinPayBankService
         $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
         $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
         $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
-        $html = RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey,true);
-        return $html;
+        return RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey,true);
     }
 
 
@@ -92,10 +88,10 @@ class JoinPayBankService
         $sortedString = SignUtil::getSortedStringByArr($data);
 
         $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
-        \Log::info('----> joinpay callback: 签名校验' . ($verify ? '成功' : '失败'));
+        Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' .  ($verify ? '成功' : '失败'));
 
         if (!$verify){
-            //todo: 发送飞书消息
+            NotifyServer::sendError('joinpay callback sign verify error' . json_encode($data));
             return 'error';
         }
         if (!is_array($data['data'])) {
@@ -126,15 +122,13 @@ class JoinPayBankService
                     $order->pay();
                 }
             });
-            return 'success';
         } catch (Exception $e) {
             $message = $e->getMessage();
             \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
             NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message);
             return 'error';
         }
-
-
+        return 'success';
     }
 
 }
