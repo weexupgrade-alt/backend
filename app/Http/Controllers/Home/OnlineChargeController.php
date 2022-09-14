@@ -30,11 +30,6 @@ class OnlineChargeController extends Controller
     const JOINPAY_WECHAT = "joinpay-wechat";
     const PAYPAL = "paypal";
 
-//    public function index()
-//    {
-//        return view('home.online-charge.form');
-//    }
-
     public function create(Request $request)
     {
         $this->validate($request, [
@@ -56,7 +51,7 @@ class OnlineChargeController extends Controller
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount);
         }else if ($payment == self::JOINPAY_WECHAT){
-            return $this->requestJoinpayWechat($amount, JoinPayUniService::FRP_CODE_WEIXIN);
+            return $this->requestJoinpayWechat($amount);
         }else{
             return $this->requestJoinpayBank($amount, $bank);
         }
@@ -198,15 +193,14 @@ class OnlineChargeController extends Controller
     }
 
     // 微信支付的逻辑
-    protected function requestJoinpayWechat($amount, $frpCode)
+    protected function requestJoinpayWechat($amount)
     {
-        $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id, $frpCode);
+        $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id);
         Helper::writeLog('payment', 'joinpay-wechat-param: ' . json_encode($params));
-        $url = JoinPayUniService::ENDPOINT;
 
         try {
             $client = new Client();
-            $response = $client->request('POST', $url, [
+            $response = $client->request('POST', JoinPayUniService::ENDPOINT, [
                 'form_params' => $params
             ]);
 
@@ -219,12 +213,12 @@ class OnlineChargeController extends Controller
 
             $sign = JoinPayUniService::sign($params);
 
-            if (strtolower($sign) != strtolower($hmac)) {
+            if (strtolower($sign) != strtolower($hmac)) { // hmac 可能为大写，而 sign 为小写， 所以都转为小写比较
                  NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
+                 Helper::writeLog('payment', 'joinpay-wechat-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
                  return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
 
-            Helper::writeLog('payment', 'joinpay-response-wechat: ' . (string) $response->getBody());
             return response()->json([
                 'qrcode' => $params['rd_Pic'],
                 'orderid' => $params['r2_OrderNo'],
@@ -232,6 +226,7 @@ class OnlineChargeController extends Controller
             ]);
         } catch (ClientException $exception) {
             NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage());
+            Helper::writeLog('payment', 'joinpay-wechat-exception' . $exception->getMessage());
             return response()->json(['message' => $exception->getMessage()], 400);
         }
     }
@@ -245,9 +240,9 @@ class OnlineChargeController extends Controller
             $data = json_decode($html, true);
             Helper::writeLog('payment', 'joinpay-bank-error: ' . json_encode($data));
             NotifyServer::sendError('joinpay bank error: ' . json_encode($data));
-            return response()->json(['message' => 'biz_msg'], 400);
+            return response()->json(['message' => $data['biz_msg']], 400);
         }
-        return view('home.online-charge.joinpay-bank',compact('html'));
+        return $html;
     }
 
     protected function requestPaypalPayment($charge_amount)
