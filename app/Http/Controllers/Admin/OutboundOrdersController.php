@@ -269,7 +269,7 @@ class OutboundOrdersController extends BaseController
 
         $orders = mb_convert_encoding( $orders->toArray(), 'UTF-8', 'UTF-8,GBK,GB2312,BIG5' );
 
-        return $this->response($orders);
+        return $this->response($orders, '操作成功', 200, true);
     }
 
 
