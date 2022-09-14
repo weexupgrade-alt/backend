@@ -85,7 +85,7 @@ class UserEmployeesController extends BaseController
 
         // validation
         $model = new UserEmployee;
-        $rules = $this->getValidateRulesOnUpdate($model->getValidateRules(), $id);
+        $rules = $this->getValidateRulesOnUpdate([], $id);
         $model->validate($data, $rules);
 
         $employee->update($data);
