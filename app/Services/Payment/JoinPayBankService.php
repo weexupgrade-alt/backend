@@ -42,7 +42,6 @@ class JoinPayBankService
 
         # 时区一定要设置为北京时间
         ini_set('date.timezone','Asia/Shanghai');
-        $data["mch_req_time"] = date('Y-m-d H:i:s');
         $data = [
             'mch_order_no' => $today . $userId . $id,
             "mch_req_time" => date('Y-m-d H:i:s'),
@@ -64,9 +63,7 @@ class JoinPayBankService
         $request->setVersion("1.0");
         $request->setMchNo(config('payments.joinpay.MERCHANT_NO'));
         $request->setSignType("2");
-        # 32位随机字符串
-
-        $request->setRandStr(Str::random(32));
+        $request->setRandStr(Str::random(32)); # 32位随机字符串
         $request->setData($data);
         $request->setSecKey("");//rsa有效
 
@@ -78,8 +75,7 @@ class JoinPayBankService
         $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
         $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
         $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
-        $html = RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey,true);
-        return $html;
+        return RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey,true);
     }
 
 
