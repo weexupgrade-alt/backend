@@ -73,6 +73,7 @@ class OnlineChargeController extends Controller
         return response()->json(['message' => '支付成功', 'result' => 'success']);
     }
 
+    // 微信支付的回调
     public function joinpayCallback(Request $request)
     {
         $url = Helper::frontendUrl();
@@ -120,19 +121,18 @@ class OnlineChargeController extends Controller
                     $order->save();
                     $order->pay();
                 }
-
                 if ($request->method() == 'GET' && \Auth::user()) {
                     return redirect()->to($url . route('home.online-charge.index', [], false));
                 }
             });
-            return 'success';
         } catch (\Exception $exception) {
             $message = $exception->getMessage();
             \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
             NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message);
-
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
+
+        return 'success';
     }
 
 

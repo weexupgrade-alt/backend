@@ -122,13 +122,13 @@ class JoinPayBankService
                     $order->pay();
                 }
             });
-            return 'success';
         } catch (Exception $e) {
             $message = $e->getMessage();
             \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
             NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message);
             return 'error';
         }
+        return 'success';
     }
 
 }
