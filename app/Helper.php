@@ -87,7 +87,7 @@ class Helper
         try {
             $client->get($originUrl);
         } catch (GuzzleException $e) {
-            self::writeLog('ossfile-not-found', $originUrl);
+            \App\Services\Notify\Feishu::sendNotifyText('ossfile-not-found:'. $originUrl);
         }
 
         return $originUrl;
