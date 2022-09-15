@@ -67,6 +67,7 @@ class AccountingOldWaitForSort extends Command
                 ->whereIn('state', $states)
                 ->where('warehouse_id', $wId)
                 ->whereNull('stock_sufficiency')
+                ->where('order_type', 'outbound_order')
                 ->orderBy('created_at', 'asc') // 对于历史订单，只能按创建时间代替确认时间
                 ->get();
 
