@@ -6,6 +6,8 @@ use App\CommodityWarehouse;
 use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\ExcelWriter\Scan\ScanMountedVsSortingWriter;
+use App\Services\ExcelWriter\ScanStorageCountDiffWriter;
 use App\Services\Lock\LockDefine;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
@@ -56,8 +58,9 @@ class ScanMountedVsSorting extends Command
             OutboundOrder::STATE_UNCHARGED,
         ];
 
-        $warehouseIds = Warehouse::pluck('id');
+        $warehouseIds = Warehouse::query()->orderBy('id', 'asc')->pluck('id');
         $statistics = [];
+        $data = [];
         foreach ($warehouseIds as $wId) {
             $statistics[$wId] = 0;
             $orderIds = OutboundOrder::query()
@@ -84,17 +87,47 @@ class ScanMountedVsSorting extends Command
                 $_msgBase = 'warehouse='.$wId.' | commodity='.$commodityId.' | ';
                 if (isset($sumByMounted[$commodityId])) {
                     if ($_sumByOrder['count'] > $sumByMounted[$commodityId]['mounted_count']) {
-                        $_msg = 'mounted count less than sorting: '.$_msgBase.'orderCount='.$_sumByOrder['count'].' | mountedCount='.$sumByMounted[$commodityId]['mounted_count'];
+                        $_msg = 'mounted count less than sorting: ' . $_msgBase . 'orderCount=' . $_sumByOrder['count'] . ' | mountedCount=' . $sumByMounted[$commodityId]['mounted_count'];
                         Helper::writeLog($log, $_msg);
                         $this->line($_msg);
+                        $_sortingOrderIds = $this->sortingOrderIds($orderIds, $commodityId);
+                        $data[] = [
+                            'warehouse' => $wId,
+                            'commodity' => $commodityId,
+                            'mountedCount' => $sumByMounted[$commodityId]['mounted_count'],
+                            'orderSortingCount' => $_sumByOrder['count'],
+                            'orderIds' => $_sortingOrderIds,
+                        ];
                     }
                 } else {
                     $_msg = 'mounted count less than sorting: '.$_msgBase.'orderCount='.$_sumByOrder['count'].' | mountedCount=null';
                     Helper::writeLog($log, $_msg);
                     $this->line($_msg);
+                    $_sortingOrderIds = $this->sortingOrderIds($orderIds, $commodityId);
+                    $data[] = [
+                        'warehouse' => $wId,
+                        'commodity' => $commodityId,
+                        'mountedCount' => null,
+                        'orderSortingCount' => $_sumByOrder['count'],
+                        'orderIds' => $_sortingOrderIds,
+                    ];
                 }
             }
         }
+        Helper::writeLog($log, $data);
+
+        $fileName = 'mounted_vs_sorting.csv';
+        $o = new ScanMountedVsSortingWriter($data, $fileName);
+        $o->file();
+
         Helper::writeLog($log, __CLASS__.' END :'.json_encode($statistics));
+    }
+
+    private function sortingOrderIds($orderIds, $commodityId) {
+        return  OrderItem::select('orderable_id')
+            ->where('orderable_type', 'App\OutboundOrder')
+            ->whereIn('orderable_id', $orderIds)
+            ->where('commodity_id', $commodityId)
+            ->pluck('orderable_id');
     }
  }

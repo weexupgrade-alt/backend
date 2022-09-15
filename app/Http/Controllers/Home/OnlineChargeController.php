@@ -119,7 +119,7 @@ class OnlineChargeController extends Controller
                     ]);
 
                     $order->save();
-                    $order->pay();
+                    $order->pay("joinpay: 微信支付，订单号: " . $orderNumber);
                 }
                 if ($request->method() == 'GET' && \Auth::user()) {
                     return redirect()->to($url . route('home.online-charge.index', [], false));
@@ -177,7 +177,7 @@ class OnlineChargeController extends Controller
                     ]);
 
                     $accountChargeOrder->save();
-                    $accountChargeOrder->pay();
+                    $accountChargeOrder->pay("paypal: 订单号: " . $payment->getId());
                 }
             });
 

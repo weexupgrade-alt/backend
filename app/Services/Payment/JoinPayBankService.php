@@ -118,8 +118,11 @@ class JoinPayBankService
                         'meta' => $data
                     ]);
 
+                    $bank_code = $data['data']['bank_code'] . '_' . $data['data']['product_type'];
+                    $bank_name = self::get_bank_name($bank_code);
+
                     $order->save();
-                    $order->pay();
+                    $order->pay("joinpay: 网银支付，银行：{$bank_name}，订单号：{$orderNumber}");
                 }
             });
         } catch (Exception $e) {
@@ -131,4 +134,15 @@ class JoinPayBankService
         return 'success';
     }
 
+    private static function get_bank_name($bank_code){
+        $name = "未知银行";
+        // 去配置文件中找对应的银行名称
+        $bank_list = config('payments.joinpay.bank_list');
+        foreach ($bank_list as $bank){
+            if ($bank[0] == $bank_code){
+                return $bank[1];
+            }
+        }
+        return $name;
+    }
 }
