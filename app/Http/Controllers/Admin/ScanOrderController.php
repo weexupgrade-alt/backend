@@ -20,6 +20,9 @@ class ScanOrderController extends BaseController
 {
     public function unchargedOrders(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
