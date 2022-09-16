@@ -210,31 +210,40 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $totalCount = 0;
         $boxMap = [];
 
+        $boxIds = [];
+        $itemMap= [];
         foreach ($boxItems as $boxItem) {
-            $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
-            if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
-                throw new LogicException("Box item validate error.");
-            }
-
-            // BulkWarehouseEntryBox 只能上架一次
-            if ($item->box && $item->box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
-                throw new LogicException("Box state validate error.");
-            }
-
-            if (!isset($boxMap[$boxItem['box_id']])) {
-                $boxMap[$boxItem['box_id']] = [];
-            }
-
-            if (!isset($boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']])) {
-                $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = 0;
-            }
-
-            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] += $boxItem['count'];
-            $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
-            $boxMap[$boxItem['box_id']]['entryBoxIds'] = [$boxItem['box_id']];
-
-            $totalCount += $boxItem['count'];
+            $boxIds[] = $boxItem['id'];
+            $itemMap[$boxItem['id']] = $boxItem;
         }
+
+        BulkWarehouseEntryBoxItem::whereIn('id', $boxIds)->chunk(500, function ($items) use ($itemMap, $boxMap, $totalCount) {
+            foreach ($items as $item) {
+                $boxItem = $itemMap[$item->id];
+                if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
+                    throw new LogicException("Box item validate error.");
+                }
+
+                // BulkWarehouseEntryBox 只能上架一次
+                if ($item->box && $item->box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
+                    throw new LogicException("Box state validate error.");
+                }
+
+                if (!isset($boxMap[$boxItem['box_id']])) {
+                    $boxMap[$boxItem['box_id']] = [];
+                }
+
+                if (!isset($boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']])) {
+                    $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = 0;
+                }
+
+                $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] += $boxItem['count'];
+                $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
+                $boxMap[$boxItem['box_id']]['entryBoxIds'] = [$boxItem['box_id']];
+
+                $totalCount += $boxItem['count'];
+            }
+        });
 
         if ($withTotalCount) {
             return [
@@ -376,7 +385,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $this->runEvent('finished');
             }
         });
-
         return $labels;
     }
 
