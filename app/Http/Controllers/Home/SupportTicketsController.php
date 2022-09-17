@@ -17,6 +17,9 @@ class SupportTicketsController extends BaseController
 {
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $user = \Auth::user();
 
         if (!$user->support_tickets) {

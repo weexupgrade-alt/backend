@@ -37,6 +37,9 @@ class ReturnPlanEntriesController extends BaseController
 
     public function list(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('queryState');
         $queryDateRange = $request->input('queryDateRange');
