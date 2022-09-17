@@ -17,13 +17,13 @@ class AddColumnsToCommoditiesTable extends Migration
         Schema::table('commodities', function (Blueprint $table) {
             $table->integer('classification')->default(0)->comment("品类");
 //            $table->integer('hasBattery')->comment("电池属性，0-无电池，1-含电池，2-纯电池")->change();
-            $table->integer('batteryCapacity')->default(0)->comment("电池容量，单位毫安(mAh)");
+            $table->integer('batteryCapacity')->default(0)->comment("电池容量，单位瓦时(Wh)");
             DB::statement('ALTER TABLE "public"."commodities" ALTER COLUMN "hasBattery" TYPE int4 USING "hasBattery"::int4;');
         });
         Schema::table('bulk_commodities', function (Blueprint $table) {
             $table->unsignedInteger('classification')->default(0)->comment("品类");
 //            $table->integer('hasBattery')->comment("电池属性，0-无电池，1-含电池，2-纯电池")->change();
-            $table->integer('batteryCapacity')->default(0)->comment("电池容量，单位毫安(mAh)");
+            $table->integer('batteryCapacity')->default(0)->comment("电池容量，单位瓦时(Wh)");
             DB::statement('ALTER TABLE "public"."bulk_commodities" ALTER COLUMN "hasBattery" TYPE int4 USING "hasBattery"::int4;');
         });
     }
