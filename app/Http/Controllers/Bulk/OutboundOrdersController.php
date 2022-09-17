@@ -119,6 +119,16 @@ class OutboundOrdersController extends BaseController
 
     public function spreadBatchConfirm(Request $request)
     {
+        $serviceClass = BTaskBulkOutboundOrdersConfirm::class;
+
+        $specificIds = $request->input('specificIds', null);
+        if ($specificIds && strlen($specificIds) > 1) {
+            $specificIds = explode(',', $specificIds);
+            if (count($specificIds) < 2) throw new LogicException('当前页有错误发生，请刷新重试。');
+            if (count($specificIds) > 50) throw new LogicException('您选择的标的数已超过单页操作上限。');
+            return $this->_spreadBatchCommonDeal($request, $serviceClass, $specificIds);
+        }
+
         //只有草稿状态的订单可以确认。
         $currentState = $request->input('search-equals-state');
         if (!$currentState || BulkOutboundOrder::STATE_DRAFT !== $currentState) {
@@ -126,7 +136,7 @@ class OutboundOrdersController extends BaseController
         }else {
             //只选择草稿状态的订单
             $request->merge(['search-equals-state' => BulkOutboundOrder::STATE_DRAFT]);
-            return $this->_spreadBatchCommonDeal($request, BTaskBulkOutboundOrdersConfirm::class);
+            return $this->_spreadBatchCommonDeal($request, $serviceClass);
         }
     }
 
@@ -147,10 +157,18 @@ class OutboundOrdersController extends BaseController
      * @return \Illuminate\Http\JsonResponse
      * @throws Exception
      */
-    public function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    public function _spreadBatchCommonDeal(Request $request, $serviceClass, $specificIds = [])
     {
-        $preCheck = $request->input('preCheck', true);
         $search = $request->all();
+
+        if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
+            $service = $serviceClass::makeNew($specificIds, \Auth::user(), ['search'=>$search]);
+            $service->dispatch();
+            $totalTargetNum = $service->getTotalTargetNum();
+            return $this->response(['totalTargetNum'=>$totalTargetNum]);
+        }
+
+        $preCheck = $request->input('preCheck', true);
         $isQueryWarehouse = true;
         $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
         $query->setEagerLoads([]);

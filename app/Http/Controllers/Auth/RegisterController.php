@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Helper;
 use App\Mail\UserRegister;
+use App\Services\Notify\Feishu;
 use App\ShippingChannel;
 use App\SmsCode;
 use Auth;
@@ -103,26 +104,31 @@ class RegisterController extends Controller
      */
     protected function create(array $data)
     {
-        if (!isset($data['recommend_user_id'])) {
-            $data['recommend_user_id'] = 0;
-        }
+        $user = null;
+        \DB::transaction(function () use($data, &$user) {
+            if (!isset($data['recommend_user_id'])) {
+                $data['recommend_user_id'] = 0;
+            }
 
-        $user = User::create([
-            'username' => $data['username'],
-            'email' => $data['email'],
-            'name' => $data['name'],
-            'password' => bcrypt($data['password']),
-            'address' => $data['address'],
-            'mobile_country_code' => $data['mobile_country_code'],
-            'mobile' => $data['mobile'],
-            'phone' => $data['phone'],
-            'email_verify_token' => md5(uniqid()),
-            'recommend_user_id' => $data['recommend_user_id']
-        ]);
+            $user = User::create([
+                'username' => $data['username'],
+                'email' => $data['email'],
+                'name' => $data['name'],
+                'password' => bcrypt($data['password']),
+                'address' => $data['address'],
+                'mobile_country_code' => $data['mobile_country_code'],
+                'mobile' => $data['mobile'],
+                'phone' => $data['phone'],
+                'email_verify_token' => md5(uniqid()),
+                'recommend_user_id' => $data['recommend_user_id']
+            ]);
 
-        if ($user) {
-            $user->sendEmailVerification();
-        }
+            if (!$user->id) throw new \Exception('用户创建失败');
+
+            dispatch(function () use ($user) {
+                $user->sendEmailVerification();
+            })->afterCommit();
+        });
 
         return $user;
     }

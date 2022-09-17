@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Services\BackendTask;
+
+use App\AdminUser;
+use App\Helper;
+use App\Manifest;
+use App\OutboundOrder;
+use Illuminate\Database\Eloquent\Builder;
+
+class BTaskCreateManifests extends BackendTaskService
+{
+    CONST TYPE = 'create_manifests';
+
+    protected static $type = self::TYPE;
+
+    protected static $targetType = OutboundOrder::class;
+
+    protected static $userType = AdminUser::class;
+
+    public static function validTargetsQuery(Builder $query)
+    {
+
+    }
+
+    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    {
+        return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
+    }
+
+    protected function doJob($targetId, &$target) : int
+    {
+        try {
+            if (true === Manifest::createManifests()) {
+                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 生成成功');
+            }
+        } catch (\Throwable $th) {
+            Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: '.$th->getMessage());
+        }
+
+        return 1;
+    }
+}
