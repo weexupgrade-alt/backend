@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Bulk;
 
+use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
+use App\Helper;
 use Illuminate\Http\Request;
 
 class OutboundOrderDeliveryBoxesController extends BaseController
@@ -31,8 +34,8 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 
         $label = $request->input('label');
 
-        if ($label && !starts_with($label, 'label-of—pdfs/')) {
-            return $this->response([], 'Label url must starts with label-of—pdfs/', 422);
+        if ($label && !starts_with($label, 'label-of-pdfs/')) {
+            return $this->response([], 'Label url must starts with label-of-pdfs/', 422);
         }
 
         $tracking_no = $request->input('tracking_number');
@@ -53,5 +56,94 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         $box->save();
 
         return $this->response();
+    }
+
+
+    public function batchLabels(Request $request) {
+        $labels = $request->json('labels');
+        if (empty($labels) || !is_array($labels)) throw new LogicException('上传内容错误');
+        $user = \Auth::user();
+        $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
+
+        $fails = [];
+        $succeeds = [];
+        // 以Tracking为文件名
+        foreach ($labels as $v) {
+            if (!is_array($v) || !isset($v['tracking']) || strlen($v['tracking']) < 1) {
+                Helper::writeLog('debug', 'batchLabels ERROR: json item wrong |'.json_encode($labels));
+                continue;
+            }
+            $_tracking = $v['tracking'];
+
+            try {
+                $matchedBoxes = BulkOutboundOrderDeliveryBox::query()
+                    ->where('tracking_no', $_tracking)
+                    ->whereHas('delivery.order', function ($query) use ($user, $orderTypes) {
+                        $query->where('user_id', $user->id)
+                            ->whereIn('type', $orderTypes);
+                    })->get();
+                if ($matchedBoxes->count() > 1) {
+                    $_errMsg = '匹配到了您多条订单: ';
+                    foreach ($matchedBoxes as $_box) {
+                        $_errMsg .= $_box->delivery->order->orderId . ', ';
+                    }
+                    $_errMsg = rtrim(rtrim($_errMsg), ',');
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => $_errMsg,
+                    ];
+                    continue;
+                }
+                if ($matchedBoxes->count() < 1) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '无法匹配到您的订单',
+                    ];
+                    continue;
+                }
+
+                $matchedBox = $matchedBoxes->first();
+                $_order = $matchedBox->delivery->order;
+                //判断订单状态是否合适等。
+                if ($_order->state === BulkOutboundOrder::STATE_FINISHED) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => '订单当前状态已无法上传Label',
+                    ];
+                    continue;
+                }
+
+                if (!isset($v['label_image_url']) || empty($v['label_image_url'])) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => 'Label文件未上传成功',
+                    ];
+                    continue;
+                }
+                if (!starts_with($v['label_image_url'], 'label-of')) {
+                    $fails[] = [
+                        'tracking' => $_tracking,
+                        'error' => 'Label文件上传出错: url format wrong.',
+                    ];
+                    continue;
+                }
+                // {{{ 成功匹配，保存
+                $matchedBox->label_image_url = $v['label_image_url'];
+                $matchedBox->save();
+                $succeeds[] = [
+                    'tracking' => $_tracking,
+                    'orderId' => $_order->orderId,
+                    'box_id' => $matchedBox->id,
+                ];
+                // }}}
+            }catch (\Exception $e) {
+                $fails[] = [
+                    'tracking' => $_tracking,
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $this->response(['succeeds' => $succeeds, 'fails' => $fails]);
     }
 }

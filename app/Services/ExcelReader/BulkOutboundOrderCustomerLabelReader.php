@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Services\ExcelReader;
+
+use App\Warehouse;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryItem;
+use App\Exceptions\LogicException;
+use Maatwebsite\Excel\Row;
+use Maatwebsite\Excel\Concerns\OnEachRow;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Imports\HeadingRowFormatter;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+
+class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
+{
+    private $rowsCount = 0;
+
+    public function __construct()
+    {
+        HeadingRowFormatter::extend('custom', function ($value) {
+            $map = [
+                '运单号' => 'tracking_no',
+                '产品条码' => 'barCode',
+                '数量' => 'count',
+                '仓库代码' => 'warehouse_id',
+            ];
+            return $map[$value] ?? null;
+        });
+    }
+
+    public function newOrder()
+    {
+        return BulkOutboundOrder::class;
+    }
+
+    public function commodityQuery()
+    {
+        return BulkCommodity::query();
+    }
+
+    public function bindValue(Cell $cell, $value)
+    {
+        return parent::bindValue($cell, $value);
+    }
+
+    public function onRow(Row $row)
+    {
+        ++$this->rowsCount;
+
+        $rowIndex = $row->getIndex();
+        $row = $row->toArray();
+
+        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
+
+        $modelName = $this->newOrder();
+        $order = new $modelName();
+        if (strlen($row['warehouse_id']) < 1) {
+            throw new LogicException("Line: $rowIndex 仓库代码不能为空, 请检查后重新上传");
+        }
+        $warehouse = Warehouse::byCode($row['warehouse_id']);
+        if (!$warehouse) throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+        $order->warehouse_id = $warehouse->id;
+        $order->user_id = \Auth::user()->id;
+        $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+        $order->save();
+
+        $delivery = new BulkOutboundOrderDelivery();
+        $order->deliveries()->save($delivery);
+
+        if (empty($row['tracking_no'])) {
+            throw new LogicException("Line: $rowIndex 运单号不能为空, 请检查后重新上传");
+        }
+        $box = new BulkOutboundOrderDeliveryBox();
+        $box->type = 'box';
+        $box->tracking_no = $row['tracking_no'];
+        $delivery->boxes()->save($box);
+
+        $commodity = $this->commodityQuery()
+            ->where('barCode', $row['barCode'])
+            ->where('user_id', \Auth::user()->id)
+            ->first();
+
+        if (!$commodity) {
+            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
+        }
+        if ($commodity->state !== 'enabled') {
+            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品已禁用, 请检查后重新上传");
+        }
+
+        $itemCount = intval($row['count']);
+        if ($itemCount < 1) {
+            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的数量无效, 请检查后重新上传");
+        }
+
+        $deliveryItem = new BulkOutboundOrderDeliveryItem([
+            'commodity_id' => $commodity->id,
+            'count' => $row['count']
+        ]);
+        $delivery->items()->save($deliveryItem);
+
+        $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+        $boxItem->commodity_id = $commodity->id;
+        $boxItem->count = $row['count'];
+        $box->items()->save($boxItem);
+    }
+
+    public function getRowCount(): int
+    {
+        return $this->rowsCount;
+    }
+}

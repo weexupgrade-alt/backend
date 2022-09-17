@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
+use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
@@ -356,45 +357,45 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function addSortingCount($count, $warehouseId)
     {
-        DB::beginTransaction();
-        $warehouse = $this->warehouses()
-            ->where('warehouse_id', $warehouseId)
-            ->lockForUpdate()
-            ->first();
+        \DB::transaction(function () use ($count, $warehouseId) {
+            $warehouse = $this->warehouses()
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$warehouse) {
-            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
-                'warehouseId' => $warehouseId,
-                'commodityId' => $this->id
-            ]));
-        }
+            if (!$warehouse) {
+                throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                    'warehouseId' => $warehouseId,
+                    'commodityId' => $this->id
+                ]));
+            }
 
-        $warehouse->sorting_count += $count;
-        $warehouse->save();
-        DB::commit();
+            $warehouse->sorting_count += $count;
+            $warehouse->save();
+        });
     }
 
     public function deduceSortingCount($count, $warehouseId)
     {
-        DB::beginTransaction();
-        $warehouse = $this->warehouses()
-            ->where('warehouse_id', $warehouseId)
-            ->lockForUpdate()
-            ->first();
+        \DB::transaction(function () use ($count, $warehouseId) {
+            $warehouse = $this->warehouses()
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$warehouse) {
-            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
-                'warehouseId' => $warehouseId,
-                'commodityId' => $this->id
-            ]));
-        }
+            if (!$warehouse) {
+                throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                    'warehouseId' => $warehouseId,
+                    'commodityId' => $this->id
+                ]));
+            }
 
-        $warehouse->sorting_count -= $count;
-        if ($warehouse->sorting_count < 0) {
-            $warehouse->sorting_count = 0;
-        }
-        $warehouse->save();
-        DB::commit();
+            $warehouse->sorting_count -= $count;
+            if ($warehouse->sorting_count < 0) {
+                $warehouse->sorting_count = 0;
+            }
+            $warehouse->save();
+        });
     }
 
     public static function changeAbleColumns()
@@ -505,6 +506,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $mabangService->sendHwcProduct($model->user, [$model]);
             }
         });
+
+        Commodity::observe(UserDisableObserver::class);
     }
 
     /**

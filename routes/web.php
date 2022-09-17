@@ -22,11 +22,11 @@ Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 
 // TODO 2020-03-30 关闭客户账号权限与子账号功能
-// Route::get('ram/{account_id}/login', 'Home\EmployeeLoginController@loginForm')->name('ram-login');
-// Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
+Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
 
 Route::get('/home/online-charge/paypal', 'Home\OnlineChargeController@paypalCallback')->name('home.online-charge.paypal-callback');
 Route::get('/home/online-charge/join-pay', 'Home\OnlineChargeController@joinpayCallback')->name('home.online-charge.joinpay-callback');
+Route::post('/home/online-charge/join-pay-bank', 'Home\OnlineChargeController@joinpayCallbackBank')->name('home.online-charge.joinpay-callback-bank');
 
 Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
@@ -86,6 +86,9 @@ Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
+    Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
+    Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');
+    Route::post('ram/refresh', 'Home\EmployeeLoginController@refresh')->name('home.ram.refresh');
     Route::get('bar', 'HomeController@bar')->name('home.bar');
 
     Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
@@ -97,7 +100,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::get('/shipping-charge-calculator', 'ShippingChargeCalculateController@index')->name('user.shipping-charge-calculator.index');
         Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.index');
 
-        Route::get('/online-charge', 'OnlineChargeController@index')->name('home.online-charge.index');
         Route::get('/online-charge/search', 'OnlineChargeController@search')->name('home.online-charge.search');
         Route::post('/online-charge', 'OnlineChargeController@create')->name('home.online-charge.create');
 
@@ -150,7 +152,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 认证信息
         Route::get('certificate', 'CertificateController@index')->name('home.certificate.index');
-        Route::patch('certificate', 'CertificateController@update');
+        Route::patch('certificate', 'CertificateController@update')->name('home.certificate.update');
 
         // 渠道列表
         Route::get('shipping-channels', 'ShippingChannelsController@all')->name('home.shipping-channels.all');
@@ -279,6 +281,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('warehouse-entries/search', 'WarehouseEntriesController@search')->name('admin.warehouse-entries.search');
     Route::post('warehouse-entries/put-away', 'WarehouseEntriesController@doPutAway')->name('admin.warehouse-entries.do-put-away');
     Route::get('warehouse-entries/{id}/print', 'WarehouseEntriesController@print')->name('admin.warehouse-entries.print');
+    Route::get('warehouse-entries/{id}/detail', 'WarehouseEntriesController@entryDetail')->name('admin.warehouse-entries.detail');
     Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('admin.warehouse-entries.change-state');
     Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'admin']);
 
@@ -400,6 +403,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::delete('bulk-warehouse-entries/spread-batch-delete', 'BulkWarehouseEntriesController@spreadBatchDelete')->name('admin.bulk-warehouse-entries.spread-batch-delete');
     Route::get('bulk-warehouse-entries/search', 'BulkWarehouseEntriesController@search')->name('admin.bulk-warehouse-entries.search');
     Route::get('bulk-warehouse-entries/{id}/print', 'BulkWarehouseEntriesController@print')->name('admin.bulk-warehouse-entries.print');
+    Route::get('bulk-warehouse-entries/{id}/count-tail', 'BulkWarehouseEntriesController@countDetail')->name('admin.bulk-warehouse-entries.count-tail');
     Route::patch('bulk-warehouse-entries/{id}/change-state', 'BulkWarehouseEntriesController@changeState')->name('admin.bulk-warehouse-entries.change-state');
     Route::resource('bulk-warehouse-entries', 'BulkWarehouseEntriesController', ['as' => 'admin']);
     Route::post('bulk-warehouse-entries/put-away', 'BulkWarehouseEntriesController@doPutAway')->name('admin.bulk-warehouse-entries.do-put-away');
@@ -409,8 +413,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 上架
     // Route::patch('bulk-warehouse-entry-box-items/{id}', 'BulkWarehouseEntryBoxItemsController@putAway')->name('admin.bulk-warehouse-entry-box-items.put-away');
     Route::resource('bulk-warehouse-entry-box-items', 'BulkWarehouseEntryBoxItemsController', ['as' => 'admin', 'only' => 'show']);
+
     // 大宗库存
     Route::get('bulk-commodities-stock', 'BulkWarehouseEntriesController@warehouseCommodities')->name('admin.bulk-warehouse-commodities');
+    Route::get('bulk-commodities/{id}/batch', 'BulkWarehouseEntriesController@batch')->name('admin.bulk-warehouse-commodities.batch');
 
     // 大宗商品
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);

@@ -8,9 +8,6 @@
             {{ csrf_field() }}
             @foreach($order->deliveries as $index => $delivery)
                 @component('components.panel', ['title' => '发货信息' . ($index + 1), 'type' => 'success'])
-                    @if ($order->type == \App\BulkOutboundOrder::TYPE_FBA && \Auth::user()->isMws())
-                        <a class="view-button ivu-btn ivu-btn-primary" href="{{ route('bulk.outbound-orders.get-packing-slip', ['id' => $delivery->id]) }}">获取箱唛</a>
-                    @endif
                     <a class="view-button ivu-btn ivu-btn-primary pop-form" data-href="{{ route('bulk.outbound-order-deliveries.edit', ['id' => $delivery->id]) }}">上传箱唛</a>
                     <div style="margin-top: 10px;"></div>
                     @include('bulk.outbound-orders.partials.delivery', [
