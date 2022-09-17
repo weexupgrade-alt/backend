@@ -61,6 +61,9 @@ class BatchOutboundOrdersController extends BaseController
 
     public function create(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryIsMultiOrder = $request->input('queryIsMultiOrder');
