@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Observers\UserDisableObserver;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -125,5 +126,11 @@ class BulkStorageHistory extends Model implements Auditable
             $mode,
             $path
         );
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::observe(UserDisableObserver::class);
     }
 }
