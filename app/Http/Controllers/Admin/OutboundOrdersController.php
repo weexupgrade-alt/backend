@@ -267,7 +267,14 @@ class OutboundOrdersController extends BaseController
             $orders->makeHidden($hiddenAttribute);
         }
 
-        return $this->response($orders);
+        $orders = mb_convert_encoding( $orders->toArray(), 'UTF-8', 'UTF-8,GBK,GB2312,BIG5' );
+
+        return response()->json([
+            'data' => $orders,
+            'meta' => [],
+            'message' => '操作成功',
+            'code' => 200,
+        ], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
 

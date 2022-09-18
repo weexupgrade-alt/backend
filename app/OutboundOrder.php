@@ -7,6 +7,7 @@ use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\OrderLogistics;
+use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
@@ -1581,5 +1582,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::deleted(function (OutboundOrder $model) {
             $model->requestRefund();
         });
+
+        self::observe(UserDisableObserver::class);
     }
 }

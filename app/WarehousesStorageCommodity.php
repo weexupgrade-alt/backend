@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\UserPanel\UserPanelService;
@@ -164,6 +165,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::observe(UserDisableObserver::class);
 
         self::created(function (WarehousesStorageCommodity $model) {
             BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id);
