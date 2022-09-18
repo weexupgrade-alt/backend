@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Observers\UserDisableObserver;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 use App\Traits\HasSnowflakePrimary;
@@ -406,6 +407,12 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             "admin.bulk-warehouse-entries.full-access",
             $currentWarehouse
         );
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::observe(UserDisableObserver::class);
     }
 
     public function getBoxInstances()
