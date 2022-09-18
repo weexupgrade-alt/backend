@@ -12,6 +12,7 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -184,6 +185,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'name' => 'cancel_confirm',
                 'from' => static::STATE_WAITING_FOR_SORT,
                 'to' => static::STATE_DRAFT,
+                'before' => function () {
+                    $this->cancelConfirm();
+                },
                 'after' => function () {
                     $this->clearDhlCn22();
                     $this->voidLabel();
@@ -708,9 +712,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $r;
     }
 
+    public function cancelConfirm()
+    {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
+    }
+
     //取消分拣
     public function cancelSort()
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
+
         $this->batch_id = null;
     }
 
@@ -721,6 +732,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function beforeConfirm()
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
+
         $this->validateOrderItems();
         $this->validateShippingChannel();
         $this->getLabel();
@@ -1560,6 +1573,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
 
         self::deleting(function (OutboundOrder $model) {
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
             // 作废订单 释放占用数量
             $model->freeStockSufficiency();
         });

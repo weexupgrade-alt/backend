@@ -48,6 +48,8 @@ class DeleteLockForSchedulesMaking extends Command
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
         } else if ($lockType == 'Bulk') {
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING;
+        } else if ($lockType == 'Order') {
+            $lockTypeList[] = SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE;
         } else if ($lockType == 'All') {
             $lockTypeList = [
                 SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING,
