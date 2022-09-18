@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ReturnOrderManager;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
@@ -350,5 +351,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 $model->source = static::SOURCE_ALI;
             }
         });
+
+        self::observe(UserDisableObserver::class);
     }
 }

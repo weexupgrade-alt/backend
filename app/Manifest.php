@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Services\Logistics\Dhl;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\WordToPdf;
@@ -157,5 +158,54 @@ class Manifest extends Model implements Auditable
             return Helper::ossUrl($rawUrl);
         }
         return null;
+    }
+
+    /**
+     * 生成当前 Manifests
+     * @author chengjiming
+     * @throws LogicException
+     */
+    public static function createManifests()
+    {
+        $dhlOrders = OutboundOrder::getDHLOrdersWithoutManifests();
+
+        if ($dhlOrders['totalCount'] == 0) {
+            Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 无可生成Manifest的订单');
+            return;
+        }
+
+        $domesticUrls = [];
+        try {
+            $domesticUrls = Manifest::getDhlWithOrders($dhlOrders['domesticOrders'], false);
+        } catch (\Exception | LogicException $error) {
+            throw new LogicException('domesticUrlsError-'.$error->getMessage());
+        }
+
+        $internationalUrls = [];
+        try {
+            $internationalUrls = Manifest::getDhlWithOrders($dhlOrders['internationalOrders'], true);
+        } catch (\Exception | LogicException $error) {
+            throw new LogicException('internationalUrlsError-'.$error->getMessage());
+        }
+
+        // 存在成功，保存manifest
+        $manifest = new Manifest();
+        if (count($domesticUrls) > 0 || count($internationalUrls) > 0) {
+            if (count($domesticUrls) > count($internationalUrls)) {
+                foreach ($domesticUrls as $key => $url) {
+                    $manifest->domestic_url = $url;
+                    $manifest->international_url = isset($internationalUrls[$key]) ? $internationalUrls[$key] : null;
+                    $manifest->save();
+                }
+            } else {
+                foreach ($internationalUrls as $key => $url) {
+                    $manifest->domestic_url = isset($domesticUrls[$key]) ? $domesticUrls[$key] : null;
+                    $manifest->international_url = $url;
+                    $manifest->save();
+                }
+            }
+        }
+
+        return true;
     }
 }

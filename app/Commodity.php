@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
+use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
@@ -496,6 +497,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $mabangService->sendHwcProduct($model->user, [$model]);
             }
         });
+
+        Commodity::observe(UserDisableObserver::class);
     }
 
     /**
