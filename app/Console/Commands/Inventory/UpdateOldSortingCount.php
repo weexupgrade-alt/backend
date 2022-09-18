@@ -65,10 +65,11 @@ class UpdateOldSortingCount extends Command
 
         $statistics = [];
         foreach ($warehouseIds as $wId) {
-            $statistics[$wId] = ['sumByOrder'=>0, 'sumBySorting'=>0];
+            $statistics[$wId] = ['sumByOrder'=>0, 'sumBySorting'=>0, 'savedByOrder'=>0, 'savedBySorting'=>0, 'updateOrder'=>0];
             $orderIds = OutboundOrder::query()
                 ->whereIn('state', $states)
                 ->where('warehouse_id', $wId)
+                ->where('order_type', 'outbound_order')
                 ->pluck('id');
 
             $sumByOrders = OrderItem::selectRaw('commodity_id, sum(count) as count')
@@ -90,6 +91,7 @@ class UpdateOldSortingCount extends Command
                         Helper::writeLog($log, $_msg);
                         $this->line($_msg);
                         if ($toSave) {
+                            $statistics[$wId]['savedByOrder'] ++ ;
                             $c = CommodityWarehouse::query()
                                 ->where('commodity_id', $commodityId)
                                 ->where('warehouse_id', $wId)
@@ -100,7 +102,10 @@ class UpdateOldSortingCount extends Command
                         }
                     }
                 }else {
-                    throw new \Exception('LACK OF CommodityWarehouse | cid='.$commodityId);
+                    $_msg = 'LACK OF CommodityWarehouse | cid='.$commodityId;
+                    Helper::writeLog($log, $_msg);
+                    $this->line($_msg);
+                    continue;
                 }
 
                 //对过了，就unset掉$sumBySortings
@@ -115,6 +120,7 @@ class UpdateOldSortingCount extends Command
                     Helper::writeLog($log, $_msg);
                     $this->line($_msg);
                     if ($toSave) {
+                        $statistics[$wId]['savedBySorting'] ++ ;
                         $c = CommodityWarehouse::query()
                             ->where('commodity_id', $commodityId)
                             ->where('warehouse_id', $wId)
@@ -135,6 +141,7 @@ class UpdateOldSortingCount extends Command
                         Helper::writeLog($log, $_msg);
                         continue;
                     }
+                    $statistics[$wId]['updateOrder'] ++ ;
                     $_order->stock_sufficiency = true;
                     $_order->save();
                     $_msg = 'SAVED ORDER TO SUFFICIENCY:'.$_order->id;

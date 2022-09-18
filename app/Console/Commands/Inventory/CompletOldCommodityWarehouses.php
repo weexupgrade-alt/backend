@@ -57,7 +57,7 @@ class CompletOldCommodityWarehouses extends Command
 
         $statistics = [];
         foreach ($warehouseIds as $wId) {
-            $statistics[$wId] = ['saved'=>0];
+            $statistics[$wId] = ['saved'=>0, 'count'=>0];
 
             $lacks = Commodity::dontCache()->select('commodities.id as commodity_id')
                 ->leftJoin('commodity_warehouses', function ($join) use ($wId) {
@@ -68,7 +68,7 @@ class CompletOldCommodityWarehouses extends Command
                 ->get('commodity_id');
 
             foreach ($lacks as $lack) {
-                $cw = CommodityWarehouse::query()
+                $cw = CommodityWarehouse::withTrashed()
                     ->where('commodity_id', $lack->commodity_id)
                     ->where('warehouse_id', $wId)
                     ->first();
@@ -76,6 +76,7 @@ class CompletOldCommodityWarehouses extends Command
 
                 $_msg = 'ADD CommodityWarehouse: cId=' . $lack->commodity_id . ' wId=' . $wId;
                 $this->line($_msg);
+                $statistics[$wId]['count']++;
                 if ($toSave) {
                     $statistics[$wId]['saved']++;
                     $newCw = new CommodityWarehouse();
