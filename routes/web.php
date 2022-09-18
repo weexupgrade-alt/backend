@@ -84,7 +84,7 @@ Route::namespace('WeChat')->group(function () {
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
-Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home', 'source']], function () {
+Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
     Route::get('bar', 'HomeController@bar')->name('home.bar');
 
