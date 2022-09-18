@@ -10,12 +10,14 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
+use Illuminate\Support\Facades\DB;
 
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
-    use HasStateTable, AssignWarehouse;
+    use HasStateTable;
+    use AssignWarehouse;
 
     protected $casts = [
         'state_table' => 'array',
@@ -55,14 +57,15 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
      * 获取首次上架时间
      * @return void
      */
-    public function getFirstPutOnTime($id){
-        $info = BulkWarehousesPutStorageBatch::query()->where("source","bulk_warehouse_entry")
-            ->where("source_id",$id)
-            ->orderBy("put_at","asc")
+    public function getFirstPutOnTime($id)
+    {
+        $info = BulkWarehousesPutStorageBatch::query()->where("source", "bulk_warehouse_entry")
+            ->where("source_id", $id)
+            ->orderBy("put_at", "asc")
             ->first();
-        if($info){
+        if ($info) {
             return $info->put_at;
-        }else{
+        } else {
             return null;
         }
     }
@@ -74,8 +77,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $warehouseBoxes = [];
 
         //如果是转运，则储位箱数要与头程一致，不在拆分
-        if($isTransport) {
-
+        if ($isTransport) {
             foreach ($tempResult['boxMap'] as $box) {
                 $warehouseBoxes[] = $this->buildBulkWarehouseBox($box, true, $isTransport);
             }
@@ -209,31 +211,40 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $totalCount = 0;
         $boxMap = [];
 
+        $boxIds = [];
+        $itemMap= [];
         foreach ($boxItems as $boxItem) {
-            $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
-            if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
-                throw new LogicException("Box item validate error.");
-            }
-
-            // BulkWarehouseEntryBox 只能上架一次
-            if ($item->box && $item->box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
-                throw new LogicException("Box state validate error.");
-            }
-
-            if (!isset($boxMap[$boxItem['box_id']])) {
-                $boxMap[$boxItem['box_id']] = [];
-            }
-
-            if (!isset($boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']])) {
-                $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = 0;
-            }
-
-            $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] += $boxItem['count'];
-            $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
-            $boxMap[$boxItem['box_id']]['entryBoxIds'] = [$boxItem['box_id']];
-
-            $totalCount += $boxItem['count'];
+            $boxIds[] = $boxItem['id'];
+            $itemMap[$boxItem['id']] = $boxItem;
         }
+
+        BulkWarehouseEntryBoxItem::whereIn('id', $boxIds)->chunk(500, function ($items) use ($itemMap, $boxMap, $totalCount) {
+            foreach ($items as $item) {
+                $boxItem = $itemMap[$item->id];
+                if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
+                    throw new LogicException("Box item validate error.");
+                }
+
+                // BulkWarehouseEntryBox 只能上架一次
+                if ($item->box && $item->box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
+                    throw new LogicException("Box state validate error.");
+                }
+
+                if (!isset($boxMap[$boxItem['box_id']])) {
+                    $boxMap[$boxItem['box_id']] = [];
+                }
+
+                if (!isset($boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']])) {
+                    $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = 0;
+                }
+
+                $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] += $boxItem['count'];
+                $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
+                $boxMap[$boxItem['box_id']]['entryBoxIds'] = [$boxItem['box_id']];
+
+                $totalCount += $boxItem['count'];
+            }
+        });
 
         if ($withTotalCount) {
             return [
@@ -246,7 +257,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     }
 
     // 居中左间距
-    function writeText($image, $fontColor, $fontSize, $bgWidth, $y, $text)
+    public function writeText($image, $fontColor, $fontSize, $bgWidth, $y, $text)
     {
         $textWidth = 53 * mb_strlen($text);
         $x = ceil(($bgWidth - $textWidth) / 2);
@@ -302,7 +313,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $labels = [];
         list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport, $hasLiveUnloadingCharge) = $params;
 
-        \DB::transaction(function ()  use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport, $hasLiveUnloadingCharge) {
+        DB::transaction(function () use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport, $hasLiveUnloadingCharge) {
             $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
 
             if (count($warehouseBoxCollect) > 0) {
@@ -375,7 +386,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $this->runEvent('finished');
             }
         });
-
         return $labels;
     }
 
@@ -405,4 +415,12 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         self::observe(UserDisableObserver::class);
     }
 
+    public function getBoxInstances()
+    {
+        return new BulkWarehouseEntryBox();
+    }
+    public function getBoxItemInstances()
+    {
+        return new BulkWarehouseEntryBoxItem();
+    }
 }
