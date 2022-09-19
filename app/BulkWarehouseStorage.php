@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
@@ -643,6 +644,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(UserDisableObserver::class);
     }
 }
 

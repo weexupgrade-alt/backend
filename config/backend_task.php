@@ -10,6 +10,7 @@ use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
+use App\Services\BackendTask\BTaskCreateManifests;
 
 return [
     'types' => [
@@ -59,6 +60,10 @@ return [
             'class' => BTaskAdminBulkWarehouseEntriesDelete::class,
             'name' => '跨页批量作废大宗入库单',
         ],
+        BTaskCreateManifests::TYPE => [
+            'class' => BTaskCreateManifests::class,
+            'name'  => '生成当前 Manifests',
+        ]
 
     ],
 

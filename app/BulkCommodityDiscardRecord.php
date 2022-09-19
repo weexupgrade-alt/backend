@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -40,5 +41,6 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(UserDisableObserver::class);
     }
 }
