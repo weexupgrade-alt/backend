@@ -83,15 +83,6 @@ class Helper
             $originUrl = str_replace("http", "https", $originUrl);
         }
 
-        $client = new Client(['verify' => false]);
-        try {
-            $client->get($originUrl);
-        } catch (GuzzleException $e) {
-            $message = 'ossfile-not-found:' .$originUrl . PHP_EOL;
-            $message .= $e->getTraceAsString();
-            \App\Services\Notify\Feishu::sendNotifyText($message);
-        }
-
         return $originUrl;
     }
 

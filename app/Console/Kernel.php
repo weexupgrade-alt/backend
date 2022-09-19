@@ -156,6 +156,7 @@ class Kernel extends ConsoleKernel
         Commands\Manuals\InitForStrongPw::class,
         Commands\Manuals\MountedCount\Transport2NotTransport::class,
         Commands\Manuals\MountedCount\BatchSpecScatPutAway::class,
+        Commands\Manuals\VerifyOssFileUrl::class,
 
         // 单次执行数据修复
         Commands\Fixtures\BulkOrder\CombineOrderTypes::class,
@@ -211,7 +212,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
 
         //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
-        $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
+        $schedule->command(CheckSchedulesMakingSituation::class, ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         //}}}
 
 
