@@ -81,12 +81,14 @@ class VerifyOssFileUrl extends Command
                 Helper::writeLog('oss-file-not-found', $item);
             }
 
-            $message = "Oss文件找到{$count}个无效地址，";
+            $message = "OSS文件找到{$count}个无效地址，";
             if ($this->setNull) {
                 $message .= "并已置空，";
             }
             $message .= "请到日志中查看";
             Feishu::sendNotifyText($message);
+        } else {
+            Feishu::sendNotifyText('OSS文件未检测到异常');
         }
     }
 
@@ -107,7 +109,7 @@ class VerifyOssFileUrl extends Command
 
     public function verifyMultiUrl($item, $field = 'images')
     {
-        $urlfield = $item->getRawOriginal($field);
+        $urlfield = $item->getOriginal($field);
         if (empty($urlfield)) {
             return;
         }
@@ -137,7 +139,7 @@ class VerifyOssFileUrl extends Command
         if ($this->setNull) {
             // 尝试置空不能访问的地址
             try {
-                $item[$field] = null;
+                $item[$field] = '';
                 $item->save();
             } catch (\Exception $e) {
                 $error = [
