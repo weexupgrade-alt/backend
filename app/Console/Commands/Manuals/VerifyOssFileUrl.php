@@ -62,7 +62,7 @@ class VerifyOssFileUrl extends Command
         // 大宗订单 label
         BulkOutboundOrderDeliveryBox::whereNotNull('label_image_url')->chunk(500, function ($boxes) {
             foreach ($boxes as $box) {
-                $this->verifyUrl($box, 'lebel_image_url');
+                $this->verifyUrl($box, 'label_image_url');
             }
         });
         // 工单
