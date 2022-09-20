@@ -19,7 +19,7 @@ class VerifyOssFileUrl extends Command
      *
      * @var string
      */
-    protected $signature = 'scan:ossFileUrl';
+    protected $signature = 'scan:ossFileUrl {--setNull}';
 
     /**
      * The console command description.
@@ -29,6 +29,8 @@ class VerifyOssFileUrl extends Command
     protected $description = '检测是否有失效的oss文件链接';
 
     protected $notFound = [];
+
+    protected $setNull = false;
 
     /**
      * Create a new command instance.
@@ -47,6 +49,7 @@ class VerifyOssFileUrl extends Command
      */
     public function handle()
     {
+        $this->setNull = $this->option('setNull');
         // 小包产品
         Commodity::whereNotNull('image')->chunk(500, function ($commodities) {
             foreach ($commodities as $commodity) {
@@ -74,18 +77,29 @@ class VerifyOssFileUrl extends Command
 
         $count = count($this->notFound);
         if ($count > 0) {
-            Helper::writeLog('oss-file-not-found', $this->notFound);
-            Feishu::sendNotifyText("Oss文件找到{$count}个无效地址，请到日志中查看");
+            foreach ($this->notFound as $item) {
+                Helper::writeLog('oss-file-not-found', $item);
+            }
+
+            $message = "OSS文件找到{$count}个无效地址，";
+            if ($this->setNull) {
+                $message .= "并已置空，";
+            }
+            $message .= "请到日志中查看";
+            Feishu::sendNotifyText($message);
+        } else {
+            Feishu::sendNotifyText('OSS文件未检测到异常');
         }
     }
 
     public function verifyUrl($item, $field = 'image')
     {
-        if (empty($item[$field])) {
+        $urlfield = $item->getRawOriginal($field);
+        if (empty($urlfield)) {
             return;
         }
         $client = new Client(['verify' => false]);
-        $originUrl = config('filesystems.disks.oss.domains') . '/' .ltrim($item[$field], '/');
+        $originUrl = config('filesystems.disks.oss.domains') . '/' .ltrim($urlfield, '/');
         try {
             $client->get($originUrl);
         } catch (GuzzleException $e) {
@@ -95,17 +109,18 @@ class VerifyOssFileUrl extends Command
 
     public function verifyMultiUrl($item, $field = 'images')
     {
-        if (empty($item[$field])) {
+        $urlfield = $item->getOriginal($field);
+        if (empty($urlfield)) {
             return;
         }
         $client = new Client(['verify' => false]);
-        $urls = json_decode($item[$field]);
-        foreach ($urls as $url) {
+        foreach ($urlfield as $url) {
             $originUrl = config('filesystems.disks.oss.domains') . '/' .ltrim($url, '/');
             try {
                 $client->get($originUrl);
             } catch (GuzzleException $e) {
                 $this->addNotFound($item, $field);
+                break;
             }
         }
     }
@@ -118,8 +133,21 @@ class VerifyOssFileUrl extends Command
             'created_at' => $item['created_at'],
             'user_id' => $item['user_id'] ?? 0,
             'field' => $field,
-            'url' => $item[$field]
+            'url' => $item->getRawOriginal($field)
         ];
         $this->notFound[] = $data;
+        if ($this->setNull) {
+            // 尝试置空不能访问的地址
+            try {
+                $item[$field] = '';
+                $item->save();
+            } catch (\Exception $e) {
+                $error = [
+                    'trace' => $e->getTraceAsString(),
+                    'item' => $item
+                ];
+                Helper::writeLog('oss-file-not-found', $error, 500);
+            }
+        }
     }
 }
