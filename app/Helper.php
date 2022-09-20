@@ -455,4 +455,14 @@ class Helper
     {
         self::setPostgresTimeout(0);
     }
+
+    /**
+     * @param $str
+     * @return bool
+     * @author wuhuaji
+     * @description 判断字符串是否为json格式
+     */
+    public static function is_json($str){
+        return !is_null(json_decode($str));
+    }
 }
