@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Events\In\ReceiveReadMessage;
 use App\Events\Out\ReadMessage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Event;
@@ -27,7 +28,8 @@ class ConsumeRedisMQ extends Command
     protected string $topic;
 
     protected array $interestedTags = [
-        ReadMessage::TAG => ReadMessage::class,
+        // 同一个服务内测试暂时将tag指向测试用的In目录内事件
+        ReadMessage::TAG => ReceiveReadMessage::class,
     ];
     /**
      * Create a new command instance.
@@ -48,41 +50,48 @@ class ConsumeRedisMQ extends Command
     public function handle()
     {
         while (true) {
-            $message = Redis::rPop($this->topic);
             try {
-                $this->handleMessageOnce($message);
+                Redis::subscribe([$this->topic],function ($message){
+                    Log::info("收到消息: " . $message);
+                    $this->handleMessageOnce($message);
+                });
             } catch (\Exception $exception) {
                 Log::error($exception->getMessage());
             }
         }
     }
 
+    // 处理消息
     public function handleMessageOnce($message)
     {
         $messageBody = json_decode($message, true);
         if (array_key_exists('tag', $messageBody) && array_key_exists('body', $messageBody)) {
+            // 判断事件是否被订阅，有则解析body，调用具体事件
             if ($this->interested($messageBody['tag'])) {
                 event($this->parseEvent($messageBody));
             }
         }
     }
 
-    protected function interested($message): bool
+    protected function interested($tag): bool
     {
-        return array_key_exists($message, $this->interestedTags);
+        return array_key_exists($tag, $this->interestedTags);
     }
 
+    // 通过messageBody解析所需调用的事件和参数
     protected function parseEvent($message)
     {
-        $eventClassName = $this->interestedTags['tag'];
+        $eventClassName = $this->interestedTags[$message['tag']];
         /** @var Event $event */
         $event = new $eventClassName();
         $messageBody = json_decode($message['body']);
         foreach ($messageBody as $key => $value) {
+            // 还原事件参数
             if (property_exists($event, $key)) {
                 $event->{$key} = $value;
             }
         }
+        Log::info("解析" . json_encode($event));
         return $event;
     }
 }

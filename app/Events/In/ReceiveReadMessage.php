@@ -4,9 +4,9 @@ namespace App\Events\In;
 
 use App\Events\Event;
 
-class ReadMessage extends Event
+class ReceiveReadMessage extends Event
 {
-    const TAG = 'ReadMessage';
+    const TAG = 'ReceiveReadMessage';
 
     public int $userId;
     public int $messageId;

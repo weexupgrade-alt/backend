@@ -13,6 +13,6 @@ class Event
 
     public function getTags(): string
     {
-        return self::TAG;
+        return static::TAG;
     }
 }

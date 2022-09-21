@@ -19,6 +19,9 @@ class EventServiceProvider extends ServiceProvider
         'Illuminate\Database\Events\QueryExecuted' => [
             'App\Listeners\DbQueryListener',
         ],
+        'App\Events\In\ReceiveReadMessage' => [
+            'App\Listeners\ReadMessageListener',
+        ],
     ];
 
     /**

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Events\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
-use Webpatser\Uuid\Uuid;
 
 class RedisBridgeService
 {
@@ -16,6 +15,7 @@ class RedisBridgeService
     }
 
     /**
+     * 推送消息到消息中间件
      * @param Event $event
      * @return void
      */
@@ -26,9 +26,8 @@ class RedisBridgeService
             'body' => json_encode($event),
         ];
         $messageBody = json_encode($body);
-//        $key = UUID::generate();
         try {
-            Redis::lPush($this->topic, $messageBody);
+            Redis::publish($this->topic, $messageBody);
         } catch (\Exception $exception) {
             Log::error($exception->getMessage());
         }
