@@ -32,7 +32,7 @@ class AccountChargeOrder extends Model implements Auditable
         return $this->belongsTo(User::class);
     }
 
-    public function pay()
+    public function pay($remark = null)
     {
         if ($this->pay_state == 'paid') {
             throw new LogicException('order already paid');
@@ -47,9 +47,10 @@ class AccountChargeOrder extends Model implements Auditable
         $this->pay_state = 'paid';
         $this->paid_at = Carbon::now();
         $this->exchange_rate = $this->getExchangeRate();
+
         $this->user->addBalance(
             $this->amountInUSD($handleCharge),
-            $this->payment
+            $remark ?: $this->payment
         );
         $this->save();
     }

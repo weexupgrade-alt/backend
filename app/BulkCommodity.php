@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -493,5 +494,11 @@ class BulkCommodity extends Commodity implements Auditable
             "admin.bulk-commodities.full-access",
             $currentWarehouse
         );
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::observe(UserDisableObserver::class);
     }
 }

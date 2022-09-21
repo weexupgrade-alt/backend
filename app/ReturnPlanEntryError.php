@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
 use DB;
@@ -242,5 +243,6 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(UserDisableObserver::class);
     }
 }

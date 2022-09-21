@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\SupportTicketManager;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -176,5 +177,6 @@ class SupportTicket extends AppModel implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(UserDisableObserver::class);
     }
 }
