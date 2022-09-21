@@ -149,6 +149,7 @@ class Kernel extends ConsoleKernel
         Commands\Manuals\InitForStrongPw::class,
         Commands\Manuals\MountedCount\Transport2NotTransport::class,
         Commands\Manuals\MountedCount\BatchSpecScatPutAway::class,
+        Commands\Manuals\VerifyOssFileUrl::class,
 
         // 单次执行数据修复
         Commands\Fixtures\InitWarehouseHandleItems::class,
@@ -205,7 +206,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
 
         //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
-        $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
+        $schedule->command(CheckSchedulesMakingSituation::class, ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         //}}}
 
 
@@ -216,6 +217,9 @@ class Kernel extends ConsoleKernel
         $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
         $scheduleSkipEnd = Carbon::parse($scheduleRunTime)->ceilHour()->addSeconds(3900)->format('H:i'); // 18:05
         $schedule->command(CalculateUserUncharged::class)->hourly()->unlessBetween($scheduleSkipStart, $scheduleSkipEnd);
+        // 检查OSS文件地址是否有效
+        $ossVerifyTime = Carbon::parse($scheduleRunTime)->ceilHour()->addHours(2)->format('H:i');
+        $schedule->command(VerifyOssFileUrl::class)->weeklyOn(1, $ossVerifyTime)->onOneServer();
 
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
