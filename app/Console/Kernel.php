@@ -38,6 +38,7 @@ use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
 use App\Console\Commands\MigrateLogisticsToNewTableCommand;
+use App\Console\Commands\RemoveBlankForTrackingCommand;
 use App\Console\Commands\PublishMessage;
 use App\Console\Commands\RemoveLabelsCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
@@ -179,6 +180,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\RestoreSourceIdToWarehouseStorageCommodities::class,
         RemoveLabelsCommand::class,
         AddPermissionToRole::class,
+        RemoveBlankForTrackingCommand::class,
         ConsumeRedisMQ::class,
         PublishMessage::class,
     ];

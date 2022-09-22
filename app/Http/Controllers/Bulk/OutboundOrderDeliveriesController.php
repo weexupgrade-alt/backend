@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Bulk;
 
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\OrderAddress;
 use Illuminate\Http\Request;
 
@@ -62,6 +64,11 @@ class OutboundOrderDeliveriesController extends BaseController
                 ->where('bulk_outbound_orders.state', 'finished')
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
+
+            if (!Helper::checkTrackingFormat($tracking)) {
+                throw new LogicException('tracking 格式不正确: ' . $tracking);
+            }
+
             if ($tracking && $boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
             }

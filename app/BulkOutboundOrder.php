@@ -937,6 +937,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
+            if (!Helper::checkTrackingFormat($boxData['tracking_no'])){
+                throw new LogicException("运单号格式不正确: " . $boxData['tracking_no']);
+            }
             $newBox->tracking_no = $boxData['tracking_no'];
 
             if (isset($boxData['label_image_base64'])) {

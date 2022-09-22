@@ -3,6 +3,7 @@
 namespace App\Services\ExcelReader;
 
 use App\BulkCommodity;
+use App\Helper;
 use App\ReturnPlanEntryBox;
 use App\Warehouse;
 use App\ReturnPlanEntry;
@@ -99,7 +100,7 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements OnEachRow, Wit
 
         $boxData = [
             'boxId' => $rowIndex,
-            'trackingNumber' => $row['trackingNumber'],
+            'trackingNumber' => Helper::removeBlank($row['trackingNumber']),
         ];
 
         $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
