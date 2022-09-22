@@ -6,6 +6,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\User;
 use Illuminate\Http\Request;
@@ -32,6 +33,10 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
         $tracking_no = $request->input('tracking_no');
+        if (!Helper::checkTrackingFormat($tracking_no)) {
+            throw new LogicException('tracking 格式不正确');
+        }
+
         $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
 

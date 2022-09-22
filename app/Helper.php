@@ -474,4 +474,30 @@ class Helper
     {
         return preg_replace('/\s+/', '', $str);
     }
+
+    /*
+     * 校验tracking格式是否正确
+     * 参考这里： https://github.com/zipto/frontend-app/blob/master/FORMAT.md#%E6%89%AB%E6%8F%8F%E5%87%BA%E5%BA%93
+     * @param str $tracking
+     * @return bool
+     */
+    public static function checkTrackingFormat($string){
+        // DHL: PAGM开头
+        if (preg_match('/^PAGM/', $string)) {
+            return true;
+        }
+        // UPS: 1Z开头，18位
+        if (preg_match('/^1Z/', $string) && strlen($string) == 18) {
+            return true;
+        }
+        // USPS/类USPS: 420开头，30位
+        if (preg_match('/^420/', $string) && strlen($string) == 30) {
+            return true;
+        }
+        // 34 / 22 / 12 / 15 位纯数字
+        if (preg_match('/^\d{34}$/', $string) || preg_match('/^\d{22}$/', $string) || preg_match('/^\d{12}$/', $string) || preg_match('/^\d{15}$/', $string)) {
+            return true;
+        }
+        return false;
+    }
 }
