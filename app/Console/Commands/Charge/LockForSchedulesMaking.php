@@ -52,6 +52,8 @@ class LockForSchedulesMaking extends Command
             $lockType = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
         }else if($lockType == 'Bulk') {
             $lockType = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING;
+        }else if($lockType == 'Order') {
+            $lockType = SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE;
         }else {
             throw new \Exception('lock type failed.');
         }

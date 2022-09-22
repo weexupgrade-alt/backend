@@ -19,6 +19,9 @@ class SupportTicketsController extends BaseController
 {
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $queryUserId = $request->input('queryUserId');
         $queryStatus = $request->input('queryStatus');
         $queryTicketId = $request->input('queryTicketId');

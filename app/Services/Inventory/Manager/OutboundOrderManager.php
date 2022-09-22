@@ -29,8 +29,7 @@ class OutboundOrderManager extends InventoryManager
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
-            $this->getMeta(),
-            false
+            $this->getMeta()
         );
 
         return $res;
