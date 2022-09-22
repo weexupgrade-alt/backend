@@ -68,15 +68,14 @@ class VerifyOssFileUrl extends Command
             foreach ($this->notFound as $item) {
                 Helper::writeLog('oss-file-not-found', $item);
             }
-
-            $message = "OSS文件找到{$count}个无效地址，";
+            $message = "大宗、小包产品图片OSS文件找到{$count}个无效地址，";
             if ($this->setNull) {
                 $message .= "并已置空，";
             }
             $message .= "请到日志中查看";
             Feishu::sendNotifyText($message);
         } else {
-            Feishu::sendNotifyText('OSS文件未检测到异常');
+            Feishu::sendNotifyText('大宗、小包产品图片OSS文件未检测到无效地址');
         }
     }
 
