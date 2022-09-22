@@ -416,6 +416,18 @@ class WarehouseEntry extends AppModel implements Auditable
             if ($this->canRunEvent('finished')) {
                 $this->runEvent('finished');
             }
+            // 头程上架完成标识产品非第一次上架，更新尺寸重量为最新输入
+            foreach ($commodities as $commodityData) {
+                if ($commodity->firstEntry == Commodity::FIRST_ENTRY_YES) {
+                    $commodity = Commodity::find($commodityData['id']);
+                    $commodity->firstEntry = Commodity::FIRST_ENTRY_NO;
+                    $commodity->weight = $commodityData['weight'];
+                    $commodity->width = $commodityData['width'];
+                    $commodity->length = $commodityData['length'];
+                    $commodity->height = $commodityData['height'];
+                    $commodity->save();
+                }
+            }
         });
 
         return $res;

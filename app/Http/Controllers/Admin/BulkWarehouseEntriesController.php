@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
@@ -83,6 +84,13 @@ class BulkWarehouseEntriesController extends BaseController
 
         if ($entry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
             return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
+        }
+
+        foreach ($boxItems as $boxItem) {
+            $commodity = BulkCommodity::find($boxItem['commodity_id']);
+            if(!$this->validateFirstEntry($commodity, $boxItem)) {
+                return $this->response([], '产品首次上架需要输入尺寸重量', 400);
+            }
         }
 
         try {

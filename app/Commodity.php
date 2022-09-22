@@ -26,6 +26,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public $transferCount = 0;
 
+    // 不是第一次头程上架
+    const FIRST_ENTRY_NO = false;
+    // 是第一次头程上架
+    const FIRST_ENTRY_YES = true;
+
     protected $fillable = [
         'SKU',
         'barCode',
