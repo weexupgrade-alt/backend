@@ -464,4 +464,14 @@ class Helper
     {
         self::setPostgresTimeout(0);
     }
+
+    /**
+     * 移除字符串中的空格
+     * @param $str
+     * @return string
+     */
+    public static function removeBlank($str)
+    {
+        return preg_replace('/\s+/', '', $str);
+    }
 }
