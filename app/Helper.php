@@ -482,22 +482,32 @@ class Helper
      * @return bool
      */
     public static function checkTrackingFormat($string){
+        // 如果有空格，一定是错误的
+        if (strpos($string, ' ') !== false) {
+            return false;
+        }
+
         // DHL: PAGM开头
-        if (preg_match('/^PAGM/', $string)) {
+        if (preg_match('/^PAGM/', strtoupper($string))) {
             return true;
         }
         // UPS: 1Z开头，18位
-        if (preg_match('/^1Z/', $string) && strlen($string) == 18) {
-            return true;
+        if (preg_match('/^1Z/', strtoupper($string)) && strlen($string) != 18) {
+            return false;
         }
         // USPS/类USPS: 420开头，30位
-        if (preg_match('/^420/', $string) && strlen($string) == 30) {
-            return true;
+        if (preg_match('/^420/', $string) && strlen($string) != 30) {
+            return false;
         }
-        // 34 / 22 / 12 / 15 位纯数字
-        if (preg_match('/^\d{34}$/', $string) || preg_match('/^\d{22}$/', $string) || preg_match('/^\d{12}$/', $string) || preg_match('/^\d{15}$/', $string)) {
-            return true;
+
+        //纯数字的情况，只能是 10位以下，或者 12、15、22、34位
+        if (preg_match('/^\d{1,34}$/', $string)) {
+            if (strlen($string) <= 10 || strlen($string) == 12 || strlen($string) == 15 || strlen($string) == 22 || strlen($string) == 34) {
+                return true;
+            }
         }
-        return false;
+
+        // 不满足以上情况，视为正确
+        return true;
     }
 }
