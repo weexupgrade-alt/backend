@@ -166,6 +166,8 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\RestoreSourceIdToWarehouseStorageCommodities::class,
         RemoveLabelsCommand::class,
         AddPermissionToRole::class,
+
+        Commands\Fixtures\MismatchBox\DealVoidEntryBox::class,
     ];
 
     /**

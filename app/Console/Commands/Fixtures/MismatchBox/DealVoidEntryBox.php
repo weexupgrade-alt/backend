@@ -1,13 +1,15 @@
 <?php
 
-namespace App\Console\Commands\MismatchBox;
+namespace App\Console\Commands\Fixtures\MismatchBox;
 
 use App\BulkOutboundOrder;
 use App\BulkStorageBoxMap;
 use App\BulkWarehouseEntryBox;
 use App\Helper;
+use App\User;
 use Illuminate\Console\Command;
 use DB;
+use Illuminate\Support\Facades\Redis;
 
 class DealVoidEntryBox extends Command
 {
@@ -16,7 +18,7 @@ class DealVoidEntryBox extends Command
      *
      * @var string
      */
-    protected $signature = 'fixtures:MismatchBox-DealVoidEntryBox {--toSave=0}';
+    protected $signature = 'fixtures:MismatchBox-DealVoidEntryBox {--save=0} {--user=0}';
 
     /**
      * The console command description.
@@ -24,6 +26,10 @@ class DealVoidEntryBox extends Command
      * @var string
      */
     protected $description = '针对头程箱子没被勾选且不是disabled，但是储位箱子已被发走：把没勾选但没库存的头程箱子全部disable掉；把储位没发走的头程箱子全部去除order_id，使之可继续被勾选';
+
+    public static $log = 'mismatchBox';
+
+    public static $redisTable = 'mismatchBox';
 
     /**
      * Create a new command instance.
@@ -42,11 +48,14 @@ class DealVoidEntryBox extends Command
      */
     public function handle()
     {
-        $log = 'mismatchBox';
-        $redisKeyPre = 'mismatchBox';
-        $toSave = $this->option('toSave') === 'SaveSaveSave' ? true : false;
+        $log = static::$log;
+        $redisKeyPre = 'DealVoidEntryBox|';
+        $toSave = $this->option('save') === 'SaveSaveSave' ? true : false;
+        $userId = $this->option('user');
+        User::findOrFail($userId);
+        $this->line('START . user='.$userId. ' | toSave='.(int)$toSave);
+        $statData = ['voidSaved'=>0, 'reuseSaved'=>0];
 
-        $userId = 82646;
         $sql = 'select bweb.id
 from bulk_warehouse_entry_boxes bweb
 left join bulk_warehouse_entries bwe on bweb.entry_id = bwe.id
@@ -59,8 +68,12 @@ and bwe.user_id ='.$userId.'
 and bsb.deleted_at is not null
 and bweb.state != \'disabled\';';
         $voidEntryBoxes = DB::select($sql);
+        $this->line('voidEntryBoxes'.json_encode($voidEntryBoxes));
+        $redisKey = $redisKeyPre . $userId. '|voidEntryBoxes';
+        Redis::hset(static::$redisTable, $redisKey, json_encode($voidEntryBoxes));
+        Helper::writeLog($log, $redisKey.'|'.json_encode($voidEntryBoxes));
 
-        //TODO 看看是不是下面这个sql？不是的话就要改咯
+
         $sql = 'select bweb.id
 from bulk_warehouse_entry_boxes bweb
 left join bulk_warehouse_entries bwe on bweb.entry_id = bwe.id
@@ -74,21 +87,26 @@ and bwe.is_transport = true
 and bsb.deleted_at is null
 and bweb.state != \'disabled\'
 and bwe.user_id='.$userId.';';
-        $reuseEntryBoxes = DB::select($sql);;
+        $reuseEntryBoxes = DB::select($sql);
+        $this->line('reuseEntryBoxes'.json_encode($reuseEntryBoxes));
+        $redisKey = $redisKeyPre . $userId. '|reuseEntryBoxes';
+        Redis::hset(static::$redisTable, $redisKey, json_encode($reuseEntryBoxes));
+        Helper::writeLog($log, $redisKey.'|'.json_encode($reuseEntryBoxes));
 
-        \DB::transaction(function () use ($toSave, $log, $redisKeyPre, $voidEntryBoxes, $reuseEntryBoxes) {
+        \DB::transaction(function () use ($toSave, $log, $redisKeyPre, $voidEntryBoxes, $reuseEntryBoxes, &$statData) {
             foreach ($voidEntryBoxes as $vEntryBox) {
-                $vEntryBox = BulkWarehouseEntryBox::findOrFail($vEntryBox);
+                $vEntryBox = BulkWarehouseEntryBox::findOrFail($vEntryBox->id);
                 $_msg = 'DealVoidEntryBox disable vEntryBox:'.$vEntryBox->id;
                 $this->line($_msg);
                 if ($toSave) {
                     Helper::writeLog($log, $_msg);
                     $vEntryBox->disable();
+                    $statData['voidSaved']++;
                 }
 
             }
             foreach ($reuseEntryBoxes as $rEntryBox) {
-                $rEntryBox = BulkWarehouseEntryBox::findOrFail($rEntryBox);
+                $rEntryBox = BulkWarehouseEntryBox::findOrFail($rEntryBox->id);
                 if ($rEntryBox->state !== 'checked') throw new \Exception('rEntryBox not checked.'.$rEntryBox->id);
 
                 $_msg = 'DealVoidEntryBox reuse rEntryBox:'.$rEntryBox->id;
@@ -97,9 +115,13 @@ and bwe.user_id='.$userId.';';
                     Helper::writeLog($log, $_msg);
                     $rEntryBox->order_id = null;
                     $rEntryBox->save();
+                    $statData['reuseSaved']++;
                 }
             }
         });
 
+        $msg = 'END:'.json_encode($statData);
+        $this->line($msg);
+        Helper::writeLog($log, $msg);
     }
 }
