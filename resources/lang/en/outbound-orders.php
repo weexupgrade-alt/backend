@@ -77,6 +77,7 @@ return [
     'search' => 'Search',
     'draft' => 'Draft',
     'confirmed' => 'Confirmed',
+    'accounting-inventory' => 'Accounting Inventory',
     'waiting-for-sort' => 'Pending to Sort',
     'sorting' => 'Sorting',
     'sorted' => 'Sorted',

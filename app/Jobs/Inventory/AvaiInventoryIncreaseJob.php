@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Jobs\Inventory;
+
+use App\Commodity;
+use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\OutboundOrder;
+use App\Services\Lock\LockDefine;
+use App\Services\Notify\NotifyServer;
+use Illuminate\Database\QueryException;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Support\Facades\Cache;
+
+class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    protected $warehouseId;
+
+    protected $commodityId;
+
+    /**
+     * The number of times the job may be attempted.
+     *
+     * @var int
+     */
+    public $tries = 5;
+
+    /**
+     * The number of seconds the job can run before timing out.
+     *
+     * @var int
+     */
+    public $timeout = 90;
+
+    /**
+     * The number of seconds to wait before retrying the job.
+     *
+     * @var int
+     */
+    public $backoff = 120;
+
+    /**
+     * The number of seconds after which the job's unique lock will be released.
+     *
+     * @var int
+     */
+    public $uniqueFor = 600;
+
+    /**
+     * The unique ID of the job.
+     * 可以去除重复的job
+     *
+     * @return string
+     */
+    public function uniqueId()
+    {
+        return 'InventoryIncreaseJob|' . $this->warehouseId . '|'. $this->commodityId;
+    }
+
+    /**
+     * Create a new job instance.
+     *
+     * @return void
+     */
+    public function __construct($warehouseId, $commodityId)
+    {
+        $this->warehouseId = $warehouseId;
+        $this->commodityId = $commodityId;
+    }
+
+    /**
+     * Execute the job.
+     * @throws
+     * @return void
+     */
+    public function handle()
+    {
+        Helper::WriteLog('inventory', __CLASS__.' Start: '.$this->warehouseId.'|'.$this->commodityId);
+
+        $commodity = Commodity::findOrFail($this->commodityId);
+        $totalCount = $commodity->totalCountByWarehouse($this->warehouseId);
+        $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId);
+        if (($availableCount = $totalCount - $sortingCount) > 0) {
+            // 从订单表中，选出有可能能够变为有货的
+            // 排补货优先级怎么排？应该只能按确认先后来排了，因为一个订单可能有多个商品，所以想在一次排列中知道是否能变有货，是不可能的
+
+            $orderQuery = OutboundOrder::query()
+                ->where('user_id', $commodity->user_id)
+                ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
+                ->where('stock_sufficiency', false)
+                ->whereHas('items', function ($query) use ($commodity, $availableCount) {
+                    $query->where('commodity_id', $commodity->id)
+                        ->where('count', '<=', $availableCount);
+                })->orderBy('confirm_at', 'asc');
+
+            $errorCount = 0;
+            foreach ($orderQuery->get() as $order) {
+                try {
+                    $lockedResult = $order->tryLockStockSufficiency();
+                    if (true === $order->isStockSufficiency()) {
+                        Helper::WriteLog('inventory', __CLASS__.' LOCKED ONE: '.$order->id);
+                        $availableCount = $lockedResult[$commodity->id]['leftAvailableCount'];
+                        if ($availableCount < 1) break;
+                    }
+
+                }catch (\Exception $e) {
+                    Helper::WriteLog('inventory', __CLASS__.' ERROR: '.Helper::exceptionSimpleMsg($e));
+                    $errorCount++;
+                    //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
+                    if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
+                        NotifyServer::sendError($e);
+                    }
+                    if ($e instanceof QueryException) {
+                        sleep(2);
+                    }
+                }
+            }
+
+            if ($errorCount > 0 && $availableCount > 0) {
+                // 有错且有货，就继续试下一次，反正下一次是重新查询出只符合条件的订单
+                // 要注意不能死循环。用$tries控制
+                $msg = 'try again with errorCount='.$errorCount.', availableCount='.$availableCount;
+                Helper::WriteLog('inventory', __CLASS__.' AGAIN: '.$msg);
+                throw new LogicException($msg);
+            }
+        }
+    }
+}

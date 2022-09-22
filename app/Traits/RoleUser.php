@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use Auth;
 use App\User;
+use App\UserEmployee;
 use App\Warehouse;
 
 trait RoleUser
@@ -100,6 +101,13 @@ trait RoleUser
         // TODO 2020-03-30 关闭客户账号权限与子账号功能
         if (get_class($this) == User::class) {
             return true;
+        }
+
+        // 子账号鉴权
+        if (get_class($this) == UserEmployee::class) {
+            if (in_array($permission, $this->getPermissions())) {
+                return true;
+            }
         }
 
         if (static::isSuperAdmin() && env('FREE_SUPER_ADMIN')) {

@@ -539,7 +539,7 @@ trait WarehouseEntriesController
 
     public function entryDetail($id)
     {
-        $res   = WarehouseEntry::find($id);
+        $res   = WarehouseEntry::find($id)->with('items');
         $data = [];
 
         if (isset($res->items)) {

@@ -15,6 +15,7 @@ use App\Console\Commands\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Charge\MakeSchedule;
 use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\ScheduleDoCharge;
+use App\Console\Commands\ConsumeRedisMQ;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Manuals\AddPermissionToRole;
@@ -38,6 +39,7 @@ use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
 use App\Console\Commands\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\RemoveBlankForTrackingCommand;
+use App\Console\Commands\PublishMessage;
 use App\Console\Commands\RemoveLabelsCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
@@ -111,9 +113,18 @@ class Kernel extends ConsoleKernel
         CheckChargeResults::class,
         CalculateUserUncharged::class,
 
+        // 库存相关
+        Commands\Inventory\PollAndCheckOrderInventory::class,
+        Commands\Inventory\ScanOldSortingCount::class,
+        Commands\Inventory\ScanMountedVsSorting::class,
+        Commands\Inventory\UpdateOldSortingCount::class,
+        Commands\Inventory\AccountingOldWaitForSort::class,
+        Commands\Inventory\CompletOldCommodityWarehouses::class,
+
         // 用户相关
         SendVerifyEmail::class,
         Commands\User\ChangeContactInfo::class,
+        Commands\User\SendTestEmail::class,
 
         // 异步任务相关
         Commands\BackendTask\PollAndUpdateTasks::class,
@@ -148,8 +159,10 @@ class Kernel extends ConsoleKernel
         Commands\Manuals\InitForStrongPw::class,
         Commands\Manuals\MountedCount\Transport2NotTransport::class,
         Commands\Manuals\MountedCount\BatchSpecScatPutAway::class,
+        Commands\Manuals\VerifyOssFileUrl::class,
 
         // 单次执行数据修复
+        Commands\Fixtures\BulkOrder\CombineOrderTypes::class,
         Commands\Fixtures\InitWarehouseHandleItems::class,
         Commands\Fixtures\InitNextPaidAtCharging::class,
         Commands\Fixtures\RevertTransportBulkWarehouseEntry::class,
@@ -168,6 +181,8 @@ class Kernel extends ConsoleKernel
         RemoveLabelsCommand::class,
         AddPermissionToRole::class,
         RemoveBlankForTrackingCommand::class,
+        ConsumeRedisMQ::class,
+        PublishMessage::class,
     ];
 
     /**
@@ -203,17 +218,23 @@ class Kernel extends ConsoleKernel
         $schedule->command(ReturnBulkStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
 
         //不断检查计划情况、解锁等。启动的时候应该比扣费计划晚。
-        $schedule->command(CheckSchedulesMakingSituation::class,  ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
+        $schedule->command(CheckSchedulesMakingSituation::class, ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         //}}}
 
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
+        // 轮询 锁库存中 的订单
+        $schedule->command('inventory:PollAndCheckOrderInventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
+
         // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
         $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
         $scheduleSkipEnd = Carbon::parse($scheduleRunTime)->ceilHour()->addSeconds(3900)->format('H:i'); // 18:05
         $schedule->command(CalculateUserUncharged::class)->hourly()->unlessBetween($scheduleSkipStart, $scheduleSkipEnd);
+        // 检查OSS文件地址是否有效
+        $ossVerifyTime = Carbon::parse($scheduleRunTime)->ceilHour()->addHours(2)->format('H:i');
+        $schedule->command(VerifyOssFileUrl::class)->weeklyOn(1, $ossVerifyTime)->onOneServer();
 
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
@@ -223,7 +244,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));
 
         // 异步任务轮询更新
-        $schedule->command('backendTask:PollAndUpdateTasks')->everyFiveMinutes()->withoutOverlapping(15);
+        $schedule->command('backendTask:PollAndUpdateTasks')->everyFiveMinutes()->withoutOverlapping(30);
     }
 
     /**

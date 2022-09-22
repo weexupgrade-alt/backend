@@ -13,6 +13,9 @@ class UsersController extends BaseController
 {
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'userId' => 'integer',
+        ]);
         $username = $request->input('username');
         $userId = $request->input('userId');
         $phone = $request->input('phone');
