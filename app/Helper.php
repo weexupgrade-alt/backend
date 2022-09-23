@@ -83,15 +83,6 @@ class Helper
             $originUrl = str_replace("http", "https", $originUrl);
         }
 
-        $client = new Client(['verify' => false]);
-        try {
-            $client->get($originUrl);
-        } catch (GuzzleException $e) {
-            $message = 'ossfile-not-found:' .$originUrl . PHP_EOL;
-            $message .= $e->getTraceAsString();
-            \App\Services\Notify\Feishu::sendNotifyText($message);
-        }
-
         return $originUrl;
     }
 
@@ -463,5 +454,15 @@ class Helper
     public static function closePostgresTimeout()
     {
         self::setPostgresTimeout(0);
+    }
+
+    /**
+     * @param $str
+     * @return bool
+     * @author wuhuaji
+     * @description 判断字符串是否为json格式
+     */
+    public static function is_json($str){
+        return !is_null(json_decode($str));
     }
 }
