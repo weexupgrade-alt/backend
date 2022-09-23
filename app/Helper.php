@@ -457,7 +457,53 @@ class Helper
     }
 
     /**
+     * 移除字符串中的空格
      * @param $str
+     * @return string
+     */
+    public static function removeBlank($str)
+    {
+        return preg_replace('/\s+/', '', $str);
+    }
+
+    /*
+     * 校验tracking格式是否正确
+     * 参考这里： https://github.com/zipto/frontend-app/blob/master/FORMAT.md#%E6%89%AB%E6%8F%8F%E5%87%BA%E5%BA%93
+     * @param str $tracking
+     * @return bool
+     */
+    public static function checkTrackingFormat($string){
+        // 如果有空格，一定是错误的
+        if (strpos($string, ' ') !== false) {
+            return false;
+        }
+
+        // DHL: PAGM开头
+        if (preg_match('/^PAGM/', strtoupper($string))) {
+            return true;
+        }
+        // UPS: 1Z开头，18位
+        if (preg_match('/^1Z/', strtoupper($string)) && strlen($string) != 18) {
+            return false;
+        }
+        // USPS/类USPS: 420开头，30位
+        if (preg_match('/^420/', $string) && strlen($string) != 30) {
+            return false;
+        }
+
+        //纯数字的情况，只能是 10位以下，或者 12、15、22、34位
+        if (preg_match('/^\d{1,34}$/', $string)) {
+            if (strlen($string) <= 10 || strlen($string) == 12 || strlen($string) == 15 || strlen($string) == 22 || strlen($string) == 34) {
+                return true;
+            }
+        }
+
+        // 不满足以上情况，视为正确
+        return true;
+    }
+
+
+     /* @param $str
      * @return bool
      * @author wuhuaji
      * @description 判断字符串是否为json格式

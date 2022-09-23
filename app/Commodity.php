@@ -31,6 +31,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
     // 是第一次头程上架
     const FIRST_ENTRY_YES = true;
 
+    const BATTERY_ATTR_EXCLUDE = 0; // 不含电池
+    const BATTERY_ATTR_INCLUDE = 1; // 含电池
+    const BATTERY_ATTR_WHOLE = 2; // 纯电池
+
+
     protected $fillable = [
         'SKU',
         'barCode',
@@ -53,6 +58,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'classification',
+        'batteryCapacity',
     ];
 
     public static $rules = [
@@ -64,6 +71,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
+        'classification' => 'integer',
+        'hasBattery' => 'integer',
+        'batteryCapacity' => 'integer', //单位瓦时(Wh)
     ];
 
     protected $appends = ['imageUrl'];
@@ -353,45 +363,45 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function addSortingCount($count, $warehouseId)
     {
-        DB::beginTransaction();
-        $warehouse = $this->warehouses()
-            ->where('warehouse_id', $warehouseId)
-            ->lockForUpdate()
-            ->first();
+        \DB::transaction(function () use ($count, $warehouseId) {
+            $warehouse = $this->warehouses()
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$warehouse) {
-            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
-                'warehouseId' => $warehouseId,
-                'commodityId' => $this->id
-            ]));
-        }
+            if (!$warehouse) {
+                throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                    'warehouseId' => $warehouseId,
+                    'commodityId' => $this->id
+                ]));
+            }
 
-        $warehouse->sorting_count += $count;
-        $warehouse->save();
-        DB::commit();
+            $warehouse->sorting_count += $count;
+            $warehouse->save();
+        });
     }
 
     public function deduceSortingCount($count, $warehouseId)
     {
-        DB::beginTransaction();
-        $warehouse = $this->warehouses()
-            ->where('warehouse_id', $warehouseId)
-            ->lockForUpdate()
-            ->first();
+        \DB::transaction(function () use ($count, $warehouseId) {
+            $warehouse = $this->warehouses()
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$warehouse) {
-            throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
-                'warehouseId' => $warehouseId,
-                'commodityId' => $this->id
-            ]));
-        }
+            if (!$warehouse) {
+                throw new LogicException(__("exceptions.commodity-not-found-in-warehouse", [
+                    'warehouseId' => $warehouseId,
+                    'commodityId' => $this->id
+                ]));
+            }
 
-        $warehouse->sorting_count -= $count;
-        if ($warehouse->sorting_count < 0) {
-            $warehouse->sorting_count = 0;
-        }
-        $warehouse->save();
-        DB::commit();
+            $warehouse->sorting_count -= $count;
+            if ($warehouse->sorting_count < 0) {
+                $warehouse->sorting_count = 0;
+            }
+            $warehouse->save();
+        });
     }
 
     public static function changeAbleColumns()

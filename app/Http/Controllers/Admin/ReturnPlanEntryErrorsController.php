@@ -16,6 +16,9 @@ class ReturnPlanEntryErrorsController extends BaseController
 {
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $queryUserId = $request->input('queryUserId');
         $queryTrackingNo = $request->input('queryTrackingNo');
         $queryDateRange = $request->input('queryDateRange');

@@ -3,29 +3,6 @@
     {{ method_field('PATCH') }}
     {{ csrf_field() }}
 
-    @if($delivery->order()->first()->type == \App\BulkOutboundOrder::TYPE_FBA && $delivery->order->user->isMws())
-        <div class="form-group">
-            <label for="label" class="col-sm-2 control-label">亚马逊承运</label>
-            <div class="col-sm-10">
-                <div class="row">
-                    <div class="col-sm-8">
-                        <input type="checkbox" id="is_partnered" name="is_partnered" @if($delivery->is_partnered) checked @endif style="margin-top:10px" >
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        @include('components.form-item', [
-            'name' => 'shipment_type',
-            'field' => '货件类型',
-            'value' => $delivery->shipment_type,
-            'collections' => [
-                ['SP', 'SP'],
-                ['LTL', 'LTL'],
-            ]
-        ])
-    @endif
-
     @if (empty($unfitBarcodes))
     @php $customChannel = ['custom_channel', '自提发货']; @endphp
     @else

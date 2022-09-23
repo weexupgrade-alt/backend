@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Bulk;
 
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\OrderAddress;
 use Illuminate\Http\Request;
 
@@ -62,6 +64,11 @@ class OutboundOrderDeliveriesController extends BaseController
                 ->where('bulk_outbound_orders.state', 'finished')
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
+
+            if (!Helper::checkTrackingFormat($tracking)) {
+                throw new LogicException('tracking 格式不正确: ' . $tracking);
+            }
+
             if ($tracking && $boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
             }
@@ -108,6 +115,8 @@ class OutboundOrderDeliveriesController extends BaseController
         $shippingChannelKey = $request->input('shipping_channel_key', null);
         $packingSlip = $request->input('packing_slip_url', null);
         $billOfLanding = $request->input('bill_of_landing', null);
+        $customChannel = $request->input('custom_channel', 0);
+        $trackingNo = $request->input('tracking_nos', 0);
 
         $delivery = $this->findResource($id);
         $delivery->is_partnered = $isPartnered;
@@ -118,10 +127,12 @@ class OutboundOrderDeliveriesController extends BaseController
 
         if ($shippingChannelKey) {
             $delivery->shipping_channel_key = $shippingChannelKey;
-            // 自提渠道重置已计算出的运费
-            if ($shippingChannelKey == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM) {
-                $delivery->resetBaseShippingCharge();
-            }
+        }
+
+        // 自提渠道重置已计算出的运费
+        $delivery->custom_channel = $customChannel;
+        if ($customChannel == 1) {
+            $delivery->resetBaseShippingCharge();
         }
 
         // slips/S2A2Cpu7Kp7bIS3sGtotfOr6wRaTFpaaGShJdiDE.pdf
@@ -132,6 +143,15 @@ class OutboundOrderDeliveriesController extends BaseController
         // slips/6aMw6P5EGZIFgfkkJ3YS6PwZg8r4xuffgbFWzLvi.pdf
         if ($billOfLanding) {
             $delivery->bill_of_landing = $billOfLanding;
+        }
+
+        // 更新 tracking No
+        if($trackingNo && $customChannel == 1){
+            foreach ($trackingNo as $box){
+                $delivery = BulkOutboundOrderDeliveryBox::query()->where("id",$box["box_id"])->first();
+                $delivery->tracking_no = $box["tracking_no"];
+                $delivery->save();
+            }
         }
 
         $delivery->save();

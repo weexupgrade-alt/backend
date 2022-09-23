@@ -182,6 +182,7 @@ return [
         App\Providers\RouteServiceProvider::class,
         \App\Providers\PermissionGuardServiceProvider::class,
         OwenIt\Auditing\AuditingServiceProvider::class,
+        App\Providers\RedisBridgeProvider::class,
     ],
 
     /*
@@ -237,6 +238,7 @@ return [
         'Markdown' => GrahamCampbell\Markdown\Facades\Markdown::class,
         'Helper' => App\Helper::class,
         'JWTAuth' => Tymon\JWTAuth\Facades\JWTAuth::class,
+        'UUID' => Webpatser\Uuid\Uuid::class,
     ],
 
     'frontend_url' => env('FRONTEND_URL', ''),

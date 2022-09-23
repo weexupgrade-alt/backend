@@ -11,6 +11,9 @@ class InventoryLogsController extends BaseController
 {
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $queryUserId = $request->input('queryUserId');
         $queryBarcode = $request->input('queryBarcode');
         $querySKU = $request->input('querySKU');

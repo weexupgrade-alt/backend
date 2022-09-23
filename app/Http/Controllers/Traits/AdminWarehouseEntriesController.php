@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
 
 trait AdminWarehouseEntriesController
 {
-    use ControllerHelpers, ResponseJSON;
+    use ControllerHelpers;
+    use ResponseJSON;
 
     public function __construct()
     {
@@ -48,7 +49,7 @@ trait AdminWarehouseEntriesController
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
-        } else if ($isOfficialShipper == 'false') {
+        } elseif ($isOfficialShipper == 'false') {
             $resourcesQuery->where('is_official_shipper', false);
         }
 
@@ -80,24 +81,24 @@ trait AdminWarehouseEntriesController
 
         if ($state == 'deleted') {
             $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
-        } else if ($state) {
+        } elseif ($state) {
             $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
         } else {
             $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
         }
 
-        foreach ($resources as $info){
+        foreach ($resources as $info) {
             $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
 
             $wrehouseEntry = new WarehouseEntry();
-            if($name == "BulkWarehouseEntry"){
+            if ($name == "BulkWarehouseEntry") {
                 $wrehouseEntry = new BulkWarehouseEntry();
             }
             // 获取上架情况
             $info['put_on_at'] = '';
 
             $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
-            if($putOnAt){
+            if ($putOnAt) {
                 $info['put_on_at'] = $putOnAt;
             }
         }
@@ -126,8 +127,9 @@ trait AdminWarehouseEntriesController
 
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
                 throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            }
         } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
             $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search' => $search]);

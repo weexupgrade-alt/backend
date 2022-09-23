@@ -38,6 +38,9 @@ class ReturnOrdersController extends BaseController
 
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('queryState');
