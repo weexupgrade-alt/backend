@@ -501,9 +501,9 @@ class Helper
         // 不满足以上情况，视为正确
         return true;
     }
-    
-    
-     * @param $str
+
+
+     /* @param $str
      * @return bool
      * @author wuhuaji
      * @description 判断字符串是否为json格式
