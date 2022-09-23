@@ -111,7 +111,13 @@ class OutboundOrdersController extends BaseController
         $queryTrackingStatus = $request->input('queryTrackingStatus', null);
         $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $isOutOfStock = $request->input('isOutOfStock', false);
+
+        $isOutOfStock = $request->input('isOutOfStock', null);
+        if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
+            $isOutOfStock = true;
+        }else if (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
+            $isOutOfStock = false;
+        }
 
         $ordersQuery = OutboundOrder::query()
             ->orderBy('deleted_at', 'desc')
@@ -199,33 +205,10 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
 
-        if ($isOutOfStock) {
-            $outOfStockQuery = OutboundOrder::select('outbound_orders.orderId', 'outbound_orders.id', 'outbound_orders.user_id', 'outbound_orders.shipping_channel_key')
-                ->leftJoin('order_items', function ($join) {
-                    $join->on('order_items.orderable_id', '=', 'outbound_orders.id')
-                        ->where('orderable_type', '=', "App\OutboundOrder");
-                })
-                ->leftJoin('commodity_warehouses', function ($join) use ($warehouseId) {
-                    $join->on('commodity_warehouses.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('commodity_warehouses.warehouse_id', $warehouseId);
-                })
-
-
-                ->leftJoin('warehouses_storage_commodities', function ($join) use ($warehouseId) {
-                    $join->on('warehouses_storage_commodities.commodity_id', '=', 'order_items.commodity_id')
-                        ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
-                })
-                ->whereIn('outbound_orders.state', [
-                    OutboundOrder::STATE_WAITING_FOR_SORT,
-                ])
-                ->where('order_items.count', '>', DB::raw('COALESCE((select sum(mounted_count) from warehouses_storage_commodities where deleted_at is null and commodity_id = order_items.commodity_id and warehouse_id = ' . $warehouseId . '), 0) - COALESCE(commodity_warehouses.sorting_count, 0)'));
-
-            if ($queryUserId) {
-                $outOfStockQuery->where('outbound_orders.user_id', $queryUserId);
-            }
-
-            $orderIds = $outOfStockQuery->groupBy(['outbound_orders.id'])->pluck('id');
-            $ordersQuery->whereIn('id', $orderIds);
+        if (true === $isOutOfStock) {
+            $ordersQuery->where('stock_sufficiency', false);
+        }else if (false === $isOutOfStock) {
+            $ordersQuery->where('stock_sufficiency', true);
         }
 
         $returnParams = [];
