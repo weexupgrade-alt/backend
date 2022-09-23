@@ -30,6 +30,11 @@ class OnlineChargeController extends Controller
     const JOINPAY_WECHAT = "joinpay-wechat";
     const PAYPAL = "paypal";
 
+    public function index()
+    {
+        return view('home.online-charge.form');
+    }
+
     public function create(Request $request)
     {
         $this->validate($request, [

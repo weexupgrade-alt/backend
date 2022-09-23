@@ -62,33 +62,20 @@ class VerifyOssFileUrl extends Command
                 $this->verifyUrl($commodity);
             }
         });
-        // 大宗订单 label
-        BulkOutboundOrderDeliveryBox::whereNotNull('label_image_url')->chunk(500, function ($boxes) {
-            foreach ($boxes as $box) {
-                $this->verifyUrl($box, 'label_image_url');
-            }
-        });
-        // 工单
-        SupportTicket::whereNotNull('images')->chunk(500, function ($tickets) {
-            foreach ($tickets as $ticket) {
-                $this->verifyMultiUrl($ticket);
-            }
-        });
 
         $count = count($this->notFound);
         if ($count > 0) {
             foreach ($this->notFound as $item) {
                 Helper::writeLog('oss-file-not-found', $item);
             }
-
-            $message = "OSS文件找到{$count}个无效地址，";
+            $message = "大宗、小包产品图片OSS文件找到{$count}个无效地址，";
             if ($this->setNull) {
                 $message .= "并已置空，";
             }
             $message .= "请到日志中查看";
             Feishu::sendNotifyText($message);
         } else {
-            Feishu::sendNotifyText('OSS文件未检测到异常');
+            Feishu::sendNotifyText('大宗、小包产品图片OSS文件未检测到无效地址');
         }
     }
 
@@ -104,24 +91,6 @@ class VerifyOssFileUrl extends Command
             $client->get($originUrl);
         } catch (GuzzleException $e) {
             $this->addNotFound($item, $field);
-        }
-    }
-
-    public function verifyMultiUrl($item, $field = 'images')
-    {
-        $urlfield = $item->getOriginal($field);
-        if (empty($urlfield)) {
-            return;
-        }
-        $client = new Client(['verify' => false]);
-        foreach ($urlfield as $url) {
-            $originUrl = config('filesystems.disks.oss.domains') . '/' .ltrim($url, '/');
-            try {
-                $client->get($originUrl);
-            } catch (GuzzleException $e) {
-                $this->addNotFound($item, $field);
-                break;
-            }
         }
     }
 

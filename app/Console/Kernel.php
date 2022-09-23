@@ -182,6 +182,7 @@ class Kernel extends ConsoleKernel
         AddPermissionToRole::class,
         RemoveBlankForTrackingCommand::class,
         ConsumeRedisMQ::class,
+        Commands\Fixtures\MismatchBox\DealVoidEntryBox::class,
         PublishMessage::class,
     ];
 
