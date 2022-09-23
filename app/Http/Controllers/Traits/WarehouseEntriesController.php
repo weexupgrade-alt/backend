@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Helper;
 use App\WarehousesStorageCommodity;
 use DB;
 use Auth;
@@ -227,7 +228,7 @@ trait WarehouseEntriesController
     {
         $isOfficial = $request->input('data.isOfficialShipper', null);
         $entryType = $request->input('data.entryType');
-        $trackingNumber = $request->input('data.trackingNumber');
+        $trackingNumber = Helper::removeBlank($request->input('data.trackingNumber'));
 
         $commercialInvoiceUrl = $request->input('data.commercialInvoiceUrl');
         $packingListUrl = $request->input('data.packingListUrl');
@@ -538,7 +539,7 @@ trait WarehouseEntriesController
 
     public function entryDetail($id)
     {
-        $res   = WarehouseEntry::find($id);
+        $res   = WarehouseEntry::find($id)->with('items');
         $data = [];
 
         if (isset($res->items)) {

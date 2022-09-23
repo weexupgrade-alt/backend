@@ -3,6 +3,7 @@
 namespace App\Services\BackendTask;
 
 use App\AdminUser;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Manifest;
 use App\OutboundOrder;
@@ -36,6 +37,7 @@ class BTaskCreateManifests extends BackendTaskService
             }
         } catch (\Throwable $th) {
             Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: '.$th->getMessage());
+            throw new LogicException('[DHL] Manifests Url: '.$th->getMessage());
         }
 
         return 1;

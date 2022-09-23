@@ -38,6 +38,9 @@ trait AdminCommoditiesController
 
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'userId' => 'integer',
+        ]);
         $barCode = $request->input('barCode');
         $userId = $request->input('userId');
         $categoryId = $request->input('categoryId');

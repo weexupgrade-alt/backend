@@ -65,6 +65,11 @@ class DirectOrder extends OutboundOrder implements Auditable
         return static::STATE_SORTED;
     }
 
+    public function fireConfirmedEvent()
+    {
+        return;
+    }
+
     public function itemsWeight()
     {
         $shippingChannelKey = $this->shipping_channel_key;

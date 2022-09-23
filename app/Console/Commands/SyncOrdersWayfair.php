@@ -1228,7 +1228,8 @@ class SyncOrdersWayfair extends Command
                         $order = new BulkOutboundOrder();
                         $order->user_id = $userId;
                         $order->warehouse_id = isset($warehouse->id) ? $warehouse->id : 1;
-                        $order->type = BulkOutboundOrder::TYPE_WAYFAIR;
+                        $order->source = BulkOutboundOrder::SOURCE_WAYFAIR;
+                        $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
                         $order->sales_name = User::SALES_WAYFAIR;
                         $order->sales_order_id = $val['poNumber'];
                         $order->save();

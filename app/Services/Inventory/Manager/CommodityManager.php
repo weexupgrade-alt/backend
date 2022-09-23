@@ -82,8 +82,7 @@ class CommodityManager extends InventoryManager
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
-            null,
-            false
+            null
         );
 
         // 增加大宗产品库存(先构造箱子)

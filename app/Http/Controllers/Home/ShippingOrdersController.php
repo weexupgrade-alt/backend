@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use Illuminate\Http\Request;
@@ -23,6 +24,9 @@ class ShippingOrdersController extends BaseController
         $order = $this->findOrderByIdAndType($id, $orderType);
 
         $order->tracking_no = $request->input('tracking_number');
+        if (! Helper::checkTrackingFormat($order->tracking_no)) {
+            return $this->response([], 'Tracking Number格式错误' . $order->tracking_no, 422);
+        }
 
         $label = $request->input('label');
         if ($label && !starts_with($label, 'label-of-pdfs/')) {
