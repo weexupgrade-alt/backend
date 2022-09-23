@@ -56,8 +56,5 @@ class InitCommodityFirstEntry extends Command
             ->where("bulk_commodities.firstEntry", Commodity::FIRST_ENTRY_YES)
             ->groupBy("bulk_commodities.id")
             ->update(['commodities.firstEntry'=> Commodity::FIRST_ENTRY_NO]);
-//            ->get();
-//        print_r($commodities->toArray());
-//        WarehouseEntryBoxItem::query()
     }
 }

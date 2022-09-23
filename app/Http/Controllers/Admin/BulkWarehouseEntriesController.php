@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
