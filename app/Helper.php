@@ -503,7 +503,7 @@ class Helper
     }
 
 
-    /* @param $str
+     /* @param $str
      * @return bool
      * @author wuhuaji
      * @description 判断字符串是否为json格式
