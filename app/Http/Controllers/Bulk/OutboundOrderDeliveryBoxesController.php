@@ -65,6 +65,10 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         $user = \Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 
+        $max = 50;
+        if (count($labels) > $max) {
+            throw new LogicException('上传文件数不能超过'.$max);
+        }
         $fails = [];
         $succeeds = [];
         // 以Tracking为文件名
