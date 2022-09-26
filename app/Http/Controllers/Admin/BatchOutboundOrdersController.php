@@ -102,6 +102,7 @@ where id in
             $sql = $sql . " and package_id=0";
         }
 
+        $sql = $sql . " order by stock_sufficiency desc ";
         $count = ($page - 1) * $perPage;
 
         $pageSql = $sql . "limit $perPage OFFSET $count";
