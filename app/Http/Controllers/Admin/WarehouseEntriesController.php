@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\WarehousesStorageCommodity;
 use Illuminate\Http\Request;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -31,7 +32,10 @@ class WarehouseEntriesController extends BaseController
         // 货柜规格，影响头程计费
         $containerStandard = $request->input('containerStandard');
         $commodities = $request->input('commodities');
+        // 是否有当场卸柜费
+        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
 
+        /** @var WarehouseEntry $entry */
         $entry = $this->findResourceById($id);
 
         if (!$entry) {
@@ -47,7 +51,7 @@ class WarehouseEntriesController extends BaseController
         }
 
         try {
-            $res = $entry->runCharge([$commodities, $containerStandard]);
+            $res = $entry->runCharge([$commodities, $containerStandard, $hasLiveUnloadingCharge]);
         } catch (\Exception $exception) {
             throw new LogicException($exception->getMessage());
         }
@@ -81,5 +85,48 @@ class WarehouseEntriesController extends BaseController
         }else {
             return $this->_spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);
         }
+    }
+
+    public function entryDetail($id)
+    {
+        $res   = WarehouseEntry::find($id);
+        $data = [];
+
+        if (isset($res->items)) {
+            $items = $res->items;
+
+            foreach ($items as $item) {
+                if (isset($data[$item->barCode])) {
+                    $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
+                    $data[$item->barCode]['mounted_count'] = $data[$item->barCode]['mounted_count'] + $item->mounted_count;
+                    $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
+                    $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
+                } else {
+                    $row['barCode'] = $item->barCode;
+                    $row['SKU'] = $item->SKU;
+                    $row['declareChineseName'] = $item->declareChineseName;
+                    $row['declareEnglishName'] = $item->declareEnglishName;
+                    $row['count'] = $item->count;
+                    $row['mounted_count'] = $item->mounted_count;
+                    $row['real_count'] = $item->real_count;
+                    $row['unqualified_count'] = $item->unqualified_count;
+                    $row['put_on_at'] = '';
+
+                    // 获取上架情况
+                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
+                        ->where("commodity_id", $item->commodity_id)->first();
+
+                    if ($info) {
+                        $row['put_on_at'] = $info->put_on_at;
+                    }
+
+
+                    $data[$item->barCode] = $row;
+                }
+            }
+        }
+
+
+        return $this->response($data);
     }
 }

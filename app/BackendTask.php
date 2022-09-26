@@ -45,14 +45,18 @@ class BackendTask extends Model implements Auditable
         ];
     }
 
-    public static function activeNum($user)
+    public static function activeNum($user, $showAllUsers = false)
     {
         $activeStatusList = BackendTask::activeStatusList();
-        $query = BackendTask::query()->select(['progress_total', 'progress_current', 'succeed_num']);
-        $d = $query->where('user_id', $user->id)
-            ->where('user_type', $user->getMorphClass())
-            ->whereIn('status', $activeStatusList)
-            ->get();
+        $query = BackendTask::query()->select(['progress_total', 'progress_current', 'succeed_num'])
+                    ->whereIn('status', $activeStatusList);
+        if ($showAllUsers) {
+            $d = $query->get();
+        }else {
+            $d = $query->where('user_id', $user->id)
+                ->where('user_type', $user->getMorphClass())
+                ->get();
+        }
         $activeNum = 0;
         $failedNum = 0;
         foreach ($d as $v) {
@@ -74,6 +78,24 @@ class BackendTask extends Model implements Auditable
         $query->where(function ($_query) use ($activeStatusList, $now) {
             $_query->whereIn('status', $activeStatusList)
                 ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600*1)); // 已结束的保留显示1小时
+        });
+
+        $tasksQuery = $query->orderBy('status', 'asc')
+            ->orderBy('created_at', 'desc');
+
+        return $tasksQuery;
+    }
+
+    public static function showAllUsersListsQuery()
+    {
+        $now = Carbon::now();
+        $activeStatusList = BackendTask::activeStatusList();
+        $selects = static::decoratedSelects();
+
+        $query = BackendTask::query()->select($selects);
+        $query->where(function ($_query) use ($activeStatusList, $now) {
+            $_query->whereIn('status', $activeStatusList)
+                ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(1800)); // 已结束的保留显示半小时
         });
 
         $tasksQuery = $query->orderBy('status', 'asc')

@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Traits;
 use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
+use App\Traits\Role;
+use App\Traits\RoleUser;
 use Illuminate\Http\Request;
 use App\Services\ExcelWriter\CommodityWriter;
 use Auth;
@@ -128,6 +131,7 @@ trait AdminCommoditiesController
         }
         if ($modelName == BulkCommodity::class) {
             $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
         }
 
         $this->validate($request, $rules);
@@ -148,6 +152,11 @@ trait AdminCommoditiesController
                 }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
+        }
+
+        // 只有特殊管理员才能修改 SKU
+        if (!RoleUser::isSpecialAdmin()){
+            unset($data['SKU']);
         }
 
         try {

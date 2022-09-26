@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\AdminUser;
 use App\BackendTask;
 use App\Helper;
 use App\Services\BackendTask\BackendTaskService;
@@ -20,7 +21,14 @@ trait BackendTaskController
     public function index(Request $request)
     {
         $user = $this->currentUser();
-        $dataQuery = BackendTask::showListsQuery($user);
+        $showAllUsers = false;
+        if ($user->getMorphClass() == AdminUser::class && $user->is_special_admin) {
+            $showAllUsers = true;
+            $dataQuery = BackendTask::showAllUsersListsQuery($user);
+        } else {
+            $dataQuery = BackendTask::showListsQuery($user);
+        }
+
         $data = $dataQuery->paginate(min(50, request('perPage', 10)));
         foreach ($data as &$v) {
             BackendTask::decorateTask($v);
@@ -40,7 +48,11 @@ trait BackendTaskController
     public function activeNum()
     {
         $user = $this->currentUser();
-        list($activeNum, $failedNum) = BackendTask::activeNum($user);
+        $showAllUsers = false;
+        if ($user->getMorphClass() == AdminUser::class && $user->is_special_admin) {
+            $showAllUsers = true;
+        }
+        list($activeNum, $failedNum) = BackendTask::activeNum($user, $showAllUsers);
         return  $this->response(['activeNum' => $activeNum, 'failedNum' => $failedNum]);
     }
 }

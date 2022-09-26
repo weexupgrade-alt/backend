@@ -114,7 +114,7 @@ table, th, td
                     <div class="gutter"></div>
                 </div>
                 <div class="packtip packtip1">
-                    @include('partials.barCode', ['barCode' => $warehouse_entry->entryId])
+                    @include('partials.barCode', ['barCode' => $warehouse_entry->entryId.".".$box->boxId])
                 </div>
             </div>
             <div class="gutter"></div>

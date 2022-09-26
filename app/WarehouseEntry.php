@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\StateMachine;
@@ -377,14 +378,17 @@ class WarehouseEntry extends AppModel implements Auditable
     public function runCharge($params)
     {
         $res = [];
-        list($commodities, $containerStandard) = $params;
+        list($commodities, $containerStandard, $hasLiveUnloadingCharge) = $params;
 
-        \DB::transaction(function ()  use (&$res, $commodities, $containerStandard) {
+        \DB::transaction(function ()  use (&$res, $commodities, $containerStandard, $hasLiveUnloadingCharge) {
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
                 $this->container_standard = $containerStandard;
+                if ($this->entry_type == static::TYPE_FULL) {
+                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
+                }
                 $this->save();
 
                 $manager = $this->getChargeManager();
@@ -535,5 +539,7 @@ class WarehouseEntry extends AppModel implements Auditable
         self::updated(function ($model) {
             $model->performWarehouseHandleItems();
         });
+
+        self::observe(UserDisableObserver::class);
     }
 }
