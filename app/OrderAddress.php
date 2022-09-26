@@ -17,6 +17,8 @@ class OrderAddress extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
 
+    private $sourceEncode = 'UTF-8,GBK,GB2312,BIG5,ISO-8859-1,SJIS';
+
     protected $fillable = [
         'country',
         'contact_name',
@@ -51,25 +53,25 @@ class OrderAddress extends Model implements Auditable
     public function getPhoneAttribute($value)
     {
         $value = trim($value, chr(0xC2) . chr(0xA0) . " \t\n\r");
-        return mb_convert_encoding($value, 'UTF-8', 'UTF-8,GBK,GB2312,BIG5');
+        return mb_convert_encoding($value, 'UTF-8', $this->sourceEncode);
     }
 
     public function getStreet1Attribute($value)
     {
         $value = trim($value, chr(0xC2) . chr(0xA0) . " \t\n\r");
-        return mb_convert_encoding($value, 'UTF-8', 'UTF-8,GBK,GB2312,BIG5');
+        return mb_convert_encoding($value, 'UTF-8', $this->sourceEncode);
     }
 
     public function getStreet2Attribute($value)
     {
         $value = trim($value, chr(0xC2) . chr(0xA0) . " \t\n\r");
-        return mb_convert_encoding($value, 'UTF-8', 'UTF-8,GBK,GB2312,BIG5');
+        return mb_convert_encoding($value, 'UTF-8', $this->sourceEncode);
     }
 
     public function getStreet3Attribute($value)
     {
         $value = trim($value, chr(0xC2) . chr(0xA0) . " \t\n\r");
-        return mb_convert_encoding($value, 'UTF-8', 'UTF-8,GBK,GB2312,BIG5');
+        return mb_convert_encoding($value, 'UTF-8', $this->sourceEncode);
     }
 
     // 清除nbsp、空格、制表符等各种空白字符
