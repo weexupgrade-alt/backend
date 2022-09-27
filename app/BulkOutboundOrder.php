@@ -1908,7 +1908,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
                     if (strlen($box->label_image_url) < 1) {
-                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Lable');
+                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Label');
                     }
                 }
             }
