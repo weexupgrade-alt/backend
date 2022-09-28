@@ -40,11 +40,9 @@ class JoinPayBankService
         # amount 必须有两位小数
         $amount = number_format($amount, 2, '.', '');
 
-        # 时区一定要设置为北京时间
-        ini_set('date.timezone','Asia/Shanghai');
         $data = [
             'mch_order_no' => $today . $userId . $id,
-            "mch_req_time" => date('Y-m-d H:i:s'),
+            "mch_req_time" => now('Asia/Shanghai')->format("Y-m-d H:i:s"), # 时区一定要设置为北京时间
             "order_amount" => $amount,
             "callback_url" => route('home.online-charge.joinpay-callback-bank'),
             "page_url" => Helper::frontendUrl() . "/home/user-statements",
