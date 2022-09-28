@@ -50,12 +50,8 @@ class ClearBulkOutboundOrderBoxData extends Command
 
             if (!$order) {
                 $this->error('订单不存在');
+                return;
             }
-
-            ini_set('memory_limit', '4096M');
-            $order->decideAndDoConfirm();
-            $this->info('确认完成');
-            return;
 
             if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
                 $this->error('只有草稿状态的订单可以清理');
