@@ -1167,9 +1167,6 @@ class ShippingChannel
         $permissionConfig = $permissionConfig ?? config("user_shipping." . $orderType);
         $channelKey = $this->getAttribute("key");
 
-        // 合并用户自定义的渠道配置
-        $this->mergeUserConfigChannels($orderType, $userId);
-
         // 没有针对user做过滤则使用默认配置
         if (!array_key_exists($userId, $permissionConfig)) {
             $userId = "default";
