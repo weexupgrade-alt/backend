@@ -58,8 +58,5 @@ class ConfirmBulkOutboundOrder extends Command
             Helper::WriteLog('zipto_sales', "[confirm-bulkoutboundorder-error] ".$th->getMessage());
             throw $th;
         }
-
-        ini_set('memory_limit', '2048M');
-
     }
 }
