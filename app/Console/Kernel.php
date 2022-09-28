@@ -235,7 +235,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(CalculateUserUncharged::class)->hourly()->unlessBetween($scheduleSkipStart, $scheduleSkipEnd);
         // 检查OSS文件地址是否有效
         $ossVerifyTime = Carbon::parse($scheduleRunTime)->ceilHour()->addHours(2)->format('H:i');
-        $schedule->command(VerifyOssFileUrl::class)->weeklyOn(1, $ossVerifyTime)->onOneServer();
+        $schedule->command(Commands\Manuals\VerifyOssFileUrl::class)->weeklyOn(1, $ossVerifyTime)->onOneServer();
 
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));

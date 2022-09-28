@@ -322,6 +322,10 @@ class UserPanelService
         $invoices = [];
 
         foreach ($details as $detail) {
+            $planAmount = is_array($detail) ? $detail['plan_amount'] : $detail->plan_amount;
+            if ($planAmount == 0) { // 如果是0就不生成invoice
+                continue;
+            }
             if (is_array($detail)) {
                 $invoices[] = $detail;
                 continue;
