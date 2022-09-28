@@ -176,7 +176,6 @@ class OutboundOrdersController extends ApiController
             Auth::user()->id,
             $warehouseId
         );
-        $shippingChannel->mergeUserConfigChannels('outbound_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
