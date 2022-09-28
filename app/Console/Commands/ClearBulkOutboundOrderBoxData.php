@@ -87,8 +87,5 @@ class ClearBulkOutboundOrderBoxData extends Command
             Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[error] ".$th->getMessage());
             throw $th;
         }
-
-        ini_set('memory_limit', '2048M');
-
     }
 }
