@@ -175,29 +175,39 @@ class Manifest extends Model implements Auditable
         }
 
         $domesticUrls = [];
+        $domesticErrorMessage = '';
         try {
             $domesticUrls = Manifest::getDhlWithOrders($dhlOrders['domesticOrders'], false);
         } catch (\Exception | LogicException $error) {
-            throw new LogicException('domesticUrlsError-'.$error->getMessage());
+            $domesticErrorMessage = $error->getMessage();
         }
 
         $internationalUrls = [];
+        $internationalErrorMessage = '';
         try {
             $internationalUrls = Manifest::getDhlWithOrders($dhlOrders['internationalOrders'], true);
         } catch (\Exception | LogicException $error) {
-            throw new LogicException('internationalUrlsError-'.$error->getMessage());
+            $internationalErrorMessage = $error->getMessage();
+        }
+
+        // 存在错误，返回错误内容
+        if ($internationalErrorMessage && $domesticErrorMessage) {
+            throw new LogicException('internationalUrlsError-'.$internationalErrorMessage.'-or-domesticUrlsError-'.$domesticErrorMessage);
         }
 
         // 存在成功，保存manifest
+        Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 Manifests');
         $manifest = new Manifest();
         if (count($domesticUrls) > 0 || count($internationalUrls) > 0) {
             if (count($domesticUrls) > count($internationalUrls)) {
+                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 domesticUrls'.\json_encode($domesticUrls));
                 foreach ($domesticUrls as $key => $url) {
                     $manifest->domestic_url = $url;
                     $manifest->international_url = isset($internationalUrls[$key]) ? $internationalUrls[$key] : null;
                     $manifest->save();
                 }
             } else {
+                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 internationalUrls'.\json_encode($internationalUrls));
                 foreach ($internationalUrls as $key => $url) {
                     $manifest->domestic_url = isset($domesticUrls[$key]) ? $domesticUrls[$key] : null;
                     $manifest->international_url = $url;
