@@ -385,6 +385,18 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             if ($this->canRunEvent('finished')) {
                 $this->runEvent('finished');
             }
+            // 头程上架完成标识产品非第一次上架，更新尺寸重量为最新输入
+            foreach ($boxItems as $boxItem) {
+                $commodity = BulkCommodity::find($boxItem['commodity_id']);
+                if ($commodity->firstEntry == Commodity::FIRST_ENTRY_YES) {
+                    $commodity->firstEntry = Commodity::FIRST_ENTRY_NO;
+                    $commodity->weight = $boxItem['weight'];
+                    $commodity->width = $boxItem['width'];
+                    $commodity->length = $boxItem['length'];
+                    $commodity->height = $boxItem['height'];
+                    $commodity->save();
+                }
+            }
         });
         return $labels;
     }
