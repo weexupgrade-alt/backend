@@ -1126,50 +1126,18 @@ class ShippingChannel
      * @param $permissions
      * @return bool
      */
-    public function canUseChannel($orderType, $userId, $permissionConfig = null)
+    public function canUseChannel($userId, $warehouseId)
     {
-        if (!$orderType) {
-            return true;
-        }
-
-        $permissionConfig = $permissionConfig ?? config("user_shipping." . $orderType);
         $channelKey = $this->getAttribute("key");
 
-        // 没有针对user做过滤则使用默认配置
-        if (!array_key_exists($userId, $permissionConfig)) {
-            $userId = "default";
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig($userId, $warehouseId, $channelKey) ?: [];
+        if (empty($panelConfig)){ // 如果没有配置，就默认可以使用
+            return true;
         }
-
-        $userPermissions = $permissionConfig[$userId];
-
-        if (in_array($channelKey, $userPermissions["allow"])) {
-            $canUseAllow = true;
-        } elseif ($userPermissions["allow"][0] === "-") {
-            $canUseAllow = false;
-        } elseif ($userPermissions["allow"][0] === "*") {
-            $canUseAllow = true;
-        } else {
-            $canUseAllow = false;
+        if (isset($panelConfig['disabled'])) {
+            return !$panelConfig['disabled'];
         }
-
-        if (in_array($channelKey, $userPermissions["deny"])) {
-            $canUseDeny = false;
-        } elseif ($userPermissions["deny"][0] === "-") {
-            $canUseDeny = true;
-        } elseif ($userPermissions["deny"][0] === "*") {
-            $canUseDeny = false;
-        } else {
-            $canUseDeny = true;
-        }
-
-        if ($userPermissions["operate"] === "and") {
-            return $canUseAllow && $canUseDeny;
-        }
-
-        if ($userPermissions["operate"] === "or") {
-            return $canUseAllow || $canUseDeny;
-        }
-
         return true;
     }
 
