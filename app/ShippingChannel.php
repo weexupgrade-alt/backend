@@ -1153,8 +1153,9 @@ class ShippingChannel
             $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
             $panelConfig = collect($panelConfig)->filter()->all();
         }
-
-        return new ShippingChannel(array_merge($channelConfig,$dbConfig, $panelConfig));
+        $finalConfig = collect($channelConfig);
+        $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+        return new ShippingChannel($attributes);
     }
 
     public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
