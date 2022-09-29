@@ -1120,38 +1120,6 @@ class ShippingChannel
     }
 
     /**
-     * merge channels in user_shipping config
-     * @param $orderType
-     * @param $userId
-     * @param $key
-     * @return void
-     */
-    public function mergeUserConfigChannels($orderType, $userId)
-    {
-        if (!$orderType) {
-            return;
-        }
-
-        $channels = config("user_shipping." . $orderType);
-        if (!$channels || !array_key_exists($userId, $channels)) {
-            return;
-        }
-
-        $userChannels = $channels[$userId];
-        if (!array_key_exists('settings', $userChannels)) {
-            return;
-        }
-
-        $channelKey = $this->getAttribute("key");
-        $channelSettings = $userChannels['settings'];
-        if (!array_key_exists($channelKey, $channelSettings)) {
-            return;
-        }
-
-        $this->attributes = array_merge($this->attributes, $channelSettings[$channelKey]);
-    }
-
-    /**
      * confirm user has permission to use channel
      * @param $orderType
      * @param $userId
