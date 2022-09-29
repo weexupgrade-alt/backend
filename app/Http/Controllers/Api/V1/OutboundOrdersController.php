@@ -181,7 +181,7 @@ class OutboundOrdersController extends ApiController
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }
 
-        if (!$shippingChannel->canUseChannel("outbound_order", Auth::user()->id)) {
+        if (!$shippingChannel->canUseChannel(Auth::user()->id, $warehouseId)) {
             throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
 
@@ -346,7 +346,7 @@ class OutboundOrdersController extends ApiController
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }
 
-        if (!$shippingChannel->canUseChannel("direct_order", Auth::user()->id)) {
+        if (!$shippingChannel->canUseChannel(Auth::user()->id,$warehouseId)) {
             throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
 
