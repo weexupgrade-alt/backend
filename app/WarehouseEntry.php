@@ -443,9 +443,9 @@ class WarehouseEntry extends AppModel implements Auditable
             }
             // 头程上架完成标识产品非第一次上架，更新尺寸重量为最新输入
             foreach ($commodities as $commodityData) {
-                if ($commodity->firstEntry == Commodity::FIRST_ENTRY_YES) {
+                if ($commodity->first_entry == Commodity::FIRST_ENTRY_YES) {
                     $commodity = Commodity::find($commodityData['id']);
-                    $commodity->firstEntry = Commodity::FIRST_ENTRY_NO;
+                    $commodity->first_entry = Commodity::FIRST_ENTRY_NO;
                     $commodity->weight = $commodityData['weight'];
                     $commodity->width = $commodityData['width'];
                     $commodity->length = $commodityData['length'];

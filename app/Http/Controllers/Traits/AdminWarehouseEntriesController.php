@@ -317,7 +317,7 @@ trait AdminWarehouseEntriesController
     // 产品首次头程上架需重新填写尺寸重量，且尺寸重量信息必填
     public function validateFirstEntry($commodity, $commodityData)
     {
-        if ($commodity->firstEntry == Commodity::FIRST_ENTRY_YES) {
+        if ($commodity->first_entry == Commodity::FIRST_ENTRY_YES) {
             if (!isset($commodityData['weight']) || intval($commodityData['weight']) <= 0
                 || !isset($commodityData['length']) || intval($commodityData['length']) <= 0
                 || !isset($commodityData['height']) || intval($commodityData['height']) <= 0
