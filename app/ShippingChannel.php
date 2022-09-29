@@ -1166,6 +1166,9 @@ class ShippingChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
+        $dbConfig = Setting::get( Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        $dbConfig = $dbConfig ?: [];
+
         $panelConfig = [];
         if ($userId && $warehouseId) {
             $service = app('user_panel');
@@ -1173,7 +1176,7 @@ class ShippingChannel
             $panelConfig = collect($panelConfig)->filter()->all();
         }
 
-        return new ShippingChannel(array_merge($channelConfig, $panelConfig));
+        return new ShippingChannel(array_merge($channelConfig,$dbConfig, $panelConfig));
     }
 
     public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
@@ -1197,13 +1200,16 @@ class ShippingChannel
             $channelConfig = $rawConfig[$channelName];
             $channelConfig['key'] = $channelName;
 
+            $dbConfig = Setting::get( Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $channelName); #数据库里的配置
+            $dbConfig = $dbConfig ?: [];
+
             $panelConfig = [];
             if ($userId && $warehouseId) {
                 $panelConfig = $service->getVendorConfig($userId, $warehouseId, $channelName);
                 $panelConfig = collect($panelConfig)->filter()->all();
             }
 
-            $attributes = array_merge($channelConfig, $panelConfig);
+            $attributes = array_merge($channelConfig, $dbConfig, $panelConfig);
             $channels[] = new static($attributes);
         }
 
