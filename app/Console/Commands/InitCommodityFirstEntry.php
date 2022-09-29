@@ -15,7 +15,7 @@ class InitCommodityFirstEntry extends Command
      *
      * @var string
      */
-    protected $signature = 'init:commodity-firstEntry';
+    protected $signature = 'init:commodity-first_entry';
 
     /**
      * The console command description.
@@ -45,16 +45,16 @@ class InitCommodityFirstEntry extends Command
             ->select("commodities.id")
             ->leftJoin("warehouse_entry_box_items", "commodities.id", "=", "warehouse_entry_box_items.commodity_id")
             ->whereNotNull("warehouse_entry_box_items.commodity_id")
-            ->where("commodities.firstEntry", Commodity::FIRST_ENTRY_YES)
+            ->where("commodities.first_entry", Commodity::FIRST_ENTRY_YES)
             ->groupBy("commodities.id")
-            ->update(['commodities.firstEntry'=> Commodity::FIRST_ENTRY_NO]);
+            ->update(['commodities.first_entry'=> Commodity::FIRST_ENTRY_NO]);
 
         BulkCommodity::query()
             ->select("bulk_commodities.id")
             ->leftJoin("bulk_warehouse_entry_box_items", "bulk_commodities.id", "=", "bulk_warehouse_entry_box_items.commodity_id")
             ->whereNotNull("bulk_warehouse_entry_box_items.commodity_id")
-            ->where("bulk_commodities.firstEntry", Commodity::FIRST_ENTRY_YES)
+            ->where("bulk_commodities.first_entry", Commodity::FIRST_ENTRY_YES)
             ->groupBy("bulk_commodities.id")
-            ->update(['bulk_commodities.firstEntry'=> Commodity::FIRST_ENTRY_NO]);
+            ->update(['bulk_commodities.first_entry'=> Commodity::FIRST_ENTRY_NO]);
     }
 }
