@@ -876,6 +876,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
+            // 创建时跟踪号重复则弹框提醒
+            $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no',$boxData['tracking_no'])->first();
+            if($info){
+                throw new LogicException(__("exceptions.tracking-repeat", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
+
             if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
                 throw new LogicException(__("exceptions.label-required", [
                     'key' => 'Box' . ($index + 1)
