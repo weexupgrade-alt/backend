@@ -12,6 +12,7 @@ use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
+use App\Services\ExcelReader\BulkOutboundOrderFBAReader;
 use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
 use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
 use App\Services\ExcelReader\BulkOutboundOrderWayfairReader;
@@ -347,6 +348,8 @@ class OutboundOrdersController extends BaseController
                 $order->createWayfairOrderFromData($boxes, null, []);
             } else if ($order->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $order->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
                 $order->createHomedepotOrderFromData($deliveries);
+            }else if ($type == BulkOutboundOrder::TYPE_FBA) {
+                $orderReader = new BulkOutboundOrderFBAReader();
             } else {
                 $order->createOrderFromData($deliveries, $isTransport);
             }
