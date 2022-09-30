@@ -1120,28 +1120,6 @@ class ShippingChannel
     }
 
     /**
-     * confirm user has permission to use channel
-     * @param $orderType
-     * @param $userId
-     * @param $permissions
-     * @return bool
-     */
-    public function canUseChannel($userId, $warehouseId)
-    {
-        $channelKey = $this->getAttribute("key");
-
-        $service = app('user_panel');
-        $panelConfig = $service->getVendorConfig($userId, $warehouseId, $channelKey) ?: [];
-        if (empty($panelConfig)){ // 如果没有配置，就默认可以使用
-            return true;
-        }
-        if (isset($panelConfig['disabled'])) {
-            return !$panelConfig['disabled'];
-        }
-        return true;
-    }
-
-    /**
      * get shipping channel object from key
      *
      * @param $key
