@@ -803,12 +803,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException($this->shipping_channel_key . '已禁用，请核对');
         }
 
-        if (
-            !$shippingChannel->canUseChannel($this->order_type, $this->user_id)
-        ) {
-            throw new LogicException($this->shipping_channel_key . '渠道不可用 请选择其他渠道');
-        }
-
         // 无偏远地区价格表且命中偏远地区邮编
         if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
             throw new LogicException('邮编' . $this->getCustomPostalCode() . '不在服务区域内');

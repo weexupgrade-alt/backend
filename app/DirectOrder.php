@@ -31,14 +31,6 @@ class DirectOrder extends OutboundOrder implements Auditable
 
         $shippingChannel = $this->getShippingChannel();
 
-        if (
-            !$shippingChannel->canUseChannel($this->order_type, $this->user_id)
-        ) {
-            throw new LogicException(__('invalid-shipping-channel', [
-                'key' => $this->shipping_channel_key
-            ]));
-        }
-
         if ($shippingChannel->getAttribute('use_remote_zone') == 'true') {
             $codeList = config('shipping.remote_area_zone');
             $zipCode5 = substr($this->getCustomPostalCode(), 0, 5);
