@@ -32,6 +32,7 @@ class ShippingChannelsController extends Controller
     {
         $channel_file = ShippingChannel::get($key)->toArray(); #文件里的配置
         $db_config = Setting::get( Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        $db_config = $db_config ?: [];
         $channel_current = array_merge($channel_file, $db_config);
         return $this->response(compact('channel_file','channel_current','key'));
     }
