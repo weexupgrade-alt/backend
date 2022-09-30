@@ -72,7 +72,7 @@ class ScanOutboundOrder extends Command
                 throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
             }
 
-            if (!$order->getShippingChannel()->canUseChannel($order->user_id, $order->warehouse_id)) {
+            if ($order->getShippingChannel()->getAttribute('disabled') == 'true'){
                 throw new LogicException($order->shipping_channel_key . '渠道不可用 请选择其他渠道');
             }
 

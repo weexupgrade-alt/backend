@@ -137,7 +137,7 @@ class ShippingChannelsController extends BaseController
     private function filterCanUseChannels($channels, $warehouseId)
     {
         $channels = $channels->filter(function (ShippingChannel $channel) use ($warehouseId) {
-            return $channel->getAttribute('disabled') != 'true' && $channel->canUseChannel(\Auth::user()->id, $warehouseId);
+            return $channel->getAttribute('disabled') != 'true';
         });
 
         return $channels;
