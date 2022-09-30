@@ -215,8 +215,10 @@ class BulkWarehouseEntriesController extends BaseController
         }
 
         if ($name) {
-            $commodityQuery = $commodityQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%')->orderBy('id');
+            $commodityQuery = $commodityQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%');
         }
+
+        $commodityQuery = $commodityQuery->orderBy('id');
 
         if ($exportExcel) {
             $resources = $commodityQuery->get();
