@@ -32,10 +32,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
-        $tracking_no = $request->input('tracking_no');
-        if (!Helper::checkTrackingFormat($tracking_no)) {
-            throw new LogicException('tracking 格式不正确:'. $tracking_no);
-        }
+        $tracking_no = Helper::removeBlank($request->input('tracking_no'));
 
         $label = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf

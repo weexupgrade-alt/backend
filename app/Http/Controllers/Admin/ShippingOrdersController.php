@@ -45,10 +45,7 @@ class ShippingOrdersController extends BaseController
         }
 
         if ($request->input('updateType') == 'tracking') {
-            $order->tracking_no = $request->input('tracking_number');
-            if (! Helper::checkTrackingFormat($order->tracking_no)) {
-                return $this->response([], 'Tracking Number格式错误' . $order->tracking_no, 422);
-            }
+            $order->tracking_no = Helper::removeBlank($request->input('tracking_number'));
             $label = $request->input('label');
 
             if ($label && !starts_with($label, 'label-of-pdfs/')) {
