@@ -72,7 +72,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $channels = [
             static::TYPE_SHIPPING_CHANNEL_FEDEX,
             static::TYPE_SHIPPING_CHANNEL_UPS,
-            static::TYPE_SHIPPING_CHANNEL_CUSTOM,
         ];
 
         if ($hasTruck) {
@@ -154,7 +153,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
 
             foreach ($this->boxes as $index => $box) {
-                if (!$box->tracking_no) {
+                if (!$box->label_image_url) {
                     throw new LogicException(__("exceptions.tracking-required-for", [
                         'key' => 'Box' . ($index + 1)
                     ]));
