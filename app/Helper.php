@@ -495,6 +495,8 @@ class Helper
         if (preg_match('/^\d{1,34}$/', $string)) {
             if (strlen($string) <= 10 || strlen($string) == 12 || strlen($string) == 15 || strlen($string) == 22 || strlen($string) == 34) {
                 return true;
+            }else{
+                return false;
             }
         }
 

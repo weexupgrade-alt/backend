@@ -27,7 +27,12 @@ class JoinPayBankService
         $today = date('ymd');
         $namespace = 'joinpay' . $userId . $today;
         $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        # 获取汇率
+        $rateTimeBefore = microtime(true);
         $exchangeRate = ExchangeRate::getRate();
+        $rateTimeAfter = microtime(true);
+        Helper::writeLog('payment', '获取汇率耗时：' . ($rateTimeAfter - $rateTimeBefore) . '秒');
+
         if (!$exchangeRate) {
             throw new Exception("Cant get current rate.");
         }
