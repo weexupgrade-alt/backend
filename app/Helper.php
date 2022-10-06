@@ -463,6 +463,9 @@ class Helper
      */
     public static function removeBlank($str)
     {
+        if (!is_string($str) || empty($str)) {
+            return $str;
+        }
         return preg_replace('/\s+/', '', $str);
     }
 

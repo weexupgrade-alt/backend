@@ -40,9 +40,6 @@ class BulkOutboundOrderDeliveriesController extends Controller
                 ->where('bulk_outbound_orders.state', 'finished')
                 ->select("bulk_outbound_order_delivery_boxes.*")
                 ->get();
-            if (!Helper::checkTrackingFormat($tracking)) {
-                throw new LogicException('tracking 格式不正确: ' . $tracking);
-            }
             if ($tracking && $boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
             }
@@ -51,7 +48,7 @@ class BulkOutboundOrderDeliveriesController extends Controller
                 continue;
             }
 
-            $box->tracking_no = trim($tracking);
+            $box->tracking_no = Helper::removeBlank($tracking);
             $box->save();
         }
 
