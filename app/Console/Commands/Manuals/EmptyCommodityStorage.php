@@ -44,6 +44,24 @@ class EmptyCommodityStorage extends Command
         $userIds = [];
 
         try {
+            // 先检查sorting count，有不为0的就抛错
+            foreach ($userIds as $userId) {
+                $warehouseIds = Warehouse::columnList('id');
+                if ($this->option('warehouseid') != 0) {
+                    $warehouseIds = [$this->option('warehouseid')];
+                }
+                foreach ($warehouseIds as $warehouseId) {
+                    $commodities = \App\Commodity::where('user_id', $userId)->get();
+                    foreach ($commodities as $commodity) {
+                        $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
+                        if ($sortingCount > 0) {
+                            throw new \Exception('sorting count 大于0, 商品id='.$commodity->id. ' 仓库id='.$warehouseId. ' userId='.$userId);
+                        }
+                    }
+                }
+            }
+
+            // 执行
             foreach ($userIds as $userId) {
                 $warehouseIds = Warehouse::columnList('id');
                 if ($this->option('warehouseid') != 0) {

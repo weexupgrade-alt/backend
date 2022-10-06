@@ -254,7 +254,7 @@
                             return $forceShowStockOut;
                         },
                         'render' => function($item) use ($forceShowStockOut) {
-                            if($forceShowStockOut || ($item->stockOut() && !$item->hasSortingCount())) {
+                            if($forceShowStockOut || (false === $item->isStockSufficiency())) {
                                 return '<span class="label label-danger">'.trans('outbound-orders.out-of-stock').'</span>';
                             }else {
                                 return '<span class="label label-success">'.trans('outbound-orders.in-stock').'</span>';

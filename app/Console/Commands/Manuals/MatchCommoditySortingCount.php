@@ -68,7 +68,7 @@ class MatchCommoditySortingCount extends Command
                     ->join('outbound_orders', 'order_items.orderable_id', '=', 'outbound_orders.id')
                     ->whereNull('outbound_orders.deleted_at')
                     ->where('order_items.orderable_type', OutboundOrder::class)
-                    ->whereIn('outbound_orders.state', [OutboundOrder::STATE_SORTING, OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED])
+                    ->where('outbound_orders.stock_sufficiency', true)
                     ->where('outbound_orders.warehouse_id', $commodity->warehouse_id)
                     ->where('order_items.commodity_id', $commodity->commodity_id)
                     ->sum('order_items.count');

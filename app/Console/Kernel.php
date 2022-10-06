@@ -110,6 +110,14 @@ class Kernel extends ConsoleKernel
         CheckChargeResults::class,
         CalculateUserUncharged::class,
 
+        // 库存相关
+        Commands\Inventory\PollAndCheckOrderInventory::class,
+        Commands\Inventory\ScanOldSortingCount::class,
+        Commands\Inventory\ScanMountedVsSorting::class,
+        Commands\Inventory\UpdateOldSortingCount::class,
+        Commands\Inventory\AccountingOldWaitForSort::class,
+        Commands\Inventory\CompletOldCommodityWarehouses::class,
+
         // 用户相关
         SendVerifyEmail::class,
         Commands\User\ChangeContactInfo::class,
@@ -211,6 +219,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
+        // 轮询 锁库存中 的订单
+        $schedule->command('inventory:PollAndCheckOrderInventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
+
         // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
         $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
         $scheduleSkipEnd = Carbon::parse($scheduleRunTime)->ceilHour()->addSeconds(3900)->format('H:i'); // 18:05
@@ -227,7 +238,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));
 
         // 异步任务轮询更新
-        $schedule->command('backendTask:PollAndUpdateTasks')->everyFiveMinutes()->withoutOverlapping(15);
+        $schedule->command('backendTask:PollAndUpdateTasks')->everyFiveMinutes()->withoutOverlapping(30);
     }
 
     /**
