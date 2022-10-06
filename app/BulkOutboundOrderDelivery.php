@@ -196,6 +196,9 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     // 不符合自提渠道要求的条码
     public function unfitCustomChannelBarcodes()
     {
+        // 2022-09-30 不再限制要求换标
+        return [];
+
         // 转运订单不检查30天无法自提的限制
         $order = $this->current_order;
         if (!$order) {
