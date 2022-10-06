@@ -154,7 +154,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
 
             foreach ($this->boxes as $index => $box) {
-                if (!$box->tracking_no || !$box->label_image_url) {
+                if (!$box->tracking_no) {
                     throw new LogicException(__("exceptions.tracking-required-for", [
                         'key' => 'Box' . ($index + 1)
                     ]));
