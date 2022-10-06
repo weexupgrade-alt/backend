@@ -108,6 +108,7 @@ class OutboundOrderDeliveriesController extends BaseController
         $shippingChannelKey = $request->input('shipping_channel_key', null);
         $packingSlip = $request->input('packing_slip_url', null);
         $billOfLanding = $request->input('bill_of_landing', null);
+        $customChannel = $request->input('custom_channel', 0);
 
         $delivery = $this->findResource($id);
         $delivery->is_partnered = $isPartnered;
@@ -119,7 +120,7 @@ class OutboundOrderDeliveriesController extends BaseController
         if ($shippingChannelKey) {
             $delivery->shipping_channel_key = $shippingChannelKey;
             // 自提渠道重置已计算出的运费
-            if ($shippingChannelKey == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM) {
+            if ($customChannel == 1) {
                 $delivery->resetBaseShippingCharge();
             }
         }

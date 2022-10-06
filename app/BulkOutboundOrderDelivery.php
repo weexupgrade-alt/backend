@@ -20,7 +20,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     const TYPE_SHIPPING_CHANNEL_UPS = 'ups';
     const TYPE_SHIPPING_CHANNEL_FEDEX = 'fedex';
     const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
-    const TYPE_SHIPPING_CHANNEL_CUSTOM = 'custom_channel';
 
     protected $fillable = [
         'shipping_channel_key',
@@ -238,7 +237,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function isCustomChannel()
     {
-        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_CUSTOM;
+        return $this->custom_channel == 1;
     }
 
     public function isUPSChannel()
