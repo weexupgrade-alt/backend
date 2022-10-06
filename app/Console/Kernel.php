@@ -56,6 +56,8 @@ use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\CalculateUserUncharged;
+use App\Console\Commands\ClearBulkOutboundOrderBoxData;
+use App\Console\Commands\ConfirmBulkOutboundOrder;
 use App\Console\Commands\User\SendVerifyEmail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -189,6 +191,8 @@ class Kernel extends ConsoleKernel
 
         Commands\Fixtures\MismatchBox\DealVoidEntryBox::class,
         PublishMessage::class,
+        ClearBulkOutboundOrderBoxData::class,
+        ConfirmBulkOutboundOrder::class,
     ];
 
     /**
