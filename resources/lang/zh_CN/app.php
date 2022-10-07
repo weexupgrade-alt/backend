@@ -100,8 +100,7 @@ return [
     'wechat-pay' => '微信支付',
     'payment' => '支付方式',
     'charge-success' => '充值成功',
-
-    'operation' => '操作',
+    'select-bank' => '选择银行',
 
     /*
      * 地址信息相关

@@ -68,11 +68,11 @@ class BatchOutboundOrdersController extends BaseController
         $perPage     = $request->input('perPage',20);
         $page        = $request->input('page',1);
 
-        $sql = "select \"orderId\",a.id,user_id,shipping_channel_key from outbound_orders a
+        $sql = "select \"orderId\",a.id,user_id,stock_sufficiency,shipping_channel_key from outbound_orders a
 where deleted_at is null and a.warehouse_id= $warehouseId  and a.state= 'waiting_for_sort'";
 
         if($queryIsMultiOrder == 'true'){
-            $sql = "select \"orderId\",id,user_id,shipping_channel_key from outbound_orders
+            $sql = "select \"orderId\",id,user_id,stock_sufficiency,shipping_channel_key from outbound_orders
 where id in
 (
 	select orderable_id from order_items
@@ -97,6 +97,7 @@ where id in
             $sql = $sql . " and package_id=0";
         }
 
+        $sql = $sql . " order by stock_sufficiency desc ";
         $count = ($page - 1) * $perPage;
 
         $pageSql = $sql . "limit $perPage OFFSET $count";
@@ -115,28 +116,9 @@ where id in
 
         $orders = DB::select($pageSql);
         foreach ($orders as $order){
-            $orderItems = OrderItem::query()->where("orderable_id",$order->id)
-                ->where('orderable_type', "App\OutboundOrder")
-                ->get();
-
-            $order->sufficiency = true;
-            //计算仓库数量
-            foreach ($orderItems as $item){
-                $mountedCount = WarehousesStorageCommodity::query()->where("deleted_at",null)
-                    ->where('warehouse_id',$warehouseId)
-                    ->where('commodity_id',$item->commodity_id)
-                    ->sum('mounted_count');
-
-                $SortingCount = CommodityWarehouse::query()->where("deleted_at",null)
-                    ->where('commodity_id',$item->commodity_id)
-                    ->where('warehouse_id',$warehouseId)
-                    ->sum('sorting_count');
-
-                $left = $mountedCount - $SortingCount;
-                if($item->count > $left){
-                    $order->sufficiency = false;
-                    break;
-                }
+            $order->sufficiency = false;
+            if (true === $order->stock_sufficiency) {
+                $order->sufficiency = true;
             }
         }
         return $this->response(["data" => ["data" => $orders,"total" => $total]]);
@@ -192,9 +174,6 @@ where id in
                 if (is_null($warehouseId)) $warehouseId = $order->warehouse_id;
                 if ($warehouseId !== $order->warehouse->id) {
                     throw new LogicException('批次只能从同一个仓库的订单中来创建。' . $warehouseId . ' | ' . $order->warehouse->id);
-                }
-                if ($order->stockOut()) {
-                    throw new LogicException(__("exceptions.not-enough-inventory-for", ['key' => $order->orderId]));
                 }
                 $order->runEvent('sort');
             }

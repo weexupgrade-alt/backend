@@ -20,7 +20,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     const TYPE_SHIPPING_CHANNEL_UPS = 'ups';
     const TYPE_SHIPPING_CHANNEL_FEDEX = 'fedex';
     const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
-    const TYPE_SHIPPING_CHANNEL_CUSTOM = 'custom_channel';
 
     protected $fillable = [
         'shipping_channel_key',
@@ -73,7 +72,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $channels = [
             static::TYPE_SHIPPING_CHANNEL_FEDEX,
             static::TYPE_SHIPPING_CHANNEL_UPS,
-            static::TYPE_SHIPPING_CHANNEL_CUSTOM,
         ];
 
         if ($hasTruck) {
@@ -155,7 +153,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             }
 
             foreach ($this->boxes as $index => $box) {
-                if (!$box->tracking_no || !$box->label_image_url) {
+                if (!$box->label_image_url) {
                     throw new LogicException(__("exceptions.tracking-required-for", [
                         'key' => 'Box' . ($index + 1)
                     ]));
@@ -196,6 +194,9 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     // 不符合自提渠道要求的条码
     public function unfitCustomChannelBarcodes()
     {
+        // 2022-09-30 不再限制要求换标
+        return [];
+
         // 转运订单不检查30天无法自提的限制
         $order = $this->current_order;
         if (!$order) {
@@ -235,7 +236,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function isCustomChannel()
     {
-        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_CUSTOM;
+        return $this->custom_channel == 1;
     }
 
     public function isUPSChannel()

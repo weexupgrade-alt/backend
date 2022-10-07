@@ -753,6 +753,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $formData = $delivery['formData'];
 
         $channel = $formData['shipping_channel_key'];
+        $customChannel = $formData['custom_channel'];
+
         $addressData = isset($formData['ship_to']) ? $formData['ship_to'] : null;
         unset($formData['ship_to']);
         // 发货信息
@@ -783,13 +785,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM && !isset($boxData['tracking_no'])) {
+            if ($customChannel == 1 && !isset($boxData['tracking_no'])) {
                 throw new LogicException(__("exceptions.tracking-required-for", [
                     'key' => 'Box' . ($index + 1)
                 ]));
             }
 
-            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM && !isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
+            if ($customChannel == 1 && !isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
                 throw new LogicException(__("exceptions.label-required", [
                     'key' => 'Box' . ($index + 1)
                 ]));
@@ -817,7 +819,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
-            if ($channel == BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_CUSTOM) {
+            if ($customChannel == 1) {
                 $newBox->tracking_no = $boxData['tracking_no'];
                 $newBox->label_image_url = $boxData['label_image_url'];
             }
@@ -1145,68 +1147,70 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $largestPackage = current($packages);
 
-        foreach ($deliveries as $delivery) {
-            BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
-            BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
-            $items = $delivery->items;
-
-            foreach ($items as $item) {
-                //计算商品总体积
-                $row['commodity_id'] = $item->commodity->id;
-                $row['delivery_id'] = $delivery->id;
-                $row['count'] = $item->count;
-                $row['weight'] = (new WeightConverter($item->getWeightAttribute(), 'g'))->getWeightInUnit('lb');
-                $row['height'] = $item->height;
-                $row['width'] = $item->width;
-                $row['length'] = $item->length;
-                $row['volume'] = sprintf("%.2f", $row['length'] * $row['width'] * $row['height'] * $row['count']); //总体积
-
-                BulkOutboundOrderDeliveryTempItem::create($row);  // 建立临时分箱产品数据
-            }
-        }
-
-        $this->autoSubbox($packages, $deliveries, 'large');
-
         try {
-            foreach ($deliveries as $delivery) {
-                $boxes = BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->get();
+            \DB::transaction(function () use ($deliveries, $packages) {
+                foreach ($deliveries as $delivery) {
+                    BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
+                    BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
+                    $items = $delivery->items;
 
-                foreach ($boxes as $box) {
-                    $meta = json_decode($box->meta);
+                    foreach ($items as $item) {
+                        //计算商品总体积
+                        $row['commodity_id'] = $item->commodity->id;
+                        $row['delivery_id'] = $delivery->id;
+                        $row['count'] = $item->count;
+                        $row['weight'] = (new WeightConverter($item->getWeightAttribute(), 'g'))->getWeightInUnit('lb');
+                        $row['height'] = $item->height;
+                        $row['width'] = $item->width;
+                        $row['length'] = $item->length;
+                        $row['volume'] = sprintf("%.2f", $row['length'] * $row['width'] * $row['height'] * $row['count']); //总体积
 
-                    $weight = 0;
-                    foreach ($meta as $val) {
-                        $weight = $weight + $val->weight;
-                    }
-
-                    $package = PackingMaterial::find($box->packing_material_id);
-                    if ($package) {
-                        $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
-                        $packing_material_id = $package->id;
-                    } else {
-                        $packageWeight = $weight;
-                        $packing_material_id = null;
-                    }
-
-                    $deliverBox = BulkOutboundOrderDeliveryBox::create([
-                        'delivery_id' => $delivery->id,
-                        'packing_material_id' => $packing_material_id,
-                        'type' => 'box',
-                        'weight' => $packageWeight
-                    ]);
-
-                    foreach ($meta as $val) {
-                        $r['commodity_id'] = $val->commodity_id;
-                        $r['box_id'] = $deliverBox->id;
-                        $r['count'] = $val->count;
-
-                        BulkOutboundOrderDeliveryBoxItem::create($r);
+                        BulkOutboundOrderDeliveryTempItem::create($row);  // 建立临时分箱产品数据
                     }
                 }
 
-                BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
-                BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
-            }
+                $this->autoSubbox($packages, $deliveries, 'large');
+
+                foreach ($deliveries as $delivery) {
+                    $boxes = BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->get();
+
+                    foreach ($boxes as $box) {
+                        $meta = json_decode($box->meta);
+
+                        $weight = 0;
+                        foreach ($meta as $val) {
+                            $weight = $weight + $val->weight;
+                        }
+
+                        $package = PackingMaterial::find($box->packing_material_id);
+                        if ($package) {
+                            $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
+                            $packing_material_id = $package->id;
+                        } else {
+                            $packageWeight = $weight;
+                            $packing_material_id = null;
+                        }
+
+                        $deliverBox = BulkOutboundOrderDeliveryBox::create([
+                            'delivery_id' => $delivery->id,
+                            'packing_material_id' => $packing_material_id,
+                            'type' => 'box',
+                            'weight' => $packageWeight
+                        ]);
+
+                        foreach ($meta as $val) {
+                            $r['commodity_id'] = $val->commodity_id;
+                            $r['box_id'] = $deliverBox->id;
+                            $r['count'] = $val->count;
+
+                            BulkOutboundOrderDeliveryBoxItem::create($r);
+                        }
+                    }
+
+                    BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
+                    BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
+                }
+            });
         } catch (Exception $exception) {
             Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
 
@@ -1908,7 +1912,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
                     if (strlen($box->label_image_url) < 1) {
-                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Lable');
+                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Label');
                     }
                 }
             }

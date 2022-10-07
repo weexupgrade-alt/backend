@@ -17,6 +17,8 @@ class OrderAddress extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
 
+    private $sourceEncode = 'UTF-8,GBK,GB2312,BIG5,ISO-8859-1,SJIS';
+
     protected $fillable = [
         'country',
         'contact_name',
@@ -48,24 +50,28 @@ class OrderAddress extends Model implements Auditable
         return $fullState;
     }
 
-    public function getPhoneAttribute()
+    public function getPhoneAttribute($value)
     {
-        return trim($this->attributes['phone'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+        $value = trim($value, chr(0xC2) . chr(0xA0) . " \t\n\r");
+        return mb_convert_encoding($value, 'UTF-8', $this->sourceEncode);
     }
 
-    public function getStreet1Attribute()
+    public function getStreet1Attribute($value)
     {
-        return trim($this->attributes['street1'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+        $value = trim($value, chr(0xC2) . chr(0xA0) . " \t\n\r");
+        return mb_convert_encoding($value, 'UTF-8', $this->sourceEncode);
     }
 
-    public function getStreet2Attribute()
+    public function getStreet2Attribute($value)
     {
-        return trim($this->attributes['street2'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+        $value = trim($value, chr(0xC2) . chr(0xA0) . " \t\n\r");
+        return mb_convert_encoding($value, 'UTF-8', $this->sourceEncode);
     }
 
-    public function getStreet3Attribute()
+    public function getStreet3Attribute($value)
     {
-        return trim($this->attributes['street3'], chr(0xC2) . chr(0xA0) . " \t\n\r");
+        $value = trim($value, chr(0xC2) . chr(0xA0) . " \t\n\r");
+        return mb_convert_encoding($value, 'UTF-8', $this->sourceEncode);
     }
 
     // 清除nbsp、空格、制表符等各种空白字符
