@@ -58,7 +58,7 @@ class WarehouseManager
     }
 
     // 库存扣减
-    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $remark = null, $noException = false)
+    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $remark = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
@@ -85,22 +85,19 @@ class WarehouseManager
             $mountedTotalCount += $storageCommodity->mounted_count;
         }
 
+        $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
+        $availableCount = $mountedTotalCount - $sortingCount;
+
         // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数
         $remainCount = $mountedTotalCount - $needCount;
-
+        $remainAvailableCount = $availableCount - $needCount;
         // 库存不足
-        if ($remainCount < 0) {
+        if ($remainAvailableCount < 0 || $remainCount < 0) {
             MessageHelper::createInsufficientStorageMessage($commodity->user_id, $commodity->SKU);
-
-            if ($noException) {
-                return null;
-            } else {
-                throw new InventoryException('库存不足');
-            }
+            throw new InventoryException('剩余可用库存不足');
         }
-
         // 库存低于产品最低库存数
-        if ($remainCount < $commodity->lower_than) {
+        if ($remainAvailableCount < $commodity->lower_than || $remainCount < $commodity->lower_than) {
             MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than);
         }
 

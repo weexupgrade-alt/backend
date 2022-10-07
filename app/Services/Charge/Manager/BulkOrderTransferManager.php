@@ -42,7 +42,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         $charge = 0;
 
         foreach ($this->chargeable->deliveries as $delivery) {
-            if ($delivery->shipping_channel_key == 'custom_channel') {
+            if ($delivery->custom_channel == 1) {
                 $charge += 2 * $delivery->boxes->count();
             }
         }

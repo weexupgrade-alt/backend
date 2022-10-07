@@ -26,6 +26,7 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
 
     // 库存
     Route::get('warehouse-commodities', 'WarehouseCommoditiesController@index')->name('warehouse-commodities');
+    Route::get('warehouse-commodities/{id}/batch', 'WarehouseCommoditiesController@batch')->name('warehouse-commodities.batch');
 
     //订单
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
