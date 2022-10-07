@@ -1989,6 +1989,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
                     $delivery->getLabel();
                     $count++;
+                } else if ($delivery->isCustomChannel()) {
+                    $bool = $delivery->boxes->every(function ($value, $key) {
+                        return $value->tracking_no;
+                    });
+                    if ($bool) {
+                        $count++;
+                    }
                 }
             } catch (LogicException $exception) {
                 throw new LogicException(__("exceptions.delivery-error", [
