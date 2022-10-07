@@ -35,6 +35,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'shipment_type',
         'sub_box_type',
         'remark',
+        'custom_channel',
     ];
 
     protected $appends = [
