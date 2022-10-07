@@ -73,6 +73,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $channels = [
             static::TYPE_SHIPPING_CHANNEL_FEDEX,
             static::TYPE_SHIPPING_CHANNEL_UPS,
+            static::TYPE_SHIPPING_CHANNEL_TRUCK
         ];
 
         if ($hasTruck) {
