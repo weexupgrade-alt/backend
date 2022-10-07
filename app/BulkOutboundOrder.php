@@ -1932,11 +1932,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
-                if ($delivery->isUPSChannel() || $delivery->isFedExChannel()) {
+                if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
                     $delivery->getLabel();
                     $count++;
-                }
-                if ($delivery->isCustomChannel()) {
+                } else if ($delivery->isCustomChannel()) {
                     $bool = $delivery->boxes->every(function ($value, $key) {
                         return $value->tracking_no;
                     });
