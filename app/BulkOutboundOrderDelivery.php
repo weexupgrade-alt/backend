@@ -149,14 +149,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             if ($this->packing_slip_url) {
                 return;
             }
-
-            foreach ($this->boxes as $index => $box) {
-                if (!$box->label_image_url) {
-                    throw new LogicException(__("exceptions.tracking-required-for", [
-                        'key' => 'Box' . ($index + 1)
-                    ]));
-                }
-            }
         }
     }
 
