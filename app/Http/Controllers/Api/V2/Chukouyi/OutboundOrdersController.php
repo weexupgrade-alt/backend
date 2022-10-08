@@ -40,9 +40,6 @@ class OutboundOrdersController extends ApiController
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }
 
-        if (!$shippingChannel->canUseChannel("outbound_order", \Auth::user()->id)) {
-            throw new LogicException($shipment['Rule'] . '渠道不可用 请选择其他渠道');
-        }
 
         $orderData['shipping_channel_key'] = $shipment['Rule'];
 
