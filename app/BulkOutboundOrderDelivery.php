@@ -35,6 +35,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         'shipment_type',
         'sub_box_type',
         'remark',
+        'custom_channel',
     ];
 
     protected $appends = [
@@ -67,16 +68,13 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
     }
 
-    public static function supportShippingChannels($hasTruck = false)
+    public static function supportShippingChannels()
     {
         $channels = [
             static::TYPE_SHIPPING_CHANNEL_FEDEX,
             static::TYPE_SHIPPING_CHANNEL_UPS,
+            static::TYPE_SHIPPING_CHANNEL_TRUCK
         ];
-
-        if ($hasTruck) {
-            $channels[] = static::TYPE_SHIPPING_CHANNEL_TRUCK;
-        }
 
         return $channels;
     }
@@ -150,14 +148,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             // 有箱唛，不检查tracking和label
             if ($this->packing_slip_url) {
                 return;
-            }
-
-            foreach ($this->boxes as $index => $box) {
-                if (!$box->label_image_url) {
-                    throw new LogicException(__("exceptions.tracking-required-for", [
-                        'key' => 'Box' . ($index + 1)
-                    ]));
-                }
             }
         }
     }
