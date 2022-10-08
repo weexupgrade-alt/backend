@@ -351,8 +351,6 @@ class OutboundOrdersController extends BaseController
                 $order->createCustomerLabelOrderFromData($boxes, null, []);
             } else if ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 $order->createBillToThirdOrderFromData($deliveries);
-            } else if ($type == BulkOutboundOrder::TYPE_TRANSFER) {
-                $orderReader = new BulkOutboundOrderFBAReader();
             } else {
                 $order->createOrderFromData($deliveries, $isTransport);
             }
