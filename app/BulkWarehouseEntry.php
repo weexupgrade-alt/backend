@@ -218,7 +218,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $itemMap[$boxItem['id']] = $boxItem;
         }
 
-        BulkWarehouseEntryBoxItem::whereIn('id', $boxIds)->chunk(500, function ($items) use ($itemMap, $boxMap, $totalCount) {
+        BulkWarehouseEntryBoxItem::whereIn('id', $boxIds)->chunk(500, function ($items) use ($itemMap, &$boxMap, &$totalCount) {
             foreach ($items as $item) {
                 $boxItem = $itemMap[$item->id];
                 if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
