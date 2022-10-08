@@ -4,8 +4,7 @@
     @component('components.box')
         <div class="ant-card" style="height: 100%;">
             <div class="ant-card-body" style="padding: 0px;">
-                <form action="{{ route('home.online-charge.create', ['token' => request()->input('token')]) }}"
-                      method="POST" id="charge-form" class="ant-form ant-form-horizontal ant-form-hide-required-mark">
+                <form action="{{ route('home.online-charge.create', ['token' => request()->input('token')]) }}" method="POST" id="charge-form" class="ant-form ant-form-horizontal ant-form-hide-required-mark">
                     {{ csrf_field() }}
 
                     <div class="ant-row ant-form-item" style="margin-top: 20px;">
@@ -42,25 +41,12 @@
                         ],
                     ])
 
-                    <div class="bank_div ant-tag-hidden">
-                        @include('components.form-item', [
-                        'name' => 'bank',
-                        'id' => 'bank',
-                        'field' => __('app.select-bank'),
-                        # 读取 config('payment.joinpay.bank_list') 配置
-                        'collections' => config('payments.joinpay.bank_list')
-                    ])
-                    </div>
-
-
                     <div class="ant-row ant-form-item">
-                        <div
-                            class="ant-col ant-form-item-control-wrapper ant-col-xs-24 ant-col-xs-offset-0 ant-col-sm-10 ant-col-sm-offset-7">
+                        <div class="ant-col ant-form-item-control-wrapper ant-col-xs-24 ant-col-xs-offset-0 ant-col-sm-10 ant-col-sm-offset-7">
                             <div class="ant-form-item-control">
                                 <div class="ant-form-item-children">
                                     <span id="pay-result" data-result="" style="display:none;"></span>
-                                    <button type="button" id="charge-submit"
-                                            class="ant-btn ant-btn-primary ant-btn-two-chinese-chars">
+                                    <button type="button" id="charge-submit" class="ant-btn ant-btn-primary ant-btn-two-chinese-chars">
                                         <span>{{ __('app.submit') }}</span>
                                     </button>
                                 </div>
@@ -78,19 +64,13 @@
         $(function () {
             $('input[name=payment]').change(function () {
                 var target = $('#amount .help-block');
-                // 如果选择的是网银支付，显示银行选择框
-                if ($(this).val() === 'joinpay-union') {
-                    $('.bank_div').removeClass('ant-tag-hidden');
-                } else {
-                    $('.bank_div').addClass('ant-tag-hidden');
-                }
                 if (this.value === 'paypal') {
                     target.show();
                 } else {
                     target.hide();
                 }
             });
-            $('#charge-submit').click(function () {
+            $('#charge-submit').click(function() {
                 var payment = $("input[name=payment]:checked").val();
                 var amount = $("input[name=amount]").val();
 
@@ -117,7 +97,7 @@
                                 }
                             })
                         },
-                        error: function (error) {
+                        error: function(error) {
                             bootbox.alert(error.responseJSON.message);
                         }
                     });
@@ -126,7 +106,7 @@
 
                 $('#charge-form').submit();
             });
-            var timeoutId = setInterval(function () {
+            var timeoutId = setInterval(function(){
                 var orderid = $('#pay-result').data("result");
                 if (!orderid) {
                     return;

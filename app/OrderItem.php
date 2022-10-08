@@ -49,9 +49,7 @@ class OrderItem extends Model implements Auditable
     {
         $order = $this->orderable;
 
-        if ($order && ($order->isState(OutboundOrder::STATE_SORTING) ||
-            $order->isState(OutboundOrder::STATE_SORTED) ||
-            $order->isState(OutboundOrder::STATE_UNCHARGED))) {
+        if ($order && true === $order->isStockSufficiency()) {
             $orderSortingCount = $this->count;
         } else {
             $orderSortingCount = 0;
@@ -94,12 +92,6 @@ class OrderItem extends Model implements Auditable
         }
 
         return false;
-    }
-
-    // 库存缺少
-    public function insufficiency()
-    {
-        return !$this->isSufficiency();
     }
 
     public function getInventoryManager($type)

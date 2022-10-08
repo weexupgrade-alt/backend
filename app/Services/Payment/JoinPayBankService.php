@@ -27,7 +27,12 @@ class JoinPayBankService
         $today = date('ymd');
         $namespace = 'joinpay' . $userId . $today;
         $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        # 获取汇率
+        $rateTimeBefore = microtime(true);
         $exchangeRate = ExchangeRate::getRate();
+        $rateTimeAfter = microtime(true);
+        Helper::writeLog('payment', '获取汇率耗时：' . ($rateTimeAfter - $rateTimeBefore) . '秒');
+
         if (!$exchangeRate) {
             throw new Exception("Cant get current rate.");
         }
@@ -40,15 +45,12 @@ class JoinPayBankService
         # amount 必须有两位小数
         $amount = number_format($amount, 2, '.', '');
 
-        # 时区一定要设置为北京时间
-        ini_set('date.timezone','Asia/Shanghai');
-        $data["mch_req_time"] = date('Y-m-d H:i:s');
         $data = [
             'mch_order_no' => $today . $userId . $id,
-            "mch_req_time" => date('Y-m-d H:i:s'),
+            "mch_req_time" => now('Asia/Shanghai')->format("Y-m-d H:i:s"), # 时区一定要设置为北京时间
             "order_amount" => $amount,
             "callback_url" => route('home.online-charge.joinpay-callback-bank'),
-            "page_url" => route('home.user-statements.index'),
+            "page_url" => Helper::frontendUrl() . "/home/user-statements",
             "pay_way_code" => $bank,
             'callback_param' => json_encode([
                 'user_id' => $userId,
@@ -57,16 +59,14 @@ class JoinPayBankService
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
 
-        \Log::info('----> joinpay request' . json_encode($data));
+        Helper::writeLog('payment', 'joinpay-request-bank-params: ' . json_encode($data));
 
         $request = new Request();
         $request->setMethod("netPay.prePay");
         $request->setVersion("1.0");
         $request->setMchNo(config('payments.joinpay.MERCHANT_NO'));
         $request->setSignType("2");
-        # 32位随机字符串
-
-        $request->setRandStr(Str::random(32));
+        $request->setRandStr(Str::random(32)); # 32位随机字符串
         $request->setData($data);
         $request->setSecKey("");//rsa有效
 
@@ -78,8 +78,7 @@ class JoinPayBankService
         $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
         $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
         $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
-        $html = RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey,true);
-        return $html;
+        return RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey,true);
     }
 
 
@@ -92,10 +91,10 @@ class JoinPayBankService
         $sortedString = SignUtil::getSortedStringByArr($data);
 
         $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
-        \Log::info('----> joinpay callback: 签名校验' . ($verify ? '成功' : '失败'));
+        Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' .  ($verify ? '成功' : '失败'));
 
         if (!$verify){
-            //todo: 发送飞书消息
+            NotifyServer::sendError('joinpay callback sign verify error' . json_encode($data));
             return 'error';
         }
         if (!is_array($data['data'])) {
@@ -122,19 +121,31 @@ class JoinPayBankService
                         'meta' => $data
                     ]);
 
+                    $bank_code = $data['data']['bank_code'] . '_' . $data['data']['product_type'];
+                    $bank_name = self::get_bank_name($bank_code);
+
                     $order->save();
-                    $order->pay();
+                    $order->pay("joinpay: 网银支付，银行：{$bank_name}，订单号：{$orderNumber}");
                 }
             });
-            return 'success';
         } catch (Exception $e) {
             $message = $e->getMessage();
             \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
             NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message);
             return 'error';
         }
-
-
+        return 'success';
     }
 
+    private static function get_bank_name($bank_code){
+        $name = "未知银行";
+        // 去配置文件中找对应的银行名称
+        $bank_list = config('payments.joinpay.bank_list');
+        foreach ($bank_list as $bank){
+            if ($bank[0] == $bank_code){
+                return $bank[1];
+            }
+        }
+        return $name;
+    }
 }

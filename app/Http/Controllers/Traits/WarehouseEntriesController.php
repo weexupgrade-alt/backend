@@ -92,7 +92,7 @@ trait WarehouseEntriesController
     public function index(Request $request)
     {
         $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
-        $resourcesQuery = $this->dealCommonQueries($request);
+        $resourcesQuery = $this->dealCommonQueries($request)->with('items');
 
         $countQuery = clone $resourcesQuery;
 
@@ -538,7 +538,7 @@ trait WarehouseEntriesController
 
     public function entryDetail($id)
     {
-        $res   = WarehouseEntry::find($id);
+        $res   = WarehouseEntry::find($id)->with('items');
         $data = [];
 
         if (isset($res->items)) {

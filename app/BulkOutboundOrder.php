@@ -56,34 +56,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         'show_state',
     ];
 
-    const SOURCE_FBA = 'fba';
-    const SOURCE_WAYFAIR = 'wayfair';
-    const SOURCE_HOMEDEPOT = 'homedepot';
-    const SOURCE_OVERSTOCK = 'overstock';
-    const SOURCE_OTHER = 'other';
-    const SOURCE_VC = 'vc';
-
-    const TYPE_TRANSFER = 'transfer';               // 批量中转
-    const TYPE_CUSTOMER_LABEL = 'customer_label';   // 三方面单（上传）
-    const TYPE_BILL_TO_THIRD = 'bill_to_third';     // 三方面单（直连）
-    const TYPE_VC = 'vc';                           // VC
-
-    protected static $typeSourceMap = [
-        self::TYPE_TRANSFER => [
-            self::SOURCE_FBA,
-            self::SOURCE_OTHER,
-        ],
-        self::TYPE_CUSTOMER_LABEL => [
-            self::SOURCE_WAYFAIR,
-        ],
-        self::TYPE_BILL_TO_THIRD => [
-            self::SOURCE_HOMEDEPOT,
-            self::SOURCE_OVERSTOCK,
-        ],
-        self::TYPE_VC => [
-            self::SOURCE_VC,
-        ],
-    ];
+    const TYPE_VE = 've';
+    const TYPE_VC = 'vc';
+    const TYPE_FBA = 'fba';
+    const TYPE_WAYFAIR = 'wayfair';
+    const TYPE_HOMEDEPOT = 'homedepot';
+    const TYPE_OVERSTOCK = 'overstock';
+    const TYPE_OTHER = 'other';
 
     const STATE_DRAFT = 'draft';
     const STATE_WAITING_FOR_SUB_BOX = 'waiting_for_sub_box';
@@ -120,22 +99,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function typesForScan()
     {
         return [
-            static::TYPE_CUSTOMER_LABEL,
-            static::TYPE_BILL_TO_THIRD,
+            //static::TYPE_WAYFAIR,
+            //static::TYPE_HOMEDEPOT,
+            //static::TYPE_OVERSTOCK,
         ];
-    }
-
-    public static function sourceToType(string $source)
-    {
-        $type = null;
-        foreach (static::$typeSourceMap as $t => $v) {
-            if (in_array($source, $v)) {
-                $type = $t;
-                break;
-            }
-        }
-        if (is_null($type)) throw new \Exception('no such source defined int type map: '.$source);
-        return $type;
     }
 
     public function __construct(array $attributes = [])
@@ -237,7 +204,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'to' => static::STATE_WAITING_FOR_TRACKING,
                 'before' => function () {
-                    $this->checkForcePackingSlip();
                     $this->calcBaseShippingCharge();
                 },
                 'after' => function () {
@@ -440,14 +406,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canMarkBarcodes()
     {
         return in_array($this->type, [
-            static::TYPE_CUSTOMER_LABEL,
-            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
         ]);
     }
 
     public function canGetLabel()
     {
-        return $this->type != static::TYPE_CUSTOMER_LABEL;
+        return $this->type != static::TYPE_WAYFAIR;
     }
 
     public function canTransport()
@@ -469,36 +436,43 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function batchPrintStates()
     {
         return [
-            static::TYPE_CUSTOMER_LABEL,
-            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
         ];
     }
 
     public static function confirmToShipStates()
     {
         return [
-            static::TYPE_CUSTOMER_LABEL,
-            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_VE,
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
         ];
     }
 
     public static function supportOrderTypes()
     {
         return [
-            static::TYPE_TRANSFER,
-            static::TYPE_CUSTOMER_LABEL,
-            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_FBA,
             static::TYPE_VC,
+            static::TYPE_WAYFAIR,
+            static::TYPE_HOMEDEPOT,
+            static::TYPE_OVERSTOCK,
+            static::TYPE_OTHER
         ];
     }
 
     public static function types()
     {
         return [
-            ['type' => static::TYPE_TRANSFER, 'name' => '中转'],
-            ['type' => static::TYPE_CUSTOMER_LABEL, 'name' => '客户自传'],
-            ['type' => static::TYPE_BILL_TO_THIRD, 'name' => '第三方打单'],
             ['type' => static::TYPE_VC, 'name' => 'VC'],
+            ['type' => static::TYPE_FBA, 'name' => 'FBA'],
+            ['type' => static::TYPE_WAYFAIR, 'name' => 'Wayfair'],
+            ['type' => static::TYPE_HOMEDEPOT, 'name' => 'Homedepot'],
+            ['type' => static::TYPE_OVERSTOCK, 'name' => 'Overstock'],
+            ['type' => static::TYPE_OTHER, 'name' => '其它']
         ];
     }
 
@@ -675,7 +649,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         foreach ($this->deliveries as $delivery) {
             if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                if ($this->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                if ($this->type == BulkOutboundOrder::TYPE_HOMEDEPOT || $this->type == BulkOutboundOrder::TYPE_OVERSTOCK) {
                     if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
                         throw new LogicException('bill third party account required.');
                     }
@@ -766,7 +740,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function createBillToThirdOrderFromData($deliveries)
+    public function createHomedepotOrderFromData($deliveries)
     {
         if (count($deliveries) > 1) {
             throw new LogicException('One delivery required.');
@@ -866,7 +840,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function createCustomerLabelOrderFromData($boxes, $packingSlipB64 = null, $deliveryData = [])
+    public function createWayfairOrderFromData($boxes, $packingSlipB64 = null, $deliveryData = [])
     {
         if (count($boxes) > 1) throw new LogicException('该订单类型只能创建一个箱子。');
         // 发货信息
@@ -1177,68 +1151,70 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $largestPackage = current($packages);
 
-        foreach ($deliveries as $delivery) {
-            BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
-            BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
-            $items = $delivery->items;
-
-            foreach ($items as $item) {
-                //计算商品总体积
-                $row['commodity_id'] = $item->commodity->id;
-                $row['delivery_id'] = $delivery->id;
-                $row['count'] = $item->count;
-                $row['weight'] = (new WeightConverter($item->getWeightAttribute(), 'g'))->getWeightInUnit('lb');
-                $row['height'] = $item->height;
-                $row['width'] = $item->width;
-                $row['length'] = $item->length;
-                $row['volume'] = sprintf("%.2f", $row['length'] * $row['width'] * $row['height'] * $row['count']); //总体积
-
-                BulkOutboundOrderDeliveryTempItem::create($row);  // 建立临时分箱产品数据
-            }
-        }
-
-        $this->autoSubbox($packages, $deliveries, 'large');
-
         try {
-            foreach ($deliveries as $delivery) {
-                $boxes = BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->get();
+            \DB::transaction(function () use ($deliveries, $packages) {
+                foreach ($deliveries as $delivery) {
+                    BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
+                    BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
+                    $items = $delivery->items;
 
-                foreach ($boxes as $box) {
-                    $meta = json_decode($box->meta);
+                    foreach ($items as $item) {
+                        //计算商品总体积
+                        $row['commodity_id'] = $item->commodity->id;
+                        $row['delivery_id'] = $delivery->id;
+                        $row['count'] = $item->count;
+                        $row['weight'] = (new WeightConverter($item->getWeightAttribute(), 'g'))->getWeightInUnit('lb');
+                        $row['height'] = $item->height;
+                        $row['width'] = $item->width;
+                        $row['length'] = $item->length;
+                        $row['volume'] = sprintf("%.2f", $row['length'] * $row['width'] * $row['height'] * $row['count']); //总体积
 
-                    $weight = 0;
-                    foreach ($meta as $val) {
-                        $weight = $weight + $val->weight;
-                    }
-
-                    $package = PackingMaterial::find($box->packing_material_id);
-                    if ($package) {
-                        $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
-                        $packing_material_id = $package->id;
-                    } else {
-                        $packageWeight = $weight;
-                        $packing_material_id = null;
-                    }
-
-                    $deliverBox = BulkOutboundOrderDeliveryBox::create([
-                        'delivery_id' => $delivery->id,
-                        'packing_material_id' => $packing_material_id,
-                        'type' => 'box',
-                        'weight' => $packageWeight
-                    ]);
-
-                    foreach ($meta as $val) {
-                        $r['commodity_id'] = $val->commodity_id;
-                        $r['box_id'] = $deliverBox->id;
-                        $r['count'] = $val->count;
-
-                        BulkOutboundOrderDeliveryBoxItem::create($r);
+                        BulkOutboundOrderDeliveryTempItem::create($row);  // 建立临时分箱产品数据
                     }
                 }
 
-                BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
-                BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
-            }
+                $this->autoSubbox($packages, $deliveries, 'large');
+
+                foreach ($deliveries as $delivery) {
+                    $boxes = BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->get();
+
+                    foreach ($boxes as $box) {
+                        $meta = json_decode($box->meta);
+
+                        $weight = 0;
+                        foreach ($meta as $val) {
+                            $weight = $weight + $val->weight;
+                        }
+
+                        $package = PackingMaterial::find($box->packing_material_id);
+                        if ($package) {
+                            $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
+                            $packing_material_id = $package->id;
+                        } else {
+                            $packageWeight = $weight;
+                            $packing_material_id = null;
+                        }
+
+                        $deliverBox = BulkOutboundOrderDeliveryBox::create([
+                            'delivery_id' => $delivery->id,
+                            'packing_material_id' => $packing_material_id,
+                            'type' => 'box',
+                            'weight' => $packageWeight
+                        ]);
+
+                        foreach ($meta as $val) {
+                            $r['commodity_id'] = $val->commodity_id;
+                            $r['box_id'] = $deliverBox->id;
+                            $r['count'] = $val->count;
+
+                            BulkOutboundOrderDeliveryBoxItem::create($r);
+                        }
+                    }
+
+                    BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
+                    BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
+                }
+            });
         } catch (Exception $exception) {
             Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
 
@@ -1767,8 +1743,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         }
 
-        //因 20220908 backend-app#248 注释掉
-        /*if ($this->source == static::SOURCE_WAYFAIR) {
+        if ($this->type == static::TYPE_WAYFAIR) {
             $accessData = config('services.wayfair');
 
             if (!isset($accessData[$this->user_id])) {
@@ -1784,7 +1759,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             Helper::WriteLog('zipto_sales', "[Wayfair] " . json_encode($accessData) . " send notification");
             $wayfairService = new WayfairService($accessData[$this->user_id]['client_id'], $accessData[$this->user_id]['client_secret']);
             $wayfairService->sendShipNotification(json_decode($this->sales_order_meta, true));
-        }*/
+        }
     }
 
     //保存价格表
@@ -1823,10 +1798,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     protected function chargeItemsMap()
     {
         return [
-            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
             static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
+            static::TYPE_FBA => new Services\Charge\Manager\BulkFBAOrderManager($this),
+            static::TYPE_WAYFAIR => new Services\Charge\Manager\BulkWayfairOrderManager($this),
+            static::TYPE_HOMEDEPOT => new Services\Charge\Manager\BulkHomedepotOrderManager($this),
+            static::TYPE_OVERSTOCK => new Services\Charge\Manager\BulkOverstockOrderManager($this),
+            static::TYPE_VE => new Services\Charge\Manager\BulkVEOrderManager($this),
+            static::TYPE_OTHER => new Services\Charge\Manager\BulkOtherOrderManager($this),
         ];
     }
 
@@ -1908,28 +1886,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
     }
 
-    public function checkForcePackingSlip()
-    {
-        if (static::TYPE_VC === $this->type) {
-            $errors = [];
-            foreach ($this->deliveries as $index => $delivery) {
-                if (strlen($delivery->packing_slip_url) < 1) {
-                    //$errors[] = '发货信息' . ($index + 1);
-                    $errors[] = '发货信息' . ($index + 1) . '未上传箱唛';
-                }
-            }
-            if (!empty($errors)) {
-                /*$msg = '以下箱唛未上传: ';
-                foreach ($errors as $e) {
-                    $msg .= $e.', ';
-                }
-                $msg = rtrim(rtrim($msg), ',');*/
-                $msg = join('; ', $errors);
-                throw new LogicException($msg);
-            }
-        }
-    }
-
     public static function calcOrderId($user_id)
     {
         $today = date('ymd');
@@ -1960,7 +1916,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
                     if (strlen($box->label_image_url) < 1) {
-                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Lable');
+                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Label');
                     }
                 }
             }
@@ -1979,6 +1935,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
                     $delivery->getLabel();
                     $count++;
+                } else if ($delivery->isCustomChannel()) {
+                    $bool = $delivery->boxes->every(function ($value, $key) {
+                        return $value->tracking_no;
+                    });
+                    if ($bool) {
+                        $count++;
+                    }
                 }
             } catch (LogicException $exception) {
                 throw new LogicException(__("exceptions.delivery-error", [
