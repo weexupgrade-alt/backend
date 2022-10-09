@@ -511,7 +511,7 @@ class OutboundOrdersController extends BaseController
             });
         $query->setEagerLoads([]);
         if ($onlyCount) {
-            return $this->response($query->count());
+            return $this->response(['total'=>$query->count()]);
         }
 
         $orders = $query->orderBy('created_at', 'desc')
