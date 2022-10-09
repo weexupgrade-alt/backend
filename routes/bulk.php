@@ -37,6 +37,7 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::get('outbound-orders/{id}/remark-edit', 'OutboundOrdersController@remarkEdit')->name('outbound-orders.remark-edit');
     Route::patch('outbound-orders/{id}/remark-save', 'OutboundOrdersController@remarkSave')->name('outbound-orders.remark-save');
     Route::get('outbound-orders/{id}/upload-packing-slip', 'OutboundOrdersController@uploadPackingSlip')->name('outbound-orders.upload-packing-slip');
+    Route::get('outbound-orders/lack-label-orders', 'OutboundOrdersController@lackLabelOrders')->name('outbound-orders.lack-label-orders');
     Route::resource('outbound-orders', 'OutboundOrdersController');
 
     Route::get('outbound-orders/{id}/export-sub-boxes', 'OutboundOrdersController@exportSubBoxes')->name('outbound-orders.export-sub-boxes');

@@ -495,4 +495,42 @@ class OutboundOrdersController extends BaseController
 
         return (new BulkOutboundOrderBoxWriter($data, $order->orderId . '分箱结果.csv'))->download();
     }
+
+    public function lackLabelOrders(Request $request) {
+        $onlyCount = 1 == $request->input('onlyCount') ? true : false;
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $user = \Auth::user();
+        $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
+
+        $query = BulkOutboundOrder::query()
+            ->where('user_id', $user->id)
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('type', $orderTypes)
+            ->whereHas('boxes', function ($boxQuery) {
+                $boxQuery->whereNull('label_image_url');
+            });
+        $query->setEagerLoads([]);
+        if ($onlyCount) {
+            return $this->response($query->count());
+        }
+
+        $orders = $query->orderBy('created_at', 'desc')
+            ->paginate(request('perPage', 50));
+        if ($orders->isNotEmpty()) {
+            $hiddenAttribute = [
+                'transport_meta', //有些order在这里有大量数据
+                'price_table',
+                'state_table',
+                'addtion_price_table',
+                'actions',
+            ];
+            $orders->makeHidden($hiddenAttribute);
+        }
+        foreach($orders as $order) {
+            $order->makeCachedTrackings();
+            $order->trackings = rtrim($order->cached_trackings, '; ');
+        }
+
+        return $this->response($orders);
+    }
 }
