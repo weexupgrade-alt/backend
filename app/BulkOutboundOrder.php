@@ -237,6 +237,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'to' => static::STATE_WAITING_FOR_TRACKING,
                 'before' => function () {
+                    $this->checkForcePackingSlip();
                     // 自提订单不计算运费
                     $delivery = $this->deliveries()->first();
                     if ($delivery && $delivery->custom_channel) {
