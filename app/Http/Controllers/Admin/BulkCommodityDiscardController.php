@@ -15,20 +15,42 @@ use Illuminate\Support\Facades\Log;
 
 class BulkCommodityDiscardController extends BaseController
 {
+    public function index(Request $request)
+    {
+        $this->validate($request, [
+            'state' => 'integer'
+        ]);
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $query = BulkCommodityDiscard::query()->where('warehouse_id', $warehouseId)
+            ->where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM);
+
+        if ($request->has('state')) {
+            $query->where('state', $request->has('state'));
+        }
+
+        $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
+
+        return $this->response($records);
+    }
+
+    // 作废
     public function cancel(Request $request, $id)
     {
         $commodityDiscard = BulkCommodityDiscard::find($id);
-        if ($commodityDiscard->state != BulkCommodityDiscard::STATE_CONFIRM) {
+        if (empty($commodityDiscard) || $commodityDiscard->state == BulkCommodityDiscard::STATE_FINISHED) {
             return $this->response([], '当前状态不能作废', 400);
         }
+        $commodityDiscard->delete();
 
+        return $this->response();
     }
 
-    public function discard(Request $request, $id)
+    // 完成，执行弃置操作
+    public function finish(Request $request, $id)
     {
         $commodityDiscard = BulkCommodityDiscard::find($id);
-        if ($commodityDiscard->state != BulkCommodityDiscard::STATE_CONFIRM) {
-            return $this->response([], '订单确认', 400);
+        if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_CONFIRM) {
+            return $this->response([], '当前订单状态无法确认完成', 400);
         }
         $count = $commodityDiscard->count;
         $warehouseId = $commodityDiscard->warehouse_id;

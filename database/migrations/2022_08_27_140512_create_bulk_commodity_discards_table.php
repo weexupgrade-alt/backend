@@ -20,7 +20,7 @@ class CreateBulkCommodityDiscardsTable extends Migration
             $table->integer('warehouse_id')->comment('仓库ID');
             $table->integer('count')->comment('弃置数量');
             $table->integer('state')->default(0)->comment('状态,0-草稿, 1-确认, 2-完成, 3-作废');
-            $table->integer('remark')->default('')->comment('备注');
+            $table->string('remark')->default('')->comment('备注');
             $table->softDeletes();
             $table->timestamps();
         });
