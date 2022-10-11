@@ -425,7 +425,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('bulk-commodities/discard/records', 'BulkCommoditiesController@discardRecords')->name('admin.bulk-commodities.discard-records');
 
     Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
-    Route::post('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
+    Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
     Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
 
     Route::get('return-plan-entries/box/{id}', 'ReturnPlanEntriesController@showBox')->name('admin.return-plan-entries.show-box');

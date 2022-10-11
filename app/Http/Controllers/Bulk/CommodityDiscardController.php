@@ -49,7 +49,7 @@ class CommodityDiscardController extends BaseController
         ]);
         $commodityDiscard = BulkCommodityDiscard::find($id);
         if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != Auth::user()->id) {
-            return $this->response([], '当前状态不能确认', 400);
+            return $this->response([], '当前状态不能修改', 400);
         }
         $commodityDiscard->count = $request->input('count');
         $commodityDiscard->save();
@@ -61,10 +61,10 @@ class CommodityDiscardController extends BaseController
     public function create(Request $request)
     {
         $this->validate($request, [
-            'commodity_id' => 'integer|required',
+            'commodityId' => 'integer|required',
             'count' => 'integer',
         ]);
-        $commodityId = $request->input('commodity_id');
+        $commodityId = $request->input('commodityId');
         /** @var BulkCommodity $commodity */
         $commodity = BulkCommodity::find($commodityId);
         $count = $request->get('count', 0);
