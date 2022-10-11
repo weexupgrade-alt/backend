@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Controllers\Bulk;
+
+use App\BulkCommodity;
+use App\BulkCommodityDiscard;
+use App\Helper;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class CommodityDiscardController extends BaseController
+{
+    public function index(Request $request)
+    {
+        $this->validate($request, [
+            'state' => 'integer'
+        ]);
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $query = BulkCommodityDiscard::query()->where('warehouse_id', $warehouseId)->where('user_id', Auth::user()->id);
+
+        if ($request->has('state')) {
+            $query->where('state', $request->has('state'));
+        }
+
+        $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
+
+        return $this->response($records);
+
+    }
+
+    // 确认
+    public function confirm(Request $request, $id)
+    {
+        $commodityDiscard = BulkCommodityDiscard::find($id);
+        if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != Auth::user()->id) {
+            return $this->response([], '当前状态不能确认', 400);
+        }
+        $commodityDiscard->state = BulkCommodityDiscard::STATE_CONFIRM;
+        $commodityDiscard->save();
+
+        return $this->response();
+    }
+
+    // 确认前可修改弃置数量
+    public function update(Request $request, $id)
+    {
+        $this->validate($request, [
+            'count' => 'integer|required',
+        ]);
+        $commodityDiscard = BulkCommodityDiscard::find($id);
+        if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != Auth::user()->id) {
+            return $this->response([], '当前状态不能确认', 400);
+        }
+        $commodityDiscard->count = $request->input('count');
+        $commodityDiscard->save();
+
+        return $this->response();
+    }
+
+    // 创建弃置订单
+    public function create(Request $request)
+    {
+        $this->validate($request, [
+            'commodity_id' => 'integer|required',
+            'count' => 'integer',
+        ]);
+        $commodityId = $request->input('commodity_id');
+        /** @var BulkCommodity $commodity */
+        $commodity = BulkCommodity::find($commodityId);
+        $count = $request->get('count', 0);
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+
+        $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+        Helper::writeLog('debug', 'DISCARD start: comId='.$commodityId.'| count='.$count.'| wId='.$warehouseId.'| warehouseMountedCount='.$warehouseMountedCount);
+        if ($count > $warehouseMountedCount) {
+            return $this->response([], '商品库存不足', 400);
+        }
+        BulkCommodityDiscard::create([
+            'commodity_id' => $commodityId,
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => $warehouseId,
+            'count' => $count,
+            'state' => BulkCommodityDiscard::STATE_DRAFT,
+        ]);
+        return $this->response();
+    }
+}

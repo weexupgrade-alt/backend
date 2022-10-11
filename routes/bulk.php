@@ -7,6 +7,11 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::patch('commodities/{id}/change-type', 'CommoditiesController@changeType')->name('commodities.change-type');
     Route::patch('commodities/{id}/discard', 'CommoditiesController@discard')->name('commodities.discard');
 
+    Route::get('commodity-discard', 'CommodityDiscardController@index')->name('commodity-discard.index');
+    Route::post('commodity-discard', 'CommodityDiscardController@create')->name('commodity-discard.create');
+    Route::put('commodity-discard/confirm/{id}', 'CommodityDiscardController@confirm')->name('commodity-discard.confirm');
+    Route::put('commodity-discard/{id}', 'CommodityDiscardController@update')->name('commodity-discard.update');
+
     Route::post('commodities/add-barcodes', 'CommoditiesController@addBarcodes')->name('commodities.add-barcodes');
     Route::post('commodities/batch-create', 'CommoditiesController@batchStore')->name('commodities.batch-store');
     Route::get('commodities/print', 'CommoditiesController@print')->name('commodities.print');
