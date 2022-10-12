@@ -7,6 +7,11 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::patch('commodities/{id}/change-type', 'CommoditiesController@changeType')->name('commodities.change-type');
     Route::patch('commodities/{id}/discard', 'CommoditiesController@discard')->name('commodities.discard');
 
+    Route::get('commodity-discard', 'CommodityDiscardController@index')->name('commodity-discard.index');
+    Route::post('commodity-discard', 'CommodityDiscardController@create')->name('commodity-discard.create');
+    Route::put('commodity-discard/confirm/{id}', 'CommodityDiscardController@confirm')->name('commodity-discard.confirm');
+    Route::put('commodity-discard/{id}', 'CommodityDiscardController@update')->name('commodity-discard.update');
+
     Route::post('commodities/add-barcodes', 'CommoditiesController@addBarcodes')->name('commodities.add-barcodes');
     Route::post('commodities/batch-create', 'CommoditiesController@batchStore')->name('commodities.batch-store');
     Route::get('commodities/print', 'CommoditiesController@print')->name('commodities.print');
@@ -37,6 +42,7 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::get('outbound-orders/{id}/remark-edit', 'OutboundOrdersController@remarkEdit')->name('outbound-orders.remark-edit');
     Route::patch('outbound-orders/{id}/remark-save', 'OutboundOrdersController@remarkSave')->name('outbound-orders.remark-save');
     Route::get('outbound-orders/{id}/upload-packing-slip', 'OutboundOrdersController@uploadPackingSlip')->name('outbound-orders.upload-packing-slip');
+    Route::get('outbound-orders/lack-label-orders', 'OutboundOrdersController@lackLabelOrders')->name('outbound-orders.lack-label-orders');
     Route::resource('outbound-orders', 'OutboundOrdersController');
 
     Route::get('outbound-orders/{id}/export-sub-boxes', 'OutboundOrdersController@exportSubBoxes')->name('outbound-orders.export-sub-boxes');

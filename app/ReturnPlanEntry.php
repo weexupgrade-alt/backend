@@ -21,10 +21,10 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     use SoftDeletes;
     use AssignWarehouse;
 
-    const STATE_DRAFT = 'draft';
-    const STATE_CONFIRMED = 'confirmed';
-    const STATE_CHECKING = 'checking';
-    const STATE_CHECKED = 'checked';
+    public const STATE_DRAFT = 'draft';
+    public const STATE_CONFIRMED = 'confirmed';
+    public const STATE_CHECKING = 'checking';
+    public const STATE_CHECKED = 'checked';
 
     protected $casts = [
         'price_table' => 'array',
@@ -423,7 +423,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 $entry->save();
 
                 $validate = Validator::make($boxAttributes, ReturnPlanEntryBox::$rules);
-                if ($validate->fails()){
+                if ($validate->fails()) {
                     throw new LogicException("运单号:{$boxAttributes['trackingNumber']}重复，请检查");
                 }
 
@@ -491,5 +491,15 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         });
 
         self::observe(UserDisableObserver::class);
+    }
+
+    public function getTotalItemsCountAttribute()
+    {
+        return $this->items->sum('count');
+    }
+
+    public function getTotalItemsRealCountAttribute()
+    {
+        return $this->items->sum('real_count');
     }
 }

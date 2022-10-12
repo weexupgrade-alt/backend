@@ -141,7 +141,6 @@ class OutboundOrdersController extends BaseController
         $queryContactName = $request->input('queryContactName');
         $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        
         $isOutOfStock = $request->input('isOutOfStock', null);
         if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
             $isOutOfStock = true;

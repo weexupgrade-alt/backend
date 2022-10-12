@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
+use App\Jobs\UploadOssJob;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
@@ -718,6 +719,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
     }
 
+    /**
+     * 订单是否库存充足。
+     * @return bool|null
+     */
+    public function isStockSufficiency(): ?bool
+    {
+        // ***注意! 当订单处于未确认等情况下，只能返回null，无法返回true or false
+        // ***所以，判断是否库存充足，必须用 是否 === bool
+        $r = $this->stock_sufficiency;
+        if (is_null($r)) return null;
+        return $r;
+    }
+
+    public function cancelConfirm()
+    {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
+    }
+
     //取消分拣
     public function cancelSort()
     {
@@ -797,12 +816,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
             throw new LogicException($this->shipping_channel_key . '已禁用，请核对');
-        }
-
-        if (
-            !$shippingChannel->canUseChannel($this->order_type, $this->user_id)
-        ) {
-            throw new LogicException($this->shipping_channel_key . '渠道不可用 请选择其他渠道');
         }
 
         // 无偏远地区价格表且命中偏远地区邮编

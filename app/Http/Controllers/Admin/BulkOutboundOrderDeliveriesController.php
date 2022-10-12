@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\OrderAddress;
 use Illuminate\Http\Request;
@@ -46,7 +48,7 @@ class BulkOutboundOrderDeliveriesController extends Controller
                 continue;
             }
 
-            $box->tracking_no = trim($tracking);
+            $box->tracking_no = Helper::removeBlank($tracking);
             $box->save();
         }
 

@@ -12,9 +12,9 @@ use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
-use App\Services\ExcelReader\BulkOutboundOrderHomedepotReader;
-use App\Services\ExcelReader\BulkOutboundOrderOverstockReader;
-use App\Services\ExcelReader\BulkOutboundOrderWayfairReader;
+use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
+use App\Services\ExcelReader\BulkOutboundOrderFBAReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
@@ -322,7 +322,7 @@ class OutboundOrdersController extends BaseController
         $type = $request->input('type');
         $isTransport = $request->input('isTransport', false);
         $billThirdParty = $request->json('billThirdParty', []);
-
+        $refNo = $request->input('refNo');
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
@@ -330,7 +330,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException("Unknown order type.");
         }
 
-        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport) {
+        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport,$refNo) {
             $order = new BulkOutboundOrder();
 
             $order->setBillThirdPartyInOrder($billThirdParty);
@@ -344,6 +344,7 @@ class OutboundOrdersController extends BaseController
             $order->warehouse_id = $warehouseId;
             $order->user_id = \Auth::user()->id;
             $order->type = $type;
+            $order->ref_no = $refNo;
             $order->save();
 
             if ($order->type == BulkOutboundOrder::TYPE_VE || $order->type == BulkOutboundOrder::TYPE_WAYFAIR) {
@@ -366,7 +367,10 @@ class OutboundOrdersController extends BaseController
             if ($type == BulkOutboundOrder::TYPE_WAYFAIR) {
                 $orderReader = new BulkOutboundOrderWayfairReader();
             } else if ($type == BulkOutboundOrder::TYPE_HOMEDEPOT) {
-                $orderReader = new BulkOutboundOrderHomedepotReader();
+                $orderReader = new 
+                
+                
+                ();
             } else if ($type == BulkOutboundOrder::TYPE_OVERSTOCK) {
                 $orderReader = new BulkOutboundOrderOverstockReader();
             } else {
@@ -416,7 +420,8 @@ class OutboundOrdersController extends BaseController
             // 自提增加client 端确认tracking
             if ($eventName == 'confirm-tracking') {
                 $count = 0;
-                foreach ($order->deliveries() as $deliveryIndex => $delivery) {
+
+                foreach ($order->deliveries()->get() as $deliveryIndex => $delivery) {
                     if ($delivery->isCustomChannel()) {
                         $bool = $delivery->boxes->every(function ($value, $key) {
                             return $value->tracking_no;
@@ -431,7 +436,7 @@ class OutboundOrdersController extends BaseController
                     $order->runEvent('confirm_tracking');
                     $message = '已确认tracking';
                 }else{
-                    $message = '请确认所有箱子tracking已上传';
+                    throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
 
@@ -510,5 +515,43 @@ class OutboundOrdersController extends BaseController
         }
 
         return (new BulkOutboundOrderBoxWriter($data, $order->orderId . '分箱结果.csv'))->download();
+    }
+
+    public function lackLabelOrders(Request $request) {
+        $onlyCount = 1 == $request->input('onlyCount') ? true : false;
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $user = \Auth::user();
+        $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
+
+        $query = BulkOutboundOrder::query()
+            ->where('user_id', $user->id)
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('type', $orderTypes)
+            ->whereHas('boxes', function ($boxQuery) {
+                $boxQuery->whereNull('label_image_url');
+            });
+        $query->setEagerLoads([]);
+        if ($onlyCount) {
+            return $this->response(['total'=>$query->count()]);
+        }
+
+        $orders = $query->orderBy('created_at', 'desc')
+            ->paginate(request('perPage', 50));
+        if ($orders->isNotEmpty()) {
+            $hiddenAttribute = [
+                'transport_meta', //有些order在这里有大量数据
+                'price_table',
+                'state_table',
+                'addtion_price_table',
+                'actions',
+            ];
+            $orders->makeHidden($hiddenAttribute);
+        }
+        foreach($orders as $order) {
+            $order->makeCachedTrackings();
+            $order->trackings = rtrim($order->cached_trackings, '; ');
+        }
+
+        return $this->response($orders);
     }
 }

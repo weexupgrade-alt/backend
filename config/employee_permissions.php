@@ -538,6 +538,18 @@ return [
         ]
     ],
     [
+        'key' => 'bulk-index',
+        'name' => '大宗首页',
+        'children' => [
+            [
+                'name' => '首页',
+                'values' => [
+                    'bulk.index'
+                ],
+            ]
+        ]
+    ],
+    [
         'key' => 'bulk-commodities',
         'name' => '大宗商品',
         'children' => [
@@ -697,7 +709,7 @@ return [
         ]
     ],
     [
-        'key' => 'bulk-warehouse-entries',
+        'key' => 'bulk-warehouse-commodities',
         'name' => '大宗库存管理',
         'children' => [
             [
@@ -964,7 +976,7 @@ return [
             [
                 'name' => '退仓计划列表',
                 'values' => [
-                    'return-plan.index'
+                    'return-plan.return-plan-entries.index'
                 ],
             ],
             [
@@ -991,7 +1003,7 @@ return [
             [
                 'name' => '批量确认退仓计划',
                 'values' => [
-                    'return-plan.return-plan-entries.confirm'
+                    'return-plan.return-plan-entries.batch-confirm'
                 ],
             ],
             [
