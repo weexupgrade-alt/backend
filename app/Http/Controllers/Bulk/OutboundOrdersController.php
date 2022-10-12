@@ -430,7 +430,7 @@ class OutboundOrdersController extends BaseController
                     $order->runEvent('confirm_tracking');
                     $message = '已确认tracking';
                 }else{
-                    $message = '请确认所有箱子tracking已上传';
+                    throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
 
