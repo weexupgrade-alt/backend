@@ -416,7 +416,7 @@ class OutboundOrdersController extends BaseController
             // 自提增加client 端确认tracking
             if ($eventName == 'confirm-tracking') {
                 $count = 0;
-                foreach ($order->deliveries() as $deliveryIndex => $delivery) {
+                foreach ($order->deliveries()->get() as $deliveryIndex => $delivery) {
                     if ($delivery->isCustomChannel()) {
                         $bool = $delivery->boxes->every(function ($value, $key) {
                             return $value->tracking_no;
