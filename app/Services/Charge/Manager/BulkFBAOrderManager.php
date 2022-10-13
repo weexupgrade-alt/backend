@@ -3,19 +3,28 @@
 namespace App\Services\Charge\Manager;
 
 use App\Services\Charge\ChargeItem;
+use App\Exceptions\ChargeException;
 
 class BulkFBAOrderManager extends BulkOutboundOrderManager
 {
     public function chargeItemsAtOnce()
     {
+        $shippingCharge = $this->getShippingCharge();
+        $pickupSelfCharge = $this->getPickUpSelfCharge();
+
+        // 运费与自提费必有一个
+        if ($shippingCharge->base() <= 0 && $pickupSelfCharge->base() <= 0) {
+            throw new ChargeException("FBA大宗订单运费与自提费不可同时为0");
+        }
+
         return collect([
-            $this->getShippingCharge(),
+            $shippingCharge,
             $this->getShippingAdditionalCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getChangeBarcodeCharge(),
             $this->getCategoryCharge(),
-            $this->getPickUpSelfCharge(),
+            $pickupSelfCharge,
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
