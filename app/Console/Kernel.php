@@ -191,7 +191,6 @@ class Kernel extends ConsoleKernel
 
         Commands\Fixtures\MismatchBox\DealVoidEntryBox::class,
         PublishMessage::class,
-
         ClearBulkOutboundOrderBoxData::class,
         ConfirmBulkOutboundOrder::class,
     ];
