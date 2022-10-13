@@ -90,13 +90,17 @@ class InitWarehouse extends Command
             }
         }
 
-        // 小包储位（每个仓库预设流通区20000个位置，不预设密集区位置）
+        // 小包储位设置的储位个数
         if ($this->option('step') == 2) {
             $maxContainerId = 20000;
             for ($containerId = 1; $containerId <= $maxContainerId; $containerId++) {
                 $this->line("Create Warehouse Storage {$containerId}");
-
                 if ($this->option('save') == 1) {
+                    $exists = WarehousesStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
+                    if ($exists) {
+                        $this->line("小包储位已存在 {$containerId} Exists");
+                        continue;
+                    }
                     WarehousesStorage::create(['container_id' => $containerId, 'warehouse_id' => $warehouseId]);
                 }
             }
