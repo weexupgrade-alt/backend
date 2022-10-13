@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\BulkOutboundOrder;
 use App\Services\Charge\ChargeItem;
 use App\Exceptions\ChargeException;
 
@@ -13,8 +14,12 @@ class BulkFBAOrderManager extends BulkOutboundOrderManager
         $pickupSelfCharge = $this->getPickUpSelfCharge();
 
         // 运费与自提费必有一个
-        if ($shippingCharge->base() <= 0 && $pickupSelfCharge->base() <= 0) {
-            throw new ChargeException("FBA大宗订单运费与自提费不可同时为0");
+        if (
+            in_array($this->chargeable->state, BulkOutboundOrder::hasStableChargeStates()) &&
+            $shippingCharge->base() <= 0 &&
+            $pickupSelfCharge->base() <= 0
+        ) {
+            throw new ChargeException("FBA大宗订单 " . $this->chargeable->state . " 运费与自提费不可同时为0");
         }
 
         return collect([
