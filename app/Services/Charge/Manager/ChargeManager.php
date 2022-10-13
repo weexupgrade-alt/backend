@@ -70,7 +70,7 @@ class ChargeManager
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
-        if (!is_numeric($money)) throw new \Exception('money must be numeric. |'.$money);
+        if (!is_numeric($money)) throw new \Exception('money must be numeric. |' . $money);
         $finalMoney = $money;
         if (!is_null($discount) && is_numeric($discount)) {
             $finalMoney = $money * $discount;
@@ -148,6 +148,12 @@ class ChargeManager
         $this->meta = array_merge($this->meta, $newArray);
 
         return $this->meta;
+    }
+
+    // 计扣费校验，默认无校验，返回true
+    public function validate()
+    {
+        return true;
     }
 
     public static function supportChargeNames()

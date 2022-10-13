@@ -117,16 +117,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ];
     }
 
-    public static function hasStableChargeStates()
-    {
-        return [
-            static::STATE_WAITING_FOR_SHIP,
-            static::STATE_UNCHARGED,
-            static::STATE_CHARGING,
-            static::STATE_FINISHED,
-        ];
-    }
-
     public static function typesForScan()
     {
         return [
@@ -1754,7 +1744,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             Helper::WriteLog('charging_queue', '[runCharge] DoCharge OrderId: ' . $this->orderId);
             $chargeManager = $this->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
-            $chargeManager->doCharge();
+            if ($chargeManager->validate()) {
+                $chargeManager->doCharge();
+            }
             Helper::WriteLog('charging_queue', '[runCharge] SendMessage OrderId: ' . $this->orderId);
         });
 
