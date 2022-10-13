@@ -117,6 +117,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ];
     }
 
+    public static function hasStableChargeStates()
+    {
+        return [
+            static::STATE_WAITING_FOR_SHIP,
+            static::STATE_UNCHARGED,
+            static::STATE_CHARGING,
+            static::STATE_FINISHED,
+        ];
+    }
+
     public static function typesForScan()
     {
         return [
@@ -302,7 +312,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function logistics()
     {
-        $this->morphMany(OrderLogistics::class,'order');
+        $this->morphMany(OrderLogistics::class, 'order');
     }
 
 
@@ -785,7 +795,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $channel = $formData['shipping_channel_key'];
         $customChannel = 0;
-        if(array_key_exists('custom_channel',$formData)){
+        if (array_key_exists('custom_channel', $formData)) {
             $customChannel = $formData['custom_channel'];
         }
 
@@ -1967,7 +1977,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
                     if (strlen($box->label_image_url) < 1) {
-                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Label');
+                        throw new LogicException('请上传Tracking为 ' . $box->tracking_no . ' 的箱子的Label');
                     }
                 }
             }
@@ -2291,8 +2301,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         return true;
         $ret = false;
-        if (in_array($this->type, static::typesForScan())
-            && $this->state === static::STATE_WAITING_FOR_SHIP) {
+        if (
+            in_array($this->type, static::typesForScan())
+            && $this->state === static::STATE_WAITING_FOR_SHIP
+        ) {
             $trackings = [];
             $hasNull = 0;
             if (is_null($boxes)) $boxes = $this->boxes;
@@ -2358,6 +2370,5 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         });
 
         self::observe(UserDisableObserver::class);
-
     }
 }
