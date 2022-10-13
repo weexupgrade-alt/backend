@@ -8,28 +8,28 @@ use App\Exceptions\ChargeException;
 
 class BulkOtherOrderManager extends BulkOutboundOrderManager
 {
-    public function chargeItemsAtOnce()
+    public function validate()
     {
         $shippingCharge = $this->getShippingCharge();
         $pickupSelfCharge = $this->getPickUpSelfCharge();
-
         // 运费与自提费必有一个
-        if (
-            in_array($this->chargeable->state, BulkOutboundOrder::hasStableChargeStates()) &&
-            $shippingCharge->base() <= 0 &&
-            $pickupSelfCharge->base() <= 0
-        ) {
+        if ($shippingCharge->base() <= 0 && $pickupSelfCharge->base() <= 0) {
             throw new ChargeException("Other大宗订单 " . $this->chargeable->state . " 运费与自提费不可同时为0");
         }
 
+        return true;
+    }
+
+    public function chargeItemsAtOnce()
+    {
         return collect([
-            $shippingCharge,
+            $this->getShippingCharge(),
             $this->getShippingAdditionalCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getChangeBarcodeCharge(),
             $this->getCategoryCharge(),
-            $pickupSelfCharge
+            $this->getPickUpSelfCharge()
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
