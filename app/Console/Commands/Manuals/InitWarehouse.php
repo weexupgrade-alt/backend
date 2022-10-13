@@ -97,9 +97,7 @@ class InitWarehouse extends Command
                 $this->line("Create Warehouse Storage {$containerId}");
 
                 if ($this->option('save') == 1) {
-                    for($i=1; $i<=20000; $i++) {
-                        WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => $warehouseId]);
-                    }
+                    WarehousesStorage::create(['container_id' => $containerId, 'warehouse_id' => $warehouseId]);
                 }
             }
         }
