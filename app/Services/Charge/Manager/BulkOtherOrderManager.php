@@ -14,7 +14,7 @@ class BulkOtherOrderManager extends BulkOutboundOrderManager
         $pickupSelfCharge = $this->getPickUpSelfCharge();
         // 运费与自提费必有一个
         if ($shippingCharge->base() <= 0 && $pickupSelfCharge->base() <= 0) {
-            throw new ChargeException("Other大宗订单 " . $this->chargeable->state . " 运费与自提费不可同时为0");
+            throw new ChargeException("Other大宗订单 " . $this->chargeable->getOrderId() . " 运费与自提费不可同时为0");
         }
 
         return true;
