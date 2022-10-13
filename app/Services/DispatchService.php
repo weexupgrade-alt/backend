@@ -216,6 +216,6 @@ class DispatchService
      * 通知 dispatch 同步储位
      */
     public function syncStorage(){
-        return $this->request("Sync Storage", "GET", "/storage/sync", null, 'data', 'throw');
+        return $this->request("Sync Storage", "GET", "/storage/sync", [], 'data', 'throw');
     }
 }
