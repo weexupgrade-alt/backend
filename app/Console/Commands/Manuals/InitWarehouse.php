@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\WarehousesStorage;
 use Illuminate\Console\Command;
 use App\Warehouse;
 use App\Commodity;
@@ -45,14 +46,14 @@ class InitWarehouse extends Command
     {
         if ($this->option('step') == 99) {
             Warehouse::create([
-                'code' => 'TX1',
+                'code' => 'WA1',
                 'country' => 'US',
-                'contact_name' => 'PAC_TX',
+                'contact_name' => 'PAC_WA',
                 'phone' => '7739402691',
-                'postal_code' => '77087',
-                'state' => 'TX',
-                'city' => 'Houston',
-                'street1' => '5992 Griggs Rd',
+                'postal_code' => '98072',
+                'state' => 'WA',
+                'city' => 'Woodinville',
+                'street1' => '17649 128th Pl NE',
                 'street2' => '',
                 'type' => Warehouse::TYPE_JOINED,
                 'gmt_offset' => 'gmt-6',
@@ -96,6 +97,9 @@ class InitWarehouse extends Command
                 $this->line("Create Warehouse Storage {$containerId}");
 
                 if ($this->option('save') == 1) {
+                    for($i=1; $i<=20000; $i++) {
+                        WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => $warehouseId]);
+                    }
                 }
             }
         }
