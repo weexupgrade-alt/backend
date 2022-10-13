@@ -204,6 +204,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'to' => static::STATE_WAITING_FOR_TRACKING,
                 'before' => function () {
+                    // 自提订单不计算运费
+                    $delivery = $this->deliveries()->first();
+                    if ($delivery && $delivery->custom_channel) {
+                        return;
+                    }
+
                     $this->calcBaseShippingCharge();
                 },
                 'after' => function () {
@@ -753,7 +759,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $formData = $delivery['formData'];
 
         $channel = $formData['shipping_channel_key'];
-        $customChannel = $formData['custom_channel'];
+        $customChannel = 0;
+        if(array_key_exists('custom_channel',$formData)){
+            $customChannel = $formData['custom_channel'];
+        }
+
 
         $addressData = isset($formData['ship_to']) ? $formData['ship_to'] : null;
         unset($formData['ship_to']);
@@ -1928,11 +1938,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
-                if ($delivery->isUPSChannel() || $delivery->isFedExChannel()) {
+                if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
                     $delivery->getLabel();
                     $count++;
-                }
-                if ($delivery->isCustomChannel()) {
+                } else if ($delivery->isCustomChannel()) {
                     $bool = $delivery->boxes->every(function ($value, $key) {
                         return $value->tracking_no;
                     });

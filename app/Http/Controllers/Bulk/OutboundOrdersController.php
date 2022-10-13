@@ -105,10 +105,14 @@ class OutboundOrdersController extends BaseController
                 $order->skus      = $order->getCachedSkus(true, 2);
 
                 $references = [];
+                $has_custom_channel = false;
                 foreach ($order->deliveries as $info){
                     $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                    if($info->custom_channel == 1){
+                        $has_custom_channel = true;
+                    }
                 }
-
+                $order->has_custom_channel = $has_custom_channel;
                 $order->references = $references;
                 unset($order->deliveries);
             }
@@ -412,7 +416,7 @@ class OutboundOrdersController extends BaseController
             // 自提增加client 端确认tracking
             if ($eventName == 'confirm-tracking') {
                 $count = 0;
-                foreach ($order->deliveries() as $deliveryIndex => $delivery) {
+                foreach ($order->deliveries()->get() as $deliveryIndex => $delivery) {
                     if ($delivery->isCustomChannel()) {
                         $bool = $delivery->boxes->every(function ($value, $key) {
                             return $value->tracking_no;
@@ -427,7 +431,7 @@ class OutboundOrdersController extends BaseController
                     $order->runEvent('confirm_tracking');
                     $message = '已确认tracking';
                 }else{
-                    $message = '请确认所有箱子tracking已上传';
+                    throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
 
