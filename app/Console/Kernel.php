@@ -37,6 +37,7 @@ use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
 use App\Console\Commands\MigrateLogisticsToNewTableCommand;
+use App\Console\Commands\RemoveBlankForTrackingCommand;
 use App\Console\Commands\RemoveLabelsCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
@@ -182,6 +183,7 @@ class Kernel extends ConsoleKernel
         Commands\Fixtures\MismatchBox\DealVoidEntryBox::class,
         ClearBulkOutboundOrderBoxData::class,
         ConfirmBulkOutboundOrder::class,
+        RemoveBlankForTrackingCommand::class,
     ];
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Helper;
 use DB;
 use Auth;
 use Excel;
@@ -93,7 +94,7 @@ trait ReturnPlanEntriesController
                 if (isset($value['trackingNumber'])) {
                     $boxData['trackingNumber'] = $value['trackingNumber'];
                 }
-
+                $boxData['trackingNumber'] = Helper::removeBlank($boxData['trackingNumber']);
                 $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
                 if ($validate->fails()){
                     throw new LogicException("运单号:{$boxData['trackingNumber']}重复，请检查");
