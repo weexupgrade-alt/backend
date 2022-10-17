@@ -104,6 +104,7 @@ class InitWarehouse extends Command
                     WarehousesStorage::create(['container_id' => $containerId, 'warehouse_id' => $warehouseId]);
                 }
             }
+            $this->noticeDispatchSyncStorage();
         }
 
         // 大宗库存
@@ -157,6 +158,7 @@ class InitWarehouse extends Command
                     $container->save();
                 }
             }
+            $this->noticeDispatchSyncStorage();
         }
 
         if ($this->option('step') == 5) {
@@ -188,6 +190,8 @@ class InitWarehouse extends Command
                     $container->save();
                 }
             }
+
+            $this->noticeDispatchSyncStorage();
         }
 
         if ($this->option('step') == 6) {
@@ -220,6 +224,7 @@ class InitWarehouse extends Command
                     }
                 }
             }
+            $this->noticeDispatchSyncStorage();
         }
 
         if ($this->option('step') == 7) {
@@ -250,7 +255,14 @@ class InitWarehouse extends Command
                     $container->type = BulkWarehouseStorage::TYPE_TRANSPORT_BOX;
                     $container->save();
                 }
+                $this->noticeDispatchSyncStorage();
             }
         }
+    }
+
+    # 通知 dispatch 同步储位
+    public function noticeDispatchSyncStorage(){
+        $dispatch = app('dispatch_service');
+        $dispatch->syncStorage();
     }
 }
