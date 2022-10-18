@@ -54,10 +54,15 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
     public function getPickUpSelfCharge()
     {
         $charge = 0;
+        $trayCount = $this->chargeable->meta['tray_count'] ?? 0; // 托盘数量
 
         foreach ($this->chargeable->deliveries as $delivery) {
             if ($delivery->custom_channel == 1) {
-                $charge += 2 * $delivery->boxes->count();
+                if ($delivery->isTruckChannel()) { // 渠道为卡车，按每个托盘 $20 收取自提费
+                    $charge += 20 * $trayCount;
+                } else {
+                    $charge += 2 * $delivery->boxes->count();
+                }
             }
         }
 
