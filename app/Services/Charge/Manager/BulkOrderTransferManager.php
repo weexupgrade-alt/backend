@@ -55,7 +55,6 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
     {
         $charge = 0;
         $trayCount = $this->chargeable->meta['tray_count'] ?? 0; // 托盘数量
-        $trayCount = 2; // 托盘数量
 
         foreach ($this->chargeable->deliveries as $delivery) {
             if ($delivery->custom_channel == 1) {
