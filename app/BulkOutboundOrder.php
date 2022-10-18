@@ -855,7 +855,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
             if ($customChannel == 1) {
-                $newBox->tracking_no = $boxData['tracking_no'];
+                $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
                 $newBox->label_image_url = $boxData['label_image_url'];
             }
 
@@ -942,7 +942,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
-            $newBox->tracking_no = $boxData['tracking_no'];
+            $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
 
             if (isset($boxData['label_image_base64'])) {
                 $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -44,7 +45,7 @@ class ShippingOrdersController extends BaseController
         }
 
         if ($request->input('updateType') == 'tracking') {
-            $order->tracking_no = $request->input('tracking_number');
+            $order->tracking_no = Helper::removeBlank($request->input('tracking_number'));
             $label = $request->input('label');
 
             if ($label && !starts_with($label, 'label-of-pdfs/')) {

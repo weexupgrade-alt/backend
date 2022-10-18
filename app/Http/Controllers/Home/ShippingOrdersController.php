@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Helper;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class ShippingOrdersController extends BaseController
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 
-        $order->tracking_no = $request->input('tracking_number');
+        $order->tracking_no = Helper::removeBlank($request->input('tracking_number'));
 
         $label = $request->input('label');
         if ($label && !starts_with($label, 'label-of-pdfs/')) {

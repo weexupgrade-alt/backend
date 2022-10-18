@@ -210,4 +210,12 @@ class DispatchService
             "json" => $data,
         ], 'data', 'throw');
     }
+
+
+    /**
+     * 通知 dispatch 同步储位
+     */
+    public function syncStorage(){
+        return $this->request("Sync Storage", "GET", "/storage/sync", [], 'data', 'throw');
+    }
 }
