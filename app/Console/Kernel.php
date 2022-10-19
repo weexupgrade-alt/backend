@@ -35,6 +35,7 @@ use App\Console\Commands\Manuals\MatchCommoditySortingCount;
 use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
 use App\Console\Commands\Manuals\Handle82793BulkWarehousePutAway;
+use App\Console\Commands\Manuals\Handle82793BulkWarehouse;
 use App\Console\Commands\Manuals\Handle82793BulkOrderOut;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
@@ -147,6 +148,7 @@ class Kernel extends ConsoleKernel
         ScanOutboundOrder::class,
         InitWarehouse::class,
         Handle82793BulkWarehousePutAway::class,
+        Handle82793BulkWarehouse::class,
         Handle82793BulkOrderOut::class,
         SendShippingRequest::class,
         SendZFilesRequest::class,
