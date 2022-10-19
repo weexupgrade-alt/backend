@@ -15,7 +15,7 @@ use League\Csv\Reader;
 use App\Exceptions\LogicException;
 use Exception;
 
-class SendShippingRequest extends Command
+class Handle82793BulkOrderOut extends Command
 {
     /**
      * The name and signature of the console command.
