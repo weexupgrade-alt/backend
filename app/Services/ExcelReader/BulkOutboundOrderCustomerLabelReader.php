@@ -2,6 +2,7 @@
 
 namespace App\Services\ExcelReader;
 
+use App\Helper;
 use App\Warehouse;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
@@ -79,7 +80,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
         }
         $box = new BulkOutboundOrderDeliveryBox();
         $box->type = 'box';
-        $box->tracking_no = $row['tracking_no'];
+        $box->tracking_no = Helper::removeBlank($row['tracking_no']);
         $delivery->boxes()->save($box);
 
         $commodity = $this->commodityQuery()
