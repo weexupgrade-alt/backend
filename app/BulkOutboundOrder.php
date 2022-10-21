@@ -2291,7 +2291,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
      */
     public function scanTypeButIgnore($boxes = null)
     {
-        return true;
         $ret = false;
         if (
             in_array($this->type, static::typesForScan())
