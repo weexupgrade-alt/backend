@@ -66,19 +66,19 @@ return [
         ],
         BTaskAdminCommodityStorageCharge::TYPE => [
             'class' => BTaskAdminCommodityStorageCharge::class,
-            'name' => '扣费计划',
+            'name' => '扣费计划-小包',
         ],
         BTaskAdminReturnBulkStorageHistoryCharge::TYPE => [
             'class' => BTaskAdminReturnBulkStorageHistoryCharge::class,
-            'name' => '扣费计划',
+            'name' => '扣费计划-退仓',
         ],
         BTaskAdminBulkTransportStorageHistoryCharge::TYPE => [
             'class' => BTaskAdminBulkTransportStorageHistoryCharge::class,
-            'name' => '扣费计划',
+            'name' => '扣费计划-大宗转运',
         ],
         BTaskAdminBulkPutCommodityBatchCharge::TYPE => [
             'class' => BTaskAdminBulkPutCommodityBatchCharge::class,
-            'name' => '扣费计划',
+            'name' => '扣费计划-大宗',
         ],
         BTaskCreateManifests::TYPE => [
             'class' => BTaskCreateManifests::class,

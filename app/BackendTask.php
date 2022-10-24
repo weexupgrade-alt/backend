@@ -90,8 +90,9 @@ class BackendTask extends Model implements Auditable
         $selects = static::decoratedSelects();
 
         $query = BackendTask::query()->select($selects);
-        $unionQuery = clone $query;
         if ($user->getMorphClass() == AdminUser::class) {
+            // host用户可以在异步任务面板看到所有在执行的扣费计划任务
+            $unionQuery = clone $query;
             $adminType = [
                 BTaskAdminBulkPutCommodityBatchCharge::TYPE,
                 BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
@@ -101,7 +102,7 @@ class BackendTask extends Model implements Auditable
             $unionQuery->where('created_at', '>', Carbon::today())
                 ->whereIn('status', $activeStatusList)
                 ->whereIn('type', $adminType);
-
+            $query->union($unionQuery);
         }
         $query->where('user_id', $user->id)
             ->where('user_type', $user->getMorphClass());
@@ -110,7 +111,7 @@ class BackendTask extends Model implements Auditable
                 ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600*1)); // 已结束的保留显示1小时
         });
 
-        $tasksQuery = $query->union($unionQuery)->orderBy('status', 'asc')
+        $tasksQuery = $query->orderBy('status', 'asc')
             ->orderBy('created_at', 'desc');
 
         return $tasksQuery;

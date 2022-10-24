@@ -121,7 +121,7 @@ class CheckSchedulesMakingSituation extends Command
                 // 查看当天未结束的锁库存任务，更新已完成数量，状态
                 $bTask = BackendTask::query()->where('created_at', '>', Carbon::today())
                     ->whereIn('status', $activeStatusList)
-                    ->whereIn('type', $bTaskType[$_sType])
+                    ->where('type', $bTaskType[$_sType])
                     ->first();
                 if (!empty($bTask)) {
                     $bTask->progress_current = $schedulesMakedCount;
