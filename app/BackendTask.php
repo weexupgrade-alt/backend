@@ -3,6 +3,10 @@
 namespace App;
 
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
+use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -53,8 +57,21 @@ class BackendTask extends Model implements Auditable
         if ($showAllUsers) {
             $d = $query->get();
         }else {
+            $unionQuery = clone $query;
+            if ($user->getMorphClass() == AdminUser::class) {
+                $adminType = [
+                    BTaskAdminBulkPutCommodityBatchCharge::TYPE,
+                    BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
+                    BTaskAdminCommodityStorageCharge::TYPE,
+                    BTaskAdminReturnBulkStorageHistoryCharge::TYPE,
+                ];
+                $unionQuery->where('created_at', '>', Carbon::today())
+                    ->whereIn('type', $adminType);
+
+            }
             $d = $query->where('user_id', $user->id)
                 ->where('user_type', $user->getMorphClass())
+                ->union($unionQuery)
                 ->get();
         }
         $activeNum = 0;
@@ -73,6 +90,19 @@ class BackendTask extends Model implements Auditable
         $selects = static::decoratedSelects();
 
         $query = BackendTask::query()->select($selects);
+        $unionQuery = clone $query;
+        if ($user->getMorphClass() == AdminUser::class) {
+            $adminType = [
+                BTaskAdminBulkPutCommodityBatchCharge::TYPE,
+                BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
+                BTaskAdminCommodityStorageCharge::TYPE,
+                BTaskAdminReturnBulkStorageHistoryCharge::TYPE,
+            ];
+            $unionQuery->where('created_at', '>', Carbon::today())
+                ->whereIn('status', $activeStatusList)
+                ->whereIn('type', $adminType);
+
+        }
         $query->where('user_id', $user->id)
             ->where('user_type', $user->getMorphClass());
         $query->where(function ($_query) use ($activeStatusList, $now) {
@@ -80,7 +110,7 @@ class BackendTask extends Model implements Auditable
                 ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600*1)); // 已结束的保留显示1小时
         });
 
-        $tasksQuery = $query->orderBy('status', 'asc')
+        $tasksQuery = $query->union($unionQuery)->orderBy('status', 'asc')
             ->orderBy('created_at', 'desc');
 
         return $tasksQuery;

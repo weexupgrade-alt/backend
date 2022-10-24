@@ -97,6 +97,24 @@ abstract class BackendTaskService
         throw new \Exception('no such type. |id='.$model->id);
     }
 
+    // 仅创建btask用于进度更新，不生产子任务
+    public static function makeNewForProgress($progressTotal, $user) {
+        Helper::WriteLog(BackendTaskService::$logFile, 'Make New For Count Start: '.static::$type.'|'.$user->id);
+        $model = new BackendTask();
+        $model->type = static::$type;
+        $model->user_type = $user->getMorphClass();
+        $model->user_id = $user->id;
+        $model->status = BackendTask::STATUS_INIT;
+        $model->targets = [];
+        $model->params = [];
+        $model->progress_total = $progressTotal;
+        $model->progress_current = 0;
+        $model->succeed_num = 0;
+        $model->failed_ids = [];
+        $model->save();
+        Helper::WriteLog(BackendTaskService::$logFile, 'Make New For Count Succeed: '.static::$type.'|'.$user->id);
+    }
+
     /**
      * @param array $originTargets
      * @param $user

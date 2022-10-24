@@ -2,13 +2,19 @@
 
 namespace App\Console\Commands\Charge;
 
+use App\BackendTask;
 use App\ChargeSchedules;
 use App\Helper;
+use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
+use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Services\Notify\NotifyServer;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
@@ -49,6 +55,16 @@ class CheckSchedulesMakingSituation extends Command
                 ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
                 ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
             ],
+        ];
+    }
+
+    public static function scheduleTypeMapBTaskType()
+    {
+        return [
+            ScheduleServer::TYPE_COMMODITY_STORAGE => BTaskAdminCommodityStorageCharge::TYPE,
+            ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY => BTaskAdminReturnBulkStorageHistoryCharge::TYPE,
+            ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY => BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
+            ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH => BTaskAdminBulkPutCommodityBatchCharge::TYPE,
         ];
     }
 
@@ -99,6 +115,23 @@ class CheckSchedulesMakingSituation extends Command
 
                 $schedulesMakedCount = ScheduleServer::getSchedulesCount($_sType, $this->scheduleSymbol);
                 $mapSchedulesMaked[$_sType]['count'] = $schedulesMakedCount;
+
+                $bTaskType = self::scheduleTypeMapBTaskType();
+                $activeStatusList = BackendTask::activeStatusList();
+                // 查看当天未结束的锁库存任务，更新已完成数量，状态
+                $bTask = BackendTask::query()->where('created_at', '>', Carbon::today())
+                    ->whereIn('status', $activeStatusList)
+                    ->whereIn('type', $bTaskType[$_sType])
+                    ->first();
+                if (!empty($bTask)) {
+                    $bTask->progress_current = $schedulesMakedCount;
+                    $bTask->succeed_num = $schedulesMakedCount;
+                    $bTask->status = BackendTask::STATUS_PROCESSING;
+                    if ($schedulesMakedCount >= $chargeablesCount) {
+                        $bTask->status = BackendTask::STATUS_ENDED;
+                    }
+                    $bTask->save();
+                }
 
                 Helper::WriteLog('charge_schedule', __CLASS__.' type check count:'.$chargeablesCount.' | '.$schedulesMakedCount);
                 if ($schedulesMakedCount >= $chargeablesCount) {
