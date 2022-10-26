@@ -18,14 +18,24 @@ class BulkCommodityDiscardController extends BaseController
     public function index(Request $request)
     {
         $this->validate($request, [
-            'state' => 'integer'
+            'state' => 'integer',
+            'SKU' => 'string',
         ]);
+        $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
-        $query = BulkCommodityDiscard::query()->where('warehouse_id', $warehouseId)
+        $query = BulkCommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)
             ->where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM);
 
         if ($request->has('state')) {
             $query->where('state', $request->has('state'));
+        }
+        if ($SKU) {
+            $query->whereHas(
+                'commodity',
+                function ($q) use ($SKU) {
+                    $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+                }
+            );
         }
 
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));

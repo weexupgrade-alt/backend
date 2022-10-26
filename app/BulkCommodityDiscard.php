@@ -17,4 +17,9 @@ class BulkCommodityDiscard extends AppModel implements Auditable
     const STATE_CONFIRM = 1;
     const STATE_FINISHED = 2;
 
+    public function commodity()
+    {
+        return $this->belongsTo(BulkCommodity::class)->withTrashed();
+    }
+
 }
