@@ -33,6 +33,9 @@ class CommodityDiscardController extends BaseController
         }
 
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
+        foreach ($records as &$record) {
+            $record['commodity']['total_mounted_count'] = $record->commodity->warehouseMountedCountRealTime($warehouseId);
+        }
 
         return $this->response($records);
 
