@@ -110,6 +110,8 @@ class BulkCommodityDiscardController extends BaseController
                 return $this->response([], $exception->getMessage(), 400);
             }
         });
+        $commodityDiscard->state = BulkCommodityDiscard::STATE_FINISHED;
+        $commodityDiscard->save();
 
         MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count);
 
