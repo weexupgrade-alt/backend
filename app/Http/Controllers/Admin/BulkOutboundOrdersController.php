@@ -355,6 +355,7 @@ class BulkOutboundOrdersController extends BaseController
 
         $jumpedLabels = [];
         $newMarkedLabels = [];
+        $currentPrintOrderId = []; //本次打印的订单id
         try {
             foreach ($printOrders as $order) {
                 foreach ($order->boxes as $box) {
@@ -369,7 +370,9 @@ class BulkOutboundOrdersController extends BaseController
                             Cache::put($printedMarkKey, 1, 3600*4);
                             $newMarkedLabels[] = $box->id;
                         }
-
+                        if (!in_array($order->id, $currentPrintOrderId)) {
+                            $currentPrintOrderId[] = $order->id;
+                        }
                         $labelUrls[] = $box->label_image_url;
                         $fileKey .= $box->label_image_url;
                     }
@@ -388,6 +391,10 @@ class BulkOutboundOrdersController extends BaseController
                 }
                 throw new LogicException($noLabelMsg);
             }
+
+            // 更新 last_printed_at
+            BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
+                ->update(['last_printed_at' => Carbon::now()]);
 
             $fileName = md5($fileKey);
             $localFilePath = storage_path('labels') . '/' . $fileName . '.pdf';
