@@ -111,6 +111,11 @@ class UnloadingFullManager extends ChargeManager
         $charges = $this->chargesMap[$name];
         $perBoxCharge = 0.5;
 
+        // 20221028 客户82837无卸柜箱数附加费
+        if ($this->chargeable->user_id == 82837) {
+            $perBoxCharge = 0;
+        }
+
         $maxBoxes = $charges[$this->containerStandard];
         $boxCount = $this->chargeable->boxes()->count();
 
