@@ -59,12 +59,20 @@ class CommodityDiscardController extends BaseController
     {
         $this->validate($request, [
             'count' => 'integer|required',
+            'warehouseId' => 'integer',
         ]);
+        $count = $request->input('count');
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $commodityDiscard = BulkCommodityDiscard::find($id);
         if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != Auth::user()->id) {
             return $this->response([], '当前状态不能修改', 400);
         }
-        $commodityDiscard->count = $request->input('count');
+        $commodity = BulkCommodity::find($commodityDiscard->commodity_id);
+        $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+        if ($count > $warehouseMountedCount) {
+            return $this->response([], '商品库存不足', 400);
+        }
+        $commodityDiscard->count = $count;
         $commodityDiscard->save();
 
         return $this->response();
