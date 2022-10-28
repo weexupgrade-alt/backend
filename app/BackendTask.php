@@ -58,6 +58,8 @@ class BackendTask extends Model implements Auditable
             $d = $query->get();
         }else {
             $unionQuery = clone $query;
+            $d = $query->where('user_id', $user->id)
+                ->where('user_type', $user->getMorphClass());
             if ($user->getMorphClass() == AdminUser::class) {
                 $adminType = [
                     BTaskAdminBulkPutCommodityBatchCharge::TYPE,
@@ -67,12 +69,10 @@ class BackendTask extends Model implements Auditable
                 ];
                 $unionQuery->where('created_at', '>', Carbon::today())
                     ->whereIn('type', $adminType);
+                $d->union($unionQuery);
 
             }
-            $d = $query->where('user_id', $user->id)
-                ->where('user_type', $user->getMorphClass())
-                ->union($unionQuery)
-                ->get();
+            $d->get();
         }
         $activeNum = 0;
         $failedNum = 0;
