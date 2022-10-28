@@ -425,6 +425,20 @@ class BulkOutboundOrdersController extends BaseController
         return redirect('/labels-dir/' . basename($localFilePath));
     }
 
+    public function getLastPrintedAt(Request $request)
+    {
+        $ids = $request->input('ids');
+        $ids = explode(',', $ids);
+        $orders = BulkOutboundOrder::whereIn('id', $ids)
+            ->orderBy('created_at', 'asc')
+            ->get();
+        $lastPrintedAt = [];
+        foreach ($orders as $order) {
+            $lastPrintedAt[$order->id] = $order->last_printed_at;
+        }
+        return $this->response($lastPrintedAt);
+    }
+
     public function printPickList($id)
     {
         $order = BulkOutboundOrder::find($id);
