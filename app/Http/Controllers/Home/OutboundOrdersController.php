@@ -141,7 +141,7 @@ class OutboundOrdersController extends BaseController
         $queryContactName = $request->input('queryContactName');
         $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        
+
         $isOutOfStock = $request->input('isOutOfStock', null);
         if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
             $isOutOfStock = true;
@@ -461,7 +461,10 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
             }
 
-            $order->runEvent('confirm');
+            //改为异步后台执行
+            $serviceClass = BTaskOutboundOrdersConfirm::class;
+            $this->_spreadBatchConfirm($request, $serviceClass, [$id]);
+            // $order->runEvent('confirm');
 
             return $this->response();
         } catch (LogicException $e) {
