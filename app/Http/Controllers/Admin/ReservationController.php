@@ -98,7 +98,9 @@ class ReservationController extends BaseController
   public function destroy($id)
   {
     $role = Reservation::find($id);
-    $role->delete();
+    if ($role) {
+        $role->delete();
+    }
     return $this->response();
   }
 }
