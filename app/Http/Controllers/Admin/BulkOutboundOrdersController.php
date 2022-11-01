@@ -76,11 +76,22 @@ class BulkOutboundOrdersController extends BaseController
         $search         = $request->all();
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
+        $isPrinted            = $request->input('is_printed', null);
+
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
         $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
+
+        // label 是否已打印筛选
+        if ($isPrinted !== null){
+            if ($isPrinted === 'true'){
+                $query->whereNotNull('last_printed_at');
+            }else if ($isPrinted === 'false'){
+                $query->whereNull('last_printed_at');
+            }
+        }
 
         if ($exportExcel) {
             if ($ids) {
