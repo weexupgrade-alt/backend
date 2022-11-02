@@ -54,7 +54,9 @@ class AdminRolesController extends BaseController
     public function destroy($id)
     {
         $role = AdminRole::find($id);
-        $role->delete();
+        if ($role) {
+            $role->delete();
+        }
 
         return $this->response();
     }
