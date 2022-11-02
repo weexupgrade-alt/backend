@@ -120,6 +120,9 @@ class BulkCommoditiesController extends BaseController
 
     public function discardRecords(Request $request)
     {
+        $this->validate($request, [
+            'user_id' => 'integer',
+        ]);
         $barCode = $request->input('barCode', null);
         $userId = $request->input('user_id', null);
         $container = $request->input('container', null);
