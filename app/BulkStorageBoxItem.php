@@ -134,9 +134,8 @@ class BulkStorageBoxItem extends Model implements Auditable
                     if ($getDayRange) {
                         return Helper::convertProductTypeRangeFormat($dayRange);
                     }
-
-                    $commodityType = trim(strtolower($commodityType));
-                    $originPrice = $record[$commodityType] ?? $record[$commodityType];
+                    $lowerCommodityType = trim(strtolower($commodityType));
+                    $originPrice = $record[$lowerCommodityType] ?? $record[$commodityType];
                     return $originPrice;
                 } catch (\ErrorException $e) {
                     throw new \Exception('Cant find price of bulk commodity type ' . $commodityType);
