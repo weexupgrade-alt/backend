@@ -118,9 +118,12 @@ class BulkStorageBoxItem extends Model implements Auditable
 
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
-        $priceTable = array_merge(Helper::readCsv($priceTableFilePath), $panelConfig);
+        $priceTable = array_merge(
+            ["price_table" => Helper::readCsv($priceTableFilePath)],
+            ["price_table" => $panelConfig]
+        );
 
-        foreach ($priceTable as $record) {
+        foreach ($priceTable["price_table"] as $record) {
             $dayRange = $record['days'];
 
             $mather = new RangeMatcher($dayRange);
