@@ -63,7 +63,8 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
 
         $row['hasBattery'] = ($row['hasBattery'] == '是') ? true : false;
         $row['user_id'] = \Auth::user()->id;
-        $row['SKU'] = "" . $row['SKU'];
+        $row['SKU'] = "" . trim($row['SKU']);
+        $row['barCode'] = "" . trim($row['barCode']);
 
         $validator = Validator::make($row, $this->rules());
 
