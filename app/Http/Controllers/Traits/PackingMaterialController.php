@@ -64,7 +64,9 @@ trait PackingMaterialController
     public function destroy($id)
     {
         $material = $this->findResourceById($id);
-        $material->delete();
+        if ($material) {
+            $material->delete();
+        }
 
         return $this->response();
     }

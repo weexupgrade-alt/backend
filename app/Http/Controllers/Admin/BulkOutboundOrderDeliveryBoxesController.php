@@ -31,7 +31,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     public function uploadTracking($id, Request $request)
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
-        
+
         $tracking_no = Helper::removeBlank($request->input('tracking_no'));
         $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
@@ -155,10 +155,12 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     public function destroy($id)
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
-        if ($box && $box->items()) {
-            $box->items()->delete();
+        if ($box) {
+            if ($box->items()) {
+                $box->items()->delete();
+            }
+            $box->delete();
         }
-        $box->delete();
 
         return $this->response();
     }

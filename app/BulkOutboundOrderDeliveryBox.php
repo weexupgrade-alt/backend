@@ -46,6 +46,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                 if (!is_null($model->tracking_no)) {
                     $trackingExBoxes = BulkOutboundOrderDeliveryBox::dontCache()
                         ->where('tracking_no', $model->tracking_no)
+                        ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
                         $errMsg = 'Tracking '.$model->tracking_no.' 已存在于以下订单: ';
@@ -76,6 +77,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                 if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
                     $trackingExCount = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
                         ->where('id', '!=', $model->id)
+                        ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                         ->count();
                     if ($trackingExCount > 0) throw new LogicException('Tracking：'.$model->tracking_no.' 已存在。');
                 }
