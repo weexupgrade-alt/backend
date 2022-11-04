@@ -135,7 +135,9 @@ class AdminUsersController extends BaseController
     public function destroy($id)
     {
         $user = AdminUser::find($id);
-        $user->delete();
+        if ($user) {
+            $user->delete();
+        }
 
         return $this->response();
     }

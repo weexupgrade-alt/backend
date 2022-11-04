@@ -226,8 +226,10 @@ trait CommoditiesController
     public function destroy($id, Request $request)
     {
         $commodity = $this->findCommodity($id);
-        $commodity->state = 'disabled';
-        $commodity->save();
+        if ($commodity) {
+            $commodity->state = 'disabled';
+            $commodity->save();
+        }
 
         return $this->response();
     }

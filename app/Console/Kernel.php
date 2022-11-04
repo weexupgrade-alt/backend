@@ -58,6 +58,7 @@ use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\CalculateUserUncharged;
 use App\Console\Commands\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\ConfirmBulkOutboundOrder;
+use App\Console\Commands\Manuals\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
 use App\Console\Commands\User\SendVerifyEmail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -150,6 +151,7 @@ class Kernel extends ConsoleKernel
         Handle82793BulkWarehousePutAway::class,
         Handle82793BulkWarehouse::class,
         Handle82793BulkOrderOut::class,
+        Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         SendShippingRequest::class,
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
