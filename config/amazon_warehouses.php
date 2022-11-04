@@ -306,9 +306,9 @@ return [
         "warehouse_code" => "ONT9",
         "address1" => "2125 San Bernardino Ave ",
         "address2" => "",
-        "city" => "SanBernardino",
+        "city" => "Redlands",
         "state" => "CA",
-        "zipcode" => "92408",
+        "zipcode" => "92374",
         "country" => "US",
     ],
     [
