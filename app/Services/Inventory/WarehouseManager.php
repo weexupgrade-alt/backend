@@ -7,6 +7,7 @@ use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Logger\WarehouseLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use LogicException;
@@ -25,6 +26,15 @@ class WarehouseManager
             $afterQuantity = $beforeQuantity + $count;
 
             $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
+
+            $log = WarehouseLog::getInstance();
+            $log->setWarehousesStorageCommodity($storageCommodity);
+            $log->setAfterQuantity($afterQuantity);
+            $log->setCurrentDeduceCount($afterQuantity);
+            $log->setBeforeQuantity($beforeQuantity);
+            $log->setChangeMethod($changeMethod);
+            $log->setRemark($remark);
+            $log->savePutAwayLog();
 
             $log = new InventoryLog([
                 'storage_area' => $storageCommodity->id,
