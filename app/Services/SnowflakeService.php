@@ -9,31 +9,19 @@ use Illuminate\Support\Facades\Cache;
 class SnowflakeService
 {
 
-    private static Snowflake $instance;
+    private Snowflake $snowflake;
 
-    private static $requestId;
+
+    public function __construct()
+    {
+        $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+        $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
+        $this->snowflake = $snowflake;
+    }
 
     public static function getInstance()
     {
-        if (!(self::$instance instanceof Snowflake)) {
-            $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
-            $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
-            self::$instance = $snowflake;
-        }
-        return self::$instance;
-    }
-
-    public static function getRequestId()
-    {
-        if (empty(self::$requestId)) {
-            self::$requestId = self::getInstance()->id();
-        }
-        return self::$requestId;
-    }
-
-    private function __construct()
-    {
-
+        return resolve(self::class);
     }
 
     private function __clone()

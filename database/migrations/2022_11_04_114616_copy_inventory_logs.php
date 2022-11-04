@@ -15,8 +15,8 @@ class CopyInventoryLogs extends Migration
     {
         DB::statement("CREATE TABLE inventory_logs_copy as select * from inventory_logs limit 0");
         DB::statement("insert into inventory_logs_copy select * from inventory_logs");
-        Schema::table('inventory_logs_bak', function (Blueprint $table) {
-            $table->unsignedInteger('request_id')->nullable()->comment('请求唯一ID');
+        Schema::table('inventory_logs_copy', function (Blueprint $table) {
+            $table->string('request_id',40)->nullable()->comment('请求唯一ID');
         });
     }
 
@@ -27,6 +27,6 @@ class CopyInventoryLogs extends Migration
      */
     public function down()
     {
-        Schema::drop('inventory_logs');
+        Schema::drop('inventory_logs_copy');
     }
 }

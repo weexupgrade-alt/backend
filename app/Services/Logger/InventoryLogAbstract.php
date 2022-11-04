@@ -2,6 +2,7 @@
 
 namespace App\Services\Logger;
 
+use App\Helper;
 use App\Services\SnowflakeService;
 
 abstract class InventoryLogAbstract
@@ -14,7 +15,7 @@ abstract class InventoryLogAbstract
 
     public function init()
     {
-        $this->requestId = SnowflakeService::getRequestId();
+        $this->requestId = uniqid(date('YmdHis'));
         $this->setLogData(['request_id' => $this->requestId]);
     }
 

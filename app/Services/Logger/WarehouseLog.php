@@ -2,9 +2,8 @@
 
 namespace App\Services\Logger;
 
-use App\InventoryLog;
+use App\Helper;
 use App\InventoryLogCopy;
-use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Database\Eloquent\Model;
 
@@ -14,6 +13,11 @@ class WarehouseLog extends InventoryLogAbstract
     public static self $instance;
 
     public Model $logModel;
+
+    public function __construct()
+    {
+        $this->init();
+    }
 
     public static function getInstance()
     {
@@ -138,12 +142,10 @@ class WarehouseLog extends InventoryLogAbstract
             'remark' => $this->getRemark(),
             'total_quantity' => $this->afterQuantity
         ]);
+        Helper::writeLog('debug',$this->logData);
         $this->logModel->create($this->logData);
     }
 
-    public function __construct()
-    {
-    }
 
     public function __clone(): void
     {
