@@ -122,8 +122,8 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
         Route::post('bulk-outbound-orders', ['as' => 'api.v2.bulk-OutboundOrders.store', 'uses' => 'BulkOutboundOrdersController@store']);
         Route::post('bulk-outbound-orders/update-tracking', ['as' => 'api.v2.bulk-OutboundOrders.updateTracking', 'uses' => 'BulkOutboundOrdersController@updateTracking']);
 
-        Route::post('bulk-outbound-orders/customerLabel', ['as' => 'api.v2.bulk-OutboundOrders.storeCustomerLabel', 'uses' => 'BulkOutboundOrdersController@storeCustomerLabel']);
-        Route::post('bulk-outbound-orders/billToThird', ['as' => 'api.v2.bulk-OutboundOrders.storeBillToThird', 'uses' => 'BulkOutboundOrdersController@storeBillToThird']);
+        Route::post('bulk-outbound-orders/customer-label', ['as' => 'api.v2.bulk-OutboundOrders.storeCustomerLabel', 'uses' => 'BulkOutboundOrdersController@storeCustomerLabel']);
+        Route::post('bulk-outbound-orders/bill-to-third', ['as' => 'api.v2.bulk-OutboundOrders.storeBillToThird', 'uses' => 'BulkOutboundOrdersController@storeBillToThird']);
 
         // 取消出库单
         Route::post('cancel-orders', ['as' => 'api.v2.outboundDirectOrders.cancel', 'uses' => 'OutboundOrdersController@cancel']);

@@ -250,8 +250,7 @@ class BulkOutboundOrdersController extends ApiController
         $erpOrderId = $request->input('erp_order_id');
         $warehouseId = $request->input('warehouse_id');
         $type = $request->input('type');
-        $packingSlip = $request->input('packing_slip_base64');
-        $orderMeta = $request->json('order_meta');
+        $labelImage = $request->input('label_image_base64');
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
@@ -273,7 +272,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $type, &$res) {
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $labelImage, $deliveries, $boxes, $type, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->erp_name = $erpName;
@@ -288,7 +287,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->type = $type;
                 $order->save();
 
-                $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
+                $order->createCustomerLabelOrderFromData($boxes, $labelImage);
                 $order->runEvent('waiting_for_ship_confirm');
 
                 $res = ["orderId" => $order->orderId];
@@ -306,8 +305,7 @@ class BulkOutboundOrdersController extends ApiController
         $erpOrderId = $request->input('erp_order_id');
         $warehouseId = $request->input('warehouse_id');
         $type = $request->input('type');
-        $orderMeta = $request->json('order_meta');
-        $billThirdParty = $request->json('billThirdParty', []);
+        $billThirdParty = $request->json('bill_third_party', []);
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
@@ -329,16 +327,12 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $billThirdParty, $orderMeta, $deliveries, $boxes, $type, &$res) {
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $billThirdParty, $deliveries, $boxes, $type, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->setBillThirdPartyInOrder($billThirdParty);
                 $order->erp_name = $erpName;
                 $order->erp_order_id = $erpOrderId;
-
-                if (isset($orderMeta['poNumber'])) {
-                    $order->sales_order_meta = json_encode(['poNumber' => $orderMeta['poNumber']]);
-                }
 
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \Auth::user()->id;
