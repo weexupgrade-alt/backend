@@ -28,7 +28,7 @@ return [
             'admin',
             'web',
             'api',
-            'user_employee',
+//            'user_employee',
         ],
     ],
 

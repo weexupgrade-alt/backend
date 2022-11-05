@@ -19,9 +19,9 @@ class UserResolver implements \OwenIt\Auditing\Contracts\UserResolver
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
-                if ($emplyeeToken = Auth::guard('web')->getPayload()['employee_token']) {
-                    return Auth::guard('user_employee')->setToken($emplyeeToken)->user();
-                }
+//                if ($emplyeeToken = Auth::guard('web')->getPayload()['employee_token']) {
+//                    return Auth::guard('user_employee')->setToken($emplyeeToken)->user();
+//                }
                 return Auth::guard($guard)->user();
             }
         }
