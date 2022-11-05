@@ -303,7 +303,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function logistics()
     {
-        $this->morphMany(OrderLogistics::class,'order');
+        $this->morphMany(OrderLogistics::class, 'order');
     }
 
 
@@ -786,7 +786,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $channel = $formData['shipping_channel_key'];
         $customChannel = 0;
-        if(array_key_exists('custom_channel',$formData)){
+        if (array_key_exists('custom_channel', $formData)) {
             $customChannel = $formData['custom_channel'];
         }
 
@@ -856,7 +856,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
             if ($customChannel == 1) {
-                $newBox->tracking_no = $boxData['tracking_no'];
+                $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
                 $newBox->label_image_url = $boxData['label_image_url'];
             }
 
@@ -1753,7 +1753,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             Helper::WriteLog('charging_queue', '[runCharge] DoCharge OrderId: ' . $this->orderId);
             $chargeManager = $this->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
-            $chargeManager->doCharge();
+            if ($chargeManager->validate()) {
+                $chargeManager->doCharge();
+            }
             Helper::WriteLog('charging_queue', '[runCharge] SendMessage OrderId: ' . $this->orderId);
         });
 
@@ -1976,7 +1978,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
                     if (strlen($box->label_image_url) < 1) {
-                        throw new LogicException('请上传Tracking为 '.$box->tracking_no.' 的箱子的Label');
+                        throw new LogicException('请上传Tracking为 ' . $box->tracking_no . ' 的箱子的Label');
                     }
                 }
             }
@@ -2298,10 +2300,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
      */
     public function scanTypeButIgnore($boxes = null)
     {
-        return true;
         $ret = false;
-        if (in_array($this->type, static::typesForScan())
-            && $this->state === static::STATE_WAITING_FOR_SHIP) {
+        if (
+            in_array($this->type, static::typesForScan())
+            && $this->state === static::STATE_WAITING_FOR_SHIP
+        ) {
             $trackings = [];
             $hasNull = 0;
             if (is_null($boxes)) $boxes = $this->boxes;
@@ -2367,6 +2370,5 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         });
 
         self::observe(UserDisableObserver::class);
-
     }
 }

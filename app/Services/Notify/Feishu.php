@@ -13,13 +13,7 @@ class Feishu
     const APP_ID = "cli_9f868a75e46c500e";
     const APP_SECRET = "WlNzJE0jEL0QULbaUyRdhb1zEUmh77r8";
 
-    const CHAT_ID = "oc_48ba7b42b4137d3fa5f2bdf5eb39a696";
-
     const FEISHU_TOKEN_KEY = "feishu_access_token";
-
-    public function __construct()
-    {
-    }
 
     public static function getTokenHeader()
     {
@@ -54,6 +48,7 @@ class Feishu
         ];
     }
 
+
     public static function sendNotifyText($content)
     {
         if (App::environment("local") || App::environment("testing")) {
@@ -70,12 +65,17 @@ class Feishu
                 'base_uri' => 'https://open.feishu.cn/open-apis/'
             ]);
 
+            $group_id = env('FEISHU_GROUP_ID');
+            if (empty($group_id)){
+                return;
+            }
+
             $client->request(
                 'POST',
                 'im/v1/messages',
                 [
                     'json' => [
-                        "receive_id" => static::CHAT_ID,
+                        "receive_id" => $group_id,
                         "msg_type" => "post",
                         "content" => json_encode([
                             "zh_cn" => [
@@ -104,6 +104,32 @@ class Feishu
             $responseBody = $exception->getResponse()->getBody();
             \Log::info("Send notify error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             return null;
+        }
+    }
+
+    # 获取机器人应用在的群组id
+    public static function getChatIds(){
+        try {
+
+            $client = new Client([
+                'base_uri' => 'https://open.feishu.cn/open-apis/'
+            ]);
+
+            $response = $client->request(
+                'GET',
+                'im/v1/chats',
+                [
+                    'query' => [
+                        'user_id_type' => 'open_id',
+                    ],
+                    'headers' => static::getTokenHeader()
+                ]
+            );
+            $body = $response->getBody()->getContents();
+            \App\Helper::writeLog('chats', $body);
+            var_dump($body,$response->getStatusCode());exit;
+        } catch (ClientException $exception) {
+            var_dump($exception->getMessage());exit;
         }
     }
 }

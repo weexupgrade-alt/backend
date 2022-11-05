@@ -36,6 +36,9 @@ use App\Console\Commands\Manuals\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\MatchCommoditySortingCount;
 use App\Console\Commands\Manuals\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\ScanOutboundOrder;
+use App\Console\Commands\Manuals\Handle82793BulkWarehousePutAway;
+use App\Console\Commands\Manuals\Handle82793BulkWarehouse;
+use App\Console\Commands\Manuals\Handle82793BulkOrderOut;
 use App\Console\Commands\Manuals\SendShippingRequest;
 use App\Console\Commands\Manuals\SendZFilesRequest;
 use App\Console\Commands\MigrateLogisticsToNewTableCommand;
@@ -58,6 +61,7 @@ use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\CalculateUserUncharged;
 use App\Console\Commands\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\ConfirmBulkOutboundOrder;
+use App\Console\Commands\Manuals\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
 use App\Console\Commands\User\SendVerifyEmail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -148,6 +152,10 @@ class Kernel extends ConsoleKernel
         MatchOutboundOrderWarehouseID::class,
         ScanOutboundOrder::class,
         InitWarehouse::class,
+        Handle82793BulkWarehousePutAway::class,
+        Handle82793BulkWarehouse::class,
+        Handle82793BulkOrderOut::class,
+        Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         SendShippingRequest::class,
         SendZFilesRequest::class,
         FindBulkCommodityLog::class,
@@ -193,6 +201,7 @@ class Kernel extends ConsoleKernel
         PublishMessage::class,
         ClearBulkOutboundOrderBoxData::class,
         ConfirmBulkOutboundOrder::class,
+        RemoveBlankForTrackingCommand::class,
     ];
 
     /**

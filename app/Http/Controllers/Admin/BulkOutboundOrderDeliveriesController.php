@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\OrderAddress;

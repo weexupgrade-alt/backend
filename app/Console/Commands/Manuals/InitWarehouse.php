@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\WarehousesStorage;
 use Illuminate\Console\Command;
 use App\Warehouse;
 use App\Commodity;
@@ -45,14 +46,14 @@ class InitWarehouse extends Command
     {
         if ($this->option('step') == 99) {
             Warehouse::create([
-                'code' => 'TX1',
+                'code' => 'WA1',
                 'country' => 'US',
-                'contact_name' => 'PAC_TX',
+                'contact_name' => 'PAC_WA',
                 'phone' => '7739402691',
-                'postal_code' => '77087',
-                'state' => 'TX',
-                'city' => 'Houston',
-                'street1' => '5992 Griggs Rd',
+                'postal_code' => '98072',
+                'state' => 'WA',
+                'city' => 'Woodinville',
+                'street1' => '17649 128th Pl NE',
                 'street2' => '',
                 'type' => Warehouse::TYPE_JOINED,
                 'gmt_offset' => 'gmt-6',
@@ -89,15 +90,21 @@ class InitWarehouse extends Command
             }
         }
 
-        // 小包储位（每个仓库预设流通区20000个位置，不预设密集区位置）
+        // 小包储位设置的储位个数
         if ($this->option('step') == 2) {
             $maxContainerId = 20000;
             for ($containerId = 1; $containerId <= $maxContainerId; $containerId++) {
                 $this->line("Create Warehouse Storage {$containerId}");
-
                 if ($this->option('save') == 1) {
+                    $exists = WarehousesStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
+                    if ($exists) {
+                        $this->line("小包储位已存在 {$containerId} Exists");
+                        continue;
+                    }
+                    WarehousesStorage::create(['container_id' => $containerId, 'warehouse_id' => $warehouseId]);
                 }
             }
+            $this->noticeDispatchSyncStorage();
         }
 
         // 大宗库存
@@ -151,6 +158,7 @@ class InitWarehouse extends Command
                     $container->save();
                 }
             }
+            $this->noticeDispatchSyncStorage();
         }
 
         if ($this->option('step') == 5) {
@@ -182,6 +190,8 @@ class InitWarehouse extends Command
                     $container->save();
                 }
             }
+
+            $this->noticeDispatchSyncStorage();
         }
 
         if ($this->option('step') == 6) {
@@ -214,6 +224,7 @@ class InitWarehouse extends Command
                     }
                 }
             }
+            $this->noticeDispatchSyncStorage();
         }
 
         if ($this->option('step') == 7) {
@@ -244,7 +255,14 @@ class InitWarehouse extends Command
                     $container->type = BulkWarehouseStorage::TYPE_TRANSPORT_BOX;
                     $container->save();
                 }
+                $this->noticeDispatchSyncStorage();
             }
         }
+    }
+
+    # 通知 dispatch 同步储位
+    public function noticeDispatchSyncStorage(){
+        $dispatch = app('dispatch_service');
+        $dispatch->syncStorage();
     }
 }

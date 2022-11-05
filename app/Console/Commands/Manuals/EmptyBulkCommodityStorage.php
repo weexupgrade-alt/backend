@@ -21,7 +21,7 @@ class EmptyBulkCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:bulk-commodity-storage {--warehouseid=0} {--save=0} {--disableuser}';
+    protected $signature = 'empty:bulk-commodity-storage {--save=0} {--disableuser}';
 
     /**
      * The console command description.
@@ -48,14 +48,12 @@ class EmptyBulkCommodityStorage extends Command
     public function handle()
     {
         $userIds = [];
+        $warehouseIds = [];
 
         try {
-            foreach ($userIds as $userId) {
-                $warehouseIds = Warehouse::columnList('id');
-                if ($this->option('warehouseid') != 0) {
-                    $warehouseIds = [$this->option('warehouseid')];
-                }
+            $warehouseIds = $warehouseIds ?: Warehouse::columnList('id');
 
+            foreach ($userIds as $userId) {
                 $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
                 $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
 

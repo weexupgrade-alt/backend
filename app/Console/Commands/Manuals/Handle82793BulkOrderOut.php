@@ -15,7 +15,7 @@ use League\Csv\Reader;
 use App\Exceptions\LogicException;
 use Exception;
 
-class SendShippingRequest extends Command
+class Handle82793BulkOrderOut extends Command
 {
     /**
      * The name and signature of the console command.
@@ -72,72 +72,90 @@ class SendShippingRequest extends Command
         $outboundOrderInfos = [];
 
         foreach ($outboundOrderInfos as $orderinfo) {
-            $this->line(json_encode($orderinfo));
-            \DB::transaction(function () use ($orderinfo) {
-                $label = "https://cdn-assets.iannil.net/20220925-82793-default-label.pdf";
-                $warehousecode = "PC Richards";
-                $addressData = [
-                    "company_name" => "PC Richards",
-                    "street1" => "150 Price Parkway",
-                    "street2" => null,
-                    "country" => "US",
-                    "state" => "NY",
-                    "city" => "Farmingdale",
-                    "postal_code" => "11735"
-                ];
+            try {
+                $this->line(json_encode($orderinfo));
+                \DB::transaction(function () use ($orderinfo) {
+                    $label = "https://cdn-assets.iannil.net/20220925-82793-default-label.pdf";
+                    $warehousecode = "PC Richards";
+                    $addressData = [
+                        "company_name" => "PC Richards",
+                        "street1" => "150 Price Parkway",
+                        "street2" => null,
+                        "country" => "US",
+                        "state" => "NY",
+                        "city" => "Farmingdale",
+                        "postal_code" => "11735"
+                    ];
 
-                $order = new \App\BulkOutboundOrder();
-                $order->is_transport = false;
-                $order->warehouse_id = 2;
-                $order->user_id = 82793;
-                $order->type = "other";
-                $order->save();
+                    $tracking = $orderinfo["tracking"] ?? $orderinfo[0]["tracking"];
+                    $loadno = $orderinfo["load_no"] ?? $orderinfo[0]["load_no"];
+                    $boxes = $orderinfo["boxes"] ?? $orderinfo;
 
-                $order = \App\BulkOutboundOrder::find($order->id);
-                $order->state = "waiting_for_ship";
-                $order->save();
-
-                $delivery = new \App\BulkOutboundOrderDelivery([
-                    "sub_box_type" => false,
-                    "shipping_channel_key" => 'truck',
-                    "warehouse_code" => $warehousecode,
-                    "third_part_order_id" => $orderinfo["load_no"],
-                    "reference_1" => $orderinfo["load_no"]
-                ]);
-
-                $order->deliveries()->save($delivery);
-                $deliveryAddress = new \App\OrderAddress($addressData);
-                $delivery->shipTo()->save($deliveryAddress);
-
-                foreach ($orderinfo["boxes"] as $box) {
-                    $newBox = new \App\BulkOutboundOrderDeliveryBox();
-                    $newBox->type = 'box';
-                    $newBox->tracking_no = $box['tracking'];
-                    $newBox->label_image_url = $label;
-                    $delivery->boxes()->save($newBox);
-
-                    $commodity = \App\BulkCommodity::query()
-                        ->withoutDisabled()
-                        ->where("SKU", $box["SKU"])
-                        ->where('user_id', 82793)
-                        ->first();
-
-                    if (!$commodity) {
-                        throw new Exception("SKU not found..." . json_encode($box));
+                    $deliveryBox = \App\BulkOutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
+                    if ($deliveryBox) {
+                        $this->line($tracking . ' 已存在，跳过创建...');
+                        return;
                     }
 
-                    $deliveryItem = new \App\BulkOutboundOrderDeliveryItem([
-                        'commodity_id' => $commodity->id,
-                        'count' => $box['qty'],
-                    ]);
-                    $delivery->items()->save($deliveryItem);
+                    $order = new \App\BulkOutboundOrder();
+                    $order->is_transport = false;
+                    $order->warehouse_id = 2;
+                    $order->user_id = 82793;
+                    $order->type = "transfer";
+                    // 1个托盘，用于计算自提费
+                    $order->meta = ["tray_count" => 1];
+                    $order->save();
 
-                    $boxItem = new \App\BulkOutboundOrderDeliveryBoxItem();
-                    $boxItem->commodity_id = $commodity->id;
-                    $boxItem->count = $box['qty'];
-                    $newBox->items()->save($boxItem);
-                }
-            });
+                    $order = \App\BulkOutboundOrder::find($order->id);
+                    $order->state = "waiting_for_ship";
+                    $order->save();
+
+                    $delivery = new \App\BulkOutboundOrderDelivery([
+                        "sub_box_type" => false,
+                        "shipping_channel_key" => 'truck',
+                        "warehouse_code" => $warehousecode,
+                        "third_part_order_id" => $loadno,
+                        "reference_1" => $loadno,
+                        // 自提
+                        "custom_channel" => 1,
+                    ]);
+
+                    $order->deliveries()->save($delivery);
+                    $deliveryAddress = new \App\OrderAddress($addressData);
+                    $delivery->shipTo()->save($deliveryAddress);
+
+                    foreach ($boxes as $box) {
+                        $newBox = new \App\BulkOutboundOrderDeliveryBox();
+                        $newBox->type = 'box';
+                        $newBox->tracking_no = $box['tracking'];
+                        $newBox->label_image_url = $label;
+                        $delivery->boxes()->save($newBox);
+
+                        $commodity = \App\BulkCommodity::query()
+                            ->withoutDisabled()
+                            ->where("SKU", $box["sku"])
+                            ->where('user_id', 82793)
+                            ->first();
+
+                        if (!$commodity) {
+                            throw new Exception("SKU not found..." . json_encode($box));
+                        }
+
+                        $deliveryItem = new \App\BulkOutboundOrderDeliveryItem([
+                            'commodity_id' => $commodity->id,
+                            'count' => $box['qty'],
+                        ]);
+                        $delivery->items()->save($deliveryItem);
+
+                        $boxItem = new \App\BulkOutboundOrderDeliveryBoxItem();
+                        $boxItem->commodity_id = $commodity->id;
+                        $boxItem->count = $box['qty'];
+                        $newBox->items()->save($boxItem);
+                    }
+                });
+            } catch (\Exception $exception) {
+                $this->error($exception->getTraceAsString());
+            }
         }
     }
 }

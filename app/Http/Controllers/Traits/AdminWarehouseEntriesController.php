@@ -266,7 +266,9 @@ trait AdminWarehouseEntriesController
     public function destroy($id)
     {
         $warehouseEntry = $this->findResourceById($id);
-        $warehouseEntry->delete();
+        if ($warehouseEntry) {
+            $warehouseEntry->delete();
+        }
 
         return $this->response();
     }

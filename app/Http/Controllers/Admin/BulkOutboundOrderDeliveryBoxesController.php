@@ -33,8 +33,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
         $tracking_no = Helper::removeBlank($request->input('tracking_no'));
-
-        $label = $request->input('label_image_url');
+        $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
 
         $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking_no)
@@ -156,10 +155,12 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     public function destroy($id)
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
-        if ($box && $box->items()) {
-            $box->items()->delete();
+        if ($box) {
+            if ($box->items()) {
+                $box->items()->delete();
+            }
+            $box->delete();
         }
-        $box->delete();
 
         return $this->response();
     }

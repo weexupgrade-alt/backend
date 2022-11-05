@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands\Manuals;
 
+use App\OutboundOrder;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Providers\AppServiceProvider;
 use Illuminate\Console\Command;
 use App\User;
@@ -15,7 +17,7 @@ class EmptyCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'empty:commodity-storage {--warehouseid=0} {--save=0} {--disableuser}';
+    protected $signature = 'empty:commodity-storage {--save=0} {--disableuser}';
 
     /**
      * The console command description.
@@ -42,20 +44,38 @@ class EmptyCommodityStorage extends Command
     public function handle()
     {
         $userIds = [];
+        $warehouseIds = [];
 
         try {
+            $warehouseIds = $warehouseIds ?: Warehouse::columnList('id');
+
+            // 废弃草稿和等待分拣状态的订单
+            foreach ($warehouseIds as $warehouseId) {
+                $orders = \App\OutboundOrder::query()
+                    ->whereIn('state', [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_WAITING_FOR_SORT])
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereIn('user_id', $userIds)
+                    ->get();
+                foreach ($orders as $order) {
+                    $this->line("Delete order: " . json_encode([
+                            "id" => $order->id,
+                            "orderId" => $order->orderId,
+                            "user_id" => $order->user_id,
+                            "state" => $order->state,
+                            "warehouse_id" => $order->warehouse_id,
+                        ]));
+                    $order->delete();
+                }
+            }
+
             // 先检查sorting count，有不为0的就抛错
             foreach ($userIds as $userId) {
-                $warehouseIds = Warehouse::columnList('id');
-                if ($this->option('warehouseid') != 0) {
-                    $warehouseIds = [$this->option('warehouseid')];
-                }
                 foreach ($warehouseIds as $warehouseId) {
                     $commodities = \App\Commodity::where('user_id', $userId)->get();
                     foreach ($commodities as $commodity) {
                         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
                         if ($sortingCount > 0) {
-                            throw new \Exception('sorting count 大于0, 商品id='.$commodity->id. ' 仓库id='.$warehouseId. ' userId='.$userId);
+                            throw new \Exception('sorting count 大于0, 商品id=' . $commodity->id . ' 仓库id=' . $warehouseId . ' userId=' . $userId);
                         }
                     }
                 }
@@ -63,16 +83,13 @@ class EmptyCommodityStorage extends Command
 
             // 执行
             foreach ($userIds as $userId) {
-                $warehouseIds = Warehouse::columnList('id');
-                if ($this->option('warehouseid') != 0) {
-                    $warehouseIds = [$this->option('warehouseid')];
-                }
-
                 foreach ($warehouseIds as $warehouseId) {
                     $commodities = \App\Commodity::where('user_id', $userId)->get();
                     foreach ($commodities as $commodity) {
                         $commodityId = $commodity->id;
-                        $storages = \App\WarehousesStorageCommodity::where('warehouse_id', $warehouseId)->where('commodity_id', $commodityId)->get();
+                        $storages = \App\WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
+                            ->where('commodity_id', $commodityId)
+                            ->get();
                         $this->line($commodityId . '[' . $warehouseId . ']' . ' find ' . count($storages) . '...');
 
                         foreach ($storages as $storage) {
