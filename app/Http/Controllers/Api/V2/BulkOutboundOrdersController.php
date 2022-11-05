@@ -250,8 +250,6 @@ class BulkOutboundOrdersController extends ApiController
         $erpOrderId = $request->input('erp_order_id');
         $warehouseId = $request->input('warehouse_id');
         $type = $request->input('type');
-        $labelImage = $request->input('label_image_base64');
-        $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
         if ($type != BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
@@ -272,7 +270,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $labelImage, $deliveries, $boxes, $type, &$res) {
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $deliveries, $boxes, $type, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->erp_name = $erpName;
@@ -287,7 +285,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->type = $type;
                 $order->save();
 
-                $order->createCustomerLabelOrderFromData($boxes, $labelImage);
+                $order->createCustomerLabelOrderFromData($boxes);
                 $order->runEvent('waiting_for_ship_confirm');
 
                 $res = ["orderId" => $order->orderId];
@@ -307,7 +305,6 @@ class BulkOutboundOrdersController extends ApiController
         $type = $request->input('type');
         $billThirdParty = $request->json('bill_third_party', []);
         $deliveries = $request->json('deliveries');
-        $boxes = $request->json('boxes');
 
         if ($type != BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
             return response()->json(['message' => '不支持的大宗订单类型'], 400);
@@ -327,7 +324,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $billThirdParty, $deliveries, $boxes, $type, &$res) {
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $billThirdParty, $deliveries, $type, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->setBillThirdPartyInOrder($billThirdParty);
