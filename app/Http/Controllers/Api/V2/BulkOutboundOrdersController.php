@@ -243,4 +243,117 @@ class BulkOutboundOrdersController extends ApiController
 
         return response()->json($res, 200);
     }
+
+    public function storeCustomerLabel(Request $request)
+    {
+        $erpName = $request->input('erp_name');
+        $erpOrderId = $request->input('erp_order_id');
+        $warehouseId = $request->input('warehouse_id');
+        $type = $request->input('type');
+        $packingSlip = $request->input('packing_slip_base64');
+        $orderMeta = $request->json('order_meta');
+        $deliveries = $request->json('deliveries');
+        $boxes = $request->json('boxes');
+
+        if ($type != BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+            return response()->json(['message' => '不支持的大宗订单类型'], 400);
+        }
+
+        if (!isset($erpName) || !isset($erpOrderId)) {
+            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
+            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+        }
+
+        $res = null;
+
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $type, &$res) {
+            try {
+                $order = new BulkOutboundOrder();
+                $order->erp_name = $erpName;
+                $order->erp_order_id = $erpOrderId;
+
+                if (isset($orderMeta['poNumber'])) {
+                    $order->sales_order_meta = json_encode(['poNumber' => $orderMeta['poNumber']]);
+                }
+
+                $order->warehouse_id = $warehouseId;
+                $order->user_id = \Auth::user()->id;
+                $order->type = $type;
+                $order->save();
+
+                $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
+                $order->runEvent('waiting_for_ship_confirm');
+
+                $res = ["orderId" => $order->orderId];
+            } catch (\Exception $ex) {
+                throw new LogicException('创建失败: ' .  $ex->getMessage());
+            }
+        });
+
+        return response()->json($res, 200);
+    }
+
+    public function storeBillToThird(Request $request)
+    {
+        $erpName = $request->input('erp_name');
+        $erpOrderId = $request->input('erp_order_id');
+        $warehouseId = $request->input('warehouse_id');
+        $type = $request->input('type');
+        $orderMeta = $request->json('order_meta');
+        $billThirdParty = $request->json('billThirdParty', []);
+        $deliveries = $request->json('deliveries');
+        $boxes = $request->json('boxes');
+
+        if ($type != BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+            return response()->json(['message' => '不支持的大宗订单类型'], 400);
+        }
+
+        if (!isset($erpName) || !isset($erpOrderId)) {
+            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        if (!$warehouseId || !Warehouse::isSupported($warehouseId)) {
+            return response()->json(['message' => '仓库ID未填写或仓库ID非法'], 400);
+        }
+
+        $res = null;
+
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $billThirdParty, $orderMeta, $deliveries, $boxes, $type, &$res) {
+            try {
+                $order = new BulkOutboundOrder();
+                $order->setBillThirdPartyInOrder($billThirdParty);
+                $order->erp_name = $erpName;
+                $order->erp_order_id = $erpOrderId;
+
+                if (isset($orderMeta['poNumber'])) {
+                    $order->sales_order_meta = json_encode(['poNumber' => $orderMeta['poNumber']]);
+                }
+
+                $order->warehouse_id = $warehouseId;
+                $order->user_id = \Auth::user()->id;
+                $order->type = $type;
+                $order->save();
+
+                $order->createBillToThirdOrderFromData($deliveries);
+                $order->runEvent('waiting_for_ship_confirm');
+
+                $res = ["orderId" => $order->orderId];
+            } catch (\Exception $ex) {
+                throw new LogicException('创建失败: ' .  $ex->getMessage());
+            }
+        });
+
+        return response()->json($res, 200);
+    }
 }
