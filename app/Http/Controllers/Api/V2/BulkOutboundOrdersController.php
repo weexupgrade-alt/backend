@@ -270,7 +270,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $deliveries, $boxes, $type, &$res) {
+        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $boxes, $type, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->erp_name = $erpName;
