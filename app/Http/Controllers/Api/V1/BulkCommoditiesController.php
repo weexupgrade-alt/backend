@@ -195,11 +195,11 @@ class BulkCommoditiesController extends ApiController
             ->leftJoin('bulk_outbound_order_delivery_items as i', 'i.delivery_id', '=', 'd.id')
             ->where('bo.user_id', Auth::user()->id)
             ->where('bo.state', 'waiting_for_ship')
-            ->whereIn('i.commodity_id', array_column($commodities->toArray()['data'],'commodity_id'))
+            ->whereIn('i.commodity_id', array_column($commodities->toArray()['data'], 'commodity_id'))
             ->groupBy('i.commodity_id')
             ->selectRaw('sum(i.count) stock, i.commodity_id  commodity_id')
             ->get();
-        $commoditiesShipStock = array_column($commoditiesShipStock->toArray(),'stock','commodity_id');
+        $commoditiesShipStock = array_column($commoditiesShipStock->toArray(), 'stock', 'commodity_id');
         $commodityList = [];
         foreach ($commodities->items() as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
@@ -207,7 +207,7 @@ class BulkCommoditiesController extends ApiController
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
             $commodityList[$key]['totalCount'] = $commodity->total_mounted_count;
-            $commodityList[$key]['availableCount'] = $commoditiesShipStock[$commodity->id]['stock']??0;
+            $commodityList[$key]['availableCount'] = $commodity->total_mounted_count - ($commoditiesShipStock[$commodity->id]['stock'] ?? 0);
         }
 
         $commodities = $commodities->toArray();
