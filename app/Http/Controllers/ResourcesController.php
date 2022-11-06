@@ -222,7 +222,9 @@ abstract class ResourcesController
         }
 
         $resource = $this->findResourceById($id);
-        $resource->delete();
+        if ($resource) {
+            $resource->delete();
+        }
 
         Helper::flashMessage('删除成功');
         return $this->redirectToIndex();

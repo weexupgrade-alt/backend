@@ -103,9 +103,12 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
-        $priceTable = array_merge(Helper::readCsv($priceTableFilePath), $panelConfig);
+        $priceTable = array_merge(
+            ["price_table" => Helper::readCsv($priceTableFilePath)],
+            ["price_table" => $panelConfig]
+        );
 
-        foreach ($priceTable as $record) {
+        foreach ($priceTable["price_table"] as $record) {
             $dayRange = $record['days'];
             $mather = new RangeMatcher($dayRange);
 
@@ -115,9 +118,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
                     if ($getDayRange) {
                         return Helper::convertProductTypeRangeFormat($dayRange);
                     }
-
-                    $commodityType = trim(strtolower($commodityType));
-                    $originPrice = $record[$commodityType] ?? $record[$commodityType];
+                    $lowerCommodityType = trim(strtolower($commodityType));
+                    $originPrice = $record[$lowerCommodityType] ?? $record[$commodityType];
                     return $originPrice;
                 } catch (\ErrorException $e) {
                     throw new LogicException('Cant find price of commodity type ' . $commodityType);
@@ -173,13 +175,12 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
         self::updated(function (WarehousesStorageCommodity $model) {
             if ($model->mounted_count > $model->getOriginal('mounted_count')) {
-                Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:'.$model->id.'|'.$model->commodity_id);
+                Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:' . $model->id . '|' . $model->commodity_id);
                 BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id);
             }
         });
 
         self::deleted(function (WarehousesStorageCommodity $model) {
-
         });
     }
 }

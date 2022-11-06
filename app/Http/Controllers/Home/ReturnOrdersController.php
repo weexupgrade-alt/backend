@@ -181,7 +181,9 @@ class ReturnOrdersController extends BaseController
     public function destroy($id)
     {
         $order = $this->baseQuery->find($id);
-        $order->delete();
+        if ($order) {
+            $order->delete();
+        }
 
         return $this->response();
     }

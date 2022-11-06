@@ -13,8 +13,6 @@ class Feishu
     const APP_ID = "cli_9f868a75e46c500e";
     const APP_SECRET = "WlNzJE0jEL0QULbaUyRdhb1zEUmh77r8";
 
-    const CHAT_ID = "oc_48ba7b42b4137d3fa5f2bdf5eb39a696"; # 默认的群组推送
-
     const FEISHU_TOKEN_KEY = "feishu_access_token";
 
     public static function getTokenHeader()
@@ -67,12 +65,17 @@ class Feishu
                 'base_uri' => 'https://open.feishu.cn/open-apis/'
             ]);
 
+            $group_id = env('FEISHU_GROUP_ID');
+            if (empty($group_id)){
+                return;
+            }
+
             $client->request(
                 'POST',
                 'im/v1/messages',
                 [
                     'json' => [
-                        "receive_id" => env('FEISHU_GROUP_ID', static::CHAT_ID),
+                        "receive_id" => $group_id,
                         "msg_type" => "post",
                         "content" => json_encode([
                             "zh_cn" => [
