@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\BulkOutboundOrder;
 use Auth;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
@@ -159,5 +160,59 @@ class BulkCommoditiesController extends ApiController
         }
 
         return response()->json($commodityList);
+    }
+
+    public function stockInfoListV2(Request $request)
+    {
+        $warehouseId = $request->input('warehouse_id');
+        $erpName = $request->input('erp_name');
+
+        if (!$erpName) {
+            return response()->json(['message' => 'ERP名称必须填写'], 400);
+        }
+
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+
+        $query = BulkCommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id'])
+            ->whereHas('commodity', function ($q) {
+                $q->where('user_id', Auth::user()->id);
+            })
+            ->orderBy('id', 'asc');
+
+        if ($warehouseId) {
+            $query = $query->where('warehouse_id', $warehouseId);
+        }
+
+        $commodities = $query->paginate(50);
+
+        if (!$commodities) {
+            return response()->json(['message' => 'data not found.'], 404);
+        }
+        $commoditiesShipStock = (new BulkOutboundOrder)->setTable('bo')->from('bulk_outbound_orders as bo')
+            ->leftJoin('bulk_outbound_order_deliveries as d', 'd.id', '=', 'bo.id')
+            ->leftJoin('bulk_outbound_order_delivery_items as i', 'i.delivery_id', '=', 'd.id')
+            ->where('bo.user_id', Auth::user()->id)
+            ->where('bo.state', 'waiting_for_ship')
+            ->whereIn('i.commodity_id', array_column($commodities->toArray()['data'],'commodity_id'))
+            ->groupBy('i.commodity_id')
+            ->selectRaw('sum(i.count) stock, i.commodity_id  commodity_id')
+            ->get();
+        $commoditiesShipStock = array_column($commoditiesShipStock->toArray(),'stock','commodity_id');
+        $commodityList = [];
+        foreach ($commodities->items() as $key => $commodity) {
+            $commodityList[$key]['id'] = $commodity->commodity_id;
+            $commodityList[$key]['sid'] = $commodity->id;
+            $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
+            $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
+            $commodityList[$key]['totalCount'] = $commodity->total_mounted_count;
+            $commodityList[$key]['availableCount'] = $commoditiesShipStock[$commodity->id]['stock']??0;
+        }
+
+        $commodities = $commodities->toArray();
+        $commodities['data'] = $commodityList;
+
+        return response()->json($commodities);
     }
 }

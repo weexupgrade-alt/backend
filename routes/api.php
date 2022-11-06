@@ -41,6 +41,8 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
         Route::get('commodity-stock-infos', ['as' => 'api.v1.commodities.stockInfoList', 'uses' => 'CommoditiesController@stockInfoList']);
         Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v1.bulk-commodities.stockInfo', 'uses' => 'BulkCommoditiesController@stockInfo']);
         Route::get('bulk-commodity-stock-infos', ['as' => 'api.v1.bulk-commodities.stockInfoList', 'uses' => 'BulkCommoditiesController@stockInfoList']);
+        Route::get('bulk-commodity-stock-infos-v2', ['as' => 'api.v1.bulk-commodities.stockInfoListV2', 'uses' => 'BulkCommoditiesController@stockInfoListV2']);
+
 
         // 出库单
         Route::get('outbound-orders', ['as' => 'api.v1.outboundOrders.index', 'uses' => 'OutboundOrdersController@index']);
