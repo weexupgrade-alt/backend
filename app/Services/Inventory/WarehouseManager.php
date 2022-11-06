@@ -6,11 +6,11 @@ use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\MessageHelper;
+use App\Services\Inventory\Logger\Logger;
+use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
+use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Lock\SimpleRoughLock;
-use App\Services\Logger\WarehouseLog;
 use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
-use LogicException;
 
 class WarehouseManager
 {
@@ -27,14 +27,13 @@ class WarehouseManager
 
             $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
 
-            $log = WarehouseLog::getInstance();
+            $log = WarehousePutAwayLogBuilder::getInstance();
             $log->setWarehousesStorageCommodity($storageCommodity);
-            $log->setAfterQuantity($afterQuantity);
-            $log->setCurrentDeduceCount($afterQuantity);
-            $log->setBeforeQuantity($beforeQuantity);
             $log->setChangeMethod($changeMethod);
+            $log->setBeforeQuantity($beforeQuantity);
+            $log->setAddQuantity($count);
             $log->setRemark($remark);
-            $log->savePutAwayLog();
+            $log->saveLog();
 
             $log = new InventoryLog([
                 'storage_area' => $storageCommodity->id,
@@ -128,7 +127,13 @@ class WarehouseManager
                 $beforeQuantity = $mountedTotalCount;
                 // 储位当前总库存减去出库数量
                 $afterQuantity = $beforeQuantity - $currentDeduceCount;
-
+                $log = WarehouseOutboundLogBuilder::getInstance();
+                $log->setWarehousesStorageCommodity($storageCommodity);
+                $log->setChangeMethod($changeMethod);
+                $log->setBeforeQuantity($beforeQuantity);
+                $log->setDeduceQuantity($currentDeduceCount);
+                $log->setRemark($remark);
+                $log->saveLog();
                 $log = new InventoryLog([
                     'storage_area' => $storageCommodity->id,
                     'changeMethod' => $changeMethod,

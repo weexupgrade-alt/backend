@@ -11,6 +11,8 @@ class SnowflakeService
 
     private Snowflake $snowflake;
 
+    private static string $requestId;
+
 
     public function __construct()
     {
@@ -19,13 +21,17 @@ class SnowflakeService
         $this->snowflake = $snowflake;
     }
 
-    public static function getInstance()
+    public static function getInstance():self
     {
         return resolve(self::class);
     }
 
-    private function __clone()
+    public  function getRequestId()
     {
-
+        if (empty(self::$requestId)) {
+            self::$requestId = uniqid(date('YmdHis'));
+        }
+        return self::$requestId;
     }
+
 }

@@ -10,6 +10,7 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\ModelLogger;
 use App\Services\Inventory\WarehouseManager;
 
 class BulkCommodityManager extends InventoryManager
@@ -42,6 +43,13 @@ class BulkCommodityManager extends InventoryManager
                 'container_id' => $containerIds,
                 'container' => $containers,
             ], $meta);
+
+            $logger = ModelLogger::getInstance();
+            $logger->setMeta($meta);
+            $logger->setBulkCommodity($this->inventoryable);
+            $changed['type']  == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
+            $changed['type']  == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
+            $logger->setBeforeQuantity($changed['beforeCount']);
 
             $params = [
                 'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,

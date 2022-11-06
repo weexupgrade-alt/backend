@@ -1,36 +1,34 @@
 <?php
 
-namespace App\Services\Logger;
+namespace App\Services\Inventory\Logger;
 
 use App\Helper;
 use App\InventoryLogCopy;
 use App\WarehousesStorageCommodity;
 use Illuminate\Database\Eloquent\Model;
 
-class WarehouseLog extends InventoryLogAbstract
+class WarehousePutAwayLogBuilder extends LoggerBuilder
 {
 
-    public static self $instance;
+    private Model $logModel;
 
-    public Model $logModel;
+    protected string $table = InventoryLogCopy::class;
 
-    public function __construct()
-    {
-        $this->init();
-    }
+    protected string $changeMethod;
+    protected int $beforeQuantity;
+    protected int $addQuantity = 0;
+    protected int $deduceQuantity = 0;
+    protected string $remark = '';
+
 
     public static function getInstance()
     {
         if (empty(self::$instance)) {
             self::$instance = new self();
-            self::$instance->logModel = new InventoryLogCopy();
+            self::$instance->logModel = new (self::$instance->getTableName());
         }
         return self::$instance;
     }
-
-    public string $changeMethod;
-
-    public int $beforeQuantity;
 
     /**
      * @return string
@@ -64,37 +62,6 @@ class WarehouseLog extends InventoryLogAbstract
         $this->beforeQuantity = $beforeQuantity;
     }
 
-    /**
-     * @return int
-     */
-    public function getAfterQuantity(): int
-    {
-        return $this->afterQuantity;
-    }
-
-    /**
-     * @param int $afterQuantity
-     */
-    public function setAfterQuantity(int $afterQuantity): void
-    {
-        $this->afterQuantity = $afterQuantity;
-    }
-
-    /**
-     * @return int
-     */
-    public function getCurrentDeduceCount(): int
-    {
-        return $this->currentDeduceCount;
-    }
-
-    /**
-     * @param int $currentDeduceCount
-     */
-    public function setCurrentDeduceCount(int $currentDeduceCount): void
-    {
-        $this->currentDeduceCount = $currentDeduceCount;
-    }
 
     /**
      * @return string
@@ -112,9 +79,39 @@ class WarehouseLog extends InventoryLogAbstract
         $this->remark = $remark;
     }
 
-    public int $afterQuantity;
-    public int $currentDeduceCount;
-    public string $remark;
+
+    /**
+     * @return int
+     */
+    public function getAddQuantity(): int
+    {
+        return $this->addQuantity;
+    }
+
+    /**
+     * @param int $addQuantity
+     */
+    public function setAddQuantity(int $addQuantity): void
+    {
+        $this->addQuantity = $addQuantity;
+    }
+
+    /**
+     * @return int
+     */
+    public function getDeduceQuantity(): int
+    {
+        return $this->deduceQuantity;
+    }
+
+    /**
+     * @param int $deduceQuantity
+     */
+    public function setDeduceQuantity(int $deduceQuantity): void
+    {
+        $this->deduceQuantity = $deduceQuantity;
+    }
+
 
     private WarehousesStorageCommodity $storageCommodity;
 
@@ -124,7 +121,7 @@ class WarehouseLog extends InventoryLogAbstract
         $this->storageCommodity = $storageCommodity;
     }
 
-    public function savePutAwayLog()
+    public function saveLog()
     {
         $this->setLogData([
             'storage_area' => $this->storageCommodity->id,
@@ -133,17 +130,18 @@ class WarehouseLog extends InventoryLogAbstract
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
         ]);
+        $afterQuantity = $this->getBeforeQuantity() + $this->getAddQuantity() - $this->getDeduceQuantity();
         $this->setLogData([
-            'changeMethod' => $this->changeMethod,
+            'changeMethod' => $this->getChangeMethod(),
             'beforeQuantity' => $this->getBeforeQuantity(),
-            'afterQuantity' => $this->getAfterQuantity(),
-            'addQuantity' => 0,
-            'deduceQuantity' => $this->currentDeduceCount,
+            'afterQuantity' => $afterQuantity,
+            'addQuantity' => $this->getAddQuantity(),
+            'deduceQuantity' => $this->getDeduceQuantity(),
             'remark' => $this->getRemark(),
-            'total_quantity' => $this->afterQuantity
+            'total_quantity' => $afterQuantity
         ]);
-        Helper::writeLog('debug',$this->logData);
-        $this->logModel->create($this->logData);
+        $this->logModel->create($this->getLogData());
+        $this->clearLogData();
     }
 
 
