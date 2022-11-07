@@ -68,10 +68,125 @@ class Handle82793BulkOrderOut extends Command
         //         $this->error($e->getMessage());
         //     }
         // }
+        /*
+        [
+            {
+                "Date": "14/10/2022",
+                "sku": "E1AA32R-T",
+                "qty": 255,
+                "load_no": 29680769,
+                "tracking": "0008-8962528-3808",
+                "so_no": 15456
+            },
+            {
+                "Date": "14/10/2022",
+                "sku": "E4AA43R-T",
+                "qty": 77,
+                "load_no": 29680769,
+                "tracking": "0008-8962528-3808",
+                "so_no": 15456
+            },
+        ]
+        */
+        $rawdata = [
+            [
+                "Date" => "02/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 112,
+                "load_no" => "151402777",
+                "tracking" => "214162108",
+                "so_no" => 15763
+            ],
+            [
+                "Date" => "02/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 72,
+                "load_no" => "6916258194",
+                "tracking" => "5302267",
+                "so_no" => 15710
+            ],
+            [
+                "Date" => "02/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 72,
+                "load_no" => "6916258212",
+                "tracking" => "5302268",
+                "so_no" => 15712
+            ],
+            [
+                "Date" => "02/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 72,
+                "load_no" => "6916258176",
+                "tracking" => "5302266",
+                "so_no" => 15707
+            ],
+            [
+                "Date" => "04/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 72,
+                "load_no" => "HNRY900274862",
+                "tracking" => "5302264",
+                "so_no" => 15700
+            ],
+            [
+                "Date" => "04/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 72,
+                "load_no" => "HNRY900274862",
+                "tracking" => "5302265",
+                "so_no" => 15702
+            ],
+            [
+                "Date" => "04/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 72,
+                "load_no" => "HNRY900274862",
+                "tracking" => "5302291",
+                "so_no" => 15705
+            ],
+            [
+                "Date" => "04/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 90,
+                "load_no" => "151405882",
+                "tracking" => "214162113",
+                "so_no" => 15767
+            ],
+            [
+                "Date" => "04/11/2022",
+                "sku" => "E4AA65R-G",
+                "qty" => 50,
+                "load_no" => "151405457",
+                "tracking" => "214162065",
+                "so_no" => 15766
+            ],
+        ];
 
-        $outboundOrderInfos = [];
+        $orderinfos = [];
+        foreach ($rawdata as $item) {
+            $tracking = $item["tracking"];
+            if (!isset($orderinfos[$tracking])) {
+                $orderinfos[$tracking] = [
+                    "load_no" => $item["load_no"],
+                    "tracking" => $tracking,
+                    "boxes" => [
+                        [
+                            "sku" => $item["sku"],
+                            "qty" => $item["qty"],
+                        ]
+                    ],
+                ];
+            } else {
+                $orderinfos[$tracking]["boxes"][] = [
+                    "sku" => $item["sku"],
+                    "qty" => $item["qty"],
+                ];
+            }
+        }
+        $orderinfos = array_values($orderinfos);
 
-        foreach ($outboundOrderInfos as $orderinfo) {
+        foreach ($orderinfos as $orderinfo) {
             try {
                 $this->line(json_encode($orderinfo));
                 \DB::transaction(function () use ($orderinfo) {
@@ -87,9 +202,11 @@ class Handle82793BulkOrderOut extends Command
                         "postal_code" => "11735"
                     ];
 
-                    $tracking = $orderinfo["tracking"] ?? $orderinfo[0]["tracking"];
-                    $loadno = $orderinfo["load_no"] ?? $orderinfo[0]["load_no"];
-                    $boxes = $orderinfo["boxes"] ?? $orderinfo;
+                    // tracking=po number
+                    // 一个tracking一个订单，如果有多行是相同tracking，则一行一个箱子
+                    $tracking = $orderinfo["tracking"];
+                    $loadno = $orderinfo["load_no"];
+                    $boxes = $orderinfo["boxes"];
 
                     $deliveryBox = \App\BulkOutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
                     if ($deliveryBox) {
@@ -127,7 +244,7 @@ class Handle82793BulkOrderOut extends Command
                     foreach ($boxes as $box) {
                         $newBox = new \App\BulkOutboundOrderDeliveryBox();
                         $newBox->type = 'box';
-                        $newBox->tracking_no = $box['tracking'];
+                        $newBox->tracking_no = $tracking;
                         $newBox->label_image_url = $label;
                         $delivery->boxes()->save($newBox);
 
@@ -154,6 +271,7 @@ class Handle82793BulkOrderOut extends Command
                     }
                 });
             } catch (\Exception $exception) {
+                $this->line($exception->getMessage());
                 $this->error($exception->getTraceAsString());
             }
         }

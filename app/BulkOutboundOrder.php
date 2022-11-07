@@ -783,15 +783,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if (count($boxes) > 1) throw new LogicException('该订单类型只能创建一个箱子。');
         $formData = $delivery['formData'];
 
-        $channel = $formData['shipping_channel_key'];
-        $customChannel = 0;
-        if (array_key_exists('custom_channel', $formData)) {
-            $customChannel = $formData['custom_channel'];
-        }
-
-
         $addressData = isset($formData['ship_to']) ? $formData['ship_to'] : null;
         unset($formData['ship_to']);
+        
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery($formData);
         $this->deliveries()->save($delivery);
@@ -820,18 +814,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if ($customChannel == 1 && !isset($boxData['tracking_no'])) {
-                throw new LogicException(__("exceptions.tracking-required-for", [
-                    'key' => 'Box' . ($index + 1)
-                ]));
-            }
-
-            if ($customChannel == 1 && !isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
-                throw new LogicException(__("exceptions.label-required", [
-                    'key' => 'Box' . ($index + 1)
-                ]));
-            }
-
             // 发货信息中包含的货物
             foreach ($items as $item) {
                 $commodity = BulkCommodity::query()
@@ -854,11 +836,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
-            if ($customChannel == 1) {
-                $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
-                $newBox->label_image_url = $boxData['label_image_url'];
-            }
-
             $delivery->boxes()->save($newBox);
 
             // 发货信息分箱包含的货物
@@ -892,7 +869,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $delivery->save();
         }
 
-
         foreach ($boxes as $index => $boxData) {
             $items = $boxData['items'];
 
@@ -920,7 +896,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             // 发货信息中包含的货物
-
             foreach ($items as $item) {
                 $commodity = BulkCommodity::query()
                     ->withoutDisabled()
