@@ -35,6 +35,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     private static $deliveryOrderMap = [];
     private $chargeManager = null;
+    private $shouldPassUserId = false; // 指定客户可跳过tracking_no和label校验
 
     protected $casts = [
         'meta' => 'array',
@@ -141,6 +142,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
+        if (Helper::isStaging()) {
+            $this->shouldPassUserId = \Auth::user()->id == 81149;
+        }else{
+            $this->shouldPassUserId = \Auth::user()->id == 82837;
+        }
 
         $states = [
             static::STATE_DRAFT,
@@ -908,7 +914,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if (!isset($boxData['tracking_no'])) {
+            if (!$this->shouldPassUserId && !isset($boxData['tracking_no'])) {
                 throw new LogicException(__("exceptions.tracking-required-for", [
                     'key' => 'Box' . ($index + 1)
                 ]));
@@ -916,13 +922,13 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
             // 创建时跟踪号重复则弹框提醒
             $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no',$boxData['tracking_no'])->first();
-            if($info){
+            if(!$this->shouldPassUserId && $info){
                 throw new LogicException(__("exceptions.tracking-repeat", [
                     'key' => 'Box' . ($index + 1)
                 ]));
             }
 
-            if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
+            if (!$this->shouldPassUserId && !isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
                 throw new LogicException(__("exceptions.label-required", [
                     'key' => 'Box' . ($index + 1)
                 ]));
@@ -956,6 +962,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (isset($boxData['label_image_base64'])) {
                 $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
                 $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
+            } else {
+                $boxData['label_image_url'] = '';
             }
 
             $newBox->label_image_url = $boxData['label_image_url'];
@@ -1977,7 +1985,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if (!$this->canGetLabel()) {
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
-                    if (strlen($box->label_image_url) < 1) {
+                    if (!$this->shouldPassUserId && strlen($box->label_image_url) < 1) {
                         throw new LogicException('请上传Tracking为 ' . $box->tracking_no . ' 的箱子的Label');
                     }
                 }
