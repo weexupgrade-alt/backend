@@ -16,6 +16,9 @@ class ReturnPlanEntryStoragesController extends BaseController
 {
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'user_id' => 'integer',
+        ]);
         $items = [];
         // ‘客户ID’，‘条码/SKU’，‘跟踪号’，‘储位’，来进行查找。
 
