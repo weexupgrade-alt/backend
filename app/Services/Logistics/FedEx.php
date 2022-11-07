@@ -29,7 +29,7 @@ class FedEx extends LogisticsService
     }
 
     public function getMeta()
-    { 
+    {
         $meta = [
             'default' => [
                 "ShipTimestamp" => Carbon::now(),

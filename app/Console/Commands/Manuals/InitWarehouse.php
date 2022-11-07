@@ -46,14 +46,14 @@ class InitWarehouse extends Command
     {
         if ($this->option('step') == 99) {
             Warehouse::create([
-                'code' => 'WA1',
+                'code' => 'TX2',
                 'country' => 'US',
-                'contact_name' => 'PAC_WA',
+                'contact_name' => 'PAC_TX',
                 'phone' => '7739402691',
-                'postal_code' => '98072',
-                'state' => 'WA',
-                'city' => 'Woodinville',
-                'street1' => '17649 128th Pl NE',
+                'postal_code' => '77085',
+                'state' => 'TX',
+                'city' => 'Houston',
+                'street1' => '6920 Brasada Dr Houston',
                 'street2' => '',
                 'type' => Warehouse::TYPE_JOINED,
                 'gmt_offset' => 'gmt-6',
