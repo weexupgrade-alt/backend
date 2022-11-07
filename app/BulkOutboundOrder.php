@@ -920,12 +920,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            // 创建时跟踪号重复则弹框提醒
-            $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no',$boxData['tracking_no'])->first();
-            if(!$this->shouldPassUserId && $info){
-                throw new LogicException(__("exceptions.tracking-repeat", [
-                    'key' => 'Box' . ($index + 1)
-                ]));
+            if (!$this->shouldPassUserId) { // 指定客户不验重
+//                创建时跟踪号重复则弹框提醒
+                $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no',$boxData['tracking_no'])->first();
+                if($info){
+                    throw new LogicException(__("exceptions.tracking-repeat", [
+                        'key' => 'Box' . ($index + 1)
+                    ]));
+                }
             }
 
             if (!$this->shouldPassUserId && !isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
@@ -957,7 +959,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
-            $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
+            if (isset($boxData['tracking_no'])) {
+                $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
+            }
 
             if (isset($boxData['label_image_base64'])) {
                 $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
