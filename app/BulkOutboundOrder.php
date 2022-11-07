@@ -785,6 +785,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $addressData = isset($formData['ship_to']) ? $formData['ship_to'] : null;
         unset($formData['ship_to']);
+        
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery($formData);
         $this->deliveries()->save($delivery);
@@ -868,7 +869,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $delivery->save();
         }
 
-
         foreach ($boxes as $index => $boxData) {
             $items = $boxData['items'];
 
@@ -896,7 +896,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
 
             // 发货信息中包含的货物
-
             foreach ($items as $item) {
                 $commodity = BulkCommodity::query()
                     ->withoutDisabled()
