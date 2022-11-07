@@ -967,7 +967,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
                 $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
             } else {
-                $boxData['label_image_url'] = '';
+                $boxData['label_image_url'] = null;
             }
 
             $newBox->label_image_url = $boxData['label_image_url'];
