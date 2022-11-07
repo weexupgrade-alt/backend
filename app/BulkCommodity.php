@@ -43,6 +43,8 @@ class BulkCommodity extends Commodity implements Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'classification',
+        'batteryCapacity',
     ];
 
     public static $rules = [
@@ -55,6 +57,9 @@ class BulkCommodity extends Commodity implements Auditable
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
+        'classification' => 'integer',
+        'hasBattery' => 'integer',
+        'batteryCapacity' => 'integer', //单位瓦时(Wh)
     ];
 
     protected static $miniPool = [];

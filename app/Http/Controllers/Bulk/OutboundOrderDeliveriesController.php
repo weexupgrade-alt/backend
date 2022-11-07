@@ -110,6 +110,7 @@ class OutboundOrderDeliveriesController extends BaseController
         $packingSlip = $request->input('packing_slip_url', null);
         $billOfLanding = $request->input('bill_of_landing', null);
         $customChannel = $request->input('custom_channel', 0);
+        $trackingNo = $request->input('tracking_nos', 0);
 
         $delivery = $this->findResource($id);
         $delivery->is_partnered = $isPartnered;
@@ -136,6 +137,15 @@ class OutboundOrderDeliveriesController extends BaseController
         // slips/6aMw6P5EGZIFgfkkJ3YS6PwZg8r4xuffgbFWzLvi.pdf
         if ($billOfLanding) {
             $delivery->bill_of_landing = $billOfLanding;
+        }
+
+        // 更新 tracking No
+        if($trackingNo && $customChannel == 1){
+            foreach ($trackingNo as $box){
+                $delivery = BulkOutboundOrderDeliveryBox::query()->where("id",$box["box_id"])->first();
+                $delivery->tracking_no = $box["tracking_no"];
+                $delivery->save();
+            }
         }
 
         $delivery->save();

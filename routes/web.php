@@ -22,8 +22,7 @@ Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 
 // TODO 2020-03-30 关闭客户账号权限与子账号功能
-// Route::get('ram/{account_id}/login', 'Home\EmployeeLoginController@loginForm')->name('ram-login');
-// Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
+Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
 
 Route::get('/home/online-charge/paypal', 'Home\OnlineChargeController@paypalCallback')->name('home.online-charge.paypal-callback');
 Route::get('/home/online-charge/join-pay', 'Home\OnlineChargeController@joinpayCallback')->name('home.online-charge.joinpay-callback');
@@ -87,6 +86,9 @@ Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
+    Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
+    Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');
+    Route::post('ram/refresh', 'Home\EmployeeLoginController@refresh')->name('home.ram.refresh');
     Route::get('bar', 'HomeController@bar')->name('home.bar');
 
     Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
@@ -151,7 +153,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 认证信息
         Route::get('certificate', 'CertificateController@index')->name('home.certificate.index');
-        Route::patch('certificate', 'CertificateController@update');
+        Route::patch('certificate', 'CertificateController@update')->name('home.certificate.update');
 
         // 渠道列表
         Route::get('shipping-channels', 'ShippingChannelsController@all')->name('home.shipping-channels.all');
@@ -421,6 +423,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
     Route::get('bulk-commodities/storage/records', 'BulkCommoditiesController@storageRecords')->name('admin.bulk-commodities.storage-records');
     Route::get('bulk-commodities/discard/records', 'BulkCommoditiesController@discardRecords')->name('admin.bulk-commodities.discard-records');
+
+    Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
+    Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
+    Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
 
     Route::get('return-plan-entries/box/{id}', 'ReturnPlanEntriesController@showBox')->name('admin.return-plan-entries.show-box');
     Route::get('return-plan-entries/search', 'ReturnPlanEntriesController@search')->name('admin.return-plan-entries.search');

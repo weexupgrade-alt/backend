@@ -68,13 +68,17 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
     }
 
-    public static function supportShippingChannels()
+    public static function supportShippingChannels($hasTruck = false)
     {
         $channels = [
             static::TYPE_SHIPPING_CHANNEL_FEDEX,
             static::TYPE_SHIPPING_CHANNEL_UPS,
             static::TYPE_SHIPPING_CHANNEL_TRUCK
         ];
+
+        if ($hasTruck) {
+            $channels[] = static::TYPE_SHIPPING_CHANNEL_TRUCK;
+        }
 
         return $channels;
     }
@@ -321,10 +325,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             $order->warehouse_id,
             true
         );
-
-        if ($this->shipping_channel) {
-            $this->shipping_channel->mergeUserConfigChannels("bulk_outbound_order", $order->user_id);
-        }
 
         return $this->shipping_channel;
     }
