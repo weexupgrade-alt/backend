@@ -32,6 +32,9 @@ trait AdminWarehouseEntriesController
 
     protected function dealCommonQueries(Request $request)
     {
+        $this->validate($request, [
+            'userId' => 'integer',
+        ]);
         $entryId = $request->input('entryId', null);
         $userId = $request->input('userId', null);
         $isOfficialShipper = $request->input('isOfficialShipper');

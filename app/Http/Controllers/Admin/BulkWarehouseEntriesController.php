@@ -146,6 +146,9 @@ class BulkWarehouseEntriesController extends BaseController
 
     // 查询大宗库存
     public function warehouseCommodities(Request $request){
+        $this->validate($request, [
+            'userId' => 'integer',
+        ]);
         $barCode = $request->input('barCode');
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');

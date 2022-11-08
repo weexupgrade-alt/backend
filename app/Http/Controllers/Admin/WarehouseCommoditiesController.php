@@ -91,6 +91,10 @@ class WarehouseCommoditiesController extends BaseController
      * @return \Illuminate\Http\JsonResponse
      */
     public function index(Request $request){
+        $this->validate($request, [
+            'userId' => 'integer',
+            'search.containerId' => 'integer',
+        ]);
         $barCode     = $request->input('barCode');
         $isEnabled = $request->input('isEnabled');
         $exportExcel = $request->input('exportExcel', false);
