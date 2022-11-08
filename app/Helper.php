@@ -35,7 +35,7 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
-    // 指定客户不验证出库订单参数
+    // 指定客户不验证出库订单参数跳过tracking_no和label校验
     public static function isShouldPassUser()
     {
         $userId = 0;

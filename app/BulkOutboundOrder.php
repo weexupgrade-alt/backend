@@ -35,7 +35,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     private static $deliveryOrderMap = [];
     private $chargeManager = null;
-    private $shouldPassUserId = false; // 指定客户可跳过tracking_no和label校验
 
     protected $casts = [
         'meta' => 'array',
