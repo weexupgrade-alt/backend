@@ -35,6 +35,21 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
+    // 指定客户不验证出库订单参数
+    public static function isShouldPassUser()
+    {
+        $userId = 0;
+        if (!app()->runningInConsole()) {
+            $userId = \Auth::user()->id;
+        }
+
+        $shouldUserIds =  [82837];
+        if (Helper::isStaging()) {
+            $shouldUserIds = [81149, 81121];
+        }
+        return in_array($userId,$shouldUserIds);
+    }
+
     public static function convertProductTypeRangeFormat($path)
     {
         if (strpos($path, '-') !== false) {
