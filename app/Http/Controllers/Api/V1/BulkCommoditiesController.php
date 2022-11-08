@@ -104,20 +104,7 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => 'data not found.'], 404);
         }
 
-        $commoditiesShipStock = (new BulkOutboundOrder)->setTable('bo')->from('bulk_outbound_orders as bo')
-            ->leftJoin('bulk_outbound_order_deliveries as d', 'd.order_id', '=', 'bo.id')
-            ->leftJoin('bulk_outbound_order_delivery_items as i', 'i.delivery_id', '=', 'd.id')
-            ->where('bo.user_id', Auth::user()->id)
-            ->where('bo.state', 'waiting_for_ship')
-            ->whereIn('i.commodity_id', array_column($commodities->toArray()['data'], 'commodity_id'))
-            ->groupBy('i.commodity_id', 'bo.warehouse_id')
-            ->selectRaw('sum(i.count) stock, i.commodity_id  commodity_id,bo.warehouse_id')
-            ->get();
-        $stocks = [];
-        foreach ($commoditiesShipStock as $val) {
-            $stocks[$val['warehouse_id']][$val['commodity_id']] = $val['stock'];
-        }
-        // $commoditiesShipStock = array_column($commoditiesShipStock->toArray(), 'stock', 'commodity_id');
+        $stocks = BulkOutboundOrder::waitShipCount(Auth::user()->id,array_column($commodities->toArray()['data'], 'commodity_id'),$warehouseId);
         $commodityList = [];
         foreach ($commodities->items() as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
@@ -165,19 +152,7 @@ class BulkCommoditiesController extends ApiController
         if (!$commodities) {
             return response()->json(['message' => 'data not found.'], 404);
         }
-        $commoditiesShipStock = (new BulkOutboundOrder)->setTable('bo')->from('bulk_outbound_orders as bo')
-            ->leftJoin('bulk_outbound_order_deliveries as d', 'd.order_id', '=', 'bo.id')
-            ->leftJoin('bulk_outbound_order_delivery_items as i', 'i.delivery_id', '=', 'd.id')
-            ->where('bo.user_id', Auth::user()->id)
-            ->where('bo.state', 'waiting_for_ship')
-            ->whereIn('i.commodity_id', array_column($commodities->toArray(), 'commodity_id'))
-            ->groupBy('i.commodity_id', 'bo.warehouse_id')
-            ->selectRaw('sum(i.count) stock, i.commodity_id  commodity_id,bo.warehouse_id')
-            ->get();
-        $stocks = [];
-        foreach ($commoditiesShipStock as $val) {
-            $stocks[$val['warehouse_id']][$val['commodity_id']] = $val['stock'];
-        }
+        $stocks = BulkOutboundOrder::waitShipCount(Auth::user()->id,array_column($commodities->toArray(), 'commodity_id'),$warehouseId);
         $commodityList = [];
         foreach ($commodities as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
