@@ -3,15 +3,25 @@
 namespace App\Services\Charge\Manager;
 
 use App\Exceptions\ChargeException;
+use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\WeightConverter;
 use App\Services\Charge\ChargeItem;
+use Carbon\Carbon;
 
 class OutboundOrderManager extends ChargeManager
 {
+
+    //住宅地址附加费 收费时段
+    private $residentialPriceTime = ['2022-10-31 00:00:00', '2023-01-15 23:59:59'];
+
     public function __construct(OutboundOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
+        $this->residentialPriceTime = [
+            Carbon::parse($this->residentialPriceTime[0]),
+            Carbon::parse($this->residentialPriceTime[1]),
+        ];
     }
 
     public function chargeItemsAtOnce()
@@ -24,6 +34,7 @@ class OutboundOrderManager extends ChargeManager
             $this->getPackingCharge(),
             $this->getServiceCharge(),
             $this->getFuelCharge(),
+            $this->getResidentialExtraPrice(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -276,5 +287,39 @@ class OutboundOrderManager extends ChargeManager
         }
 
         return new ChargeItem($chargeName, $fuelCharge, $options);
+    }
+
+    /**
+     * 住宅地址附加费
+     * ④UPS住宅地址旺季附加费$2.00，收费时间段2022.10.31-2023.1.15；一件代发订单需加收。
+     * ⑤FedEx住宅地址旺季附加费$2.40，收费时间段2022.10.31-2023.1.15；一件代发订单需加收。
+     */
+    public function getResidentialExtraPrice(){
+
+        // 非收费时段，无住宅地址附加费
+        if (!Carbon::now()->isBetween($this->residentialPriceTime[0], $this->residentialPriceTime[1])) {
+            return null;
+        }
+
+        // 如果不是住宅地址，不收费
+        if($this->chargeable->shipToAddress()->is_residential != 1){
+            return null;
+        }
+
+        // 判断是 ups 还是 fedex
+        $shippingChannel = $this->chargeable->getShippingChannel();
+        if (empty($shippingChannel)){
+            throw new LogicException("住宅地址附加费：找不到物流渠道");
+        }
+
+        if ($shippingChannel->isUPS()){
+            $charge = 2;
+        }elseif ($shippingChannel->isFEDEX()){
+            $charge = 2.4;
+        }else{
+            throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_RESIDENCE, $charge);
     }
 }

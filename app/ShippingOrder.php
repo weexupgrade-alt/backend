@@ -473,13 +473,18 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      * @param $trackingNumber
      * @param $totalCharge
      */
-    public function updateLabel($labelUrl, $trackingNumber, $totalCharge = null)
+    public function updateLabel($labelUrl, $trackingNumber, $totalCharge = null, $is_residence = 0)
     {
         $this->label_image_url = $labelUrl;
         $this->tracking_no = $trackingNumber;
 
         if ($totalCharge) {
             $this->shipping_charge = $totalCharge;
+        }
+
+        // 如果是住宅地址
+        if ($is_residence == 1){
+            $this->shipToAddress()->update(['is_residence' => 1]);
         }
 
         $this->label_fetched = true;
@@ -514,7 +519,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         $result = $api->getLabel();
 
         if ($result) {
-            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
+            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null , $result['is_residence'] ?? 0);
         }
 
         return $this;
