@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager\WarehouseEntry\Official;
 
+use App\BulkWarehouseEntry;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\MessageHelper;
@@ -102,8 +103,29 @@ class UnloadingFullManager extends ChargeManager
 
         $name = static::CHARGE_NAME_LIVE_UNLOADING;
         $charges = $this->chargesMap[$name];
+        $discount = $this->getLiveUnloadingChargeDiscount();
 
-        return new ChargeItem($name, $charges[$this->containerStandard]);
+        return new ChargeItem($name, $charges[$this->containerStandard], ['discount' => $discount]);
+    }
+    public function getLiveUnloadingChargeDiscount()
+    {
+        $service = app('user_panel');
+        $chargeClass = $service::TYPE_COMMODITY;
+        if ($this->chargeable instanceof BulkWarehouseEntry) {
+            $chargeClass = $service::TYPE_BULK_COMMODITY;
+        }
+
+        $discount = $service->getOneDiscount(
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $service::NAME_LIVE_UNLOADING,
+            $chargeClass,
+            $service::MODE_DEFAULT
+        );
+        if ($discount > 0) {
+            return ['operator' => '*', 'value' => $discount];
+        }
+        return [];
     }
 
     // TODO 缺折扣
