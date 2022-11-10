@@ -176,9 +176,14 @@ class OutboundOrdersController extends ApiController
             Auth::user()->id,
             $warehouseId
         );
+        $shippingChannel->mergeUserConfigChannels('outbound_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
+        }
+
+        if (!$shippingChannel->canUseChannel("outbound_order", Auth::user()->id)) {
+            throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
 
         if (!isset($orderData['erp_name']) || !isset($orderData['erp_order_id'])) {
@@ -337,11 +342,15 @@ class OutboundOrdersController extends ApiController
             Auth::user()->id,
             $warehouseId
         );
+        $shippingChannel->mergeUserConfigChannels('direct_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true' || $status == 0) {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }
 
+        if (!$shippingChannel->canUseChannel("direct_order", Auth::user()->id)) {
+            throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
+        }
 
         $skuInfo = $request->json('sku_info');
         if (strlen($skuInfo) > 30) {

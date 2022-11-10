@@ -33,7 +33,6 @@ return [
     'tracking-required-for' => 'Tracking number is required for :key',
     'tracking-required' => 'Tracking number is required',
     'direct-order-required' => 'Zipto Direct Order number is required',
-    'tracking-repeat' => 'Tracking number is repeated :key',
 
     // 费用
     'deduce-balance-failed' => 'Low Balance Alert: Unable to process your order. Remaining Balance: :beforeAmount, Credit: :credit, Order Total: :amount, Order processing: :remark',

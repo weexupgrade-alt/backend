@@ -67,10 +67,8 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($name) {
-            $commodityQuery = $commodityQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            $commodityQuery = $commodityQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%')->where('user_id', Auth::user()->id)->orderBy('id');
         }
-
-        $commodityQuery = $commodityQuery->orderBy('id');
 
         if ($exportExcel) {
             $resources = $commodityQuery->get();

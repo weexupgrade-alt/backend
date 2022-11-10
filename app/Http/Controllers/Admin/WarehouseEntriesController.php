@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkWarehouseEntry;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\WarehousesStorageCommodity;
@@ -49,13 +48,6 @@ class WarehouseEntriesController extends BaseController
 
         if ($entry->state == WarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
             return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
-        }
-
-        foreach ($commodities as $commodityData) {
-            $commodity = Commodity::find($commodityData['id']);
-            if(!$this->validateFirstEntry($commodity, $commodityData)) {
-                return $this->response([], '产品首次上架需要输入尺寸重量', 400);
-            }
         }
 
         try {

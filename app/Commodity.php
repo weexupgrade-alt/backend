@@ -26,16 +26,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public $transferCount = 0;
 
-    // 不是第一次头程上架
-    const FIRST_ENTRY_NO = false;
-    // 是第一次头程上架
-    const FIRST_ENTRY_YES = true;
-
-    const BATTERY_ATTR_EXCLUDE = 0; // 不含电池
-    const BATTERY_ATTR_INCLUDE = 1; // 含电池
-    const BATTERY_ATTR_WHOLE = 2; // 纯电池
-
-
     protected $fillable = [
         'SKU',
         'barCode',
@@ -58,8 +48,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
-        'classification',
-        'batteryCapacity',
     ];
 
     public static $rules = [
@@ -71,9 +59,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
-        'classification' => 'integer',
-        'hasBattery' => 'integer',
-        'batteryCapacity' => 'integer', //单位瓦时(Wh)
     ];
 
     protected $appends = ['imageUrl'];

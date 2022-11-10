@@ -52,10 +52,10 @@ return [
         ],
 
         // TODO 2020-03-30 关闭客户账号权限与子账号功能
-        'user_employee' =>[
-            'driver' => 'jwt',
-            'provider' => 'user_employees'
-        ]
+        // 'user_employee' =>[
+        //     'driver' => 'session',
+        //     'provider' => 'user_employees'
+        // ]
     ],
 
     /*
@@ -87,10 +87,10 @@ return [
         ],
 
         // TODO 2020-03-30 关闭客户账号权限与子账号功能
-        'user_employees' => [
-            'driver' => 'eloquent',
-            'model' => \App\UserEmployee::class
-        ]
+        // 'user_employees' => [
+        //     'driver' => 'eloquent',
+        //     'model' => \App\UserEmployee::class
+        // ]
     ],
 
     /*
