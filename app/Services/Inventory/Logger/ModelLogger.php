@@ -7,35 +7,29 @@ use App\BulkCommodity;
 use App\ModelLogCopy;
 use Illuminate\Database\Eloquent\Model;
 
-class ModelLogger extends LoggerBuilder
+class ModelLogger extends Logger
 {
 
     protected BulkCommodity $bulkCommodity;
+    protected Model $logModel;
+
     protected string $event;
     protected array $meta;
     protected string $changeMethod;
     protected int $beforeQuantity;
-    protected int $addQuantity;
-    protected int $deduceQuantity;
-
-    private Model $logModel;
-
+    protected int $addQuantity = 0;
+    protected int $deduceQuantity = 0;
     protected int $warehouseId;
     protected string $containerId;
     protected string $containers;
+    protected string $entryId;
+    protected string $entryNo;
+
     protected string $remark;
 
 
     protected string $table = ModelLogCopy::class;
 
-    public static function getInstance()
-    {
-        if (empty(self::$instance)) {
-            self::$instance = new self();
-            self::$instance->logModel = new (self::$instance->getTableName());
-        }
-        return self::$instance;
-    }
 
     public function getTableName()
     {
@@ -202,16 +196,62 @@ class ModelLogger extends LoggerBuilder
         return $this->containers;
     }
 
-
-    public function saveLog()
+    /**
+     * @param string $containerId
+     */
+    public function setContainerId(string $containerId): void
     {
-        $this->setLogData([
+        $this->containerId = $containerId;
+    }
+
+    /**
+     * @param string $containers
+     */
+    public function setContainers(string $containers): void
+    {
+        $this->containers = $containers;
+    }
+
+    /**
+     * @return string
+     */
+    public function getEntryId(): string
+    {
+        return $this->entryId;
+    }
+
+    /**
+     * @param string $entryId
+     */
+    public function setEntryId(string $entryId): void
+    {
+        $this->entryId = $entryId;
+    }
+
+    /**
+     * @return string
+     */
+    public function getEntryNo(): string
+    {
+        return $this->entryNo;
+    }
+
+    /**
+     * @param string $entryNo
+     */
+    public function setEntryNo(string $entryNo): void
+    {
+        $this->entryNo = $entryNo;
+    }
+
+
+    public function buildLog()
+    {
+        return [
             'commodity_id' => $this->bulkCommodity->id,
             'commodity_name' => $this->bulkCommodity->declareChineseName,
             'commodity_barcode' => $this->bulkCommodity->barCode,
             'user_id' => $this->bulkCommodity->user_id,
-        ]);
-        $this->setLogData([
             'event' => $this->getEvent(),
             'meta' => $this->getMeta(),
             'warehouse_id' => $this->getWarehouseId(),
@@ -222,8 +262,10 @@ class ModelLogger extends LoggerBuilder
             'after_quantity' => $this->getBeforeQuantity() + $this->getAddQuantity() - $this->getDeduceQuantity(),
             'container_id' => $this->getContainerId(),
             'container' => $this->getContainers(),
-        ]);
-        $this->logModel->create($this->getLogData());
-        $this->clearLogData();
+            'entry_id' => $this->getEntryId(),
+            'entry_no' => $this->getEntryNo(),
+            'request_id' => $this->requestId,
+        ];
     }
+
 }

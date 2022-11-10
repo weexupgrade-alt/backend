@@ -5,7 +5,7 @@ namespace App\Services\Inventory\Logger;
 use App\Services\SnowflakeService;
 use Redis;
 
-abstract class LoggerBuilder
+abstract class Logger
 {
 
     protected static self $instance;
@@ -14,14 +14,14 @@ abstract class LoggerBuilder
 
     public string $requestId;
 
-    private string $logCacheKey;
+    protected string $logCacheKey;
 
     public array $logData = [];
 
     /** @var Redis $cache */
     protected $cache;
 
-    public function __construct()
+    protected function __construct()
     {
         $this->init();
     }
@@ -35,12 +35,27 @@ abstract class LoggerBuilder
         $this->setLogData(['request_id' => $this->requestId]);
     }
 
+    public static function getInstance()
+    {
+        if (empty(self::$instance)) {
+            self::$instance = new (get_called_class());
+            self::$instance->logModel = new (self::$instance->getTableName());
+        }
+        return self::$instance;
+    }
+
     public function getTableName()
     {
         return $this->table;
     }
 
 
+    /**
+     * 跨服务数据传递
+     * @param array $logData
+     * @return void
+     * @throws \RedisException
+     */
     protected function setLogData(array $logData)
     {
         $this->logData = $this->getLogData();
@@ -60,6 +75,13 @@ abstract class LoggerBuilder
     {
         $this->cache->del($this->logCacheKey);
         $this->logData = [];
+    }
+
+    public function saveLog()
+    {
+        $this->setLogData($this->buildLog());
+        $this->logModel->create($this->getLogData());
+        $this->clearLogData();
     }
 
 }

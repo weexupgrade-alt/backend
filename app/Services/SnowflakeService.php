@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 class SnowflakeService
 {
 
-    private Snowflake $snowflake;
+    public Snowflake $snowflake;
 
     private static string $requestId;
 
