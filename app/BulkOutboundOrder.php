@@ -785,7 +785,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $addressData = isset($formData['ship_to']) ? $formData['ship_to'] : null;
         unset($formData['ship_to']);
-        
+
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery($formData);
         $this->deliveries()->save($delivery);
@@ -883,16 +883,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if (!isset($boxData['tracking_no'])) {
-                throw new LogicException(__("exceptions.tracking-required-for", [
-                    'key' => 'Box' . ($index + 1)
-                ]));
-            }
+            if (!Helper::isShouldPassUser()) { // 指定客户不验重
+                if (!isset($boxData['tracking_no'])) {
+                    throw new LogicException(__("exceptions.tracking-required-for", [
+                        'key' => 'Box' . ($index + 1)
+                    ]));
+                }
 
-            if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
-                throw new LogicException(__("exceptions.label-required", [
-                    'key' => 'Box' . ($index + 1)
-                ]));
+//                创建时跟踪号重复则弹框提醒
+//                 $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no', $boxData['tracking_no'])->first();
+//                 if ($info) {
+//                     throw new LogicException(__("exceptions.tracking-repeat", [
+//                         'key' => 'Box' . ($index + 1)
+//                     ]));
+//                 }
+
+                if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
+                    throw new LogicException(__("exceptions.label-required", [
+                        'key' => 'Box' . ($index + 1)
+                    ]));
+                }
             }
 
             // 发货信息中包含的货物
@@ -917,11 +927,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
-            $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
+            if (isset($boxData['tracking_no'])) {
+                $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
+            }
 
             if (isset($boxData['label_image_base64'])) {
                 $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
                 $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
+            }
+            if (!isset($boxData['label_image_url'])) {
+                $boxData['label_image_url'] = null;
             }
 
             $newBox->label_image_url = $boxData['label_image_url'];
@@ -1291,7 +1306,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
                         $box['height'] = 0;
                         $box['weight'] = 0;
-                        $box['used']   = 0;
+                        $box['used'] = 0;
                         $box['status'] = 1;
 
                         $tempBox = BulkOutboundOrderDeliveryTempBox::create($box);
@@ -1341,7 +1356,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     BulkOutboundOrderDeliveryTempBox::create($box);
                     //扣除已分箱的数量
 
-                    BulkOutboundOrderDeliveryTempItem::where('id', $commodity['id'])->update(['count' =>  $commodity['count'] - $count]);
+                    BulkOutboundOrderDeliveryTempItem::where('id', $commodity['id'])->update(['count' => $commodity['count'] - $count]);
 
                     break;
                 } else {
@@ -1416,9 +1431,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function calculatecBoxSize($boxItem, $item)
     {
         if (
-            $boxItem->width  >= $item['width'] &&
-            $boxItem->length  >= $item['length'] &&
-            $boxItem->height  >= $item['height']
+            $boxItem->width >= $item['width'] &&
+            $boxItem->length >= $item['length'] &&
+            $boxItem->height >= $item['height']
         ) {
             return 1;
         }
@@ -1943,7 +1958,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if (!$this->canGetLabel()) {
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
-                    if (strlen($box->label_image_url) < 1) {
+                    if (!Helper::isShouldPassUser() && strlen($box->label_image_url) < 1) {
                         throw new LogicException('请上传Tracking为 ' . $box->tracking_no . ' 的箱子的Label');
                     }
                 }
@@ -2258,6 +2273,28 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $box->holdOrder($this->id);
             }
         }
+    }
+
+    public static function waitShipCount($userId, $commodityIds, $warehouseId = null)
+    {
+        $data = (new self)->setTable('bo')->from('bulk_outbound_orders as bo')
+            ->leftJoin('bulk_outbound_order_deliveries as d', 'd.order_id', '=', 'bo.id')
+            ->leftJoin('bulk_outbound_order_delivery_items as i', 'i.delivery_id', '=', 'd.id')
+            ->where('bo.user_id', $userId)
+            ->where('bo.state', 'waiting_for_ship')
+            ->when($warehouseId, function ($query) use ($warehouseId) {
+                $query->where('bo.warehouse_id', $warehouseId);
+            })
+            ->whereIn('i.commodity_id', $commodityIds)
+            ->groupBy('i.commodity_id', 'bo.warehouse_id')
+            ->selectRaw('sum(i.count) stock, i.commodity_id  commodity_id,bo.warehouse_id')
+            ->get();
+
+        $res = [];
+        foreach ($data as $val) {
+            $res[$val['warehouse_id']][$val['commodity_id']] = $val['stock'];
+        }
+        return $res;
     }
 
     /**
