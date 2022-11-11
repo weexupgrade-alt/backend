@@ -302,7 +302,7 @@ class OutboundOrderManager extends ChargeManager
         }
 
         // 如果不是住宅地址，不收费
-        if($this->chargeable->shipToAddress()->is_residential != 1){
+        if($this->chargeable->shipToAddress()->is_residence != 1){
             return null;
         }
 
