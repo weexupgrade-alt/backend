@@ -38,12 +38,12 @@ return [
 
                 // 超长附加费
                 if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = 17.5;
+                    $priceList[] = 22.5;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = 15;
+                    $priceList[] = 17.5;
                 }
 
                 $price = max($priceList);
