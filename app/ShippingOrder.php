@@ -484,7 +484,9 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
         // 如果是住宅地址
         if ($is_residence == 1){
-            $this->shipToAddress()->update(['is_residence' => 1]);
+            $address = $this->shipToAddress();
+            $address->is_residence = 1;
+            $address->save();
         }
 
         $this->label_fetched = true;
@@ -518,8 +520,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
         $result = $api->getLabel();
 
+        $result_json = json_encode($result);
+        Log::info("获取Label 结果: {$result_json}");
+
         if ($result) {
-            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null , $result['is_residence'] ?? 0);
+            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null , $result['isResidential'] ?? 0);
         }
 
         return $this;
