@@ -890,6 +890,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     ]));
                 }
 
+                // TODO::下边注释的代码在合并相关功能上线的时候注意打开（2022.11.11 v2分支上线注释）
 //                创建时跟踪号重复则弹框提醒
 //                 $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no', $boxData['tracking_no'])->first();
 //                 if ($info) {
