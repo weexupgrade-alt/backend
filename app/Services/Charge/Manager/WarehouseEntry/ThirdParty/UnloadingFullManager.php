@@ -2,9 +2,9 @@
 
 namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
 
-use App\BulkWarehouseEntry;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\UserPanel\UserPanelService;
 use App\MessageHelper;
 use App\WarehouseEntry;
 
@@ -12,6 +12,7 @@ class UnloadingFullManager extends ChargeManager
 {
     protected $chargesMap = [];
     protected $containerStandard = null;
+    protected $chargeClass = null;
 
     public function __construct(WarehouseEntry $entry)
     {
@@ -44,6 +45,7 @@ class UnloadingFullManager extends ChargeManager
         ];
         $this->chargeable = $entry;
         $this->containerStandard = $entry->container_standard;
+        $this->chargeClass = UserPanelService::TYPE_COMMODITY;
     }
 
     public function chargeItemsAtOnce()
@@ -83,6 +85,22 @@ class UnloadingFullManager extends ChargeManager
         // }
     }
 
+    public function getChargeDiscountWithName($chargeName)
+    {
+        $service = app('user_panel');
+        $discount = $service->getOneDiscount(
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $chargeName,
+            $this->chargeClass,
+            $service::MODE_DEFAULT
+        );
+        if ($discount > 0) {
+            return ['operator' => '*', 'value' => $discount];
+        }
+        return [];
+    }
+
     // TODO 缺折扣
     public function getUnloadingCharge()
     {
@@ -101,28 +119,9 @@ class UnloadingFullManager extends ChargeManager
 
         $name = static::CHARGE_NAME_LIVE_UNLOADING;
         $charges = $this->chargesMap[$name];
-        $discount = $this->getLiveUnloadingChargeDiscount();
+        $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING);
 
         return new ChargeItem($name, $charges[$this->containerStandard], ['discount' => $discount]);
-    }
-    public function getLiveUnloadingChargeDiscount()
-    {
-        $service = app('user_panel');
-        $chargeClass = $service::TYPE_COMMODITY;
-        if ($this->chargeable instanceof BulkWarehouseEntry) {
-            $chargeClass = $service::TYPE_BULK_COMMODITY;
-        }
-        $discount = $service->getOneDiscount(
-            $this->chargeable->user_id,
-            $this->chargeable->warehouse_id,
-            $service::NAME_LIVE_UNLOADING,
-            $chargeClass,
-            $service::MODE_DEFAULT
-        );
-        if ($discount > 0) {
-            return ['operator' => '*', 'value' => $discount];
-        }
-        return [];
     }
 
     // TODO 缺折扣
