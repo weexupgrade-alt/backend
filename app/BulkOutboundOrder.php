@@ -22,6 +22,101 @@ use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 
 
+/**
+ * App\BulkOutboundOrder
+ *
+ * @property int $id
+ * @property string|null $shipping_channel_key
+ * @property string $orderId
+ * @property string|null $ref_no
+ * @property string $state
+ * @property string $type
+ * @property int $user_id
+ * @property array|null $meta
+ * @property array|null $price_table
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $is_mws
+ * @property string|null $shipment_id
+ * @property int $auto_label
+ * @property array|null $state_table
+ * @property array|null $addtion_price_table
+ * @property int $warehouse_id
+ * @property string|null $remark
+ * @property string|null $sales_name
+ * @property string|null $sales_order_id
+ * @property string|null $sales_order_meta
+ * @property mixed|null $charged_meta
+ * @property string|null $charged_error
+ * @property string|null $charged_failed_at
+ * @property string|null $erp_name
+ * @property string|null $erp_order_id
+ * @property bool $is_transport
+ * @property array|null $transport_meta
+ * @property string|null $bill_third_party_account
+ * @property string|null $bill_third_party_postal_code
+ * @property string|null $scan_order_at
+ * @property string|null $source 订单来源
+ * @property string|null $type_backup 旧type备份,以后删除
+ * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBox[] $boxes
+ * @property-read int|null $boxes_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDelivery[] $deliveries
+ * @property-read int|null $deliveries_count
+ * @property-read mixed $actions
+ * @property-read mixed $order_price_table
+ * @property-read mixed $show_state
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
+ * @property-read int|null $items_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read \App\User|null $user
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder newQuery()
+ * @method static \Illuminate\Database\Query\Builder|BulkOutboundOrder onlyTrashed()
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder query()
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereAddtionPriceTable($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereAutoLabel($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereBillThirdPartyAccount($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereBillThirdPartyPostalCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereChargedError($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereChargedFailedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereChargedMeta($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereDeletedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereErpName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereErpOrderId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereIsMws($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereIsTransport($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereMeta($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereOrderId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder wherePriceTable($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereRefNo($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereRemark($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereSalesName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereSalesOrderId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereSalesOrderMeta($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereScanOrderAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereShipmentId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereShippingChannelKey($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereSource($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereState($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereStateTable($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereTransportMeta($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereTypeBackup($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereUserId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereWarehouseId($value)
+ * @method static \Illuminate\Database\Query\Builder|BulkOutboundOrder withTrashed()
+ * @method static \Illuminate\Database\Query\Builder|BulkOutboundOrder withoutTrashed()
+ * @mixin \Eloquent
+ */
 class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
