@@ -103,11 +103,16 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
-        $priceTable = array_merge(
-            ["price_table" => Helper::readCsv($priceTableFilePath)],
-            ["price_table" => $panelConfig]
-        );
+        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
+        // 存在自定义价格表则覆盖
+        if (!empty($panelConfig)) {
+            $priceTable = array_merge(
+                ["price_table" => Helper::readCsv($priceTableFilePath)],
+                ["price_table" => $panelConfig]
+            );
+        }
 
+        $originPrice = 0;
         foreach ($priceTable["price_table"] as $record) {
             $dayRange = $record['days'];
             $mather = new RangeMatcher($dayRange);
@@ -126,7 +131,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
                 }
             }
         }
-        return 0;
+        
+        if ($originPrice == 0) {
+            throw new \Exception('Cant find price of bulk commodity type, ' . $commodityType);
+        }
+        return $originPrice;
     }
 
     public function chargeDetails()
