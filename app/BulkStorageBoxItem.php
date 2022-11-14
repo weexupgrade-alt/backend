@@ -114,13 +114,13 @@ class BulkStorageBoxItem extends Model implements Auditable
             UserPanelService::TYPE_BULK_COMMODITY,
             'price_table'
         ) ?: [];
-        $panelConfig = collect($panelConfig)->filter()->all();
-
+        
         // 价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         // 存在自定义价格表则覆盖
         if (!empty($panelConfig)) {
+            $panelConfig = collect($panelConfig)->filter()->all();
             $priceTable = array_merge(
                 ["price_table" => Helper::readCsv($priceTableFilePath)],
                 ["price_table" => $panelConfig]
