@@ -27,7 +27,11 @@ trait ChainQuerySearch
                 }
 
                 if ($op == 'equals' && isset($v)) {
-                    $query->where($k, $v);
+                    if ($k == 'state' && $v == 'deleted'){
+                        $query->onlyTrashed();
+                    }else{
+                        $query->where($k, $v);
+                    }
                 }
 
                 if ($op == 'relates' && isset($k) && isset($v)) {
