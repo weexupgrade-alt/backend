@@ -634,6 +634,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         $showState = $this->state;
         $backendTaskMark = $this->getBackendTaskMark();
+        if ($this->deleted_at) {
+            return 'deleted';
+        }
         if (!empty($backendTaskMark['action'])) {
             switch ($backendTaskMark['action']) {
                 case 'confirm':
