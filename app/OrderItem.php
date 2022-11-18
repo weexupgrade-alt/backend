@@ -6,6 +6,36 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\OrderItem
+ *
+ * @property int $id
+ * @property int $count
+ * @property int $orderable_id
+ * @property string $orderable_type
+ * @property int $commodity_id
+ * @property string|null $state
+ * @property array|null $meta
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \App\Commodity|null $commodity
+ * @property-read Model|\Eloquent $orderable
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem query()
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereCommodityId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereCount($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereMeta($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereOrderableId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereOrderableType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereState($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OrderItem whereUpdatedAt($value)
+ * @mixin \Eloquent
+ */
 class OrderItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;

@@ -10,6 +10,35 @@ use Illuminate\Database\Eloquent\Model;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\WarehousesStorage
+ *
+ * @property int $id
+ * @property int $container_id 储位id
+ * @property int|null $commodity_id 商品id
+ * @property string|null $release_at 释放时间
+ * @property int $warehouse_id 仓库id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read mixed $total_mounted_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehousesStorageCommodity[] $storageCommodity
+ * @property-read int|null $storage_commodity_count
+ * @property-read \App\Warehouse|null $warehouse
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage query()
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage whereCommodityId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage whereContainerId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage whereReleaseAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|WarehousesStorage whereWarehouseId($value)
+ * @mixin \Eloquent
+ * @property-read \App\Commodity|null $commodity
+ */
 class WarehousesStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

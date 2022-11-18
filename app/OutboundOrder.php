@@ -24,6 +24,171 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\OutboundOrder
+ *
+ * @property int $id
+ * @property string $orderId
+ * @property string|null $shipping_channel_key
+ * @property string|null $tracking_no
+ * @property string|null $ref_no
+ * @property string $package_type
+ * @property string $state
+ * @property string $type
+ * @property string|null $weight
+ * @property string|null $remark
+ * @property array|null $meta
+ * @property int $user_id
+ * @property int|null $batch_id
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property bool $label_fetched
+ * @property array|null $label_response
+ * @property string|null $actual_weight
+ * @property string|null $actual_length
+ * @property string|null $actual_width
+ * @property string|null $actual_height
+ * @property array|null $additional_charges
+ * @property string|null $shipping_charge
+ * @property string|null $shipping_charge_discount
+ * @property string|null $service_charge
+ * @property string|null $service_charge_rate
+ * @property string|null $fule_charge
+ * @property string|null $processing_charge
+ * @property string|null $processing_charge_discount
+ * @property string|null $packing_charge
+ * @property string|null $label_image_url
+ * @property array|null $price_table
+ * @property string|null $cn22_form_url
+ * @property string|null $dhl_packing_id
+ * @property string|null $dhl_packing_request_id
+ * @property bool|null $dhl_packing_is_closeout
+ * @property string|null $shop_name
+ * @property string|null $scan_order_at
+ * @property string $order_type
+ * @property int|null $entry_id
+ * @property string|null $sku_info
+ * @property string $dimension_unit
+ * @property bool $is_package
+ * @property int $package_id
+ * @property string|null $erp_name
+ * @property string|null $erp_order_id
+ * @property int $warehouse_id
+ * @property string|null $delivery_info
+ * @property string|null $delivered_time
+ * @property string|null $arrived_shipping_time
+ * @property bool $is_imported
+ * @property bool $osm_packing_is_closeout
+ * @property array|null $charged_meta
+ * @property string|null $charged_error
+ * @property string|null $charged_failed_at
+ * @property array|null $shipping_channel_meta
+ * @property string|null $shopify_order_id shopify order id
+ * @property string|null $confirm_at
+ * @property bool|null $stock_sufficiency true=有货；false=缺货；null=订单处于未确认\已结束\已删除等状态
+ * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
+ * @property-read int|null $charge_details_count
+ * @property-read mixed $actions
+ * @property-read mixed $addtion_price_table
+ * @property-read mixed $fule_rate
+ * @property-read mixed $has_volume_weight
+ * @property-read mixed $height
+ * @property-read mixed $length
+ * @property-read mixed $prices_table
+ * @property-read mixed $raw_label_image_url
+ * @property-read mixed $show_state
+ * @property-read mixed $sort_image_url
+ * @property-read mixed $sort_image_urls
+ * @property-read mixed $sort_index
+ * @property-read mixed $width
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OrderItem[] $items
+ * @property-read int|null $items_count
+ * @property-read \App\UserManagerProfit|null $profit
+ * @property-read \App\OrderAddress|null $shipTo
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
+ * @property-read int|null $state_logs_count
+ * @property-read \App\User|null $user
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserStatement[] $userStatements
+ * @property-read int|null $user_statements_count
+ * @property-read \App\Warehouse|null $warehouse
+ * @method static Builder|OutboundOrder adminCanDeleted()
+ * @method static \Illuminate\Database\Eloquent\Builder|ShippingOrder byMultiTrackings($trackings)
+ * @method static \Illuminate\Database\Eloquent\Builder|ShippingOrder byRefNo($ref_no)
+ * @method static \Illuminate\Database\Eloquent\Builder|ShippingOrder byTracking($tracking)
+ * @method static Builder|OutboundOrder canDeleted()
+ * @method static Builder|OutboundOrder confirmed()
+ * @method static Builder|OutboundOrder decideTrashed()
+ * @method static Builder|OutboundOrder newModelQuery()
+ * @method static Builder|OutboundOrder newQuery()
+ * @method static \Illuminate\Database\Query\Builder|OutboundOrder onlyTrashed()
+ * @method static Builder|OutboundOrder query()
+ * @method static Builder|OutboundOrder whereActualHeight($value)
+ * @method static Builder|OutboundOrder whereActualLength($value)
+ * @method static Builder|OutboundOrder whereActualWeight($value)
+ * @method static Builder|OutboundOrder whereActualWidth($value)
+ * @method static Builder|OutboundOrder whereAdditionalCharges($value)
+ * @method static Builder|OutboundOrder whereArrivedShippingTime($value)
+ * @method static Builder|OutboundOrder whereBatchId($value)
+ * @method static Builder|OutboundOrder whereChargedError($value)
+ * @method static Builder|OutboundOrder whereChargedFailedAt($value)
+ * @method static Builder|OutboundOrder whereChargedMeta($value)
+ * @method static Builder|OutboundOrder whereCn22FormUrl($value)
+ * @method static Builder|OutboundOrder whereConfirmAt($value)
+ * @method static Builder|OutboundOrder whereCreatedAt($value)
+ * @method static Builder|OutboundOrder whereDeletedAt($value)
+ * @method static Builder|OutboundOrder whereDeliveredTime($value)
+ * @method static Builder|OutboundOrder whereDeliveryInfo($value)
+ * @method static Builder|OutboundOrder whereDhlPackingId($value)
+ * @method static Builder|OutboundOrder whereDhlPackingIsCloseout($value)
+ * @method static Builder|OutboundOrder whereDhlPackingRequestId($value)
+ * @method static Builder|OutboundOrder whereDimensionUnit($value)
+ * @method static Builder|OutboundOrder whereEntryId($value)
+ * @method static Builder|OutboundOrder whereErpName($value)
+ * @method static Builder|OutboundOrder whereErpOrderId($value)
+ * @method static Builder|OutboundOrder whereFuleCharge($value)
+ * @method static Builder|OutboundOrder whereId($value)
+ * @method static Builder|OutboundOrder whereIsImported($value)
+ * @method static Builder|OutboundOrder whereIsPackage($value)
+ * @method static Builder|OutboundOrder whereLabelFetched($value)
+ * @method static Builder|OutboundOrder whereLabelImageUrl($value)
+ * @method static Builder|OutboundOrder whereLabelResponse($value)
+ * @method static Builder|OutboundOrder whereMeta($value)
+ * @method static Builder|OutboundOrder whereOrderId($value)
+ * @method static Builder|OutboundOrder whereOrderType($value)
+ * @method static Builder|OutboundOrder whereOsmPackingIsCloseout($value)
+ * @method static Builder|OutboundOrder wherePackageId($value)
+ * @method static Builder|OutboundOrder wherePackageType($value)
+ * @method static Builder|OutboundOrder wherePackingCharge($value)
+ * @method static Builder|OutboundOrder wherePriceTable($value)
+ * @method static Builder|OutboundOrder whereProcessingCharge($value)
+ * @method static Builder|OutboundOrder whereProcessingChargeDiscount($value)
+ * @method static Builder|OutboundOrder whereRefNo($value)
+ * @method static Builder|OutboundOrder whereRemark($value)
+ * @method static Builder|OutboundOrder whereScanOrderAt($value)
+ * @method static Builder|OutboundOrder whereServiceCharge($value)
+ * @method static Builder|OutboundOrder whereServiceChargeRate($value)
+ * @method static Builder|OutboundOrder whereShippingChannelKey($value)
+ * @method static Builder|OutboundOrder whereShippingChannelMeta($value)
+ * @method static Builder|OutboundOrder whereShippingCharge($value)
+ * @method static Builder|OutboundOrder whereShippingChargeDiscount($value)
+ * @method static Builder|OutboundOrder whereShopName($value)
+ * @method static Builder|OutboundOrder whereShopifyOrderId($value)
+ * @method static Builder|OutboundOrder whereSkuInfo($value)
+ * @method static Builder|OutboundOrder whereState($value)
+ * @method static Builder|OutboundOrder whereStockSufficiency($value)
+ * @method static Builder|OutboundOrder whereTrackingNo($value)
+ * @method static Builder|OutboundOrder whereType($value)
+ * @method static Builder|OutboundOrder whereUpdatedAt($value)
+ * @method static Builder|OutboundOrder whereUserId($value)
+ * @method static Builder|OutboundOrder whereWarehouseId($value)
+ * @method static Builder|OutboundOrder whereWeight($value)
+ * @method static \Illuminate\Database\Query\Builder|OutboundOrder withTrashed()
+ * @method static \Illuminate\Database\Query\Builder|OutboundOrder withoutTrashed()
+ * @mixin \Eloquent
+ */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
