@@ -60,12 +60,14 @@ class EBayService
     {
         $item = $order->items[0];
         $commodity = $item->commodity;
+        // dd($order->getShippingChannel()->getAttribute('name'));
+        $channel = $order->getShippingChannel();
         $params = [[
             'ebayItemID' => '403963692987',
             'ebayTransactionID' => '21-09276-98110',
-            'lastMileCarrier' => 'SSFedEx Ground',
-            'lastMileProduct' => 'SSFEDEXG',
-            'lastMileTrackingNum' => '393492000000.0',
+            'lastMileCarrier' => $channel->getAttribute('name'),
+            'lastMileProduct' => $channel->getAttribute('name'),
+            'lastMileTrackingNum' => $order->tracking_no,
             'lastMileShippingFee' => '0.0',
             'whVendor' => '4PX',
             'whVendorAppID' => '0000000',
@@ -76,10 +78,10 @@ class EBayService
             'packageLength' => $order->actual_length,
             'packageHeight' => $order->actual_height,
             'packageWidth' => $order->actual_width,
-            'itemWeight' => $commodity->weight,
-            'itemLength' => $commodity->length,
-            'itemHeight' => $commodity->height,
-            'itemWidth' => $commodity->width,
+            'itemWeight' => $order->weight,
+            'itemLength' => $order->length,
+            'itemHeight' => $order->height,
+            'itemWidth' => $order->width,
             'skuNo' => $commodity->SKU,
             'skuInvQty' => WarehousesStorageCommodity::where('commodity_id', $commodity->id)
                 ->where('mounted_count', '>', 0)
