@@ -45,7 +45,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             $item->saveLog();
         }
 
-        /*foreach ($this->bulkWarehouseManager->changedCount as $changed) {
+        foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
             $meta = array_merge([
                 'commodity_id' => $changed['commodity']->id,
@@ -76,7 +76,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             ];
             $log = ModelLog::build($params);
             $changed['commodity']->logs()->save($log);
-        }*/
+        }
     }
 
     public function saveInventories()
