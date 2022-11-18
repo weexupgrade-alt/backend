@@ -35,6 +35,21 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
+    // 指定客户不验证出库订单参数跳过tracking_no和label校验
+    public static function isShouldPassUser()
+    {
+        $userId = 0;
+        if (!app()->runningInConsole()) {
+            $userId = \Auth::user()->id;
+        }
+
+        $shouldUserIds =  [82837];
+        if (Helper::isStaging()) {
+            $shouldUserIds = [81149, 81121];
+        }
+        return in_array($userId,$shouldUserIds);
+    }
+
     public static function convertProductTypeRangeFormat($path)
     {
         if (strpos($path, '-') !== false) {
@@ -457,16 +472,6 @@ class Helper
     }
 
     /**
-     * @param $str
-     * @return bool
-     * @author wuhuaji
-     * @description 判断字符串是否为json格式
-     */
-    public static function is_json($str){
-        return !is_null(json_decode($str));
-    }
-
-    /**
      * 移除字符串中的空格
      * @param $str
      * @return string
@@ -480,11 +485,11 @@ class Helper
     }
 
     /*
- * 校验tracking格式是否正确
- * 参考这里： https://github.com/zipto/frontend-app/blob/master/FORMAT.md#%E6%89%AB%E6%8F%8F%E5%87%BA%E5%BA%93
- * @param str $tracking
- * @return bool
- */
+     * 校验tracking格式是否正确
+     * 参考这里： https://github.com/zipto/frontend-app/blob/master/FORMAT.md#%E6%89%AB%E6%8F%8F%E5%87%BA%E5%BA%93
+     * @param str $tracking
+     * @return bool
+     */
     public static function checkTrackingFormat($string){
         // 如果有空格，一定是错误的
         if (strpos($string, ' ') !== false) {
@@ -515,6 +520,16 @@ class Helper
 
         // 不满足以上情况，视为正确
         return true;
+    }
+
+
+     /* @param $str
+     * @return bool
+     * @author wuhuaji
+     * @description 判断字符串是否为json格式
+     */
+    public static function is_json($str){
+        return !is_null(json_decode($str));
     }
 
 }
