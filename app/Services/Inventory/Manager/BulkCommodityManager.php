@@ -10,6 +10,8 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseLogBuilder;
 use App\Services\Inventory\Logger\ModelLogger;
 use App\Services\Inventory\WarehouseManager;
 
@@ -20,6 +22,7 @@ class BulkCommodityManager extends InventoryManager
     // 库存变更业务: 大宗产品转一般产品
     public function __construct(BulkCommodity $bulkCommodity)
     {
+        $this->loggerBuilder = new BulkCommodityLogBuilder();
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
     }
@@ -31,6 +34,8 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->setManager($this)->saveLog();
+
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
 
@@ -44,32 +49,25 @@ class BulkCommodityManager extends InventoryManager
                 'container' => $containers,
             ], $meta);
 
-            $logger = ModelLogger::getInstance();
-            $logger->setMeta($meta);
-            $logger->setBulkCommodity($this->inventoryable);
-            $changed['type']  == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
-            $changed['type']  == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
-            $logger->setBeforeQuantity($changed['beforeCount']);
-
             $params = [
                 'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
                 'warehouse_id' => $this->externalData['warehouse_id'],
                 'change_method' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
+                'add_quantity' => $changed['type'] == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity' => $changed['type'] == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $this->inventoryable->id,
                 'commodity_name' => $this->inventoryable->declareChineseName,
                 'commodity_barcode' => $this->inventoryable->barCode,
-                'user_id' =>  $this->inventoryable->user_id,
+                'user_id' => $this->inventoryable->user_id,
                 'container_id' => implode(',', $containerIds),
                 'container' => implode(',', $containers),
             ];
 
             $log = ModelLog::build($params);
-            $this->inventoryable->logs()->save($log);
+            $this->inventoryable->logsCopy()->save($log);
         }
     }
 

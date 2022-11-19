@@ -11,6 +11,7 @@ class WarehousePutAwayLogBuilder extends InventoryLogger
     {
         $this->setLogData($this->buildLog());
         $this->logModel->create($this->getLogData());
+
         $this->clearLogData();
     }
 

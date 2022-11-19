@@ -10,6 +10,7 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseEntryLogBuilder;
 
 class BulkWarehouseEntryManager extends InventoryManager
 {
@@ -17,33 +18,16 @@ class BulkWarehouseEntryManager extends InventoryManager
     public function __construct(BulkWarehouseBox $box)
     {
         $this->inventoryable = $box;
+        $this->loggerBuilder = new BulkWarehouseEntryLogBuilder();
     }
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->saveLog();
+
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
-
-        /** @var BulkCommodityLogBuilder $item */
-        foreach ($this->bulkWarehouseManager->logBuilders as $item) {
-            $meta = is_array($this->meta) ? $this->meta : [$this->meta];
-            $meta = array_merge([
-                'commodity_id' => $item->getBulkCommodity()->id,
-                'before_count' => $item->getBeforeQuantity(),
-                'after_count' => $item->getBeforeQuantity() + $item->getAddQuantity() - $item->getDeduceQuantity(),
-                'container' => $containers,
-                'container_id' => $containerIds
-            ], $meta);
-            $item->setMeta($meta);
-            $item->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
-            $item->setChangeMethod(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-            $item->setContainerId(implode(',', $containerIds));
-            $item->setContainers(implode(',', $containers));
-            $item->setEntryId($meta['entry_id']);
-            $item->setEntryNo($meta['entry_no']);
-            $item->saveLog();
-        }
 
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];

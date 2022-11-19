@@ -30,7 +30,7 @@ abstract class Logger
     {
         $this->cache = Redis::connection()->client();
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
-        $model = $this->table;
+        $model = self::class;
         $this->logCacheKey = "logCache:{$model}:$this->requestId";
         $this->setLogData(['request_id' => $this->requestId]);
     }

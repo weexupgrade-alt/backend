@@ -3,6 +3,8 @@
 namespace App\Services\Inventory\Manager;
 
 use App\Exceptions\InventoryException;
+use App\Services\Inventory\Logger\LogBuilder;
+use App\Services\Inventory\Logger\Logger;
 
 class InventoryManager
 {
@@ -11,6 +13,8 @@ class InventoryManager
     protected $warehouseManager = null;
     protected $bulkWarehouseManager = null;
     protected $inventoryOwner = null;
+
+    protected LogBuilder $loggerBuilder;
 
     protected $meta = [];
     protected $externalData = [];
@@ -118,4 +122,34 @@ class InventoryManager
         $this->inventoryOwner = $this->inventoryable->user;
         return $this->inventoryOwner;
     }
+
+    public function getBulkWarehouseManager()
+    {
+        return $this->bulkWarehouseManager;
+    }
+
+    public function getInventoryable()
+    {
+        return $this->inventoryable;
+    }
+
+    /**
+     * @return array
+     */
+    public function getExternalData(): array
+    {
+        return $this->externalData;
+    }
+
+    /**
+     * @return int
+     */
+    public function getInventoryChangeCount(): int
+    {
+        return $this->inventoryChangeCount;
+    }
+
+
+
+
 }

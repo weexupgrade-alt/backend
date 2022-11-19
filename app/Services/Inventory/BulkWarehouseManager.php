@@ -43,13 +43,6 @@ class BulkWarehouseManager
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
                 list($beforeCount, $afterCount) = $commodity->addWarehouseMountedCount($count, $warehouseId);
 
-                $logBuilder = BulkCommodityLogBuilder::getInstance();
-                $logBuilder->setBulkCommodity($commodity);
-                $logBuilder->setWarehouseId($warehouseId);
-                $logBuilder->setBeforeQuantity($beforeCount);
-                $logBuilder->setAddQuantity($count);
-                $this->logBuilders[] = $logBuilder;
-
                 $this->changedCount[] = [
                     'commodity' => $commodity,
                     'warehouseId' => $warehouseId,
@@ -96,13 +89,6 @@ class BulkWarehouseManager
                 // 扣减仓库统计库存数
                 \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
                 $commodity->deduceWarehouseMountedCount($deduceCount, $warehouseId);
-
-                $logBuilder = BulkCommodityLogBuilder::getInstance();
-                $logBuilder->setBulkCommodity($commodity);
-                $logBuilder->setWarehouseId($warehouseId);
-                $logBuilder->setBeforeQuantity($beforeCount);
-                $logBuilder->setDeduceQuantity($deduceCount);
-                $this->logBuilders[] = $logBuilder;
 
                 $this->changedCount[] = [
                     'commodity' => $commodity,

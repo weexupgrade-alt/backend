@@ -25,7 +25,7 @@ class ModelLogger extends Logger
     protected string $entryId;
     protected string $entryNo;
 
-    protected string $remark;
+    protected $remark;
 
 
     protected string $table = ModelLogCopy::class;
@@ -159,7 +159,7 @@ class ModelLogger extends Logger
     /**
      * @param string $remark
      */
-    public function setRemark(string $remark): void
+    public function setRemark($remark): void
     {
         $this->remark = $remark;
     }

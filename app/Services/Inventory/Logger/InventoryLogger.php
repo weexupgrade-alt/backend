@@ -20,7 +20,7 @@ class InventoryLogger extends Logger
     protected int $deduceQuantity = 0;
     protected WarehousesStorageCommodity $storageCommodity;
 
-    protected string $remark = '';
+    protected $remark = '';
 
 
     /**
@@ -59,7 +59,7 @@ class InventoryLogger extends Logger
     /**
      * @return string
      */
-    public function getRemark(): string
+    public function getRemark()
     {
         return $this->remark;
     }
@@ -67,7 +67,7 @@ class InventoryLogger extends Logger
     /**
      * @param string $remark
      */
-    public function setRemark(string $remark): void
+    public function setRemark($remark): void
     {
         $this->remark = $remark;
     }
