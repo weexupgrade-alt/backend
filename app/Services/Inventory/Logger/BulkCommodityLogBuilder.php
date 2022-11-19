@@ -2,15 +2,21 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\Commodity;
+use App\BulkCommodity;
 use App\InventoryLog;
 use App\ModelLogCopy;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Manager\BulkCommodityManager;
 
+/**
+ * 大宗转小包日志
+ */
 class BulkCommodityLogBuilder extends LogBuilder
 {
 
+    protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
+
+    protected $method = InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY;
 
     public BulkCommodityManager $manager;
 
@@ -35,40 +41,32 @@ class BulkCommodityLogBuilder extends LogBuilder
     {
         /** @var BulkWarehouseManager $warehouseManager */
         $warehouseManager = $this->manager->getBulkWarehouseManager();
-        $containers = collect($warehouseManager->changedStorages)->pluck('container')->all();
+        // $containers = collect($warehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
         $manager = $this->manager;
         foreach ($warehouseManager->changedCount as $changed) {
             $meta = $this->manager->getMeta();
+            $logger = new ModelLogger();
             $meta = is_array($meta) ? $meta : [$meta];
-            /** @var Commodity $commodity */
+            /** @var BulkCommodity $commodity */
             $commodity = $manager->getInventoryable();
+
+            $logger->setEvent($this->event);
+            $logger->setChangeMethod($this->method);
+            $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
+            $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = array_merge([
                 'commodity_id' => $commodity->id,
-                'before_count' => $changed['beforeCount'],
-                'after_count' => $changed['afterCount'],
+                'before_count' => $logger->getBeforeQuantity(),
+                'after_count' => $logger->getAfterQuantity(),
                 'container_id' => $containerIds,
-                'container' => $containers,
             ], $meta);
+            $logger->setMeta($meta);
+            $logger->setWarehouseId($manager->getExternalData()['warehouse_id']);
+            $logger->setBulkCommodity($commodity);
+            $logger->setContainerId(implode(',', $containerIds));
 
-            $params = [
-                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                'meta' => $meta,
-                'warehouse_id' => $manager->getExternalData()['warehouse_id'],
-                'change_method' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
-                'add_quantity' => $changed['type'] == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
-                'deduce_quantity' => $changed['type'] == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
-                'before_quantity' => $changed['beforeCount'],
-                'after_quantity' => $changed['afterCount'],
-                'commodity_id' => $commodity->id,
-                'commodity_name' => $commodity->declareChineseName,
-                'commodity_barcode' => $commodity->barCode,
-                'user_id' => $commodity->user_id,
-                'container_id' => implode(',', $containerIds),
-                'container' => implode(',', $containers),
-                'request_id' => $this->requestId,
-            ];
-            $log = ModelLogCopy::build($params);
+            $log = ModelLogCopy::build($logger->buildLog());
             $commodity->logsCopy()->save($log);
         }
     }

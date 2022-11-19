@@ -10,9 +10,15 @@ use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Manager\ReturnPlanErrorManager;
 use App\Services\SnowflakeService;
 
+/**
+ * 大宗产品异常货物上架日志
+ */
 class ReturnPlanErrorLogBuilder extends LogBuilder
 {
 
+    protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
+
+    protected $method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR;
 
     public ReturnPlanErrorManager $manager;
 
@@ -33,38 +39,30 @@ class ReturnPlanErrorLogBuilder extends LogBuilder
         $manager = $this->manager;
         /** @var BulkCommodity $bulkCommodity */
         $bulkCommodity = $manager->getInventoryable();
-
-        $containers = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($warehouseManager->changedStorages)->pluck('id')->all();
 
         foreach ($warehouseManager->changedCount as $changed) {
             $meta = $this->manager->getMeta();
             $meta = is_array($meta) ? $meta : [$meta];
+
+            $logger = new ModelLogger();
+            $logger->setEvent($this->event);
+            $logger->setChangeMethod($this->method);
+            $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
+            $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = array_merge([
                 'commodity_id' => $bulkCommodity->id,
-                'before_count' => $changed['beforeCount'],
-                'after_count' => $changed['afterCount'],
+                'before_count' => $logger->getBeforeQuantity(),
+                'after_count' => $logger->getAfterQuantity(),
                 'container_id' => $containerIds,
-                'container' => $containers,
             ], $meta);
+            $logger->setMeta($meta);
+            $logger->setWarehouseId($manager->getExternalData()['warehouse_id']);
+            $logger->setBulkCommodity($bulkCommodity);
+            $logger->setContainerId(implode(',', $containerIds));
 
-            $params = [
-                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                'meta' => $meta,
-                'warehouse_id' => $manager->getExternalData()['warehouse_id'],
-                'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR,
-                'add_quantity' => $manager->getInventoryChangeCount(),
-                'before_quantity' => $changed['beforeCount'],
-                'after_quantity' => $changed['afterCount'],
-                'commodity_id' => $bulkCommodity->id,
-                'commodity_name' => $bulkCommodity->declareChineseName,
-                'commodity_barcode' => $bulkCommodity->barCode,
-                'user_id' => $bulkCommodity->user_id,
-                'container_id' => implode(',', $containerIds),
-                'container' => implode(',', $containers),
-                'request_id' => SnowflakeService::getInstance()->getRequestId()
-            ];
-            $log = ModelLogCopy::build($params);
+
+            $log = ModelLogCopy::build($logger->buildLog());
             $bulkCommodity->logsCopy()->save($log);
         }
     }

@@ -3,24 +3,29 @@
 namespace App\Services\Inventory\Logger;
 
 
-use App\Commodity;
+use App\BulkCommodity;
 use App\InventoryLog;
 use App\ModelLogCopy;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Manager\BulkOutboundOrderManager;
-use App\Services\SnowflakeService;
+use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 
+/**
+ * 大宗头程上架日志
+ */
 class BulkWarehouseEntryLogBuilder extends LogBuilder
 {
 
+    protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
-    public BulkOutboundOrderManager $manager;
+    protected $method = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
+
+    public BulkWarehouseEntryManager $manager;
 
     /**
-     * @param BulkOutboundOrderManager $manager
+     * @param BulkWarehouseEntryManager $manager
      * @return $this
      */
-    public function setManager(BulkOutboundOrderManager $manager)
+    public function setManager(BulkWarehouseEntryManager $manager)
     {
         $this->manager = $manager;
         return $this;
@@ -30,40 +35,35 @@ class BulkWarehouseEntryLogBuilder extends LogBuilder
     {
         /** @var  BulkWarehouseManager $warehouseManager */
         $warehouseManager = $this->manager->getBulkWarehouseManager();
-        $containers = collect($warehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
+        $manager = $this->manager;
         foreach ($warehouseManager->changedCount as $changed) {
             $meta = $this->manager->getMeta();
             $meta = is_array($meta) ? $meta : [$meta];
-            /** @var Commodity $commodity */
+            /** @var BulkCommodity $commodity */
             $commodity = $changed['commodity'];
+
+            $logger = new ModelLogger();
+            $logger->setEvent($this->event);
+            $logger->setChangeMethod($this->method);
+            $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
+            $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = array_merge([
                 'commodity_id' => $commodity->id,
-                'before_count' => $changed['beforeCount'],
-                'after_count' => $changed['afterCount'],
-                'container' => $containers,
+                'before_count' => $logger->getBeforeQuantity(),
+                'after_count' => $logger->getAfterQuantity(),
                 'container_id' => $containerIds
             ], $meta);
-
-            $params = [
-                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                'meta' => $meta,
-                'warehouse_id' => $changed['warehouseId'],
-                'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
-                'add_quantity' => $changed['type'] == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
-                'deduce_quantity' => $changed['type'] == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
-                'before_quantity' => $changed['beforeCount'],
-                'after_quantity' => $changed['afterCount'],
-                'commodity_id' => $commodity->id,
-                'commodity_name' => $commodity->declareChineseName,
-                'commodity_barcode' => $commodity->barCode,
-                'user_id' => $commodity->user_id,
+            $logger->setMeta($meta);
+            $logger->setWarehouseId($changed['warehouseId']);
+            $logger->setBulkCommodity($commodity);
+            $logger->setContainerId(implode(',', $containerIds));
+            $params = $logger->buildLog();
+            $params = array_merge([
                 "entry_no" => $meta['entry_no'],
                 "entry_id" => $meta['entry_id'],
-                'container_id' => implode(',', $containerIds),
-                'container' => implode(',', $containers),
-                'request_id' => SnowflakeService::getInstance()->getRequestId(),
-            ];
+            ], $params);
+
             $log = ModelLogCopy::build($params);
             $commodity->logsCopy()->save($log);
         }

@@ -5,13 +5,19 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkCommodity;
 use App\ModelLogCopy;
-use Illuminate\Database\Eloquent\Model;
+use App\Services\SnowflakeService;
 
-class ModelLogger extends Logger
+class ModelLogger
 {
 
+    protected string $requestId;
+
+    public function __construct()
+    {
+        $this->requestId = SnowflakeService::getInstance()->getRequestId();
+    }
+
     protected BulkCommodity $bulkCommodity;
-    protected Model $logModel;
 
     protected string $event;
     protected array $meta;
@@ -157,7 +163,7 @@ class ModelLogger extends Logger
     }
 
     /**
-     * @param string $remark
+     * @param  $remark
      */
     public function setRemark($remark): void
     {
@@ -244,6 +250,11 @@ class ModelLogger extends Logger
         $this->entryNo = $entryNo;
     }
 
+    public function getAfterQuantity()
+    {
+        return $this->getBeforeQuantity() + $this->getAddQuantity() - $this->getDeduceQuantity();
+    }
+
 
     public function buildLog()
     {
@@ -259,7 +270,7 @@ class ModelLogger extends Logger
             'before_quantity' => $this->getBeforeQuantity(),
             'add_quantity' => $this->getAddQuantity(),
             'deduce_quantity' => $this->getDeduceQuantity(),
-            'after_quantity' => $this->getBeforeQuantity() + $this->getAddQuantity() - $this->getDeduceQuantity(),
+            'after_quantity' => $this->getAfterQuantity(),
             'container_id' => $this->getContainerId(),
             'container' => $this->getContainers(),
             'entry_id' => $this->getEntryId(),
