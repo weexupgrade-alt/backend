@@ -81,6 +81,7 @@ abstract class BackendTaskService
     abstract public static function validTargetsQuery(Builder $query);
 
     /**
+     * 通过任务ID实例化任务服务
      * @param $id
      * @return BackendTaskService
      * @throws \Exception
@@ -417,13 +418,16 @@ abstract class BackendTaskService
         Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout succeed:'.$this->model->id);
     }
 
+    /**
+     * 是否结束或超时
+     * @return bool
+     */
     public function canEndByTimeout()
     {
-        $now = Carbon::now();
         if ($this->model->status === BackendTask::STATUS_ENDED) {
             return false;
         }
-        $timeoutPoint = Carbon::parse($now)->subSeconds(static::$maxRunTime);
+        $timeoutPoint = Carbon::now()->subSeconds(static::$maxRunTime);
         if ($this->model->created_at > $timeoutPoint) {
             return false;
         }
