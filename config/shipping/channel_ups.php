@@ -30,17 +30,17 @@ return [
 
                 // 超长超重附加费；虽然和重量没关系，但就叫这个名字；
                 if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = 120;
+                    $priceList[] = 160;
                 }
 
                 // 超长附加费
                 if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = 13.5;
+                    $priceList[] = 17.5;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = 18.5;
+                    $priceList[] = 22.5;
                 }
 
                 $price = max($priceList);
