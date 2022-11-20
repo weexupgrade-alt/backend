@@ -382,6 +382,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::get('bulk-outbound-orders/check-inventories', 'BulkOutboundOrdersController@checkInventories')->name('admin.bulk-outbound-orders.check-inventories');
     Route::get('bulk-outbound-orders/print-labels', 'BulkOutboundOrdersController@printLabels')->name('admin.bulk-outbound-orders.print-labels');
+    Route::get('bulk-outbound-orders/last-printed-at', 'BulkOutboundOrdersController@getLastPrintedAt')->name('admin.bulk-outbound-orders.last-printed-at');
     Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
 
     Route::get('bulk-outbound-order-deliveries/{id}/address-edit', 'BulkOutboundOrderDeliveriesController@addressEdit')->name('admin.bulk-outbound-order-deliveries.address-edit');
