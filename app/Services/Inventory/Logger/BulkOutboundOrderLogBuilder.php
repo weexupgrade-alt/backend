@@ -55,6 +55,7 @@ class BulkOutboundOrderLogBuilder extends LogBuilder
             $logger = new ModelLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
+            $logger->setBeforeQuantity($changed['beforeCount']);
             $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
             $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = array_merge([

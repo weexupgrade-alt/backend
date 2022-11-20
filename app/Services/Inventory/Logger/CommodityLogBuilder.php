@@ -38,12 +38,13 @@ class CommodityLogBuilder extends LogBuilder
         /** @var  BulkWarehouseManager $warehouseManager */
         $warehouseManager = $this->manager->getBulkWarehouseManager();
         $containerIds = collect($warehouseManager->changedStorages)->pluck('id')->all();
+        $containers = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
 
         $manager = $this->manager;
         /** @var Commodity $commodity */
         $commodity = $manager->getInventoryable();
         foreach ($warehouseManager->changedCount as $changed) {
-            $meta = $this->manager->getMeta();
+            $meta = $this->manager->getMeta(true);
             $meta = is_array($meta) ? $meta : [$meta];
             /** @var BulkCommodity $bulkCommodity */
             $bulkCommodity = $changed['commodity'];
@@ -51,6 +52,7 @@ class CommodityLogBuilder extends LogBuilder
             $logger = new ModelLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
+            $logger->setBeforeQuantity($changed['beforeCount']);
             $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
             $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = array_merge([
@@ -59,11 +61,13 @@ class CommodityLogBuilder extends LogBuilder
                 'before_count' => $logger->getBeforeQuantity(),
                 'after_count' => $logger->getAfterQuantity(),
                 'container_id' => $containerIds,
+                'container'=>$containers
             ], $meta);
             $logger->setMeta($meta);
             $logger->setWarehouseId($manager->getExternalData()['warehouse_id']);
-            $logger->setBulkCommodity($commodity);
+            $logger->setBulkCommodity($bulkCommodity);
             $logger->setContainerId(implode(',', $containerIds));
+            $logger->setContainers(implode(',', $containers));
             $params = $logger->buildLog();
 
             $log = ModelLogCopy::build($params);

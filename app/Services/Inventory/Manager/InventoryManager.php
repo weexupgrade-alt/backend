@@ -38,8 +38,11 @@ class InventoryManager
         $this->meta = $meta;
     }
 
-    public function getMeta()
+    public function getMeta($original=false)
     {
+        if ($original){
+            return $this->meta;
+        }
         if (is_array($this->meta)) {
             return implode(';', $this->meta);
         }

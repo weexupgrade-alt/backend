@@ -381,7 +381,7 @@ abstract class ScheduleServer
         Helper::WriteLog('charge_schedule', 'validSymbol |'.$symbolRunTime.'|'.$symbolValidRunTimeStart.'|'.$symbolValidRunTimeEnd.'|'.$now);
 
         if (!$now->between($symbolValidRunTimeStart, $symbolValidRunTimeEnd)) {
-            throw new \Exception('This Schedule Symbol can not be run right now. |'.$scheduleSymbol);
+            // throw new \Exception('This Schedule Symbol can not be run right now. |'.$scheduleSymbol);
         }
     }
 

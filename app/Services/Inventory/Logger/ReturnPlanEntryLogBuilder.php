@@ -49,6 +49,7 @@ class ReturnPlanEntryLogBuilder extends LogBuilder
         $type = $bulkWarehouseBox->storageType();
 
         $containerIds = collect($warehouseManager->changedStorages)->pluck('id')->all();
+        $containers = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
 
         foreach ($warehouseManager->changedCount as $changed) {
             /** @var BulkCommodity $bulkCommodity */
@@ -57,11 +58,13 @@ class ReturnPlanEntryLogBuilder extends LogBuilder
             $logger = new ModelLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
+            $logger->setBeforeQuantity($changed['beforeCount']);
             $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
             $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = [
                 'change-type' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
                 'container_id' => $containerIds,
+                'container'=>$containers,
                 'warehouse_id' => $manager->result->warehouse_id,
                 'box' => $tracking,
                 'user_id' => $userId,
@@ -71,6 +74,7 @@ class ReturnPlanEntryLogBuilder extends LogBuilder
             $logger->setWarehouseId($manager->result->warehouse_id);
             $logger->setBulkCommodity($bulkCommodity);
             $logger->setContainerId(implode(',', $containerIds));
+            $logger->setContainers(implode(',', $containers));
 
             $log = ModelLogCopy::build($logger->buildLog());
             $manager->result->logsCopy()->save($log);

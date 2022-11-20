@@ -23,7 +23,7 @@ class BulkWarehouseEntryManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->saveLog();
+        $this->loggerBuilder->setManager($this)->saveLog();
 
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();

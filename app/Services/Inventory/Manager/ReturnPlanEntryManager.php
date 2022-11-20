@@ -19,7 +19,7 @@ class ReturnPlanEntryManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->saveLog();
+        $this->loggerBuilder->setManager($this)->saveLog();
         $tracking = $this->inventoryable->trackingNumber();
         $userId = $this->inventoryable->userId();
         $type = $this->inventoryable->storageType();

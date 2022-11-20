@@ -15,7 +15,6 @@ class BulkWarehouseManager
 
     public $changedCount = [];
     public $changedStorages = [];
-    public $logBuilders = [];
 
     public function __construct(BulkWarehouseBox $box)
     {

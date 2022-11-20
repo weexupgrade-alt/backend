@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsContainer;
+use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +51,11 @@ class BulkWarehouseStorage extends Model implements Auditable
     public function logs()
     {
         return $this->morphMany(ModelLog::class, 'logable');
+    }
+
+    public function logsCopy()
+    {
+        return $this->morphMany(ModelLogCopy::class, 'logable');
     }
 
     public function boxes()
@@ -472,6 +478,10 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount) {
             foreach ($items as $item) {
+                $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
+                $logBuilder->setWarehouseId($warehouseId);
+                $logBuilder->setRemainNeedCount($remainNeedCount);
+                $logBuilder->saveLog($item);
                 // 该位置扣完之后还缺多少
                 $itemRemainCount = $item->mounted_count - $remainNeedCount;
 

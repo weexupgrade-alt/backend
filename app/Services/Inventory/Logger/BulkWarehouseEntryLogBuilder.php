@@ -33,12 +33,13 @@ class BulkWarehouseEntryLogBuilder extends LogBuilder
 
     public function saveLog()
     {
-        /** @var  BulkWarehouseManager $warehouseManager */
-        $warehouseManager = $this->manager->getBulkWarehouseManager();
-        $containerIds = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
         $manager = $this->manager;
+        /** @var  BulkWarehouseManager $warehouseManager */
+        $warehouseManager = $manager->getBulkWarehouseManager();
+        $containerIds = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
+        $containers = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
         foreach ($warehouseManager->changedCount as $changed) {
-            $meta = $this->manager->getMeta();
+            $meta = $manager->getMeta(true);
             $meta = is_array($meta) ? $meta : [$meta];
             /** @var BulkCommodity $commodity */
             $commodity = $changed['commodity'];
@@ -46,23 +47,24 @@ class BulkWarehouseEntryLogBuilder extends LogBuilder
             $logger = new ModelLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
+            $logger->setBeforeQuantity($changed['beforeCount']);
             $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
             $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = array_merge([
                 'commodity_id' => $commodity->id,
                 'before_count' => $logger->getBeforeQuantity(),
                 'after_count' => $logger->getAfterQuantity(),
-                'container_id' => $containerIds
+                'container_id' => $containerIds,
+                'container'=>$containers
             ], $meta);
             $logger->setMeta($meta);
             $logger->setWarehouseId($changed['warehouseId']);
             $logger->setBulkCommodity($commodity);
             $logger->setContainerId(implode(',', $containerIds));
+            $logger->setContainers(implode(',', $containers));
+            $logger->setEntryNo($meta['entry_no']);
+            $logger->setEntryId($meta['entry_id']);
             $params = $logger->buildLog();
-            $params = array_merge([
-                "entry_no" => $meta['entry_no'],
-                "entry_id" => $meta['entry_id'],
-            ], $params);
 
             $log = ModelLogCopy::build($params);
             $commodity->logsCopy()->save($log);

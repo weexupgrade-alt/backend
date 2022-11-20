@@ -28,10 +28,10 @@ class ModelLogger
     protected int $warehouseId;
     protected string $containerId;
     protected string $containers;
-    protected string $entryId;
-    protected string $entryNo;
+    protected ?string $entryId=null;
+    protected ?string $entryNo=null;
 
-    protected $remark;
+    protected ?string $remark;
 
 
     protected string $table = ModelLogCopy::class;
@@ -219,9 +219,9 @@ class ModelLogger
     }
 
     /**
-     * @return string
+     * @return string|null
      */
-    public function getEntryId(): string
+    public function getEntryId(): ?string
     {
         return $this->entryId;
     }
@@ -235,9 +235,9 @@ class ModelLogger
     }
 
     /**
-     * @return string
+     * @return string|null
      */
-    public function getEntryNo(): string
+    public function getEntryNo(): ?string
     {
         return $this->entryNo;
     }
