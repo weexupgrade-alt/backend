@@ -22,7 +22,8 @@ class ScheduleDealer
         Helper::WriteLog('charge_schedule', $logHead.' START'.'|'.$type.'|'.$scheduleSymbol);
         try {
             $scheduleClass = ScheduleServer::getTypeClass($type);
-//            $scheduleClass::validSymbol($scheduleSymbol);
+            /** @var ScheduleServer $scheduleClass */
+            $scheduleClass::validSymbol($scheduleSymbol);
 
             $managerClass = ScheduleServer::getChargeManagerClass($type);
             $records = $managerClass::getAllChargeables();
