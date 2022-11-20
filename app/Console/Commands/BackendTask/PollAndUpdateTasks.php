@@ -59,6 +59,7 @@ class PollAndUpdateTasks extends Command
             $lockKey = LockDefine::backendTaskEnded($_taskId);
             try {
                 Cache::put($lockKey, 1, 240); //自己用cache来上锁
+                // 从配置获取后台任务服务
                 $service = BackendTaskService::makeFromExisted($_taskId);
                 if (!$service->canEndByTimeout()) continue; // 增加子类控制可能性
 
