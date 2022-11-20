@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -47,6 +48,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                     $trackingExBoxes = BulkOutboundOrderDeliveryBox::dontCache()
                         ->where('tracking_no', $model->tracking_no)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                        ->whereHas('delivery.order')
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
                         $errMsg = 'Tracking '.$model->tracking_no.' 已存在于以下订单: ';
@@ -78,6 +80,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                     $trackingExCount = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
                         ->where('id', '!=', $model->id)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                        ->whereHas('delivery.order')
                         ->count();
                     if ($trackingExCount > 0) throw new LogicException('Tracking：'.$model->tracking_no.' 已存在。');
                 }
