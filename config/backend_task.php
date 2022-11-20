@@ -1,5 +1,9 @@
 <?php
 
+use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
+use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
@@ -59,6 +63,22 @@ return [
         BTaskAdminBulkWarehouseEntriesDelete::TYPE => [
             'class' => BTaskAdminBulkWarehouseEntriesDelete::class,
             'name' => '跨页批量作废大宗入库单',
+        ],
+        BTaskAdminCommodityStorageCharge::TYPE => [
+            'class' => BTaskAdminCommodityStorageCharge::class,
+            'name' => '扣费计划-小包',
+        ],
+        BTaskAdminReturnBulkStorageHistoryCharge::TYPE => [
+            'class' => BTaskAdminReturnBulkStorageHistoryCharge::class,
+            'name' => '扣费计划-退仓',
+        ],
+        BTaskAdminBulkTransportStorageHistoryCharge::TYPE => [
+            'class' => BTaskAdminBulkTransportStorageHistoryCharge::class,
+            'name' => '扣费计划-大宗转运',
+        ],
+        BTaskAdminBulkPutCommodityBatchCharge::TYPE => [
+            'class' => BTaskAdminBulkPutCommodityBatchCharge::class,
+            'name' => '扣费计划-大宗',
         ],
         BTaskCreateManifests::TYPE => [
             'class' => BTaskCreateManifests::class,

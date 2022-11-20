@@ -2,7 +2,12 @@
 
 namespace App\Services\Charge\Schedule;
 
+use App\AdminUser;
 use App\Jobs\ChargeScheduleCreateJob;
+use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
+use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Helper;
 use Illuminate\Support\Facades\Cache;
@@ -17,6 +22,7 @@ class ScheduleDealer
         Helper::WriteLog('charge_schedule', $logHead.' START'.'|'.$type.'|'.$scheduleSymbol);
         try {
             $scheduleClass = ScheduleServer::getTypeClass($type);
+            /** @var ScheduleServer $scheduleClass */
             $scheduleClass::validSymbol($scheduleSymbol);
 
             $managerClass = ScheduleServer::getChargeManagerClass($type);
@@ -45,6 +51,28 @@ class ScheduleDealer
         }catch (\Exception $ex) {
             Helper::WriteLog('charge_schedule', $logHead.' FAILED'.'|'.$type.'|'.$scheduleSymbol.'|'.Helper::exceptionMsg($ex));
             ChargeScheduleNotify::sendError($type.' | 整个计划Queue生成失败：'.Helper::exceptionMsg($ex));
+            return;
+        }
+        try {
+            $user = AdminUser::findOrFail(1);// todo 用户使用
+            switch ($type) {
+                case ScheduleServer::TYPE_COMMODITY_STORAGE:
+                    BTaskAdminCommodityStorageCharge::makeNewForProgress($recordsCount, $user);
+                    break;
+                case ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY:
+                    BTaskAdminReturnBulkStorageHistoryCharge::makeNewForProgress($recordsCount, $user);
+                    break;
+                case ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY:
+                    BTaskAdminBulkTransportStorageHistoryCharge::makeNewForProgress($recordsCount, $user);
+                    break;
+                case ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH:
+                    BTaskAdminBulkPutCommodityBatchCharge::makeNewForProgress($recordsCount, $user);
+                    break;
+            }
+
+        } catch (\Exception $ex) {
+            Helper::WriteLog('charge_schedule', $logHead.' BTASK PROGRESS FAILED'.'|'.$type.'|'.$scheduleSymbol.'|'.Helper::exceptionMsg($ex));
+//            ChargeScheduleNotify::sendError($type.' | 扣费计划生成BTask任务面板失败：'.Helper::exceptionMsg($ex));
         }
 
         //if ($jobCount>1) break; //测试用代码

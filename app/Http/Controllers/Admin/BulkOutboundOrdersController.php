@@ -85,6 +85,14 @@ class BulkOutboundOrdersController extends BaseController
         }
         $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
 
+        // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
+        if ($customChannel !== null) {
+            $query->whereHas('deliveries', function ($q) use ($customChannel) {
+                $q->where('custom_channel', $customChannel);
+            });
+            $query->where('type','!=', BulkOutboundOrder::TYPE_VC);
+        }
+
         // label 是否已打印筛选
         if ($isPrinted !== null){
             if ($isPrinted === 'true'){
@@ -92,14 +100,6 @@ class BulkOutboundOrdersController extends BaseController
             }else if ($isPrinted === 'false'){
                 $query->whereNull('last_printed_at');
             }
-        }
-
-        // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
-        if ($customChannel !== null) {
-            $query->whereHas('deliveries', function ($q) use ($customChannel) {
-                $q->where('custom_channel', $customChannel);
-            });
-            $query->where('type','!=', BulkOutboundOrder::TYPE_VC);
         }
 
         if ($exportExcel) {
