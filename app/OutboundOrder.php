@@ -515,9 +515,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //分拣ID
     public function getSortIndexAttribute()
     {
-        $item = $this->items->first();
-
-        return $item->commodity->storageContainerId();
+        $containers =  $this->items->first()->commodity->warehouseStorage->pluck('container_id')->toArray();
+        return implode(", ", $containers);
     }
 
     public function getHasVolumeWeightAttribute()

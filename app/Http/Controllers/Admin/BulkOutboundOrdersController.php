@@ -77,7 +77,6 @@ class BulkOutboundOrdersController extends BaseController
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
         $isPrinted            = $request->input('is_printed', null);
-
         $customChannel            = $request->input('custom_channel', null);
 
         $isQueryWarehouse = false;
