@@ -8,6 +8,7 @@ use App\Exceptions\LogicException;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\WarehousesStorageCommodity;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -21,12 +22,27 @@ class BatchOutboundOrdersController extends BaseController
 
     public function printLabels(Request $request)
     {
+        Helper::writeLog('BatchPrintLabel', '进入到控制器-'.date('Y-m-d H:i:s'));
         $ids = $request->input('ids');
-        $orders = OutboundOrder::whereIn('batch_id', $ids)->get()->sortBy('sortIndex');
+        $orders = OutboundOrder::with([
+                'items',
+                'items.commodity',
+                'items.commodity.warehouseStorage' => function($query) {
+                    $query->orderBy('warehouse_id', 'desc');
+                }
+            ])
+            ->whereIn('batch_id', $ids)
+            ->get();
+
+        Helper::writeLog('BatchPrintLabel', '订单查询完成-'.date('Y-m-d H:i:s'));
+        $orders = $orders->sortBy('sortIndex');
+        Helper::writeLog('BatchPrintLabel', '订单排序完成-'.date('Y-m-d H:i:s'));
 
         $imageUrls = $orders->map(function ($order) {
             return $order->sort_image_urls;
         })->flatten()->all();
+
+        Helper::writeLog('BatchPrintLabel', '图片地址处理完成-'.date('Y-m-d H:i:s'));
 
         if (empty($imageUrls)) {
             throw new LogicException('no labels found.');
@@ -34,6 +50,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $fileService = new ZFilesService();
         $labelLink = $fileService->batchPrintLabels($imageUrls);
+        Helper::writeLog('BatchPrintLabel', '文件服务请求完成-'.date('Y-m-d H:i:s'));
         return redirect($labelLink);
 
         // $file = $this->imagesToPdf($imageUrls);
