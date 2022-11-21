@@ -31,6 +31,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
                 '产品条码' => 'barCode',
                 '数量' => 'count',
                 '仓库代码' => 'warehouse_id',
+                '参考号' => 'reference_1',
             ];
             return $map[$value] ?? null;
         });
@@ -72,7 +73,9 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
         $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
         $order->save();
 
-        $delivery = new BulkOutboundOrderDelivery();
+        $delivery = new BulkOutboundOrderDelivery([
+            'reference_1' => $row['reference_1']
+        ]);
         $order->deliveries()->save($delivery);
 
         if (empty($row['tracking_no'])) {

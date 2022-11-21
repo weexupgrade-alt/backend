@@ -34,7 +34,7 @@ trait CommoditiesController
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
-
+        $needStorage = $request->input('needStorage');
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
@@ -88,6 +88,23 @@ trait CommoditiesController
             $commodities = $commoditiesQuery->get();
         } else {
             $commodities = $commoditiesQuery->paginate(50);
+        }
+
+        // 是否带库存查询
+        if($needStorage && $this->getResourceModelName() == BulkCommodity::class){
+            $userId = Auth::user()->id;
+            $baseSql = "
+            select sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
+	 inner join bulk_storage_boxes b on a.id=b.container_id
+	 inner join bulk_storage_box_items c on b.id=c.box_id
+     inner join bulk_commodities d on d.id=c.commodity_id
+	 where b.deleted_at is null and d.user_id= $userId
+	 GROUP BY c.commodity_id";
+            $result = DB::select($baseSql);
+            $need_counts = array_column($result, 'total', "commodity_id");
+            foreach ($commodities as $commodity){
+                $commodity->in_stock_count = key_exists($commodity->id, $need_counts) ? $need_counts[$commodity->id] : 0;
+            }
         }
 
         return $this->response($commodities);

@@ -14,6 +14,8 @@ use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
 use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
+use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
+use App\Services\ExcelReader\BulkOutboundOrderVcReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
@@ -330,7 +332,7 @@ class OutboundOrdersController extends BaseController
         $type = $request->input('type');
         $isTransport = $request->input('isTransport', false);
         $billThirdParty = $request->json('billThirdParty', []);
-
+        $refNo = $request->input('refNo');
         $deliveries = $request->json('deliveries');
         $boxes = $request->json('boxes');
 
@@ -338,7 +340,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException("Unknown order type.");
         }
 
-        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport) {
+        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport,$refNo) {
             $order = new BulkOutboundOrder();
 
             $order->setBillThirdPartyInOrder($billThirdParty);
@@ -352,10 +354,11 @@ class OutboundOrdersController extends BaseController
             $order->warehouse_id = $warehouseId;
             $order->user_id = \Auth::user()->id;
             $order->type = $type;
+            $order->ref_no = $refNo;
             $order->save();
 
             if ($order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                $order->createCustomerLabelOrderFromData($boxes, null, []);
+                $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
             } else if ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 $order->createBillToThirdOrderFromData($deliveries);
             } else {
@@ -375,6 +378,10 @@ class OutboundOrdersController extends BaseController
                 $orderReader = new BulkOutboundOrderCustomerLabelReader();
             } else if ($type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 $orderReader = new BulkOutboundOrderBillToThirdReader();
+            } else if ($type == BulkOutboundOrder::TYPE_TRANSFER) {
+                $orderReader = new BulkOutboundOrderTransferReader();
+            } else if ($type == BulkOutboundOrder::TYPE_VC) {
+                $orderReader = new BulkOutboundOrderVcReader();
             } else {
                 throw new LogicException("Unknown order type.");
             }
