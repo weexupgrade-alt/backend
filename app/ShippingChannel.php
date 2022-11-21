@@ -1188,7 +1188,9 @@ class ShippingChannel
                 $panelConfig = collect($panelConfig)->filter()->all();
             }
 
-            $attributes = array_merge($channelConfig, $dbConfig, $panelConfig);
+            $finalConfig = collect($channelConfig);
+            $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+
             $channels[] = new static($attributes);
         }
 
