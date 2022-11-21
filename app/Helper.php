@@ -50,6 +50,13 @@ class Helper
         return in_array($userId,$shouldUserIds);
     }
 
+    // 指定客户上传图片转pdf
+    public static function isImg2PdfUser($erpName)
+    {
+        $shouldUsers = ['sishun'];
+        return in_array($erpName, $shouldUsers);
+    }
+
     public static function convertProductTypeRangeFormat($path)
     {
         if (strpos($path, '-') !== false) {
@@ -169,7 +176,7 @@ class Helper
         return Helper::uploadOss($fileContent, $key, 'image/png', true);
     }
 
-    public static function uploadOss($local_path, $aliyunImg, $type = 'image/png', $isBase64 = false)
+    public static function  uploadOss($local_path, $aliyunImg, $type = 'image/png', $isBase64 = false)
     {
         $accessKeyId = config('filesystems.disks.oss.access_key');
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
@@ -532,4 +539,32 @@ class Helper
         return !is_null(json_decode($str));
     }
 
+    public static function getBase64Extension($base64)
+    {
+        $prefix = strtoupper(substr($base64, 0, 5));
+        switch ($prefix)
+        {
+            case "IVBOR":
+                return "png";
+            case "/9J/4":
+                return "jpg";
+            case "AAAAF":
+                return "mp4";
+            case "JVBER":
+                return "pdf";
+            case "AAABA":
+                return "ico";
+            case "UMFYI":
+                return "rar";
+            case "E1XYD":
+                return "rtf";
+            case "U1PKC":
+                return "txt";
+            case "MQOWM":
+            case "77U/M":
+                return "srt";
+            default:
+                return '';
+        }
+    }
 }
