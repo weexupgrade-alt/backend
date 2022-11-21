@@ -93,8 +93,9 @@ trait ReturnPlanEntriesController
                 $boxData = ['boxId' => $value['box_id']];
                 if (isset($value['trackingNumber'])) {
                     $boxData['trackingNumber'] = $value['trackingNumber'];
+                    $boxData['trackingNumber'] = Helper::removeBlank($boxData['trackingNumber']);
                 }
-                $boxData['trackingNumber'] = Helper::removeBlank($boxData['trackingNumber']);
+
                 $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
                 if ($validate->fails()){
                     throw new LogicException("运单号:{$boxData['trackingNumber']}重复，请检查");
