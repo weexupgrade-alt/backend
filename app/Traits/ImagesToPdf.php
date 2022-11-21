@@ -3,7 +3,6 @@
 namespace App\Traits;
 
 use App\Helper;
-use Couchbase\BaseException;
 use GuzzleHttp\Psr7\Request;
 use Log;
 use GuzzleHttp\Client;

@@ -176,7 +176,7 @@ class Helper
         return Helper::uploadOss($fileContent, $key, 'image/png', true);
     }
 
-    public static function  uploadOss($local_path, $aliyunImg, $type = 'image/png', $isBase64 = false)
+    public static function uploadOss($local_path, $aliyunImg, $type = 'image/png', $isBase64 = false)
     {
         $accessKeyId = config('filesystems.disks.oss.access_key');
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
