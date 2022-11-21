@@ -553,7 +553,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return $showState;
     }
 
-    public function getCustomChannel()
+    public function getCustomChannelAttribute()
     {
         if ($this->type == self::TYPE_VC){
             return false;
