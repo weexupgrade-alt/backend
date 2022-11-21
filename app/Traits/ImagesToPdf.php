@@ -128,10 +128,10 @@ trait ImagesToPdf
         $res = file_put_contents("$fileName.$extension", base64_decode($base64));
         if ($res !== false) {
             $pdfPath = $this->execCommandPdf("$fileName.$extension", $fileName);
-            if (!file_exists($pdfPath)) {
+            \Storage::disk('local')->delete("$base64Md5.$extension");
+            if (!file_exists($pdfPath) || filesize($pdfPath) < 1) {
                 throw new \Exception("生成PDF失败：" . $this->getCommand("$fileName.$extension", $fileName));
             }
-            \Storage::disk('local')->delete("$base64Md5.$extension");
             return $pdfPath;
         }
         return '';

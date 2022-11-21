@@ -548,6 +548,8 @@ class Helper
                 return "png";
             case "/9J/4":
                 return "jpg";
+            case "R0LGO":
+                return "gif";
             case "AAAAF":
                 return "mp4";
             case "JVBER":

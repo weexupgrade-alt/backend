@@ -1037,11 +1037,19 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
                 $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
                 //UPS指定用户 图片转PDF后再上传
-                if (Helper::isImg2PdfUser($this->erp_name) && Helper::getBase64Extension($boxData['label_image_base64']) == 'png') {
-                    $pdfPath = $this->base64ToPdf($boxData['label_image_base64']);
+                try {
 
-                    $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) .'-'. $this->id.'.pdf';
-                    $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
+                    if (Helper::isImg2PdfUser($this->erp_name) && in_array(Helper::getBase64Extension($boxData['label_image_base64']), ['png', 'gif'])) {
+                        if (Helper::getBase64Extension($boxData['label_image_base64'] != 'png')) {
+                            throw new LogicException('不支持的label格式');
+                        }
+                        $pdfPath = $this->base64ToPdf($boxData['label_image_base64']);
+                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
+                        $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
+                        Helper::writeLog('debug', $boxData['label_image_url']);
+                    }
+                }catch (\Exception $e){
+                    \Log::info("图片转PDF失败:$key",[$e->getMessage()]);
                 }
             }
 
