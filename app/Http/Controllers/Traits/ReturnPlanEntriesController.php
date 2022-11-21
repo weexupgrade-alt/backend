@@ -94,6 +94,8 @@ trait ReturnPlanEntriesController
                 if (isset($value['trackingNumber'])) {
                     $boxData['trackingNumber'] = $value['trackingNumber'];
                     $boxData['trackingNumber'] = Helper::removeBlank($boxData['trackingNumber']);
+                }else{
+                    throw new LogicException("运单号不能为空");
                 }
 
                 $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
