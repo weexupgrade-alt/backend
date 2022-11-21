@@ -1039,7 +1039,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 //UPS指定用户 图片转PDF后再上传
                 try {
 
-                    if (Helper::isImg2PdfUser($this->erp_name) && in_array(Helper::getBase64Extension($boxData['label_image_base64']), ['png', 'gif'])) {
+                    if (Helper::isImg2PdfUser($this->erp_name)) {
                         if (Helper::getBase64Extension($boxData['label_image_base64'] != 'png')) {
                             throw new LogicException('不支持的label格式');
                         }
