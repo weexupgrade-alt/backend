@@ -1042,7 +1042,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
                     $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) .'-'. $this->id.'.pdf';
                     $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
-                    dd($boxData);
                 }
             }
 
