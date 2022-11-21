@@ -149,6 +149,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     protected $appends = [
         'actions',
         'show_state',
+        'custom_channel' //是否自提
     ];
 
     const SOURCE_FBA = 'fba';
@@ -645,6 +646,26 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         }
         return $showState;
+    }
+
+    public function getCustomChannelAttribute()
+    {
+        if ($this->type == self::TYPE_VC){
+            return false;
+        }
+
+        // 如果关联的 bulk_outbound_order_deliveries 能找到 custom_channel = 1 的记录，则为 true
+        $customChannel = false;
+        $deliveries = $this->deliveries;
+        if ($deliveries) {
+            foreach ($deliveries as $delivery) {
+                if ($delivery->custom_channel) {
+                    $customChannel = true;
+                    break;
+                }
+            }
+        }
+        return $customChannel;
     }
 
     protected function getBackendTaskMark($reload = false)
