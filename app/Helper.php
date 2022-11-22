@@ -53,7 +53,7 @@ class Helper
     // 指定客户上传图片转pdf
     public static function isImg2PdfUser($erpName)
     {
-        $shouldUsers = ['sishun'];
+        $shouldUsers = [User::ERP_SISHUN];
         return in_array($erpName, $shouldUsers);
     }
 
