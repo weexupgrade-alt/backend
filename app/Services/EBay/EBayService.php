@@ -64,13 +64,13 @@ class EBayService
         $channel = $order->getShippingChannel();
         $params = [[
             'ebayItemID' => '403963692987',
-            'ebayTransactionID' => '21-09276-98110',
+            'ebayTransactionID' => '1105344172027',
             'lastMileCarrier' => $channel->getAttribute('name'),
             'lastMileProduct' => $channel->getAttribute('name'),
             'lastMileTrackingNum' => $order->tracking_no,
             'lastMileShippingFee' => '0.0',
-            'whVendor' => '4PX',
-            'whVendorAppID' => '0000000',
+            'whVendor' => 'ZIPTO',
+            'whVendorAppID' => 'PacificA-ZIPTOWMS-PRD-3800100eb-cb149780',
             'currency' => 'USD',
             'warehouse' => "{$order->warehouse->country} {$order->warehouse->state}",
             'parcelID' => $order->tracking_no,
@@ -97,6 +97,12 @@ class EBayService
                 'is_testing' => app()->environment() == 'local' ? 'Y' : 'N',
             ]),
         ]];
+        //TODO::测试
+        $params[0]['outboundOrderTime'] = '2022-11-01 01:09:51';
+        $params[0]['packageLength'] = '1';
+        $params[0]['packageHeight'] = '1';
+        $params[0]['packageWidth'] = '1';
+        // dd($params,json_encode($params));
         $response = Http::withHeaders([
             'Authorization' => 'Bearer ' . $this->getAccessToken(),
             'Content-Type' => 'application/json'
