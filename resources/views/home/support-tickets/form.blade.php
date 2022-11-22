@@ -94,7 +94,7 @@
                 if(isset($ticket) && $ticket->images) {
                     foreach($ticket->images as $image){
                 ?>
-                <img src="{{ Storage::disk('qiniu')->getDriver()->downloadUrl($image) . '?imageView2/2/w/200/h/200' }}" />
+                <img src="{{ Storage::disk('oss')->getDriver()->downloadUrl($image) . '?imageView2/2/w/200/h/200' }}" />
                 <?php
                     }
                 }
