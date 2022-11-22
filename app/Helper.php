@@ -35,8 +35,8 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
-    // 指定客户不验证出库订单参数跳过tracking_no和label校验
-    public static function isShouldPassUser()
+    // 指定客户不验证出库订单参数，跳过tracking_no和label校验
+    public static function isAPIV2PassValidateTrackingAndLabelUser()
     {
         $userId = 0;
         if (!app()->runningInConsole()) {
@@ -50,8 +50,8 @@ class Helper
         return in_array($userId,$shouldUserIds);
     }
 
-    // 指定客户上传图片转pdf
-    public static function isImg2PdfUser($erpName)
+    // 指定ERP上传图片转PDF
+    public static function isAPIV2ConvertImageToPDFERP($erpName)
     {
         $shouldUsers = [User::ERP_SISHUN];
         return in_array($erpName, $shouldUsers);

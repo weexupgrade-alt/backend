@@ -1001,7 +1001,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if (!Helper::isShouldPassUser()) { // 指定客户不验重
+            if (!Helper::isAPIV2PassValidateTrackingAndLabelUser()) { // 指定客户不验重
                 if (!isset($boxData['tracking_no'])) {
                     throw new LogicException(__("exceptions.tracking-required-for", [
                         'key' => 'Box' . ($index + 1)
@@ -1057,10 +1057,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (isset($boxData['label_image_base64'])) {
                 $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
                 $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
-                //UPS指定用户 图片转PDF后再上传
                 try {
-
-                    if (Helper::isImg2PdfUser($this->erp_name)) {
+                    // 指定ERP上传图片转PDF
+                    if (Helper::isAPIV2ConvertImageToPDFERP($this->erp_name)) {
                         $extension = Helper::getBase64Extension($boxData['label_image_base64']);
                         if ($extension != 'png') {
                             throw new Exception("不支持的label格式:" . $extension);
@@ -2096,7 +2095,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if (!$this->canGetLabel()) {
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
-                    if (!Helper::isShouldPassUser() && strlen($box->label_image_url) < 1) {
+                    if (!Helper::isAPIV2PassValidateTrackingAndLabelUser() && strlen($box->label_image_url) < 1) {
                         throw new LogicException('请上传Tracking为 ' . $box->tracking_no . ' 的箱子的Label');
                     }
                 }
