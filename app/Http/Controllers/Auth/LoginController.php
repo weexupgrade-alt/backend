@@ -24,7 +24,11 @@ class LoginController extends Controller
 
     public function me()
     {
-        return response()->json(auth()->user());
+        $user = auth()->user();
+
+        $user->employeeLoginUrl = route('ram-login', ['account_id' => app('hash_id')->encode($user->id)]);
+
+        return response()->json($user);
     }
 
     public function logout()

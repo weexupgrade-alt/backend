@@ -6,29 +6,54 @@ use App\Interfaces\RoleUserContract;
 use App\Traits\RoleUser;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
+use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class UserEmployee extends AuthenticatableUser implements
     RoleUserContract,
-    Auditable
+    Auditable,
+    JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use RoleUser;
 
     protected $fillable = [
-        'role_id',
         'name',
         'username',
+        'status',
         'user_id',
         'password',
     ];
+
+    protected $casts = [
+        'permissions' => 'array',
+    ];
+
+    /**
+     * The attributes that should be hidden for arrays.
+     *
+     * @var array
+     */
+    protected $hidden = ['password', 'remember_token'];
+
+    protected $appends = ['permission_list'];
+
+    public function getJWTIdentifier()
+    {
+        return $this->getKey();
+    }
+
+    public function getJWTCustomClaims()
+    {
+        return [];
+    }
 
     public function getValidateRules()
     {
         return [
             'name' => 'required',
             'username' => 'required',
-            'role_id' => 'required',
+            'permissions' => 'required',
             'user_id' => 'required',
         ];
     }
@@ -50,5 +75,52 @@ class UserEmployee extends AuthenticatableUser implements
         }
 
         $this->attributes['password'] = bcrypt($value);
+    }
+
+    public function getPermissionListAttribute()
+    {
+        $permissionList = config('employee_permissions');
+
+        $permissions = [];
+        foreach ($permissionList as $k => $v) {
+            $permissions[$v['key']][] = 'home.checked.all';
+
+            foreach ($v['children'] as $k1 => $v1) {
+                $permissions[$v['key']][] = \implode(',', $v1['values']);
+            }
+        }
+
+        return config('employee_permissions');
+    }
+
+    public function getPermissions()
+    {
+        $available = [
+            'user.dashboard',
+            'home.account.confirmed-clause',
+            'home.bar',
+            'home.me',
+            'home.backend-task.index',
+            'home.backend-task.active-num',
+            'home.backend-task.details',
+            'home.ram.logout',
+            'home.ram.me',
+            'home.ram.refresh',
+        ];
+
+        $res = [];
+        foreach ($this->permissions as $group) {
+            foreach ($group as $p) {
+                if (str_contains($p, ",")) {
+                    $res = array_merge($res, explode(",", $p));
+                } else {
+                    $res[] = $p;
+                }
+            }
+        }
+
+        $res = array_merge($res, $available);
+
+        return $res;
     }
 }

@@ -97,6 +97,24 @@ class HomeMiddleware
             return $this->response(['redirect' => 'user.dashboard'], $message, 422);
         }
 
+        // 子账户鉴权
+        if ($emplyeeToken = Auth::guard('web')->getPayload()['employee_token']) {
+
+            if (!Auth::guard('user_employee')->setToken($emplyeeToken)->check()) {
+                return $this->response([], 'Unauthenticated', 401);
+            }
+
+            $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user();
+
+            if (!$employeeUser['status']) {
+                return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '该子账户已禁用', 422);
+            }
+
+            if (!$employeeUser->can($route)) {
+                return $this->response(['redirect' => 'user.dashboard', 'err' => 'denied', 'route' => $route], '无权限，操作被拒绝，请联系管理员。', 422);
+            }
+        }
+
         return $next($request);
     }
 }
