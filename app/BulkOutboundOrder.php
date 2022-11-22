@@ -1061,7 +1061,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     // 指定ERP上传图片转PDF
                     if (Helper::isAPIV2ConvertImageToPDFERP($this->erp_name)) {
                         $extension = Helper::getBase64Extension($boxData['label_image_base64']);
-                        if ($extension != 'png') {
+                        if (!in_array($extension, ['png', 'jpg'])) {
                             throw new Exception("不支持的label格式:" . $extension);
                         }
                         $pdfPath = $this->base64ToPdf($boxData['label_image_base64']);
