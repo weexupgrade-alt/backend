@@ -12,6 +12,7 @@ use App\Services\Sales\WayfairService;
 use App\Services\ZFilesService;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
+use App\Traits\ImagesToPdf;
 use App\Traits\StateMachine;
 use App\Services\UserPanel\UserPanelService;
 use Illuminate\Support\Facades\Redis;
@@ -121,6 +122,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
+    use ImagesToPdf;
 
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
@@ -230,7 +232,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 break;
             }
         }
-        if (is_null($type)) throw new \Exception('no such source defined int type map: '.$source);
+        if (is_null($type)) throw new \Exception('no such source defined int type map: ' . $source);
         return $type;
     }
 
@@ -825,7 +827,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $delivery->current_order = $order;
 
             $delivery->boxes->each(function ($box) use ($order, $delivery) {
-                $box->current_order    = $order;
+                $box->current_order = $order;
                 $box->current_delivery = $delivery;
             });
         });
@@ -1048,13 +1050,32 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
             }
 
-            if (isset($boxData['label_image_base64'])) {
-                $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
-                $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
-            }
             if (!isset($boxData['label_image_url'])) {
                 $boxData['label_image_url'] = null;
             }
+
+            if (isset($boxData['label_image_base64'])) {
+                $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid();
+                $boxData['label_image_url'] = Helper::uploadBase64Image($boxData['label_image_base64'], $key);
+                //UPS指定用户 图片转PDF后再上传
+                try {
+
+                    if (Helper::isImg2PdfUser($this->erp_name)) {
+                        $extension = Helper::getBase64Extension($boxData['label_image_base64']);
+                        if ($extension != 'png') {
+                            throw new Exception("不支持的label格式:" . $extension);
+                        }
+                        $pdfPath = $this->base64ToPdf($boxData['label_image_base64']);
+                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
+                        $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
+                        Helper::writeLog('debug', $boxData['label_image_url']);
+                    }
+                } catch (\Exception $e) {
+                    \Log::info("图片转PDF失败:$key", [$e->getMessage()]);
+                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--".$e->getMessage(), 3000));
+                }
+            }
+
 
             $newBox->label_image_url = $boxData['label_image_url'];
 

@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Helper;
 use GuzzleHttp\Psr7\Request;
 use Log;
 use GuzzleHttp\Client;
@@ -115,11 +116,38 @@ trait ImagesToPdf
         foreach ($files as $file) {
             $shell_params .= "\"{$file}\" ";
         }
-        $command = 'node ' . base_path() . '/imagesToPdf.js';
-        $shell_command = "{$command} {$shell_params} \"{$pdfFilePath}.pdf\" ";
+        return $this->execCommandPdf($shell_params, $pdfFilePath);
+    }
+
+    public function base64ToPdf($base64)
+    {
+        $extension = Helper::getBase64Extension($base64);
+        $base64Md5 = md5($base64);
+        $fileName = \Storage::disk('local')->path($base64Md5);
+        $res = file_put_contents("$fileName.$extension", base64_decode($base64));
+        if ($res !== false) {
+            $pdfPath = $this->execCommandPdf("$fileName.$extension", $fileName);
+            \Storage::disk('local')->delete("$base64Md5.$extension");
+            if (!file_exists($pdfPath) || filesize($pdfPath) < 1) {
+                throw new \Exception("生成PDF失败：" . $this->getCommand("$fileName.$extension", $fileName));
+            }
+            return $pdfPath;
+        }
+        return '';
+    }
+
+    protected function execCommandPdf($shell_params, $pdfFilePath)
+    {
+        $shell_command = $this->getCommand($shell_params, $pdfFilePath);
         Log::info('exec command: ' . $shell_command);
         shell_exec($shell_command);
 
         return $pdfFilePath . '.pdf';
+    }
+
+    protected function getCommand($shell_params, $pdfFilePath)
+    {
+        $command = 'node ' . base_path() . '/imagesToPdf.js';
+        return "{$command} {$shell_params} \"{$pdfFilePath}.pdf\" ";
     }
 }
