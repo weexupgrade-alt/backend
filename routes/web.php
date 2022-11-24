@@ -98,7 +98,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
     Route::namespace('Home')->group(function () {
         Route::get('/shipping-charge-calculator', 'ShippingChargeCalculateController@index')->name('user.shipping-charge-calculator.index');
-        Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.index');
+        Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.store');
 
         Route::get('/online-charge', 'OnlineChargeController@index')->name('home.online-charge.index');
         Route::get('/online-charge/search', 'OnlineChargeController@search')->name('home.online-charge.search');
@@ -161,7 +161,11 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 流水
         Route::resource('user-statements', 'UserStatementsController', ['as' => 'home']);
+        Route::post('user-statements/export', 'UserStatementsController@export')->name('home.user-statements.export');
+
+        // 已出账单
         Route::get('user-statements/bills/list', 'UserStatementsController@bill')->name('home.user-statements.bill');
+        Route::post('invoices/{bill_uuid}/export', 'UserStatementsController@invoicesExportByUuid')->name('home.user-statements.bill.export');
 
         // 修改密码
         Route::patch('change-password', 'AccountController@changePassword')->name('home.account.change-password');

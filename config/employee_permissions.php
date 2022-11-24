@@ -176,13 +176,31 @@ return [
             [
                 'name' => '金额流水列表',
                 'values' => [
-                    'home.user-statements.index'
+                    'home.user-statements.index',
                 ],
             ],
             [
-                'name' => '详情',
+                'name' => '金额流水导出',
                 'values' => [
-                    'home.user-statements.show',
+                    'home.user-statements.export',
+                ],
+            ]
+        ]
+    ],
+    [
+        'key' => 'user-statements-bill',
+        'name' => '已出账单',
+        'children' => [
+            [
+                'name' => '已出账单列表',
+                'values' => [
+                    'home.user-statements.bill',
+                ],
+            ],
+            [
+                'name' => '已出账单导出',
+                'values' => [
+                    'home.user-statements.bill.export',
                 ],
             ]
         ]
@@ -533,7 +551,7 @@ return [
                 'name' => '运费计算',
                 'values' => [
                     'user.shipping-charge-calculator.index',
-                    'user.shipping-charge-calculator.index'
+                    'user.shipping-charge-calculator.store'
                 ],
             ]
         ]
