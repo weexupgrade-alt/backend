@@ -89,9 +89,9 @@ class BulkCommodity extends Commodity implements Auditable
         return $this->morphMany(ModelLog::class, 'logable');
     }
 
-    public function logsCopy()
+    public function warehouseLogs()
     {
-        return $this->morphMany(ModelLogCopy::class, 'logable');
+        return $this->morphMany(BulkWarehouseInventoryLog::class, 'logable');
     }
 
     public function returnBoxItem()

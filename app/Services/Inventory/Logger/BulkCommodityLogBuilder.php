@@ -4,7 +4,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkCommodity;
 use App\InventoryLog;
-use App\ModelLogCopy;
+use App\BulkWarehouseInventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Manager\BulkCommodityManager;
 
@@ -32,7 +32,7 @@ class BulkCommodityLogBuilder extends LogBuilder
         return $this;
     }
 
-    public function setLogger(ModelLogger $modelLogger)
+    public function setLogger(BulkWarehouseInventoryLogger $modelLogger)
     {
         $this->modelLoggers[] = $modelLogger;
     }
@@ -45,9 +45,7 @@ class BulkCommodityLogBuilder extends LogBuilder
         $containerIds = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
         $manager = $this->manager;
         foreach ($warehouseManager->changedCount as $changed) {
-            $meta = $this->manager->getMeta(true);
-            $logger = new ModelLogger();
-            $meta = is_array($meta) ? $meta : [$meta];
+            $logger = new BulkWarehouseInventoryLogger();
             /** @var BulkCommodity $commodity */
             $commodity = $manager->getInventoryable();
 
@@ -56,21 +54,21 @@ class BulkCommodityLogBuilder extends LogBuilder
             $logger->setBeforeQuantity($changed['beforeCount']);
             $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
             $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
-            $meta = array_merge([
+            $meta = [
                 'commodity_id' => $commodity->id,
                 'before_count' => $logger->getBeforeQuantity(),
                 'after_count' => $logger->getAfterQuantity(),
                 'container_id' => $containerIds,
                 'container' => $containers,
-            ], $meta);
+            ];
             $logger->setMeta($meta);
             $logger->setWarehouseId($manager->getExternalData()['warehouse_id']);
             $logger->setBulkCommodity($commodity);
             $logger->setContainerId(implode(',', $containerIds));
             $logger->setContainers(implode(',', $containers));
 
-            $log = ModelLogCopy::build($logger->buildLog());
-            $commodity->logsCopy()->save($log);
+            $log = BulkWarehouseInventoryLog::build($logger->buildLog());
+            $commodity->warehouseLogs()->save($log);
         }
     }
 }

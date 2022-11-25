@@ -6,7 +6,7 @@ namespace App\Services\Inventory\Logger;
 use App\BulkCommodity;
 use App\Commodity;
 use App\InventoryLog;
-use App\ModelLogCopy;
+use App\BulkWarehouseInventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Manager\CommodityManager;
 use App\Services\SnowflakeService;
@@ -49,7 +49,7 @@ class CommodityLogBuilder extends LogBuilder
             /** @var BulkCommodity $bulkCommodity */
             $bulkCommodity = $changed['commodity'];
 
-            $logger = new ModelLogger();
+            $logger = new BulkWarehouseInventoryLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
             $logger->setBeforeQuantity($changed['beforeCount']);
@@ -70,7 +70,7 @@ class CommodityLogBuilder extends LogBuilder
             $logger->setContainers(implode(',', $containers));
             $params = $logger->buildLog();
 
-            $log = ModelLogCopy::build($params);
+            $log = BulkWarehouseInventoryLog::build($params);
             $bulkCommodity->logs()->save($log);
         }
     }

@@ -3,16 +3,16 @@
 namespace App\Services\Inventory\Logger;
 
 use App\Helper;
-use App\InventoryLogCopy;
+use App\WarehouseInventoryLog;
 use App\WarehousesStorageCommodity;
 use Illuminate\Database\Eloquent\Model;
 
-class InventoryLogger extends Logger
+class WarehouseInventoryLogger extends Logger
 {
 
     protected Model $logModel;
 
-    protected string $table = InventoryLogCopy::class;
+    protected string $table = WarehouseInventoryLog::class;
 
     protected string $changeMethod;
     protected int $beforeQuantity;
@@ -125,11 +125,11 @@ class InventoryLogger extends Logger
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
 
-            'changeMethod' => $this->getChangeMethod(),
-            'beforeQuantity' => $this->getBeforeQuantity(),
-            'afterQuantity' => $this->getAfterQuantity(),
-            'addQuantity' => $this->getAddQuantity(),
-            'deduceQuantity' => $this->getDeduceQuantity(),
+            'change_method' => $this->getChangeMethod(),
+            'before_quantity' => $this->getBeforeQuantity(),
+            'after_quantity' => $this->getAfterQuantity(),
+            'add_quantity' => $this->getAddQuantity(),
+            'deduce_quantity' => $this->getDeduceQuantity(),
             'remark' => $this->getRemark(),
             'total_quantity' => $this->getAfterQuantity()
         ];

@@ -6,7 +6,7 @@ namespace App\Services\Inventory\Logger;
 use App\BulkCommodity;
 use App\BulkOutboundOrderDeliveryItem;
 use App\InventoryLog;
-use App\ModelLogCopy;
+use App\BulkWarehouseInventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Manager\BulkOutboundOrderManager;
 use App\Services\SnowflakeService;
@@ -52,7 +52,7 @@ class BulkOutboundOrderLogBuilder extends LogBuilder
             $meta = $this->manager->getMeta();
             $meta = is_array($meta) ? $meta : [$meta];
 
-            $logger = new ModelLogger();
+            $logger = new BulkWarehouseInventoryLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
             $logger->setBeforeQuantity($changed['beforeCount']);
@@ -79,8 +79,8 @@ class BulkOutboundOrderLogBuilder extends LogBuilder
                 'order_type' => $order->type,
             ], $params);
 
-            $log = ModelLogCopy::build($params);
-            $commodity->logsCopy()->save($log);
+            $log = BulkWarehouseInventoryLog::build($params);
+            $commodity->warehouseLogs()->save($log);
         }
     }
 }

@@ -3,7 +3,7 @@
 namespace App\Services\Inventory\Logger;
 
 
-class WarehousePutAwayLogBuilder extends InventoryLogger
+class WarehousePutAwayLogBuilder extends WarehouseInventoryLogger
 {
 
 

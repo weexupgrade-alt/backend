@@ -11,8 +11,6 @@ use App\MessageHelper;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseLogBuilder;
-use App\Services\Inventory\Logger\ModelLogger;
 use App\Services\Inventory\WarehouseManager;
 
 class BulkCommodityManager extends InventoryManager
@@ -67,7 +65,7 @@ class BulkCommodityManager extends InventoryManager
             ];
 
             $log = ModelLog::build($params);
-            $this->inventoryable->logsCopy()->save($log);
+            $this->inventoryable->logs()->save($log);
         }
     }
 

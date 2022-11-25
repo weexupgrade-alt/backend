@@ -7,7 +7,7 @@ use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\Commodity;
 use App\InventoryLog;
-use App\ModelLogCopy;
+use App\BulkWarehouseInventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Manager\CommodityManager;
 use App\Services\Inventory\Manager\ReturnOrderManager;
@@ -55,7 +55,7 @@ class ReturnPlanEntryLogBuilder extends LogBuilder
             /** @var BulkCommodity $bulkCommodity */
             $bulkCommodity = $changed['commodity'];
 
-            $logger = new ModelLogger();
+            $logger = new BulkWarehouseInventoryLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
             $logger->setBeforeQuantity($changed['beforeCount']);
@@ -76,8 +76,8 @@ class ReturnPlanEntryLogBuilder extends LogBuilder
             $logger->setContainerId(implode(',', $containerIds));
             $logger->setContainers(implode(',', $containers));
 
-            $log = ModelLogCopy::build($logger->buildLog());
-            $manager->result->logsCopy()->save($log);
+            $log = BulkWarehouseInventoryLog::build($logger->buildLog());
+            $manager->result->bulkWarehouseLogs()->save($log);
         }
     }
 }

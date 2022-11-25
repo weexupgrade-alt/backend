@@ -5,7 +5,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkCommodity;
 use App\InventoryLog;
-use App\ModelLogCopy;
+use App\BulkWarehouseInventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 
@@ -44,7 +44,7 @@ class BulkWarehouseEntryLogBuilder extends LogBuilder
             /** @var BulkCommodity $commodity */
             $commodity = $changed['commodity'];
 
-            $logger = new ModelLogger();
+            $logger = new BulkWarehouseInventoryLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
             $logger->setBeforeQuantity($changed['beforeCount']);
@@ -66,8 +66,8 @@ class BulkWarehouseEntryLogBuilder extends LogBuilder
             $logger->setEntryId($meta['entry_id']);
             $params = $logger->buildLog();
 
-            $log = ModelLogCopy::build($params);
-            $commodity->logsCopy()->save($log);
+            $log = BulkWarehouseInventoryLog::build($params);
+            $commodity->warehouseLogs()->save($log);
         }
     }
 }

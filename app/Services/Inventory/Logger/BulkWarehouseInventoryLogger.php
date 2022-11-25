@@ -4,10 +4,10 @@ namespace App\Services\Inventory\Logger;
 
 
 use App\BulkCommodity;
-use App\ModelLogCopy;
+use App\BulkWarehouseInventoryLog;
 use App\Services\SnowflakeService;
 
-class ModelLogger
+class BulkWarehouseInventoryLogger
 {
 
     protected string $requestId;
@@ -34,12 +34,12 @@ class ModelLogger
     protected ?string $remark;
 
 
-    protected string $table = ModelLogCopy::class;
+    protected string $table = BulkWarehouseInventoryLog::class;
 
 
     public function getTableName()
     {
-        return ModelLogCopy::class;
+        return BulkWarehouseInventoryLog::class;
     }
 
     /**

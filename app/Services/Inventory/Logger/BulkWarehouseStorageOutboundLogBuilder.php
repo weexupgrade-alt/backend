@@ -5,7 +5,7 @@ namespace App\Services\Inventory\Logger;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
-use App\ModelLogCopy;
+use App\BulkWarehouseInventoryLog;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 
 class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
@@ -59,7 +59,7 @@ class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
         /** @var BulkWarehouseStorage $container */
         $container = BulkWarehouseStorage::find($box->container_id); // 储位表主键
 
-        $logger = new ModelLogger();
+        $logger = new BulkWarehouseInventoryLogger();
         $logger->setWarehouseId($this->getWarehouseId());
         $logger->setEvent($this->event);
         $logger->setChangeMethod($this->method);
@@ -83,7 +83,7 @@ class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
 
         $logger->setMeta($meta);
 
-        $log = ModelLogCopy::build($logger->buildLog());
-        $container->logsCopy()->save($log);
+        $log = BulkWarehouseInventoryLog::build($logger->buildLog());
+        $container->bulkWarehouseLogs()->save($log);
     }
 }
