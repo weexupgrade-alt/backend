@@ -13,7 +13,7 @@ use App\Services\SnowflakeService;
 /**
  * 大宗产品异常货物上架日志
  */
-class ReturnPlanErrorLogBuilder extends LogBuilder
+class ReturnPlanErrorLogBuilder extends BulkWarehouseInventoryBuilder
 {
 
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;

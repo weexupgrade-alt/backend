@@ -120,8 +120,8 @@ class WarehouseInventoryLogger extends Logger
     {
         return [
             'storage_area' => $this->storageCommodity->id,
-            'containerId' => $this->storageCommodity->container_id,
-            'commodityId' => $this->storageCommodity->commodity_id,
+            'container_id' => $this->storageCommodity->container_id,
+            'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
 

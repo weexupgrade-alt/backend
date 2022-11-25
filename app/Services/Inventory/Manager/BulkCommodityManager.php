@@ -32,7 +32,7 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->setManager($this)->saveLog();
+        $this->loggerBuilder->saveLog();
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
@@ -77,6 +77,7 @@ class BulkCommodityManager extends InventoryManager
             'count' => $this->inventoryChangeCount
         ], $this->externalData['warehouse_id']);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
 
         // 取出大宗上架的时间
         // todo: 在这里取不够优雅，需要优化

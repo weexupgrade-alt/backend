@@ -11,26 +11,16 @@ use App\Services\Inventory\Manager\BulkCommodityManager;
 /**
  * 大宗转小包日志
  */
-class BulkCommodityLogBuilder extends LogBuilder
+class BulkCommodityLogBuilder extends BulkWarehouseInventoryBuilder
 {
 
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY;
 
-    public BulkCommodityManager $manager;
 
     protected $modelLoggers = [];
 
-    /**
-     * @param BulkCommodityManager $manager
-     * @return $this
-     */
-    public function setManager(BulkCommodityManager $manager)
-    {
-        $this->manager = $manager;
-        return $this;
-    }
 
     public function setLogger(BulkWarehouseInventoryLogger $modelLogger)
     {
@@ -39,21 +29,14 @@ class BulkCommodityLogBuilder extends LogBuilder
 
     public function saveLog()
     {
-        /** @var BulkWarehouseManager $warehouseManager */
-        $warehouseManager = $this->manager->getBulkWarehouseManager();
-        $containers = collect($warehouseManager->changedStorages)->pluck('container')->all();
-        $containerIds = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
-        $manager = $this->manager;
-        foreach ($warehouseManager->changedCount as $changed) {
-            $logger = new BulkWarehouseInventoryLogger();
-            /** @var BulkCommodity $commodity */
-            $commodity = $manager->getInventoryable();
-
+        \Log::info(11,[$this->getChangedStorages()]);
+        $containers = collect($this->getChangedStorages())->pluck('container')->all();
+        $containerIds = collect($this->getChangedStorages())->pluck('container_id')->all();
+        /** @var BulkWarehouseInventoryLogger $logger */
+        foreach ($this->getChangedLog() as $logger) {
+            $commodity = $logger->getBulkCommodity();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
-            $logger->setBeforeQuantity($changed['beforeCount']);
-            $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
-            $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = [
                 'commodity_id' => $commodity->id,
                 'before_count' => $logger->getBeforeQuantity(),
@@ -62,8 +45,6 @@ class BulkCommodityLogBuilder extends LogBuilder
                 'container' => $containers,
             ];
             $logger->setMeta($meta);
-            $logger->setWarehouseId($manager->getExternalData()['warehouse_id']);
-            $logger->setBulkCommodity($commodity);
             $logger->setContainerId(implode(',', $containerIds));
             $logger->setContainers(implode(',', $containers));
 
