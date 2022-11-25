@@ -365,7 +365,7 @@ class UserPanelService
 
     public function invoicesExportByUuid($bill_uuid)
     {
-        return $this->request('invoices-bills', 'POST', '/invoices/'.$bill_uuid.'/export', [], 'file');
+        return $this->request('invoices-bills', 'POST', '/invoices/'.$bill_uuid.'/export', []);
     }
 
     private function toName($name)

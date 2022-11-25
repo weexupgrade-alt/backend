@@ -134,8 +134,6 @@ class UserStatementsController extends BaseController
 
         $bill_uuid = $request->bill_uuid;
 
-        $res = $service->invoicesExportByUuid($bill_uuid);
-
-        return $res->getBody();
+        return $service->invoicesExportByUuid($bill_uuid);
     }
 }
