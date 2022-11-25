@@ -85,18 +85,18 @@ class UnloadingFullManager extends ChargeManager
         // }
     }
 
-    public function getChargeDiscountWithName($chargeName)
+    public function getChargeDiscountWithName($chargeName, $operator = '*')
     {
         $service = app('user_panel');
-        $discount = $service->getOneDiscount(
+        $discount = floatval($service->getOneDiscount(
             $this->chargeable->user_id,
             $this->chargeable->warehouse_id,
             $chargeName,
             $this->chargeClass,
             $service::MODE_DEFAULT
-        );
-        if ($discount > 0) {
-            return ['operator' => '*', 'value' => $discount];
+        ));
+        if ($discount != 0) {
+            return ['operator' => $operator, 'value' => $discount];
         }
         return [];
     }
@@ -119,7 +119,7 @@ class UnloadingFullManager extends ChargeManager
 
         $name = static::CHARGE_NAME_LIVE_UNLOADING;
         $charges = $this->chargesMap[$name];
-        $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING);
+        $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING, '+');
 
         return new ChargeItem($name, $charges[$this->containerStandard], ['discount' => $discount]);
     }
