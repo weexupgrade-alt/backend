@@ -1392,6 +1392,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
                 }
             });
+            BulkOutboundOrderDeliveryBox::flushQueryCache();
+            if (in_array($this->type, BulkOutboundOrder::typesForScan())) {
+                if ($this->boxes->count() > 0) {
+                    throw new LogicException('该订单类型只能创建一个箱子。');
+                }
+            }
         } catch (Exception $exception) {
             Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
 
