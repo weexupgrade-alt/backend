@@ -350,17 +350,17 @@ class UserPanelService
 
     public function getStatements($query)
     {
-        return $this->request('statements', 'GET', '/statements', $query, 'data');
+        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'data');
     }
 
     public function statementsExport($query)
     {
-        return $this->request('statements', 'POST', '/statements/export', $query, 'file');
+        return $this->request('statements', 'POST', '/statements/export', ['query' => $query], 'file');
     }
 
     public function getBills($query)
     {
-        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', $query, 'data');
+        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'data');
     }
 
     public function invoicesExportByUuid($bill_uuid)
