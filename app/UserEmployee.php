@@ -20,6 +20,7 @@ class UserEmployee extends AuthenticatableUser implements
     protected $fillable = [
         'name',
         'username',
+        'permissions',
         'status',
         'user_id',
         'password',
