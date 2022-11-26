@@ -83,7 +83,7 @@ class HomeMiddleware
             return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '账户已禁用', 422);
         }
 
-        if (!in_array($userId, $this->keepAliveUser) && $user['status'] == 'limited' && !in_array($route, $limitedExcept) && !$request->isMethod('get')) {
+        if (!in_array($userId, $this->keepAliveUser) && $user->isLimited() && !in_array($route, $limitedExcept) && !$request->isMethod('get')) {
             $message = '您有未付账单，请及时续费！';
 
             // 判断用户今日是否已发送过欠费站内信通知
