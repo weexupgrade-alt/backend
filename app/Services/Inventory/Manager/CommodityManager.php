@@ -33,7 +33,8 @@ class CommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->setManager($this)->saveLog();
+        $this->loggerBuilder->setCommodity($this->inventoryable);
+        $this->loggerBuilder->saveLog();
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
@@ -113,6 +114,7 @@ class CommodityManager extends InventoryManager
         //$box->setMeta('put_on_at', $put_on_at);
         $box->setMeta('storageBatch', $storageBatch);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $res2 = $this->bulkWarehouseManager->putAway();
 
         //记录dAONGoing

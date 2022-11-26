@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Logger;
 
 
 use App\BulkCommodity;
+use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
 use App\InventoryLog;
 use App\BulkWarehouseInventoryLog;
@@ -14,64 +15,56 @@ use App\Services\SnowflakeService;
 /**
  * 大宗出库日志
  */
-class BulkOutboundOrderLogBuilder extends LogBuilder
+class BulkOutboundOrderLogBuilder extends BulkWarehouseInventoryBuilder
 {
 
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER;
 
-    public BulkOutboundOrderManager $manager;
+    protected BulkOutboundOrderDeliveryItem $item;
 
     /**
-     * @param BulkOutboundOrderManager $manager
-     * @return $this
+     * @return BulkOutboundOrderDeliveryItem
      */
-    public function setManager(BulkOutboundOrderManager $manager)
+    public function getItem(): BulkOutboundOrderDeliveryItem
     {
-        $this->manager = $manager;
-        return $this;
+        return $this->item;
+    }
+
+    /**
+     * @param BulkOutboundOrderDeliveryItem $item
+     */
+    public function setItem(BulkOutboundOrderDeliveryItem $item): void
+    {
+        $this->item = $item;
     }
 
     public function saveLog()
     {
-        /** @var BulkWarehouseManager $warehouseManager */
-        $warehouseManager = $this->manager->getBulkWarehouseManager();
-        $containers = collect($warehouseManager->changedStorages)->pluck('container')->all();
-        $containerIds = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
-        $manager = $this->manager;
-        $order = $manager->getOrder();
-        /** @var BulkOutboundOrderDeliveryItem $item */
-        $item = $manager->getInventoryable();
+        $containers = collect($this->getChangedStorages())->pluck('container')->all();
+        $containerIds = collect($this->getChangedStorages())->pluck('container_id')->all();
 
-        /** @var BulkCommodity $commodity */
-        $commodity = $item->commodity;
-
-        $boxes = collect($item->delivery->boxes)->pluck('id')->all();
-        foreach ($warehouseManager->changedCount as $changed) {
-            $meta = $this->manager->getMeta();
-            $meta = is_array($meta) ? $meta : [$meta];
-
-            $logger = new BulkWarehouseInventoryLogger();
+        $boxes = collect($this->item->delivery->boxes)->pluck('id')->all();
+        $order = $this->item->delivery->order;
+        /** @var BulkWarehouseInventoryLogger $logger */
+        foreach ($this->getChangedLog() as $logger) {
+            $commodity = $logger->getBulkCommodity();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
-            $logger->setBeforeQuantity($changed['beforeCount']);
-            $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
-            $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
-            $meta = array_merge([
+            $meta = [
                 'commodity_id' => $commodity->id,
-                'before_count' => $changed['beforeCount'],
-                'after_count' => $changed['afterCount'],
+                'before_count' => $logger->getBeforeQuantity(),
+                'after_count' => $logger->getAfterQuantity(),
                 'order_id' => $order->id,
                 'order_no' => $order->orderId,
                 'container_id' => $containerIds,
                 'container' => $containers,
                 'boxes' => $boxes
-            ], $meta);
+            ];
             $logger->setMeta($meta);
-            $logger->setWarehouseId($manager->getOrder()->warehouse_id);
-            $logger->setBulkCommodity($commodity);
             $logger->setContainerId(implode(',', $containerIds));
+            $logger->setContainers(implode(',', $containers));
             $params = $logger->buildLog();
             $params = array_merge([
                 'order_id' => $order->id,

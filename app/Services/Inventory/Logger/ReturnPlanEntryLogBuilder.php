@@ -18,66 +18,62 @@ use App\Services\SnowflakeService;
 /**
  * 大宗产品退仓入库日志
  */
-class ReturnPlanEntryLogBuilder extends LogBuilder
+class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
 {
 
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY;
 
-    public ReturnPlanEntryManager $manager;
+    protected BulkWarehouseBox $box;
 
     /**
-     * @param ReturnPlanEntryManager $manager
-     * @return $this
+     * @return BulkWarehouseBox
      */
-    public function setManager(ReturnPlanEntryManager $manager)
+    public function getBox(): BulkWarehouseBox
     {
-        $this->manager = $manager;
-        return $this;
+        return $this->box;
     }
+
+    /**
+     * @param BulkWarehouseBox $box
+     */
+    public function setBox(BulkWarehouseBox $box): void
+    {
+        $this->box = $box;
+    }
+
 
     public function saveLog()
     {
-        /** @var  BulkWarehouseManager $warehouseManager */
-        $warehouseManager = $this->manager->getBulkWarehouseManager();
-        $manager = $this->manager;
-        /** @var BulkWarehouseBox $BulkWarehouseBox */
-        $bulkWarehouseBox = $manager->getInventoryable();
+        $bulkWarehouseBox = $this->getBox();
         $tracking = $bulkWarehouseBox->trackingNumber();
         $userId = $bulkWarehouseBox->userId();
         $type = $bulkWarehouseBox->storageType();
 
-        $containerIds = collect($warehouseManager->changedStorages)->pluck('id')->all();
-        $containers = collect($warehouseManager->changedStorages)->pluck('container_id')->all();
+        $containerIds = collect($this->changedStorages)->pluck('id')->all();
+        $containers = collect($this->changedStorages)->pluck('container_id')->all();
 
-        foreach ($warehouseManager->changedCount as $changed) {
-            /** @var BulkCommodity $bulkCommodity */
-            $bulkCommodity = $changed['commodity'];
+        /** @var BulkWarehouseInventoryLogger $logger */
+        foreach ($this->changedLog as $logger) {
 
-            $logger = new BulkWarehouseInventoryLogger();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
-            $logger->setBeforeQuantity($changed['beforeCount']);
-            $changed['type'] == InventoryLog::METHOD_PUTAWAY && $logger->setAddQuantity($changed['count']);
-            $changed['type'] == InventoryLog::METHOD_OUTBOUND && $logger->setDeduceQuantity($changed['count']);
             $meta = [
                 'change-type' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
                 'container_id' => $containerIds,
-                'container'=>$containers,
-                'warehouse_id' => $manager->result->warehouse_id,
+                'container' => $containers,
+                'warehouse_id' => $logger->getWarehouseId(),
                 'box' => $tracking,
                 'user_id' => $userId,
                 'type' => $type,
             ];
             $logger->setMeta($meta);
-            $logger->setWarehouseId($manager->result->warehouse_id);
-            $logger->setBulkCommodity($bulkCommodity);
             $logger->setContainerId(implode(',', $containerIds));
             $logger->setContainers(implode(',', $containers));
 
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
-            $manager->result->bulkWarehouseLogs()->save($log);
+            $this->changedStorages[0]->bulkWarehouseLogs()->save($log);
         }
     }
 }

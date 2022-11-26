@@ -8,6 +8,9 @@ use App\InventoryLog;
 use App\BulkWarehouseInventoryLog;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 
+/**
+ * 大宗库存日志
+ */
 class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
 {
 

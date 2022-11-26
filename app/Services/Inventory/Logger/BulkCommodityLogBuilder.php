@@ -29,7 +29,6 @@ class BulkCommodityLogBuilder extends BulkWarehouseInventoryBuilder
 
     public function saveLog()
     {
-        \Log::info(11,[$this->getChangedStorages()]);
         $containers = collect($this->getChangedStorages())->pluck('container')->all();
         $containerIds = collect($this->getChangedStorages())->pluck('container_id')->all();
         /** @var BulkWarehouseInventoryLogger $logger */

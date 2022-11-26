@@ -25,7 +25,7 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->setManager($this)->saveLog();
+        $this->loggerBuilder->saveLog();
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
 
@@ -84,6 +84,7 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
 
         $box->setMeta('storageBatch', $storageBatch);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $this->result = $this->bulkWarehouseManager->putAway();
 
         return $this->result;

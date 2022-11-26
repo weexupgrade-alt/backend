@@ -28,13 +28,13 @@ class BulkOutboundOrderManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->setManager($this)->saveLog();
+        $this->loggerBuilder->setItem($this->inventoryable);
+        $this->loggerBuilder->saveLog();
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
 
         $boxes = collect($this->inventoryable->delivery->boxes)->pluck('id')->all();
-
 
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
@@ -99,6 +99,7 @@ class BulkOutboundOrderManager extends InventoryManager
         }
 
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $res1 = $this->bulkWarehouseManager->outbound();
 
         return $res1;
