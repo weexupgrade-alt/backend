@@ -33,15 +33,8 @@ class UserStatementsController extends BaseController
             $query['created_from'] = $created_from;
             $query['created_to'] = $created_to;
         }
-        $res = $service->getStatements($query);
 
-        return $this->response([
-            'data' => $res['statements'],
-            'meta' => [
-                'total' => $res['total_count'],
-                'type' => 'pagination',
-            ],
-        ]);
+        return $service->getStatements($query);
     }
 
     public function export(Request $request)
@@ -117,15 +110,7 @@ class UserStatementsController extends BaseController
             $query['billed_ended_at'] = $billed_ended_at;
         }
 
-        $res = $service->getBills($query);
-
-        return $this->response([
-            'data' => $res['bills'],
-            'meta' => [
-                'total' => $res['total_count'],
-                'type' => 'pagination',
-            ],
-        ]);
+        return $service->getBills($query);
     }
 
     public function invoicesExportByUuid(Request $request)

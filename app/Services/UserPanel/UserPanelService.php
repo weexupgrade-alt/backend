@@ -350,7 +350,7 @@ class UserPanelService
 
     public function getStatements($query)
     {
-        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'data');
+        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'file');
     }
 
     public function statementsExport($query)
@@ -360,12 +360,12 @@ class UserPanelService
 
     public function getBills($query)
     {
-        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'data');
+        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'file');
     }
 
     public function invoicesExportByUuid($bill_uuid)
     {
-        return $this->request('invoices-bills', 'POST', '/invoices/'.$bill_uuid.'/export', []);
+        return $this->request('invoices-bills', 'POST', '/invoices/'.$bill_uuid.'/export', [], 'file');
     }
 
     private function toName($name)
