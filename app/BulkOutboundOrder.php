@@ -319,26 +319,26 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'before' => function () {
                     $this->finishSort();
                 },
+                'after' => function () {
+                    $this->decideAndDoConfirm();
+                },
             ],
-
-
-// 原来的 comfirm 函数
-//            [
-//                'name' => 'confirm',
-//                'from' => static::STATE_DRAFT,
-//                'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-//                'before' => function () {
-//                    $this->subBoxes();
-//                },
-//                'after' => function () {
-//                    $this->saveStateTable();
-//                    $this->performWarehouseHandleItems();
-//                    $this->checkSubBox();
-//                }
-//            ],
+            [
+                'name' => 'waiting_for_sub_box',
+                'from' => static::STATE_SORTED,
+                'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                'before' => function () {
+                    $this->subBoxes();
+                },
+                'after' => function () {
+                    $this->saveStateTable();
+                    $this->performWarehouseHandleItems();
+                    $this->checkSubBox();
+                }
+            ],
             [
                 'name' => 'no_sub_box_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => static::STATE_SORTED,
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'before' => function () {
                 },
@@ -349,7 +349,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'waiting_for_packing_slip_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => static::STATE_SORTED,
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'before' => function () {
                 },
@@ -859,7 +859,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             if ($this->noAutoSubBox()) {
                 $this->runEvent('no_sub_box_confirm');
             } else {
-                $this->runEvent('confirm');
+                $this->runEvent('waiting_for_sub_box');
             }
         }
     }
@@ -2004,6 +2004,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 $manager->doInventory();
             }
         }
+
+        $this->stock_sufficiency = null;
+        $this->save();
 
         //因 20220908 backend-app#248 注释掉
         /*if ($this->source == static::SOURCE_WAYFAIR) {

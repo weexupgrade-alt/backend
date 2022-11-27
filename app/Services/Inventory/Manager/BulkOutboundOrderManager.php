@@ -31,11 +31,12 @@ class BulkOutboundOrderManager extends InventoryManager
 
         $boxes = collect($this->inventoryable->delivery->boxes)->pluck('id')->all();
 
+        $commodity = $this->inventoryable->commodity;
 
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
             $meta = array_merge([
-                'commodity_id' => $this->inventoryable->commodity->id,
+                'commodity_id' => $commodity->id,
                 'before_count' => $changed['beforeCount'],
                 'after_count' => $changed['afterCount'],
                 'order_id' => $this->order->id,
@@ -53,10 +54,10 @@ class BulkOutboundOrderManager extends InventoryManager
                 'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
-                'commodity_id' => $this->inventoryable->commodity->id,
-                'commodity_name' => $this->inventoryable->commodity->declareChineseName,
-                'commodity_barcode' => $this->inventoryable->commodity->barCode,
-                'user_id' => $this->inventoryable->commodity->user_id,
+                'commodity_id' => $commodity->id,
+                'commodity_name' => $commodity->declareChineseName,
+                'commodity_barcode' => $commodity->barCode,
+                'user_id' => $commodity->user_id,
                 'order_id' => $this->order->id,
                 'order_no' => $this->order->orderId,
                 'order_type' => $this->order->type,
@@ -65,7 +66,7 @@ class BulkOutboundOrderManager extends InventoryManager
             ];
 
             $log = ModelLog::build($params);
-            $this->inventoryable->commodity->logs()->save($log);
+            $commodity->logs()->save($log);
         }
     }
 
@@ -75,6 +76,9 @@ class BulkOutboundOrderManager extends InventoryManager
         $commodity = $this->inventoryable->commodity;
         $warehouseId = $this->order->warehouse_id;
         $isTransport = $this->order->is_transport;
+
+        //取消 sortingCount 占用
+        $commodity->deduceSortingCount($this->inventoryChangeCount, $warehouseId);
 
         $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
         if ($this->inventoryChangeCount > $warehouseMountedCount) {
