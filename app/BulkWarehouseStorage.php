@@ -286,7 +286,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $service = app('dispatch_service');
         $bulkStorage = $service->getBulkStorage($warehouseId, $storageType);
         if (empty($bulkStorage)) {
-            return $container;
+            throw new InventoryException('没有多余的储位可使用');
         }
 
         $bulkStorageIds = array_column($bulkStorage, 'container_id');

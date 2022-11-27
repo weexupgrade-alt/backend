@@ -13,6 +13,21 @@ class FedEx extends LogisticsService
 {
     const CHANNEL_NAME = 'fedex';
 
+    protected $billThirdParty = false;
+    protected $billThirdPartyAccount = null;
+    protected $billThirdPartyPostalCode = null;
+
+    public function setBillThirdPartyInApi($key = null)
+    {
+        $custom = $this->order->getBillThirdParty();
+
+        if (is_array($custom) && count($custom) == 2) {
+            $this->billThirdPartyAccount = $custom['bill_third_party_account'];
+            $this->billThirdPartyPostalCode = $custom['bill_third_party_postal_code'];
+            $this->billThirdParty = true;
+        }
+    }
+
     public function getMeta()
     {
         $meta = [
@@ -20,7 +35,11 @@ class FedEx extends LogisticsService
                 "ShipTimestamp" => Carbon::now(),
                 "ServiceType" => "FEDEX_GROUND",
                 "warehouse_id" => $this->order->getWarehouseId(),
-                "billThirdParty" => $this->order->getBillThirdParty(),
+                "hasBillThirdParty" => $this->billThirdParty,
+                "billThirdParty" => [
+                    "accountNumber" => $this->billThirdPartyAccount,
+                    "postalCode" => $this->billThirdPartyPostalCode,
+                ],
                 "orderId" => $this->order->getOrderId(),
             ],
             'shipFrom' => [],

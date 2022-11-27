@@ -33,12 +33,11 @@ class UnloadingFullManager extends ChargeManager
                 '40HQ' => 550,
                 '45HQ' => 600,
             ],
-            // TODO 2021-05-08 未确定的价格
             static::CHARGE_NAME_UNLOADING_SKUS => [
-                '20GP' => 1,
-                '40GP' => 2,
-                '40HQ' => 3,
-                '45HQ' => 4,
+                '20GP' => 25,
+                '40GP' => 25,
+                '40HQ' => 25,
+                '45HQ' => 25,
             ],
         ];
         $this->chargeable = $entry;
@@ -51,7 +50,7 @@ class UnloadingFullManager extends ChargeManager
             $this->getUnloadingCharge(),
             $this->getLiveUnloadingCharge(),
             $this->getUnloadingBoxes(),
-            // $this->getUnloadingSkus(),
+            $this->getUnloadingSkus(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -111,6 +110,11 @@ class UnloadingFullManager extends ChargeManager
         $charges = $this->chargesMap[$name];
         $perBoxCharge = 0.5;
 
+        // 20221028 客户82837无卸柜箱数附加费
+        if ($this->chargeable->user_id == 82837) {
+            $perBoxCharge = 0;
+        }
+
         $maxBoxes = $charges[$this->containerStandard];
         $boxCount = $this->chargeable->boxes()->count();
 
@@ -128,9 +132,15 @@ class UnloadingFullManager extends ChargeManager
     {
         $name = static::CHARGE_NAME_UNLOADING_SKUS;
         $charges = $this->chargesMap[$name];
-        $perSKUCharge = 0.5;
+        $perSKUCharge = 5;
 
         $maxSKUs = $charges[$this->containerStandard];
+
+        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
+        if ($this->chargeable->user_id == 82837) {
+            $maxSKUs = 90;
+        }
+
         $skuCount = $this->chargeable
             ->items()
             ->select('commodity_id')

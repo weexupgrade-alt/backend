@@ -114,13 +114,21 @@ class BulkStorageBoxItem extends Model implements Auditable
             UserPanelService::TYPE_BULK_COMMODITY,
             'price_table'
         ) ?: [];
-        $panelConfig = collect($panelConfig)->filter()->all();
-
-        //价格表配置文件
+        
+        // 价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
-        $priceTable = array_merge(Helper::readCsv($priceTableFilePath), $panelConfig);
+        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
+        // 存在自定义价格表则覆盖
+        if (!empty($panelConfig)) {
+            $panelConfig = collect($panelConfig)->filter()->all();
+            $priceTable = array_merge(
+                ["price_table" => Helper::readCsv($priceTableFilePath)],
+                ["price_table" => $panelConfig]
+            );
+        }
 
-        foreach ($priceTable as $record) {
+        $originPrice = 0;
+        foreach ($priceTable["price_table"] as $record) {
             $dayRange = $record['days'];
 
             $mather = new RangeMatcher($dayRange);
@@ -131,16 +139,19 @@ class BulkStorageBoxItem extends Model implements Auditable
                     if ($getDayRange) {
                         return Helper::convertProductTypeRangeFormat($dayRange);
                     }
-
-                    $commodityType = trim(strtolower($commodityType));
-                    $originPrice = $record[$commodityType] ?? $record[$commodityType];
+                    $lowerCommodityType = trim(strtolower($commodityType));
+                    $originPrice = $record[$lowerCommodityType] ?? $record[$commodityType];
                     return $originPrice;
                 } catch (\ErrorException $e) {
                     throw new \Exception('Cant find price of bulk commodity type ' . $commodityType);
                 }
             }
         }
-        return 0;
+
+        if ($originPrice == 0) {
+            throw new \Exception('Cant find price of bulk commodity type, ' . $commodityType);
+        }
+        return $originPrice;
     }
 
 

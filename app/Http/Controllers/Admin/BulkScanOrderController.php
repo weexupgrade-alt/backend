@@ -29,8 +29,13 @@ class BulkScanOrderController extends BaseController
         }
 
         $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
-            ->orWhere('tracking_no', $query1)
-            ->orWhere('tracking_no', $query2)
+            ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+            ->where(function ($query) use ($query1, $query2)
+            {
+                $query->orWhere('tracking_no', $query1)
+                    ->orWhere('tracking_no', $query2);
+            })
+            ->whereHas('delivery.order')
             ->get();
         if (!$deliveryBoxes) {
             return $this->response([], '未找到订单记录', 422);

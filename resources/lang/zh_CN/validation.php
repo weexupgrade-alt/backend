@@ -114,6 +114,9 @@ return [
 
     'attributes' => [
         'user_id' => '客户ID',
+        'userId' => '客户ID',
+        'queryUserId' => '客户ID',
+        'search.containerId' => '库位',
         'username' => '用户名',
         'name' => '名称',
         'phone' => '手机号',

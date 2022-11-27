@@ -76,11 +76,31 @@ class BulkOutboundOrdersController extends BaseController
         $search         = $request->all();
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
+        $isPrinted            = $request->input('is_printed', null);
+        $customChannel            = $request->input('custom_channel', null);
+
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
         $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
+
+        // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
+        if ($customChannel !== null) {
+            $query->whereHas('deliveries', function ($q) use ($customChannel) {
+                $q->where('custom_channel', $customChannel);
+            });
+            $query->where('type','!=', BulkOutboundOrder::TYPE_VC);
+        }
+
+        // label 是否已打印筛选
+        if ($isPrinted !== null){
+            if ($isPrinted === 'true'){
+                $query->whereNotNull('last_printed_at');
+            }else if ($isPrinted === 'false'){
+                $query->whereNull('last_printed_at');
+            }
+        }
 
         if ($exportExcel) {
             if ($ids) {
@@ -356,6 +376,7 @@ class BulkOutboundOrdersController extends BaseController
 
         $jumpedLabels = [];
         $newMarkedLabels = [];
+        $currentPrintOrderId = []; //本次打印的订单id
         try {
             foreach ($printOrders as $order) {
                 foreach ($order->boxes as $box) {
@@ -370,7 +391,9 @@ class BulkOutboundOrdersController extends BaseController
                             Cache::put($printedMarkKey, 1, 3600*4);
                             $newMarkedLabels[] = $box->id;
                         }
-
+                        if (!in_array($order->id, $currentPrintOrderId)) {
+                            $currentPrintOrderId[] = $order->id;
+                        }
                         $labelUrls[] = $box->label_image_url;
                         $fileKey .= $box->label_image_url;
                     }
@@ -389,6 +412,10 @@ class BulkOutboundOrdersController extends BaseController
                 }
                 throw new LogicException($noLabelMsg);
             }
+
+            // 更新 last_printed_at
+            BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
+                ->update(['last_printed_at' => Carbon::now()]);
 
             $fileName = md5($fileKey);
             $localFilePath = storage_path('labels') . '/' . $fileName . '.pdf';
@@ -417,6 +444,20 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         return redirect('/labels-dir/' . basename($localFilePath));
+    }
+
+    public function getLastPrintedAt(Request $request)
+    {
+        $ids = $request->input('ids');
+        $ids = explode(',', $ids);
+        $orders = BulkOutboundOrder::whereIn('id', $ids)
+            ->orderBy('created_at', 'asc')
+            ->get();
+        $lastPrintedAt = [];
+        foreach ($orders as $order) {
+            $lastPrintedAt[$order->id] = $order->last_printed_at;
+        }
+        return $this->response($lastPrintedAt);
     }
 
     public function printPickList($id)

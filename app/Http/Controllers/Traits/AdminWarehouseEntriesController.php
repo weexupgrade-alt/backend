@@ -32,6 +32,9 @@ trait AdminWarehouseEntriesController
 
     protected function dealCommonQueries(Request $request)
     {
+        $this->validate($request, [
+            'userId' => 'integer',
+        ]);
         $entryId = $request->input('entryId', null);
         $userId = $request->input('userId', null);
         $isOfficialShipper = $request->input('isOfficialShipper');
@@ -266,7 +269,9 @@ trait AdminWarehouseEntriesController
     public function destroy($id)
     {
         $warehouseEntry = $this->findResourceById($id);
-        $warehouseEntry->delete();
+        if ($warehouseEntry) {
+            $warehouseEntry->delete();
+        }
 
         return $this->response();
     }

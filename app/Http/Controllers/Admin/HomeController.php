@@ -35,6 +35,9 @@ class HomeController extends BaseController
 
     public function revisionable(Request $request)
     {
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
         $queryUserId = $request->input('queryUserId');
         $queryModelId = $request->input('queryModelId');
         $queryModelType = $request->input('queryModelType');
