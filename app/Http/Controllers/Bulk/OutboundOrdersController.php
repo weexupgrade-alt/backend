@@ -398,8 +398,14 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
-                $order->decideAndDoConfirm(); //在函数里，判断各种情况
+                $order->confirm();
                 $message = '确认成功';
+            }
+
+            // 退回草稿
+            if ($eventName == 'cancel_confirm') {
+                $order->runEvent('cancel_confirm');
+                $message = '退回成功';
             }
 
             if ($eventName == 'confirm-sub-box') {
@@ -419,7 +425,7 @@ class OutboundOrdersController extends BaseController
                 $message = '已请求重新分箱';
             }
 
-            // 自提增加client 端确认tracking
+            // 自提增加client 端确认 tracking
             if ($eventName == 'confirm-tracking') {
                 $count = 0;
                 foreach ($order->deliveries()->get() as $deliveryIndex => $delivery) {

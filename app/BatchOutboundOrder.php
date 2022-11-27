@@ -52,7 +52,11 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public function orders()
     {
-        return $this->hasMany(OutboundOrder::class, 'batch_id')->withTrashed();
+        if ($this->batchable_type == OutboundOrder::class) {
+            return $this->hasMany(OutboundOrder::class, 'batch_id')->withTrashed();
+        } else {
+            return $this->hasMany(BulkOutboundOrder::class, 'batch_id')->withTrashed();
+        }
     }
 
     /*public static function markOrderItemsCountUpdate($orderId) {

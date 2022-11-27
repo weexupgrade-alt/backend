@@ -9,7 +9,6 @@ use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
@@ -40,10 +39,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public $transferCount = 0;
 
     const STATE_DRAFT = 'draft';
-    const STATE_ACCOUNTING_INVENTORY = 'accounting_inventory';
-    const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
-    const STATE_SORTING = 'sorting';
-    const STATE_SORTED = 'sorted';
     const STATE_UNCHARGED = 'uncharged';
     const STATE_CHARGING = 'charging';
     const STATE_FINISHED = 'finished';
@@ -135,10 +130,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $r;
     }
 
-    protected function confirmToState()
-    {
-        return static::STATE_ACCOUNTING_INVENTORY;
-    }
 
     public function __construct(array $attributes = [])
     {
@@ -161,7 +152,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             [
                 'name' => 'confirm',
                 'from' => static::STATE_DRAFT,
-                'to' => $this->confirmToState(),
+                'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
                     $this->beforeConfirm();
                 },
@@ -605,129 +596,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         return $actions;
-    }
-
-
-    public function fireConfirmedEvent()
-    {
-        $queue = 'inventory_';
-        $i = (int)substr($this->user_id, -1);
-        if ($i == 0 || ($i % 2) === 0) {
-            $queue .= '2';
-        } else {
-            $queue .= '1';
-        }
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . $queue);
-        CheckingOrderInventoryJob::dispatch($this->id)
-            ->onQueue($queue)
-            ->afterCommit();
-    }
-
-    //开始分拣
-    public function startSort()
-    {
-        if (true !== $this->isStockSufficiency()) {
-            throw new LogicException(__("exceptions.not-enough-inventory-for", ['key' => $this->orderId]));
-        }
-    }
-
-    public function tryLockStockSufficiency($forceRecount = false)
-    {
-        //进入等待分拣状态的订单，如果成功锁到库存（确认时当前实际库存-sorting_count>=当前订单需要的库存数）则标记有货，否则标记缺货；
-        //如果一个订单包含多个SKU，如SKU1有10个，SKU2有5个；
-        //假设SKU1剩余可用库存数为10个，而SKU2剩余可用库存数不足5个，则该订单一个库存都锁不了；
-        if (true === $this->stock_sufficiency && !$forceRecount) return false;
-        $orderItems = $this->items()->get();
-        if (!$orderItems || $orderItems->count() < 1) return false;
-
-        $commodityNeeds = [];
-        foreach ($orderItems as $item) {
-            if (!isset($commodityNeeds[$item->commodity_id])) {
-                $commodityNeeds[$item->commodity_id] = 0;
-            }
-            $commodityNeeds[$item->commodity_id] += $item->count;
-        }
-        $canLockSufficiency = true;
-        $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
-        foreach ($commodityNeeds as $_cId => $_needCount) {
-            $commodity = Commodity::withTrashed()->where('id', $_cId)->first();
-            $totalCount = $commodity->totalCountByWarehouse($this->warehouse_id);
-            $availableCount = $totalCount - $commodity->sortingCountByWarehouse($this->warehouse_id);
-            if ($availableCount < $_needCount) {
-                $canLockSufficiency = false;
-                break;
-            }
-            $lockedResult[$_cId] = [
-                'leftAvailableCount' => $availableCount - $_needCount,
-            ];
-        }
-        \DB::transaction(function () use ($orderItems, $canLockSufficiency) {
-            if ($canLockSufficiency) {
-                foreach ($orderItems as $item) {
-                    $item->commodity->addSortingCount(
-                        $item->count,
-                        $this->warehouse_id
-                    );
-                }
-                $this->stock_sufficiency = true;
-            } else {
-                $this->stock_sufficiency = false; //缺货也必须要记录
-            }
-            $this->save();
-        });
-
-        if (true === $this->stock_sufficiency) {
-            return $lockedResult;
-        }
-        return [];
-    }
-
-    public function freeStockSufficiency()
-    {
-        \DB::transaction(function () {
-            if (true === $this->stock_sufficiency) {
-                $this->items->each(function ($item) {
-                    $item->commodity->deduceSortingCount(
-                        $item->count,
-                        $this->warehouse_id
-                    );
-                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id);
-                });
-            }
-            $this->stock_sufficiency = null;
-            $this->save();
-        });
-    }
-
-    /**
-     * 订单是否库存充足。
-     * @return bool|null
-     */
-    public function isStockSufficiency(): ?bool
-    {
-        // ***注意! 当订单处于未确认等情况下，只能返回null，无法返回true or false
-        // ***所以，判断是否库存充足，必须用 是否 === bool
-        $r = $this->stock_sufficiency;
-        if (is_null($r)) return null;
-        return $r;
-    }
-
-    public function cancelConfirm()
-    {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
-    }
-
-    //取消分拣
-    public function cancelSort()
-    {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
-
-        $this->batch_id = null;
-    }
-
-    // 完成分拣
-    public function finishSort()
-    {
     }
 
     public function beforeConfirm()

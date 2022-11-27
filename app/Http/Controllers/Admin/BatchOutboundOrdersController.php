@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BatchOutboundOrder;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
 use App\Helper;
+use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
 use App\WarehousesStorageCommodity;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -20,6 +23,12 @@ class BatchOutboundOrdersController extends BaseController
 {
     use ImagesToPdf;
 
+    /**
+     * @param Request $request
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Http\RedirectResponse|\Illuminate\Routing\Redirector
+     * @throws LogicException
+     * 打印标签
+     */
     public function printLabels(Request $request)
     {
         Helper::writeLog('BatchPrintLabel', '进入到控制器-'.date('Y-m-d H:i:s'));
@@ -52,9 +61,6 @@ class BatchOutboundOrdersController extends BaseController
         $labelLink = $fileService->batchPrintLabels($imageUrls);
         Helper::writeLog('BatchPrintLabel', '文件服务请求完成-'.date('Y-m-d H:i:s'));
         return redirect($labelLink);
-
-        // $file = $this->imagesToPdf($imageUrls);
-        // return redirect('/labels-dir/' . basename($file));
     }
 
     public function index(Request $request)
@@ -74,8 +80,15 @@ class BatchOutboundOrdersController extends BaseController
         return $this->response($batchOrders);
     }
 
+
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * 小包待分拣订单
+     */
     public function create(Request $request)
     {
+
         $this->validate($request, [
             'queryUserId' => 'integer',
         ]);
@@ -144,13 +157,39 @@ where id in
         return $this->response(["data" => ["data" => $orders,"total" => $total]]);
     }
 
-    public function show($id)
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * 大宗待分拣订单
+     */
+    public function bulk_wait_sort(Request $request)
     {
-        $batchOrder = BatchOutboundOrder::with('orders.items.commodity')->find($id);
-        $html = view('admin.batch-outbound-orders.show', compact('batchOrder'))->render();
-        return response($html);
+        $this->validate($request, [
+            'queryUserId' => 'integer',
+        ]);
+        $queryOrderId = $request->input('queryOrderId');
+        $queryUserId = $request->input('queryUserId');
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $query = BulkOutboundOrder::where('warehouse_id', $warehouseId)->where('state', BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        if ($queryOrderId) {
+            $query = $query->where('orderId', 'like', "%$queryOrderId%");
+        }
+        if ($queryUserId) {
+            $query = $query->where('user_id', $queryUserId);
+        }
+        $query = $query->orderBy('stock_sufficiency', 'desc');
+
+        $orders = $query->paginate(request('perPage', 20));
+        return $this->response($orders);
     }
 
+
+    /**
+     * @param $id
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     * 分拣完成
+     */
     public function finish($id)
     {
         $batchOrder = BatchOutboundOrder::find($id);
@@ -159,6 +198,12 @@ where id in
         return $this->response();
     }
 
+
+    /**
+     * @param $id
+     * @return \Illuminate\Http\JsonResponse
+     * 撤销分拣
+     */
     public function cancel($id)
     {
         $batchOrder = BatchOutboundOrder::find($id);
@@ -174,19 +219,31 @@ where id in
         return $this->response();
     }
 
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     * 创建分拣批次
+     */
     public function store(Request $request)
     {
         $ids = $request->input('ids', []);
+        $type = $request->input('type', 'outbound_order');
 
         if (empty($ids)) {
             throw new LogicException('批次订单为空 无法创建');
         }
+        if ($type == 'outbound_order') {
+            $orders = OutboundOrder::whereIn('id', $ids)->get();
+        } else {
+            $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
+        }
 
-        DB::transaction(function () use ($ids) {
+        DB::transaction(function () use ($type, $orders, $ids) {
             $batch = new BatchOutboundOrder();
+            $batch->batchable_type = $type == 'outbound_order' ? OutboundOrder::class : BulkOutboundOrder::class;
             $batch->save();
 
-            $orders = OutboundOrder::whereIn('id', $ids)->get();
             $batch->orders()->saveMany($orders);
 
             $warehouseId = null;

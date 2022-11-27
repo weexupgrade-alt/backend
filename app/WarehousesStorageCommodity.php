@@ -4,7 +4,6 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
@@ -99,7 +98,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
             UserPanelService::TYPE_COMMODITY,
             'price_table'
         ) ?: [];
-        
+
         //价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
@@ -131,7 +130,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
                 }
             }
         }
-        
+
         if ($originPrice == 0) {
             throw new \Exception('Cant find price of bulk commodity type, ' . $commodityType);
         }

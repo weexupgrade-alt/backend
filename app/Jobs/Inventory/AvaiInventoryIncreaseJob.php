@@ -2,13 +2,15 @@
 
 namespace App\Jobs\Inventory;
 
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\Lock\LockDefine;
 use App\Services\Notify\NotifyServer;
+use App\SortableOrder;
 use Illuminate\Database\QueryException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
@@ -16,7 +18,6 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Support\Facades\Cache;
 
 class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 {
@@ -25,6 +26,9 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
     protected $warehouseId;
 
     protected $commodityId;
+
+    protected $type;
+
 
     /**
      * The number of times the job may be attempted.
@@ -70,11 +74,14 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      *
      * @return void
      */
-    public function __construct($warehouseId, $commodityId)
+    public function __construct($warehouseId, $commodityId,$type)
     {
         $this->warehouseId = $warehouseId;
         $this->commodityId = $commodityId;
+        $this->type = $type;
     }
+
+
 
     /**
      * Execute the job.
@@ -85,16 +92,25 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
     {
         Helper::WriteLog('inventory', __CLASS__.' Start: '.$this->warehouseId.'|'.$this->commodityId);
 
-        $commodity = Commodity::findOrFail($this->commodityId);
-        $totalCount = $commodity->totalCountByWarehouse($this->warehouseId);
-        $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId);
-        if (($availableCount = $totalCount - $sortingCount) > 0) {
+        if ($this->type == OutboundOrder::class){
+            $commodity = Commodity::findOrFail($this->commodityId);
+            $totalCount = $commodity->totalCountByWarehouse($this->warehouseId);   // 获取总数
+            $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId); // 获取锁定数
+        }elseif ($this->type == BulkOutboundOrder::class){
+            $commodity = BulkCommodity::find($this->commodityId);
+            $totalCount = $commodity->warehouseMountedCountRealTime($this->warehouseId);   // 获取总数
+            $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId);   // 获取总数
+        }
+
+        if (($availableCount = $totalCount - $sortingCount) > 0) { //如果大于0
             // 从订单表中，选出有可能能够变为有货的
             // 排补货优先级怎么排？应该只能按确认先后来排了，因为一个订单可能有多个商品，所以想在一次排列中知道是否能变有货，是不可能的
 
-            $orderQuery = OutboundOrder::query()
+            // 找到缺货的订单
+            $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
+            $orderQuery = $query
                 ->where('user_id', $commodity->user_id)
-                ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
+                ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
                 ->where('stock_sufficiency', false)
                 ->whereHas('items', function ($query) use ($commodity, $availableCount) {
                     $query->where('commodity_id', $commodity->id)
@@ -104,11 +120,11 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             $errorCount = 0;
             foreach ($orderQuery->get() as $order) {
                 try {
-                    $lockedResult = $order->tryLockStockSufficiency();
+                    $lockedResult = $order->tryLockStockSufficiency(); //尝试锁订单
                     if (true === $order->isStockSufficiency()) {
                         Helper::WriteLog('inventory', __CLASS__.' LOCKED ONE: '.$order->id);
                         $availableCount = $lockedResult[$commodity->id]['leftAvailableCount'];
-                        if ($availableCount < 1) break;
+                        if ($availableCount < 1) break; // 如果为 availableCount = 0 说明已经没有可用库存了，就不再尝试后续订单了
                     }
 
                 }catch (\Exception $e) {

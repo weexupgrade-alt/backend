@@ -8,7 +8,7 @@ use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
 use App\Services\Inventory\AssignWarehouse;
-use App\Services\Sales\WayfairService;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\ZFilesService;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
@@ -118,7 +118,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @method static \Illuminate\Database\Query\Builder|BulkOutboundOrder withoutTrashed()
  * @mixin \Eloquent
  */
-class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
+class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
@@ -242,6 +242,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $states = [
             static::STATE_DRAFT,
+            static::STATE_ACCOUNTING_INVENTORY, //核算库存中
+            static::STATE_WAITING_FOR_SORT, //等待分拣
+            static::STATE_SORTING, // 分拣中
+            static::STATE_SORTED, // 分拣完成
             static::STATE_WAITING_FOR_SUB_BOX,
             static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
             static::STATE_WAITING_FOR_PACKING_SLIP,
@@ -256,16 +260,82 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             [
                 'name' => 'confirm',
                 'from' => static::STATE_DRAFT,
-                'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
-                    $this->subBoxes();
+                    SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
+                    $this->confirm_at = Carbon::now();
                 },
                 'after' => function () {
-                    $this->saveStateTable();
-                    $this->performWarehouseHandleItems();
-                    $this->checkSubBox();
+                    $this->fireConfirmedEvent();
                 }
             ],
+
+            [
+                'name' => 'accounting_inventory',
+                'from' => static::STATE_ACCOUNTING_INVENTORY,
+                'to' => static::STATE_WAITING_FOR_SORT,
+                'before' => function () {
+                    $this->tryLockStockSufficiency();
+                },
+                'after' => function () {
+
+                },
+            ],
+
+            [
+                'name' => 'cancel_confirm',
+                'from' => static::STATE_WAITING_FOR_SORT,
+                'to' => static::STATE_DRAFT,
+                'before' => function () {
+                    $this->cancelConfirm();
+                },
+                'after' => function () {
+                    $this->freeStockSufficiency();
+                },
+            ],
+
+            [
+                'name' => 'sort',
+                'from' => static::STATE_WAITING_FOR_SORT,
+                'to' => static::STATE_SORTING,
+                'before' => function () {
+                    $this->startSort();
+                },
+            ],
+
+            [
+                'name' => 'cancel_sort',
+                'from' => static::STATE_SORTING,
+                'to' => static::STATE_WAITING_FOR_SORT,
+                'before' => function () {
+                    $this->cancelSort();
+                },
+            ],
+
+            [
+                'name' => 'finish_sort',
+                'from' => static::STATE_SORTING,
+                'to' => static::STATE_SORTED,
+                'before' => function () {
+                    $this->finishSort();
+                },
+            ],
+
+
+// 原来的 comfirm 函数
+//            [
+//                'name' => 'confirm',
+//                'from' => static::STATE_DRAFT,
+//                'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+//                'before' => function () {
+//                    $this->subBoxes();
+//                },
+//                'after' => function () {
+//                    $this->saveStateTable();
+//                    $this->performWarehouseHandleItems();
+//                    $this->checkSubBox();
+//                }
+//            ],
             [
                 'name' => 'no_sub_box_confirm',
                 'from' => static::STATE_DRAFT,
@@ -404,6 +474,17 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     }
 
 
+    public function hasSorted()
+    {
+        return in_array($this->state, [
+            static::STATE_SORTED,
+            static::STATE_UNCHARGED,
+            static::STATE_CHARGING,
+            static::STATE_FINISHED,
+        ]);
+    }
+
+
     public static function getOrderIdPrefix()
     {
         return 'B';
@@ -433,6 +514,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_COMMODITIES);
         }
     }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * 所属仓库
+     */
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
 
     public function deliveries()
     {
@@ -613,6 +704,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function getActionsAttribute()
     {
         // view 查看
+        // cancal_confirm 退回草稿
         // edit 修改
         // delete 删除
         // confirm 确认订单
@@ -698,6 +790,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
         }
 
+        if ($this->state == static::STATE_WAITING_FOR_SORT) {
+            $actions = array_merge($actions, ['cancel_confirm']);
+        }
+
         if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
             $actions = array_merge($actions, ['show-box', 'confirm-box', 'revert-box']);
         }
@@ -742,6 +838,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
 
         return $actions;
+    }
+
+
+    public function confirm()
+    {
+        $this->runEvent('confirm');
     }
 
     /**
@@ -2495,6 +2597,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     }
                 }
             }
+
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
+            // 作废订单 释放占用数量
+            $model->freeStockSufficiency();
         });
 
         self::created(function (BulkOutboundOrder $model) {
@@ -2510,5 +2616,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         });
 
         self::observe(UserDisableObserver::class);
+
+        //todo
+        self::saving(function (BulkOutboundOrder $model) {
+            unset($model['backendTaskMark']);
+            unset($model['backendTaskMarkLoaded']);
+        });
     }
 }
