@@ -13,6 +13,6 @@
 
 @push('header-js')
 <script>
-    window.Laravel.qiniuToken = '{!! \App\Helper::qiniuToken() !!}';
+    {{--window.Laravel.qiniuToken = '{!! \App\Helper::qiniuToken() !!}';--}}
 </script>
 @endpush

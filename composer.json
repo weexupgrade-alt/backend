@@ -46,8 +46,7 @@
         "symfony/yaml": "^5.0",
         "tymon/jwt-auth": "1.0.x-dev",
         "vinkla/hashids": "9.*",
-        "webit/eval-math": "^1.0",
-        "zgldh/qiniu-laravel-storage": "0.6.3"
+        "webit/eval-math": "^1.0"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^2.6",

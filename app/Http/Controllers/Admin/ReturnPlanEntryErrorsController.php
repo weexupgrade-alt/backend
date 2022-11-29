@@ -10,7 +10,6 @@ use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Qiniu\Storage\UploadManager;
 
 class ReturnPlanEntryErrorsController extends BaseController
 {
