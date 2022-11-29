@@ -18,7 +18,7 @@
         'provenance',
         'hasBattery' => $commodity->hasBattery ? '是' : '否',
         'state' => $commodity->state == 'enabled' ? '启用' : '禁用',
-        'image' => $commodity->image ? '<img src="'. Storage::disk('qiniu')->getDriver()->downloadUrl($commodity->image) . '?imageView2/2/w/200/h/200' .'" />' : null,
+        'image' => $commodity->image ? '<img src="'. Storage::disk('oss')->getDriver()->downloadUrl($commodity->image) . '?imageView2/2/w/200/h/200' .'" />' : null,
         'url',
     ]
 ])

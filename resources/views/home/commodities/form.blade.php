@@ -327,7 +327,7 @@
                 <?php
                 if (isset($commodity) && $commodity->image) {
                 ?>
-                <img src="{{ Storage::disk('qiniu')->getDriver()->downloadUrl($commodity->image) . '?imageView2/2/w/200/h/200' }}" />
+                <img src="{{ Storage::disk('oss')->getDriver()->downloadUrl($commodity->image) . '?imageView2/2/w/200/h/200' }}" />
                 <?php
                 }
                 ?>
