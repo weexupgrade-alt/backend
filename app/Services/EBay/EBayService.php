@@ -5,7 +5,9 @@ namespace App\Services\EBay;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 use GuzzleHttp\Client;
+use Helper;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
 
@@ -56,16 +58,15 @@ class EBayService
 
     }
 
-    public function syncEbayOrder(OutboundOrder $order)
+    public function syncEbayOrder(OutboundOrder $order, $ebayParams)
     {
         $item = $order->items[0];
         $commodity = $item->commodity;
-        // dd($order->getShippingChannel()->getAttribute('name'));
         $channel = $order->getShippingChannel();
         $params = [[
-            'ebayItemID' => '403963692987',
-            'ebayTransactionID' => '1105344172027',
-            'lastMileCarrier' => $channel->getAttribute('name'),
+            'ebayItemID' => $ebayParams['ebayItemID'],
+            'ebayTransactionID' => $ebayParams['ebayTransactionID'],
+            'lastMileCarrier' => $order->shipping_channel_key,
             'lastMileProduct' => $channel->getAttribute('name'),
             'lastMileTrackingNum' => $order->tracking_no,
             'lastMileShippingFee' => '0.0',
@@ -74,10 +75,14 @@ class EBayService
             'currency' => 'USD',
             'warehouse' => "{$order->warehouse->country} {$order->warehouse->state}",
             'parcelID' => $order->tracking_no,
-            'packageWeight' => $order->actual_weight,
-            'packageLength' => $order->actual_length,
-            'packageHeight' => $order->actual_height,
-            'packageWidth' => $order->actual_width,
+            // 'packageWeight' => $order->actual_weight,
+            // 'packageLength' => $order->actual_length,
+            // 'packageHeight' => $order->actual_height,
+            // 'packageWidth' => $order->actual_width,
+            'packageWeight' => $order->weight,
+            'packageLength' => $order->length,
+            'packageHeight' => $order->height,
+            'packageWidth' => $order->width,
             'itemWeight' => $order->weight,
             'itemLength' => $order->length,
             'itemHeight' => $order->height,
@@ -89,31 +94,20 @@ class EBayService
             'skuProdName' => $commodity->declareEnglishName,
             'skuQuantity' => $commodity->getAvailableStock(),
             'outboundID' => $order->orderId,
-            'outboundOrderTime' => $order->created_at,
+            'outboundOrderTime' => $order->created_at->timezone("GMT")->toDateTimeString(),
             'outboundOrderStatus' => 'active',
-            'outboundTime' => $order->scan_order_at,
+            'outboundTime' => Carbon::parse($order->scan_order_at)->timezone("GMT")->toDateTimeString(),
             'ext2' => json_encode([
-                'timezone' => 'UTC8',
-                'is_testing' => app()->environment() == 'local' ? 'Y' : 'N',
+                'timezone' => 'GMT',
+                // 'is_testing' => app()->environment() == 'local' ? 'Y' : 'N',
+                'is_testing' => 'Y',
             ]),
         ]];
-        //TODO::测试
-        $params[0]['outboundOrderTime'] = '2022-11-01 01:09:51';
-        $params[0]['packageLength'] = '1';
-        $params[0]['packageHeight'] = '1';
-        $params[0]['packageWidth'] = '1';
-        // dd($params,json_encode($params));
         $response = Http::withHeaders([
             'Authorization' => 'Bearer ' . $this->getAccessToken(),
             'Content-Type' => 'application/json'
         ])->post("http://gccbtapi.ebay.com.hk/gccbtapi/v1/warehouse_vendor/add", $params)->json();
-        // [
-        //     'headers' => [
-        //         'Authorization' => 'Bearer ' . $this->getAccessToken(),
-        //         'Content-Type' => 'application/json'
-        //     ],
-        //     'body' => json_encode($params)
-        // ]);
-        dd($response);
+        Helper::writeLog("syncEbay", ['request' => $params, 'response' => $response]);
+        return $response;
     }
 }

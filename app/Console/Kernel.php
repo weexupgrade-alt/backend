@@ -45,6 +45,7 @@ use App\Console\Commands\RemoveLabelsCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
+use App\Console\Commands\SyncEbayOrderByExcel;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
 use App\Console\Commands\SyncOrdersLogisticsStatusV2;
 use App\Console\Commands\SyncOrdersMaBang;
@@ -192,6 +193,8 @@ class Kernel extends ConsoleKernel
         ClearBulkOutboundOrderBoxData::class,
         ConfirmBulkOutboundOrder::class,
         RemoveBlankForTrackingCommand::class,
+
+        SyncEbayOrderByExcel::class,
     ];
 
     /**

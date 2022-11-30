@@ -302,7 +302,7 @@ class Helper
     public static function writeLog($fileName, $message, $level = 200)
     {
         if (!is_string($message)) {
-            $message = json_encode($message);
+            $message = json_encode($message,JSON_UNESCAPED_UNICODE);
         }
 
         $log = new \Monolog\Logger($fileName);
