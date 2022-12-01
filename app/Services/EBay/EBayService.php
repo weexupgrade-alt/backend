@@ -3,6 +3,7 @@
 namespace App\Services\EBay;
 
 use App\Exceptions\LogicException;
+use App\Models\OrderLogistics;
 use App\OutboundOrder;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -58,51 +59,55 @@ class EBayService
 
     }
 
-    public function syncEbayOrder(OutboundOrder $order, $ebayParams)
+    public function buildEabyParams(OutboundOrder $order, $ebayParams)
     {
-        $item = $order->items[0];
-        $commodity = $item->commodity;
-        $channel = $order->getShippingChannel();
-        $params = [[
-            'ebayItemID' => $ebayParams['ebayItemID'],
-            'ebayTransactionID' => $ebayParams['ebayTransactionID'],
-            'lastMileCarrier' => $order->shipping_channel_key,
-            'lastMileProduct' => $channel->getAttribute('name'),
-            'lastMileTrackingNum' => $order->tracking_no,
-            'lastMileShippingFee' => '0.0',
-            'whVendor' => 'ZIPTO',
-            'whVendorAppID' => 'PacificA-ZIPTOWMS-PRD-3800100eb-cb149780',
-            'currency' => 'USD',
-            'warehouse' => "{$order->warehouse->country} {$order->warehouse->state}",
-            'parcelID' => $order->tracking_no,
-            // 'packageWeight' => $order->actual_weight,
-            // 'packageLength' => $order->actual_length,
-            // 'packageHeight' => $order->actual_height,
-            // 'packageWidth' => $order->actual_width,
-            'packageWeight' => $order->weight,
-            'packageLength' => $order->length,
-            'packageHeight' => $order->height,
-            'packageWidth' => $order->width,
-            'itemWeight' => $order->weight,
-            'itemLength' => $order->length,
-            'itemHeight' => $order->height,
-            'itemWidth' => $order->width,
-            'skuNo' => $commodity->SKU,
-            'skuInvQty' => WarehousesStorageCommodity::where('commodity_id', $commodity->id)
-                ->where('mounted_count', '>', 0)
-                ->sum('mounted_count'),
-            'skuProdName' => $commodity->declareEnglishName,
-            'skuQuantity' => $commodity->getAvailableStock(),
-            'outboundID' => $order->orderId,
-            'outboundOrderTime' => $order->created_at->timezone("GMT")->toDateTimeString(),
-            'outboundOrderStatus' => 'active',
-            'outboundTime' => Carbon::parse($order->scan_order_at)->timezone("GMT")->toDateTimeString(),
-            'ext2' => json_encode([
-                'timezone' => 'GMT',
-                // 'is_testing' => app()->environment() == 'local' ? 'Y' : 'N',
-                'is_testing' => 'Y',
-            ]),
-        ]];
+        //TODO::物流公司名称
+        foreach ($order->items as $item) {
+            $commodity = $item->commodity;
+            $params[] = [
+                'ebayItemID' => $ebayParams['ebayItemID'],
+                'ebayTransactionID' => $ebayParams['ebayTransactionID'],
+                'lastMileCarrier' => '',
+                'lastMileProduct' => $order->shipping_channel_key,
+                'lastMileTrackingNum' => $order->tracking_no,
+                'lastMileShippingFee' => '0.0',
+                'whVendor' => 'ZIPTO',
+                'whVendorAppID' => 'PacificA-ZIPTOWMS-PRD-3800100eb-cb149780',
+                'currency' => 'USD',
+                'warehouse' => "{$order->warehouse->country} {$order->warehouse->state}",
+                'parcelID' => $order->tracking_no,
+                // 'packageWeight' => $order->actual_weight,
+                // 'packageLength' => $order->actual_length,
+                // 'packageHeight' => $order->actual_height,
+                // 'packageWidth' => $order->actual_width,
+                'packageWeight' => round($order->weight / 1000, 2),
+                'packageLength' => $order->length,
+                'packageHeight' => $order->height,
+                'packageWidth' => $order->width,
+                'itemWeight' => round($item->weight / 1000, 2),
+                'itemLength' => $commodity->length,
+                'itemHeight' => $commodity->height,
+                'itemWidth' => $commodity->width,
+                'skuNo' => $commodity->SKU,
+                'skuInvQty' => $commodity->getAvailableStock() + $item->count,
+                'skuProdName' => $commodity->declareEnglishName,
+                'skuQuantity' => $item->count,
+                'outboundID' => $order->orderId,
+                'outboundOrderTime' => $order->created_at->timezone("GMT")->toDateTimeString(),
+                'outboundOrderStatus' => 'active',
+                'outboundTime' => Carbon::parse($order->scan_order_at)->timezone("GMT")->toDateTimeString(),
+                'ext2' => json_encode([
+                    'timezone' => 'GMT',
+                    // 'is_testing' => app()->environment() == 'local' ? 'Y' : 'N',
+                    // 'is_testing' => 'Y',
+                ]),
+            ];
+        }
+        return $params;
+    }
+
+    public function syncEbayOrder($params)
+    {
         $response = Http::withHeaders([
             'Authorization' => 'Bearer ' . $this->getAccessToken(),
             'Content-Type' => 'application/json'
