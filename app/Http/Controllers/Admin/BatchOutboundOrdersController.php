@@ -169,8 +169,14 @@ where id in
         ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
+        $type = $request->input('type'); //类型，必填
+        if (!BulkOutboundOrder::is_third_static($type)){
+            return $this->response([], '类型错误,请传入 customer_label 或 bill_to_third', 400);
+        }
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $query = BulkOutboundOrder::where('warehouse_id', $warehouseId)->where('state', BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $query = BulkOutboundOrder::where('warehouse_id', $warehouseId)
+            ->where('state', BulkOutboundOrder::STATE_WAITING_FOR_SORT)
+            ->where('type', $type);
         if ($queryOrderId) {
             $query = $query->where('orderId', 'like', "%$queryOrderId%");
         }

@@ -258,7 +258,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
         $events = [
             [
-                'name' => 'confirm',
+                'name' => 'to_lock_and_sort', //锁定进入等待分拣
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
@@ -668,12 +668,28 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         ];
     }
 
-    public static function confirmToShipStates()
+    /**
+     * @return bool
+     * 是否是第三方上传和直连
+     * note：当前类，类似这种判断的代码还要好几个，后面可以重构调用此方法
+     */
+    public function is_third()
     {
-        return [
+        return in_array($this->type, [
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
-        ];
+        ]);
+    }
+
+    /**
+     * 有时候需要静态调用，判断类型是否是第三方上传和直连
+     */
+    public static function is_third_static($type)
+    {
+        return in_array($type, [
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
+        ]);
     }
 
     public static function supportOrderTypes()
@@ -734,6 +750,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 case 'confirm':
                     $showState = 'confirming';
                     break;
+                case 'to_lock_and_sort':
+                    $showState = 'confirming';
+                    break;
                 case 'delete':
                     $showState = 'deleting';
                     break;
@@ -785,7 +804,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         $actions = ['view', 'edit-mark'];
 
         if ($this->state == static::STATE_DRAFT) {
-            if ($backendTaskMark['action'] !== 'confirm') {
+            if ($backendTaskMark['action'] !== 'to_lock_and_sort') {
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         }
@@ -841,9 +860,14 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     }
 
 
+
     public function confirm()
     {
-        $this->runEvent('confirm');
+        if ($this->is_third()){ //第三方订单走分拣流程
+            $this->runEvent('to_lock_and_sort');
+        }else{
+            $this->decideAndDoConfirm(); //其他订单不变
+        }
     }
 
     /**
@@ -851,7 +875,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
      */
     public function decideAndDoConfirm()
     {
-        if (in_array($this->type, static::confirmToShipStates())) {
+        if ($this->is_third()) {
             $this->runEvent('waiting_for_ship_confirm');
         } else if ($this->canTransport()) {
             $this->runEvent('waiting_for_packing_slip_confirm');
