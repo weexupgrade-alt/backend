@@ -14,6 +14,13 @@ use Illuminate\Support\Facades\Redis;
 
 class EBayService
 {
+
+    const CARRIER_MAP = [
+        'ZIPTO_EXP' => 'ZIPTO',
+        'ZIPTO_EXP_PLUS' => 'ZIPTO',
+        'DHL_EC_Expedited_PLUS' => 'DHL'
+    ];
+
     protected $clinet;
 
     const EBAY_ACCESS_TOKEN_KEY = 'ebay_access_token';
@@ -61,13 +68,12 @@ class EBayService
 
     public function buildEabyParams(OutboundOrder $order, $ebayParams)
     {
-        //TODO::物流公司名称
         foreach ($order->items as $item) {
             $commodity = $item->commodity;
             $params[] = [
                 'ebayItemID' => $ebayParams['ebayItemID'],
                 'ebayTransactionID' => $ebayParams['ebayTransactionID'],
-                'lastMileCarrier' => '',
+                'lastMileCarrier' => self::CARRIER_MAP[$order->shipping_channel_key],
                 'lastMileProduct' => $order->shipping_channel_key,
                 'lastMileTrackingNum' => $order->tracking_no,
                 'lastMileShippingFee' => '0.0',
@@ -80,11 +86,11 @@ class EBayService
                 // 'packageLength' => $order->actual_length,
                 // 'packageHeight' => $order->actual_height,
                 // 'packageWidth' => $order->actual_width,
-                'packageWeight' => round($order->weight / 1000, 2),
+                'packageWeight' => $order->weight / 1000,
                 'packageLength' => $order->length,
                 'packageHeight' => $order->height,
                 'packageWidth' => $order->width,
-                'itemWeight' => round($item->weight / 1000, 2),
+                'itemWeight' => $commodity->weight / 1000,
                 'itemLength' => $commodity->length,
                 'itemHeight' => $commodity->height,
                 'itemWidth' => $commodity->width,

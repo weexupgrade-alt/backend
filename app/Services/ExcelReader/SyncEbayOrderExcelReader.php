@@ -39,8 +39,8 @@ class SyncEbayOrderExcelReader implements ToCollection, WithHeadingRow
                 'ebayItemID' => $row['ebayItemID'],
                 'ebayTransactionID' => $row['ebayTransactionID'],
             ]);
-            Helper::writeLog("syncEbay", $params);
-            // $service->syncEbayOrder($params);
+            // Helper::writeLog("syncEbay", $params);
+            $service->syncEbayOrder($params);
         }
     }
 
