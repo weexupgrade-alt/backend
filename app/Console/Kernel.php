@@ -15,6 +15,7 @@ use App\Console\Commands\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Charge\MakeSchedule;
 use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\ScheduleDoCharge;
+use App\Console\Commands\DealLockOutboundOrderErrorCommand;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Manuals\AddPermissionToRole;
@@ -192,6 +193,7 @@ class Kernel extends ConsoleKernel
         ClearBulkOutboundOrderBoxData::class,
         ConfirmBulkOutboundOrder::class,
         RemoveBlankForTrackingCommand::class,
+        DealLockOutboundOrderErrorCommand::class,
     ];
 
     /**
