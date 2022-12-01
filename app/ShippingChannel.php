@@ -438,8 +438,14 @@ class ShippingChannel
         }
 
         $volume = $order->calcVolume();
-        // 默认单位为克（g）
-        $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+
+        // 大宗订单，非转运、未选择包材,体积重 = 体积 * 1.3
+        if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {
+            $volumeWeight = \bcmul($volume, 1.3, 2);
+        } else {
+            // 默认单位为克（g）
+            $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+        }
 
         if ($unit == 'lb') {
             $volumeWeight = $this->gToLb($volumeWeight);

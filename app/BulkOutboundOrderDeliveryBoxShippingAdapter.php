@@ -16,7 +16,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     protected $order;
     protected $delivery;
 
-    protected $box;
+    public $box;
     protected $channel;
 
     public $orderId;
@@ -60,10 +60,21 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             $this->height = new DimensionWithUnit($packingMaterial->height, 'in');
             $this->width = new DimensionWithUnit($packingMaterial->width, 'in');
             $this->length = new DimensionWithUnit($packingMaterial->length, 'in');
-        } else {
-            $this->height = new DimensionWithUnit(1, 'in');
-            $this->width = new DimensionWithUnit(1, 'in');
-            $this->length = new DimensionWithUnit(1, 'in');
+        } else { // 非转运、未选择包材，长、宽、高 取产品长宽高总和
+
+            $this->height   = 0;
+            $this->width    = 0;
+            $this->length   = 0;
+
+            foreach ($this->box->items as $item) {
+                $this->height   += $item->count * $item->commodity->height;
+                $this->width    += $item->count * $item->commodity->width;
+                $this->length   += $item->count * $item->commodity->length;
+            }
+
+            $this->height   = new DimensionWithUnit($this->height, 'cm');
+            $this->width    = new DimensionWithUnit($this->width, 'cm');
+            $this->length   = new DimensionWithUnit($this->length, 'cm');
         }
     }
 
