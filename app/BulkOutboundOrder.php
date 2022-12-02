@@ -1243,7 +1243,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $packages = [];
         foreach (PackingMaterial::all() as $package) {
-            $volume = sprintf("%.2f", $package->width * $package->height * $package->length);
+            // 2022-12-01 包材尺寸单位从 in 改为 cm，这里计算体积时，为了保持跟之前业务逻辑一致，需要转换成 in 进行计算
+            $width = (new DimensionConverter($package->width, 'cm'))->getDimensionInUnit('in');
+            $height = (new DimensionConverter($package->height, 'cm'))->getDimensionInUnit('in');
+            $length = (new DimensionConverter($package->length, 'cm'))->getDimensionInUnit('in');
+            $volume = sprintf("%.2f", $width * $height * $length);
             $packages[$volume] = $package->id;
         }
         krsort($packages); // 箱子体积按从大到小排序
@@ -1294,16 +1298,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         // 获取包材（箱子）体积
         $packages = [];
         foreach (PackingMaterial::all() as $package) {
-            $width = floor((new DimensionConverter($package->width, 'in'))->getDimensionInUnit('cm'));
-            $height = floor((new DimensionConverter($package->height, 'in'))->getDimensionInUnit('cm'));
-            $length = floor((new DimensionConverter($package->length, 'in'))->getDimensionInUnit('cm'));
+            $width  = floor($package->width);
+            $height = floor($package->height);
+            $length = floor($package->length);
             $volume = sprintf("%.2f", $width * $height * $length);
             $packages[$volume]['volume'] = $volume;
-            $packages[$volume]['width'] = $width;
+            $packages[$volume]['width']  = $width;
             $packages[$volume]['height'] = $height;
             $packages[$volume]['length'] = $length;
             $packages[$volume]['weight'] = $package->weight;
-            $packages[$volume]['id'] = $package->id;
+            $packages[$volume]['id']     = $package->id;
         }
         krsort($packages); // 箱子体积按从大到小排序
 
