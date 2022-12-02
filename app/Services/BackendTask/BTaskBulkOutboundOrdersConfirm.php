@@ -58,7 +58,7 @@ class BTaskBulkOutboundOrdersConfirm extends BackendTaskService
         if (!$order) {
             throw new LogicException('该订单已被删除。');
         }else {
-            $order->decideAndDoConfirm();
+            $order->confirm();
         }
 
         return 1;
