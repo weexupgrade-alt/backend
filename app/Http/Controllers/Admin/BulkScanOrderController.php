@@ -35,6 +35,7 @@ class BulkScanOrderController extends BaseController
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);
             })
+            ->whereHas('delivery.order')
             ->get();
         if (!$deliveryBoxes) {
             return $this->response([], '未找到订单记录', 422);

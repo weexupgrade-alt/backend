@@ -607,7 +607,6 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             return null;
         }
 
-        $this->shipping_channel->mergeUserConfigChannels($this->order_type, $this->user_id);
         return $this->shipping_channel;
     }
 

@@ -15,6 +15,8 @@ class Setting extends Model implements Auditable
         'value' => 'array',
     ];
 
+    const SHPPING_CHANNEL_CONFIG_PREFIX = 'shipping-channel-config-';
+
     public static function get($key, $default = null)
     {
         $value = self::where('key', $key)->first();

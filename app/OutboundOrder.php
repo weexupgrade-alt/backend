@@ -446,7 +446,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function logistics()
     {
-        $this->morphMany(OrderLogistics::class,'order');
+        $this->morphMany(OrderLogistics::class, 'order');
     }
 
     public function shipTo()
@@ -653,7 +653,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->deleted_at) {
             return 'deleted';
-        }else if ($backendTaskMark['action'] === 'delete') {
+        } else if ($backendTaskMark['action'] === 'delete') {
             return 'deleting';
         }
 
@@ -666,7 +666,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->isUserConfirmedState()) {
             return 'confirmed';
-        }else if ($backendTaskMark['action'] === 'confirm') {
+        } else if ($backendTaskMark['action'] === 'confirm') {
             return 'confirming';
         }
 
@@ -680,9 +680,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //分拣ID
     public function getSortIndexAttribute()
     {
-        $item = $this->items->first();
-
-        return $item->commodity->storageContainerId();
+        $containers =  $this->items->first()->commodity->warehouseStorage->pluck('container_id')->toArray();
+        return implode(", ", $containers);
     }
 
     public function getHasVolumeWeightAttribute()
@@ -780,10 +779,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $i = (int)substr($this->user_id, -1);
         if ($i == 0 || ($i % 2) === 0) {
             $queue .= '2';
-        }else {
+        } else {
             $queue .= '1';
         }
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:'.$queue);
+        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . $queue);
         CheckingOrderInventoryJob::dispatch($this->id)
             ->onQueue($queue)
             ->afterCommit();
@@ -827,7 +826,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'leftAvailableCount' => $availableCount - $_needCount,
             ];
         }
-        \DB::transaction(function () use($orderItems, $canLockSufficiency) {
+        \DB::transaction(function () use ($orderItems, $canLockSufficiency) {
             if ($canLockSufficiency) {
                 foreach ($orderItems as $item) {
                     $item->commodity->addSortingCount(
@@ -836,7 +835,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     );
                 }
                 $this->stock_sufficiency = true;
-            }else {
+            } else {
                 $this->stock_sufficiency = false; //缺货也必须要记录
             }
             $this->save();
@@ -962,12 +961,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
             throw new LogicException($this->shipping_channel_key . '已禁用，请核对');
-        }
-
-        if (
-            !$shippingChannel->canUseChannel($this->order_type, $this->user_id)
-        ) {
-            throw new LogicException($this->shipping_channel_key . '渠道不可用 请选择其他渠道');
         }
 
         // 无偏远地区价格表且命中偏远地区邮编
