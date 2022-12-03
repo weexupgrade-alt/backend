@@ -1056,6 +1056,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $api->voidShipping();
         $this->tracking_no = null;
         $this->label_image_url = null;
+        if ($this->shipTo){
+            $this->shipTo->is_residence = 0;
+            $this->shipTo->save();
+        }
         $this->save();
     }
 
@@ -1313,6 +1317,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function changeShippingChannel($newChannel)
     {
         \DB::transaction(function () use ($newChannel) {
+
             if ($newChannel == $this->shipping_channel_key) {
                 throw new LogicException('新渠道和旧渠道一致');
             }
@@ -1320,6 +1325,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $beforePrice = $this->price_table;
 
             $this->shipping_channel_key = $newChannel;
+
+            // 除去草稿状态之外的订单 变更时要获取新渠道的Label
+            if (!$this->isState(static::STATE_DRAFT)) {
+                // 把住宅地址标记置为0
+                if ($this->shipTo){
+                    $this->shipTo->is_residence = 0;
+                    $this->shipTo->save();
+                }
+                $this->getLabel();
+            }
 
             //如果订单是已扣费的状态 需要补扣订单费用
             if ($this->isState(static::STATE_FINISHED)) {
@@ -1358,10 +1373,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 }
             }
 
-            // 除去草稿状态之外的订单 变更时要获取新渠道的Label
-            if (!$this->isState(static::STATE_DRAFT)) {
-                $this->getLabel();
-            }
 
             $this->save();
         });
@@ -1570,6 +1581,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
             // 作废订单 释放占用数量
             $model->freeStockSufficiency();
+        });
+
+        self::saving(function (OutboundOrder $model) {
+            // Note: 暂时不知道什么原因，更新时会尝试写入这两个不存在的字段，这里删掉
+            unset($model['backendTaskMark']);
+            unset($model['backendTaskMarkLoaded']);
         });
 
         self::deleted(function (OutboundOrder $model) {
