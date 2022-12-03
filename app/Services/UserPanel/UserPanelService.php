@@ -393,6 +393,8 @@ class UserPanelService
                 return "UNLOADING_BOXES";
             case "卸柜SKU附加费":
                 return "UNLOADING_SKUS";
+            case "住宅地址附加费":
+                return "RESIDENCE";
             default:
                 return null;
         }

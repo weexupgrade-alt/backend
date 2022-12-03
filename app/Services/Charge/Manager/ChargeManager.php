@@ -67,6 +67,7 @@ class ChargeManager
     const CHARGE_NAME_LIVE_UNLOADING = '当场卸柜费';
     const CHARGE_NAME_UNLOADING_BOXES = '卸柜箱数附加费';
     const CHARGE_NAME_UNLOADING_SKUS = '卸柜SKU附加费';
+    const CHARGE_NAME_RESIDENCE = '住宅地址附加费';
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
