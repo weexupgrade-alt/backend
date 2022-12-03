@@ -15,89 +15,6 @@ use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- * App\Commodity
- *
- * @property int $id
- * @property string $SKU
- * @property string|null $barCode
- * @property string $declareEnglishName
- * @property string $declareChineseName
- * @property string|null $description
- * @property string $declareValue
- * @property string $weight
- * @property string $width
- * @property string $height
- * @property string $length
- * @property string|null $platformSKU
- * @property string|null $hsCode
- * @property string|null $provenance
- * @property bool|null $hasBattery
- * @property string $state
- * @property string|null $image
- * @property string|null $url
- * @property int|null $category_id
- * @property int $sorting_count
- * @property int $user_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property int|null $lower_than
- * @property string|null $shopify_id shopify id
- * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
- * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
- * @property-read int|null $charge_details_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntryBoxItem[] $entryBoxItems
- * @property-read int|null $entry_box_items_count
- * @property-read mixed $category_name
- * @property-read mixed $declare_name
- * @property-read mixed $image_url
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseHandleItem[] $handleItems
- * @property-read int|null $handle_items_count
- * @property-write mixed $declare_chinese_name
- * @property-write mixed $declare_english_name
- * @property-read \App\User|null $user
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehousesStorage[] $warehouseStorage
- * @property-read int|null $warehouse_storage_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\CommodityWarehouse[] $warehouses
- * @property-read int|null $warehouses_count
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity bySKU($SKU)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity newQuery()
- * @method static \Illuminate\Database\Query\Builder|Commodity onlyTrashed()
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity query()
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereBarCode($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereCategoryId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereDeclareChineseName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereDeclareEnglishName($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereDeclareValue($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereDeletedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereDescription($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereHasBattery($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereHeight($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereHsCode($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereImage($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereLength($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereLowerThan($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity wherePlatformSKU($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereProvenance($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereSKU($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereShopifyId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereSortingCount($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereState($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereUserId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereWeight($value)
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity whereWidth($value)
- * @method static \Illuminate\Database\Query\Builder|Commodity withTrashed()
- * @method static \Illuminate\Database\Eloquent\Builder|Commodity withoutDisabled()
- * @method static \Illuminate\Database\Query\Builder|Commodity withoutTrashed()
- * @mixin \Eloquent
- */
 class Commodity extends AppModel implements PrintAble, Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -626,15 +543,4 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $types[$typeIndex]['short_name'];
     }
 
-    public function getAvailableStock()
-    {
-        $usage = 0;
-        $mountedCount = WarehousesStorageCommodity::where('commodity_id', $this->id)
-            ->where('mounted_count', '>', 0)
-            ->sum('mounted_count');
-        foreach ($this->warehouses as $warehouse) {
-            $usage += $warehouse->sorting_count;
-        }
-        return $mountedCount - $usage;
-    }
 }
