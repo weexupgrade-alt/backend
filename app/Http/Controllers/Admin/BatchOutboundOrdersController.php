@@ -157,6 +157,14 @@ where id in
         return $this->response(["data" => ["data" => $orders,"total" => $total]]);
     }
 
+    public function show($id)
+    {
+        $batchOrder = BatchOutboundOrder::find($id);
+        $html = view('admin.batch-outbound-orders.show', compact('batchOrder'))->render();
+        return response($html);
+    }
+
+
     /**
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
@@ -232,6 +240,58 @@ where id in
      * 创建分拣批次
      */
     public function store(Request $request)
+    {
+        $ids = $request->input('ids', []);
+        $type = $request->input('type', 'outbound_order');
+
+        if (empty($ids)) {
+            throw new LogicException('批次订单为空 无法创建');
+        }
+        if ($type == 'outbound_order') {
+            $orders = OutboundOrder::whereIn('id', $ids)->get();
+        } else {
+            $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
+        }
+
+        DB::transaction(function () use ($type, $orders, $ids) {
+            $batch = new BatchOutboundOrder();
+            $batch->batchable_type = $type == 'outbound_order' ? OutboundOrder::class : BulkOutboundOrder::class;
+            $batch->save();
+
+            $batch->orders()->saveMany($orders);
+
+            $warehouseId = null;
+            foreach ($orders as $order) {
+                if (is_null($warehouseId)) $warehouseId = $order->warehouse_id;
+                if ($warehouseId !== $order->warehouse->id) {
+                    throw new LogicException('批次只能从同一个仓库的订单中来创建。' . $warehouseId . ' | ' . $order->warehouse->id);
+                }
+                $order->runEvent('sort');
+            }
+            $batch->warehouse_id = $warehouseId;
+            $batch->save();
+
+            $orderShippingChannelKeys = $orders->map(function ($order) {
+                return $order->shipping_channel_key;
+            });
+
+            // 自定义渠道 不能和非自定义渠道订单一起分拣
+            if ($orderShippingChannelKeys->count() > 1 && $orderShippingChannelKeys->contains('PAC_SS')) {
+                throw new LogicException('自定义渠道不能和非自定义渠道订单一起分拣');
+            }
+        });
+
+        return $this->response();
+    }
+
+
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     * 创建分拣批次
+     */
+    public function bulk_store(Request $request)
     {
         $ids = $request->input('ids', []);
         $type = $request->input('type', 'outbound_order');
