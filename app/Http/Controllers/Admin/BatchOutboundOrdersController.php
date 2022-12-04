@@ -237,25 +237,20 @@ where id in
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
-     * 创建分拣批次
+     * 小包的创建分拣批次
      */
     public function store(Request $request)
     {
         $ids = $request->input('ids', []);
-        $type = $request->input('type', 'outbound_order');
 
         if (empty($ids)) {
             throw new LogicException('批次订单为空 无法创建');
         }
-        if ($type == 'outbound_order') {
-            $orders = OutboundOrder::whereIn('id', $ids)->get();
-        } else {
-            $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
-        }
+        $orders = OutboundOrder::whereIn('id', $ids)->get();
 
-        DB::transaction(function () use ($type, $orders, $ids) {
+        DB::transaction(function () use ($orders, $ids) {
             $batch = new BatchOutboundOrder();
-            $batch->batchable_type = $type == 'outbound_order' ? OutboundOrder::class : BulkOutboundOrder::class;
+            $batch->batchable_type = OutboundOrder::class;
             $batch->save();
 
             $batch->orders()->saveMany($orders);
@@ -294,20 +289,17 @@ where id in
     public function bulk_store(Request $request)
     {
         $ids = $request->input('ids', []);
-        $type = $request->input('type', 'outbound_order');
 
         if (empty($ids)) {
             throw new LogicException('批次订单为空 无法创建');
         }
-        if ($type == 'outbound_order') {
-            $orders = OutboundOrder::whereIn('id', $ids)->get();
-        } else {
-            $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
-        }
+        $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
 
-        DB::transaction(function () use ($type, $orders, $ids) {
+        // todo: 在这里调打印订单，先打印订单，如果订单打印失败，不允许分拣
+
+        DB::transaction(function () use ($orders, $ids) {
             $batch = new BatchOutboundOrder();
-            $batch->batchable_type = $type == 'outbound_order' ? OutboundOrder::class : BulkOutboundOrder::class;
+            $batch->batchable_type = BulkOutboundOrder::class;
             $batch->save();
 
             $batch->orders()->saveMany($orders);
@@ -334,5 +326,15 @@ where id in
         });
 
         return $this->response();
+    }
+
+    /**
+     * 大宗打印标签
+     */
+    public function bulkPrintLabels(Request $request)
+    {
+        Helper::writeLog('BatchPrintLabel', '进入到控制器-'.date('Y-m-d H:i:s'));
+        $ids = $request->input('ids');
+        return redirect('hell-world');
     }
 }
