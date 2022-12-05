@@ -67,10 +67,16 @@ class BatchOutboundOrdersController extends BaseController
     {
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
+        $type = $request->input('type', 'outbound_order');
         $batchQuery = BatchOutboundOrder::where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
 
         if ($queryState) {
             $batchQuery = $batchQuery->where('state', $queryState);
+        }
+        if ($type == 'outbound_order') {
+            $batchQuery = $batchQuery->where('batchable_type', OutboundOrder::class);
+        } else {
+            $batchQuery = $batchQuery->where('batchable_type', BulkOutboundOrder::class);
         }
 
         $batchOrders = $batchQuery->paginate(request('perPage', 20));

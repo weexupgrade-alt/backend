@@ -325,7 +325,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'waiting_for_sub_box',
-                'from' => static::STATE_SORTED,
+                'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'before' => function () {
                     $this->subBoxes();
@@ -338,7 +338,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'no_sub_box_confirm',
-                'from' => static::STATE_SORTED,
+                'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'before' => function () {
                 },
@@ -349,7 +349,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'waiting_for_packing_slip_confirm',
-                'from' => static::STATE_SORTED,
+                'from' => static::STATE_DRAFT,
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'before' => function () {
                 },
