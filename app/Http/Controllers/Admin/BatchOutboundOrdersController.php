@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Services\ZFilesService;
 use DB;
 use App\Traits\ImagesToPdf;
+use Illuminate\Database\Eloquent\Builder;
 
 class BatchOutboundOrdersController extends BaseController
 {
@@ -211,5 +212,46 @@ where id in
         });
 
         return $this->response();
+    }
+
+    public function printPickList($id)
+    {
+        $batchOutboundOrder = BatchOutboundOrder::query()->findOrFail($id);
+
+        if (!\in_array($batchOutboundOrder->state, [BatchOutboundOrder::STATE_SORTED, BatchOutboundOrder::STATE_SORTING])) {
+            throw new LogicException('状态为：'.$batchOutboundOrder->state.'，不能查看拣货单');
+        }
+
+        $orderItems = OrderItem::query()
+            ->with([
+                'orderable',
+                'commodity'
+            ])
+            ->whereHasMorph('orderable', [OutboundOrder::class], function (Builder $query) use ($id)
+            {
+                $query->where('batch_id', $id);
+            })
+            ->orderBy('commodity_id', 'desc')
+            ->get();
+
+
+        $pickLists = [];
+        foreach ($orderItems as $orderItem) {
+            if (isset($pickLists[$orderItem->commodity_id]['count'])) {
+                $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
+            } else {;
+                $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
+                $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
+            }
+        }
+
+        $html = view(
+            'admin.batch-outbound-orders.pick-list',
+            [
+                'pickLists' => $pickLists,
+                'id' => $id
+            ]
+        )->render();
+        return response($html);
     }
 }
