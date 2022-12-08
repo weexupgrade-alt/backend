@@ -12,6 +12,12 @@ class ZFilesService
     protected $client;
     protected $clientjs;
 
+    const GENERATE_PDF_DOWNLOAD_ERR = 'DownloadError';
+    const GENERATE_PDF_UPLOAD_ERR = 'UplodError';
+    const GENERATE_PDF_FILE_ERR = 'FileError';
+    const GENERATE_PDF_GENERATE_ERR = 'GenerateError'; // 某文件无法生成pdf
+    const GENERATE_PDF_SUCCESS = 'GenerateSuccess';
+
     public function __construct()
     {
         $this->client = new Client([
@@ -115,21 +121,21 @@ class ZFilesService
             ]);
 
             $body = (string) $response->getBody();
-            // {"data":{"hash":"FsECUX4ZnG_aGSZhL_HdBs_bQHJg","persistentId":"","key":"output-1"},"status":true}
             Helper::WriteLog('zfile-service', "Response[generatePDF]: " . $body);
 
             $jo = json_decode($body, true);
 
-            if (empty($jo['data']['key'])) {
-                return null;
+
+            // 如果失败了，随机返回响应
+            if ($jo['data']['return_type'] !== self::GENERATE_PDF_SUCCESS) {
+                return $jo;
             }
 
             if ($link) {
                 $url = config('filesystems.disks.oss.domains') . '/' . $jo['data']['key'];
                 Helper::WriteLog('zfile-service', "Response[generatePDF]: " . $url);
-                return $url;
+                $jo['data']['path'] = $url;
             }
-
             return $jo;
         } catch (ClientException $exception) {
             $message = $exception->getMessage();

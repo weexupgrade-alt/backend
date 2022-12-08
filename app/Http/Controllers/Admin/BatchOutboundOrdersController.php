@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\BatchOutboundOrder;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\OrderItem;
@@ -13,11 +14,13 @@ use App\Commodity;
 use App\Helper;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
 use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Services\ZFilesService;
 use DB;
 use App\Traits\ImagesToPdf;
+use Illuminate\Support\Facades\Cache;
 
 class BatchOutboundOrdersController extends BaseController
 {
@@ -339,8 +342,92 @@ where id in
      */
     public function bulkPrintLabels(Request $request)
     {
-        Helper::writeLog('BatchPrintLabel', '进入到控制器-'.date('Y-m-d H:i:s'));
-        $ids = $request->input('ids');
-        return redirect('hell-world');
+        $batch_ids = $request->input('id');
+        $printedMarkTitle = BulkOutboundOrderDeliveryBox::BULK_LABEL_PRINTED;
+        $printOrders = [];
+        $orders = BulkOutboundOrder::whereIn('batch_id', $batch_ids)
+            ->whereIn('type', BulkOutboundOrder::batchPrintStates())
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        $labelUrls = [];
+        $orderByLabel = [];
+        $fileKey = "";
+
+        foreach ($orders as $order) {
+            $key = array_search($order->id, $batch_ids);
+            $printOrders[$key] = $order;
+        }
+
+        $jumpedLabels = [];
+        $newMarkedLabels = [];
+        $currentPrintOrderId = []; //本次打印的订单id
+        try {
+            foreach ($printOrders as $order) {
+                foreach ($order->boxes as $box) {
+                    if ($box->label_image_url) {
+                        //有些订单一定时间内不能重复打印 -> 逻辑先删掉
+                        if (!in_array($order->id, $currentPrintOrderId)) {
+                            $currentPrintOrderId[] = $order->id;
+                        }
+                        $labelUrls[] = $box->label_image_url;
+                        $orderByLabel[$box->label_image_url] = $order->orderId;
+                        $fileKey .= $box->label_image_url;
+                    }
+                }
+            }
+            Helper::writeLog('debug', 'PRINT_LABELS|'.json_encode($batch_ids).'|'.json_encode($jumpedLabels).'|'.json_encode($newMarkedLabels));
+
+            if (!$fileKey) {
+                $noLabelMsg = "No label's found to be printed. ";
+                if (count($jumpedLabels) > 0) {
+                    $noLabelMsg .= ' These labels is jumped because of printed before: ';
+                    foreach ($jumpedLabels as $_j) {
+                        $noLabelMsg .= '['.$_j['tracking'] . '], ';
+                    }
+                    $noLabelMsg = rtrim(rtrim($noLabelMsg), ',');
+                }
+                throw new LogicException($noLabelMsg);
+            }
+
+
+            $fileName = md5($fileKey);
+            $localFilePath = storage_path('labels') . '/' . $fileName . '.pdf';
+
+            if (!file_exists($localFilePath)) {
+                $service = new ZFilesService();
+                $response = $service->generatePDF($labelUrls, $fileName);
+                if (in_array($response['data']['return_type'],[
+                    ZFilesService::GENERATE_PDF_DOWNLOAD_ERR,
+                    ZFilesService::GENERATE_PDF_DOWNLOAD_ERR,
+                ])){
+                    throw new LogicException("生成文件失败：" . $response['data']['return_type']);
+                }
+                if (in_array($response['data']['return_type'],[
+                    ZFilesService::GENERATE_PDF_FILE_ERR,
+                    ZFilesService::GENERATE_PDF_GENERATE_ERR,
+                ])){
+                    $path = $response['data']['path'];
+                    throw new LogicException("文件错误，无法生成PDF, 失败订单：" . $orderByLabel[$path] . "，失败原因：" . $response['data']['return_type'] . "，失败文件：" . $path);
+                }
+
+                $markedUrl = $response['data']['path'];
+
+                file_put_contents($localFilePath, file_get_contents($markedUrl, false, stream_context_create([
+                    "ssl" => [
+                        "verify_peer" => false,
+                        "verify_peer_name" => false,
+                    ]
+                ])));
+            }
+        }catch (\Exception $e) {
+            foreach ($newMarkedLabels as $boxId) {
+                $printedMarkKey = $printedMarkTitle . $boxId;
+                Cache::forget($printedMarkKey);
+            }
+            throw $e;
+        }
+
+        return redirect('/labels-dir/' . basename($localFilePath));
     }
 }
