@@ -484,8 +484,10 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
         // 更新地址是否为住宅
         $address = $this->shipToAddress();
-        $address->is_residence = $is_residence ? 1 : 0;
-        $address->save();
+        if ($address && isset($address->is_residence)){ //像return_order 的 address ，因为是发往仓库，并没有 is_residence 字段，所以用 isset 判断下
+            $address->is_residence = $is_residence ? 1 : 0;
+            $address->save();
+        }
 
         $this->label_fetched = true;
         $this->save();
