@@ -482,12 +482,10 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             $this->shipping_charge = $totalCharge;
         }
 
-        // 如果是住宅地址
-        if ($is_residence == 1){
-            $address = $this->shipToAddress();
-            $address->is_residence = 1;
-            $address->save();
-        }
+        // 更新地址是否为住宅
+        $address = $this->shipToAddress();
+        $address->is_residence = $is_residence ? 1 : 0;
+        $address->save();
 
         $this->label_fetched = true;
         $this->save();
