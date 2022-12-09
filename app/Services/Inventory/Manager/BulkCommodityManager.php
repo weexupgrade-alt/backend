@@ -110,7 +110,7 @@ class BulkCommodityManager extends InventoryManager
             $bulkCommodity->barCode,
             $this->commodity->barCode,
             $this->inventoryChangeCount,
-            $this->commodity->storageContainerId(),
+            $this->commodity->storageContainerId($this->externalData['warehouse_id']),
             $this->bulkWarehouseManager->changedStorages
         );
     }

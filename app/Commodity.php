@@ -293,10 +293,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $sum;
     }
 
-    public function storageContainerId()
+    public function storageContainerId($warehouseId = '')
     {
         $containers = [];
-        $warehouses = Warehouse::all();
+        if (empty($warehouseId)){
+            $warehouses = Warehouse::all();
+        } else {
+            $warehouses = Warehouse::where('id', $warehouseId)->get();
+        }
 
         foreach ($warehouses as $warehouse) {
             $storage = $this->storageByWarehouse($warehouse->id);
