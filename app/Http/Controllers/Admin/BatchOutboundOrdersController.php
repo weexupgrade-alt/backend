@@ -304,7 +304,10 @@ where id in
         }
         $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
 
-        // todo: 在这里调打印订单，先打印订单，如果订单打印失败，不允许分拣
+        $label = $this->_bulkPrintLabels($orders);
+        if (empty($label)) {
+            throw new LogicException('无法打印订单');
+        }
 
         DB::transaction(function () use ($orders, $ids) {
             $batch = new BatchOutboundOrder();
@@ -337,33 +340,35 @@ where id in
         return $this->response();
     }
 
+
     /**
      * 大宗打印标签
      */
     public function bulkPrintLabels(Request $request)
     {
         $batch_ids = $request->input('id');
-        $printedMarkTitle = BulkOutboundOrderDeliveryBox::BULK_LABEL_PRINTED;
-        $printOrders = [];
         $orders = BulkOutboundOrder::whereIn('batch_id', $batch_ids)
             ->whereIn('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
             ->get();
 
+        $localFilePath = $this->_bulkPrintLabels($orders);
+
+        return redirect('/labels-dir/' . basename($localFilePath));
+    }
+
+    private function _bulkPrintLabels($orders){
         $labelUrls = [];
         $orderByLabel = [];
         $fileKey = "";
 
-        foreach ($orders as $order) {
-            $key = array_search($order->id, $batch_ids);
-            $printOrders[$key] = $order;
-        }
+        $printedMarkTitle = BulkOutboundOrderDeliveryBox::BULK_LABEL_PRINTED;
 
         $jumpedLabels = [];
         $newMarkedLabels = [];
         $currentPrintOrderId = []; //本次打印的订单id
         try {
-            foreach ($printOrders as $order) {
+            foreach ($orders as $order) {
                 foreach ($order->boxes as $box) {
                     if ($box->label_image_url) {
                         //有些订单一定时间内不能重复打印 -> 逻辑先删掉
@@ -376,7 +381,6 @@ where id in
                     }
                 }
             }
-            Helper::writeLog('debug', 'PRINT_LABELS|'.json_encode($batch_ids).'|'.json_encode($jumpedLabels).'|'.json_encode($newMarkedLabels));
 
             if (!$fileKey) {
                 $noLabelMsg = "No label's found to be printed. ";
@@ -427,7 +431,6 @@ where id in
             }
             throw $e;
         }
-
-        return redirect('/labels-dir/' . basename($localFilePath));
+        return $localFilePath;
     }
 }
