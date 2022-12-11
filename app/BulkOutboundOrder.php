@@ -360,7 +360,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'waiting_for_ship_confirm',
-                'from' => static::STATE_DRAFT,
+                'from' => static::STATE_SORTED,
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
                     $this->validateLable();

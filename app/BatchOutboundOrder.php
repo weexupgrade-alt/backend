@@ -91,7 +91,12 @@ class BatchOutboundOrder extends Model implements Auditable
         $orderCount = 0;
         $commodityCount = 0;
         $commodityList = [];
-        $orders = OutboundOrder::query()
+        if ($this->batchable_type == OutboundOrder::class) {
+            $query = OutboundOrder::query();
+        }else{
+            $query = BulkOutboundOrder::query();
+        }
+        $orders = $query
             ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
             ->setEagerLoads([])
             ->where('batch_id', $this->id)

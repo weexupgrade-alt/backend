@@ -346,7 +346,7 @@ where id in
      */
     public function bulkPrintLabels(Request $request)
     {
-        $batch_ids = $request->input('id');
+        $batch_ids = $request->input('ids');
         $orders = BulkOutboundOrder::whereIn('batch_id', $batch_ids)
             ->whereIn('type', BulkOutboundOrder::batchPrintStates())
             ->orderBy('created_at', 'asc')
