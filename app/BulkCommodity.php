@@ -189,6 +189,17 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     /**
+     * @param $warehouseId
+     * @return \Illuminate\Database\Eloquent\HigherOrderBuilderProxy|int|mixed
+     * alias for warehouseMountedCount
+     */
+    public function totalCountByWarehouse($warehouseId)
+    {
+        return $this->warehouseMountedCount($warehouseId);
+    }
+
+
+    /**
      * 可用库存数量： total_mounted_count - sorting_count
      */
     public function availableCount($warehouseId)
