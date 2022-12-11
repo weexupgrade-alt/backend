@@ -233,7 +233,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
-                $order->runEvent('waiting_for_ship_confirm');
+                $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
@@ -286,7 +286,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes);
-                $order->runEvent('waiting_for_ship_confirm');
+                $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
@@ -337,7 +337,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->save();
 
                 $order->createBillToThirdOrderFromData($deliveries);
-                $order->runEvent('waiting_for_ship_confirm');
+                $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
