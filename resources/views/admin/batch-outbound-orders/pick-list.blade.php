@@ -27,6 +27,8 @@ table, th, td
             <tr>
                 <th width="150">条码</th>
                 <th width="100">数量</th>
+                <th width="100">储位</th>
+                <th width="100">库存</th>
             </tr>
         <thead>
         <tbody>
@@ -34,6 +36,8 @@ table, th, td
             <tr>
                 <td>{{ $pickList['barCode'] }}</td>
                 <td>{{ $pickList['count'] }}</td>
+                <td>{{ $pickList['storageContainerId'] }}</td>
+                <td>{{ $pickList['totalCount'] }}</td>
             </tr>
         @endforeach
         </tbody>
