@@ -61,9 +61,6 @@ class SmsController
                 throw new LogicException('请求过于频繁请稍后再试');
             }
 
-            // 60s 开始计时
-            Cache::put($key, ['phone' => $phone], now()->addSeconds(60));
-
             // 当天次数是否已用完
             $todayCount = SmsCode::query()
                 ->where('phone', $phone)
@@ -115,6 +112,9 @@ class SmsController
                 'status' => 0,
                 'expire_time' => time() + 900,
             ]);
+
+            // 60s 开始计时
+            Cache::put($key, ['phone' => $phone], now()->addSeconds(60));
 
             return $this->response(['status' => 1]);
         } catch (ClientException $e) {
