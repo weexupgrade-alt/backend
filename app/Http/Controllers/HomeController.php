@@ -102,7 +102,7 @@ class HomeController extends BaseController
 
     public function warehouses()
     {
-        $warehouses = Warehouse::orderBy('code', 'asc')->get();
+        $warehouses = Warehouse::getActiveWarehouses();
         return $this->response($warehouses);
     }
 

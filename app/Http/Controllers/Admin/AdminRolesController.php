@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\AdminRole;
+use App\Warehouse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
@@ -17,6 +18,12 @@ class AdminRolesController extends BaseController
     public function show($id)
     {
         $role = AdminRole::find($id);
+        //删除掉已禁用的仓库权限
+        foreach ($role['permissions'] as $code => $item){
+            if (Warehouse::isDisableByCode($code)){
+                unset($role['permissions'][$code]);
+            }
+        }
         return $this->response($role);
     }
 
