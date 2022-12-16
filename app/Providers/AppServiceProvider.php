@@ -57,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
         URL::forceRootUrl(config('app.url'));
 
         if (!env('http')) {
-//            app('url')->forceScheme('https');
+            app('url')->forceScheme('https');
         }
 
         Validator::extend('letters', function ($attribute, $value, $parameters, $validator) {
