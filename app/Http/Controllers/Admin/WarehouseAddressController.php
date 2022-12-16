@@ -45,7 +45,7 @@ class WarehouseAddressController extends BaseController
 
         $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active']);
 
-        Warehouse::where('id', $id)->update($data);
+        Warehouse::find($id)->update($data);
 
         return $this->response(['redirect' => url('admin.warehouse-address.index')]);
     }
