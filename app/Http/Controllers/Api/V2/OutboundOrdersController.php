@@ -47,7 +47,7 @@ class OutboundOrdersController extends ApiController
     public function index(Request $request)
     {
         $warehouseId = $request->input('warehouse_id');
-        $startDate = $request->input('from', Carbon::now()->subMonths(3));
+        $startDate = $request->input('from');
         $endDate   = $request->input('to');
         $orderIds = $request->input('orderIds');
 
@@ -79,7 +79,7 @@ class OutboundOrdersController extends ApiController
             $this->baseQuery->whereIn('orderId', collect($orderIds)->filter());
         }
 
-        $data = $this->baseQuery->paginate($request->get('limit', 15));
+        $data = $this->baseQuery->simplePaginate($request->get('limit', 15));
 
         return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
     }
