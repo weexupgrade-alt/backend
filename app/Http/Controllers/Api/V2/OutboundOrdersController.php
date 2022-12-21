@@ -47,7 +47,7 @@ class OutboundOrdersController extends ApiController
     public function index(Request $request)
     {
         $warehouseId = $request->input('warehouse_id');
-        $startDate = $request->input('from');
+        $startDate = $request->input('from', Carbon::now()->subMonths(3));
         $endDate   = $request->input('to');
         $orderIds = $request->input('orderIds');
 
