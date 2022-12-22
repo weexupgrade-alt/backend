@@ -878,6 +878,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException('订单无法计算价格');
         }
 
+        if (!isset($this->priceTable['items']) or count($this->priceTable['items']) <= 0) {
+            throw new LogicException('费用信息不能为空');
+        }
+
         if ($this->state == static::STATE_CHARGING) {
             throw new LogicException('订单扣费中，无法重复扣费');
         }
@@ -910,6 +914,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
                 throw new LogicException('订单无法计算价格');
+            }
+
+            if (!isset($this->priceTable['items']) or count($this->priceTable['items']) <= 0) {
+                throw new LogicException('费用信息不能为空');
             }
 
             if (!$this->canRunEvent('deduce_success')) {
@@ -959,6 +967,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function chargeItems()
     {
+        if ('PAC_SS' == $this->shipping_channel_key && !$this->getRawOriginal('price_table')) {
+            return [];
+        }
         return $this->getChargeManager()->chargeItemsSelected();
     }
 
