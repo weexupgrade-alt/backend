@@ -7,6 +7,7 @@ use App\Exceptions\InventoryException;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\WeChatService;
+use App\ShippingChannel;
 use App\WxUser;
 use App\Helper;
 use Carbon\Carbon;
@@ -53,13 +54,6 @@ class ScanOrderController extends BaseController
             $orders = $orders->setCollection($collect);
         }
 
-        foreach ($orders as $order) {
-            // PAC_SS 渠道,未填写价格不允许执行扣费
-            if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-                throw new LogicException("订单：".$order->orderId.' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
-            }
-        }
-
         return $this->response($orders);
     }
 
@@ -79,12 +73,6 @@ class ScanOrderController extends BaseController
                 $res['fail'] += 1;
                 continue;
             }
-
-            // PAC_SS 渠道,未填写价格不允许执行扣费
-            if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-                throw new LogicException("订单：".$order->orderId.' 为 PAC_SS 渠道，未添加费用，不能扣费。');
-            }
-
             try {
                 $order->charge();
                 $res['success'] += 1;

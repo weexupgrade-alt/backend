@@ -232,6 +232,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'name' => 'check_revert',
                 'from' => static::STATE_UNCHARGED,
                 'to' => static::STATE_SORTED,
+                'after' => function () {
+                    // 扫描时间改为 null
+                    $this->scan_order_at = null;
+                    $this->save();
+                },
             ],
             [
                 'name' => 'deduce_failed',
