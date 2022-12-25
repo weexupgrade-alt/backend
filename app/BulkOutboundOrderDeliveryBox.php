@@ -183,7 +183,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
         $text = trim(implode("\n", $text), "\n");
 
-        $image = imagecreate(200, 30 * count($this->items));
+        $image = imagecreate(250, 30 * count($this->items));
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 

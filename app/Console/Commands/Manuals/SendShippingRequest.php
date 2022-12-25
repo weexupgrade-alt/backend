@@ -49,6 +49,12 @@ class SendShippingRequest extends Command
     {
         ini_set('memory_limit', '8G');
 
+        $orders = \App\OutboundOrder::where('user_id', 81911)->where('state', 'sorted')->get();
+        foreach($orders as $o) {
+            $o->delete();
+        }
+        exit();
+
         $upsextra = [
             [
                 'over_long_weight' => 120,

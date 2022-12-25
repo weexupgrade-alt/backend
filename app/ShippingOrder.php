@@ -473,13 +473,20 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      * @param $trackingNumber
      * @param $totalCharge
      */
-    public function updateLabel($labelUrl, $trackingNumber, $totalCharge = null)
+    public function updateLabel($labelUrl, $trackingNumber, $totalCharge = null, $is_residence = 0)
     {
         $this->label_image_url = $labelUrl;
         $this->tracking_no = $trackingNumber;
 
         if ($totalCharge) {
             $this->shipping_charge = $totalCharge;
+        }
+
+        // 更新地址是否为住宅
+        $address = $this->shipToAddress();
+        if ($address && isset($address->is_residence)){ //像return_order 的 address ，因为是发往仓库，并没有 is_residence 字段，所以用 isset 判断下
+            $address->is_residence = $is_residence ? 1 : 0;
+            $address->save();
         }
 
         $this->label_fetched = true;
@@ -513,8 +520,11 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
         $result = $api->getLabel();
 
+        $result_json = json_encode($result);
+        Log::info("获取Label 结果: {$result_json}");
+
         if ($result) {
-            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null);
+            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null , $result['isResidential'] ?? 0);
         }
 
         return $this;

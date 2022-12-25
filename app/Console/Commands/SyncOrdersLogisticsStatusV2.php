@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class SyncOrdersLogisticsStatusV2 extends Command
 {
-    protected $signature = 'sync:orders-logistics-status-v2 {--index_crontab=-1}';
+    protected $signature = 'sync:orders-logistics-status-v2';
 
     protected $description = '更新物流状态';
 
@@ -38,18 +38,15 @@ class SyncOrdersLogisticsStatusV2 extends Command
 
     public function handle()
     {
-        $index_crontab = $this->option('index_crontab');
-        if ($index_crontab == -1){
-            dd("指定正确的index_crontab");
-        }
+
         $channelKeys = $this->getChannelKeys();
         $today = date('Y-m-d');
         //要读取的订单，应是：channel_keys 在所属的物流公司的 channel 中； 其次是未有送达的订单
-        DB::table('outbound_orders')->where('state','finished')->whereRaw("mod(id,20) = $index_crontab")
+        DB::table('outbound_orders')->where('state','finished')
             ->whereNotNull('tracking_no')
             ->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
             $query->whereNull('delivery_info')->orWhere('delivery_info',"<>","送达");
-        })->chunkById(1000,function ($orders) use ($today, $channelKeys) {
+        })->chunkById(300,function ($orders) use ($today, $channelKeys) {
             foreach ($orders as $order){
                 $diff_time = 0;
                 try {
