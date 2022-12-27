@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Helper;
+use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 use DB;
 use Auth;
 use Excel;
@@ -55,6 +57,7 @@ trait WarehouseEntriesController
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('warehouse_id', $warehouseId)
@@ -86,12 +89,18 @@ trait WarehouseEntriesController
         if (isset($entryId)) {
             $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
         }
-
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $resourcesQuery->whereBetween('created_at', [$from, $to]);
+        }
         return $resourcesQuery;
     }
 
     public function index(Request $request)
     {
+        $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
         $resourcesQuery = $this->dealCommonQueries($request)->with('items');
 
@@ -104,6 +113,11 @@ trait WarehouseEntriesController
             $resources = $resourcesQuery->orderBy('id', 'desc')->shipping()->paginate(request('perPage', 20));
         } else {
             $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
+        }
+
+        if ($exportExcel) {
+            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            return (new OutboundOrderWriter($resourcesQuery->limit(8000)->get(), $exportName))->download();
         }
 
         $draftCountQuery = clone $countQuery;
