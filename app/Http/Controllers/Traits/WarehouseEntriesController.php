@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Helper;
-use App\Services\ExcelWriter\OutboundOrderWriter;
+use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use DB;
@@ -117,7 +117,7 @@ trait WarehouseEntriesController
 
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
-            return (new OutboundOrderWriter($resourcesQuery->limit(8000)->get(), $exportName))->download();
+            return (new WarehouseEntryWriter($resourcesQuery->limit(8000)->get(), $exportName))->download();
         }
 
         $draftCountQuery = clone $countQuery;

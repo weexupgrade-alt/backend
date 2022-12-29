@@ -6,7 +6,7 @@ use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
-use App\Services\ExcelWriter\OutboundOrderWriter;
+use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehouseEntry;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -95,7 +95,7 @@ trait AdminWarehouseEntriesController
 
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
-            return (new OutboundOrderWriter($resourcesQuery->limit(8000)->get(), $exportName))->download();
+            return (new WarehouseEntryWriter($resourcesQuery->limit(8000)->get(), $exportName))->download();
         }
 
         if ($state == 'deleted') {

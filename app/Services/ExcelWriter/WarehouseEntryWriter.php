@@ -34,10 +34,10 @@ class WarehouseEntryWriter extends DefaultWriter
 
             $row = [
                 $item->entryId,
-                $item->entry_type,
-                $item->state,
-                $item->is_transport,
-                $item->is_official_shipper,
+                $this->get_human_type($item->entry_type),
+                $this->get_human_state($item->state),
+                $item->is_transport ? '是' : '否',
+                $item->is_official_shipper ? '是' : '否',
                 $item->total_items_count,
                 $item->total_items_real_count,
                 $item->trackingNumber,
@@ -52,4 +52,35 @@ class WarehouseEntryWriter extends DefaultWriter
 
         return $res;
     }
+
+    protected function get_human_state($state){
+        switch ($state){
+            case 'draft':
+                return '草稿';
+            case 'confirmed':
+                return '已提交';
+            case 'shipping':
+                return '在途';
+            case 'reserved':
+                return '已预约';
+            case 'on_shelves':
+                return '已上架';
+            default:
+                return $state;
+        }
+    }
+
+    protected function get_human_type($entry_type){
+        switch ($entry_type){
+            case 'full':
+                return '整柜';
+            case 'express':
+                return '快递';
+            case 'partly':
+                return '散卡';
+            default:
+                return $entry_type;
+        }
+    }
+
 }
