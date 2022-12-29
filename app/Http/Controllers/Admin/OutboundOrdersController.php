@@ -343,7 +343,7 @@ class OutboundOrdersController extends BaseController
             return $this->response([], $e->getMessage(), 400);
         }
 
-        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no);
+        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no,$order->warehouse_id);
         return $this->response();
     }
 

@@ -311,7 +311,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'after' => function () {
                     $this->saveStateTable();
-                    MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId());
+                    MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(),$this->warehouse_id);
                 }
             ],
             [
@@ -359,7 +359,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'after' => function () {
                     $this->saveStateTable();
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $this->user->balance);
+                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $this->user->balance, $this->warehouse_id);
                 }
             ],
             [
@@ -1879,7 +1879,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         // 推荐奖励
         $this->user->sendRecommendRewardIfNeeded();
-        MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId());
+        MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(),$this->warehouse_id);
 
         Helper::WriteLog('charging_queue', '[runCharge] End OrderId: ' . $this->orderId);
     }
@@ -2036,7 +2036,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $delivery->checkShip();
                 if ($delivery->isCustomChannel()) {
                     $orderAmount = $this->price_table['sum'];
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $this->user->balance);
+                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $this->user->balance, $this->warehouse_id);
                 }
             } catch (LogicException $exception) {
                 throw new LogicException('发货信息' . ($index + 1) . $exception->getMessage());
