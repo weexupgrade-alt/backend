@@ -29,7 +29,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
-    public $cacheFor = 0;
+    public $cacheFor = 3600;
     protected static $flushCacheOnUpdate = true;
 
     use \OwenIt\Auditing\Auditable;
