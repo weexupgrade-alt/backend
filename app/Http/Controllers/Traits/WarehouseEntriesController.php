@@ -107,18 +107,19 @@ trait WarehouseEntriesController
         $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
         } elseif ($state == 'user_shipping') {
             // 用户看到的 在途状态
-            $resources = $resourcesQuery->orderBy('id', 'desc')->shipping()->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->shipping();
         } else {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
         }
 
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
             return (new WarehouseEntryWriter($resourcesQuery->limit(8000)->get(), $exportName))->download();
         }
+        $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         $draftCountQuery = clone $countQuery;
         $draftCount = $draftCountQuery->where('state', WarehouseEntry::STATE_DRAFT)->count();

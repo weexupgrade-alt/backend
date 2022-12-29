@@ -93,18 +93,20 @@ trait AdminWarehouseEntriesController
         $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request);
 
-        if ($exportExcel) {
-            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
-            return (new WarehouseEntryWriter($resourcesQuery->limit(8000)->get(), $exportName))->download();
-        }
 
         if ($state == 'deleted') {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
         } elseif ($state) {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
         } else {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
         }
+        if ($exportExcel) {
+            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            return (new WarehouseEntryWriter($resourcesQuery->orderByDesc('id')->limit(8000)->get(), $exportName))->download();
+        }
+
+        $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         foreach ($resources as $info) {
             $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
