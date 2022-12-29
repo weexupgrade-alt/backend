@@ -43,7 +43,6 @@ class WarehouseEntryWriter extends DefaultWriter
                 $item->trackingNumber,
                 $item->remark,
                 $item->created_at,
-                $item->created_at,
                 $item->put_on_at,
                 $item->sender
             ];
