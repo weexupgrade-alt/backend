@@ -23,6 +23,7 @@ trait MessagesController
         $filterBarcode = $request->input('filter_barcode');
         $filterUserId = $request->input('filter_userid');
         $filterPosition = $request->input('filter_position');
+        $warehouseId = $request->input('warehouseId');
 
         $jsonFilterFields = [];
         $perPage = $request->input('perPage', 25);
@@ -49,11 +50,13 @@ trait MessagesController
                 $namespace,
                 $page,
                 $perPage,
-                $jsonFilterFields
+                $jsonFilterFields,
+                $warehouseId
             );
         } else {
             $messages = app('message_server')->getMergedMessage(
                 $this->currentUserIdentification(),
+                $warehouseId,
                 $namespace,
                 $page,
                 $perPage
