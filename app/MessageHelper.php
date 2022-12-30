@@ -338,7 +338,7 @@ class MessageHelper
     public static function sendMessageToAdmin($template, $params, $warehouseId = 0)
     {
         if (App::environment('local') or App::environment("testing")) {
-            return;
+            // return;
         }
         static::sendMessage($template, static::adminIds(), $params, $warehouseId);
     }
@@ -346,7 +346,7 @@ class MessageHelper
     public static function sendMessage($template, $userId, $params, $warehouseId = 0)
     {
         if (App::environment('local')) {
-            return;
+            // return;
         }
         \App\Jobs\SendMessage::dispatch($template, $userId, $params, $warehouseId)->onQueue('message');
     }
@@ -375,7 +375,7 @@ class MessageHelper
     public static function adminIds()
     {
         $role = AdminRole::query()->where('name', '超级管理')->first();
-        $userIds = AdminUser::query()->where('role_id', $role->id)->get()->map(function ($user) {
+        $userIds = AdminUser::query()->where('role_id', $role->id)->groupBy('id')->select('id')->get()->map(function ($user) {
             return $user->messageIdentification();
         })->values()->toArray();
 
