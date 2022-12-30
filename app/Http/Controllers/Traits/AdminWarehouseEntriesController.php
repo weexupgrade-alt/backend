@@ -103,7 +103,9 @@ trait AdminWarehouseEntriesController
         }
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
-            return (new WarehouseEntryWriter($resourcesQuery->orderByDesc('id')->limit(8000)->get(), $exportName))->download();
+            $entries = $resourcesQuery->limit(8000)->get();
+            $entries = $this->getResourceModelName() == WarehouseEntry::class ? WarehouseEntry::getFirstPutOnTimeBatch($entries) : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            return (new WarehouseEntryWriter($entries, $exportName))->download();
         }
 
         $resources = $resourcesQuery->paginate(request('perPage', 20));
