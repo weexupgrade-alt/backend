@@ -98,7 +98,7 @@ class WarehouseManager
         }
         // 库存低于产品最低库存数
         if ($remainAvailableCount < $commodity->lower_than || $remainCount < $commodity->lower_than) {
-            MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than);
+            MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
         }
 
         $remainNeedCount = $needCount;
