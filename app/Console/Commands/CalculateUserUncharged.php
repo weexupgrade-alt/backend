@@ -49,16 +49,6 @@ class CalculateUserUncharged extends Command
     public function __construct()
     {
         parent::__construct();
-        // 初始化user_group
-        $user_ids = \App\User::whereNotIn('state', ['disabled'])->get()->pluck('id');
-        foreach ($user_ids as $userId) {
-            if (!isset($this->user_group[$userId])) {
-                $this->user_group[$userId] = [
-                    static::TYPE_OUTBOUND => 0,
-                    static::TYPE_BULK_OUTBOUND => 0,
-                ];
-            }
-        }
     }
 
     /**
@@ -72,6 +62,17 @@ class CalculateUserUncharged extends Command
         $notify = false;
         $error_txt = '--------------- Outbound Order ---------------';
         $error_txt .= PHP_EOL;
+
+        // 初始化user_group
+        $user_ids = \App\User::whereNotIn('state', ['disabled'])->get()->pluck('id');
+        foreach ($user_ids as $userId) {
+            if (!isset($this->user_group[$userId])) {
+                $this->user_group[$userId] = [
+                    static::TYPE_OUTBOUND => 0,
+                    static::TYPE_BULK_OUTBOUND => 0,
+                ];
+            }
+        }
 
         // 小包订单
         $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)->get();
