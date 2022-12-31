@@ -30,6 +30,7 @@ class UserPanelService
     const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
     const NAME_CHANGE_BARCODE = "change_barcode";
     const NAME_PICKUP_SELF = "pickup_self";
+    const NAME_LIVE_UNLOADING = "live_unloading";
 
     const MODE_DEFAULT = "default";
     const MODE_BY_MONTH = "by_month";
