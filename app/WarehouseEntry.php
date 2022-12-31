@@ -241,6 +241,24 @@ class WarehouseEntry extends AppModel implements Auditable
         }
     }
 
+    /**
+     * @param $entries
+     * @return $entries
+     * 批量获取首次上架时间
+     */
+    public static function getFirstPutOnTimeBatch($entries){
+        $entries_ids = $entries->pluck('id')->toArray();
+
+        $batch = WarehousesStorageCommodity::whereIn('source_id', $entries_ids)->where('source', 'warehouse-entry')
+            ->orderBy('put_on_at')->get()->groupBy('source_id')->toArray();
+        foreach ($entries as $entry) {
+            if (isset($batch[$entry->id])) {
+                $entry->put_on_at = $batch[$entry->id][0]['put_on_at'];
+            }
+        }
+        return $entries;
+    }
+
     protected function getBackendTaskMark($reload = false)
     {
         if (!isset($this->backendTaskMarkLoaded) || $reload) {

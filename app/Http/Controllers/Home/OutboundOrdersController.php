@@ -461,7 +461,10 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
             }
 
-            $order->runEvent('confirm');
+            //改为异步后台执行
+            $serviceClass = BTaskOutboundOrdersConfirm::class;
+            $this->_spreadBatchConfirm($request, $serviceClass, [$id]);
+            // $order->runEvent('confirm');
 
             return $this->response();
         } catch (LogicException $e) {
