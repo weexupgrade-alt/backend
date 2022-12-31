@@ -112,6 +112,43 @@ class BulkScanOrderController extends BaseController
      */
     public function charge($id)
     {
+        $this->doCharge($id);
+
+        return $this->response([], '添加待扣费队列成功');
+    }
+
+    public function batchCharge(Request $request)
+    {
+        $ids = $request->json('ids');
+
+        if (!$ids or !is_array($ids)) {
+            throw new LogicException('ids 参数格式不正确');
+        }
+
+        $res = [
+            'success' => 0,
+            'fail' => 0
+        ];
+
+        foreach ($ids as $id) {
+            $order = BulkOutboundOrder::find($id);
+            if (empty($order)) { //扫描页面可能提交两个数据源的订单，如果找不到，跳过
+                $res['fail'] += 1;
+                continue;
+            }
+            try {
+                $this->doCharge($id);
+                $res['success'] += 1;
+            } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
+                $res['fail'] += 1;
+            }
+        }
+
+        return $this->response($res);
+    }
+
+    public function doCharge($id)
+    {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
 
         $order = BulkOutboundOrder::findOrFail($id);
@@ -134,8 +171,6 @@ class BulkScanOrderController extends BaseController
 
             throw new UserStatementException($e->getMessage());
         }
-
-        $message = '添加待扣费队列成功';
 
         try {
             $wxUser = WxUser::where('user_id', $order->user_id)->first();
@@ -172,7 +207,5 @@ class BulkScanOrderController extends BaseController
         } catch (\Exception $exception) {
             Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
         }
-
-        return $this->response([], $message);
     }
 }
