@@ -242,7 +242,7 @@ where id in
             } else {;
                 $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
                 $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
-                $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id;
+                $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;
                 $pickLists[$orderItem->commodity_id]['totalCount'] = $orderItem->commodity->totalCountByWarehouse($orderItem->orderable->warehouse_id);
             }
         }
