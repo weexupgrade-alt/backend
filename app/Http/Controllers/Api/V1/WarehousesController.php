@@ -14,7 +14,7 @@ class WarehousesController extends ApiController
      */
     public function index()
     {
-        $warehouses = Warehouse::select(['id', 'country', 'code'])->get();
+        $warehouses = Warehouse::getActiveWarehouses();
         return response()->json($warehouses);
     }
 }
