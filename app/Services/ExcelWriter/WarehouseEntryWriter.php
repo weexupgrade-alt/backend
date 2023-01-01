@@ -18,10 +18,10 @@ class WarehouseEntryWriter extends DefaultWriter
             '计划数量',
             '实到数量',
             '运单号/柜号',
-            '备注',
             '创建时间',
             '首次上架时间',
-            '发件人',
+            '备注',
+//            '发件人',
         ];
     }
 
@@ -41,10 +41,10 @@ class WarehouseEntryWriter extends DefaultWriter
                 $item->total_items_count,
                 $item->total_items_real_count,
                 $item->trackingNumber,
-                $item->remark,
                 $item->created_at,
                 $item->put_on_at,
-                $item->sender
+                $item->remark,
+//                $item->sender
             ];
             $res[] = $row;
         }
