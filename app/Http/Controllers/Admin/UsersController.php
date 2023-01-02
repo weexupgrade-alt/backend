@@ -57,6 +57,10 @@ class UsersController extends BaseController
                 }
                 if ($current['status'] == 'limited') {
                     $value->state = 'limited';
+                    // 2023-01-02 余额非负时，显示状态为正常
+                    if ($current['balance'] >= 0) {
+                        $value->state = 'active';
+                    }
                 }
             }
             return $value;
