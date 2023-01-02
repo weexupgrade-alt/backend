@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Helper;
+use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 use DB;
 use Auth;
 use Excel;
@@ -55,6 +57,7 @@ trait WarehouseEntriesController
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('warehouse_id', $warehouseId)
@@ -86,25 +89,39 @@ trait WarehouseEntriesController
         if (isset($entryId)) {
             $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
         }
-
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $resourcesQuery->whereBetween('created_at', [$from, $to]);
+        }
         return $resourcesQuery;
     }
 
     public function index(Request $request)
     {
+        $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
         $resourcesQuery = $this->dealCommonQueries($request)->with('items');
 
         $countQuery = clone $resourcesQuery;
 
         if ($state == 'deleted') {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
         } elseif ($state == 'user_shipping') {
             // 用户看到的 在途状态
-            $resources = $resourcesQuery->orderBy('id', 'desc')->shipping()->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->shipping();
         } else {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
         }
+
+        if ($exportExcel) {
+            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            $entries = $resourcesQuery->limit(8000)->get();
+            $entries = $this->getResourceModelName() == WarehouseEntry::class ? WarehouseEntry::getFirstPutOnTimeBatch($entries) : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            return (new WarehouseEntryWriter($entries, $exportName))->download();
+        }
+        $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         $draftCountQuery = clone $countQuery;
         $draftCount = $draftCountQuery->where('state', WarehouseEntry::STATE_DRAFT)->count();

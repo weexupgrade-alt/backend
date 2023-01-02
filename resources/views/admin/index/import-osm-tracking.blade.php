@@ -4,7 +4,7 @@
     @component('components.content-page', ['title' => 'OSM数据导入'])
         <div class="nav-tabs-custom" style="margin-top: 10px">
             <div class="tab-content clearfix">
-                <?php $warehouses = App\Warehouse::all(); ?>
+                <?php $warehouses = App\Warehouse::getActiveWarehouses(); ?>
 
                 <div class="tab-pane active" id="createCommodities">
                     <div class="row">
@@ -20,7 +20,7 @@
                             </import-task-creator>
                         </div>
                     </div>
-                    
+
                 </div>
             </div>
         </div>
