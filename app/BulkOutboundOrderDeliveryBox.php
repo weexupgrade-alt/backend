@@ -149,7 +149,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $delivery = $this->current_delivery ?? $this->delivery;
 
         if (!$order) {
-            $order = BulkOutboundOrder::find($this->delivery->order_id);
+            $order = BulkOutboundOrder::withTrashed()->find($this->delivery->order_id);
         }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
