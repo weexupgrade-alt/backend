@@ -356,7 +356,7 @@ return [
             ],
             [
                 'name' => '打印拣货批次Label',
-                'values' => ['admin.batch-outbound-orders.print-labels'],
+                'values' => ['admin.batch-outbound-orders.print-labels', 'admin.batch-outbound-orders.print-pick-list'],
             ],
             [
                 'name' => '拣货批次详情',
@@ -660,7 +660,8 @@ return [
                 'values' => [
                     'admin.bulk-scan-order.search',
                     'admin.bulk-scan-order.charge',
-                    'admin.bulk-outbound-orders.charge'
+                    'admin.bulk-outbound-orders.charge',
+                    'admin.bulk-scan-order.batch-charge'
                 ],
             ],
             [
