@@ -124,7 +124,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     use HasSnowflakePrimary;
     use ImagesToPdf;
 
-    public $cacheFor = 3600;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     use \OwenIt\Auditing\Auditable;
