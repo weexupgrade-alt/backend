@@ -30,8 +30,7 @@ class BulkScanOrderController extends BaseController
 
         $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
             ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-            ->where(function ($query) use ($query1, $query2)
-            {
+            ->where(function ($query) use ($query1, $query2) {
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);
             })
@@ -79,7 +78,7 @@ class BulkScanOrderController extends BaseController
         $newItems = [];
         $boxes = $order->boxes;
         if ($order->scanTypeButIgnore($boxes)) { //历史订单：如果一个订单有多个box，其中有tracking不相同的box。
-            return $this->response([], '订单：' . $order->orderId .' 里的箱子包含有两种以上的tracking，请到大宗订单列表中操作发货。', 422);
+            return $this->response([], '订单：' . $order->orderId . ' 里的箱子包含有两种以上的tracking，请到大宗订单列表中操作发货。', 422);
         }
         foreach ($boxes as $_box) {
             foreach ($_box->items as $item) {
@@ -147,6 +146,32 @@ class BulkScanOrderController extends BaseController
         return $this->response($res);
     }
 
+    public function update($id, Request $request)
+    {
+        $order = BulkOutboundOrder::findOrFail($id);
+
+        if (!$order) {
+            throw new LogicException("Order not found.");
+        }
+
+        if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
+            throw new LogicException('该订单类型不能通过扫描来发货。');
+        }
+
+        Helper::WriteLog('debug', "Bulk: go charge after scan:" . $order->id);
+
+        \DB::transaction(function () use (&$order) {
+            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->save();
+
+            if ($order->canRunEvent('check_finish')) {
+                $order->runEvent('check_finish');
+            }
+        });
+
+        return $this->response($order);
+    }
+
     public function doCharge($id)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
@@ -155,9 +180,6 @@ class BulkScanOrderController extends BaseController
         if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
             throw new LogicException('该订单类型不能通过扫描来发货。');
         }
-        Helper::WriteLog('debug', "Bulk: go charge after scan:" . $order->id);
-        $order->scan_order_at  = \Carbon\Carbon::now();
-        $order->save();
 
         try {
             $order->charge();
