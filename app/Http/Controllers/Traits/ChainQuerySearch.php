@@ -28,7 +28,7 @@ trait ChainQuerySearch
 
                 if ($op == 'equals' && isset($v)) {
                     if ($k == 'state' && $v == 'deleted'){
-                        $query->onlyTrashed();
+                        continue; //如果是查询删除的数据，不在 trait 来处理，因为可能影响到其他 model，在各自的 model 中处理
                     }else{
                         $query->where($k, $v);
                     }

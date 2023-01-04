@@ -37,6 +37,7 @@ class BulkOutboundOrdersController extends BaseController
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $SKU            = $request->input('SKU');
+        $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
@@ -47,6 +48,14 @@ class BulkOutboundOrdersController extends BaseController
 
         if ($isQueryWarehouse) {
             $query->where('warehouse_id', $warehouseId);
+        }
+
+        if ($state){
+            if ($state == 'deleted') {
+                $query->onlyTrashed();
+            }
+        }else{
+            $query->withTrashed();
         }
 
         if ($SKU) {
@@ -76,8 +85,8 @@ class BulkOutboundOrdersController extends BaseController
         $search         = $request->all();
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
-        $isPrinted            = $request->input('is_printed', null);
-        $customChannel            = $request->input('custom_channel', null);
+        $isPrinted      = $request->input('is_printed', null);
+        $customChannel  = $request->input('custom_channel', null);
 
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {

@@ -29,7 +29,7 @@ class OutboundOrdersController extends BaseController
 
     protected function orderQuery()
     {
-        return BulkOutboundOrder::query()->withTrashed()->where('user_id', \Auth::user()->id);
+        return BulkOutboundOrder::query()->where('user_id', \Auth::user()->id);
     }
 
     protected function findOrder($id): BulkOutboundOrder
@@ -41,6 +41,7 @@ class OutboundOrdersController extends BaseController
     {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
@@ -48,6 +49,14 @@ class OutboundOrdersController extends BaseController
         ];
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
             ->where('is_mws', false);
+
+        if ($state){
+            if ($state == 'deleted') {
+                $query->onlyTrashed();
+            }
+        }else{
+            $query->withTrashed();
+        }
 
         if ($isQueryWarehouse) {
             $query->where('warehouse_id', $warehouseId);
@@ -220,7 +229,7 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->orderQuery()->find($id);
+        $order = $this->orderQuery()->withTrashed()->find($id);
 
         $order->load([
                          'deliveries.items.storageItems.box.container',
