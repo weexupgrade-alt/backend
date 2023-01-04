@@ -119,7 +119,8 @@ class BulkOutboundOrdersController extends BaseController
             $orders = $query->get();
             return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
         } else {
-            $orders = $query->orderByRaw("
+            $orders = $query->orderBy('deleted_at', 'desc')
+                ->orderByRaw("
              CASE state
                 WHEN 'waiting_for_sub_box' THEN 1
                 WHEN 'waiting_for_tracking' THEN 2
