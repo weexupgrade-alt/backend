@@ -701,6 +701,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if ($backendTaskMark['action'] === 'delete') {
             return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
+        if($this->deleted_at){
+            return ['view'];
+        }
         $actions = ['view', 'edit-mark'];
 
         if ($this->state == static::STATE_DRAFT) {
@@ -734,8 +737,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if ($backendTaskMark['action'] === 'delete') {
             return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
+        if($this->deleted_at){
+            return ['view'];
+        }
         $actions = ['view'];
-
         if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
             $actions[] = 'sub-box';
         }
