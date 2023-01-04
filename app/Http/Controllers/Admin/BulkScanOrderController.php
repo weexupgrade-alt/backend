@@ -172,6 +172,18 @@ class BulkScanOrderController extends BaseController
         return $this->response($order);
     }
 
+    public function revert($id, Request $request)
+    {
+        $order = BulkOutboundOrder::find($id);
+        if (!$order->canRunEvent('check_revert')) {
+            throw new LogicException('订单不是未扣费状态');
+        }
+
+        $order->runEvent('check_revert');
+
+        return $this->response();
+    }
+
     public function doCharge($id)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
