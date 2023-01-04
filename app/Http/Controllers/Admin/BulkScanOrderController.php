@@ -158,7 +158,7 @@ class BulkScanOrderController extends BaseController
             throw new LogicException('该订单类型不能通过扫描来发货。');
         }
 
-        Helper::WriteLog('debug', "Bulk: go charge after scan:" . $order->id);
+        Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);
 
         \DB::transaction(function () use (&$order) {
             $order->scan_order_at  = \Carbon\Carbon::now();
