@@ -29,7 +29,7 @@ class OutboundOrdersController extends BaseController
 
     protected function orderQuery()
     {
-        return BulkOutboundOrder::query()->where('user_id', \Auth::user()->id);
+        return BulkOutboundOrder::query()->withTrashed()->where('user_id', \Auth::user()->id);
     }
 
     protected function findOrder($id): BulkOutboundOrder
