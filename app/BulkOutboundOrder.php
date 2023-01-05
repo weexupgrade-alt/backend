@@ -1078,13 +1078,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     if (Helper::isAPIV2ConvertImageToPDFERP($this->erp_name)) {
                         $extension = Helper::getBase64Extension($boxData['label_image_base64']);
                         if (!in_array($extension, ['png', 'jpg'])) {
-                            throw new Exception("不支持的label格式:" . $extension);
+                            throw new LogicException("不支持的label格式:" . $extension);
                         }
                         $pdfPath = $this->base64ToPdf($boxData['label_image_base64']);
                         $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
                         $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
                         Helper::writeLog('debug', $boxData['label_image_url']);
                     }
+                } catch (LogicException $e) {
+                    \App\Services\Notify\Feishu::sendNotifyText("forbiden " . str_limit("orderId:{$this->orderId}--".$e->getMessage(), 3000));
+                    throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     \Log::info("图片转PDF失败:$key", [$e->getMessage()]);
                     \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--".$e->getMessage(), 3000));
