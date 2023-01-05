@@ -61,6 +61,7 @@ use App\Console\Commands\CalculateUserUncharged;
 use App\Console\Commands\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\ConfirmBulkOutboundOrder;
 use App\Console\Commands\Manuals\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
+use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\User\SendVerifyEmail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -126,6 +127,7 @@ class Kernel extends ConsoleKernel
         Commands\Inventory\UpdateOldSortingCount::class,
         Commands\Inventory\AccountingOldWaitForSort::class,
         Commands\Inventory\CompletOldCommodityWarehouses::class,
+        ReLockStockOutboundOrder::class,
 
         // 用户相关
         SendVerifyEmail::class,
