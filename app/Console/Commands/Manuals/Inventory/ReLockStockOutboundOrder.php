@@ -62,11 +62,13 @@ class ReLockStockOutboundOrder extends Command
             if (OutboundOrder::STATE_WAITING_FOR_SORT != $order->state) {
                 $this->warn('订单：'.$orderid.'-状态为-'.$order->state.'-不支持锁库');
                 Helper::writeLog('relock_stock_outbound_order', '订单：'.$orderid.'-状态为-'.$order->state.'-不支持锁库');
+                return;
             }
 
             if ($order->stock_sufficiency) {
                 $this->warn('订单：'.$orderid.'-不缺货-不支持锁库');
                 Helper::writeLog('relock_stock_outbound_order', '订单：'.$orderid.'-不缺货-不支持锁库');
+                return;
             }
 
             $lockedResult = $order->tryLockStockSufficiency();
