@@ -1095,7 +1095,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                         Helper::writeLog('debug', $boxData['label_image_url']);
                     }
                 } catch (LogicException $e) {
-                    \App\Services\Notify\Feishu::sendNotifyText("forbiden " . str_limit("orderId:{$this->orderId}--".$e->getMessage(), 3000));
+                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000));
                     throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     \Log::info("图片转PDF失败:$key", [$e->getMessage()]);
