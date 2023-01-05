@@ -661,7 +661,9 @@ return [
                     'admin.bulk-scan-order.search',
                     'admin.bulk-scan-order.charge',
                     'admin.bulk-outbound-orders.charge',
-                    'admin.bulk-scan-order.batch-charge'
+                    'admin.bulk-scan-order.batch-charge',
+                    'admin.bulk-scan-order.update',
+                    'admin.bulk-scan-order.revert'
                 ],
             ],
             [
