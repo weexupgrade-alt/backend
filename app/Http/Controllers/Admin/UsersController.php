@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Helper;
 use App\AdminUser;
 use App\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Auth;
 use App\Exceptions\LogicException;
@@ -20,6 +21,7 @@ class UsersController extends BaseController
         $userId = $request->input('userId');
         $phone = $request->input('phone');
         $state = $request->input('state');
+        $queryDateRange = $request->input('queryDateRange');
         $usersQuery = User::orderBy('id', 'desc');
 
         if ($username) {
@@ -38,6 +40,14 @@ class UsersController extends BaseController
         if ($state) {
             $usersQuery = $usersQuery->where('state', $state);
         }
+
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $usersQuery->whereBetween('created_at', [$from, $to]);
+        }
+
 
         $users = $usersQuery->paginate(request('perPage', 20));
 
