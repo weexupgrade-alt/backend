@@ -371,6 +371,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 },
             ],
             [
+                'name' => 'check_revert',
+                'from' => static::STATE_UNCHARGED,
+                'to' => static::STATE_WAITING_FOR_SHIP,
+                'after' => function () {
+                    $this->scan_order_at = null;
+                    $this->save();
+                },
+            ],
+            [
                 'name' => 'deduce_failed',
                 'from' => static::STATE_WAITING_FOR_SHIP,
                 'to' => static::STATE_UNCHARGED,

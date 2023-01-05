@@ -334,7 +334,7 @@ class UserPanelService
 
             $invoices[] = [
                 "name" => $this->toName($detail->name),
-                "plan_amount" => $detail->plan_amount,
+                "plan_amount" => round($detail->plan_amount, 2),
                 "charged_at" => Carbon::now("UTC"),
                 "identifier_type" => $detail->chargeable_type,
                 "identifier" => (string)$detail->chargeable_id,
