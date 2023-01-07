@@ -36,6 +36,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
         $res = [];
 
         foreach ($this->data as &$item) {
+            if ($item->deleted_at) continue;
             $item->makeCachedTrackings();
 
             $res[] = [
