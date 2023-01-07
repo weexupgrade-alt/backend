@@ -157,6 +157,7 @@ class UsersController extends BaseController
         $user->can_use_direct_order = $request->input('can_use_direct_order', false) ?? false;
         $user->can_use_return_plan = $request->input('can_use_return_plan', false) ?? false;
         $user->can_use_check_repair = $request->input('can_use_check_repair', false) ?? false;
+        $user->can_use_truck_service = $request->input('can_use_truck_service', false) ?? false;
         $user->can_claim = $request->input('can_claim', false) ?? false;
         $user->shipping_insurance = $request->input('shipping_insurance', false) ?? false;
         $user->support_tickets = $request->input('support_tickets', false) ?? false;
