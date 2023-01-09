@@ -69,9 +69,9 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             $this->length   = 0;
 
             foreach ($this->box->items as $item) {
+                $this->length   += $item->commodity->length;
+                $this->width    += $item->commodity->width;
                 $this->height   += $item->count * $item->commodity->height;
-                $this->width    += $item->count * $item->commodity->width;
-                $this->length   += $item->count * $item->commodity->length;
             }
 
             $this->height   = new DimensionWithUnit($this->height, 'cm');
