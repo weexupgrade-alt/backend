@@ -832,7 +832,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     // 完成扫描
-    public function checkFinish()
+    public function checkFinish(bool $isValidateShippintChannel = true)
     {
         $channel = ShippingChannel::get(
             $this->shipping_channel_key,
@@ -859,12 +859,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             );
         }
 
-        // 试试小包渠道是否符合要求
-        $errors = $this->validateShippingChannel(false);
+        // 是否验证渠道，默认验证
+        if ($isValidateShippintChannel) {
+            // 试试小包渠道是否符合要求
+            $errors = $this->validateShippingChannel(false);
 
-        // 小包渠道不符合要求，转回大包
-        if ($errors) {
-            $this->shipping_channel_key = $channel->transform2PlusPackage();
+            // 小包渠道不符合要求，转回大包
+            if ($errors) {
+                $this->shipping_channel_key = $channel->transform2PlusPackage();
+            }
         }
 
         $this->save();
