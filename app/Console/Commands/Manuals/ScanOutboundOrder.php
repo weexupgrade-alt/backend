@@ -98,12 +98,14 @@ class ScanOutboundOrder extends Command
                 }
 
                 $order->validateOrderItems();
-                $order->validateShippingChannel(true, [
-                    'width' => $width,
-                    'length' => $length,
-                    'height' => $height,
-                    'weight' => $weight,
-                ]);
+                if ($isValidateShippingChannel) {
+                    $order->validateShippingChannel(true, [
+                        'width' => $width,
+                        'length' => $length,
+                        'height' => $height,
+                        'weight' => $weight,
+                    ]);
+                }
 
                 if ($materialId == 0 && $order->is_package) {
                     $this->error('请选择包材');
@@ -140,6 +142,8 @@ class ScanOutboundOrder extends Command
 
                 $order->changeState(Outboundorder::STATE_UNCHARGED);
                 $order->checkFinish($isValidateShippingChannel);
+
+                return true;
 
             });
 
