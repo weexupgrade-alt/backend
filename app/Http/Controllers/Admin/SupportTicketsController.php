@@ -138,6 +138,10 @@ class SupportTicketsController extends BaseController
         $ticket = SupportTicket::find($id);
 
         if ($request->isMethod('post')) {
+            if ($ticket->status == SupportTicket::TICKET_CLOSED) {
+                return $this->response([], '工单已关闭，无法赔付', 422);
+            }
+
             $user = User::find($ticket->user_id);
             $amount = $request->get('money');
             $remark = "工单：" . $ticket->ticket_id . ", ";
