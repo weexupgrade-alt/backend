@@ -25,25 +25,27 @@ return [
                 $calcLength = $length + ($width + $height) * 2;
 
                 $overlength = $calcLength > 330 && $calcLength <= 419;
-                $overlength2 = $calcLength > 267 && $calcLength <= 330;
+                $overlength2 = $calcLength >= 266 && $calcLength <= 330;
+                // 90lb = 40500g
                 $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
+                // 50lb = 22500g
                 $overWeight = $calcWeight > 50;
 
-                // 超长超重附加费；虽然和重量没关系，但就叫这个名字；
+                // 超大件附加费；
                 if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = 160;
+                    $priceList[] = 100;
                 }
 
                 // 超长附加费
-                if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = 17.5;
+                if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
+                    $priceList[] = 16.5;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = 22.5;
+                    $priceList[] = 20;
                 }
 
                 $price = max($priceList);
@@ -68,7 +70,7 @@ return [
                 return $price;
             },
             // 自有FedEx渠道，支持签名费
-            'sigconPrice' => 5.5,
+            'sigconPrice' => 6,
             'requiredMeta' => ['service'],
             'switch' => [
                 [
@@ -102,8 +104,9 @@ return [
         'use_remote_zone' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
-            'zonea' => 4.5,
-            'zoneb' => 5.5,
+            'zonea' => 6.5,
+            'zoneb' => 8.5,
+            'mountainous' => 16,
         ],
         'price_table' => 'fedex_ground',
         'price_table_weight_unit' => 'g',

@@ -30,7 +30,7 @@ return [
                 // 50lb = 22500g
                 $overWeight = $calcWeight > 50;
 
-                // 超大件附加费；虽然和重量没关系，但就叫这个名字；
+                // 超大件附加费；
                 if ($overlength || $lengthArr[0] > 243) {
                     $priceList[] = 85;
                 }
@@ -80,11 +80,11 @@ return [
         'weight_limit_unit' => 'lb',
         'remote_extra_table' => 'ups_zone',
         'remote_extra_price' => [
-            'zonea' => 4,
-            'zoneb' => 5,
-            'mountainous' => 15,
+            'zonea' => 5.5,
+            'zoneb' => 6.5,
+            'mountainous' => 13.5,
             'alaska' => 38,
-            'hawaii' => 13,
+            'hawaii' => 16.5,
         ],
         'label_image_params' => [
             'rotate' => '90'
