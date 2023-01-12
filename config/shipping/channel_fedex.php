@@ -24,7 +24,7 @@ return [
 
                 $calcLength = $length + ($width + $height) * 2;
 
-                $overlength = $calcLength > 330 && $calcLength <= 419;
+                $overlength = $calcLength > 330 && $calcLength < 419;
                 $overlength2 = $calcLength >= 266 && $calcLength <= 330;
                 // 90lb = 40500g
                 $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
