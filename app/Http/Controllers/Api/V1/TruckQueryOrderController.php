@@ -39,7 +39,7 @@ class TruckQueryOrderController extends ApiController
         try {
             $userId = $this->getUserId();
             $validatedData = $request->validate(TruckQueryOrder::$rules);
-            $validatedData['dock'] = $this->matchPires($validatedData['dock']);
+            $validatedData['dock'] = $this->matchPiers($validatedData['dock']);
             $order = new TruckQueryOrder($validatedData);
             $order->userId = $userId;
             $order->fillDefault()->checkDate()->save();
@@ -79,7 +79,7 @@ class TruckQueryOrderController extends ApiController
             return response()->json(['message'=>$e->getMessage()], 400);
         }
     }
-    protected function matchPires($piers)
+    protected function matchPiers($piers)
     {
         $list = array_keys(config('truck_dock_pier'));
         foreach ($list as $item) {
