@@ -72,6 +72,13 @@ class ChargeManager
     const CHARGE_NAME_OVER_WEIGHT = '超重附加费';
     const CHARGE_NAME_OVER_BIG = '超大件附加费';
     const CHARGE_NAME_ADDRESS_REMOTE = '偏远地址附加费';
+    const CHARGE_NAME_OVER_CHANNEL = '超渠道附加费';
+    const CHARGE_NAME_ABNORMITY = '异形附加费';
+    const CHARGE_NAME_DANGER = '危险品附加费';
+    const CHARGE_NAME_BUSY_SEASON = '旺季附加费';
+    const CHARGE_NAME_REFUSE_BACK = '拒收/召回费';
+    const CHARGE_NAME_RETURN_BACK = '无法派送退回费';
+    const CHARGE_NAME_ADDRESS_CHARGE = '无法派送退回费';
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
@@ -692,4 +699,43 @@ class ChargeManager
     {
         return null;
     }
+
+    // 超渠道附加费
+    public function getOverChannelCharge(){
+        return null;
+    }
+
+    //异形附加费
+    public function getAbnormityCharge(){
+        return null;
+    }
+
+    // 危险品附加费
+    public function getDangerCharge(){
+        return null;
+    }
+
+    // 旺季附加费
+    public function geBusySeasonCharge(){
+        return null;
+    }
+
+    // 拒收/召回费
+    public function getRefuseBackCharge()
+    {
+        return null;
+    }
+
+    // 无法派送退回费
+    public function getReturnBackCharge()
+    {
+        return null;
+    }
+
+    // 地址校验更改费
+    public function getAddressChangeCharge()
+    {
+        return null;
+    }
+
 }
