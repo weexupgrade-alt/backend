@@ -13,9 +13,14 @@ return [
                 'Code' => '03',
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
+            //  超长附加费、超重附加费、超大件附加费 计算
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-                $priceList = [0];
 
+                $OVER_LENGTH_PRICE = 13; // 超长附加费
+                $OVER_WEIGHT_PRICE = 17.5; // 超重附加费
+                $OVER_BIG_PRICE = 85; // 超大件附加费
+
+                $priceList = [0];
                 $lengthArr = [$length, $width, $height];
                 rsort($lengthArr);
 
@@ -32,21 +37,20 @@ return [
 
                 // 超大件附加费；
                 if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = 85;
+                    $priceList[] = $OVER_BIG_PRICE;
                 }
 
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = 13;
+                    $priceList[] = $OVER_LENGTH_PRICE;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = 17.5;
+                    $priceList[] = $OVER_WEIGHT_PRICE;
                 }
 
                 $price = max($priceList);
-
                 if ($withOverResults) {
                     return [
                         "extra_price" => $price,
@@ -62,9 +66,15 @@ return [
                             'calc_length' => $calcLength,
                         ],
                     ];
+                }else if ($price == $OVER_LENGTH_PRICE){
+                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_LENGTH, $price);
+                }else if ($price == $OVER_WEIGHT_PRICE){
+                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_WEIGHT, $price);
+                }else if ($price == $OVER_BIG_PRICE){
+                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_BIG,$price);
+                }else{
+                    return null;
                 }
-
-                return $price;
             },
             'sigconPrice' => 6,
             'requiredMeta' => ['service'],
@@ -133,6 +143,7 @@ return [
 
                 $price = max($priceList);
 
+                //都是超长附加费
                 if ($withOverResults) {
                     return [
                         "extra_price" => $price,
@@ -144,9 +155,11 @@ return [
                             'height' => $height,
                         ],
                     ];
+                } else if ($price > 0){
+                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_LENGTH,$price);
+                }else{
+                    return null;
                 }
-
-                return $price;
             },
         ],
         'vol_weight_parameter' => 10000,

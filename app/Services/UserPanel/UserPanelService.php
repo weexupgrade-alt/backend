@@ -396,6 +396,14 @@ class UserPanelService
                 return "UNLOADING_SKUS";
             case "住宅地址附加费":
                 return "RESIDENCE";
+            case "超长附加费":
+                return "OVER_LENGTH";
+            case "超重附加费":
+                return "OVER_WEIGHT";
+            case "超大件附加费":
+                return "OVER_BIG";
+            case "偏远地址附加费":
+                return "ADDRESS_REMOTE";
             default:
                 return null;
         }

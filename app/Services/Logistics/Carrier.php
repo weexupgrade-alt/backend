@@ -59,8 +59,7 @@ abstract class Carrier
                 "over_weight" => false,
             ];
         }
-
-        return 0;
+        return null;
     }
 
     /**

@@ -122,12 +122,15 @@ class ShippingChannel
         return null;
     }
 
+    /**
+     * @param $order
+     * @return array|int|mixed|null
+     * @throws LogicException
+     * note: 此处只有大宗调用，如何进一步优化待确定
+     */
     public function getExtraPriceWithRemote($order)
     {
-        $class = get_class($order);
-        $isReturnOrder = $class == ReturnOrder::class;
-
-        $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
+        $address = $order->shipToAddress();
         if (!$address) {
             throw new LogicException('Cant find order address...', 100);
         }
@@ -135,9 +138,10 @@ class ShippingChannel
         $customPostalCode = $address->postal_code;
 
         $extraCharge = $this->getExtraPrice($order);
-        $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
+        $extraPrice = $extraCharge ? $extraCharge->price() : 0;
 
-        return $extraCharge + $remoteExtraCharge;
+        $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
+        return $extraPrice + $remoteExtraCharge ;
     }
 
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)

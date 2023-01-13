@@ -21,7 +21,7 @@ class ReturnOrderManager extends ChargeManager
                 $this->getShippingCharge(),
                 $this->getFuelCharge(),
                 $this->getHandleCharge(),
-                $this->getShippingAdditionalCharge(),
+                $this->getOverLengthWeightPrice(),
             ]
         )->filter(function ($item, $key) {
             return $item && $item->base() > 0;
@@ -74,15 +74,6 @@ class ReturnOrderManager extends ChargeManager
         ]);
     }
 
-    public function getShippingAdditionalCharge()
-    {
-        $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
-        $channel    = $this->chargeable->getShippingChannel();
-
-        $charge = $channel->getExtraPriceWithRemote($this->chargeable);
-
-        return new ChargeItem($chargeName, $charge);
-    }
 
     public function getHandleCharge()
     {
@@ -97,4 +88,14 @@ class ReturnOrderManager extends ChargeManager
 
         return new ChargeItem($chargeName, $handleCharge);
     }
+
+    /**
+     * 超长附加费、超重附加费、超大件附加费
+     */
+    public function getOverLengthWeightPrice(){
+        $channel = $this->chargeable->getShippingChannel();
+        return $channel->getExtraPrice($this->chargeable);
+    }
+
+
 }

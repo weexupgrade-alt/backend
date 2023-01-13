@@ -17,6 +17,10 @@ return [
                 'Code' => 'ULC',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+                $OVER_LENGTH_PRICE = 16.5; // 超长附加费
+                $OVER_WEIGHT_PRICE = 20; // 超重附加费
+                $OVER_BIG_PRICE = 100; // 超大件附加费
+
                 $priceList = [0];
 
                 $lengthArr = [$length, $width, $height];
@@ -35,17 +39,17 @@ return [
 
                 // 超大件附加费；
                 if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = 100;
+                    $priceList[] = $OVER_BIG_PRICE;
                 }
 
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = 16.5;
+                    $priceList[] = $OVER_LENGTH_PRICE;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = 20;
+                    $priceList[] = $OVER_WEIGHT_PRICE;
                 }
 
                 $price = max($priceList);
@@ -65,9 +69,15 @@ return [
                             'calc_length' => $calcLength,
                         ],
                     ];
+                } else if ($price == $OVER_LENGTH_PRICE){
+                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_LENGTH, $price);
+                }else if ($price == $OVER_WEIGHT_PRICE){
+                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_WEIGHT, $price);
+                }else if ($price == $OVER_BIG_PRICE){
+                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_BIG,$price);
+                }else{
+                    return null;
                 }
-
-                return $price;
             },
             // 自有FedEx渠道，支持签名费
             'sigconPrice' => 6,

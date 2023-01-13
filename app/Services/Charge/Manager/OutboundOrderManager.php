@@ -29,12 +29,13 @@ class OutboundOrderManager extends ChargeManager
         return collect([
             $this->getShippingCharge(),
             $this->getSigconCharge(),
-            $this->getShippingAdditionalCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getServiceCharge(),
             $this->getFuelCharge(),
             $this->getResidentialExtraPrice(),
+            $this->getRemotePrice(),
+            $this->getOverLengthWeightPrice(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -139,16 +140,6 @@ class OutboundOrderManager extends ChargeManager
         } else {
             $charge = null;
         }
-
-        return new ChargeItem($chargeName, $charge);
-    }
-
-    public function getShippingAdditionalCharge()
-    {
-        $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
-        $channel = $this->chargeable->getShippingChannel();
-
-        $charge = $channel->getExtraPriceWithRemote($this->chargeable);
 
         return new ChargeItem($chargeName, $charge);
     }
@@ -321,5 +312,28 @@ class OutboundOrderManager extends ChargeManager
         }
 
         return new ChargeItem(static::CHARGE_NAME_RESIDENCE, $charge);
+    }
+
+
+    /**
+     * 超长附加费、超重附加费、超大件附加费
+     */
+    public function getOverLengthWeightPrice(){
+        $channel = $this->chargeable->getShippingChannel();
+        return $channel->getExtraPrice($this->chargeable);
+    }
+
+    /**
+     * 偏远附加费
+     */
+    public function getRemotePrice(){
+        $address = $this->chargeable->shipToAddress();
+        if (!$address) {
+            throw new LogicException('Cant find order address...', 100);
+        }
+        $customPostalCode = $address->postal_code;
+        $channel = $this->chargeable->getShippingChannel();
+        $charge = $channel->getRemoteExtraPrice($customPostalCode);
+        return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
     }
 }
