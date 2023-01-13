@@ -12,13 +12,42 @@ return [
         'chinese_name' => '至美通自营小包',
         'english_name' => 'ZIPTO EXP',
         'api' => 'zipto_exp',
-        'api_params' => [],
+        'api_params' => [
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+                $priceList = [0];
+
+                $volume = $length * $width * $height;
+                // 体积>6500CM³，加收$1附加费
+                if ($volume>6500) {
+                    $priceList[] = 1;
+                }
+
+                $price = max($priceList);
+
+                if ($withOverResults) {
+                    return [
+                        "extra_price" => $price,
+                        "over_volume" => $volume,
+                        "meta" => [
+                            'weight' => $weight,
+                            'length' => $length,
+                            'width' => $width,
+                            'height' => $height,
+                        ],
+                    ];
+                }
+
+                return $price;
+            },
+        ],
         'weight_limit' => '0-450)',
         'weight_limit_unit' => 'g',
-        'length_limit' => '<60',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<210',
-        'dimension_limit_unit' => 'in',
+        'longest_side' => '0-50)',
+        'second_long_side' => '0-40)',
+        'third_long_side' => '0-40)',
+        'volume_equation' => 'L*W*H',
+        'volume_limit' => '56000',
+        'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp',
         'price_table_weight_unit' => 'g',
         'zone_table' => 'osm_zone',
@@ -33,14 +62,17 @@ return [
         'english_name' => 'ZIPTO EXP PLUS',
         'api' => 'zipto_exp',
         'api_params' => [],
-        'weight_limit' => '450-6800',
+        'weight_limit' => '450-6750)',
         'weight_limit_unit' => 'g',
-        'length_limit' => '<60',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<210',
-        'dimension_limit_unit' => 'in',
+        'longest_side' => '0-50)',
+        'second_long_side' => '0-40)',
+        'third_long_side' => '0-40)',
+        'volume_equation' => 'L*W*H',
+        'volume_limit' => '56000',
+        'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp_plus',
         'price_table_weight_unit' => 'g',
+        'vol_weight_parameter' => 6000,
         'zone_table' => 'osm_zone',
         'use_remote_zone' => 'true',
         'use_warehouse_zone' => 'true',
