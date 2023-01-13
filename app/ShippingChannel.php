@@ -1011,7 +1011,7 @@ class ShippingChannel
         } else if ($position === 1) {
             // 第二长边
             return $this->availableFinder($width, 'second_long_side', $limitUnit);
-        } else if ($$position === 2) {
+        } else if ($position === 2) {
             // 第三长边
             return $this->availableFinder($height, 'third_long_side', $limitUnit);
         }
@@ -1109,6 +1109,14 @@ class ShippingChannel
         switch ($attribute) {
             case 'weight_limit':
                 return '重量限制';
+            case 'volume_limit':
+                return '体积限制';
+            case 'longest_side':
+                return '最长边限制';
+            case 'second_long_side':
+                return '第二长边限制';
+            case 'third_long_side':
+                return '第三长边限制';
             case 'length_limit':
                 return '长度限制';
             case 'width_limit':

@@ -18,7 +18,7 @@ return [
 
                 $volume = $length * $width * $height;
                 // 体积>6500CM³，加收$1附加费
-                if ($volume>6500) {
+                if ($volume > 6500) {
                     $priceList[] = 1;
                 }
 
@@ -46,7 +46,7 @@ return [
         'second_long_side' => '0-40)',
         'third_long_side' => '0-40)',
         'volume_equation' => 'L*W*H',
-        'volume_limit' => '56000',
+        'volume_limit' => '<56000',
         'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp',
         'price_table_weight_unit' => 'g',
@@ -68,7 +68,7 @@ return [
         'second_long_side' => '0-40)',
         'third_long_side' => '0-40)',
         'volume_equation' => 'L*W*H',
-        'volume_limit' => '56000',
+        'volume_limit' => '<56000',
         'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp_plus',
         'price_table_weight_unit' => 'g',
