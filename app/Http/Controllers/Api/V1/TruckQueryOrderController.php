@@ -38,12 +38,30 @@ class TruckQueryOrderController extends ApiController
     {
         try {
             $userId = $this->getUserId();
-            $validatedData = $request->validate(TruckQueryOrder::$rules);
-            $validatedData['dock'] = $this->matchPiers($validatedData['dock']);
-            $order = new TruckQueryOrder($validatedData);
+            $data = [
+                'dock' => $this->matchPiers($request->input('dock')),
+                'country' => $request->input('country'),
+                'city' => $request->input('city'),
+                'state' => $request->input('state'),
+                'zipcode' => $request->input('zipcode'),
+                'address' => $request->input('address'),
+                'containerStandard' => $request->input('container_standard'),
+                'isDangerous' => $request->input('is_dangerous'),
+                'liveOrDrop' => $request->input('live_or_drop'),
+                'weight' => $request->input('weight'),
+                'entryCount' => $request->input('entry_count', 0),
+                'warehouseId' => $request->input('warehouse_id'),
+                'predictedDeliveryStart' => $request->input('predicted_delivery_start'),
+                'predictedDeliveryEnd' => $request->input('predicted_delivery_end'),
+            ];
+            $vali = validator($data, TruckQueryOrder::$rules);
+            if ($vali->fails()) {
+                throw new LogicException($vali->errors()->first());
+            }
+            $order = new TruckQueryOrder($data);
             $order->userId = $userId;
             $order->fillDefault()->checkDate()->save();
-            return response()->json(['orderId'=>$order->id,'querySN'=>$order->querySN]);
+            return response()->json($order);
         } catch (LogicException $e) {
             return response()->json(['message'=>$e->getMessage()], 400);
         }
@@ -54,8 +72,8 @@ class TruckQueryOrderController extends ApiController
         try {
             $userId = $this->getUserId();
             $order = null;
-            $id = $request->input('orderId');
-            $sn = $request->input('querySN');
+            $id = $request->input('order_id');
+            $sn = $request->input('query_sn');
             if ($id) {
                 if (!is_numeric($id)) {
                     throw new LogicException("Order ID must be numeric");

@@ -265,6 +265,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'name' => $key,
                 'value' => $this->getAttribute($key),
                 'time' => Carbon::now(),
+                'host' => $this->adminId
             ];
             $this->history_change = $tmp;
         }
@@ -301,14 +302,12 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'queryId',
                 'adminId',
                 'email',
-                'pod',
                 'eir'
             ];
         } elseif ($state == self::STATE_DELIVERED || $state == self::STATE_UNLOADED) {
             $chk = [
                 'queryId',
                 'adminId',
-                'eir'
             ];
         } elseif ($state == self::STATE_RETURNED) {
             $chk = [

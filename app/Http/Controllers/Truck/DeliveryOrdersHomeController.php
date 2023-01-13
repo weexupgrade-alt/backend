@@ -50,7 +50,12 @@ class DeliveryOrdersHomeController extends Controller
      */
     public function store(Request $request)
     {
-        $order = $this->createOrder($request);
+        $data = $request->toArray();
+        $vali = validator($data, TruckDeliveryOrder::$rules);
+        if ($vali->fails()) {
+            throw new LogicException($vali->errors()->first());
+        }
+        $order = $this->createOrder($data);
         return $this->response(['orderId'=>$order->id,'deliverySN'=>$order->deliverySN]);
     }
 

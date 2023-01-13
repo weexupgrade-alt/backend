@@ -12,25 +12,30 @@ trait TruckDeliveryOrderTrait
 {
     protected function buildQuery($query, Request $request)
     {
-        if ($request->input('state')) {
-            // 送货单状态
-            $query->where('state', $request->input('state'));
+        // 送货单状态
+        $state = $request->input('state');
+        if ($state) {
+            $query->where('state', $state);
         }
-        if ($request->input('userId')) {
-            // 关联的 CLIENT_ID
-            $query->where('userId', $request->input('userId'));
+        // 关联的 CLIENT_ID
+        $user_id = $request->input('userId') ?? $request->input('user_id');
+        if ($user_id) {
+            $query->where('userId', $user_id);
         }
-        if ($request->input('deliverySN')) {
-            // 送货单号
-            $query->where('deliverySN', 'like', '%'.$request->input('deliverySN').'%');
+        // 送货单号
+        $delivery_sn = $request->input('deliverySN') ?? $request->input('delivery_sn');
+        if ($delivery_sn) {
+            $query->where('deliverySN', 'like', '%'.$delivery_sn.'%');
         }
-        if ($request->input('containerNumber')) {
-            // 柜号
-            $query->where('containerNumber', 'like', '%'.$request->input('containerNumber').'%');
+        // 柜号
+        $container_number = $request->input('containerNumber') ?? $request->input('container_number');
+        if ($container_number) {
+            $query->where('containerNumber', 'like', '%'.$container_number.'%');
         }
-        if ($request->input('arrivedAtRange')) {
-            // 到港时间
-            list($startDate, $endDate) = explode(' - ', $request->input('arrivedAtRange'));
+        // 到港时间
+        $arrived_at_range = $request->input('arrivedAtRange') ?? $request->input('arrived_at_range');
+        if ($arrived_at_range) {
+            list($startDate, $endDate) = explode(' - ', $arrived_at_range);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             $query->whereBetween('arrivedAt', [$from, $to]);
@@ -79,9 +84,8 @@ trait TruckDeliveryOrderTrait
         }
         $order->checkDetails()->save();
     }
-    protected function createOrder(Request $request)
+    protected function createOrder($validatedData)
     {
-        $validatedData = $request->validate(TruckDeliveryOrder::$rules);
         $query = TruckQueryOrder::find($validatedData['queryId']);
         if (empty($query)) {
             throw new LogicException("Query order not found");

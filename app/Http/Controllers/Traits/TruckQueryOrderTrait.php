@@ -11,34 +11,39 @@ trait TruckQueryOrderTrait
 {
     protected function buildQuery($query, $request)
     {
-        if ($request->input('status')) {
-            // 查询单状态
-            if ($request->input('status') == TruckQueryOrder::STATE_ANSWERED) {
+        // 查询单状态
+        $status = $request->input('status');
+        if ($status) {
+            if ($status == TruckQueryOrder::STATE_ANSWERED) {
                 $query->where(function ($subq) {
                     return $subq->where('status', TruckQueryOrder::STATE_ANSWERED)
                         ->orWhere('status', TruckQueryOrder::STATE_AUTO_RESPONSED);
                 });
             } else {
-                $query->where('status', $request->input('status'));
+                $query->where('status', $status);
             }
         }
-        if ($request->input('querySN')) {
-            // 查询单号
-            $query->where('querySN', 'like', '%'.$request->input('querySN').'%');
+        // 查询单号
+        $query_sn = $request->input('querySN') ?? $request->input('query_sn');
+        if ($query_sn) {
+            $query->where('querySN', 'like', '%'.$query_sn.'%');
         }
 
-        if ($request->input('liveOrDrop')) {
-            $query->where('liveOrDrop', $request->input('liveOrDrop'));
+        $live_or_drop = $request->input('liveOrDrop') ?? $request->input('live_or_drop');
+        if ($live_or_drop) {
+            $query->where('liveOrDrop', $live_or_drop);
         }
 
-        if ($request->input('predictedDeliveryStart')) {
-            // 预计送达开始时间
-            $query->where('predictedDeliveryStart', '>=', $request->input('predictedDeliveryStart'));
+        // 预计送达开始时间
+        $predicted_start = $request->input('predictedDeliveryStart') ?? $request->input('predicted_delivery_start');
+        if ($predicted_start) {
+            $query->where('predictedDeliveryStart', '>=', $predicted_start);
         }
 
-        if ($request->input('predictedDeliveryEnd')) {
-            // 预计送达结束时间
-            $query->where('predictedDeliveryEnd', '<=', $request->input('predictedDeliveryEnd'));
+        // 预计送达结束时间
+        $predicted_end = $request->input('predictedDeliveryEnd') ?? $request->input('predicted_delivery_end');
+        if ($predicted_end) {
+            $query->where('predictedDeliveryEnd', '>=', $predicted_end);
         }
 
         return $query;
