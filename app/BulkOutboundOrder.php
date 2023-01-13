@@ -332,7 +332,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             ],
             [
                 'name' => 'confirm_packing_slip',
-                'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
+                'from' => [static::STATE_WAITING_FOR_PACKING_SLIP,static::STATE_WAITING_FOR_TRACKING],
                 'to' => static::STATE_WAITING_FOR_TRACKING,
                 'before' => function () {
                     $this->checkForcePackingSlip();
@@ -341,6 +341,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     if ($delivery && $delivery->custom_channel) {
                         return;
                     }
+                    echo "hello";exit;
                     $this->calcBaseShippingCharge();
                 },
                 'after' => function () {
@@ -869,11 +870,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
                     $charge = $channel->getShippingPrice($order);
-                    $extraCharge = $channel->getExtraPriceWithRemote($order);
+                    $extraChargeTable = $channel->getExtraPriceWithRemote($order);
+
                     Helper::WriteLog('zipto_charging', $channel->getChargeable());
 
                     $box->base_shipping_charge = $charge;
-                    $box->base_shipping_additional_charge = $extraCharge;
+                    $box->price_table = $extraChargeTable;
 
                     for ($i = 0; $i <= count($updateBoxes) + 1; $i++) {
                         if (!isset($updateBoxes[$i][0])) {
@@ -883,7 +885,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
                         if (
                             $updateBoxes[$i][0]->base_shipping_charge == $box->base_shipping_charge &&
-                            $updateBoxes[$i][0]->base_shipping_additional_charge == $box->base_shipping_additional_charge
+                            BulkOutboundOrderDeliveryBox::equalPriceTable($updateBoxes[$i][0]->price_table, $box->price_table)
                         ) {
                             $updateBoxes[$i][] = $box;
                             break;
@@ -893,10 +895,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
                 // 如果box更新的数据都一样的话，就做一个批量更新
                 foreach ($updateBoxes as $updateBox) {
+
                     BulkOutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))->update([
                         'base_shipping_charge' => array_first($updateBox)->base_shipping_charge,
-                        'base_shipping_additional_charge' => array_first($updateBox)->base_shipping_additional_charge,
+                        'price_table' => array_first($updateBox)->price_table,
                     ]);
+                    dd(array_first($updateBox)->price_table,$extraChargeTable,$box->toArray());
                 }
             } catch (\Exception $e) {
                 throw new LogicException($e->getMessage());

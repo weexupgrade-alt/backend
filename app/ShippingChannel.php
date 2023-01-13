@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\Charge\ChargeItem;
+use App\Services\Charge\Manager\ChargeManager;
 use App\Services\SingletonPool\PoolShippingChannel;
 use App\Services\SingletonPool\SingletonPoolService;
 use Webit\Util\EvalMath\EvalMath;
@@ -126,7 +128,7 @@ class ShippingChannel
      * @param $order
      * @return array|int|mixed|null
      * @throws LogicException
-     * note: 此处只有大宗调用，如何进一步优化待确定
+     * 得到超长超重附加费 和 偏远地址附加费组成的数组
      */
     public function getExtraPriceWithRemote($order)
     {
@@ -137,11 +139,15 @@ class ShippingChannel
 
         $customPostalCode = $address->postal_code;
 
+        $price_table = [];
         $extraCharge = $this->getExtraPrice($order);
-        $extraPrice = $extraCharge ? $extraCharge->price() : 0;
+        $price_table[] = $extraCharge ? $extraCharge->toArray() : [];
+
 
         $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
-        return $extraPrice + $remoteExtraCharge ;
+        $remoteChargeItem = new ChargeItem(ChargeManager::CHARGE_NAME_ADDRESS_REMOTE, $remoteExtraCharge);
+        $price_table[] = $remoteChargeItem->toArray();
+        return $price_table;
     }
 
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)

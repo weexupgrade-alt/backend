@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
 use Carbon\Carbon;
@@ -88,19 +89,6 @@ class BulkOutboundOrderManager extends ChargeManager
         ]);
     }
 
-    public function getShippingAdditionalCharge()
-    {
-        $charge = 0;
-
-        foreach ($this->chargeable->deliveries as $delivery) {
-            foreach ($delivery->boxes as $box) {
-                $charge += $box->base_shipping_additional_charge;
-            }
-        }
-
-        return new ChargeItem(static::CHARGE_NAME_SHIPPING_ADDITIONAL, $charge);
-    }
-
     public function getChangeBarcodeCharge()
     {
         $charge = 0;
@@ -137,5 +125,60 @@ class BulkOutboundOrderManager extends ChargeManager
         }
 
         return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
+    }
+
+
+    /**
+     * 统计该订单下，所有box的超长附加费
+     */
+    public function getOverLengthPrice(){
+        $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_LENGTH);
+        return new ChargeItem(static::CHARGE_NAME_OVER_LENGTH, $charge);
+    }
+
+    /**
+     * @return ChargeItem
+     * 统计该订单下 超重附加费
+     */
+    public function getOverWeightPrice(){
+        $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_WEIGHT);
+        return new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $charge);
+    }
+
+    /**
+     * @return ChargeItem
+     * 统计该订单下 超大件附加费
+     */
+    public function getOverBigPrice(){
+        $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_BIG);
+        return new ChargeItem(static::CHARGE_NAME_OVER_BIG, $charge);
+    }
+
+    /**
+     * 偏远附加费
+     */
+    public function getRemotePrice(){
+        $charge = $this->sumExtraPrice(static::CHARGE_NAME_ADDRESS_REMOTE);
+        return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
+    }
+
+    /**
+     * 统计订单box下的几个附加费
+     */
+    private function sumExtraPrice($name){
+        $charge = 0;
+        foreach ($this->chargeable->deliveries as $delivery) {
+            foreach ($delivery->boxes as $box) {
+                if (empty($box->price_table)){
+                    continue;
+                }
+                foreach ($box->price_table as $item){
+                    if ($item['name'] == $name){
+                        $charge += $item['price'];
+                    }
+                }
+            }
+        }
+        return $charge;
     }
 }
