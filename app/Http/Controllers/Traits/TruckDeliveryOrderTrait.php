@@ -66,7 +66,7 @@ trait TruckDeliveryOrderTrait
                         throw new LogicException('Invalid email address');
                     }
                 }
-                $order->editable($key)->setAttribute($key, $tmp);
+                $order->editable($key)->updateAndSaveHistory($key, $tmp);
             }
         }
         if ($request->input('dourl')) {
@@ -76,8 +76,16 @@ trait TruckDeliveryOrderTrait
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
         }
+        if ($request->input('extra_files') === []) {
+            // extra_files 不能提交空数组
+            throw new LogicException('Overweight extra files must be specified');
+        }
         if ($order->isOverWeight() && empty($order->extra_files)) {
             throw new LogicException('Overweight extra files required');
+        }
+        if (!$order->isOverWeight()) {
+            // 送货单不超重清空extra_files
+            $order->extra_files = null;
         }
         if ($request->input('event')) {
             $order->runEvent($request->input('event'));

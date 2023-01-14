@@ -259,11 +259,11 @@ class TruckDeliveryOrder extends Model implements Auditable
 
     public function updateAndSaveHistory($key, $value)
     {
-        if (in_array($key, $this->saveHistory) && !empty($this->getAttribute($key))) {
-            $tmp = $this->history_change;
-            $tmp[] = [
-                'name' => $key,
-                'value' => $this->getAttribute($key),
+        $tmp = $this->history_change;
+        $old_val = $this->getAttribute($key);
+        if (in_array($key, $this->saveHistory) && !empty($old_val) && $value != $old_val) {
+            $tmp[$key] = [
+                'value' => $old_val,
                 'time' => Carbon::now(),
                 'host' => $this->adminId
             ];
@@ -293,7 +293,6 @@ class TruckDeliveryOrder extends Model implements Auditable
             $chk = [
                 'queryId',
                 'adminId',
-                'email',
                 'pod',
                 'eir'
             ];
@@ -301,7 +300,6 @@ class TruckDeliveryOrder extends Model implements Auditable
             $chk = [
                 'queryId',
                 'adminId',
-                'email',
                 'eir'
             ];
         } elseif ($state == self::STATE_DELIVERED || $state == self::STATE_UNLOADED) {
@@ -332,6 +330,9 @@ class TruckDeliveryOrder extends Model implements Auditable
     {
         $chargeTable = $this->chargeTable;
         foreach ($chargeTable as $item) {
+            if ($item['name'] == 'TRUCK_TRI-AXLE') {
+                return true;
+            }
             if (starts_with($item['name'], 'TRUCK_OVERWEIGHT')) {
                 return true;
             }
