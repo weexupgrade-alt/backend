@@ -332,7 +332,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             ],
             [
                 'name' => 'confirm_packing_slip',
-                'from' => [static::STATE_WAITING_FOR_PACKING_SLIP,static::STATE_WAITING_FOR_TRACKING],
+                'from' => static::STATE_WAITING_FOR_PACKING_SLIP,
                 'to' => static::STATE_WAITING_FOR_TRACKING,
                 'before' => function () {
                     $this->checkForcePackingSlip();
@@ -341,7 +341,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     if ($delivery && $delivery->custom_channel) {
                         return;
                     }
-                    echo "hello";exit;
                     $this->calcBaseShippingCharge();
                 },
                 'after' => function () {
