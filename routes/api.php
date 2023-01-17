@@ -128,6 +128,8 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
 
         // 取消出库单
         Route::post('cancel-orders', ['as' => 'api.v2.outboundDirectOrders.cancel', 'uses' => 'OutboundOrdersController@cancel']);
+        // 作废大宗出库订单
+        Route::delete('bulk-outbound-orders/{orderId}', ['as' => 'api.v2.bulk-outboundOrders.destroy', 'uses' => 'BulkOutboundOrdersController@destroy']);
 
         //获取物流信息
         Route::post('outbound-orders/get-tracking-status', ['as' => 'api.v2.outboundOrders.tracking', 'uses' => 'OutboundOrdersController@getTrackStatus']);

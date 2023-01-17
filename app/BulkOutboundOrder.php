@@ -481,9 +481,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return !in_array($this->state, static::canNotDeleteStates());
     }
 
+    /**
+     * 删除未打印的大宗订单
+     * 状态为 草稿｜等待发货
+     * 目前仅 三方面单 直连/上传
+     * @return bool
+     */
     public function canDeleteNoPrint()
     {
-        return empty($this->last_printed_at) && in_array($this->state, [
+        return in_array($this->type, [
+                self::TYPE_BILL_TO_THIRD,
+                self::TYPE_CUSTOMER_LABEL
+            ]) && empty($this->last_printed_at) && in_array($this->state, [
                 self::STATE_DRAFT,
                 self::STATE_WAITING_FOR_SHIP,
             ]);

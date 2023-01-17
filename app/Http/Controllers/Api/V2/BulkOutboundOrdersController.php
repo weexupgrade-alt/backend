@@ -347,4 +347,19 @@ class BulkOutboundOrdersController extends ApiController
 
         return response()->json($res, 200);
     }
+
+    public function destroy($id)
+    {
+        /** @var BulkOutboundOrder $order */
+        $order =  $this->baseQuery->find($id);
+        if ($order) {
+            if ($order->canDeleteNoPrint()) {
+                $order->delete();
+            }else {
+                throw new LogicException('该订单目前状态已无法删除。');
+            }
+        }
+
+        return $this->response();
+    }
 }
