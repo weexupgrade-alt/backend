@@ -276,7 +276,7 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->orderQuery()->find($id);
         if ($order) {
-            if ($order->canDelete()) {
+            if ($order->canDelete() || $order->canDeleteNoPrint()) {
                 $order->delete();
             }else {
                 throw new LogicException('该订单目前状态已无法删除。');
