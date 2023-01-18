@@ -81,7 +81,7 @@
                                     <?php
                                     if($user->certificate_image) {
                                     ?>
-                                    <img src="{{ Storage::disk('qiniu')->getDriver()->downloadUrl($user->certificate_image) . '?imageView2/2/w/200/h/200' }}" />
+                                    <img src="{{ Storage::disk('oss')->getDriver()->downloadUrl($user->certificate_image) . '?imageView2/2/w/200/h/200' }}" />
                                     <?php
                                     }
                                     ?>

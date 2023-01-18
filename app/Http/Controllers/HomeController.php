@@ -27,8 +27,8 @@ class HomeController extends BaseController
 
         $notifications = [
             [
-                'title' => '网络服务器停机更新通知',
-                'content' => '尊敬的至美通客户：<br>为了提升系统性能，更好的为广大客户服务，我司将于北京时间2022年10月22日22:00—10月23日08:00进行WMS系统例行停机维护。<br><br>至美通WMS系统维护期间，将无法访问服务器，API数据传输将暂停。使用ERP做单的客户应暂停订单提交，直至维护结束。请各司提前做好相关工作安排。<br><br>如给您带来不便，敬请谅解。衷心感谢您的理解与支持。<br><br>至美通<br>2022年10月20日',
+                'title' => '至美通春节放假通知',
+                'content' => '尊敬的至美通客户： <br><br>春节即将来临，至美通全体同仁提前向各位新老客户致以诚挚的祝福和问候。 <br><br>祝您在新的一年里万事如意、幸福安康！<br><br>2023年春节期间，至美通美国海外仓不放假（周末正常休息）！订单正常发货！ <br><br>至美通中国公司将于2023年1月19日至1月28日放假十天，1月29日（正月初八）正常上班。 <br><br><br>放假期间： <br><br>至美通上海、深圳、长沙、宁波仓库暂停收货； <br>客服正常值班（北京时间早9点至晚5点），晚班客服暂停。 <br><br>请您根据放假时间提前做好发货安排，客服值班电话：400-998-2682. <br>2023年01月09日<br>至美通供应链',
             ],
             [
                 'title' => '至美通海外仓 2022-2023 年旺季附加费征收通知书',
@@ -102,7 +102,7 @@ class HomeController extends BaseController
 
     public function warehouses()
     {
-        $warehouses = Warehouse::orderBy('code', 'asc')->get();
+        $warehouses = Warehouse::getActiveWarehouses();
         return $this->response($warehouses);
     }
 

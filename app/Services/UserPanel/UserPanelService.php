@@ -30,6 +30,7 @@ class UserPanelService
     const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
     const NAME_CHANGE_BARCODE = "change_barcode";
     const NAME_PICKUP_SELF = "pickup_self";
+    const NAME_LIVE_UNLOADING = "live_unloading";
 
     const MODE_DEFAULT = "default";
     const MODE_BY_MONTH = "by_month";
@@ -333,7 +334,7 @@ class UserPanelService
 
             $invoices[] = [
                 "name" => $this->toName($detail->name),
-                "plan_amount" => $detail->plan_amount,
+                "plan_amount" => round($detail->plan_amount, 2),
                 "charged_at" => Carbon::now("UTC"),
                 "identifier_type" => $detail->chargeable_type,
                 "identifier" => (string)$detail->chargeable_id,
@@ -393,6 +394,8 @@ class UserPanelService
                 return "UNLOADING_BOXES";
             case "卸柜SKU附加费":
                 return "UNLOADING_SKUS";
+            case "住宅地址附加费":
+                return "RESIDENCE";
             default:
                 return null;
         }

@@ -363,6 +363,23 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 }
             ],
             [
+                'name' => 'check_finish',
+                'from' => static::STATE_WAITING_FOR_SHIP,
+                'to' => static::STATE_UNCHARGED,
+                'before' => function () {
+                    $this->saveStateTable();
+                },
+            ],
+            [
+                'name' => 'check_revert',
+                'from' => static::STATE_UNCHARGED,
+                'to' => static::STATE_WAITING_FOR_SHIP,
+                'after' => function () {
+                    $this->scan_order_at = null;
+                    $this->save();
+                },
+            ],
+            [
                 'name' => 'deduce_failed',
                 'from' => static::STATE_WAITING_FOR_SHIP,
                 'to' => static::STATE_UNCHARGED,
@@ -637,6 +654,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         $showState = $this->state;
         $backendTaskMark = $this->getBackendTaskMark();
+        if ($this->deleted_at) {
+            return 'deleted';
+        }
         if (!empty($backendTaskMark['action'])) {
             switch ($backendTaskMark['action']) {
                 case 'confirm':
@@ -690,6 +710,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if ($backendTaskMark['action'] === 'delete') {
             return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
+        if($this->deleted_at){
+            return ['view'];
+        }
         $actions = ['view', 'edit-mark'];
 
         if ($this->state == static::STATE_DRAFT) {
@@ -723,8 +746,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if ($backendTaskMark['action'] === 'delete') {
             return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
+        if($this->deleted_at){
+            return ['view'];
+        }
         $actions = ['view'];
-
         if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
             $actions[] = 'sub-box';
         }
@@ -1062,13 +1087,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     if (Helper::isAPIV2ConvertImageToPDFERP($this->erp_name)) {
                         $extension = Helper::getBase64Extension($boxData['label_image_base64']);
                         if (!in_array($extension, ['png', 'jpg'])) {
-                            throw new Exception("不支持的label格式:" . $extension);
+                            throw new LogicException("不支持的label格式:" . $extension);
                         }
                         $pdfPath = $this->base64ToPdf($boxData['label_image_base64']);
                         $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
                         $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
                         Helper::writeLog('debug', $boxData['label_image_url']);
                     }
+                } catch (LogicException $e) {
+                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000));
+                    throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     \Log::info("图片转PDF失败:$key", [$e->getMessage()]);
                     \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--".$e->getMessage(), 3000));
@@ -1243,7 +1271,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $packages = [];
         foreach (PackingMaterial::all() as $package) {
-            $volume = sprintf("%.2f", $package->width * $package->height * $package->length);
+            // 2022-12-01 包材尺寸单位从 in 改为 cm，这里计算体积时，为了保持跟之前业务逻辑一致，需要转换成 in 进行计算
+            $width = (new DimensionConverter($package->width, 'cm'))->getDimensionInUnit('in');
+            $height = (new DimensionConverter($package->height, 'cm'))->getDimensionInUnit('in');
+            $length = (new DimensionConverter($package->length, 'cm'))->getDimensionInUnit('in');
+            $volume = sprintf("%.2f", $width * $height * $length);
             $packages[$volume] = $package->id;
         }
         krsort($packages); // 箱子体积按从大到小排序
@@ -1294,16 +1326,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         // 获取包材（箱子）体积
         $packages = [];
         foreach (PackingMaterial::all() as $package) {
-            $width = floor((new DimensionConverter($package->width, 'in'))->getDimensionInUnit('cm'));
-            $height = floor((new DimensionConverter($package->height, 'in'))->getDimensionInUnit('cm'));
-            $length = floor((new DimensionConverter($package->length, 'in'))->getDimensionInUnit('cm'));
+            $width  = floor($package->width);
+            $height = floor($package->height);
+            $length = floor($package->length);
             $volume = sprintf("%.2f", $width * $height * $length);
             $packages[$volume]['volume'] = $volume;
-            $packages[$volume]['width'] = $width;
+            $packages[$volume]['width']  = $width;
             $packages[$volume]['height'] = $height;
             $packages[$volume]['length'] = $length;
             $packages[$volume]['weight'] = $package->weight;
-            $packages[$volume]['id'] = $package->id;
+            $packages[$volume]['id']     = $package->id;
         }
         krsort($packages); // 箱子体积按从大到小排序
 
@@ -2475,7 +2507,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if ($model->erp_name) {
                 $order = BulkOutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
                 if ($order) {
-                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists.");
+                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
                 }
             }
         });

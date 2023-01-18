@@ -16,7 +16,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     protected $order;
     protected $delivery;
 
-    protected $box;
+    public $box;
     protected $channel;
 
     public $orderId;
@@ -52,18 +52,31 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $packingMaterial = $box->packingMaterial;
 
         // TODO 2021-06-04 转运的出库订单，尺寸固定24*18*16
+        // 2022-12-01 尺寸从 in 改为 cm，尺寸固定 61.0 * 45.7 * 40.6：尺寸转换通过已有程序：
+        // `DimensionWithUnit::dimensionInUnit(new DimensionWithUnit(24, 'in'), 'cm')` 转换
         if ($this->is_transport) {
-            $this->height = new DimensionWithUnit(16, 'in');
-            $this->width = new DimensionWithUnit(18, 'in');
-            $this->length = new DimensionWithUnit(24, 'in');
+            $this->height = new DimensionWithUnit(40.6, 'cm');
+            $this->width = new DimensionWithUnit(45.7, 'cm');
+            $this->length = new DimensionWithUnit(61.0, 'cm');
         } else if ($packingMaterial) {
-            $this->height = new DimensionWithUnit($packingMaterial->height, 'in');
-            $this->width = new DimensionWithUnit($packingMaterial->width, 'in');
-            $this->length = new DimensionWithUnit($packingMaterial->length, 'in');
-        } else {
-            $this->height = new DimensionWithUnit(1, 'in');
-            $this->width = new DimensionWithUnit(1, 'in');
-            $this->length = new DimensionWithUnit(1, 'in');
+            $this->height = new DimensionWithUnit($packingMaterial->height, 'cm');
+            $this->width = new DimensionWithUnit($packingMaterial->width, 'cm');
+            $this->length = new DimensionWithUnit($packingMaterial->length, 'cm');
+        } else { // 非转运、未选择包材，长、宽、高 取产品长宽高总和
+
+            $this->height   = 0;
+            $this->width    = 0;
+            $this->length   = 0;
+
+            foreach ($this->box->items as $item) {
+                $this->length   += $item->commodity->length;
+                $this->width    += $item->commodity->width;
+                $this->height   += $item->count * $item->commodity->height;
+            }
+
+            $this->height   = new DimensionWithUnit($this->height, 'cm');
+            $this->width    = new DimensionWithUnit($this->width, 'cm');
+            $this->length   = new DimensionWithUnit($this->length, 'cm');
         }
     }
 

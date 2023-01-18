@@ -189,7 +189,7 @@ class ScanOrderController extends BaseController
         $order->actual_height = $material->height;
         $order->actual_width = $material->width;
         $order->actual_length = $material->length;
-        $order->dimension_unit = 'in';
+        $order->dimension_unit = 'cm';
 
         $order->save();
 

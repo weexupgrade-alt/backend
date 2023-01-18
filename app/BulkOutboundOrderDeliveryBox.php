@@ -149,7 +149,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $delivery = $this->current_delivery ?? $this->delivery;
 
         if (!$order) {
-            $order = BulkOutboundOrder::find($this->delivery->order_id);
+            $order = BulkOutboundOrder::withTrashed()->find($this->delivery->order_id);
         }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
@@ -183,7 +183,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
         $text = trim(implode("\n", $text), "\n");
 
-        $image = imagecreate(200, 30 * count($this->items));
+        $image = imagecreate(250, 30 * count($this->items));
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 

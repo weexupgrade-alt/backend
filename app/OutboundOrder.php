@@ -29,7 +29,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
-    public $cacheFor = 0;
+    public $cacheFor = 3600;
     protected static $flushCacheOnUpdate = true;
 
     use \OwenIt\Auditing\Auditable;
@@ -232,6 +232,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'name' => 'check_revert',
                 'from' => static::STATE_UNCHARGED,
                 'to' => static::STATE_SORTED,
+                'after' => function () {
+                    // 扫描时间改为 null
+                    $this->scan_order_at = null;
+                    $this->save();
+                },
             ],
             [
                 'name' => 'deduce_failed',
@@ -827,7 +832,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     // 完成扫描
-    public function checkFinish()
+    public function checkFinish(bool $isValidateShippingChannel = true)
     {
         $channel = ShippingChannel::get(
             $this->shipping_channel_key,
@@ -844,22 +849,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return;
         }
 
-        // 如果当前渠道是大包，则转小包
-        if ($channel->isPlusPackage()) {
-            $this->shipping_channel_key = $channel->transform2NormalPackage();
-            $channel = ShippingChannel::get(
-                $this->shipping_channel_key,
-                $this->user_id,
-                $this->warehouse_id
-            );
-        }
+        // 是否验证渠道，默认验证
+        if ($isValidateShippingChannel) {
 
-        // 试试小包渠道是否符合要求
-        $errors = $this->validateShippingChannel(false);
+            // 如果当前渠道是大包，则转小包
+            if ($channel->isPlusPackage()) {
+                $this->shipping_channel_key = $channel->transform2NormalPackage();
+                $channel = ShippingChannel::get(
+                    $this->shipping_channel_key,
+                    $this->user_id,
+                    $this->warehouse_id
+                );
+            }
 
-        // 小包渠道不符合要求，转回大包
-        if ($errors) {
-            $this->shipping_channel_key = $channel->transform2PlusPackage();
+            // 试试小包渠道是否符合要求
+            $errors = $this->validateShippingChannel(false);
+
+            // 小包渠道不符合要求，转回大包
+            if ($errors) {
+                $this->shipping_channel_key = $channel->transform2PlusPackage();
+            }
         }
 
         $this->save();
@@ -876,6 +885,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         if (!isset($this->priceTable['sum'])) {
             throw new LogicException('订单无法计算价格');
+        }
+
+        if (!isset($this->priceTable['items']) or count($this->priceTable['items']) <= 0) {
+            throw new LogicException('费用信息不能为空');
         }
 
         if ($this->state == static::STATE_CHARGING) {
@@ -910,6 +923,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         \DB::transaction(function () {
             if (!isset($this->priceTable['sum'])) {
                 throw new LogicException('订单无法计算价格');
+            }
+
+            if (!isset($this->priceTable['items']) or count($this->priceTable['items']) <= 0) {
+                throw new LogicException('费用信息不能为空');
             }
 
             if (!$this->canRunEvent('deduce_success')) {
@@ -959,6 +976,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function chargeItems()
     {
+        if ('PAC_SS' == $this->shipping_channel_key && !$this->getRawOriginal('price_table')) {
+            return [];
+        }
         return $this->getChargeManager()->chargeItemsSelected();
     }
 
@@ -1056,6 +1076,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $api->voidShipping();
         $this->tracking_no = null;
         $this->label_image_url = null;
+        if ($this->shipTo){
+            $this->shipTo->is_residence = 0;
+            $this->shipTo->save();
+        }
         $this->save();
     }
 
@@ -1313,6 +1337,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function changeShippingChannel($newChannel)
     {
         \DB::transaction(function () use ($newChannel) {
+
             if ($newChannel == $this->shipping_channel_key) {
                 throw new LogicException('新渠道和旧渠道一致');
             }
@@ -1320,6 +1345,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $beforePrice = $this->price_table;
 
             $this->shipping_channel_key = $newChannel;
+
+            // 除去草稿状态之外的订单 变更时要获取新渠道的Label
+            if (!$this->isState(static::STATE_DRAFT)) {
+                // 把住宅地址标记置为0
+                if ($this->shipTo){
+                    $this->shipTo->is_residence = 0;
+                    $this->shipTo->save();
+                }
+                $this->getLabel();
+            }
 
             //如果订单是已扣费的状态 需要补扣订单费用
             if ($this->isState(static::STATE_FINISHED)) {
@@ -1358,10 +1393,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 }
             }
 
-            // 除去草稿状态之外的订单 变更时要获取新渠道的Label
-            if (!$this->isState(static::STATE_DRAFT)) {
-                $this->getLabel();
-            }
 
             $this->save();
         });
@@ -1570,6 +1601,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
             // 作废订单 释放占用数量
             $model->freeStockSufficiency();
+        });
+
+        self::saving(function (OutboundOrder $model) {
+            // Note: 暂时不知道什么原因，更新时会尝试写入这两个不存在的字段，这里删掉
+            unset($model['backendTaskMark']);
+            unset($model['backendTaskMarkLoaded']);
         });
 
         self::deleted(function (OutboundOrder $model) {

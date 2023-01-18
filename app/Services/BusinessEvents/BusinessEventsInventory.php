@@ -3,12 +3,8 @@
 namespace App\Services\BusinessEvents;
 
 
-use App\Exceptions\InventoryException;
 use App\Helper;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
-use App\Services\Notify\NotifyServer;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
 
 class BusinessEventsInventory extends BusinessEventsAbstract
 {
@@ -24,6 +20,6 @@ class BusinessEventsInventory extends BusinessEventsAbstract
         Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue='.$queue.' | warehouse='.$warehouseId.'|commodity='.$commodityId);
         AvaiInventoryIncreaseJob::dispatch($warehouseId, $commodityId)
             ->onQueue($queue)
-            ->afterCommit();
+            ->delay(\now()->addSecond(60));
     }
 }

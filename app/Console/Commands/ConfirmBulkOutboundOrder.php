@@ -39,6 +39,8 @@ class ConfirmBulkOutboundOrder extends Command
      */
     public function handle()
     {
+        //设置可用内存为 6G
+
         $orderid = $this->argument('orderid');
 
         try {
@@ -49,7 +51,7 @@ class ConfirmBulkOutboundOrder extends Command
                 return;
             }
 
-            ini_set('memory_limit', '4096M');
+            ini_set('memory_limit', '6144M');
             $order->decideAndDoConfirm();
             $this->info('确认完成');
 

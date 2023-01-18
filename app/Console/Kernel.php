@@ -15,6 +15,7 @@ use App\Console\Commands\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Charge\MakeSchedule;
 use App\Console\Commands\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\ScheduleDoCharge;
+use App\Console\Commands\DealLockOutboundOrderErrorCommand;
 use App\Console\Commands\ExportCode;
 use App\Console\Commands\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Manuals\AddPermissionToRole;
@@ -45,6 +46,7 @@ use App\Console\Commands\RemoveLabelsCommand;
 use App\Console\Commands\SyncAliOrdersInfo;
 use App\Console\Commands\SyncAliOrdersLogistics;
 use App\Console\Commands\SyncCommodityStockCount;
+use App\Console\Commands\SyncEbayOrderByExcel;
 use App\Console\Commands\SyncOrdersLogisticsStatus;
 use App\Console\Commands\SyncOrdersLogisticsStatusV2;
 use App\Console\Commands\SyncOrdersMaBang;
@@ -59,6 +61,7 @@ use App\Console\Commands\CalculateUserUncharged;
 use App\Console\Commands\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\ConfirmBulkOutboundOrder;
 use App\Console\Commands\Manuals\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
+use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\User\SendVerifyEmail;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -124,6 +127,7 @@ class Kernel extends ConsoleKernel
         Commands\Inventory\UpdateOldSortingCount::class,
         Commands\Inventory\AccountingOldWaitForSort::class,
         Commands\Inventory\CompletOldCommodityWarehouses::class,
+        ReLockStockOutboundOrder::class,
 
         // 用户相关
         SendVerifyEmail::class,
@@ -192,6 +196,11 @@ class Kernel extends ConsoleKernel
         ClearBulkOutboundOrderBoxData::class,
         ConfirmBulkOutboundOrder::class,
         RemoveBlankForTrackingCommand::class,
+
+
+        SyncEbayOrderByExcel::class,
+        DealLockOutboundOrderErrorCommand::class,
+
     ];
 
     /**
