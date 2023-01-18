@@ -750,7 +750,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $actions[] = 'export-box';
         }
 
-        if ($this->canDelete()) {
+        if ($this->canDelete() || $this->canDeleteNoPrint()) {
             $actions[] = 'delete';
         }
 
