@@ -953,7 +953,7 @@ class ShippingChannel
 
         // 最长边、第二长边、第三长边验证
         for ($i = 0; $i < 3; $i++) {
-            $side = $this->longestSideAvailable($length, $width, $length, $i);
+            $side = $this->longestSideAvailable($length, $width, $height, $i);
             if (isset($side['error'])) {
                 $errors[] = $side['error'];
             }
