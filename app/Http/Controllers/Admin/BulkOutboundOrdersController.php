@@ -240,7 +240,7 @@ class BulkOutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = BulkOutboundOrder::find($id);
+        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
         if ($order) {
             $order->load(
