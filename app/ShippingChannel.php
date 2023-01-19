@@ -292,6 +292,14 @@ class ShippingChannel
             "cal_price_without_zone" => $calPriceWithoutZone,
         ]));
 
+        // TODO 2023-01-19 渠道ZIPTO_EXP的订单，体积大于6500时，强制多收1美金
+        if ($this->getAttribute('key') === 'ZIPTO_EXP') {
+            $volume = $order->calcVolume();
+            if ($volume > 6500) {
+                $shippingCharge += 1;
+            }
+        }
+
         return $shippingCharge;
     }
 

@@ -73,33 +73,4 @@ class Osm extends LogisticsService
     {
         return $this->order->getOrderId();
     }
-
-    /**
-     * 计算渠道额外的价格
-     * @param bool $withOverResults
-     * @return mixed
-     * @throws \App\Exceptions\LogicException
-     */
-    public function extraPrice($params, $withOverResults = false)
-    {
-        $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
-        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
-
-        $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
-
-        if (!isset($params['extra_price_func'])) {
-            return parent::extraPrice($params, $withOverResults);
-        }
-
-        return call_user_func_array($params['extra_price_func'], [
-            $weight,
-            $length,
-            $width,
-            $height,
-            $withOverResults,
-            $this->order->user_id
-        ]);
-    }
 }

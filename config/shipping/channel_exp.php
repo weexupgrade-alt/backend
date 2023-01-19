@@ -12,34 +12,7 @@ return [
         'chinese_name' => '至美通自营小包',
         'english_name' => 'ZIPTO EXP',
         'api' => 'zipto_exp',
-        'api_params' => [
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-                $priceList = [0];
-
-                $volume = $length * $width * $height;
-                // 体积>6500CM³，加收$1附加费
-                if ($volume > 6500) {
-                    $priceList[] = 1;
-                }
-
-                $price = max($priceList);
-
-                if ($withOverResults) {
-                    return [
-                        "extra_price" => $price,
-                        "over_volume" => $volume,
-                        "meta" => [
-                            'weight' => $weight,
-                            'length' => $length,
-                            'width' => $width,
-                            'height' => $height,
-                        ],
-                    ];
-                }
-
-                return $price;
-            },
-        ],
+        'api_params' => [],
         'weight_limit' => '0-450)',
         'weight_limit_unit' => 'g',
         'longest_side' => '0-50)',
