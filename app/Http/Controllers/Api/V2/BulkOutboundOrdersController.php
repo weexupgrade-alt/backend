@@ -353,7 +353,7 @@ class BulkOutboundOrdersController extends ApiController
         /** @var BulkOutboundOrder $order */
         $order =  $this->baseQuery->find($id);
         if ($order) {
-            if ($order->canDeleteNoPrint()) {
+            if ($order->canDelete()) {
                 $order->delete();
             }else {
                 throw new LogicException('该订单目前状态已无法删除。');

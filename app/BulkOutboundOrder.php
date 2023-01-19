@@ -478,7 +478,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function canDelete()
     {
-        return !in_array($this->state, static::canNotDeleteStates());
+        return !in_array($this->state, static::canNotDeleteStates()) || $this->canDeleteNoPrint();
     }
 
     /**
@@ -490,11 +490,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canDeleteNoPrint()
     {
         return in_array($this->type, [
-                self::TYPE_BILL_TO_THIRD,
-                self::TYPE_CUSTOMER_LABEL
+                static::TYPE_BILL_TO_THIRD,
+                static::TYPE_CUSTOMER_LABEL
             ]) && empty($this->last_printed_at) && in_array($this->state, [
-                self::STATE_DRAFT,
-                self::STATE_WAITING_FOR_SHIP,
+                static::STATE_DRAFT,
+                static::STATE_WAITING_FOR_SHIP,
             ]);
     }
 
@@ -750,7 +750,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             $actions[] = 'export-box';
         }
 
-        if ($this->canDelete() || $this->canDeleteNoPrint()) {
+        if ($this->canDelete()) {
             $actions[] = 'delete';
         }
 
