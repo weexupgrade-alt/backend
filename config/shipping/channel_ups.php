@@ -76,8 +76,8 @@ return [
         // 'remote_zone_table' => 'ups_ground',
         'price_table' => 'ups_ground',
         'price_table_weight_unit' => 'g',
-        'weight_limit' => '0-150',
-        'weight_limit_unit' => 'lb',
+        'weight_limit' => '0-67500)',
+        'weight_limit_unit' => 'g',
         'remote_extra_table' => 'ups_zone',
         'remote_extra_price' => [
             'zonea' => 5.5,

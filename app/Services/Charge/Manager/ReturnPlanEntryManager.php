@@ -80,6 +80,7 @@ class ReturnPlanEntryManager extends ChargeManager
                 continue;
             }
 
+            // TODO 同箱子的相同SKU总数要合并
             $items = $box->items()->orderBy('count', 'asc')->get();
             $overSKUCount = $skuCount - $gateCount;
             for ($i = 0; $i < $overSKUCount; $i++) {
