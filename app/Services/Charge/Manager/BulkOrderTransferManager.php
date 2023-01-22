@@ -73,4 +73,25 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             ]
         ]);
     }
+
+    public function getCategoryCharge()
+    {
+        if ($this->chargeable->canTransport()) {
+            return null;
+        }
+
+        $charge = 0;
+        // 品类数小于gateCount不计费
+        $gateCount = 2;
+
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
+            if ($box->items->count() <= $gateCount) {
+                continue;
+            }
+
+            $charge += 1 * $box->items->count();
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
+    }
 }
