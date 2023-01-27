@@ -31,9 +31,9 @@ class UnloadingFullManager extends ChargeManager
             ],
             static::CHARGE_NAME_UNLOADING_BOXES => [
                 '20GP' => 250,
-                '40GP' => 550,
-                '40HQ' => 550,
-                '45HQ' => 600,
+                '40GP' => 650,
+                '40HQ' => 650,
+                '45HQ' => 700,
             ],
             static::CHARGE_NAME_UNLOADING_SKUS => [
                 '20GP' => 25,

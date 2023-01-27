@@ -180,8 +180,8 @@ class UserPanelService
 
     public function pushCommodityHandleDiscounts08($userId)
     {
-        // 创建用户时触发，除CA1仓外，所有仓库直接保存小包处理费折扣0.8
-        $warehouseIds = Warehouse::where("code", "!=", "CA1")->pluck("id");
+        // 创建用户时触发，IL1仓库小包处理费折扣0.8
+        $warehouseIds = Warehouse::where("code", "IL1")->pluck("id");
 
         foreach ($warehouseIds as $warehouseId) {
             $discount = $this->request("Discount", "POST", "/discounts/u/{$userId}/save", [

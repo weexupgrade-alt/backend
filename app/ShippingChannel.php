@@ -302,6 +302,14 @@ class ShippingChannel
             "cal_price_without_zone" => $calPriceWithoutZone,
         ]));
 
+        // TODO 2023-01-19 渠道ZIPTO_EXP的订单，体积大于6500时，强制多收1美金
+        if ($this->getAttribute('key') === 'ZIPTO_EXP') {
+            $volume = $order->calcVolume();
+            if ($volume > 6500) {
+                $shippingCharge += 1;
+            }
+        }
+
         return $shippingCharge;
     }
 
@@ -939,37 +947,46 @@ class ShippingChannel
 
         // 重量从默认单位转换为渠道单位
         $weightResult = $this->weightAvailable($this->weightConvert($weight));
-
         if (isset($weightResult['error'])) {
             $errors[] = $weightResult['error'];
         }
 
         // 长度验证
         $lengthResult = $this->lengthAvailable($length);
-
         if (isset($lengthResult['error'])) {
             $errors[] = $lengthResult['error'];
         }
 
         // 宽度验证
         $widthResult = $this->widthAvailable($width);
-
         if (isset($widthResult['error'])) {
             $errors[] = $widthResult['error'];
         }
 
         // 高度验证
         $heightResult = $this->heightAvailable($height);
-
         if (isset($heightResult['error'])) {
             $errors[] = $heightResult['error'];
         }
 
+        // 最长边、第二长边、第三长边验证
+        for ($i = 0; $i < 3; $i++) {
+            $side = $this->longestSideAvailable($length, $width, $height, $i);
+            if (isset($side['error'])) {
+                $errors[] = $side['error'];
+            }
+        }
+
         // 尺寸验证
         $dimensionResult = $this->dimensionAvailable($length, $width, $height);
-
         if (isset($dimensionResult['error'])) {
             $errors[] = $dimensionResult['error'];
+        }
+
+        // 体积验证
+        $volumeResult = $this->volumeAvailable($length, $width, $height);
+        if (isset($volumeResult['error'])) {
+            $errors[] = $volumeResult['error'];
         }
 
         return $errors;
@@ -997,6 +1014,53 @@ class ShippingChannel
     {
         $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
         return $this->availableFinder($height, 'height_limit', $limitUnit);
+    }
+
+    public function longestSideAvailable($length, $width, $height, $position = 0)
+    {
+        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
+        $sides = [$length, $width, $height];
+        rsort($sides);
+        list($length, $width, $height) = $sides;
+
+        if ($position === 0) {
+            // 最长边
+            return $this->availableFinder($length, 'longest_side', $limitUnit);
+        } else if ($position === 1) {
+            // 第二长边
+            return $this->availableFinder($width, 'second_long_side', $limitUnit);
+        } else if ($position === 2) {
+            // 第三长边
+            return $this->availableFinder($height, 'third_long_side', $limitUnit);
+        }
+
+        throw new LogicException('Cant find position ' . $position);
+    }
+
+    public function volumeAvailable($length, $width, $height)
+    {
+        $volumeEquation = $this->getAttribute('volume_equation');
+        $volumeLimit = $this->getAttribute('volume_limit');
+
+        if (is_null($volumeEquation) || is_null($volumeLimit)) {
+            return $this->matchSuccess();
+        }
+
+        $m = new EvalMath();
+        $equation = 'f(L,W,H) = ' . $volumeEquation;
+
+        $equation = str_replace('L', 'x', $equation);
+        $equation = str_replace('W', 'y', $equation);
+        $equation = str_replace('H', 'z', $equation);
+
+        $m->evaluate($equation);
+        $result = $m->evaluate("f({$length}, {$width}, {$height})");
+
+        if ($this->matchRange($result, $volumeLimit)) {
+            return $this->matchSuccess();
+        } else {
+            return $this->matchError($result, $volumeEquation . $volumeLimit, 'volume_limit');
+        }
     }
 
     public function dimensionAvailable($length, $width, $height)
@@ -1063,6 +1127,14 @@ class ShippingChannel
         switch ($attribute) {
             case 'weight_limit':
                 return '重量限制';
+            case 'volume_limit':
+                return '体积限制';
+            case 'longest_side':
+                return '最长边限制';
+            case 'second_long_side':
+                return '第二长边限制';
+            case 'third_long_side':
+                return '第三长边限制';
             case 'length_limit':
                 return '长度限制';
             case 'width_limit':
@@ -1160,7 +1232,7 @@ class ShippingChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
-        $dbConfig = Setting::get( Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
         $dbConfig = $dbConfig ?: [];
 
         $panelConfig = [];
@@ -1195,7 +1267,7 @@ class ShippingChannel
             $channelConfig = $rawConfig[$channelName];
             $channelConfig['key'] = $channelName;
 
-            $dbConfig = Setting::get( Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $channelName); #数据库里的配置
+            $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $channelName); #数据库里的配置
             $dbConfig = $dbConfig ?: [];
 
             $panelConfig = [];
