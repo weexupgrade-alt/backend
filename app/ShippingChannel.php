@@ -132,22 +132,20 @@ class ShippingChannel
      */
     public function getExtraPriceWithRemote($order)
     {
-        $address = $order->shipToAddress();
+        $class = get_class($order);
+        $isReturnOrder = $class == ReturnOrder::class;
+
+        $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
             throw new LogicException('Cant find order address...', 100);
         }
 
         $customPostalCode = $address->postal_code;
 
-        $price_table = [];
         $extraCharge = $this->getExtraPrice($order);
-        $price_table[] = $extraCharge ? $extraCharge->toArray() : [];
+        $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
 
-
-        $remoteExtraCharge = $this->getRemoteExtraPrice($customPostalCode);
-        $remoteChargeItem = new ChargeItem(ChargeManager::CHARGE_NAME_ADDRESS_REMOTE, $remoteExtraCharge);
-        $price_table[] = $remoteChargeItem->toArray();
-        return $price_table;
+        return $extraCharge + $remoteExtraCharge;
     }
 
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)

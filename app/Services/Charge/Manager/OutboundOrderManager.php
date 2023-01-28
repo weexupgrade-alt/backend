@@ -320,7 +320,8 @@ class OutboundOrderManager extends ChargeManager
      */
     public function getOverLengthWeightPrice(){
         $channel = $this->chargeable->getShippingChannel();
-        return $channel->getExtraPrice($this->chargeable);
+        $data = $channel->getExtraPrice($this->chargeable,true);
+        return ChargeItem::extraDataToChargeItem($data);
     }
 
     /**

@@ -6,7 +6,9 @@ use App\Exceptions\LogicException;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
+use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Sales\WayfairService;
 use App\Services\ZFilesService;
@@ -868,13 +870,25 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 foreach ($delivery->boxes as $box) {
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
+
                     $charge = $channel->getShippingPrice($order);
-                    $extraChargeTable = $channel->getExtraPriceWithRemote($order);
+
+                    // 获得该box的偏远地址附加费
+                    $remoteExtraCharge = $this->getRemoteExtraPrice($order->shipToAddress()->postal_code);
+                    $remoteChargeItem = new ChargeItem(ChargeManager::CHARGE_NAME_ADDRESS_REMOTE, $remoteExtraCharge);
+                    $price_table[] = $remoteChargeItem->toArray();
+
+                    // 获得超长、超重、超大件附加费
+                    $extraData = $channel->getExtraPrice($order,true);
+                    $extraPrice = ChargeItem::extraDataToChargeItem($extraData);
+                    if ($extraPrice){
+                        $price_table[] = $extraPrice->toArray();
+                    }
 
                     Helper::WriteLog('zipto_charging', $channel->getChargeable());
 
                     $box->base_shipping_charge = $charge;
-                    $box->price_table = $extraChargeTable;
+                    $box->price_table = $price_table;
 
                     for ($i = 0; $i <= count($updateBoxes) + 1; $i++) {
                         if (!isset($updateBoxes[$i][0])) {
@@ -894,12 +908,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
                 // 如果box更新的数据都一样的话，就做一个批量更新
                 foreach ($updateBoxes as $updateBox) {
-
                     BulkOutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))->update([
                         'base_shipping_charge' => array_first($updateBox)->base_shipping_charge,
                         'price_table' => array_first($updateBox)->price_table,
                     ]);
-                    dd(array_first($updateBox)->price_table,$extraChargeTable,$box->toArray());
                 }
             } catch (\Exception $e) {
                 throw new LogicException($e->getMessage());

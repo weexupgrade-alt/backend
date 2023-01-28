@@ -3,6 +3,7 @@
 namespace App\Services\Charge;
 
 use App\Exceptions\LogicException;
+use App\Services\Charge\Manager\ChargeManager;
 
 class ChargeItem
 {
@@ -97,6 +98,26 @@ class ChargeItem
                 break;
             default:
                 throw new LogicException('Unsupported operator');
+        }
+    }
+
+
+    /**
+     * @param $extra
+     * @return static
+     * 辅助函数，用于将 extra_price 数组转换为 ChargeItem
+     * 用于获得: 超长附加费、超重附加费、超大件附加费
+     */
+    public static function extraDataToChargeItem($extraData)
+    {
+        if (isset($data['over_long_weight']) && $data['over_long_weight']){ // 超大件附加费
+            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_BIG, $data['extra_price']);
+        } elseif (isset($data['over_weight']) && $data['over_weight']){ // 超重附加费
+            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_WEIGHT, $data['extra_price']);
+        } elseif (isset($data['over_length']) && $data['over_length']){ // 超长附加费
+            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_LENGTH, $data['extra_price']);
+        } else {
+            return null;
         }
     }
 }

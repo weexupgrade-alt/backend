@@ -66,15 +66,8 @@ return [
                             'calc_length' => $calcLength,
                         ],
                     ];
-                }else if ($price == $OVER_LENGTH_PRICE){
-                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_LENGTH, $price);
-                }else if ($price == $OVER_WEIGHT_PRICE){
-                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_WEIGHT, $price);
-                }else if ($price == $OVER_BIG_PRICE){
-                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_BIG,$price);
-                }else{
-                    return null;
                 }
+                return $price;
             },
             'sigconPrice' => 6,
             'requiredMeta' => ['service'],
@@ -155,11 +148,8 @@ return [
                             'height' => $height,
                         ],
                     ];
-                } else if ($price > 0){
-                    return new \App\Services\Charge\ChargeItem(\App\Services\Charge\Manager\ChargeManager::CHARGE_NAME_OVER_LENGTH,$price);
-                }else{
-                    return null;
                 }
+                return $price;
             },
         ],
         'vol_weight_parameter' => 10000,
