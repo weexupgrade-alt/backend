@@ -438,8 +438,14 @@ class ShippingChannel
         }
 
         $volume = $order->calcVolume();
+
         // 默认单位为克（g）
         $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+
+        // 大宗订单，非转运、未选择包材,体积重 = 原体积重 * 1.3
+        if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {
+            $volumeWeight = \bcmul($volumeWeight, 1.3, 2);
+        }
 
         if ($unit == 'lb') {
             $volumeWeight = $this->gToLb($volumeWeight);
@@ -1120,95 +1126,6 @@ class ShippingChannel
     }
 
     /**
-     * merge channels in user_shipping config
-     * @param $orderType
-     * @param $userId
-     * @param $key
-     * @return void
-     */
-    public function mergeUserConfigChannels($orderType, $userId)
-    {
-        if (!$orderType) {
-            return;
-        }
-
-        $channels = config("user_shipping." . $orderType);
-        if (!$channels || !array_key_exists($userId, $channels)) {
-            return;
-        }
-
-        $userChannels = $channels[$userId];
-        if (!array_key_exists('settings', $userChannels)) {
-            return;
-        }
-
-        $channelKey = $this->getAttribute("key");
-        $channelSettings = $userChannels['settings'];
-        if (!array_key_exists($channelKey, $channelSettings)) {
-            return;
-        }
-
-        $this->attributes = array_merge($this->attributes, $channelSettings[$channelKey]);
-    }
-
-    /**
-     * confirm user has permission to use channel
-     * @param $orderType
-     * @param $userId
-     * @param $permissions
-     * @return bool
-     */
-    public function canUseChannel($orderType, $userId, $permissionConfig = null)
-    {
-        if (!$orderType) {
-            return true;
-        }
-
-        $permissionConfig = $permissionConfig ?? config("user_shipping." . $orderType);
-        $channelKey = $this->getAttribute("key");
-
-        // 合并用户自定义的渠道配置
-        $this->mergeUserConfigChannels($orderType, $userId);
-
-        // 没有针对user做过滤则使用默认配置
-        if (!array_key_exists($userId, $permissionConfig)) {
-            $userId = "default";
-        }
-
-        $userPermissions = $permissionConfig[$userId];
-
-        if (in_array($channelKey, $userPermissions["allow"])) {
-            $canUseAllow = true;
-        } elseif ($userPermissions["allow"][0] === "-") {
-            $canUseAllow = false;
-        } elseif ($userPermissions["allow"][0] === "*") {
-            $canUseAllow = true;
-        } else {
-            $canUseAllow = false;
-        }
-
-        if (in_array($channelKey, $userPermissions["deny"])) {
-            $canUseDeny = false;
-        } elseif ($userPermissions["deny"][0] === "-") {
-            $canUseDeny = true;
-        } elseif ($userPermissions["deny"][0] === "*") {
-            $canUseDeny = false;
-        } else {
-            $canUseDeny = true;
-        }
-
-        if ($userPermissions["operate"] === "and") {
-            return $canUseAllow && $canUseDeny;
-        }
-
-        if ($userPermissions["operate"] === "or") {
-            return $canUseAllow || $canUseDeny;
-        }
-
-        return true;
-    }
-
-    /**
      * get shipping channel object from key
      *
      * @param $key
@@ -1233,14 +1150,18 @@ class ShippingChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
+        $dbConfig = Setting::get( Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        $dbConfig = $dbConfig ?: [];
+
         $panelConfig = [];
         if ($userId && $warehouseId) {
             $service = app('user_panel');
             $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
             $panelConfig = collect($panelConfig)->filter()->all();
         }
-
-        return new ShippingChannel(array_merge($channelConfig, $panelConfig));
+        $finalConfig = collect($channelConfig);
+        $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+        return new ShippingChannel($attributes);
     }
 
     public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
@@ -1264,13 +1185,18 @@ class ShippingChannel
             $channelConfig = $rawConfig[$channelName];
             $channelConfig['key'] = $channelName;
 
+            $dbConfig = Setting::get( Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $channelName); #数据库里的配置
+            $dbConfig = $dbConfig ?: [];
+
             $panelConfig = [];
             if ($userId && $warehouseId) {
                 $panelConfig = $service->getVendorConfig($userId, $warehouseId, $channelName);
                 $panelConfig = collect($panelConfig)->filter()->all();
             }
 
-            $attributes = array_merge($channelConfig, $panelConfig);
+            $finalConfig = collect($channelConfig);
+            $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+
             $channels[] = new static($attributes);
         }
 

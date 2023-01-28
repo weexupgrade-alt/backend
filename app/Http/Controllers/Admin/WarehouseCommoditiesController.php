@@ -179,6 +179,8 @@ class WarehouseCommoditiesController extends BaseController
             }else{
                 $baseSql .= " order by a.total";
             }
+        } else {
+            $baseSql .= " order by b.id desc";
         }
 
         if(!$exportExcel){

@@ -15,6 +15,8 @@ class Setting extends Model implements Auditable
         'value' => 'array',
     ];
 
+    const SHPPING_CHANNEL_CONFIG_PREFIX = 'shipping-channel-config-';
+
     public static function get($key, $default = null)
     {
         $value = self::where('key', $key)->first();
@@ -22,6 +24,10 @@ class Setting extends Model implements Auditable
             $value = $value->value;
         } else {
             $value = $default;
+        }
+        // 如有 extra_price_func ,去掉, 避免合并时报错
+        if (isset($value['api_params']) && isset($value['api_params']['extra_price_func'])){
+            unset($value['api_params']['extra_price_func']);
         }
 
         return $value;

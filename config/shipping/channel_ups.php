@@ -22,25 +22,27 @@ return [
                 $calcLength = $length + ($width + $height) * 2;
 
                 $overlength = $calcLength > 330 && $calcLength <= 419;
-                $overlength2 = $calcLength > 267 && $calcLength <= 330;
+                $overlength2 = $calcLength >= 266 && $calcLength <= 330;
+                // 90lb = 40500g
                 $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
+                // 50lb = 22500g
                 $overWeight = $calcWeight > 50;
 
-                // 超长超重附加费；虽然和重量没关系，但就叫这个名字；
+                // 超大件附加费；
                 if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = 120;
+                    $priceList[] = 85;
                 }
 
                 // 超长附加费
-                if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = 13.5;
+                if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
+                    $priceList[] = 13;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = 18.5;
+                    $priceList[] = 17.5;
                 }
 
                 $price = max($priceList);
@@ -64,10 +66,10 @@ return [
 
                 return $price;
             },
-            'sigconPrice' => 5.5,
+            'sigconPrice' => 6,
             'requiredMeta' => ['service'],
         ],
-        'vol_weight_parameter' => 6000,
+        'vol_weight_parameter' => 8000,
         'zone_table' => 'ups_ground',
         'use_warehouse_zone' => 'true',
         // 'use_remote_zone' => 'true',
@@ -78,11 +80,11 @@ return [
         'weight_limit_unit' => 'lb',
         'remote_extra_table' => 'ups_zone',
         'remote_extra_price' => [
-            'zonea' => 4.5,
-            'zoneb' => 5.5,
-            'mountainous' => 15,
-            'alaska' => 40,
-            'hawaii' => 15,
+            'zonea' => 5.5,
+            'zoneb' => 6.5,
+            'mountainous' => 13.5,
+            'alaska' => 38,
+            'hawaii' => 16.5,
         ],
         'label_image_params' => [
             'rotate' => '90'

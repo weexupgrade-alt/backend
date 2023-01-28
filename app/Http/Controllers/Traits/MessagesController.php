@@ -70,7 +70,7 @@ trait MessagesController
                         // 从源储位:source_position中的:tracking中拿出:count件到储位:position
                         $c = '';
                         foreach ($content->params->source_position as $p) {
-                            $c .= '从源储位' . $p->container_id . '中的' . $p->tracking . '中拿出' . $p->count . '件到储位' . $content->params->position . '，';
+                            $c .= '从源储位' . ($p->container ?? '') . '中的' . $p->tracking . '中拿出' . $p->count . '件到储位' . $content->params->position . '，';
                         }
                         $content->params->source_position = trim($c, '，');
                     } else {

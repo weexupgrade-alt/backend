@@ -183,7 +183,6 @@ class CommoditiesController extends BaseController
         return $this->response($logs);
     }
 
-    // todo deprecated
     public function discard(Request $request, $id)
     {
         /** @var BulkCommodity $commodity */

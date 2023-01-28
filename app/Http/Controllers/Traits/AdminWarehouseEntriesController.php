@@ -6,7 +6,9 @@ use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
+use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehouseEntry;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 trait AdminWarehouseEntriesController
@@ -41,6 +43,7 @@ trait AdminWarehouseEntriesController
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
@@ -73,22 +76,39 @@ trait AdminWarehouseEntriesController
         if (isset($userId)) {
             $resourcesQuery->where('user_id', $userId);
         }
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $resourcesQuery->whereBetween('created_at', [$from, $to]);
+        }
+
 
         return $resourcesQuery;
     }
 
     public function index(Request $request)
     {
+        $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request);
 
+
         if ($state == 'deleted') {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
         } elseif ($state) {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
         } else {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
         }
+        if ($exportExcel) {
+            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            $entries = $resourcesQuery->limit(8000)->get();
+            $entries = $this->getResourceModelName() == WarehouseEntry::class ? WarehouseEntry::getFirstPutOnTimeBatch($entries) : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            return (new WarehouseEntryWriter($entries, $exportName))->download();
+        }
+
+        $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         foreach ($resources as $info) {
             $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";

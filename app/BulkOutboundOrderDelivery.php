@@ -8,6 +8,59 @@ use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\BulkOutboundOrderDelivery
+ *
+ * @property int $id
+ * @property int $order_id
+ * @property string|null $shipping_channel_key
+ * @property string|null $warehouse_code
+ * @property string|null $reference_1
+ * @property string|null $reference_2
+ * @property string|null $third_part_order_id
+ * @property string|null $packing_slip_url
+ * @property mixed|null $meta
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $bill_of_landing
+ * @property string|null $shipment_id
+ * @property bool $is_partnered
+ * @property string|null $shipment_type
+ * @property int $sub_box_type
+ * @property array|null $ship_from
+ * @property int $custom_channel 是否自提 0=不是  1=是
+ * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBox[] $boxes
+ * @property-read int|null $boxes_count
+ * @property-read mixed $unfit_custom_channel_barcodes
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
+ * @property-read int|null $items_count
+ * @property-read \App\BulkOutboundOrder|null $order
+ * @property-read \App\OrderAddress|null $shipTo
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery query()
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereBillOfLanding($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereCustomChannel($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereIsPartnered($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereMeta($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereOrderId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery wherePackingSlipUrl($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereReference1($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereReference2($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereShipFrom($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereShipmentId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereShipmentType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereShippingChannelKey($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereSubBoxType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereThirdPartOrderId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereWarehouseCode($value)
+ * @mixin \Eloquent
+ */
 class BulkOutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -321,10 +374,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             $order->warehouse_id,
             true
         );
-
-        if ($this->shipping_channel) {
-            $this->shipping_channel->mergeUserConfigChannels("bulk_outbound_order", $order->user_id);
-        }
 
         return $this->shipping_channel;
     }

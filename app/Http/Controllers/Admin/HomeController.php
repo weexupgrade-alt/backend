@@ -44,7 +44,18 @@ class HomeController extends BaseController
         $queryURL = $request->input('queryURL');
         $queryDateRange = $request->input('queryDateRange');
 
-        $revisionQuery = Audit::orderBy("id", "desc");
+        // 2023年后分表，2023年之前使用audits表
+        $queryY = $request->input('y', date('Y'));
+        if ($queryY > date('Y')) {
+            $queryY = date('Y');
+        }
+        if ($queryY >= 2023) {
+            $queryY = '_' . $queryY;
+        } else {
+            $queryY = '';
+        }
+
+        $revisionQuery = \DB::table("audits" . $queryY)->orderBy("id", "desc");
 
         $startDate = null;
         $endDate = null;

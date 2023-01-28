@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -47,6 +48,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                     $trackingExBoxes = BulkOutboundOrderDeliveryBox::dontCache()
                         ->where('tracking_no', $model->tracking_no)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                        ->whereHas('delivery.order')
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
                         $errMsg = 'Tracking '.$model->tracking_no.' 已存在于以下订单: ';
@@ -78,6 +80,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                     $trackingExCount = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
                         ->where('id', '!=', $model->id)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                        ->whereHas('delivery.order')
                         ->count();
                     if ($trackingExCount > 0) throw new LogicException('Tracking：'.$model->tracking_no.' 已存在。');
                 }
@@ -146,7 +149,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $delivery = $this->current_delivery ?? $this->delivery;
 
         if (!$order) {
-            $order = BulkOutboundOrder::find($this->delivery->order_id);
+            $order = BulkOutboundOrder::withTrashed()->find($this->delivery->order_id);
         }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
@@ -180,7 +183,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
         $text = trim(implode("\n", $text), "\n");
 
-        $image = imagecreate(200, 30 * count($this->items));
+        $image = imagecreate(250, 30 * count($this->items));
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 

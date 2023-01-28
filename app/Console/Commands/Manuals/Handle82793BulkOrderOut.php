@@ -89,77 +89,14 @@ class Handle82793BulkOrderOut extends Command
         ]
         */
         $rawdata = [
+            // 2022/12/6, 100012589, 1080, 23914734, 1526683258, 62756
             [
-                "Date" => "02/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 112,
-                "load_no" => "151402777",
-                "tracking" => "214162108",
-                "so_no" => 15763
-            ],
-            [
-                "Date" => "02/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 72,
-                "load_no" => "6916258194",
-                "tracking" => "5302267",
-                "so_no" => 15710
-            ],
-            [
-                "Date" => "02/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 72,
-                "load_no" => "6916258212",
-                "tracking" => "5302268",
-                "so_no" => 15712
-            ],
-            [
-                "Date" => "02/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 72,
-                "load_no" => "6916258176",
-                "tracking" => "5302266",
-                "so_no" => 15707
-            ],
-            [
-                "Date" => "04/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 72,
-                "load_no" => "HNRY900274862",
-                "tracking" => "5302264",
-                "so_no" => 15700
-            ],
-            [
-                "Date" => "04/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 72,
-                "load_no" => "HNRY900274862",
-                "tracking" => "5302265",
-                "so_no" => 15702
-            ],
-            [
-                "Date" => "04/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 72,
-                "load_no" => "HNRY900274862",
-                "tracking" => "5302291",
-                "so_no" => 15705
-            ],
-            [
-                "Date" => "04/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 90,
-                "load_no" => "151405882",
-                "tracking" => "214162113",
-                "so_no" => 15767
-            ],
-            [
-                "Date" => "04/11/2022",
-                "sku" => "E4AA65R-G",
-                "qty" => 50,
-                "load_no" => "151405457",
-                "tracking" => "214162065",
-                "so_no" => 15766
+                "date" => "shipped date",
+                "sku" => "sku",
+                "qty" => "qty shipped",
+                "load_no" => "load no",
+                "tracking" => "po#",
+                "so_no" => "so#"
             ],
         ];
 
@@ -169,6 +106,8 @@ class Handle82793BulkOrderOut extends Command
             if (!isset($orderinfos[$tracking])) {
                 $orderinfos[$tracking] = [
                     "load_no" => $item["load_no"],
+                    // tracking=po number
+                    // 一个tracking一个订单，如果有多行是相同tracking，则一行一个箱子
                     "tracking" => $tracking,
                     "boxes" => [
                         [
@@ -185,7 +124,7 @@ class Handle82793BulkOrderOut extends Command
             }
         }
         $orderinfos = array_values($orderinfos);
-
+        $this->line(json_encode($orderinfos));
         foreach ($orderinfos as $orderinfo) {
             try {
                 $this->line(json_encode($orderinfo));
@@ -202,8 +141,6 @@ class Handle82793BulkOrderOut extends Command
                         "postal_code" => "11735"
                     ];
 
-                    // tracking=po number
-                    // 一个tracking一个订单，如果有多行是相同tracking，则一行一个箱子
                     $tracking = $orderinfo["tracking"];
                     $loadno = $orderinfo["load_no"];
                     $boxes = $orderinfo["boxes"];

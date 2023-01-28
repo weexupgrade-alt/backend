@@ -47,7 +47,6 @@ trait RoleUser
             "admin.me",
             "admin.login",
             "admin.logout",
-            "admin.qiniu-token",
             "admin.shipping-channels.all",
             "admin.account.change-password",
             "admin.backend-task.index",

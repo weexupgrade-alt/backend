@@ -153,7 +153,7 @@
                 </td>
                 @unless(request()->input('hideInventory'))
                     <td>
-                        @if($item->isSufficiency())
+                        @if($order->stock_sufficiency)
                             <span class="label label-success">有货</span>
                         @else
                             <span class="label label-danger">缺货</span>

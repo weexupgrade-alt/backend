@@ -356,7 +356,7 @@ return [
             ],
             [
                 'name' => '打印拣货批次Label',
-                'values' => ['admin.batch-outbound-orders.print-labels'],
+                'values' => ['admin.batch-outbound-orders.print-labels', 'admin.batch-outbound-orders.print-pick-list'],
             ],
             [
                 'name' => '拣货批次详情',
@@ -645,7 +645,8 @@ return [
                 'name' => '大宗订单批量打印',
                 'values' => [
                     'admin.bulk-outbound-orders.print-labels',
-                    'admin.bulk-outbound-orders.check-inventories'
+                    'admin.bulk-outbound-orders.check-inventories',
+                    'admin.bulk-outbound-orders.last-printed-at'
                 ],
             ],
             [
@@ -659,7 +660,10 @@ return [
                 'values' => [
                     'admin.bulk-scan-order.search',
                     'admin.bulk-scan-order.charge',
-                    'admin.bulk-outbound-orders.charge'
+                    'admin.bulk-outbound-orders.charge',
+                    'admin.bulk-scan-order.batch-charge',
+                    'admin.bulk-scan-order.update',
+                    'admin.bulk-scan-order.revert'
                 ],
             ],
             [
@@ -806,6 +810,41 @@ return [
                 ]
             ],
         ]
+    ],
+    [
+        'key' => 'truck',
+        'name' => '卡车服务',
+        'children' => [
+            [
+                'name' => '询价单查询',
+                'values' => [
+                    'admin.truck.queries.index',
+                    'admin.truck.queries.view',
+                    'admin.truck.queries.show',
+                    'admin.truck.queries.search',
+                ],
+            ],
+            [
+                'name' => '询价单报价',
+                'values' => [
+                    'admin.truck.queries.update'
+                ],
+            ],
+            [
+                'name' => '送货单查询',
+                'values' => [
+                    'admin.truck.deliveries.index',
+                    'admin.truck.deliveries.view',
+                    'admin.truck.deliveries.show',
+                ],
+            ],
+            [
+                'name' => '送货单更新',
+                'values' => [
+                    'admin.truck.deliveries.update'
+                ],
+            ],
+        ],
     ],
     [
         'key' => 'messages',

@@ -5,7 +5,6 @@ namespace App\Services\Logistics;
 use App\ShippingOrderInterface;
 use GuzzleHttp\Client;
 use Psr\Http\Message\ResponseInterface;
-use Qiniu\Storage\UploadManager;
 use App\Exceptions\LogicException;
 use App\Helper;
 use DB;
@@ -65,7 +64,7 @@ abstract class Carrier
     }
 
     /**
-     * save base64 image to qiniu server
+     * save base64 image to OSS server
      *
      * @param $b64Content
      * @return mixed

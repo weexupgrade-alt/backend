@@ -41,6 +41,7 @@ class OutboundOrdersController extends BaseController
     {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
@@ -48,6 +49,14 @@ class OutboundOrdersController extends BaseController
         ];
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
             ->where('is_mws', false);
+
+        if ($state){
+            if ($state == 'deleted') {
+                $query->onlyTrashed();
+            }
+        }else{
+            $query->withTrashed();
+        }
 
         if ($isQueryWarehouse) {
             $query->where('warehouse_id', $warehouseId);
@@ -71,11 +80,20 @@ class OutboundOrdersController extends BaseController
         $search         = $request->all();
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
+        $customChannel            = $request->input('custom_channel', null); //是否自提
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
         $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
+
+        // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
+        if ($customChannel !== null) {
+            $query->whereHas('deliveries', function ($q) use ($customChannel) {
+                $q->where('custom_channel', $customChannel);
+            });
+            $query->where('type','!=', BulkOutboundOrder::TYPE_VC);
+        }
 
         if ($exportExcel) {
             if ($ids) {
@@ -211,7 +229,7 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->orderQuery()->find($id);
+        $order = $this->orderQuery()->withTrashed()->find($id);
 
         $order->load([
                          'deliveries.items.storageItems.box.container',

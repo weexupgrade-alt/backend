@@ -49,6 +49,171 @@ class SendShippingRequest extends Command
     {
         ini_set('memory_limit', '8G');
 
+        $orders = \App\OutboundOrder::where('user_id', 81911)->where('state', 'sorted')->get();
+        foreach($orders as $o) {
+            $o->delete();
+        }
+        exit();
+
+        $upsextra = [
+            [
+                'over_long_weight' => 120,
+                'over_long' => 13.5,
+                'over_weight' => 18.5,
+            ],
+            [
+                'over_long_weight' => 200,
+                'over_long' => 21,
+                'over_weight' => 18.5,
+            ],
+            [
+                'over_long_weight' => 160,
+                'over_long' => 22.5,
+                'over_weight' => 17.5,
+            ],
+            [
+                'over_long_weight' => 160,
+                'over_long' => 17.5,
+                'over_weight' => 22.5,
+            ],
+        ];
+        $fedexextra = [
+            [
+                'over_long_weight' => 80,
+                'over_long' => 10,
+                'over_weight' => 15,
+            ],
+            [
+                'over_long_weight' => 160,
+                'over_long' => 17.5,
+                'over_weight' => 15,
+            ],
+            [
+                'over_long_weight' => 160,
+                'over_long' => 22.5,
+                'over_weight' => 17.5,
+            ],
+            [
+                'over_long_weight' => 160,
+                'over_long' => 17.5,
+                'over_weight' => 22.5,
+            ],
+        ];
+
+        $orders = \App\OutboundOrder::where('state', \App\OutboundOrder::STATE_FINISHED)
+            ->where('created_at', '>=', '2022-10-03 00:00:00')
+            ->where('created_at', '<', '2022-11-17 00:00:00')
+            ->whereIn('shipping_channel_key', ['FedEx', 'UPS_Grd'])
+            ->get();
+        foreach($orders as $f => $o) {
+            if ($f == 0) {
+                $this->line(implode(',', [
+                    "ID",
+                    "OrderID",
+                    "ShippingChannelKey",
+                    "Tracking",
+                    "UserID",
+                    "WarehouseID",
+                    "ScanOrderAt",
+                    "CreatedAt",
+                    "OrderType",
+                    "State",
+                    "isOverLong",
+                    "PlanOverLong",
+                    "ActualOverLong",
+                    "isOverWeight",
+                    "PlanOverWeight",
+                    "ActualOverWeight",
+                    "isOverLongWeight",
+                    "PlanOverLongWeight",
+                    "ActualOverLongWeight",
+                    "basePrice",
+                    "extraPrice",
+                    "remoteExtraPrice",
+                ]));
+            }
+            $meta = $o->charged_meta;
+            if (!$meta) {
+                $this->line($o->orderId." charged meta not found...");
+                continue;
+            }
+
+            $isOverLong = $meta['over_long'];
+            $isOverWeight = $meta['over_weight'];
+            $isOverLongWeight = $meta['over_long_weight']>0;
+
+            $basePrice = $meta['base_shipping_charge'];
+            $extraPrice = $meta['extra_shipping_charge'];
+            $remoteExtraPrice = $meta['remote_extra_shipping_charge'];
+
+            $this->line("====>".json_encode($meta));
+            if (!$extraPrice) {
+                continue;
+            }
+
+            $extras = [];
+            if ($o->shipping_channel_key == 'FedEx') {
+                $extras = $fedexextra;
+            }
+            if ($o->shipping_channel_key == 'UPS_Grd') {
+                $extras = $upsextra;
+            }
+
+            $foundkey = -1;
+            foreach($extras as $key => $i) {
+                $overlongweight = $i['over_long_weight'];
+                $overlong = $i['over_long'];
+                $overweight = $i['over_weight'];
+
+                $prices = [];
+                if ($isOverLongWeight) {
+                    $prices[] = $overlongweight;
+                }
+                if ($isOverLong) {
+                    $prices[] = $overlong;
+                }
+                if ($isOverWeight) {
+                    $prices[] = $overweight;
+                }
+                if (max($prices) == $extraPrice){
+                    $foundkey = $key;
+                    break;
+                }
+            }
+
+            $planoverlongweight = $extras[$foundkey]['over_long_weight'];
+            $actualoverlongweight = 160;
+            $planoverlong = $extras[$foundkey]['over_long'];
+            $actualoverlong = 17.5;
+            $planoverweight = $extras[$foundkey]['over_weight'];
+            $actualoverweight = 22.5;
+
+            $this->line(implode(',', [
+                $o->id,
+                $o->orderId,
+                $o->shipping_channel_key,
+                $o->tracking_no,
+                $o->user_id,
+                $o->warehouse_id,
+                $o->scan_order_at,
+                $o->created_at,
+                $o->order_type,
+                $o->state,
+                $isOverLong,
+                $planoverlong,
+                $actualoverlong,
+                $isOverWeight,
+                $planoverweight,
+                $actualoverweight,
+                $isOverLongWeight,
+                $planoverlongweight,
+                $actualoverlongweight,
+                $basePrice,
+                $extraPrice,
+                $remoteExtraPrice,
+            ]));
+        }
+
         exit();
 
         // $authData = [
