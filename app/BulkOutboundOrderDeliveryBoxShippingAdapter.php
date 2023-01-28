@@ -62,17 +62,20 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             $this->height = new DimensionWithUnit($packingMaterial->height, 'cm');
             $this->width = new DimensionWithUnit($packingMaterial->width, 'cm');
             $this->length = new DimensionWithUnit($packingMaterial->length, 'cm');
-        } else { // 非转运、未选择包材，长、宽、高 取产品长宽高总和
+        } else { // 非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
 
-            $this->height   = 0;
-            $this->width    = 0;
-            $this->length   = 0;
+            $this->height =  $this->box->items->reduce(function ($carry, $item) {
+                $height = $item->commodity ? $item->commodity->height : 0;
+                return $carry + ($height * $item->count);
+            }, 0);
 
-            foreach ($this->box->items as $item) {
-                $this->length   += $item->commodity->length;
-                $this->width    += $item->commodity->width;
-                $this->height   += $item->count * $item->commodity->height;
-            }
+            $this->length = $this->box->items->map(function ($item) {
+                return $item->commodity ? $item->commodity->length : 0;
+            })->max();
+
+            $this->width = $this->box->items->map(function ($item) {
+                return $item->commodity ? $item->commodity->width : 0;
+            })->max();
 
             $this->height   = new DimensionWithUnit($this->height, 'cm');
             $this->width    = new DimensionWithUnit($this->width, 'cm');
