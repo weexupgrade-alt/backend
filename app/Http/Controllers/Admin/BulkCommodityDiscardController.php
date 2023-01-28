@@ -112,8 +112,10 @@ class BulkCommodityDiscardController extends BaseController
         });
         $commodityDiscard->state = BulkCommodityDiscard::STATE_FINISHED;
         $commodityDiscard->save();
+        //清除大宗商品查询缓存
+        BulkCommodity::flushQueryCache();
 
-        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count);
+        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count, $warehouseId);
 
         return $this->response();
 
