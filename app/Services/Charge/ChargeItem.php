@@ -110,12 +110,12 @@ class ChargeItem
      */
     public static function extraDataToChargeItem($extraData)
     {
-        if (isset($data['over_long_weight']) && $data['over_long_weight']){ // 超大件附加费
-            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_BIG, $data['extra_price']);
-        } elseif (isset($data['over_weight']) && $data['over_weight']){ // 超重附加费
-            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_WEIGHT, $data['extra_price']);
-        } elseif (isset($data['over_length']) && $data['over_length']){ // 超长附加费
-            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_LENGTH, $data['extra_price']);
+        if (isset($extraData['over_long_weight']) && $extraData['over_long_weight']){ // 超大件附加费
+            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_BIG, $extraData['extra_price']);
+        } elseif (isset($extraData['over_weight']) && $extraData['over_weight']){ // 超重附加费
+            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_WEIGHT, $extraData['extra_price']);
+        } elseif (isset($extraData['over_long']) && $extraData['over_long']){ // 超长附加费
+            return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_LENGTH, $extraData['extra_price']);
         } else {
             return null;
         }

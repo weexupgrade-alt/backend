@@ -97,11 +97,14 @@ class ShippingChannel
      */
     public function getZoneShippingPrice($zone, $weight)
     {
+//        \App\Helper::writeLog('debug', "zone:". $zone . "weight:" . $weight);
+        $weight = 500;
         if ($weight == 0) {
             return 0;
         }
 
         $priceTable = $this->getPriceTable() ?? [];
+        \App\Helper::writeLog('debug', "price-table" . json_encode($priceTable));
 
         foreach ($priceTable as $record) {
             $weightRange = $record['weight'];
@@ -165,6 +168,11 @@ class ShippingChannel
         }
 
         $zone = $this->getRemoteExtraZoneOfPostalCode($customPostalCode);
+
+        \App\Helper::writeLog('debug', '偏远地址附加费');
+        \App\Helper::writeLog('debug', $remoteExtraPrice);
+        \App\Helper::writeLog('debug', $remoteExtraTable);
+        \App\Helper::writeLog('debug', $zone);
         if (!$zone || !isset($remoteExtraPrice[$zone])) {
             return 0;
         }

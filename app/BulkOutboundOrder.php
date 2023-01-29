@@ -868,13 +868,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             try {
                 $updateBoxes = [];
                 foreach ($delivery->boxes as $box) {
+                    $price_table = [];
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
 
                     $charge = $channel->getShippingPrice($order);
 
                     // 获得该box的偏远地址附加费
-                    $remoteExtraCharge = $this->getRemoteExtraPrice($order->shipToAddress()->postal_code);
+                    $remoteExtraCharge = $channel->getRemoteExtraPrice($order->shipToAddress()->postal_code);
                     $remoteChargeItem = new ChargeItem(ChargeManager::CHARGE_NAME_ADDRESS_REMOTE, $remoteExtraCharge);
                     $price_table[] = $remoteChargeItem->toArray();
 

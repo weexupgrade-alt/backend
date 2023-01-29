@@ -275,10 +275,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         for($i = 0; $i < count($table1) ; $i++){
             $item1 = $table1[$i];
             $item2 = $table2[$i];
-            if ($item1->name() != $item2->name()){
+            if ($item1['name'] != $item2['name']){
                 return false;
             }
-            if ($item1->price() != $item2->price()){
+            if ($item1['price'] != $item2['price']){
                 return false;
             }
         }
