@@ -868,7 +868,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             try {
                 $updateBoxes = [];
                 foreach ($delivery->boxes as $box) {
-                    $price_table = [];
+                    $boxPriceTable = [];
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
 
@@ -877,19 +877,19 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     // 获得该box的偏远地址附加费
                     $remoteExtraCharge = $channel->getRemoteExtraPrice($order->shipToAddress()->postal_code);
                     $remoteChargeItem = new ChargeItem(ChargeManager::CHARGE_NAME_ADDRESS_REMOTE, $remoteExtraCharge);
-                    $price_table[] = $remoteChargeItem->toArray();
+                    $boxPriceTable[] = $remoteChargeItem->toArray();
 
                     // 获得超长、超重、超大件附加费
                     $extraData = $channel->getExtraPrice($order,true);
                     $extraPrice = ChargeItem::extraDataToChargeItem($extraData);
                     if ($extraPrice){
-                        $price_table[] = $extraPrice->toArray();
+                        $boxPriceTable[] = $extraPrice->toArray();
                     }
 
                     Helper::WriteLog('zipto_charging', $channel->getChargeable());
 
                     $box->base_shipping_charge = $charge;
-                    $box->price_table = $price_table;
+                    $box->price_table = $boxPriceTable;
 
                     for ($i = 0; $i <= count($updateBoxes) + 1; $i++) {
                         if (!isset($updateBoxes[$i][0])) {
