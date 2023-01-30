@@ -105,10 +105,11 @@ class ChargeItem
     /**
      * @param $extra
      * @return static
-     * 辅助函数，用于将 extra_price 数组转换为 ChargeItem
-     * 用于获得: 超长附加费、超重附加费、超大件附加费
+     * 将 extra_price 数组转换为 ChargeItem
+     * 用于获得: 超长附加费、超重附加费、超大件附加费， 取最大的一个
+     * note:如果以后这几个不互斥，可以调用 getMultiOverPriceItem ， 获得多个 ChargeItem 对象
      */
-    public static function extraDataToChargeItem($extraData)
+    public static function getOneOverPriceItem($extraData)
     {
         if (isset($extraData['over_long_weight']) && $extraData['over_long_weight']){ // 超大件附加费
             return new ChargeItem(ChargeManager::CHARGE_NAME_OVER_BIG, $extraData['extra_price']);
@@ -119,5 +120,26 @@ class ChargeItem
         } else {
             return null;
         }
+    }
+
+    /**
+     * @param $extra
+     * @return array
+     * 将 extra_price 数组转换为 ChargeItem
+     * 用于获得: 超长附加费、超重附加费、超大件附加费
+     * 此函数用于几个 超长超大超重附加费 不互斥的情况 （ 如果以后不互斥 ）
+     */
+    public static function getMultiOverPriceItem($extraData){
+        $items = [];
+        if (isset($extraData['over_long_weight']) && $extraData['over_long_weight']){ // 超大件附加费
+            $items[] = new ChargeItem(ChargeManager::CHARGE_NAME_OVER_BIG, $extraData['extra_price_over_long_weight']); //这里假设
+        }
+        if (isset($extraData['over_weight']) && $extraData['over_weight']){ // 超重附加费
+            $items[] = new ChargeItem(ChargeManager::CHARGE_NAME_OVER_WEIGHT, $extraData['extra_price_over_weight']);
+        }
+        if (isset($extraData['over_long']) && $extraData['over_long']){ // 超长附加费
+            $items[] = new ChargeItem(ChargeManager::CHARGE_NAME_OVER_LENGTH, $extraData['extra_price_over_long']);
+        }
+        return $items;
     }
 }

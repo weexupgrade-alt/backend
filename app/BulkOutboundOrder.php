@@ -881,7 +881,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
                     // 获得超长、超重、超大件附加费
                     $extraData = $channel->getExtraPrice($order,true);
-                    $extraPrice = ChargeItem::extraDataToChargeItem($extraData);
+                    $extraPrice = ChargeItem::getOneOverPriceItem($extraData);
                     if ($extraPrice){
                         $boxPriceTable[] = $extraPrice->toArray();
                     }

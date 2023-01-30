@@ -17,7 +17,7 @@ return [
                 'Code' => 'ULC',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-                $OVER_LENGTH_PRICE = 16.5; // 超长附加费
+                $OVER_LONG_PRICE = 16.5; // 超长附加费
                 $OVER_WEIGHT_PRICE = 20; // 超重附加费
                 $OVER_BIG_PRICE = 100; // 超大件附加费
 
@@ -44,7 +44,7 @@ return [
 
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = $OVER_LENGTH_PRICE;
+                    $priceList[] = $OVER_LONG_PRICE;
                 }
 
                 // 超重附加费
@@ -57,6 +57,9 @@ return [
                 if ($withOverResults) {
                     return [
                         "extra_price" => $price,
+                        "extra_price_over_long_weight" => $OVER_BIG_PRICE, //超大件附加费
+                        "extra_price_over_long" => $OVER_LONG_PRICE, //超长附加费
+                        "extra_price_over_weight" => $OVER_WEIGHT_PRICE, //超重附加费
                         "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                         "over_long_weight" => $overlengthWeight,
                         "over_weight" => $overWeight,

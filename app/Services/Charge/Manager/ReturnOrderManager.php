@@ -96,7 +96,7 @@ class ReturnOrderManager extends ChargeManager
     public function getOverPrice(){
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return ChargeItem::extraDataToChargeItem($data);
+        return ChargeItem::getOneOverPriceItem($data);
     }
 
 
