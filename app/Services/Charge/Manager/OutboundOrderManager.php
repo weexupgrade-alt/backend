@@ -35,7 +35,7 @@ class OutboundOrderManager extends ChargeManager
             $this->getFuelCharge(),
             $this->getResidentialExtraPrice(),
             $this->getRemotePrice(),
-            $this->getOverLengthWeightPrice(),
+            $this->getOverPrice(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -316,9 +316,10 @@ class OutboundOrderManager extends ChargeManager
 
 
     /**
-     * 超长附加费、超重附加费、超大件附加费
+     * 取得 超长附加费、超重附加费、超大件附加费 中的一个
+     * note: 这三个费用当前是互斥的，取最大的一个
      */
-    public function getOverLengthWeightPrice(){
+    public function getOverPrice(){
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
         return ChargeItem::extraDataToChargeItem($data);
