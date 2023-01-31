@@ -32,7 +32,7 @@ return [
         'unit' => '天',
         'final'=> 0,
         'mutex' => ['TRUCK_CHASSIS'],
-        'note'=> '超重柜(50,000lb+)必须使用三轴车架',
+        'note'=> '超重柜(48,000lb+)必须使用三轴车架',
     ],
     [
         'name' => 'TRUCK_CHASSISS_PLIT',
