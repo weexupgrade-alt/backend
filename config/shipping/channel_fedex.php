@@ -57,9 +57,6 @@ return [
                 if ($withOverResults) {
                     return [
                         "extra_price" => $price,
-                        "extra_price_over_long_weight" => $OVER_BIG_PRICE, //超大件附加费
-                        "extra_price_over_long" => $OVER_LONG_PRICE, //超长附加费
-                        "extra_price_over_weight" => $OVER_WEIGHT_PRICE, //超重附加费
                         "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                         "over_long_weight" => $overlengthWeight,
                         "over_weight" => $overWeight,

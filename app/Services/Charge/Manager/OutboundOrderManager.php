@@ -35,7 +35,9 @@ class OutboundOrderManager extends ChargeManager
             $this->getFuelCharge(),
             $this->getResidentialExtraPrice(),
             $this->getRemotePrice(),
-            $this->getOverPrice(),
+            $this->getOverLongPrice(),
+            $this->getOverWeightPrice(),
+            $this->getOverBigPrice(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -316,16 +318,6 @@ class OutboundOrderManager extends ChargeManager
 
 
     /**
-     * 取得 超长附加费、超重附加费、超大件附加费 中的一个
-     * note: 这三个费用当前是互斥的，取最大的一个
-     */
-    public function getOverPrice(){
-        $channel = $this->chargeable->getShippingChannel();
-        $data = $channel->getExtraPrice($this->chargeable,true);
-        return ChargeItem::getOneOverPriceItem($data);
-    }
-
-    /**
      * 偏远附加费
      */
     public function getRemotePrice(){
@@ -337,5 +329,35 @@ class OutboundOrderManager extends ChargeManager
         $channel = $this->chargeable->getShippingChannel();
         $charge = $channel->getRemoteExtraPrice($customPostalCode);
         return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
+    }
+
+    /**
+     * 超长附加费
+     */
+    public function getOverLongPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $data = $channel->getExtraPrice($this->chargeable,true);
+        return ChargeItem::getOverPriceByType($data, static::CHARGE_NAME_OVER_LONG);
+    }
+
+    /**
+     * 超长附加费
+     */
+    public function getOverWeightPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $data = $channel->getExtraPrice($this->chargeable,true);
+        return ChargeItem::getOverPriceByType($data, static::CHARGE_NAME_OVER_WEIGHT);
+    }
+
+    /**
+     * 超大件附加费
+     */
+    public function getOverBigPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $data = $channel->getExtraPrice($this->chargeable,true);
+        return ChargeItem::getOverPriceByType($data, static::CHARGE_NAME_OVER_BIG);
     }
 }

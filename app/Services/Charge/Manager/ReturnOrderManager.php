@@ -21,7 +21,9 @@ class ReturnOrderManager extends ChargeManager
                 $this->getShippingCharge(),
                 $this->getFuelCharge(),
                 $this->getHandleCharge(),
-                $this->getOverPrice(),
+                $this->getOverLongPrice(),
+                $this->getOverWeightPrice(),
+                $this->getOverBigPrice(),
             ]
         )->filter(function ($item, $key) {
             return $item && $item->base() > 0;
@@ -89,15 +91,35 @@ class ReturnOrderManager extends ChargeManager
         return new ChargeItem($chargeName, $handleCharge);
     }
 
+
     /**
-     * 取得 超长附加费、超重附加费、超大件附加费 中的一个
-     * note: 这三个费用当前是互斥的，取最大的一个
+     * 超长附加费
      */
-    public function getOverPrice(){
+    public function getOverLongPrice()
+    {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return ChargeItem::getOneOverPriceItem($data);
+        return ChargeItem::getOverPriceByType($data, static::CHARGE_NAME_OVER_LONG);
     }
 
+    /**
+     * 超长附加费
+     */
+    public function getOverWeightPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $data = $channel->getExtraPrice($this->chargeable,true);
+        return ChargeItem::getOverPriceByType($data, static::CHARGE_NAME_OVER_WEIGHT);
+    }
+
+    /**
+     * 超大件附加费
+     */
+    public function getOverBigPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $data = $channel->getExtraPrice($this->chargeable,true);
+        return ChargeItem::getOverPriceByType($data, static::CHARGE_NAME_OVER_BIG);
+    }
 
 }
