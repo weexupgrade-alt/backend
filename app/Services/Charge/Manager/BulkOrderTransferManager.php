@@ -30,7 +30,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             $this->getCategoryCharge(),
             $this->getPickUpSelfCharge(),
             $this->getRemotePrice(),
-            $this->getOverLengthPrice(),
+            $this->getOverLongPrice(),
             $this->getOverWeightPrice(),
             $this->getOverBigPrice(),
         ])->filter(function ($item, $key) {

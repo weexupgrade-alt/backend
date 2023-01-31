@@ -15,10 +15,13 @@ return [
             ],
             //  超长附加费、超重附加费、超大件附加费 计算
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-
                 $OVER_LONG_PRICE = 13; // 超长附加费
                 $OVER_WEIGHT_PRICE = 17.5; // 超重附加费
                 $OVER_BIG_PRICE = 85; // 超大件附加费
+
+                $order_long_price = 0 ;  // 该订单应收的超长附加费，初始化为0
+                $order_weight_price = 0; // 该订单应收的超重附加费，初始化为0
+                $order_big_price = 0; // 该订单应收的超大件附加费，初始化为0
 
                 $priceList = [0];
                 $lengthArr = [$length, $width, $height];
@@ -35,25 +38,34 @@ return [
                 // 50lb = 22500g
                 $overWeight = $calcWeight > 50;
 
-                // 超大件附加费；
-                if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = $OVER_BIG_PRICE;
-                }
-
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
                     $priceList[] = $OVER_LONG_PRICE;
+                    $order_long_price = $OVER_LONG_PRICE;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
                     $priceList[] = $OVER_WEIGHT_PRICE;
+                    $order_long_price = 0; //因为只收取最大值，所以把 超长附加费 置为 0
+                    $order_weight_price = $OVER_WEIGHT_PRICE;
+                }
+
+                // 超大件附加费；
+                if ($overlength || $lengthArr[0] > 243) {
+                    $priceList[] = $OVER_BIG_PRICE;
+                    $order_long_price = 0; //因为只收取最大值，所以把 超长附加费 置为 0
+                    $order_weight_price = 0;
+                    $order_big_price = $OVER_BIG_PRICE;
                 }
 
                 $price = max($priceList);
                 if ($withOverResults) {
                     return [
                         "extra_price" => $price,
+                        "order_long_price" => $order_long_price,
+                        "order_weight_price" => $order_weight_price,
+                        "order_big_price" => $order_big_price,
                         "over_long_weight" => $overlengthWeight,
                         "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                         "over_weight" => $overWeight,
@@ -140,6 +152,9 @@ return [
                 if ($withOverResults) {
                     return [
                         "extra_price" => $price,
+                        "order_long_price" => $price,
+                        "order_weight_price" => 0,
+                        "order_big_price" => 0,
                         "over_long" => $price > 0,
                         "meta" => [
                             'weight' => $weight,

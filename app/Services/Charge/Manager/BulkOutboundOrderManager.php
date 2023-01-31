@@ -131,7 +131,7 @@ class BulkOutboundOrderManager extends ChargeManager
     /**
      * 统计该订单下，所有box的超长附加费
      */
-    public function getOverLengthPrice(){
+    public function getOverLongPrice(){
         $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_LONG);
         return new ChargeItem(static::CHARGE_NAME_OVER_LONG, $charge);
     }
