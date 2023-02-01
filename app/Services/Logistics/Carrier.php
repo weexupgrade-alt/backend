@@ -54,9 +54,9 @@ abstract class Carrier
         if ($withOverResults) {
             return [
                 "extra_price" => 0,
-                "order_long_price" => 0,
-                "order_weight_price" => 0,
-                "order_large_price" => 0,
+                "over_long_price" => 0,
+                "over_weight_price" => 0,
+                "over_large_price" => 0,
                 "over_long_weight" => 0,
                 "over_long" => false,
                 "over_weight" => false,

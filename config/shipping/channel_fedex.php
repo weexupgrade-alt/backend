@@ -23,9 +23,9 @@ return [
 
                 // 几个附加费，初始化为0
                 $priceList = [
-                    'order_long_price' => 0,
-                    'order_weight_price' => 0,
-                    'order_large_price' => 0,
+                    'over_long_price' => 0,
+                    'over_weight_price' => 0,
+                    'over_large_price' => 0,
                 ];
 
                 $lengthArr = [$length, $width, $height];
@@ -45,17 +45,17 @@ return [
 
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList['order_long_price'] = $OVER_LONG_PRICE;
+                    $priceList['over_long_price'] = $OVER_LONG_PRICE;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList['order_weight_price'] = $OVER_WEIGHT_PRICE;
+                    $priceList['over_weight_price'] = $OVER_WEIGHT_PRICE;
                 }
 
                 // 超大件附加费；
                 if ($overlength || $lengthArr[0] > 243) {
-                    $priceList['order_large_price'] = $OVER_LARGE_PRICE;
+                    $priceList['over_large_price'] = $OVER_LARGE_PRICE;
                 }
 
                 // 取得 $priceList 里的最大值，同时把不是最大值的置为 0

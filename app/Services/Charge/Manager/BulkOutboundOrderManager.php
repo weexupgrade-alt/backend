@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
@@ -10,6 +11,8 @@ use Carbon\Carbon;
 class BulkOutboundOrderManager extends ChargeManager
 {
     private $subDays;
+
+    private $extraPriceByBoxId = [];
 
     public function __construct(BulkOutboundOrder $bulkOrder)
     {
@@ -127,12 +130,40 @@ class BulkOutboundOrderManager extends ChargeManager
         return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
     }
 
+    /**
+     * @param $box
+     * @param $channel
+     * @return array
+     * 获取某个 box 的附加费
+     * 先判断是否曾获取过附加费，避免反复获取
+     */
+    private function getExtraPriceByBox($box,$channel){
+        if (isset($this->extraPriceByBoxId[$box['id']])){
+            return $this->extraPriceByBoxId[$box['id']];
+        }
+        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+        $extraData = $channel->getExtraPrice($order,true);
+
+        $this->extraPriceByBoxId[$box['id']] = $extraData;
+        return $extraData;
+    }
+
 
     /**
-     * 统计该订单下，所有box的超长附加费
+     * 统计该订单下，的超长附加费
      */
     public function getOverLongPrice(){
-        $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_LONG);
+        $charge = 0;
+        foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            foreach ($delivery->boxes as $box) {
+                $extraData = $this->getExtraPriceByBox($box,$channel);
+                $charge += $extraData['over_long_price'];
+            }
+        }
         return new ChargeItem(static::CHARGE_NAME_OVER_LONG, $charge);
     }
 
@@ -141,7 +172,17 @@ class BulkOutboundOrderManager extends ChargeManager
      * 统计该订单下 超重附加费
      */
     public function getOverWeightPrice(){
-        $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_WEIGHT);
+        $charge = 0;
+        foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            foreach ($delivery->boxes as $box) {
+                $extraData = $this->getExtraPriceByBox($box,$channel);
+                $charge += $extraData['over_weight_price'];
+            }
+        }
         return new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $charge);
     }
 
@@ -150,7 +191,17 @@ class BulkOutboundOrderManager extends ChargeManager
      * 统计该订单下 超大件附加费
      */
     public function getOverLargePrice(){
-        $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_LARGE);
+        $charge = 0;
+        foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            foreach ($delivery->boxes as $box) {
+                $extraData = $this->getExtraPriceByBox($box,$channel);
+                $charge += $extraData['over_large_price'];
+            }
+        }
         return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $charge);
     }
 
@@ -158,27 +209,18 @@ class BulkOutboundOrderManager extends ChargeManager
      * 偏远附加费
      */
     public function getRemotePrice(){
-        $charge = $this->sumExtraPrice(static::CHARGE_NAME_ADDRESS_REMOTE);
-        return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
-    }
-
-    /**
-     * 统计订单box下的几个附加费
-     */
-    private function sumExtraPrice($name){
         $charge = 0;
         foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
             foreach ($delivery->boxes as $box) {
-                if (empty($box->extra_price_table)){
-                    continue;
-                }
-                foreach ($box->extra_price_table as $item){
-                    if ($item['name'] == $name){
-                        $charge += $item['price'];
-                    }
-                }
+                $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                // 获得该box的偏远地址附加费
+                $charge += $channel->getRemoteExtraPrice($order->shipToAddress()->postal_code);
             }
         }
-        return $charge;
+        return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
     }
 }

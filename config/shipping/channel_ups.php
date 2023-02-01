@@ -21,9 +21,9 @@ return [
 
                 // 几个附加费，初始化为0
                 $priceList = [
-                    'order_long_price' => 0,
-                    'order_weight_price' => 0,
-                    'order_large_price' => 0,
+                    'over_long_price' => 0,
+                    'over_weight_price' => 0,
+                    'over_large_price' => 0,
                 ];
 
                 $lengthArr = [$length, $width, $height];
@@ -42,17 +42,17 @@ return [
 
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList['order_long_price'] = $OVER_LONG_PRICE;
+                    $priceList['over_long_price'] = $OVER_LONG_PRICE;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList['order_weight_price'] = $OVER_WEIGHT_PRICE;
+                    $priceList['over_weight_price'] = $OVER_WEIGHT_PRICE;
                 }
 
                 // 超大件附加费；
                 if ($overlength || $lengthArr[0] > 243) {
-                    $priceList['order_large_price'] = $OVER_LARGE_PRICE;
+                    $priceList['over_large_price'] = $OVER_LARGE_PRICE;
                 }
 
                 // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
@@ -124,9 +124,9 @@ return [
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
                 $priceList = [
-                    'order_long_price' => 0,
-                    'order_weight_price' => 0,
-                    'order_large_price' => 0,
+                    'over_long_price' => 0,
+                    'over_weight_price' => 0,
+                    'over_large_price' => 0,
                 ];
 
                 if (Helper::isAliUser($userId)) {
@@ -134,19 +134,19 @@ return [
                     rsort($lengthArr);
 
                     if ($lengthArr[0] >= 40 && $lengthArr[1] >= 40) {
-                        $priceList['order_long_price'] = 15;
+                        $priceList['over_long_price'] = 15;
                     }
 
                     if ($length >= 65 || $width >= 65 || $height >= 65) {
-                        $priceList['order_long_price'] = 15;
+                        $priceList['over_long_price'] = 15;
                     }
                 } else {
                     if ($length >= 50 || $width >= 50 || $height >= 50) {
-                        $priceList['order_long_price'] = 5;
+                        $priceList['over_long_price'] = 5;
                     }
 
                     if ($length >= 70 || $width >= 70 || $height >= 70) {
-                        $priceList['order_long_price'] = 15;
+                        $priceList['over_long_price'] = 15;
                     }
                 }
 

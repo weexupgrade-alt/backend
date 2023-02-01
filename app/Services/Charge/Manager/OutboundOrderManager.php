@@ -338,7 +338,7 @@ class OutboundOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_LONG, $data['order_long_price']);
+        return new ChargeItem(static::CHARGE_NAME_OVER_LONG, $data['over_long_price']);
     }
 
     /**
@@ -348,7 +348,7 @@ class OutboundOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $data['order_weight_price']);
+        return new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $data['over_weight_price']);
     }
 
     /**
@@ -358,6 +358,6 @@ class OutboundOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $data['order_large_price']);
+        return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $data['over_large_price']);
     }
 }
