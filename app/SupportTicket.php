@@ -12,6 +12,9 @@ class SupportTicket extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     private $chargeManager = null;
     public $imageCount = 0;
 
