@@ -5,7 +5,7 @@ $trackingUrl = 'https://wwwapps.ups.com/tracking/tracking.cgi?tracknum=';
 return [
     'UPS_Grd' => [
         'name' => 'UPS Ground',
-        'chinese_name' => 'UPS Ground',
+        'chinese_name' => 'UPS 地面服务',
         'english_name' => 'UPS Ground',
         'api' => 'ups',
         'api_params' => [

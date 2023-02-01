@@ -16,7 +16,7 @@ $trackingUrl = 'https://webtrack.dhlglobalmail.com/?trackingnumber=';
 return [
     'DHL_EC_Expedited' => [
         'name' => 'DHL eCommerce Expedited',
-        'chinese_name' => 'DHL快递小包',
+        'chinese_name' => 'DHL快速小包',
         'english_name' => 'DHL eCommerce Expedited',
         'api' => 'dhl',
         'api_params' => [
@@ -43,7 +43,7 @@ return [
     ],
     'DHL_EC_Expedited_PLUS' => [
         'name' => 'DHL eCommerce Expedited Plus',
-        'chinese_name' => 'DHL快递大包',
+        'chinese_name' => 'DHL快速大包',
         'english_name' => 'DHL eCommerce Expedited Plus',
         'api' => 'dhl',
         'api_params' => [

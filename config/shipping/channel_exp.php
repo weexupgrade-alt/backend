@@ -9,7 +9,7 @@ $watermarkParams = [
 return [
     'ZIPTO_EXP' => [
         'name' => 'ZIPTO EXP',
-        'chinese_name' => '至美通自营小包',
+        'chinese_name' => '至美通快速小包',
         'english_name' => 'ZIPTO EXP',
         'api' => 'zipto_exp',
         'api_params' => [],
@@ -31,7 +31,7 @@ return [
     ],
     'ZIPTO_EXP_PLUS' => [
         'name' => 'ZIPTO EXP PLUS',
-        'chinese_name' => '至美通自营大包',
+        'chinese_name' => '至美通快速大包',
         'english_name' => 'ZIPTO EXP PLUS',
         'api' => 'zipto_exp',
         'api_params' => [],
@@ -76,8 +76,8 @@ return [
     ],
     'ZIPTO_LTL_DELIVERY' => [
         'name' => 'ZIPTO LTL Delivery',
-        'chinese_name' => '至美通自营小卡车',
-        'english_name' => 'ZIPTO LTL Delivery',
+        'chinese_name' => '至美通住宅地址卡车',
+        'english_name' => 'ZIPTO Home Delivery LTL',
         'api' => 'void',
         'api_params' => [],
         'vol_weight_parameter' => 6700, // 体积重=长*宽*高/6700，实重与体积重取大值
