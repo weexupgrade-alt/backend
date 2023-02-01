@@ -27,7 +27,7 @@ class BulkCommodityDiscardController extends BaseController
             ->where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM);
 
         if ($request->has('state')) {
-            $query->where('state', $request->has('state'));
+            $query->where('state', $request->get('state'));
         }
         if ($SKU) {
             $query->whereHas(
