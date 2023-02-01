@@ -8,14 +8,14 @@ return new class extends Migration {
     public function up()
     {
         Schema::table('bulk_outbound_order_delivery_boxes', function (Blueprint $table) {
-            $table->json('price_table')->nullable();
+            $table->json('extra_price_table')->nullable();
         });
     }
 
     public function down()
     {
         Schema::table('bulk_outbound_order_delivery_boxes', function (Blueprint $table) {
-            $table->dropColumn('price_table');
+            $table->dropColumn('extra_price_table');
         });
     }
 };

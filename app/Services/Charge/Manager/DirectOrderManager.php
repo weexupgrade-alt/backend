@@ -26,7 +26,7 @@ class DirectOrderManager extends ChargeManager
             $this->getRemotePrice(),
             $this->getOverLongPrice(),
             $this->getOverWeightPrice(),
-            $this->getOverBigPrice(),
+            $this->getOverLargePrice(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -177,10 +177,10 @@ class DirectOrderManager extends ChargeManager
     /**
      * 超大件附加费
      */
-    public function getOverBigPrice()
+    public function getOverLargePrice()
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_BIG, $data['order_big_price']);
+        return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $data['order_large_price']);
     }
 }

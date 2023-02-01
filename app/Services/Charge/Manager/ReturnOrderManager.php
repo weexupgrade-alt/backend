@@ -23,7 +23,7 @@ class ReturnOrderManager extends ChargeManager
                 $this->getHandleCharge(),
                 $this->getOverLongPrice(),
                 $this->getOverWeightPrice(),
-                $this->getOverBigPrice(),
+                $this->getOverLargePrice(),
             ]
         )->filter(function ($item, $key) {
             return $item && $item->base() > 0;
@@ -103,7 +103,7 @@ class ReturnOrderManager extends ChargeManager
     }
 
     /**
-     * 超长附加费
+     * 超重附加费
      */
     public function getOverWeightPrice()
     {
@@ -115,11 +115,11 @@ class ReturnOrderManager extends ChargeManager
     /**
      * 超大件附加费
      */
-    public function getOverBigPrice()
+    public function getOverLargePrice()
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_BIG, $data['order_big_price']);
+        return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $data['order_large_price']);
     }
 
 }

@@ -32,7 +32,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             $this->getRemotePrice(),
             $this->getOverLongPrice(),
             $this->getOverWeightPrice(),
-            $this->getOverBigPrice(),
+            $this->getOverLargePrice(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();

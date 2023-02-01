@@ -149,9 +149,9 @@ class BulkOutboundOrderManager extends ChargeManager
      * @return ChargeItem
      * 统计该订单下 超大件附加费
      */
-    public function getOverBigPrice(){
-        $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_BIG);
-        return new ChargeItem(static::CHARGE_NAME_OVER_BIG, $charge);
+    public function getOverLargePrice(){
+        $charge = $this->sumExtraPrice(static::CHARGE_NAME_OVER_LARGE);
+        return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $charge);
     }
 
     /**

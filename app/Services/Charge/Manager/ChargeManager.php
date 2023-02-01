@@ -70,7 +70,7 @@ class ChargeManager
     const CHARGE_NAME_RESIDENCE = '住宅地址附加费';
     const CHARGE_NAME_OVER_LONG = '超长附加费';
     const CHARGE_NAME_OVER_WEIGHT = '超重附加费';
-    const CHARGE_NAME_OVER_BIG = '超大件附加费';
+    const CHARGE_NAME_OVER_LARGE = '超大件附加费';
     const CHARGE_NAME_ADDRESS_REMOTE = '偏远地址附加费';
     const CHARGE_NAME_OVER_CHANNEL = '超渠道附加费';
     const CHARGE_NAME_ABNORMITY = '异形附加费';

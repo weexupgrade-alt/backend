@@ -19,13 +19,14 @@ return [
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 16.5; // 超长附加费
                 $OVER_WEIGHT_PRICE = 20; // 超重附加费
-                $OVER_BIG_PRICE = 100; // 超大件附加费
+                $OVER_LARGE_PRICE = 100; // 超大件附加费
 
-                $order_long_price = 0 ;  // 该订单应收的超长附加费，初始化为0
-                $order_weight_price = 0; // 该订单应收的超重附加费，初始化为0
-                $order_big_price = 0; // 该订单应收的超大件附加费，初始化为0
-
-                $priceList = [0];
+                // 几个附加费，初始化为0
+                $priceList = [
+                    'order_long_price' => 0,
+                    'order_weight_price' => 0,
+                    'order_large_price' => 0,
+                ];
 
                 $lengthArr = [$length, $width, $height];
                 rsort($lengthArr);
@@ -44,34 +45,30 @@ return [
 
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = $OVER_LONG_PRICE;
-                    $order_long_price = $OVER_LONG_PRICE;
+                    $priceList['order_long_price'] = $OVER_LONG_PRICE;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = $OVER_WEIGHT_PRICE;
-                    $order_long_price = 0; //因为只收取最大值，所以把 超长附加费 置为 0
-                    $order_weight_price = $OVER_WEIGHT_PRICE;
+                    $priceList['order_weight_price'] = $OVER_WEIGHT_PRICE;
                 }
 
                 // 超大件附加费；
                 if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = $OVER_BIG_PRICE;
-                    $order_long_price = 0; //因为只收取最大值，所以把 超长附加费 置为 0
-                    $order_weight_price = 0;
-                    $order_big_price = $OVER_BIG_PRICE;
+                    $priceList['order_large_price'] = $OVER_LARGE_PRICE;
                 }
 
-
+                // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
                 $price = max($priceList);
+                foreach ($priceList as $key => $value) {
+                    if ($value != $price) {
+                        $priceList[$key] = 0;
+                    }
+                }
 
                 if ($withOverResults) {
-                    return [
+                    return array_merge([
                         "extra_price" => $price,
-                        "order_long_price" => $order_long_price,
-                        "order_weight_price" => $order_weight_price,
-                        "order_big_price" => $order_big_price,
                         "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                         "over_long_weight" => $overlengthWeight,
                         "over_weight" => $overWeight,
@@ -83,7 +80,7 @@ return [
                             'height' => $height,
                             'calc_length' => $calcLength,
                         ],
-                    ];
+                    ],$priceList);
                 }
                 return $price;
             },
