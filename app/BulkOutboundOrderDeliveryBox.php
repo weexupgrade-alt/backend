@@ -30,7 +30,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     protected $casts = [
         'meta' => 'array',
-        'price_table' => 'array'
+        'extra_price_table' => 'array'
     ];
 
     protected $hidden = ['current_order', 'current_delivery'];

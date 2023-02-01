@@ -169,10 +169,10 @@ class BulkOutboundOrderManager extends ChargeManager
         $charge = 0;
         foreach ($this->chargeable->deliveries as $delivery) {
             foreach ($delivery->boxes as $box) {
-                if (empty($box->price_table)){
+                if (empty($box->extra_price_table)){
                     continue;
                 }
-                foreach ($box->price_table as $item){
+                foreach ($box->extra_price_table as $item){
                     if ($item['name'] == $name){
                         $charge += $item['price'];
                     }
