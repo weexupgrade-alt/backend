@@ -139,6 +139,252 @@ class HomeController extends BaseController
         return $this->response($res);
     }
 
+    public function import82793BulkWarehouseEntries(Request $request)
+    {
+        $file = $request->file('bulk-warehouse-entry-file');
+        if (!$file) {
+            return $this->response([], '请选择文件', 400);
+        }
+
+        $clientName = $file->getClientOriginalName();
+        $path = $file->storeAs('csv', $clientName);
+        $file = storage_path("/app/$path");
+        $rawdata = static::readCsv($file);
+
+        $entries = [];
+        foreach ($rawdata as $item) {
+            $item['tracking'] = $item['Container'];
+            $item['seal'] = $item['Seal'];
+            $item['sku'] = $item['Item ref'];
+            $item['qty'] = $item['pieces'];
+
+            $seal = $item["seal"];
+            if (!isset($entries[$seal])) {
+                $tracking = $item["tracking"];
+                if (!$tracking) {
+                    foreach ($rawdata as $tmp) {
+                        if ($tmp['seal'] == $seal && $tmp['tracking']) {
+                            $tracking = $tmp['tracking'];
+                        }
+                    }
+                    if (!$tracking) {
+                        $this->error("cant match tracking for " . json_encode($item));
+                        return;
+                    }
+                }
+                $entries[$seal] = [
+                    "tracking" => $tracking,
+                    "seal" => $seal,
+                    "boxes" => [
+                        [
+                            "sku" => $item["sku"],
+                            "qty" => $item["qty"],
+                        ]
+                    ],
+                ];
+            } else {
+                $entries[$seal]["boxes"][] = [
+                    "sku" => $item["sku"],
+                    "qty" => $item["qty"],
+                ];
+            }
+        }
+        $entries = array_values($entries);
+        Helper::writeLog('import-82793-from-csv', json_encode($entries));
+        foreach ($entries as $entry) {
+            try {
+                Helper::writeLog('import-82793-from-csv', '====> ' . json_encode($entry));
+                $tracking = $entry["tracking"];
+                $boxes = $entry["boxes"];
+
+                $entry = \App\BulkWarehouseEntry::where('trackingNumber', $tracking)->first();
+
+                if ($entry) {
+                    Helper::writeLog('import-82793-from-csv', $entry->entryId . ' / ' . $tracking . ' 已存在，跳过创建...');
+                    continue;
+                }
+
+                $skuNotfound = false;
+                foreach ($boxes as $box) {
+                    $count = \App\BulkCommodity::where("SKU", $box["sku"])->count();
+                    if ($count != 1) {
+                        Helper::writeLog('import-82793-from-csv', $box["sku"] . ' 不存在的SKU，跳过创建...');
+                        $skuNotfound = true;
+                        break;
+                    }
+                }
+                if ($skuNotfound) continue;
+
+                \DB::transaction(function () use ($tracking, $boxes) {
+                    $warehouseEntry = new \App\BulkWarehouseEntry([
+                        "user_id" => 82793,
+                        "is_official_shipper" => false,
+                        "is_transport" => false,
+                        "entry_type" => \App\BulkWarehouseEntry::TYPE_PARTLY,
+                        "trackingNumber" => $tracking,
+                        "warehouse_id" => 2,
+                    ]);
+                    $warehouseEntry->save();
+
+                    foreach ($boxes as $index => $box) {
+                        $entryBox = new \App\BulkWarehouseEntryBox(['boxId' => $index + 1]);
+                        $entryBox->entry_id = $warehouseEntry->id;
+                        $entryBox->save();
+
+                        $commodity = \App\BulkCommodity::where("user_id", 82793)
+                            ->where("SKU", $box["sku"])
+                            ->first();
+                        $boxItem = new \App\BulkWarehouseEntryBoxItem([
+                            'commodity_id' => $commodity->id,
+                            'count' => $box['qty']
+                        ]);
+                        $entryBox->items()->save($boxItem);
+
+                        $warehouseEntry->boxes()->save($entryBox);
+                    }
+
+                    $warehouseEntry->runEvent("confirm_shipping");
+                    Helper::writeLog('import-82793-from-csv', $warehouseEntry->entryId . " Confirmed...");
+                });
+            } catch (\Exception $exception) {
+                $this->error($exception->getTraceAsString());
+            }
+        }
+    }
+
+    public function import82793BulkOutboundOrders(Request $request)
+    {
+        $file = $request->file('bulk-outbound-order-file');
+        if (!$file) {
+            return $this->response([], '请选择文件', 400);
+        }
+
+        $clientName = $file->getClientOriginalName();
+        $path = $file->storeAs('csv', $clientName);
+        $file = storage_path("/app/$path");
+        $rawdata =  static::readCsv($file);
+
+        $orderinfos = [];
+        foreach ($rawdata as $item) {
+            $item['date'] = $item['Shipped Date'];
+            $item['sku'] = $item['SKU'];
+            $item['qty'] = $item['Qty shipped'];
+            $item['load_no'] = $item['Load No'];
+            $item['tracking'] = $item['po#'];
+            $item['so_no'] = $item['so#'];
+
+            $tracking = $item["tracking"];
+            if (!isset($orderinfos[$tracking])) {
+                $orderinfos[$tracking] = [
+                    "load_no" => $item["load_no"],
+                    // tracking=po number
+                    // 一个tracking一个订单，如果有多行是相同tracking，则一行一个箱子
+                    "tracking" => $tracking,
+                    "boxes" => [
+                        [
+                            "sku" => $item["sku"],
+                            "qty" => $item["qty"],
+                        ]
+                    ],
+                ];
+            } else {
+                $orderinfos[$tracking]["boxes"][] = [
+                    "sku" => $item["sku"],
+                    "qty" => $item["qty"],
+                ];
+            }
+        }
+        $orderinfos = array_values($orderinfos);
+        Helper::writeLog('import-82793-from-csv', json_encode($orderinfos));
+        foreach ($orderinfos as $orderinfo) {
+            try {
+                Helper::writeLog('import-82793-from-csv', json_encode($orderinfo));
+                \DB::transaction(function () use ($orderinfo) {
+                    $label = "https://cdn-assets.iannil.net/20220925-82793-default-label.pdf";
+                    $warehousecode = "PC Richards";
+                    $addressData = [
+                        "company_name" => "PC Richards",
+                        "street1" => "150 Price Parkway",
+                        "street2" => null,
+                        "country" => "US",
+                        "state" => "NY",
+                        "city" => "Farmingdale",
+                        "postal_code" => "11735"
+                    ];
+
+                    $tracking = $orderinfo["tracking"];
+                    $loadno = $orderinfo["load_no"];
+                    $boxes = $orderinfo["boxes"];
+
+                    $deliveryBox = \App\BulkOutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
+                    if ($deliveryBox) {
+                        Helper::writeLog('import-82793-from-csv', $tracking . ' 已存在，跳过创建...');
+                        return;
+                    }
+
+                    $order = new \App\BulkOutboundOrder();
+                    $order->is_transport = false;
+                    $order->warehouse_id = 2;
+                    $order->user_id = 82793;
+                    $order->type = "transfer";
+                    // 1个托盘，用于计算自提费
+                    $order->meta = ["tray_count" => 1];
+                    $order->save();
+
+                    $order = \App\BulkOutboundOrder::find($order->id);
+                    $order->state = "waiting_for_ship";
+                    $order->save();
+
+                    $delivery = new \App\BulkOutboundOrderDelivery([
+                        "sub_box_type" => false,
+                        "shipping_channel_key" => 'truck',
+                        "warehouse_code" => $warehousecode,
+                        "third_part_order_id" => $loadno,
+                        "reference_1" => $loadno,
+                        // 自提
+                        "custom_channel" => 1,
+                    ]);
+
+                    $order->deliveries()->save($delivery);
+                    $deliveryAddress = new \App\OrderAddress($addressData);
+                    $delivery->shipTo()->save($deliveryAddress);
+
+                    foreach ($boxes as $box) {
+                        $newBox = new \App\BulkOutboundOrderDeliveryBox();
+                        $newBox->type = 'box';
+                        $newBox->tracking_no = $tracking;
+                        $newBox->label_image_url = $label;
+                        $delivery->boxes()->save($newBox);
+
+                        $commodity = \App\BulkCommodity::query()
+                            ->withoutDisabled()
+                            ->where("SKU", $box["sku"])
+                            ->where('user_id', 82793)
+                            ->first();
+
+                        if (!$commodity) {
+                            throw new Exception("SKU not found..." . json_encode($box));
+                        }
+
+                        $deliveryItem = new \App\BulkOutboundOrderDeliveryItem([
+                            'commodity_id' => $commodity->id,
+                            'count' => $box['qty'],
+                        ]);
+                        $delivery->items()->save($deliveryItem);
+
+                        $boxItem = new \App\BulkOutboundOrderDeliveryBoxItem();
+                        $boxItem->commodity_id = $commodity->id;
+                        $boxItem->count = $box['qty'];
+                        $newBox->items()->save($boxItem);
+                    }
+                });
+            } catch (\Exception $exception) {
+                Helper::writeLog('import-82793-from-csv', $exception->getMessage());
+                $this->error($exception->getTraceAsString());
+            }
+        }
+    }
+
     public function importOsmTracking(Request $request)
     {
         set_time_limit(0);
