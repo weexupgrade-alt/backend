@@ -67,8 +67,8 @@ class TruckQueryOrder extends Model implements Auditable
         'entryCount' => 'numeric',
         'warehouseId' => 'nullable|string',
         'validBefore' => 'nullable|date|after:today',
-        'predictedDeliveryStart' => 'date|after_or_equal:today',
-        'predictedDeliveryEnd' => 'date|after:predictedDeliveryStart',
+        'predictedDeliveryStart' => 'nullable|date|after_or_equal:today',
+        'predictedDeliveryEnd' => 'nullable|date|after:predictedDeliveryStart',
     ];
 
     public function __construct(array $attributes = [])
