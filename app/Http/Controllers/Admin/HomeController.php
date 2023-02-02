@@ -141,7 +141,7 @@ class HomeController extends BaseController
 
     public function import82793BulkWarehouseEntries(Request $request)
     {
-        $file = $request->file('bulk-warehouse-entry-file');
+        $file = $request->file('file');
         if (!$file) {
             return $this->response([], '请选择文件', 400);
         }
@@ -191,6 +191,8 @@ class HomeController extends BaseController
         }
         $entries = array_values($entries);
         Helper::writeLog('import-82793-from-csv', json_encode($entries));
+
+        $notfoundSKUs = [];
         foreach ($entries as $entry) {
             try {
                 Helper::writeLog('import-82793-from-csv', '====> ' . json_encode($entry));
@@ -209,6 +211,7 @@ class HomeController extends BaseController
                     $count = \App\BulkCommodity::where("SKU", $box["sku"])->count();
                     if ($count != 1) {
                         Helper::writeLog('import-82793-from-csv', $box["sku"] . ' 不存在的SKU，跳过创建...');
+                        $notfoundSKUs[] = $box["sku"];
                         $skuNotfound = true;
                         break;
                     }
@@ -247,14 +250,22 @@ class HomeController extends BaseController
                     Helper::writeLog('import-82793-from-csv', $warehouseEntry->entryId . " Confirmed...");
                 });
             } catch (\Exception $exception) {
-                $this->error($exception->getTraceAsString());
+                Helper::writeLog('import-82793-from-csv', $exception->getMessage());
+                Helper::writeLog('import-82793-from-csv', $exception->getTraceAsString());
+                \App\Services\Notify\Feishu::sendNotifyText("import-82793-from-csv failed " . str_limit($exception->getTraceAsString(), 3000));
             }
         }
+
+        if (!empty($notfoundSKUs)) {
+            return $this->response($notfoundSKUs, '请选择文件', 400);
+        }
+
+        return $this->response();
     }
 
     public function import82793BulkOutboundOrders(Request $request)
     {
-        $file = $request->file('bulk-outbound-order-file');
+        $file = $request->file('file');
         if (!$file) {
             return $this->response([], '请选择文件', 400);
         }
@@ -296,10 +307,29 @@ class HomeController extends BaseController
         }
         $orderinfos = array_values($orderinfos);
         Helper::writeLog('import-82793-from-csv', json_encode($orderinfos));
+
+        $notfoundSKUs = [];
         foreach ($orderinfos as $orderinfo) {
             try {
                 Helper::writeLog('import-82793-from-csv', json_encode($orderinfo));
-                \DB::transaction(function () use ($orderinfo) {
+
+                $boxes = $orderinfo["boxes"];
+                foreach ($boxes as $key => $box) {
+                    $commodity = \App\BulkCommodity::query()
+                        ->withoutDisabled()
+                        ->where("SKU", $box["sku"])
+                        ->where('user_id', 82793)
+                        ->first();
+
+                    if (!$commodity) {
+                        Helper::writeLog('import-82793-from-csv', $box["sku"] . ' 不存在的SKU，跳过创建...');
+                        $notfoundSKUs[] = $box["sku"];
+                        continue;
+                    }
+                    $boxes[$key]['commodity_id'] = $commodity->id;
+                }
+
+                \DB::transaction(function () use ($orderinfo, $boxes) {
                     $label = "https://cdn-assets.iannil.net/20220925-82793-default-label.pdf";
                     $warehousecode = "PC Richards";
                     $addressData = [
@@ -314,7 +344,6 @@ class HomeController extends BaseController
 
                     $tracking = $orderinfo["tracking"];
                     $loadno = $orderinfo["load_no"];
-                    $boxes = $orderinfo["boxes"];
 
                     $deliveryBox = \App\BulkOutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
                     if ($deliveryBox) {
@@ -356,33 +385,30 @@ class HomeController extends BaseController
                         $newBox->label_image_url = $label;
                         $delivery->boxes()->save($newBox);
 
-                        $commodity = \App\BulkCommodity::query()
-                            ->withoutDisabled()
-                            ->where("SKU", $box["sku"])
-                            ->where('user_id', 82793)
-                            ->first();
-
-                        if (!$commodity) {
-                            throw new Exception("SKU not found..." . json_encode($box));
-                        }
-
                         $deliveryItem = new \App\BulkOutboundOrderDeliveryItem([
-                            'commodity_id' => $commodity->id,
+                            'commodity_id' => $box['commodity_id'],
                             'count' => $box['qty'],
                         ]);
                         $delivery->items()->save($deliveryItem);
 
                         $boxItem = new \App\BulkOutboundOrderDeliveryBoxItem();
-                        $boxItem->commodity_id = $commodity->id;
+                        $boxItem->commodity_id = $box['commodity_id'];
                         $boxItem->count = $box['qty'];
                         $newBox->items()->save($boxItem);
                     }
                 });
             } catch (\Exception $exception) {
                 Helper::writeLog('import-82793-from-csv', $exception->getMessage());
-                $this->error($exception->getTraceAsString());
+                Helper::writeLog('import-82793-from-csv', $exception->getTraceAsString());
+                \App\Services\Notify\Feishu::sendNotifyText("import-82793-from-csv failed " . str_limit($exception->getTraceAsString(), 3000));
             }
         }
+
+        if (!empty($notfoundSKUs)) {
+            return $this->response($notfoundSKUs, '请选择文件', 400);
+        }
+
+        return $this->response();
     }
 
     public function importOsmTracking(Request $request)
