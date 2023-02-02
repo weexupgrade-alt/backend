@@ -141,6 +141,8 @@ class HomeController extends BaseController
 
     public function import82793BulkWarehouseEntries(Request $request)
     {
+        set_time_limit(0);
+
         $file = $request->file('file');
         if (!$file) {
             return $this->response([], '请选择文件', 400);
@@ -155,13 +157,13 @@ class HomeController extends BaseController
         $notfoundSKUs = [];
 
         foreach ($rawdata as $item) {
-            $item['tracking'] = trim($item['Container']);
-            $item['seal'] = trim($item['Seal']);
-            $item['sku'] = trim($item['Item ref']);
-            $item['qty'] = trim($item['pieces']);
+            $item['tracking'] = trim($item['container']);
+            $item['seal'] = trim($item['seal']);
+            $item['sku'] = trim($item['item ref']);
+            $item['qty'] = str_replace(',', '', trim($item['pieces']));
 
             if (empty($item['sku']) || empty($item['qty']) || empty($item['tracking']) || empty($item['seal'])) {
-                $notfoundSKUs[] = implode(',', [$item['sku'], $item['qty'], $item['tracking'], $item['seal']]);
+                $notfoundSKUs[] = $item;
                 continue;
             }
 
@@ -263,6 +265,7 @@ class HomeController extends BaseController
         }
 
         if (!empty($notfoundSKUs)) {
+            Helper::writeLog('import-82793-from-csv', json_encode($notfoundSKUs));
             return $this->response($notfoundSKUs, 'BulkWarehouseEntries SKUs Not Found.', 400);
         }
 
@@ -271,6 +274,8 @@ class HomeController extends BaseController
 
     public function import82793BulkOutboundOrders(Request $request)
     {
+        set_time_limit(0);
+
         $file = $request->file('file');
         if (!$file) {
             return $this->response([], '请选择文件', 400);
@@ -285,13 +290,13 @@ class HomeController extends BaseController
         $notfoundSKUs = [];
 
         foreach ($rawdata as $item) {
-            $item['sku'] = trim($item['SKU']);
-            $item['qty'] = trim($item['Qty shipped']);
-            $item['load_no'] = trim($item['Load No.']);
+            $item['sku'] = trim($item['sku']);
+            $item['qty'] = str_replace(',', '', trim($item['qty shipped']));
+            $item['load_no'] = trim($item['load no.']);
             $item['tracking'] = trim($item['po#']);
 
             if (empty($item['sku']) || empty($item['qty']) || empty($item['tracking'])) {
-                $notfoundSKUs[] = implode(',', [$item['sku'], $item['qty'], $item['tracking'], $item['seal']]);
+                $notfoundSKUs[] = $item;
                 continue;
             }
 
@@ -415,6 +420,7 @@ class HomeController extends BaseController
         }
 
         if (!empty($notfoundSKUs)) {
+            Helper::writeLog('import-82793-from-csv', json_encode($notfoundSKUs));
             return $this->response($notfoundSKUs, 'BulkOutboundOrders SKUs Not Found.', 400);
         }
 
