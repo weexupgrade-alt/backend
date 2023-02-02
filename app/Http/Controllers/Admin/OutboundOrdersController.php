@@ -48,6 +48,11 @@ class OutboundOrdersController extends BaseController
             throw new LogicException("订单：".$order->orderId.' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
         }
 
+        // 扫描出库，无法计算运费运费的订单，抛出提示信息
+        if (!isset($order->priceTable['sum'])) {
+            throw new LogicException('订单无法计算价格');
+        }
+
         if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
             return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
         }
