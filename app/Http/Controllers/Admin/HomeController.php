@@ -152,11 +152,18 @@ class HomeController extends BaseController
         $rawdata = static::readCsv($file);
 
         $entries = [];
+        $notfoundSKUs = [];
+
         foreach ($rawdata as $item) {
-            $item['tracking'] = $item['Container'];
-            $item['seal'] = $item['Seal'];
-            $item['sku'] = $item['Item ref'];
-            $item['qty'] = $item['pieces'];
+            $item['tracking'] = trim($item['Container']);
+            $item['seal'] = trim($item['Seal']);
+            $item['sku'] = trim($item['Item ref']);
+            $item['qty'] = trim($item['pieces']);
+
+            if (empty($item['sku']) || empty($item['qty']) || empty($item['tracking']) || empty($item['seal'])) {
+                $notfoundSKUs[] = implode(',', [$item['sku'], $item['qty'], $item['tracking'], $item['seal']]);
+                continue;
+            }
 
             $seal = $item["seal"];
             if (!isset($entries[$seal])) {
@@ -168,8 +175,8 @@ class HomeController extends BaseController
                         }
                     }
                     if (!$tracking) {
-                        $this->error("cant match tracking for " . json_encode($item));
-                        return;
+                        $notfoundSKUs[] = "tracking $tracking not match any seal";
+                        continue;
                     }
                 }
                 $entries[$seal] = [
@@ -192,7 +199,6 @@ class HomeController extends BaseController
         $entries = array_values($entries);
         Helper::writeLog('import-82793-from-csv', json_encode($entries));
 
-        $notfoundSKUs = [];
         foreach ($entries as $entry) {
             try {
                 Helper::writeLog('import-82793-from-csv', '====> ' . json_encode($entry));
@@ -211,7 +217,7 @@ class HomeController extends BaseController
                     $count = \App\BulkCommodity::where("SKU", $box["sku"])->count();
                     if ($count != 1) {
                         Helper::writeLog('import-82793-from-csv', $box["sku"] . ' 不存在的SKU，跳过创建...');
-                        $notfoundSKUs[] = $box["sku"];
+                        $notfoundSKUs[] = [$box['sku'], $box['qty'], $entry['tracking'], $entry['seal']];
                         $skuNotfound = true;
                         break;
                     }
@@ -257,7 +263,7 @@ class HomeController extends BaseController
         }
 
         if (!empty($notfoundSKUs)) {
-            return $this->response($notfoundSKUs, '请选择文件', 400);
+            return $this->response($notfoundSKUs, 'BulkWarehouseEntries SKUs Not Found.', 400);
         }
 
         return $this->response();
@@ -276,13 +282,18 @@ class HomeController extends BaseController
         $rawdata =  static::readCsv($file);
 
         $orderinfos = [];
+        $notfoundSKUs = [];
+
         foreach ($rawdata as $item) {
-            $item['date'] = $item['Shipped Date'];
-            $item['sku'] = $item['SKU'];
-            $item['qty'] = $item['Qty shipped'];
-            $item['load_no'] = $item['Load No'];
-            $item['tracking'] = $item['po#'];
-            $item['so_no'] = $item['so#'];
+            $item['sku'] = trim($item['SKU']);
+            $item['qty'] = trim($item['Qty shipped']);
+            $item['load_no'] = trim($item['Load No.']);
+            $item['tracking'] = trim($item['po#']);
+
+            if (empty($item['sku']) || empty($item['qty']) || empty($item['tracking'])) {
+                $notfoundSKUs[] = implode(',', [$item['sku'], $item['qty'], $item['tracking'], $item['seal']]);
+                continue;
+            }
 
             $tracking = $item["tracking"];
             if (!isset($orderinfos[$tracking])) {
@@ -308,7 +319,6 @@ class HomeController extends BaseController
         $orderinfos = array_values($orderinfos);
         Helper::writeLog('import-82793-from-csv', json_encode($orderinfos));
 
-        $notfoundSKUs = [];
         foreach ($orderinfos as $orderinfo) {
             try {
                 Helper::writeLog('import-82793-from-csv', json_encode($orderinfo));
@@ -323,7 +333,7 @@ class HomeController extends BaseController
 
                     if (!$commodity) {
                         Helper::writeLog('import-82793-from-csv', $box["sku"] . ' 不存在的SKU，跳过创建...');
-                        $notfoundSKUs[] = $box["sku"];
+                        $notfoundSKUs[] = [$box['sku'], $box['qty'], $orderinfo['tracking'], $orderinfo['load_no']];
                         continue;
                     }
                     $boxes[$key]['commodity_id'] = $commodity->id;
@@ -405,7 +415,7 @@ class HomeController extends BaseController
         }
 
         if (!empty($notfoundSKUs)) {
-            return $this->response($notfoundSKUs, '请选择文件', 400);
+            return $this->response($notfoundSKUs, 'BulkOutboundOrders SKUs Not Found.', 400);
         }
 
         return $this->response();
