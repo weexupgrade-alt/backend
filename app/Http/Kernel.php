@@ -67,6 +67,7 @@ class Kernel extends HttpKernel
         // 'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'throttle' => \App\Http\Middleware\ThrottleMiddleware::class,
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
-        'home' => \App\Http\Middleware\HomeMiddleware::class
+        'home' => \App\Http\Middleware\HomeMiddleware::class,
+        'source' => \App\Http\Middleware\ValidateSourceMiddleware::class
     ];
 }
