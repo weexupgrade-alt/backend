@@ -67,9 +67,6 @@ class DimensionsObserver
             $dimensions[] = $this->model->$key;
         }
 
-
-        //throw new LogicException(print_r($dimensions,true));
-        //print_r($dimensions);
         // $dimensions[长，宽，高]
         // 按照从大到小重新排序，实现`长宽高对应最长边、次长边和最短边`
         rsort($dimensions);
@@ -77,17 +74,8 @@ class DimensionsObserver
         foreach ($keys as $index => $key) {
             $result[$key] = $dimensions[$index];
         }
-        //throw new LogicException(print_r($result,true));
         // $result['长' => ? , '宽' => ? ,'高' => ?] 
         return $result;
     }
-    // private function correct2($obj)
-    // {
-    //     //读取当前的长宽高
-    //     $dimensions = [$obj->length, $obj->width, $obj->height];
-    //     //对长宽高进行由大到小的排序
-    //     rsort($dimensions);
-    //     //重新赋值
-    //     [$obj->length, $obj->width, $obj->height] = $dimensions;
-    // }
+   
 }
