@@ -219,8 +219,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');
 
     // 82793 出库入库数据处理
-    Route::post('/import-bulk-warehouse-entries-for-82793', 'HomeController@import82793BulkWarehouseEntries')->name('admin.import-82793-bulk-warehouse-entries');
-    Route::post('/import-bulk-outbound-orders-for-82793', 'HomeController@import82793BulkOutboundOrders')->name('admin.import-82793-bulk-outbound-orders');
+    Route::post('/import-bulk-warehouse-entries-for-82793', 'Special\U82793\ImportController@importBulkWarehouseEntries')->name('admin.import-82793-bulk-warehouse-entries');
+    Route::post('/import-bulk-outbound-orders-for-82793', 'Special\U82793\ImportController@importBulkOutboundOrders')->name('admin.import-82793-bulk-outbound-orders');
 
     Route::delete('logout', 'Auth\LoginController@logout')->name('admin.logout');
     Route::get('users/{id}/login', 'Auth\LoginController@loginAsUser')->name('admin.users.login');
