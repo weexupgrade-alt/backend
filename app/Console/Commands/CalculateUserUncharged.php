@@ -36,10 +36,10 @@ class CalculateUserUncharged extends Command
 
     protected $user_group = [];
 
-    const TYPE_OUTBOUND = 'outbound_uncharged';
-    const TYPE_BULK_OUTBOUND = 'bulk_outbound_uncharged';
-    const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
-    const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
+    public const TYPE_OUTBOUND = 'outbound_uncharged';
+    public const TYPE_BULK_OUTBOUND = 'bulk_outbound_uncharged';
+    public const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
+    public const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
 
     /**
      * Create a new command instance.
@@ -96,12 +96,12 @@ class CalculateUserUncharged extends Command
             $table = $bulkOrder->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
-                $msg =  "OrderId:". $order->orderId . "，计算失败：" . $table['error'] ."。Id:". $order->id;
+                $msg =  "OrderId:". $bulkOrder->orderId . "，计算失败：" . $table['error'] ."。Id:". $bulkOrder->id;
                 Helper::writeLog('calc_uncharged', $msg);
                 $error_txt .= $msg .PHP_EOL;
                 continue;
             }
-            $this->addToUserGroup($order->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
+            $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
         }
 
         $notified = Redis::get(static::CACHE_NOTIFY_KEY);
