@@ -24,7 +24,6 @@ class DimensionsMiddleware
 
     public function handle(Request $request, Closure $next)
     {
-        return $next($request);
         $this->request = $request;
         //检测长宽高
         $this->detectDimensions($this->dimensionsKeys);
