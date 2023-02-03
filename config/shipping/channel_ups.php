@@ -97,6 +97,46 @@ return [
         'outbound_channel' => true,
         'return_channel' => true,
     ],
+    'UPS_2nd' => [
+        'name' => 'UPS 2nd Day Air',
+        'chinese_name' => 'UPS 两日达服务',
+        'english_name' => 'UPS 2nd Day Air',
+        'api' => 'ups',
+        'api_params' => [
+            'Service' => [
+                'Code' => '02',
+            ],
+            'sigconPrice' => 6,
+            'requiredMeta' => ['service'],
+        ],
+        'vol_weight_parameter' => 5000,
+        'zone_table' => 'ups_ground',
+        'use_warehouse_zone' => 'true',
+        // 'use_remote_zone' => 'true',
+        // 'remote_zone_table' => 'ups_ground',
+        'price_table' => 'ups_ground',
+        'price_table_weight_unit' => 'g',
+        'weight_limit' => '0-67500',
+        'weight_limit_unit' => 'g',
+        'remote_extra_table' => 'ups_zone',
+        'remote_extra_price' => [
+            'zonea' => 5.5,
+            'zoneb' => 6.5,
+            'mountainous' => 13.5,
+            'alaska' => 38,
+            'hawaii' => 19.5,
+        ],
+        'label_image_params' => [
+            'rotate' => '90'
+        ],
+        'label_watermark_params' => [
+            'g' => 'sw',
+            'y' => '85'
+        ],
+        'tracking_url' => $trackingUrl,
+        'outbound_channel' => true,
+        'return_channel' => false,
+    ],
     'UPS_Mail_Innovations_Return' => [
         'name' => 'UPS Mail Innovations Return',
         'chinese_name' => '邮政退件渠道',
