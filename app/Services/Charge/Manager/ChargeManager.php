@@ -22,9 +22,8 @@ class ChargeManager
     public $callAfterFn = null;
 
     /**
-     * 旺季附加费收费时段
+     * 旺季附加费 收费标准
      */
-    public $busySeasonTime = ['2023-01-01 00:00:00', '2023-12-31 23:59:59'];
     public static $busySeasonPrice = [
         'large' => 47, //旺季附加费，超大收取47美金
         'long_weight' => 4.1  //旺季附加费，超长 或 超重收取4.1美金
