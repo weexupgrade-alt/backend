@@ -8,8 +8,7 @@ class DimensionsObserver
     private $model;
 
     private array $dimensionsKeys = ['length', 'width', 'height'];
-    //private array $actualDimensionsKeys = ['actual_length', 'actual_width', 'actual_height'];
-
+    
     /**
      * 观察保存中事件，进行校正
      */
@@ -17,17 +16,6 @@ class DimensionsObserver
     {
         $this->model = $model;
         $this->detectDimensions($this->dimensionsKeys);
-        $this->detectDimensions($this->actualDimensionsKeys);
-    }
-
-    /**
-     * 观察查询事件，进行校正
-     */
-    public function retrieved($model)
-    {
-        $this->model = $model;
-        $this->detectDimensions($this->dimensionsKeys);
-        $this->detectDimensions($this->actualDimensionsKeys);
     }
 
     private function isDimensionsKeysExists($dimensionsKeys)
