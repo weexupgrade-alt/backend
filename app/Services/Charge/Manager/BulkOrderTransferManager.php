@@ -33,6 +33,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             $this->getOverLongPrice(),
             $this->getOverWeightPrice(),
             $this->getOverLargePrice(),
+            $this->getBusySeasonCharge()
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();

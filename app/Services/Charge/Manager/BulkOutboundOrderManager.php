@@ -227,4 +227,26 @@ class BulkOutboundOrderManager extends ChargeManager
         }
         return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
     }
+
+    public function getBusySeasonCharge()
+    {
+        $charge = 0;
+        foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            foreach ($delivery->boxes as $box) {
+                $extraData = $this->getExtraPriceByBox($box,$channel);
+                if ($extraData['over_large_price'] > 0){
+                    $charge += static::$busySeasonPrice['large'];
+                }elseif ($extraData['over_long_price'] > 0 || $extraData['over_weight_price']){
+                    $charge += static::$busySeasonPrice['long_weight'];
+                }else{
+                    $charge += 0;
+                }
+            }
+        }
+        return new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, $charge);
+    }
 }

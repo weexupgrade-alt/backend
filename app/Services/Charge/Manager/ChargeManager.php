@@ -11,6 +11,7 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Redis;
 use malkusch\lock\mutex\PredisMutex;
 
@@ -19,6 +20,15 @@ class ChargeManager
     public $chargeable = null;
     public $callBeforeFn = null;
     public $callAfterFn = null;
+
+    /**
+     * 旺季附加费收费时段
+     */
+    public $busySeasonTime = ['2023-01-01 00:00:00', '2023-12-31 23:59:59'];
+    public static $busySeasonPrice = [
+        'large' => 47, //旺季附加费，超大收取47美金
+        'long_weight' => 4.1  //旺季附加费，超长 或 超重收取4.1美金
+    ];
 
     /**
      * @var ScheduleServer
@@ -715,8 +725,22 @@ class ChargeManager
         return null;
     }
 
+
+    /**
+     * 判断当前是否应收旺季附加费，
+     * 暂定是在 1月1日到12月31日
+     */
+    public function isBusySeason(){
+        $start = Carbon::create(date('Y'), 1, 1);
+        $end = Carbon::create(date('Y'), 12, 31);
+        if (!Carbon::now()->isBetween($start, $end)) {
+            return false;
+        }
+        return true;
+    }
+
     // 旺季附加费
-    public function geBusySeasonCharge(){
+    public function getBusySeasonCharge(){
         return null;
     }
 
