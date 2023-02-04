@@ -46,7 +46,7 @@ class OutboundOrderTest extends ZiptoTestCase
         $this->assertEquals($commodity->weight, $newWeight);
     }
 
-    public function testCcanOrderWithWrongShippingPrice()
+    public function testScanOrderWithWrongShippingPrice()
     {
         // 关联issue https://github.com/zipto/backend-app/issues/1012
         // 扫描出库的逻辑调整成无法计算运费的就不能扫描成功
