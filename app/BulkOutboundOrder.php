@@ -479,7 +479,24 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function canDelete()
     {
-        return !in_array($this->state, static::canNotDeleteStates());
+        return !in_array($this->state, static::canNotDeleteStates()) || $this->canDeleteNoPrint();
+    }
+
+    /**
+     * 删除未打印的大宗订单
+     * 状态为 草稿｜等待发货
+     * 目前仅 三方面单 直连/上传
+     * @return bool
+     */
+    public function canDeleteNoPrint()
+    {
+        return in_array($this->type, [
+                static::TYPE_BILL_TO_THIRD,
+                static::TYPE_CUSTOMER_LABEL
+            ]) && empty($this->last_printed_at) && in_array($this->state, [
+                static::STATE_DRAFT,
+                static::STATE_WAITING_FOR_SHIP,
+            ]);
     }
 
     public function canAdminDelete()
@@ -673,7 +690,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function getCustomChannelAttribute()
     {
-        if ($this->type == self::TYPE_VC){
+        if ($this->type == self::TYPE_VC) {
             return false;
         }
 
@@ -711,7 +728,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if ($backendTaskMark['action'] === 'delete') {
             return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
-        if($this->deleted_at){
+        if ($this->deleted_at) {
             return ['view'];
         }
         $actions = ['view', 'edit-mark'];
@@ -747,7 +764,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if ($backendTaskMark['action'] === 'delete') {
             return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
-        if($this->deleted_at){
+        if ($this->deleted_at) {
             return ['view'];
         }
         $actions = ['view'];
@@ -1100,7 +1117,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     \Log::info("图片转PDF失败:$key", [$e->getMessage()]);
-                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--".$e->getMessage(), 3000));
+                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000));
                 }
             }
 
@@ -1327,16 +1344,16 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         // 获取包材（箱子）体积
         $packages = [];
         foreach (PackingMaterial::all() as $package) {
-            $width  = floor($package->width);
+            $width = floor($package->width);
             $height = floor($package->height);
             $length = floor($package->length);
             $volume = sprintf("%.2f", $width * $height * $length);
             $packages[$volume]['volume'] = $volume;
-            $packages[$volume]['width']  = $width;
+            $packages[$volume]['width'] = $width;
             $packages[$volume]['height'] = $height;
             $packages[$volume]['length'] = $length;
             $packages[$volume]['weight'] = $package->weight;
-            $packages[$volume]['id']     = $package->id;
+            $packages[$volume]['id'] = $package->id;
         }
         krsort($packages); // 箱子体积按从大到小排序
 
