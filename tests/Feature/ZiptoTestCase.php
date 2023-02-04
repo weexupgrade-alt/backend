@@ -34,7 +34,7 @@ class ZiptoTestCase extends TestCase
     public function requestWithAdmin(AdminUser $adminUser = null)
     {
         if (empty($adminUser)) { //如果有传user，则按照这个 user 登录
-            $adminUser = AdminUser::find(3); //默认用 deepdevelop 这个管理员
+            $adminUser = AdminUser::find(1); //默认用 deepdevelop 这个管理员
         }
         $token = auth()->login($adminUser);
         return $this->withHeaders([
