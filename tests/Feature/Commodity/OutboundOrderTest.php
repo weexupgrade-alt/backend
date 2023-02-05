@@ -15,9 +15,6 @@ class OutboundOrderTest extends ZiptoTestCase
 {
     public function testScanOrder()
     {
-        //以前的测试用例，已出错，暂时跳过
-        $this->assertEquals(true, true);
-        return;
         $this->withoutExceptionHandling();
         //todo: 这里应该创建而不是直接选出
         $orders = OutboundOrder::where('state', 'sorted')->get();
