@@ -69,16 +69,16 @@ class ChargeItem
         $this->addtion = $addtion;
     }
 
-    public function toArray()
+    public function toArray($append = [])
     {
-        return [
+        return array_merge([
             'name' => $this->name,
             'base' => $this->base,
             'operation' => $this->operation,
             'addtion' => $this->addtion,
             'logMeta' => $this->logMeta,
             'price' => round($this->price(), 2),
-        ];
+        ],$append);
     }
 
     public function calcPrice($base, $operator, $participator)

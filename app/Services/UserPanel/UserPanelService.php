@@ -397,11 +397,13 @@ class UserPanelService
             case "住宅地址附加费":
                 return "RESIDENCE";
             case "超长附加费":
-                return "OVER_LENGTH";
+                return "OVER_LONG";
             case "超重附加费":
                 return "OVER_WEIGHT";
             case "超大件附加费":
-                return "OVER_BIG";
+                return "OVER_LARGE";
+            case "旺季附加费":
+                return "BUSY_SEASON";
             case "偏远地址附加费":
                 return "ADDRESS_REMOTE";
             default:

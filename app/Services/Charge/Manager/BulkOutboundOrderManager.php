@@ -6,6 +6,7 @@ use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
+use App\Services\Charge\ChargeItemWithReduce;
 use Carbon\Carbon;
 
 class BulkOutboundOrderManager extends ChargeManager
@@ -153,7 +154,7 @@ class BulkOutboundOrderManager extends ChargeManager
      * 统计该订单下，的超长附加费
      */
     public function getOverLongPrice(){
-        $charge = 0;
+        $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_LONG, 0);
         foreach ($this->chargeable->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
             if (!$channel) {
@@ -161,10 +162,11 @@ class BulkOutboundOrderManager extends ChargeManager
             }
             foreach ($delivery->boxes as $box) {
                 $extraData = $this->getExtraPriceByBox($box,$channel);
-                $charge += $extraData['over_long_price'];
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_OVER_LONG, $extraData['over_long_price']);
+                $chargeItem->appendSub($boxChargeItem);
             }
         }
-        return new ChargeItem(static::CHARGE_NAME_OVER_LONG, $charge);
+        return $chargeItem;
     }
 
     /**
@@ -172,7 +174,7 @@ class BulkOutboundOrderManager extends ChargeManager
      * 统计该订单下 超重附加费
      */
     public function getOverWeightPrice(){
-        $charge = 0;
+        $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_WEIGHT, 0);
         foreach ($this->chargeable->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
             if (!$channel) {
@@ -180,10 +182,11 @@ class BulkOutboundOrderManager extends ChargeManager
             }
             foreach ($delivery->boxes as $box) {
                 $extraData = $this->getExtraPriceByBox($box,$channel);
-                $charge += $extraData['over_weight_price'];
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $extraData['over_weight_price']);
+                $chargeItem->appendSub($boxChargeItem);
             }
         }
-        return new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $charge);
+        return $chargeItem;
     }
 
     /**
@@ -191,7 +194,7 @@ class BulkOutboundOrderManager extends ChargeManager
      * 统计该订单下 超大件附加费
      */
     public function getOverLargePrice(){
-        $charge = 0;
+        $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_LARGE, 0);
         foreach ($this->chargeable->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
             if (!$channel) {
@@ -199,17 +202,18 @@ class BulkOutboundOrderManager extends ChargeManager
             }
             foreach ($delivery->boxes as $box) {
                 $extraData = $this->getExtraPriceByBox($box,$channel);
-                $charge += $extraData['over_large_price'];
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $extraData['over_large_price']);
+                $chargeItem->appendSub($boxChargeItem);
             }
         }
-        return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $charge);
+        return $chargeItem;
     }
 
     /**
      * 偏远附加费
      */
     public function getRemotePrice(){
-        $charge = 0;
+        $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_ADDRESS_REMOTE, 0);
         foreach ($this->chargeable->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
             if (!$channel) {
@@ -221,32 +225,44 @@ class BulkOutboundOrderManager extends ChargeManager
                 if (!$address) {
                     throw new LogicException('Cant find order address...', 100);
                 }
-                // 获得该box的偏远地址附加费
-                $charge += $channel->getRemoteExtraPrice($address->postal_code);
+                // 获得该 box 的偏远地址附加费
+                $charge = $channel->getRemoteExtraPrice($address->postal_code);
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
+                $chargeItem->appendSub($boxChargeItem);
             }
         }
-        return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
+        return $chargeItem;
     }
 
     public function getBusySeasonCharge()
     {
-        $charge = 0;
-        foreach ($this->chargeable->deliveries as $delivery) {
-            $channel = $delivery->getShippingChannel();
-            if (!$channel) {
-                continue;
-            }
-            foreach ($delivery->boxes as $box) {
-                $extraData = $this->getExtraPriceByBox($box,$channel);
-                if ($extraData['over_large_price'] > 0){
-                    $charge += static::$busySeasonPrice['large'];
-                }elseif ($extraData['over_long_price'] > 0 || $extraData['over_weight_price']){
-                    $charge += static::$busySeasonPrice['long_weight'];
-                }else{
-                    $charge += 0;
-                }
+        if (!$this->isBusySeason()){
+            return null;
+        }
+        $overLongPrice = $this->getOverLongPrice();
+        $overWeightPrice = $this->getOverWeightPrice();
+        $overLargePrice = $this->getOverLargePrice();
+
+
+        $busyChargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_BUSY_SEASON, 0);
+
+        // 遍历每个 box，判断是否超长超重
+        $longWeightBox = array_merge($overLongPrice->getSubItem(),$overWeightPrice->getSubItem());
+        foreach ($longWeightBox as $sub){
+            if ($sub->price() > 0){
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, static::$busySeasonPrice['long_weight']);
+                $busyChargeItem->appendSub($boxChargeItem);
             }
         }
-        return new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, $charge);
+
+        // 判断每个箱子是否超大件
+        foreach ($overLargePrice->getSubItem() as $sub){
+            if ($sub->price() > 0){
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, static::$busySeasonPrice['large']);
+                $busyChargeItem->appendSub($boxChargeItem);
+            }
+        }
+
+        return $busyChargeItem;
     }
 }
