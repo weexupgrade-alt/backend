@@ -351,7 +351,7 @@ class BulkOutboundOrdersController extends ApiController
     public function destroy($id)
     {
         /** @var BulkOutboundOrder $order */
-        $order =  $this->baseQuery->find($id);
+        $order =  $this->baseQuery->where('orderId', $id)->first();
         if ($order) {
             if ($order->canDelete()) {
                 $order->delete();
