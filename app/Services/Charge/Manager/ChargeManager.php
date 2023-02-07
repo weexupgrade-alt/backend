@@ -722,8 +722,7 @@ class ChargeManager
      * 判断当前是否应收旺季附加费，
      * 暂定是在 1月1日到12月31日
      */
-    public function isBusySeason()
-    {
+    public function isBusySeason(){
         $start = Carbon::create(date('Y'), 1, 1);
         $end = Carbon::create(date('Y'), 12, 31);
         if (!Carbon::now()->isBetween($start, $end)) {
@@ -773,7 +772,6 @@ class ChargeManager
                 $obj->width,
                 $obj->height
             )) {
-                var_dump($obj);
                 throw new ChargeException("计费失败，长宽高未对应最长边，次长边，最短边");
             }
         }

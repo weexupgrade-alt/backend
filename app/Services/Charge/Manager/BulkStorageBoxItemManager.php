@@ -153,7 +153,6 @@ class BulkStorageBoxItemManager extends ChargeManager
             throw new ChargeException("bulk item mounted_count is 0");
         }
 
-
         // 货型
         $commodityType =  $this->bulkCommodity->getCommodityType();
         // 库龄
@@ -219,7 +218,6 @@ class BulkStorageBoxItemManager extends ChargeManager
         }
 
         $count = $this->chargeable->mounted_count;
-
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->bulkCommodity->volume('m', 4), $count);
         $charge = round(0.1 * $totalVolume, 2);
 

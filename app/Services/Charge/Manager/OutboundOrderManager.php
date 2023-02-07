@@ -209,7 +209,6 @@ class OutboundOrderManager extends ChargeManager
 
     public function getServiceCharge()
     {
-
         $chargeName = static::CHARGE_NAME_SERVICE;
         $serviceCharge = null;
         $options = [];

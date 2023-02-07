@@ -253,7 +253,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
             throw new ChargeException("bulk item mounted_count is 0");
         }
 
-
         // 货型
         $commodityType =  $bulkCommodity->getCommodityType();
         // 库龄
@@ -344,7 +343,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
         if ($originPrice <= 0) {
             return null;
         }
-
 
         $count = $boxItem->mounted_count;
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($bulkCommodity->volume('m', 4), $count);
