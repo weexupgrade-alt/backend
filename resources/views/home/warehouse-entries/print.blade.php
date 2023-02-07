@@ -91,10 +91,10 @@ table, th, td
                         <p>
                             1.请将含有仓库地址信息的箱唛贴在外包装上；<br>
                             2.装箱单放入箱内；箱内产品种类及数量必须与装箱单一致；<br>
-                            3.箱内的每个产品上必须有产品条码标签，如果需要我们粘贴标签，请在建立<br>
-                            入库单时申请增值服务。箱内各类产品请进行物理分割，便于我司收货；<br>
-                            未按要求区分，将收取一定的处理费；<br>
-                            4.如果货物从境外进口，您需要自行负责清关，包括支付关税。
+                            3.箱内的每个产品上必须有产品条码标签，箱内各类产品请进行物理分割；<br>
+                            4.请按照各国法规粘贴危险品标签；<br>
+                            5.如果货物从境外进口，您需要自行负责清关，包括支付关税；<br>
+                            6.任何侵权货物将会被即时扣留并移送执法机构。
                         </p>
                     </div>
                     <div class="gutter"></div>
@@ -109,7 +109,7 @@ table, th, td
                     $address = \App\OrderAddress::warehouseAddress(\Auth::user());
                     ?>
                     <p style="font-size: 25px;line-height: 40px;">
-                        收件人：{{ $address['contact_name'] }}<br>    
+                        收件人：{{ $address['contact_name'] }}<br>
                         收件电话：+1-{{ $address['phone'] }}<br>
                         仓库地址：{{ $address['street1'] }}, {{ $address['city'] }}, {{ $address['state'] }}<br>
                         收件邮编：{{ $address['postal_code'] }}
@@ -136,7 +136,7 @@ table, th, td
                             </div>
 
                             <div style="text-align: left; padding-left: 100px; padding-top: 10px;">
-                                <p>客户ID：{{ $warehouse_entry->user_id }}</p>
+                                <p style="font-size: 18px;">客户ID：{{ $warehouse_entry->user_id }}</p>
                                 <p>时间：{{ \Carbon\Carbon::now() }}</p>
                                 @if(isset($is_bulk) && $is_bulk)
                                 <h5>是否转运 {{ $warehouse_entry->is_transport ? '是' : '否' }}</h5>
