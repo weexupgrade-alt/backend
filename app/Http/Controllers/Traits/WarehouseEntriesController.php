@@ -209,6 +209,11 @@ trait WarehouseEntriesController
             $eventName = $request->input('event');
 
             if ($eventName == 'confirm' || $eventName == 'confirm_shipping') {
+
+                if ($entry->is_official_shipper && (!$entry->commercial_invoice_url || !$entry->packing_list_url || !$entry->customs_file_url)) {
+                    throw new LogicException('请补充票据地址、装箱单地址、自定义文件地址');
+                }
+
                 $entry->runEvent($eventName);
                 $message = '确认成功';
             }
