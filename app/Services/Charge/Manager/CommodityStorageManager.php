@@ -138,6 +138,7 @@ class CommodityStorageManager extends ChargeManager
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
         $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
 
+
         // 货型
         $commodityType = $this->commodity->getCommodityType();
         // 库龄
@@ -209,6 +210,7 @@ class CommodityStorageManager extends ChargeManager
         }
 
         $count = $this->chargeable->mounted_count;
+
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($this->commodity->volume('m', 4), $count);
         $charge = round(0.1 * $totalVolume, 2);
 

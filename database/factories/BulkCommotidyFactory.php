@@ -13,7 +13,7 @@ $factory->define(BulkCommodity::class, function (Faker $faker) {
         'barCode' => $faker->word(),
         'declareEnglishName' => $faker->name(),
         'declareChineseName' => $faker->name(),
-        'description' => $faker->text(),
+        'description' => $faker->word(),
         'declareValue' => 1000,
         'weight' => $faker->randomElement([
             $faker->numberBetween(1,10000),

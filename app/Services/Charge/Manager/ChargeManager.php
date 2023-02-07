@@ -11,8 +11,14 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
+<<<<<<< HEAD
 use Illuminate\Support\Facades\Redis;
 use malkusch\lock\mutex\PredisMutex;
+=======
+use Carbon\Carbon;
+
+
+>>>>>>> 232ec8a5 (enhance/计费是校验尺寸-#1002)
 
 class ChargeManager
 {
@@ -154,6 +160,9 @@ class ChargeManager
     // 计扣费校验，默认无校验，返回true
     public function validate()
     {
+        $data = json_decode(json_encode($this->chargeable));
+        ChargeManager::checkDemensions($data);
+
         return true;
     }
 
@@ -280,6 +289,8 @@ class ChargeManager
         if ($this->callBeforeFn != null) {
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
         }
+
+        $this->validate();
 
         \DB::transaction(function () use ($chargeType) {
             // 设置计费类型
@@ -688,4 +699,97 @@ class ChargeManager
     {
         return null;
     }
+<<<<<<< HEAD
+=======
+
+    // 超渠道附加费
+    public function getOverChannelCharge(){
+        return null;
+    }
+
+    //异形附加费
+    public function getAbnormityCharge(){
+        return null;
+    }
+
+    // 危险品附加费
+    public function getDangerCharge(){
+        return null;
+    }
+
+
+    /**
+     * 判断当前是否应收旺季附加费，
+     * 暂定是在 1月1日到12月31日
+     */
+    public function isBusySeason()
+    {
+        $start = Carbon::create(date('Y'), 1, 1);
+        $end = Carbon::create(date('Y'), 12, 31);
+        if (!Carbon::now()->isBetween($start, $end)) {
+            return false;
+        }
+        return true;
+    }
+
+    // 旺季附加费
+    public function getBusySeasonCharge(){
+        return null;
+    }
+
+    // 拒收/召回费
+    public function getRefuseBackCharge()
+    {
+        return null;
+    }
+
+    // 无法派送退回费
+    public function getReturnBackCharge()
+    {
+        return null;
+    }
+
+    // 地址校验更改费
+    public function getAddressChangeCharge()
+    {
+        return null;
+    }
+
+
+    /**
+     * 递归检查chargeable对象是否存在长宽高属性，以及长宽高是否对应最长边，次长边，最短边
+     */
+    public static function checkDemensions($obj)
+    {
+        
+        
+        if (
+            isset($obj->length)
+            && isset($obj->width)
+            && isset($obj->height)
+        ) {
+            if (!Helper::isDimensionsCorrect(
+                $obj->length,
+                $obj->width,
+                $obj->height
+            )) {
+                var_dump($obj);
+                throw new ChargeException("计费失败，长宽高未对应最长边，次长边，最短边");
+            }
+        }
+
+        foreach($obj as $k => $v){
+            if (is_object($v)) { 
+                ChargeManager::checkDemensions($v);
+            }
+            if(is_array($v)){
+                foreach($v as $_k => $_v){
+                    if (is_object($_v)) { 
+                        ChargeManager::checkDemensions($_v);
+                    }
+                }
+            }
+        }
+    }
+>>>>>>> 232ec8a5 (enhance/计费是校验尺寸-#1002)
 }
