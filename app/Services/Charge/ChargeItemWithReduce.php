@@ -43,9 +43,10 @@ class ChargeItemWithReduce extends ChargeItem
     public function base()
     {
         // 对所有 subItem 进行累加
-        $this->base =  array_reduce($this->subItem, function($carry, $item){
+        $base  =  array_reduce($this->subItem, function($carry, $item){
             return $carry + $item->base();
         }, 0);
+        $this->base = round($base,2);
         return $this->base;
     }
 
@@ -55,9 +56,10 @@ class ChargeItemWithReduce extends ChargeItem
     public function price()
     {
         // 对所有 subItem 进行累加
-        return array_reduce($this->subItem, function($carry, $item){
+        $price = array_reduce($this->subItem, function($carry, $item){
             return $carry + $item->price();
         }, 0);
+        return round($price,2); //10.46;
     }
 
     /**
