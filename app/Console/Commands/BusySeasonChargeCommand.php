@@ -51,54 +51,136 @@ class BusySeasonChargeCommand extends Command
     public function handle()
     {
         // 1, 读取所有创建时间在 2023-01-18 后的批量中转大宗订单
-        $bulk_orders = BulkOutboundOrder::where('created_at', '>=', '2023-01-18')
-            ->where('type', BulkOutboundOrder::TYPE_TRANSFER)
-            ->where('status', BulkOutboundOrder::STATE_FINISHED)
+        $bulk_orders = BulkOutboundOrder::where('bulk_outbound_orders.created_at', '>=', '2023-01-18')
+            ->where('bulk_outbound_orders.type', BulkOutboundOrder::TYPE_TRANSFER)
+            ->where('bulk_outbound_orders.state', BulkOutboundOrder::STATE_FINISHED)
             ->get();
         foreach ($bulk_orders as $bulk_order) {
+            $this->line("开始处理批量中转大宗订单：{$bulk_order->orderId} , 创建时间：{$bulk_order->created_at}");
             $manager = $bulk_order->getChargeManager();
             $busySeasonCharge = $manager->getBusySeasonCharge();
+            if (!$busySeasonCharge){
+                continue;
+            }
+            $json_detail = json_encode($busySeasonCharge->toArray());
+            $this->line("批量中转订单 {$bulk_order->orderId} 的旺季附加费为：{$busySeasonCharge->price()}, 明细：{$json_detail}");
             if ($busySeasonCharge->base() > 0) {
                 $this->charge($bulk_order, $busySeasonCharge->price());
             }
         }
 
         // 2, 读取所有创建时间在 2023-01-18 后的小包订单；
-        $orders = OutboundOrder::where('created_at', '>=', '2023-01-18')
-            ->where('status', OutboundOrder::STATE_FINISHED)
+        $orders = OutboundOrder::where('outbound_orders.created_at', '>=', '2023-01-18')
+            ->where('outbound_orders.state', OutboundOrder::STATE_FINISHED)
             ->get();
         foreach ($orders as $order){
+            $this->line("开始处理小包订单：{$order->orderId}, 创建时间：{$order->created_at}");
             $chargeManager = $order->getChargeManager();
             $busySeasonCharge = $chargeManager->getBusySeasonCharge();
+            if (!$busySeasonCharge){
+                continue;
+            }
+            $json_detail = json_encode($busySeasonCharge->toArray());
+            $this->line("小包订单 {$order->orderId} 的旺季附加费为：{$busySeasonCharge->price()}, 明细：{$json_detail}");
             if ($busySeasonCharge->base() > 0) {
                 $this->charge($order, $busySeasonCharge->price());
             }
         }
 
         // 3, 读取所有创建时间在 2023-01-18 后的退件订单
-        $returnOrders = ReturnOrder::where('created_at', '>=', '2023-01-18')
-            ->where('status', ReturnOrder::STATE_FINISHED)
+        $returnOrders = ReturnOrder::where('return_orders.created_at', '>=', '2023-01-18')
+            ->where('return_orders.state', ReturnOrder::STATE_FINISHED)
             ->get();
         foreach ($returnOrders as $returnOrder){
+            $this->line("开始处理退件订单：{$returnOrder->orderId}, 创建时间：{$returnOrder->created_at}");
             $chargeManager = $returnOrder->getChargeManager();
             $busySeasonCharge = $chargeManager->getBusySeasonCharge();
+            if (!$busySeasonCharge){
+                continue;
+            }
+            $json_detail = json_encode($busySeasonCharge->toArray());
+            $this->line("退件订单 {$returnOrder->orderId} 的旺季附加费为：{$busySeasonCharge->price()}, 明细：{$json_detail}");
             if ($busySeasonCharge->base() > 0) {
                 $this->charge($order, $busySeasonCharge->price());
             }
         }
 
-        // 4，读取 2022-12月31日 到 2023-01-18 的 ups 大宗订单，按2022年的补扣标准补扣
+        // 4，按2022年的补扣标准补扣，大宗订单，fedex: 2023-01-10 之后的订单，ups: 2022-12-31 之后的订单
+        $bulk_orders = BulkOutboundOrder::whereBetween('bulk_outbound_orders.created_at', [
+            '2022-12-31 00:00:00', '2023-01-17 23:59:59'
+        ])
+            ->where('bulk_outbound_orders.type', BulkOutboundOrder::TYPE_TRANSFER)
+            ->where('bulk_outbound_orders.state', BulkOutboundOrder::STATE_FINISHED)
+            ->whereHas('deliveries',function ($query){
+                $query->whereRaw("((bulk_outbound_order_deliveries.shipping_channel_key = 'fedex' AND bulk_outbound_order_deliveries.created_at >= '2023-01-10 00:00:00') OR (bulk_outbound_order_deliveries.shipping_channel_key = 'ups' AND bulk_outbound_order_deliveries.created_at >= '2022-12-31 00:00:00'))");
+            })
+            ->get();
 
-        // 5，读取 2022-12月31日 到 2023-01-18 的 ups 小包订单，按2022年的补扣标准补扣
+        foreach ($bulk_orders as $bulk_order) {
+            $this->line("开始处理2022年批量中转大宗订单：{$bulk_order->orderId} , 创建时间：{$bulk_order->created_at}");
+            $charge = 0;
+            $manager = $bulk_order->getChargeManager();
+            $overLongPrice = $manager->getOverLongPrice();
+            $overWeightPrice = $manager->getOverWeightPrice();
+            $overLargePrice = $manager->getOverLargePrice();
 
-        // 6，读取 2022-12月31日 到 2023-01-18 的 ups 退仓，按2022年的补扣标准补扣
+            // 遍历每个 box，判断是否超长超重
+            $longWeightBox = array_merge($overLongPrice->getSubItem(),$overWeightPrice->getSubItem());
+            foreach ($longWeightBox as $sub){
+                if ($sub->price() > 0){
+                    $charge += 7.5;
+                }
+            }
+            // 判断每个箱子是否超大件
+            foreach ($overLargePrice->getSubItem() as $sub){
+                if ($sub->price() > 0){
+                    $charge += 80;
+                }
+            }
+            $this->line("2022年批量中转大宗订单：{$bulk_order->orderId} 的旺季附加费用为：{$charge}");
+            $this->charge($bulk_order, $charge);
+        }
 
+        // 5，按2022年的补扣标准补扣，小包订单， fedex: 2023-01-10 之后的订单，ups: 2022-12-31 之后的订单
+        $orders = OutboundOrder::where('outbound_orders.created_at', '<=', '2023-01-17 23:59:59')
+            ->where('outbound_orders.state', OutboundOrder::STATE_FINISHED)
+            ->whereRaw("(('outbound_orders.shipping_channel_key' = 'FedEx' AND 'outbound_orders.created_at' >= '2023-01-10 00:00:00') OR ('outbound_orders.shipping_channel_key' = 'UPS_Grd' AND 'outbound_orders.created_at' >= '2022-12-31 00:00:00'))")
+            ->get();
+        foreach ($orders as $order){
+            $this->line("开始处理2022年小包订单：{$order->orderId} , 创建时间：{$order->created_at}, 渠道：{$order->shipping_channel_key}");
+            $chargeManager = $order->getChargeManager();
+            $overLongPrice = $chargeManager->getOverLongPrice();
+            $overWeightPrice = $chargeManager->getOverWeightPrice();
+            $overLargePrice = $chargeManager->getOverLargePrice();
+            if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0 ) {
+                $this->line("2022年小包订单：{$order->orderId} 的旺季附加费用为：7.5");
+                $this->charge($order, 7.5);
+            }else if ($overLargePrice->price() > 0){
+                $this->line("2022年小包订单：{$order->orderId} 的旺季附加费用为：80");
+                $this->charge($order, 80);
+            }
+        }
 
-        // 7，读取 2023-01-10日 到 2023-01-18 的 fedex 大宗订单，按2022年的补扣标准补扣
-
-        // 8，读取 2022-01-10 到 2023-01-18 的 fedex 小包订单，按2022年的补扣标准补扣
-
-        // 9，读取 2022-01-10 到 2023-01-18 的 fedex 退仓，按2022年的补扣标准补扣
-
+        // 6，读取 2022-12月31日 到 2023-01-18 的 ups 退件订单，按2022年的补扣标准补扣
+        $returnOrders = ReturnOrder::where('return_orders.created_at', '<=', '2023-01-17 23:59:59')
+            ->where('return_orders.state', ReturnOrder::STATE_FINISHED)
+            ->whereRaw("((return_orders.shipping_channel_key = 'FedEx' AND return_orders.created_at >= '2023-01-10 00:00:00') OR (return_orders.shipping_channel_key = 'UPS_Grd' AND return_orders.created_at >= '2022-12-31 00:00:00'))")
+            ->get();
+        foreach ($returnOrders as $returnOrder){
+            $this->line("开始处理2022年退件订单：{$returnOrder->orderId} , 创建时间：{$returnOrder->created_at}, 渠道：{$returnOrder->shipping_channel_key}");
+            $chargeManager = $returnOrder->getChargeManager();
+            if ($busySeasonCharge->base() > 0) {
+                $overWeightPrice = $chargeManager->getOverWeightPrice();
+                $overLargePrice = $chargeManager->getOverLargePrice();
+                if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0 ) {
+                    $this->line("2022年退件订单：{$returnOrder->orderId} 的旺季附加费用为：7.5");
+                    $this->charge($order, 7.5);
+                }
+                if ($overLargePrice->price() > 0){
+                    $this->line("2022年退件订单：{$returnOrder->orderId} 的旺季附加费用为：80");
+                    $this->charge($order, 80);
+                }
+            }
+        }
     }
 }
