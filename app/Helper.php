@@ -551,4 +551,15 @@ class Helper
                 return '';
         }
     }
+
+    /**
+     * 
+     * 判断长宽高是否合法
+     * @return bool
+     * 
+     */
+    public static function isDimensionsCorrect($length,$width,$height){
+        return (int)$length >= (int)$width && (int)$width >= (int)$height;
+    }
+
 }
