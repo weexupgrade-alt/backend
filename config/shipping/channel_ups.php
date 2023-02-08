@@ -114,7 +114,7 @@ return [
         'use_warehouse_zone' => 'true',
         // 'use_remote_zone' => 'true',
         // 'remote_zone_table' => 'ups_ground',
-        'price_table' => 'ups_ground',
+        'price_table' => 'ups_2nd',
         'price_table_weight_unit' => 'g',
         'weight_limit' => '0-67500',
         'weight_limit_unit' => 'g',
