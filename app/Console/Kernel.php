@@ -2,7 +2,6 @@
 
 namespace App\Console;
 
-use App\Console\Commands\BusySeasonChargeCommand;
 use App\Console\Commands\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Charge\CheckChargeResults;
@@ -202,7 +201,6 @@ class Kernel extends ConsoleKernel
         SyncEbayOrderByExcel::class,
         DealLockOutboundOrderErrorCommand::class,
 
-        BusySeasonChargeCommand::class,
     ];
 
     /**
