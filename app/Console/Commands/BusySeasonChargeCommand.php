@@ -23,28 +23,29 @@ class BusySeasonChargeCommand extends Command
 
         $mode = UserPanelService::CHARGE_MODE_MUTI;
 
-        $planAmount = -$amount;
         $invoices = [[
             "name" => "CHARGING_MANUAL",
-            "plan_amount" => $planAmount,
+            "plan_amount" => $amount,
             "charged_at" => Carbon::now("UTC"),
-            "identifier_type" => "USER_CHARGING",
-            "identifier" => $user->id,
+            "identifier_type" => $order::class,
+            "identifier" => $order->id,
             "mode" => $mode,
         ]];
+
         $orderId = $order->orderId;
         $remark = "{$orderId}订单，补扣旺季附加费:{$amount}";
 
         $this->line($remark);
         \App\Helper::writeLog('busycharge_charge_log', "为订单{$orderId}，补扣旺季附加费：{$amount}");
 
-//        try {
-//            $user->deduceBalance(0, $mode, $invoices, $planAmount, $remark, $orderId, null, null, true);
-//        }catch (\Exception $e){
-//            \App\Helper::writeLog('busycharge_charge_fail', $orderId. ",". $amount ."," . $e->getMessage());
-//            return;
-//        }
-//        \App\Helper::writeLog('busycharge_charge_success', $orderId ."," . $amount);
+        // 注意：先运行脚本，观察日志，确认无误后，再取消注释下面的代码，重新运行，执行扣费
+        try {
+            $user->deduceBalance($order->warehouse_id, $mode, $invoices, $amount, $remark, $orderId, null, null, true);
+        }catch (\Exception $e){
+            \App\Helper::writeLog('busycharge_charge_fail', $orderId. ",". $amount ."," . $e->getMessage());
+            return;
+        }
+        \App\Helper::writeLog('busycharge_charge_success', $orderId ."," . $amount);
     }
 
     private function infoAndLog($message){
