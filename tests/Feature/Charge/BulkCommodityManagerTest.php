@@ -28,7 +28,7 @@ class BulkCommodityManagerTest extends TestCase
         
         // 捕获异常
         $this->expectException(ChargeException::class);
-        $this->expectExceptionMessage("计费失败，长宽高未对应最长边，次长边，最短边");
+        $this->expectExceptionMessage("计费失败，长：1，宽：2，高：3，未对应最长边，次长边，最短边");
         $BulkCommodityManager->doCharge();
     }
 }

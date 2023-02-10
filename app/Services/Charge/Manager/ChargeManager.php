@@ -699,8 +699,6 @@ class ChargeManager
     {
         return null;
     }
-<<<<<<< HEAD
-=======
 
     // 超渠道附加费
     public function getOverChannelCharge(){
@@ -772,7 +770,7 @@ class ChargeManager
                 $obj->width,
                 $obj->height
             )) {
-                throw new ChargeException("计费失败，长宽高未对应最长边，次长边，最短边");
+                throw new ChargeException("计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
             }
         }
 
@@ -789,5 +787,4 @@ class ChargeManager
             }
         }
     }
->>>>>>> 232ec8a5 (enhance/计费是校验尺寸-#1002)
 }

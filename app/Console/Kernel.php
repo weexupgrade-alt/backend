@@ -62,7 +62,67 @@ use App\Console\Commands\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\ConfirmBulkOutboundOrder;
 use App\Console\Commands\Manuals\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
+<<<<<<< HEAD
 use App\Console\Commands\User\SendVerifyEmail;
+=======
+use App\Console\Commands\Manuals\Match\MatchBulkOutboundOrderWatermark;
+use App\Console\Commands\Manuals\Match\MatchBulkStorageTruckToNormal;
+use App\Console\Commands\Manuals\Match\MatchBulkWarehouseStorage;
+use App\Console\Commands\Manuals\Match\MatchCommoditySortingCount;
+use App\Console\Commands\Manuals\Match\MatchOutboundOrderWarehouseID;
+use App\Console\Commands\Manuals\Scan\ScanBulkWarehousesPutStorageBatch;
+use App\Console\Commands\Manuals\Scan\ScanOutboundOrder;
+use App\Console\Commands\Manuals\Send\SendShippingRequest;
+use App\Console\Commands\Manuals\Send\SendZFilesRequest;
+use App\Console\Commands\Manuals\Sync\SyncCommodityStockCount;
+use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
+use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatus;
+use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
+use App\Console\Commands\Manuals\Sync\SyncOrdersMaBang;
+use App\Console\Commands\Manuals\Sync\SyncOrdersWayfair;
+use App\Console\Commands\Manuals\Sync\SyncProductsMabang;
+use App\Console\Commands\Manuals\Sync\SyncWarehouseHandleItems;
+use App\Console\Commands\Manuals\User\ChangeContactInfo;
+use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
+use App\Console\Commands\Manuals\User\EmailForStrongPw;
+use App\Console\Commands\Manuals\User\ScanStrongPw;
+use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
+use App\Console\Commands\Ones\CreateWarehouseEntry;
+use App\Console\Commands\Ones\DealLockOutboundOrderErrorCommand;
+use App\Console\Commands\Ones\Fixtures\AddWIdToBatchOutboundOrders;
+use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
+use App\Console\Commands\Ones\Fixtures\MismatchBox\DealVoidEntryBox;
+use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
+use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
+use App\Console\Commands\Ones\Fixtures\ProcessImageUrl;
+use App\Console\Commands\Ones\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutStorageBatch;
+use App\Console\Commands\Ones\Fixtures\ReplaceOutboundTransportBoxes;
+use App\Console\Commands\Ones\Fixtures\RestoreSourceIdToWarehouseStorageCommodities;
+use App\Console\Commands\Ones\Fixtures\RevertTransportBulkWarehouseEntry;
+use App\Console\Commands\Ones\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
+use App\Console\Commands\Ones\Handle82793BulkOrderOut;
+use App\Console\Commands\Ones\Handle82793BulkWarehouse;
+use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
+use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
+use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
+use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
+use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
+use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
+use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
+use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
+use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
+use App\Console\Commands\Sys\Sync\SyncUserState;
+use App\Console\Commands\Sys\PollAndCheckOrderInventory;
+use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\SystemReconcile;
+use App\Console\Commands\Sys\TimingTask;
+use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Console\Commands\Manuals\Data\DimensionsCorrect;
+use App\Console\Commands\TccMonitorCommand;
+>>>>>>> 8a6323d2 (enhance/尺寸校正脚本与异常信息优化)
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
@@ -151,7 +211,23 @@ class Kernel extends ConsoleKernel
         MatchBulkOutboundOrderWatermark::class,
         MatchOutboundOrderWarehouseID::class,
         ScanOutboundOrder::class,
+<<<<<<< HEAD
         InitWarehouse::class,
+=======
+
+        // 其他
+        BulkOrderToNotTransport::class,
+        FindBulkCommodityLog::class,
+        AddPermissionToRole::class,
+        ConfirmBulkOutboundOrder::class,
+
+        // 尺寸校正
+        DimensionsCorrect::class,
+        // --- manual 手动命令 结束 ---
+
+        // --- ones 一次性命令 开始 ---
+        CreateWarehouseEntry::class,
+>>>>>>> 8a6323d2 (enhance/尺寸校正脚本与异常信息优化)
         Handle82793BulkWarehousePutAway::class,
         Handle82793BulkWarehouse::class,
         Handle82793BulkOrderOut::class,
