@@ -137,7 +137,7 @@ class ImportController extends BaseController
             if (empty($row["sku"]) || empty($row["qty"]) || empty($row["tracking"])) {
                 $errors[] = [
                     "data" => $row,
-                    "error" => "sku, qty, tracking, seal can not be empty",
+                    "error" => "sku, qty, tracking can not be empty",
                 ];
                 continue;
             }
