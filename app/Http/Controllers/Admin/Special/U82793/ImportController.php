@@ -46,10 +46,10 @@ class ImportController extends BaseController
     {
         foreach ($raw as $item) {
             $row = [
-                "tracking" => trim(array_get($item,"container")),
-                "seal" => trim(array_get($item,"seal")),
-                "sku" => trim(array_get($item,"item ref")),
-                "qty" => str_replace(",", "", trim(array_get($item,"pieces"))),
+                "tracking" => trim(array_get($item, "container")),
+                "seal" => trim(array_get($item, "seal")),
+                "sku" => trim(array_get($item, "item ref")),
+                "qty" => str_replace(",", "", trim(array_get($item, "pieces"))),
             ];
 
             if (empty($row["sku"]) || empty($row["qty"]) || empty($row["tracking"]) || empty($row["seal"])) {
@@ -96,7 +96,7 @@ class ImportController extends BaseController
         }
 
         $entries = array_values($entries);
-        Helper::writeLog("import-".static::USER_ID."-from-csv", json_encode($entries));
+        Helper::writeLog("import-" . static::USER_ID . "-from-csv", json_encode($entries));
         return [$entries, $errors];
     }
 
@@ -107,7 +107,7 @@ class ImportController extends BaseController
         foreach ($boxes as $box) {
             $count = \App\BulkCommodity::where("SKU", $box["sku"])->count();
             if ($count != 1) {
-                Helper::writeLog("import-".static::USER_ID."-from-csv", $box["sku"] . " 不存在的SKU，跳过创建...");
+                Helper::writeLog("import-" . static::USER_ID . "-from-csv", $box["sku"] . " 不存在的SKU，跳过创建...");
                 $errors[] = [
                     "data" => [
                         "sku" => $box["sku"],
@@ -127,40 +127,45 @@ class ImportController extends BaseController
     private function prepareOrderData($raw, $errors)
     {
         foreach ($raw as $item) {
-            $item["sku"] = trim($item["sku"]);
-            $item["qty"] = str_replace(",", "", trim($item["qty shipped"]));
-            $item["load_no"] = trim($item["load no."]);
-            $item["tracking"] = trim($item["po#"]);
+            $row = [
+                "sku" => trim($item["sku"]),
+                "qty" => str_replace(",", "", trim($item["qty shipped"])),
+                "load_no" => trim($item["load no."]),
+                "tracking" => trim($item["po#"]),
+            ];
 
-            if (empty($item["sku"]) || empty($item["qty"]) || empty($item["tracking"])) {
-                $errors[] = $item;
+            if (empty($row["sku"]) || empty($row["qty"]) || empty($row["tracking"])) {
+                $errors[] = [
+                    "data" => $row,
+                    "error" => "sku, qty, tracking, seal can not be empty",
+                ];
                 continue;
             }
 
-            $tracking = $item["tracking"];
+            $tracking = $row["tracking"];
             if (!isset($orders[$tracking])) {
                 $orders[$tracking] = [
-                    "load_no" => $item["load_no"],
+                    "load_no" => $row["load_no"],
                     // tracking=po number
                     // 一个tracking一个订单，如果有多行是相同tracking，则一行一个箱子
                     "tracking" => $tracking,
                     "boxes" => [
                         [
-                            "sku" => $item["sku"],
-                            "qty" => $item["qty"],
+                            "sku" => $row["sku"],
+                            "qty" => $row["qty"],
                         ]
                     ],
                 ];
             } else {
                 $orders[$tracking]["boxes"][] = [
-                    "sku" => $item["sku"],
-                    "qty" => $item["qty"],
+                    "sku" => $row["sku"],
+                    "qty" => $row["qty"],
                 ];
             }
         }
 
         $orders = array_values($orders);
-        Helper::writeLog("import-".static::USER_ID."-from-csv", json_encode($orders));
+        Helper::writeLog("import-" . static::USER_ID . "-from-csv", json_encode($orders));
         return [$orders, $errors];
     }
 
@@ -175,7 +180,7 @@ class ImportController extends BaseController
                 ->first();
 
             if (!$commodity) {
-                Helper::writeLog("import-".static::USER_ID."-from-csv", $box["sku"] . " 不存在的SKU，跳过创建...");
+                Helper::writeLog("import-" . static::USER_ID . "-from-csv", $box["sku"] . " 不存在的SKU，跳过创建...");
                 $errors[] = [
                     "data" => [
                         "sku" => $box["sku"],
@@ -190,7 +195,7 @@ class ImportController extends BaseController
             }
             $boxes[$key]["commodity_id"] = $commodity->id;
         }
-        
+
         return [$notfound, $boxes, $errors];
     }
 
@@ -206,17 +211,17 @@ class ImportController extends BaseController
         $errors = [];
         $rawdata = $this->getLines($file);
         list($entries, $errors) = $this->prepareEntryData($rawdata, $errors);
-        
+
         foreach ($entries as $entry) {
             try {
-                Helper::writeLog("import-".static::USER_ID."-from-csv", "====> " . json_encode($entry));
+                Helper::writeLog("import-" . static::USER_ID . "-from-csv", "====> " . json_encode($entry));
                 $tracking = $entry["tracking"];
                 $boxes = $entry["boxes"];
 
                 $entry = \App\BulkWarehouseEntry::where("trackingNumber", $tracking)->first();
 
                 if ($entry) {
-                    Helper::writeLog("import-".static::USER_ID."-from-csv", $entry->entryId . " / " . $tracking . " 已存在，跳过创建...");
+                    Helper::writeLog("import-" . static::USER_ID . "-from-csv", $entry->entryId . " / " . $tracking . " 已存在，跳过创建...");
                     continue;
                 }
 
@@ -253,17 +258,17 @@ class ImportController extends BaseController
                     }
 
                     $warehouseEntry->runEvent("confirm_shipping");
-                    Helper::writeLog("import-".static::USER_ID."-from-csv", $warehouseEntry->entryId . " Confirmed...");
+                    Helper::writeLog("import-" . static::USER_ID . "-from-csv", $warehouseEntry->entryId . " Confirmed...");
                 });
             } catch (\Exception $exception) {
-                Helper::writeLog("import-".static::USER_ID."-from-csv", $exception->getMessage());
-                Helper::writeLog("import-".static::USER_ID."-from-csv", $exception->getTraceAsString());
-                \App\Services\Notify\Feishu::sendNotifyText("import-".static::USER_ID."-from-csv failed " . str_limit($exception->getTraceAsString(), 3000));
+                Helper::writeLog("import-" . static::USER_ID . "-from-csv", $exception->getMessage());
+                Helper::writeLog("import-" . static::USER_ID . "-from-csv", $exception->getTraceAsString());
+                \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv failed " . str_limit($exception->getTraceAsString(), 3000));
             }
         }
 
         if (!empty($errors)) {
-            Helper::writeLog("import-".static::USER_ID."-from-csv", json_encode($errors));
+            Helper::writeLog("import-" . static::USER_ID . "-from-csv", json_encode($errors));
             return $this->response($errors, "BulkWarehouseEntries SKUs Not Found.", 400);
         }
 
@@ -282,10 +287,10 @@ class ImportController extends BaseController
         $errors = [];
         $rawdata = $this->getLines($file);
         list($orders, $errors) = $this->prepareOrderData($rawdata, $errors);
-        
+
         foreach ($orders as $order) {
             try {
-                Helper::writeLog("import-".static::USER_ID."-from-csv", json_encode($order));
+                Helper::writeLog("import-" . static::USER_ID . "-from-csv", json_encode($order));
 
                 $boxes = $order["boxes"];
                 list($notfound, $boxes, $errors) = $this->getUnavailableOrderSKU($boxes, $order, $errors);
@@ -297,7 +302,7 @@ class ImportController extends BaseController
 
                     $deliveryBox = \App\BulkOutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
                     if ($deliveryBox) {
-                        Helper::writeLog("import-".static::USER_ID."-from-csv", $tracking . " 已存在，跳过创建...");
+                        Helper::writeLog("import-" . static::USER_ID . "-from-csv", $tracking . " 已存在，跳过创建...");
                         return;
                     }
 
@@ -346,14 +351,14 @@ class ImportController extends BaseController
                     }
                 });
             } catch (\Exception $exception) {
-                Helper::writeLog("import-".static::USER_ID."-from-csv", $exception->getMessage());
-                Helper::writeLog("import-".static::USER_ID."-from-csv", $exception->getTraceAsString());
-                \App\Services\Notify\Feishu::sendNotifyText("import-".static::USER_ID."-from-csv failed " . str_limit($exception->getTraceAsString(), 3000));
+                Helper::writeLog("import-" . static::USER_ID . "-from-csv", $exception->getMessage());
+                Helper::writeLog("import-" . static::USER_ID . "-from-csv", $exception->getTraceAsString());
+                \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv failed " . str_limit($exception->getTraceAsString(), 3000));
             }
         }
 
         if (!empty($errors)) {
-            Helper::writeLog("import-".static::USER_ID."-from-csv", json_encode($errors));
+            Helper::writeLog("import-" . static::USER_ID . "-from-csv", json_encode($errors));
             return $this->response($errors, "BulkOutboundOrders SKUs Not Found.", 400);
         }
 
