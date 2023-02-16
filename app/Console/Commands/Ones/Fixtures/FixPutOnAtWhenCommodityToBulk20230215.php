@@ -114,7 +114,7 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
                 {
                     foreach ($items as $item) {
                         $this->total++;
-                        self::handelMsg($item->id.'-'.$item->commodity->barCode.'-修复前上架时间：'.$item->put_on_at);
+                        self::handelMsg($item->id.'-'.$item->commodity->barCode.'-开始修复');
                         self::handelMsg($item->id.'-修复前上架时间：'.$item->put_on_at);
 
                         // 查询大宗商品对应的小包商品
@@ -146,7 +146,7 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
                             $storageCommodity = WarehousesStorageCommodity::query()
                                 ->whereNotNull('released_at')
                                 ->where('created_at', '<', $item->created_at)
-                                ->where('released_at', '>', $item->created_at)
+                                ->where('released_at', '>=', $item->created_at->addSeconds(-1))
                                 ->where('commodity_id', $commodity->id)
                                 ->where('warehouse_id', $item->batch->warehouse_id)
                                 ->orderBy('put_on_at')
