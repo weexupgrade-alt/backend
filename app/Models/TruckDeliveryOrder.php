@@ -145,7 +145,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                         throw new LogicException("load time required");
                     }
                     //做余额+信用额度的判断
-                    $total  = bcadd($this->user->getCreditAttribute(), $this->user->getBalanceAttribute(), 2);
+                    $total  = bcadd($this->getUser()->getCreditAttribute(), $this->getUser()->getBalanceAttribute(), 2);
                     if ($this->getPrice() > floatval($total)) {
                         throw new LogicException('insufficient balance');
                     };
@@ -198,7 +198,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'to' => self::STATE_FINISHED,
                 'before' => function () {
                     try {
-                        $this->user->deduceBalance(
+                        $this->getUser()->deduceBalance(
                             0,
                             UserPanelService::CHARGE_MODE_ONCE,
                             $this->formInvoice(UserPanelService::CHARGE_MODE_ONCE),
@@ -353,6 +353,15 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function admin()
     {
         return $this->belongsTo(AdminUser::class, 'adminId');
+    }
+
+    public function getUser()
+    {
+        $user = User::find($this->userId);
+        if (!$user) {
+            throw new LogicException("You don't have the required privilege to access this user");
+        }
+        return $user;
     }
 
     public function user()
