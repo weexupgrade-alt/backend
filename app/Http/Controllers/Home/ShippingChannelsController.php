@@ -23,6 +23,9 @@ class ShippingChannelsController extends BaseController
             $warehouseId
         );
 
+        // 过滤已禁用渠道
+        $all = $this->filterCanUseChannels(\collect($all), $warehouseId);
+
         foreach ($all as $key => $channel) {
             $config = $channel->toArray();
             $config['id'] = $key;
