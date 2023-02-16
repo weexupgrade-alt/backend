@@ -10,6 +10,7 @@ use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class FixPutOnAtWhenCommodityToBulk20230215 extends Command
 {
@@ -182,15 +183,16 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
                         }
 
                         if ($this->option('save')) {
-                            // 更新「大宗上架批次商品」上架时间
-                            $item->update([
-                                'put_on_at' => $put_on_at
-                            ]);
+                            DB::transaction(function () use($item, $put_on_at)
+                            {
+                                // 更新「大宗上架批次商品」上架时间
+                                $item->put_on_at =  $put_on_at;
+                                $item->save();
 
-                            // 更新「大宗上架批次」上架时间
-                            $item->batch->update([
-                                'put_at' => $put_on_at
-                            ]);
+                                // 更新「大宗上架批次」上架时间
+                                $item->batch->put_at = $put_on_at;
+                                $item->batch->save();
+                            });
 
                             self::handelMsg($item->id.'-修复完成');
                         }
