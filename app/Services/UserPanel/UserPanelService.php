@@ -21,6 +21,7 @@ class UserPanelService
     const CHARGE_MODE_ONCE = 'once';
     const CHARGE_MODE_CYCLE = 'cycle';
     const CHARGE_MODE_MUTI = 'muti';
+    const CHARGE_MODE_MSB = 'msb'; // master-stub bill 子母单模式
 
     const NAME_SHIPPING = "shipping";
     const NAME_HANDLE = "handle";

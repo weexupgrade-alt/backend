@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Controllers\Truck;
+
+use Illuminate\Http\Request;
+use App\Models\TruckInboundOrder;
+use App\Models\TruckOutboundOrder;
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
+
+class OutboundOrdersAdminController extends Controller
+{
+    use truckOutboundOrderTrait;
+    public function index(Request $request)
+    {
+        $query = TruckOutboundOrder::query();
+        $res = $this->buildQuery($query, $request)->paginate(request('perPage', 50));
+        return $this->response($res);
+    }
+    public function update($id, Request $request)
+    {
+        $order = $this->getOrder($id);
+        $this->editOrder($order, $request, true);
+        return $this->response();
+    }
+}

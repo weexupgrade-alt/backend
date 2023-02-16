@@ -1,4 +1,5 @@
 <?php
+
 return [
     [
         'key' => 'accounts',
@@ -842,6 +843,34 @@ return [
                 'name' => '送货单更新',
                 'values' => [
                     'admin.truck.deliveries.update'
+                ],
+            ],
+            [
+                'name' => '入单查询',
+                'values' => [
+                    'admin.truck.inbound-orders.index',
+                    'admin.truck.inbound-orders.view',
+                    'admin.truck.inbound-orders.show'
+                ],
+            ],
+            [
+                'name' => '入单操作',
+                'values' => [
+                    'admin.truck.inbound-orders.update',
+                    'admin.truck.inbound-orders.destroy',
+                ],
+            ],
+            [
+                'name' => '出单查询',
+                'values' => [
+                    'admin.truck.outbound-orders.index',
+                    'admin.truck.outbound-orders.view',
+                ],
+            ],
+            [
+                'name' => '出单操作',
+                'values' => [
+                    'admin.truck.outbound-orders.update',
                 ],
             ],
         ],
