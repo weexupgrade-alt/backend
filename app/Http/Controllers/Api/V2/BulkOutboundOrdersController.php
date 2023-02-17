@@ -356,7 +356,7 @@ class BulkOutboundOrdersController extends ApiController
             if ($order->canDelete()) {
                 $order->delete();
             }else {
-                throw new LogicException('该订单目前状态已无法删除。');
+                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
 
