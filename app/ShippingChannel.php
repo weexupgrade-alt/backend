@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Logistics\Carrier;
 use App\Services\SingletonPool\PoolShippingChannel;
 use App\Services\SingletonPool\SingletonPoolService;
 use Webit\Util\EvalMath\EvalMath;
@@ -248,12 +249,7 @@ class ShippingChannel
         }
 
         $baseCharge = 0;
-        $extraCharge = [
-            "extra_price" => 0,
-            "over_long" => false,
-            "over_long_weight" => 0,
-            "over_weight" => false,
-        ];
+        $extraCharge = Carrier::getDefaultExtraPrice();
         $remoteExtraCharge = 0;
 
         if (!$shippingCharge) {
