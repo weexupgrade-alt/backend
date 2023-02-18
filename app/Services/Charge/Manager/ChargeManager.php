@@ -11,14 +11,9 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
-<<<<<<< HEAD
-use Illuminate\Support\Facades\Redis;
-use malkusch\lock\mutex\PredisMutex;
-=======
 use Carbon\Carbon;
 
 
->>>>>>> 232ec8a5 (enhance/计费是校验尺寸-#1002)
 
 class ChargeManager
 {
