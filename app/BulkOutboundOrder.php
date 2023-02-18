@@ -6,7 +6,9 @@ use App\Exceptions\LogicException;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
+use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Sales\WayfairService;
 use App\Services\SnowflakeService;
@@ -887,11 +889,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
                     $charge = $channel->getShippingPrice($order);
-                    $extraCharge = $channel->getExtraPriceWithRemote($order);
+
                     Helper::WriteLog('zipto_charging', $channel->getChargeable());
 
                     $box->base_shipping_charge = $charge;
-                    $box->base_shipping_additional_charge = $extraCharge;
 
                     for ($i = 0; $i <= count($updateBoxes) + 1; $i++) {
                         if (!isset($updateBoxes[$i][0])) {
@@ -899,10 +900,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                             break;
                         }
 
-                        if (
-                            $updateBoxes[$i][0]->base_shipping_charge == $box->base_shipping_charge &&
-                            $updateBoxes[$i][0]->base_shipping_additional_charge == $box->base_shipping_additional_charge
-                        ) {
+                        if ($updateBoxes[$i][0]->base_shipping_charge == $box->base_shipping_charge) {
                             $updateBoxes[$i][] = $box;
                             break;
                         }
@@ -913,7 +911,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 foreach ($updateBoxes as $updateBox) {
                     BulkOutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))->update([
                         'base_shipping_charge' => array_first($updateBox)->base_shipping_charge,
-                        'base_shipping_additional_charge' => array_first($updateBox)->base_shipping_additional_charge,
                     ]);
                 }
             } catch (\Exception $e) {

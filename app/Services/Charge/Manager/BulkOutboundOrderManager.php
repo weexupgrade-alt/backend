@@ -2,13 +2,18 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
+use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
+use App\Services\Charge\ChargeItemWithReduce;
 use Carbon\Carbon;
 
 class BulkOutboundOrderManager extends ChargeManager
 {
     private $subDays;
+
+    private $extraPriceByBoxId = [];
 
     public function __construct(BulkOutboundOrder $bulkOrder)
     {
@@ -88,19 +93,6 @@ class BulkOutboundOrderManager extends ChargeManager
         ]);
     }
 
-    public function getShippingAdditionalCharge()
-    {
-        $charge = 0;
-
-        foreach ($this->chargeable->deliveries as $delivery) {
-            foreach ($delivery->boxes as $box) {
-                $charge += $box->base_shipping_additional_charge;
-            }
-        }
-
-        return new ChargeItem(static::CHARGE_NAME_SHIPPING_ADDITIONAL, $charge);
-    }
-
     public function getChangeBarcodeCharge()
     {
         $charge = 0;
@@ -137,5 +129,140 @@ class BulkOutboundOrderManager extends ChargeManager
         }
 
         return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
+    }
+
+    /**
+     * @param $box
+     * @param $channel
+     * @return array
+     * 获取某个 box 的附加费
+     * 先判断是否曾获取过附加费，避免反复获取
+     */
+    private function getExtraPriceByBox($box,$channel){
+        if (isset($this->extraPriceByBoxId[$box['id']])){
+            return $this->extraPriceByBoxId[$box['id']];
+        }
+        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+        $extraData = $channel->getExtraPrice($order,true);
+
+        $this->extraPriceByBoxId[$box['id']] = $extraData;
+        return $extraData;
+    }
+
+
+    /**
+     * 统计该订单下，的超长附加费
+     */
+    public function getOverLongPrice(){
+        $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_LONG, 0);
+        foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            foreach ($delivery->boxes as $box) {
+                $extraData = $this->getExtraPriceByBox($box,$channel);
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_OVER_LONG, $extraData['over_long_price']);
+                $chargeItem->appendSub($boxChargeItem);
+            }
+        }
+        return $chargeItem;
+    }
+
+    /**
+     * @return ChargeItem
+     * 统计该订单下 超重附加费
+     */
+    public function getOverWeightPrice(){
+        $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_WEIGHT, 0);
+        foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            foreach ($delivery->boxes as $box) {
+                $extraData = $this->getExtraPriceByBox($box,$channel);
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $extraData['over_weight_price']);
+                $chargeItem->appendSub($boxChargeItem);
+            }
+        }
+        return $chargeItem;
+    }
+
+    /**
+     * @return ChargeItem
+     * 统计该订单下 超大件附加费
+     */
+    public function getOverLargePrice(){
+        $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_LARGE, 0);
+        foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            foreach ($delivery->boxes as $box) {
+                $extraData = $this->getExtraPriceByBox($box,$channel);
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $extraData['over_large_price']);
+                $chargeItem->appendSub($boxChargeItem);
+            }
+        }
+        return $chargeItem;
+    }
+
+    /**
+     * 偏远附加费
+     */
+    public function getRemotePrice(){
+        $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_ADDRESS_REMOTE, 0);
+        foreach ($this->chargeable->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            foreach ($delivery->boxes as $box) {
+                $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                $address = $order->shipToAddress();
+                if (!$address) {
+                    throw new LogicException('Cant find order address...', 100);
+                }
+                // 获得该 box 的偏远地址附加费
+                $charge = $channel->getRemoteExtraPrice($address->postal_code);
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
+                $chargeItem->appendSub($boxChargeItem);
+            }
+        }
+        return $chargeItem;
+    }
+
+    public function getBusySeasonCharge()
+    {
+        if (!$this->isBusySeason()){
+            return null;
+        }
+        $overLongPrice = $this->getOverLongPrice();
+        $overWeightPrice = $this->getOverWeightPrice();
+        $overLargePrice = $this->getOverLargePrice();
+
+
+        $busyChargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_BUSY_SEASON, 0);
+
+        // 遍历每个 box，判断是否超长超重
+        $longWeightBox = array_merge($overLongPrice->getSubItem(),$overWeightPrice->getSubItem());
+        foreach ($longWeightBox as $sub){
+            if ($sub->price() > 0){
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, static::$busySeasonPrice['long_weight']);
+                $busyChargeItem->appendSub($boxChargeItem);
+            }
+        }
+
+        // 判断每个箱子是否超大件
+        foreach ($overLargePrice->getSubItem() as $sub){
+            if ($sub->price() > 0){
+                $boxChargeItem = new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, static::$busySeasonPrice['large']);
+                $busyChargeItem->appendSub($boxChargeItem);
+            }
+        }
+
+        return $busyChargeItem;
     }
 }
