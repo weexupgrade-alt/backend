@@ -122,7 +122,16 @@ return [
                 'Code' => '02',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-                $priceList = [0];
+                $OVER_LONG_PRICE = 13; // 超长附加费
+                $OVER_WEIGHT_PRICE = 17.5; // 超重附加费
+                $OVER_LARGE_PRICE = 85; // 超大件附加费
+
+                // 几个附加费，初始化为0
+                $priceList = [
+                    'over_long_price' => 0,
+                    'over_weight_price' => 0,
+                    'over_large_price' => 0,
+                ];
 
                 $lengthArr = [$length, $width, $height];
                 rsort($lengthArr);
@@ -138,25 +147,31 @@ return [
                 // 50lb = 22500g
                 $overWeight = $calcWeight > 50;
 
-                // 超大件附加费；
-                if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = 85;
-                }
-
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = 13;
+                    $priceList['over_long_price'] = $OVER_LONG_PRICE;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = 17.5;
+                    $priceList['over_weight_price'] = $OVER_WEIGHT_PRICE;
                 }
 
+                // 超大件附加费；
+                if ($overlength || $lengthArr[0] > 243) {
+                    $priceList['over_large_price'] = $OVER_LARGE_PRICE;
+                }
+
+                // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
                 $price = max($priceList);
+                foreach ($priceList as $key => $value) {
+                    if ($value != $price) {
+                        $priceList[$key] = 0;
+                    }
+                }
 
                 if ($withOverResults) {
-                    return [
+                    return array_merge([
                         "extra_price" => $price,
                         "over_long_weight" => $overlengthWeight,
                         "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
@@ -169,9 +184,8 @@ return [
                             'height' => $height,
                             'calc_length' => $calcLength,
                         ],
-                    ];
+                    ], $priceList);
                 }
-
                 return $price;
             },
             'sigconPrice' => 6,

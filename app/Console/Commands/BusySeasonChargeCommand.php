@@ -39,13 +39,13 @@ class BusySeasonChargeCommand extends Command
         \App\Helper::writeLog('busycharge_charge_log', "为订单{$orderId}，补扣旺季附加费：{$amount}");
 
         // 注意：先运行脚本，观察日志，确认无误后，再取消注释下面的代码，重新运行，执行扣费
-        try {
-            $user->deduceBalance($order->warehouse_id, $mode, $invoices, $amount, $remark, $orderId, null, null, true);
-        }catch (\Exception $e){
-            \App\Helper::writeLog('busycharge_charge_fail', $orderId. ",". $amount ."," . $e->getMessage());
-            return;
-        }
-        \App\Helper::writeLog('busycharge_charge_success', $orderId ."," . $amount);
+//        try {
+//            $user->deduceBalance($order->warehouse_id, $mode, $invoices, $amount, $remark, $orderId, null, null, true);
+//        }catch (\Exception $e){
+//            \App\Helper::writeLog('busycharge_charge_fail', $orderId. ",". $amount ."," . $e->getMessage());
+//            return;
+//        }
+//        \App\Helper::writeLog('busycharge_charge_success', $orderId ."," . $amount);
     }
 
     private function infoAndLog($message){
@@ -61,6 +61,7 @@ class BusySeasonChargeCommand extends Command
 
         // 读取所有创建时间在 2023-01-18 后的批量中转大宗订单
         $bulk_orders = BulkOutboundOrder::where('bulk_outbound_orders.created_at', '>=', '2023-01-18')
+            ->where('bulk_outbound_orders.created_at', '<=', '2023-02-18 19:30:00')
             ->where('bulk_outbound_orders.type', BulkOutboundOrder::TYPE_TRANSFER)
             ->where('bulk_outbound_orders.state', BulkOutboundOrder::STATE_FINISHED)
             ->get();
@@ -85,6 +86,7 @@ class BusySeasonChargeCommand extends Command
     public function outbound2023(){
         // 2, 读取所有创建时间在 2023-01-18 后的小包订单；
         $orders = OutboundOrder::where('outbound_orders.created_at', '>=', '2023-01-18')
+            ->where('outbound_orders.created_at', '<=', '2023-02-18 19:30:00')
             ->where('outbound_orders.state', OutboundOrder::STATE_FINISHED)
             ->get();
         foreach ($orders as $order){
@@ -105,6 +107,7 @@ class BusySeasonChargeCommand extends Command
     private function return2023(){
         // 3, 读取所有创建时间在 2023-01-18 后的退件订单
         $returnOrders = ReturnOrder::where('return_orders.created_at', '>=', '2023-01-18')
+            ->where('return_orders.created_at', '<=', '2023-02-18 19:30:00')
             ->where('return_orders.state', ReturnOrder::STATE_FINISHED)
             ->get();
         foreach ($returnOrders as $returnOrder){
@@ -164,7 +167,7 @@ class BusySeasonChargeCommand extends Command
         // 5，按2022年的补扣标准补扣，小包订单， fedex: 2023-01-10 之后的订单，ups: 2022-12-31 之后的订单
         $orders = OutboundOrder::where('outbound_orders.created_at', '<=', '2023-01-17 23:59:59')
             ->where('outbound_orders.state', OutboundOrder::STATE_FINISHED)
-            ->whereRaw("(('outbound_orders.shipping_channel_key' = 'FedEx' AND 'outbound_orders.created_at' >= '2023-01-10 00:00:00') OR ('outbound_orders.shipping_channel_key' = 'UPS_Grd' AND 'outbound_orders.created_at' >= '2022-12-31 00:00:00'))")
+            ->whereRaw("((outbound_orders.shipping_channel_key = 'FedEx' AND outbound_orders.created_at >= '2023-01-10 00:00:00') OR (outbound_orders.shipping_channel_key = 'UPS_Grd' AND outbound_orders.created_at >= '2022-12-31 00:00:00'))")
             ->get();
         foreach ($orders as $order){
             $this->infoAndLog("开始处理2022年小包订单：{$order->orderId} , 创建时间：{$order->created_at}, 渠道：{$order->shipping_channel_key}");
