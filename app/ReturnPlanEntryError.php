@@ -219,7 +219,7 @@ class ReturnPlanEntryError extends Model implements Auditable
         return !is_null($this->images);
     }
 
-    public static function build($unExistBarcodes, $userId, $tracking)
+    public static function build($unExistBarcodes, $userId, $tracking, $warehouseId)
     {
         foreach ($unExistBarcodes as $unExistBarcode) {
             $entryError = new self();
@@ -233,7 +233,8 @@ class ReturnPlanEntryError extends Model implements Auditable
                 // ReturnPlanEntryError 没有 EntryId 因此用 Tracking 代替 EntryId
                 MessageHelper::createReturnPlanErrorCreatedMessage(
                     $userId,
-                    $tracking
+                    $tracking,
+                    $warehouseId
                 );
             }
         }

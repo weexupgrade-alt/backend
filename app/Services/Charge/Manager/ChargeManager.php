@@ -12,14 +12,27 @@ use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
 use Carbon\Carbon;
+<<<<<<< HEAD
 
 
+=======
+use Illuminate\Support\Facades\Redis;
+use malkusch\lock\mutex\PredisMutex;
+>>>>>>> master
 
 class ChargeManager
 {
     public $chargeable = null;
     public $callBeforeFn = null;
     public $callAfterFn = null;
+
+    /**
+     * 旺季附加费 收费标准
+     */
+    public static $busySeasonPrice = [
+        'large' => 47, //旺季附加费，超大收取47美金
+        'long_weight' => 4.1  //旺季附加费，超长 或 超重收取4.1美金
+    ];
 
     /**
      * @var ScheduleServer
@@ -69,6 +82,17 @@ class ChargeManager
     const CHARGE_NAME_UNLOADING_BOXES = '卸柜箱数附加费';
     const CHARGE_NAME_UNLOADING_SKUS = '卸柜SKU附加费';
     const CHARGE_NAME_RESIDENCE = '住宅地址附加费';
+    const CHARGE_NAME_OVER_LONG = '超长附加费';
+    const CHARGE_NAME_OVER_WEIGHT = '超重附加费';
+    const CHARGE_NAME_OVER_LARGE = '超大件附加费';
+    const CHARGE_NAME_ADDRESS_REMOTE = '偏远地址附加费';
+    const CHARGE_NAME_OVER_CHANNEL = '超渠道附加费';
+    const CHARGE_NAME_ABNORMITY = '异形附加费';
+    const CHARGE_NAME_DANGER = '危险品附加费';
+    const CHARGE_NAME_BUSY_SEASON = '旺季附加费';
+    const CHARGE_NAME_REFUSE_BACK = '拒收/召回费';
+    const CHARGE_NAME_RETURN_BACK = '无法派送退回费';
+    const CHARGE_NAME_ADDRESS_CHARGE = '无法派送退回费';
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
@@ -747,6 +771,7 @@ class ChargeManager
         return null;
     }
 
+<<<<<<< HEAD
 
     /**
      * 递归检查chargeable对象是否存在长宽高属性，以及长宽高是否对应最长边，次长边，最短边
@@ -782,4 +807,6 @@ class ChargeManager
             }
         }
     }
+=======
+>>>>>>> master
 }

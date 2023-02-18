@@ -344,7 +344,7 @@ class OutboundOrdersController extends BaseController
             return $this->response([], $e->getMessage(), 400);
         }
 
-        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no);
+        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no,$order->warehouse_id);
         return $this->response();
     }
 
@@ -355,7 +355,7 @@ class OutboundOrdersController extends BaseController
             if ($order->adminCanDelete()) {
                 $order->delete();
             } else {
-                throw new LogicException('该订单目前状态已无法删除。');
+                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
         return $this->response();

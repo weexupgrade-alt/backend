@@ -679,6 +679,7 @@ class OutboundOrdersController extends BaseController
             $orderData = array_merge($orderData, [
                 'warehouse_id' => $warehouseId,
                 'shipping_channel_meta' => $shippingChannelMeta,
+                'order_type' => $orderType,
             ]);
 
             if ($orderType == OutboundOrder::TYPE_DIRECT_ORDER) {

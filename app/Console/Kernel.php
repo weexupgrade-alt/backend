@@ -62,6 +62,7 @@ use App\Console\Commands\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\ConfirmBulkOutboundOrder;
 use App\Console\Commands\Manuals\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
+use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
 use Illuminate\Console\Scheduling\Schedule;
@@ -203,6 +204,10 @@ class Kernel extends ConsoleKernel
 
         SyncEbayOrderByExcel::class,
         DealLockOutboundOrderErrorCommand::class,
+
+        // --- ones 一次性命令 开始 ---
+        FixPutOnAtWhenCommodityToBulk20230215::class,
+        // --- ones 一次性命令 结束 ---
 
     ];
 

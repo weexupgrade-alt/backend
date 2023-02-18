@@ -261,4 +261,26 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     {
         $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
+
+    /**
+     * @param array $table1
+     * @param array $table2
+     * @return bool
+     */
+    public static function equalPriceTable(array $table1, array $table2){
+        if (count($table1) != count($table2)){
+            return false;
+        }
+        for($i = 0; $i < count($table1) ; $i++){
+            $item1 = $table1[$i];
+            $item2 = $table2[$i];
+            if ($item1['name'] != $item2['name']){
+                return false;
+            }
+            if ($item1['price'] != $item2['price']){
+                return false;
+            }
+        }
+        return true;
+    }
 }
