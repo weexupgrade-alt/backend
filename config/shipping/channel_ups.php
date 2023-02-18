@@ -5,7 +5,7 @@ $trackingUrl = 'https://wwwapps.ups.com/tracking/tracking.cgi?tracknum=';
 return [
     'UPS_Grd' => [
         'name' => 'UPS Ground',
-        'chinese_name' => 'UPS Ground',
+        'chinese_name' => 'UPS 地面服务',
         'english_name' => 'UPS Ground',
         'api' => 'ups',
         'api_params' => [
@@ -111,6 +111,99 @@ return [
         'tracking_url' => $trackingUrl,
         'outbound_channel' => true,
         'return_channel' => true,
+    ],
+    'UPS_2nd' => [
+        'name' => 'UPS 2nd Day Air',
+        'chinese_name' => 'UPS 两日达服务',
+        'english_name' => 'UPS 2nd Day Air',
+        'api' => 'ups',
+        'api_params' => [
+            'Service' => [
+                'Code' => '02',
+            ],
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+                $priceList = [0];
+
+                $lengthArr = [$length, $width, $height];
+                rsort($lengthArr);
+
+                $calcLength = $length + ($width + $height) * 2;
+
+                $overlength = $calcLength > 330 && $calcLength <= 419;
+                $overlength2 = $calcLength >= 266 && $calcLength <= 330;
+                // 90lb = 40500g
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+
+                $calcWeight = max($weight, $overlengthWeight);
+                // 50lb = 22500g
+                $overWeight = $calcWeight > 50;
+
+                // 超大件附加费；
+                if ($overlength || $lengthArr[0] > 243) {
+                    $priceList[] = 85;
+                }
+
+                // 超长附加费
+                if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
+                    $priceList[] = 13;
+                }
+
+                // 超重附加费
+                if ($overWeight) {
+                    $priceList[] = 17.5;
+                }
+
+                $price = max($priceList);
+
+                if ($withOverResults) {
+                    return [
+                        "extra_price" => $price,
+                        "over_long_weight" => $overlengthWeight,
+                        "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                        "over_weight" => $overWeight,
+                        "meta" => [
+                            'weight' => $weight,
+                            'calc_weight' => $calcWeight,
+                            'length' => $length,
+                            'width' => $width,
+                            'height' => $height,
+                            'calc_length' => $calcLength,
+                        ],
+                    ];
+                }
+
+                return $price;
+            },
+            'sigconPrice' => 6,
+            'requiredMeta' => ['service'],
+        ],
+        'vol_weight_parameter' => 5000,
+        'zone_table' => 'ups_ground',
+        'use_warehouse_zone' => 'true',
+        // 'use_remote_zone' => 'true',
+        // 'remote_zone_table' => 'ups_ground',
+        'price_table' => 'ups_2nd',
+        'price_table_weight_unit' => 'g',
+        'weight_limit' => '0-67500',
+        'weight_limit_unit' => 'g',
+        'remote_extra_table' => 'ups_zone',
+        'remote_extra_price' => [
+            'zonea' => 5.5,
+            'zoneb' => 6.5,
+            'mountainous' => 13.5,
+            'alaska' => 38,
+            'hawaii' => 16.5,
+        ],
+        'label_image_params' => [
+            'rotate' => '90'
+        ],
+        'label_watermark_params' => [
+            'g' => 'sw',
+            'y' => '85'
+        ],
+        'tracking_url' => $trackingUrl,
+        'outbound_channel' => true,
+        'return_channel' => false,
     ],
     'UPS_Mail_Innovations_Return' => [
         'name' => 'UPS Mail Innovations Return',

@@ -245,6 +245,7 @@ class OutboundOrdersController extends BaseController
             $delivery->boxes->each(function ($box) use ($order, $delivery) {
                 $box->current_order = $order;
                 $box->current_delivery = $delivery;
+                $box->label_image_url = null;
             });
         });
 

@@ -64,24 +64,23 @@ class ScanOrderController extends BaseController
         $from_scan  = $request->json('is_from_scan', 0);
         $res = [
             'success' => 0,
-            'fail' => 0
+            'fail' => count($ids) // 找不到的订单不会出现在下面的循环
         ];
 
-        foreach ($ids as $id) {
-            $order = OutboundOrder::find($id);
-            if (empty($order)) { //扫描页面可能提交两个数据源的订单，如果找不到，跳过
-                $res['fail'] += 1;
-                continue;
+        OutboundOrder::whereIn('id', $ids)->chunk(100, function ($orders) use (&$res) {
+            foreach ($orders as $order) {
+                try {
+                    $order->charge();
+                    $res['success'] += 1;
+                    $res['fail'] -= 1;
+                    // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
+                    // $this->sendWeChatTpl($order);
+                } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
+                    Helper::WriteLog('batch_charge', "OutbountOrderId:{$order->id},{$e->getMessage()}");
+                    continue;
+                }
             }
-            try {
-                $order->charge();
-                $res['success'] += 1;
-                // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
-                // $this->sendWeChatTpl($order);
-            } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
-                $res['fail'] += 1;
-            }
-        }
+        });
 
         return $this->response($res);
     }

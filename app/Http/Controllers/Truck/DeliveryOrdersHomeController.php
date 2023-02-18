@@ -8,37 +8,16 @@ use App\Exceptions\LogicException;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckQueryOrder;
 use Carbon\Carbon;
+use App\Http\Controllers\Traits\TruckDeliveryOrderTrait;
 
 class DeliveryOrdersHomeController extends Controller
 {
+    use TruckDeliveryOrderTrait;
+    protected $userId;
+
     public function __construct()
     {
         $this->userId = auth()->id();
-    }
-    protected function buildQuery($query, $request)
-    {
-        if ($request->input('state')) {
-            // 送货单状态
-            $query->where('state', $request->input('state'));
-        }
-        if ($request->input('deliverySN')) {
-            // 送货单号
-            $query->where('deliverySN', 'like', '%'.$request->input('deliverySN').'%');
-        }
-        $query->with('queryOrder:id,querySN');
-
-        return $query;
-    }
-    public function getOrder($id)
-    {
-        $order = TruckDeliveryOrder::find($id);
-        if (empty($order)) {
-            throw new LogicException("Order not found");
-        }
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
-        return $order;
     }
 
     /**
@@ -71,37 +50,12 @@ class DeliveryOrdersHomeController extends Controller
      */
     public function store(Request $request)
     {
-        $validatedData = $request->validate(TruckDeliveryOrder::$rules);
-        $query = TruckQueryOrder::find($validatedData['queryId']);
-        if (empty($query)) {
-            throw new LogicException("Query order not found");
+        $data = $request->toArray();
+        $vali = validator($data, TruckDeliveryOrder::$rules);
+        if ($vali->fails()) {
+            throw new LogicException($vali->errors()->first());
         }
-        if (!$query->isAnswered()) {
-            throw new LogicException("Query order must be answered");
-        }
-        $emailVali = validator(['emails' =>explode(',', $validatedData['email'])], ['emails.*'=>'required|email']);
-        if ($emailVali->fails()) {
-            throw new LogicException('Invalid email address');
-        }
-        $order = new TruckDeliveryOrder($validatedData);
-        if (isset($validatedData['arrivedAt'])) {
-            $order->arrivedAt = Carbon::parse($validatedData['arrivedAt']);
-        }
-        if (isset($validatedData['shipUnloadAt'])) {
-            $order->shipUnloadAt = Carbon::parse($validatedData['shipUnloadAt']);
-        }
-        if (isset($validatedData['freeChargeUntil'])) {
-            $order->freeChargeUntil = Carbon::parse($validatedData['freeChargeUntil']);
-        }
-        if (isset($validatedData['dourl'])) {
-            $order->saveDourl($validatedData['dourl']);
-        }
-        $order->chargeTable = $query->charge_items;
-        $order->adminId = $query->adminId;
-        $order->userId = $this->userId;
-        $order->deliverySN = TruckDeliveryOrder::generateSN($this->userId);
-        $order->save();
-        $query->checkUse();
+        $order = $this->createOrder($data);
         return $this->response(['orderId'=>$order->id,'deliverySN'=>$order->deliverySN]);
     }
 
@@ -114,6 +68,9 @@ class DeliveryOrdersHomeController extends Controller
     public function show($id)
     {
         $order = $this->getOrder($id);
+        if ($order->userId != $this->userId) {
+            throw new LogicException("You don't have permission to access this order");
+        }
         $order->queryOrder;
         $order->makeVisible('deliveryFiles');
         return $this->response($order);
@@ -140,33 +97,10 @@ class DeliveryOrdersHomeController extends Controller
     public function update(Request $request, $id)
     {
         $order = $this->getOrder($id);
-
-        foreach ($order->getFillable() as $key) {
-            if ($request->input($key)) {
-                $tmp = $request->input($key);
-                if ($key == 'arrivedAt' || $key == 'shipUnloadAt' || $key == 'freeChargeUntil') {
-                    $tmp = Carbon::parse($request->input($key));
-                }
-                if ($key == 'email') {
-                    $emailVali = validator(['emails' =>explode(',', $request->input('email'))], ['emails.*'=>'required|email']);
-                    if ($emailVali->fails()) {
-                        throw new LogicException('Invalid email address');
-                    }
-                }
-                $order->editable($key)->setAttribute($key, $tmp);
-            }
+        if ($order->userId != $this->userId) {
+            throw new LogicException("You don't have permission to access this order");
         }
-        if ($request->input('dourl')) {
-            $order->saveDourl($request->input('dourl'));
-        }
-        $vali = validator($order->toArray(), TruckDeliveryOrder::$rules);
-        if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
-        }
-        if ($request->input('event')) {
-            $order->runEvent($request->input('event'));
-        }
-        $order->checkDetails()->save();
+        $this->editOrder($order, $request);
         return $this->response();
     }
 

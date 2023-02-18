@@ -13,6 +13,7 @@ use App\AdminUser;
 use App\User;
 use App\Exceptions\LogicException;
 use App\Services\UserPanel\UserPanelService;
+use Carbon\Carbon;
 
 class TruckDeliveryOrder extends Model implements Auditable
 {
@@ -43,6 +44,13 @@ class TruckDeliveryOrder extends Model implements Auditable
         'arrivedAt' => 'datetime',
         'shipUnloadAt' => 'datetime',
         'freeChargeUntil' => 'datetime',
+        'appointed_at' => 'datetime',
+        'loaded_at' => 'datetime',
+        'delivered_at' => 'datetime',
+        'unloaded_at' => 'datetime',
+        'returned_at' => 'datetime',
+        'history_change' => 'array',
+        'extra_files' => 'array',
     ];
 
     protected $fillable = [
@@ -57,7 +65,23 @@ class TruckDeliveryOrder extends Model implements Auditable
         'containerNumber',
         'punumber',
         'pod',
-        'eir'
+        'eir',
+        'appointed_at',
+        'loaded_at',
+        'delivered_at',
+        'unloaded_at',
+        'returned_at',
+        'history_change',
+        'extra_files',
+    ];
+
+    protected $saveHistory = [
+        'email',
+        'containerNumber',
+        'arrivedAt',
+        'freeChargeUntil',
+        'freePerDiemUntil',
+        'shipUnloadAt',
     ];
 
     public static $rules = [
@@ -71,11 +95,16 @@ class TruckDeliveryOrder extends Model implements Auditable
         'arrivedAt' => 'required|date',
         'shipUnloadAt' => 'nullable|date|afterOrEqual:arrivedAt',
         'freeChargeUntil' => 'nullable|date|afterOrEqual:arrivedAt',
-        'freePerDiemUntil' => 'nullable|date|afterOrEqual:arrivedAt',
+        'freePerDiemUntil' => 'nullable|string',
         'containerNumber' => 'nullable|string',
         'punumber' => 'nullable|string',
         'pod' => 'nullable|string',
-        'eir' => 'nullable|string'
+        'eir' => 'nullable|string',
+        'appointed_at' => 'nullable|date',
+        'loaded_at' => 'nullable|date',
+        'delivered_at' => 'nullable|date',
+        'unloaded_at' => 'nullable|date',
+        'returned_at' => 'nullable|date',
     ];
 
     public function __construct(array $attributes = [])
@@ -101,14 +130,22 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'name' => 'appoint',
                 'from'=>self::STATE_SUBMITTED,
                 'to' => self::STATE_APPOINTED,
+                'before' => function () {
+                    if (empty($this->appointed_at)) {
+                        throw new LogicException("appoint time required");
+                    }
+                }
             ],
             [
                 'name' => 'load',
                 'from'=>self::STATE_APPOINTED,
                 'to' => self::STATE_LOADED,
                 'before' => function () {
+                    if (empty($this->loaded_at)) {
+                        throw new LogicException("load time required");
+                    }
                     //做余额+信用额度的判断
-                    $total  = bcadd($this->user->getCreditAttribute(), $this->user->getBalanceAttribute(), 2);
+                    $total  = bcadd($this->getUser()->getCreditAttribute(), $this->getUser()->getBalanceAttribute(), 2);
                     if ($this->getPrice() > floatval($total)) {
                         throw new LogicException('insufficient balance');
                     };
@@ -118,17 +155,37 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'name' => 'deliver',
                 'from'=>self::STATE_LOADED,
                 'to' => self::STATE_DELIVERED,
+                'before' => function () {
+                    if (empty($this->pod)) {
+                        throw new LogicException("POD file required");
+                    }
+                    if (empty($this->delivered_at)) {
+                        throw new LogicException("delivery time required");
+                    }
+                }
             ],
             [
                 'name' => 'unload',
                 'from'=>self::STATE_DELIVERED,
                 'to' => self::STATE_UNLOADED,
+                'before' => function () {
+                    if (empty($this->unloaded_at)) {
+                        $this->unloaded_at = Carbon::now();
+                    }
+                }
             ],
             [
                 'name' => 'return',
                 'from'=>self::STATE_UNLOADED,
                 'to' => self::STATE_RETURNED,
-
+                'before' => function () {
+                    if (empty($this->eir)) {
+                        throw new LogicException("EIR file required");
+                    }
+                    if (empty($this->returned_at)) {
+                        throw new LogicException("return time required");
+                    }
+                }
             ],
             [
                 'name' => 'uncharge' ,
@@ -140,11 +197,8 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from' => [self::STATE_RETURNED,self::STATE_UNCHARGED],
                 'to' => self::STATE_FINISHED,
                 'before' => function () {
-                    if (empty($this->pod)) {
-                        throw new LogicException("必须上传 pod");
-                    }
                     try {
-                        $this->user->deduceBalance(
+                        $this->getUser()->deduceBalance(
                             0,
                             UserPanelService::CHARGE_MODE_ONCE,
                             $this->formInvoice(UserPanelService::CHARGE_MODE_ONCE),
@@ -203,6 +257,21 @@ class TruckDeliveryOrder extends Model implements Auditable
         }
     }
 
+    public function updateAndSaveHistory($key, $value)
+    {
+        $tmp = $this->history_change;
+        $old_val = $this->getAttribute($key);
+        if (in_array($key, $this->saveHistory) && !empty($old_val) && $value != $old_val) {
+            $tmp[$key] = [
+                'value' => $old_val,
+                'time' => Carbon::now(),
+                'host' => $this->adminId
+            ];
+            $this->history_change = $tmp;
+        }
+        return $this->setAttribute($key, $value);
+    }
+
     public function editable($key)
     {
         $state = $this->currentState();
@@ -216,7 +285,6 @@ class TruckDeliveryOrder extends Model implements Auditable
         } elseif ($state == self::STATE_SUBMITTED) {
             $chk = [
                 'queryId',
-                'containerNumber',
                 'punumber',
                 'pod',
                 'eir'
@@ -224,40 +292,20 @@ class TruckDeliveryOrder extends Model implements Auditable
         } elseif ($state == self::STATE_APPOINTED) {
             $chk = [
                 'queryId',
-                'containerNumber',
                 'adminId',
-                'email',
-                'arrivedAt',
-                'shipUnloadAt',
-                'freeChargeUntil',
-                'freePerDiemUntil',
                 'pod',
                 'eir'
             ];
         } elseif ($state == self::STATE_LOADED) {
             $chk = [
                 'queryId',
-                'containerNumber',
                 'adminId',
-                'email',
-                'arrivedAt',
-                'shipUnloadAt',
-                'freeChargeUntil',
-                'freePerDiemUntil',
-                'pod',
                 'eir'
             ];
         } elseif ($state == self::STATE_DELIVERED || $state == self::STATE_UNLOADED) {
             $chk = [
                 'queryId',
-                'containerNumber',
                 'adminId',
-                'email',
-                'arrivedAt',
-                'shipUnloadAt',
-                'freeChargeUntil',
-                'freePerDiemUntil',
-                'eir'
             ];
         } elseif ($state == self::STATE_RETURNED) {
             $chk = [
@@ -278,6 +326,20 @@ class TruckDeliveryOrder extends Model implements Auditable
         return $this;
     }
 
+    public function isOverWeight()
+    {
+        $chargeTable = $this->chargeTable;
+        foreach ($chargeTable as $item) {
+            if ($item['name'] == 'TRUCK_TRI-AXLE') {
+                return true;
+            }
+            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function getEmailsAttribute()
     {
         return explode(',', $this->email);
@@ -291,6 +353,15 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function admin()
     {
         return $this->belongsTo(AdminUser::class, 'adminId');
+    }
+
+    public function getUser()
+    {
+        $user = User::find($this->userId);
+        if (!$user) {
+            throw new LogicException("You don't have the required privilege to access this user");
+        }
+        return $user;
     }
 
     public function user()
