@@ -45,8 +45,6 @@ class DimensionsCorrect extends Command
     public function __construct()
     {
         parent::__construct();
-
-        $this->getTables();
     }
 
     /**
@@ -56,6 +54,7 @@ class DimensionsCorrect extends Command
      */
     public function handle()
     {
+        $this->getTables();
         switch ($this->argument('action')) {
 
             case 'update':
