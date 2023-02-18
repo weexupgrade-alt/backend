@@ -12,8 +12,6 @@ use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Redis;
-use malkusch\lock\mutex\PredisMutex;
 
 class ChargeManager
 {
@@ -174,6 +172,9 @@ class ChargeManager
     // 计扣费校验，默认无校验，返回true
     public function validate()
     {
+        $data = json_decode(json_encode($this->chargeable));
+        ChargeManager::checkDemensions($data);
+
         return true;
     }
 
@@ -300,6 +301,8 @@ class ChargeManager
         if ($this->callBeforeFn != null) {
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
         }
+
+        $this->validate();
 
         \DB::transaction(function () use ($chargeType) {
             // 设置计费类型
@@ -761,4 +764,39 @@ class ChargeManager
         return null;
     }
 
+
+    /**
+     * 递归检查chargeable对象是否存在长宽高属性，以及长宽高是否对应最长边，次长边，最短边
+     */
+    public static function checkDemensions($obj)
+    {
+        
+        
+        if (
+            isset($obj->length)
+            && isset($obj->width)
+            && isset($obj->height)
+        ) {
+            if (!Helper::isDimensionsCorrect(
+                $obj->length,
+                $obj->width,
+                $obj->height
+            )) {
+                throw new ChargeException("计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
+            }
+        }
+
+        foreach($obj as $k => $v){
+            if (is_object($v)) { 
+                ChargeManager::checkDemensions($v);
+            }
+            if(is_array($v)){
+                foreach($v as $_k => $_v){
+                    if (is_object($_v)) { 
+                        ChargeManager::checkDemensions($_v);
+                    }
+                }
+            }
+        }
+    }
 }

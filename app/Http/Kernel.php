@@ -40,6 +40,7 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             // \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\DimensionsMiddleware::class
         ],
 
         'api' => [
@@ -66,6 +67,7 @@ class Kernel extends HttpKernel
         // 'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'throttle' => \App\Http\Middleware\ThrottleMiddleware::class,
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
-        'home' => \App\Http\Middleware\HomeMiddleware::class
+        'home' => \App\Http\Middleware\HomeMiddleware::class,
+        'source' => \App\Http\Middleware\ValidateSourceMiddleware::class
     ];
 }

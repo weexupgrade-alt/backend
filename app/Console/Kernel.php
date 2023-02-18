@@ -64,6 +64,7 @@ use App\Console\Commands\Manuals\Handle81924BulkOutboundOrderChangeTrackingAndCh
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\User\SendVerifyEmail;
+use App\Console\Commands\Manuals\Data\DimensionsCorrect;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
@@ -172,6 +173,8 @@ class Kernel extends ConsoleKernel
         Commands\Manuals\MountedCount\Transport2NotTransport::class,
         Commands\Manuals\MountedCount\BatchSpecScatPutAway::class,
         Commands\Manuals\VerifyOssFileUrl::class,
+        // 尺寸校正
+        DimensionsCorrect::class,
 
         // 单次执行数据修复
         Commands\Fixtures\BulkOrder\CombineOrderTypes::class,

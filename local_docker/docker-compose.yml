@@ -101,9 +101,9 @@ services:
   # db 包含了 backend 的数据库，及 user_panel 的数据库
   db:
     container_name: zipto-db
-    image: arm64v8/postgres:9.6.24
+    #image: arm64v8/postgres:9.6.24
     # readme: 如果上面的容器启动有问题，换成下面这个：
-    #    image: postgres:9.6.3
+    image: postgres:9.6.3
     ports:
       - "5432:5432"
     volumes:
