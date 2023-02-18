@@ -6,6 +6,7 @@ use App\User;
 use App\Incrementer;
 use App\Traits\StateMachine;
 use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -69,9 +70,12 @@ class TruckInboundOrder extends Model implements Auditable
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_SUBMITTED,
                 'before' => function () {
-                    foreach ($this->outboundOrders as $order) {
-                        $order->checkValid(); // 校验出单是否可以提交
-                    }
+                    DB::transaction(function () {
+                        foreach ($this->outboundOrders as $order) {
+                            $order->checkValid(); // 校验出单是否可以提交
+                            $order->runEvent('submit');
+                        }
+                    });
                 }
             ],
             [

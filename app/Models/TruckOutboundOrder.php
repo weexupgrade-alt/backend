@@ -23,6 +23,7 @@ class TruckOutboundOrder extends Model implements Auditable
     use StateMachine;
     use HasSnowflakePrimary;
 
+    public const STATE_DRAFT = 'draft';
     public const STATE_WAITING = 'waiting';
     public const STATE_SORTED = 'sorted';
     public const STATE_REQUEST_PAUSE = 'request_pause';
@@ -34,6 +35,10 @@ class TruckOutboundOrder extends Model implements Auditable
     public const TYPE_EXPRESS = 'express';  // 快递
     public const TYPE_PARTLY = 'partly';  // 散卡、散柜
     public const TYPE_FULL = 'full'; // 整柜
+
+    public const DEST_AMAZON = 'amazon'; // 配送至亚马逊
+    public const DEST_ZIPTO = 'zipto'; // 至美通头程
+    public const DEST_PRIVATE = 'private'; // 配送至私人地址
 
     public const OUTBOUND_ORDER_PREFIX = 'TO';
 
@@ -49,13 +54,11 @@ class TruckOutboundOrder extends Model implements Auditable
         'inbound_id',
         'container_number',
         'outbound_type',
+        'outbound_dest',
         'shipping_channel_key',
         'shipping_mark',
         'shipment_id',
         'is_custom',
-        'is_amazon',
-        'is_express',
-        'is_zipto',
         'amazon_ref',
         'express_ref',
         'zipto_ref',
@@ -78,15 +81,13 @@ class TruckOutboundOrder extends Model implements Auditable
     public static $rules = [
         'inbound_id' => 'required|numeric',
         'container_number' => 'required|string',
-        'outbound_type' => 'nullable|string',
+        'outbound_dest' => 'required|string',
+        'outbound_type' => 'required|string',
         'shipping_channel_key' => 'nullable|string',
         'shipping_mark' => 'nullable|string',
         'shipment_id' => 'nullable|string',
         'shipment_address' => 'nullable|string',
         'is_custom' => 'boolean',
-        'is_amazon' => 'boolean',
-        'is_express' => 'boolean',
-        'is_zipto' => 'boolean',
         'amazon_ref' => 'nullable|string',
         'express_ref' => 'nullable|string',
         'zipto_ref' => 'nullable|string',
@@ -111,6 +112,7 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         parent::__construct($attributes);
         $states = [
+            self::STATE_DRAFT,
             self::STATE_WAITING,
             self::STATE_SORTED,
             self::STATE_REQUEST_PAUSE,
@@ -120,6 +122,11 @@ class TruckOutboundOrder extends Model implements Auditable
             self::STATE_FINISHED,
         ];
         $events = [
+            [
+                'name'=>'submit' ,
+                'from' => self::STATE_DRAFT,
+                'to' => self::STATE_WAITING,
+            ],
             [
                 'name'=>'sort' ,
                 'from' => self::STATE_WAITING,
@@ -146,7 +153,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 'to' => self::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
                     $this->ready_time = Carbon::now();
-                    if (!$this->is_express) {
+                    if (!$this->outbound_type == self::TYPE_EXPRESS) {
                         $this->pallet_time = Carbon::now();
                         if (empty($this->pallet_count)) {
                             throw new LogicException("pallet count required");
@@ -171,7 +178,7 @@ class TruckOutboundOrder extends Model implements Auditable
                         $this->inboundOrder->runEvent('process');
                     }
                     $this->shipping_time = Carbon::now();
-                    if ($this->is_zipto) {
+                    if ($this->outbound_dest == self::DEST_ZIPTO) {
                         if (empty($this->shipping_time)) {
                             $this->shipping_time = Carbon::now();
                         }
@@ -179,7 +186,7 @@ class TruckOutboundOrder extends Model implements Auditable
                             $this->pickup_time = Carbon::now();
                         }
                     }
-                    if ($this->is_amazon) {
+                    if ($this->outbound_dest == self::DEST_AMAZON) {
                         if (empty($this->plan_fba_time) || empty($this->actual_fba_time)) {
                             throw new LogicException("plan fba time and actual fba time required");
                         }
@@ -223,7 +230,7 @@ class TruckOutboundOrder extends Model implements Auditable
             ],
         ];
 
-        $this->createMachine($states, self::STATE_WAITING, $events);
+        $this->createMachine($states, self::STATE_DRAFT, $events);
     }
     protected static function boot()
     {
@@ -238,18 +245,7 @@ class TruckOutboundOrder extends Model implements Auditable
 
     public function checkValid()
     {
-        if (!$this->address) {
-            throw new LogicException("{$this->outbound_sn}:address is required");
-        }
-        if ($this->is_amazon && empty($this->amazon_ref)) {
-            // 亚马逊关联订单需要有相关 reference_id
-            throw new LogicException("{$this->outbound_sn}:amazon ref is required");
-        }
-        if ($this->is_express && empty($this->express_ref)) {
-            // 快递单需要有 tracking_no
-            throw new LogicException("{$this->outbound_sn}:express ref is required");
-        }
-        if ($this->is_zipto) {
+        if ($this->outbound_dest == self::DEST_ZIPTO) {
             // 校验至美通 大宗\小包 头程订单
             if (empty($this->zipto_ref)) {
                 throw new LogicException("{$this->outbound_sn}:zipto ref is required");
@@ -257,7 +253,7 @@ class TruckOutboundOrder extends Model implements Auditable
             if (!preg_match("/^(BA|O)8\d{14}$/", $this->zipto_ref)) {
                 throw new LogicException("{$this->outbound_sn}:zipto ref is not valid");
             }
-            $is_bulk = starts_with('BA', $this->zipto_ref);
+            $is_bulk = starts_with($this->zipto_ref, 'BA');
             $entry_class = $is_bulk ? WarehouseEntry::class : BulkWarehouseEntry::class;
             $entry_order = $entry_class::where('entryId', $this->zipto_ref)->first();
             if (empty($entry_order)) {
@@ -265,6 +261,23 @@ class TruckOutboundOrder extends Model implements Auditable
             }
             if ($entry_order->currentState() == $entry_class::STATE_ON_SHELVES) {
                 throw new LogicException("{$this->outbound_sn}:Entry order state is already on shelves");
+            }
+            if (empty($this->warehouse_code)) {
+                $this->warehouse_code = $entry_order->warehouse->code;
+                $this->save();
+            }
+        } else {
+            // 非至美通头程需包含地址
+            if (!$this->address) {
+                throw new LogicException("{$this->outbound_sn}:address is required");
+            }
+            if ($this->outbound_dest == self::DEST_AMAZON && empty($this->amazon_ref)) {
+                // 亚马逊关联订单需要有相关 reference_id
+                throw new LogicException("{$this->outbound_sn}:amazon ref is required");
+            }
+            if ($this->outbound_type == self::TYPE_EXPRESS && empty($this->express_ref)) {
+                // 快递单需要有 tracking_no
+                throw new LogicException("{$this->outbound_sn}:express ref is required");
             }
         }
     }

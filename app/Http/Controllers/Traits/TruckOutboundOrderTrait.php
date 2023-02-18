@@ -40,6 +40,16 @@ trait TruckOutboundOrderTrait
         if ($container_number) {
             $query->where('container_number', 'like', "%{$container_number}%");
         }
+        // 配送类型
+        $outbound_type = $request->input('outbound_type');
+        if ($outbound_type) {
+            $query->where('outbound_type', $outbound_type);
+        }
+        // 配送地址
+        $outbound_dest = $request->input('outbound_dest');
+        if ($outbound_dest) {
+            $query->where('outbound_dest', $outbound_dest);
+        }
         // 配送渠道
         $shipping_channel_key = $request->input('shipping_channel_key');
         if ($shipping_channel_key) {
