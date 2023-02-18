@@ -93,12 +93,12 @@ class WarehouseManager
         $remainAvailableCount = $availableCount - $needCount;
         // 库存不足
         if ($remainAvailableCount < 0 || $remainCount < 0) {
-            MessageHelper::createInsufficientStorageMessage($commodity->user_id, $commodity->SKU);
+            MessageHelper::createInsufficientStorageMessage($commodity->user_id, $commodity->SKU, $warehouseId);
             throw new InventoryException('剩余可用库存不足');
         }
         // 库存低于产品最低库存数
         if ($remainAvailableCount < $commodity->lower_than || $remainCount < $commodity->lower_than) {
-            MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than);
+            MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
         }
 
         $remainNeedCount = $needCount;
