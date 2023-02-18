@@ -19,7 +19,7 @@ trait MessagesController
     public function index(Request $request)
     {
         $page = $request->input('page');
-        $namespace = $request->input('namespace', 'main');
+        $namespace = $request->input('namespace');
         $filterBarcode = $request->input('filter_barcode');
         $filterUserId = $request->input('filter_userid');
         $filterPosition = $request->input('filter_position');
@@ -63,11 +63,11 @@ trait MessagesController
             );
         }
 
-        if ($namespace == 'bulk_to_common') {
-            foreach ($messages['data'] as $key => $message) {
-                $content = json_decode($message['content']);
-                $bulkCommodity = BulkCommodity::withTrashed()->where('barCode', $content->params->origin_barcode)->first();
+        foreach ($messages['data'] as $key => $message) {
 
+            $content = json_decode($message['content']);
+            if ($content->template == 'bulk_to_common'){
+                $bulkCommodity = BulkCommodity::withTrashed()->where('barCode', $content->params->origin_barcode)->first();
                 if ($bulkCommodity) {
                     if (!empty($content->params->source_position) && is_array($content->params->source_position)) {
                         // 从源储位:source_position中的:tracking中拿出:count件到储位:position
@@ -89,11 +89,8 @@ trait MessagesController
                         $content->params->source_position = '数量' . $content->params->count . '，储位' . $content->params->position . '。源储存位置' . $sourcePosition;
                     }
                 }
-
                 $messages['data'][$key]['content'] = Helper::showMessage($content);
-            }
-        } else {
-            foreach ($messages['data'] as $key => $message) {
+            }else{
                 $messages['data'][$key]['content'] = Helper::showMessage($message['content']);
             }
         }

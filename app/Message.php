@@ -22,7 +22,7 @@ class Message
 
     //获取消息列表
     public function getAllMessage(
-        $namespace = 'main',
+        $namespace,
         $page = 1,
         $per_page = 20
     ) {
@@ -38,7 +38,7 @@ class Message
     //获取未读消息
     public function getUnreadMessage(
         $userId,
-        $namespace = 'main',
+        $namespace,
         $page = 1,
         $per_page = 20
     ) {
@@ -53,7 +53,7 @@ class Message
     }
 
     //获取用户未读站内信数量
-    public function getUnreadMessageCount($userId, $namespace = 'main', $maxCount = null, $ignoreTime = false)
+    public function getUnreadMessageCount($userId, $namespace, $maxCount = null, $ignoreTime = false)
     {
         $params = [
             'user_id' => $userId,
@@ -77,7 +77,7 @@ class Message
     }
 
     //获取用户已读站内信
-    public function getUserMessage($userId, $namespace = 'main', $page = 1)
+    public function getUserMessage($userId, $namespace, $page = 1)
     {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/read_messages', [
             'user_id' => $userId,
@@ -128,7 +128,7 @@ class Message
     public function getMergedMessage(
         $userId,
         $warehouseId,
-        $namespace = 'main',
+        $namespace,
         $page = 1,
         $per_page = 20
     ) {
@@ -146,7 +146,7 @@ class Message
     //获取jsonFilterFields Merge消息
     public function getMergedMessageJsonFilter(
         $userId,
-        $namespace = 'main',
+        $namespace,
         $page = 1,
         $per_page = 20,
         $json_filter_fields,
