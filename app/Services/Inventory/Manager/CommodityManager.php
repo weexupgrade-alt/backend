@@ -75,7 +75,11 @@ class CommodityManager extends InventoryManager
 
         //读取到储位及最早的上架时间
         $container = WarehousesStorage::findContainer($this->inventoryable->id, $this->externalData['warehouse_id']);
-        $put_on_at = $container->storageCommodity->get(0)->put_on_at;
+        $put_on_at = $container->storageCommodity()
+            ->whereNull('released_at')
+            ->where('mounted_count', '>', 0)
+            ->where('commodity_id', $this->inventoryable->id)
+            ->value('put_on_at') ?? \now();
 
         $res1 = $this->warehouseManager->outbound(
             $this->inventoryable->id,
