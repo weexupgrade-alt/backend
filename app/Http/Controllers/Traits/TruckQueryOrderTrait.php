@@ -11,6 +11,18 @@ trait TruckQueryOrderTrait
 {
     protected function buildQuery($query, $request)
     {
+        $request->validate([
+            'status' => 'string|in:draft,quering,auto_responsed,answered,used,outdated',
+            'querySN' => 'alpha_num',
+            'query_sn' => 'alpha_num',
+            'liveOrDrop' => 'string|in:live,drop',
+            'live_or_drop' => 'string|in:live,drop',
+            'predictedDeliveryStart' => 'date',
+            'predicted_delivery_start' => 'date',
+            'predictedDeliveryEnd' => 'date',
+            'predicted_delivery_end' => 'date',
+        ]);
+        TruckQueryOrder::checkOutdated();
         // 查询单状态
         $status = $request->input('status');
         if ($status) {
@@ -46,7 +58,7 @@ trait TruckQueryOrderTrait
             $query->where('predictedDeliveryEnd', '>=', $predicted_end);
         }
 
-        return $query;
+        return $query->orderBy('created_at', 'desc')->orderBy('status');
     }
 
     protected function getOrder($id)

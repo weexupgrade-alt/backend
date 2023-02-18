@@ -7,7 +7,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
-use App\Traits\TruckChargeDetail;
 use App\Incrementer;
 use App\AdminUser;
 use App\User;
@@ -22,7 +21,6 @@ class TruckDeliveryOrder extends Model implements Auditable
     use AuditableTrait;
     use StateMachine;
     use HasSnowflakePrimary;
-    use TruckChargeDetail;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_SUBMITTED = 'submitted';
@@ -127,7 +125,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'name'=>'submit' ,
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_SUBMITTED,
-                'after' => function () {
+                'before' => function () {
                     // 提交后发送对外短链接邮件
                     $this->sendEmail();
                 }
@@ -385,6 +383,117 @@ class TruckDeliveryOrder extends Model implements Auditable
             }
         }
         return false;
+    }
+    public function checkDetails($input = [])
+    {
+        if (empty($this->chargeTable)) {
+            return $this;
+        }
+        if (isset($this->chargeTable['chargeTable'])) {
+            throw new LogicException("格式不正确");
+        }
+        if (!$this->queryOrder) {
+            throw new LogicException("未找到关联的询价单");
+        }
+        $all = config('truck_charge_details');
+        $names = array_column($all, 'name');
+        $mutex = [];
+        // 始终将运费放在第一位
+        $table = [[
+            'name' => 'TRUCK_DRAYAGE',
+            'cn' => '运费',
+            'price' => 0,
+            'amount' => 0,
+            'unit' => '次',
+            'final'=> $this->queryOrder->drayage,
+            'mutex' => [],
+            'note'=> '',
+        ]];
+        foreach ($this->chargeTable as $item) {
+            $key = $item['name'];
+            if ($key == 'TRUCK_DRAYAGE') {
+                continue;
+            }
+            $found = array_search($key, $names);
+            if (false === $found) {
+                throw new LogicException("未找到费用项目: $key");
+            }
+            if ($item['final'] > 0) {
+                $tmp = $all[$found];
+                if (in_array($key, $mutex)) {
+                    throw new LogicException("扣费项目:{$tmp['cn']}与已有项目冲突");
+                }
+                if (starts_with($key, 'TRUCK_HAZMATSURCHARGE')) {
+                    // 检查危险品柜型与实际是否相符
+                    $hazmat_std = substr($key, -2);
+                    $query_std = substr($this->queryOrder->containerStandard, 0, 2);
+                    if ($hazmat_std != $query_std) {
+                        throw new LogicException("扣费项目:{$tmp['cn']}与柜型不符");
+                    }
+                }
+                $round_final = round($item['final'], 2);
+                if ($tmp['price'] > 0 && isset($item['amount']) && $item['amount'] > 0) {
+                    $tmp['amount'] = intval($item['amount']);
+                    $calculated_final = round($tmp['amount'] * $tmp['price'], 2);
+                    if ($calculated_final <= 0) {
+                        throw new LogicException("扣费项目:{$tmp['cn']}总价必须大于0");
+                    }
+                    if ($calculated_final != $round_final) {
+                        throw new LogicException("扣费项目:{$tmp['cn']}总价有误");
+                    }
+                }
+                $tmp['final'] = $round_final;
+                $mutex = array_merge($mutex, $tmp['mutex']);
+                // 只显示 当前扣费项目
+                $table[] = $tmp;
+            }
+        }
+        $this->chargeTable = $table;
+        return $this;
+    }
+
+    public function getPrice()
+    {
+        $sum = '0';
+        foreach ($this->chargeTable as $item) {
+            $sum = bcadd($sum, strval($item['final']), 2);
+        }
+        return floatval($sum);
+    }
+
+    public function formInvoice($mode)
+    {
+        $invoices = [];
+        foreach ($this->chargeTable as $item) {
+            $name = $item['name'];
+            if (starts_with($name, 'TRUCK_OVERWEIGHT')) {
+                $name = 'TRUCK_OVERWEIGHT';
+            }
+            if (starts_with($name, 'TRUCK_HAZMATSURCHARGE')) {
+                $name = 'TRUCK_HAZMATSURCHARGE';
+            }
+            $invoices[] = [
+                "name" => $name,
+                "plan_amount" => $item['final'],
+                "charged_at" => Carbon::now("UTC"),
+                "identifier_type" => (string)self::class,
+                "identifier" => $this->id,
+                "mode" => $mode,
+            ];
+        }
+        return $invoices;
+    }
+
+    public function formChargeDetail()
+    {
+        $detail = '卡车服务扣费,';
+        foreach ($this->chargeTable as $item) {
+            $detail .= $item['cn'];
+            $detail .= ":";
+            $detail .= $item['final'];
+            $detail .= ",";
+        }
+        return rtrim($detail, ',');
     }
 
     public function getEmailsAttribute()

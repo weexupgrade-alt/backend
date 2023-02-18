@@ -13,6 +13,7 @@ Route::group(['namespace' => 'Truck', 'prefix' => 'truck-service', 'as' => 'truc
 Route::group(['namespace' => 'Truck', 'prefix' => 'admin/truck-service', 'as' =>'admin.truck.', 'middleware' => ['auth.guard:admin', 'auth', 'admin']], function () {
     Route::resource('queries', 'QueryOrdersAdminController');
     Route::resource('deliveries', 'DeliveryOrdersAdminController');
+    Route::post('deliveries/duplicate', 'DeliveryOrdersAdminController@duplicate');
     Route::get('piers', 'HomeController@piers')->name('piers');
     Route::post('geocode', 'HomeController@getGeoCoding')->name('geocode');
 });

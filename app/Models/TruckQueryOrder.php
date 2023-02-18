@@ -12,6 +12,7 @@ use App\User;
 use App\AdminUser;
 use App\Incrementer;
 use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\Redis;
 
 class TruckQueryOrder extends Model implements Auditable
 {
@@ -44,6 +45,7 @@ class TruckQueryOrder extends Model implements Auditable
         'zipcode',
         'address',
         'containerStandard',
+        'client_remark',
         'isDangerous',
         'liveOrDrop',
         'warehouseId',
@@ -61,10 +63,12 @@ class TruckQueryOrder extends Model implements Auditable
         'zipcode' => 'required',
         'address' => 'required',
         'containerStandard' => 'required',
+        'host_remark' => 'nullable|string',
+        'client_remark' => 'nullable|string',
         'isDangerous' => 'required',
         'liveOrDrop' => 'required|in:live,drop',
         'weight' => 'required',
-        'entryCount' => 'numeric',
+        'entryCount' => 'numeric|gt:0',
         'warehouseId' => 'nullable|string',
         'validBefore' => 'nullable|date|after:today',
         'predictedDeliveryStart' => 'nullable|date|after_or_equal:today',
@@ -130,6 +134,21 @@ class TruckQueryOrder extends Model implements Auditable
         return 'status';
     }
 
+    public static function checkOutdated()
+    {
+        $outdated_key = 'TRUCK_QUERY_OUTDATED';
+        $check = Redis::get($outdated_key);
+        if (empty($check)) {
+            $now = Carbon::now();
+            // 每小时触发一次过期检查
+            Redis::set($outdated_key, 1);
+            Redis::expire($outdated_key, $now->addHour()->diffInSeconds());
+            self::where('validBefore', '<', $now)
+            ->whereIn('status', [self::STATE_ANSWERED, self::STATE_AUTO_RESPONSED])
+            ->update(['status' => self::STATE_OUTDATED]);
+        }
+    }
+
     public static function generateSN($user_id)
     {
         $today = date('ymd');
@@ -193,9 +212,15 @@ class TruckQueryOrder extends Model implements Auditable
     {
         $now = Carbon::now();
         if ($now->greaterThan($this->validBefore)) {
-            $this->runEvent('outdate');
+            if ($this->currentState() !== self::STATE_OUTDATED) {
+                $this->runEvent('outdate');
+            }
             throw new LogicException('该报价已过期');
         };
+        $usedCount = TruckDeliveryOrder::where('queryId', $this->id)->count();
+        if ($usedCount >= $this->entryCount) {
+            throw new LogicException('该报价单已被使用');
+        }
     }
 
     public function checkUse()

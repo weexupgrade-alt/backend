@@ -93,8 +93,14 @@ class QueryOrdersAdminController extends Controller
 
         $order->adminId = $this->adminId;
         $order->validBefore = Carbon::parse($request->input('validBefore'));
-        $order->drayage = $request->input('drayage');
-
+        $drayage = round($request->input('drayage'), 2);
+        if ($drayage <= 0) {
+            throw new LogicException("运费必须大于0");
+        }
+        $order->drayage = $drayage;
+        if ($request->has('host_remark')) {
+            $order->host_remark = $request->input('host_remark');
+        }
         $vali = validator($order->toArray(), TruckQueryOrder::$rules);
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
@@ -112,6 +118,10 @@ class QueryOrdersAdminController extends Controller
      */
     public function destroy($id)
     {
-        //
+        $order = $this->getOrder($id);
+        if (count($order->deliveryOrders) > 0) {
+            throw new LogicException("该询价单不能作废");
+        }
+        $order->delete();
     }
 }

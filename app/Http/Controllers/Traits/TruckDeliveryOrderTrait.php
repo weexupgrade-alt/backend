@@ -12,6 +12,17 @@ trait TruckDeliveryOrderTrait
 {
     protected function buildQuery($query, Request $request)
     {
+        $request->validate([
+            'state' => 'string|in:draft,submitted,appointed,loaded,delivered,unloaded,returned,finished,uncharged',
+            'userId' => 'numeric|gte:80000',
+            'user_id' => 'numeric|gte:80000',
+            'deliverySN' => 'alpha_num',
+            'delivery_sn' => 'alpha_num',
+            'containerNumber' => 'string',
+            'container_number' => 'string',
+            'arrivedAtRange' => 'string',
+            'arrived_at_range' => 'string',
+        ]);
         // 送货单状态
         $state = $request->input('state');
         if ($state) {
@@ -42,7 +53,7 @@ trait TruckDeliveryOrderTrait
         }
         $query->with('queryOrder:id,querySN');
 
-        return $query;
+        return $query->orderBy('created_at', 'desc')->orderBy('state');
     }
     protected function getOrder($id)
     {
@@ -117,7 +128,16 @@ trait TruckDeliveryOrderTrait
         if (isset($validatedData['dourl'])) {
             $order->saveDourl($validatedData['dourl']);
         }
-        $order->chargeTable = $query->charge_items;
+        $tmp_charge = $query->charge_items;
+        // 送货单必收的费用
+        $must_charge = ['TRUCK_CHASSIS','TRUCK_PORT_CONGESTION'];
+        foreach ($tmp_charge as &$chargeItem) {
+            if (in_array($chargeItem['name'], $must_charge)) {
+                $chargeItem['amount'] = 1;
+                $chargeItem['final'] = round($chargeItem['price']*$chargeItem['amount'], 2);
+            }
+        }
+        $order->chargeTable = $tmp_charge;
         $order->userId = $query->userId;
         $order->deliverySN = TruckDeliveryOrder::generateSN($query->userId);
         $order->checkDetails()->save();
