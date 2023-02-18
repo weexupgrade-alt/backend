@@ -559,7 +559,7 @@ class Helper
      * 
      */
     public static function isDimensionsCorrect($length,$width,$height){
-        return (int)$length >= (int)$width && (int)$width >= (int)$height;
+        return $length >= $width && $width >= $height;
     }
 
 }
