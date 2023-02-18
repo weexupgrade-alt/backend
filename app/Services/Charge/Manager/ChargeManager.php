@@ -11,10 +11,6 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
-<<<<<<< HEAD
-use Illuminate\Support\Facades\Redis;
-use malkusch\lock\mutex\PredisMutex;
-=======
 use Carbon\Carbon;
 
 
