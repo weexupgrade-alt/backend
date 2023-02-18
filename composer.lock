@@ -13057,7 +13057,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": "8.0.14",
+        "php": "^8.0",
         "ext-curl": "*",
         "ext-json": "*"
     },
