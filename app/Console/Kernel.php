@@ -62,7 +62,10 @@ use App\Console\Commands\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\ConfirmBulkOutboundOrder;
 use App\Console\Commands\Manuals\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
+<<<<<<< HEAD
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
+=======
+>>>>>>> f780328b378c47e59695d2ca5797d4a988b227c1
 use App\Console\Commands\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
 use Illuminate\Console\Scheduling\Schedule;
