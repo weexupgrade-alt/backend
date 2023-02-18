@@ -12,19 +12,6 @@ use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
 use Carbon\Carbon;
-<<<<<<< HEAD
-<<<<<<< HEAD
-
-
-=======
-use Illuminate\Support\Facades\Redis;
-use malkusch\lock\mutex\PredisMutex;
->>>>>>> master
-=======
-
-
->>>>>>> 232ec8a5 (enhance/计费是校验尺寸-#1002)
->>>>>>> f780328b378c47e59695d2ca5797d4a988b227c1
 
 class ChargeManager
 {
@@ -777,7 +764,7 @@ class ChargeManager
         return null;
     }
 
-<<<<<<< HEAD
+
 
     /**
      * 递归检查chargeable对象是否存在长宽高属性，以及长宽高是否对应最长边，次长边，最短边
@@ -813,6 +800,4 @@ class ChargeManager
             }
         }
     }
-=======
->>>>>>> master
 }
