@@ -11,7 +11,9 @@ use App\Traits\TruckChargeDetail;
 use App\Incrementer;
 use App\AdminUser;
 use App\User;
+use App\Models\ExternalShortLink;
 use App\Exceptions\LogicException;
+use App\Services\Sender\SenderService;
 use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
 
@@ -125,6 +127,10 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'name'=>'submit' ,
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_SUBMITTED,
+                'after' => function () {
+                    // 提交后发送对外短链接邮件
+                    $this->sendEmail();
+                }
             ],
             [
                 'name' => 'appoint',
@@ -204,7 +210,9 @@ class TruckDeliveryOrder extends Model implements Auditable
                             $this->formInvoice(UserPanelService::CHARGE_MODE_ONCE),
                             $this->getPrice(),
                             $this->formChargeDetail(),
-                            (string)$this->id
+                            (string)$this->deliverySN,
+                            (string)$this->id,
+                            $this->chargeTable
                         );
                     } catch (LogicException $e) {
                         throw $e;
@@ -242,6 +250,45 @@ class TruckDeliveryOrder extends Model implements Auditable
         $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
 
         return self::DELIVERY_ORDER_PREFIX . $user_id . $today . $id;
+    }
+
+    public function sendEmail()
+    {
+        // 检查是否可以上传DO文件
+        $this->editable('dourl');
+        // 将之前生成的code设为无效
+        ExternalShortLink::setInValid(TruckDeliveryOrder::class, $this->id);
+        $code = ExternalShortLink::genCode();
+        $link = ExternalShortLink::create([
+            'code' => $code,
+            'linkable_id' => $this->id,
+            'linkable_type' => TruckDeliveryOrder::class,
+            'redirect_to' => // 使用前端地址域名
+                config('app.frontend_url').
+                route('external.truck-delivery-order-detail', [], false).
+                "?code=" . $code,
+        ]);
+        // 发送邮件
+        $sender = new SenderService();
+        // 使用短链接地址域名
+        $short_link = config('services.shortlink.server_uri');
+        $link_url = $short_link . "/" . $code;
+        if (empty($short_link)) {
+            $link_url = route('external.short-link', ['code' =>$code]);
+        }
+        $data = [
+            'url'=> $link_url,
+            'user_id' => (string)$this->userId,
+            'expire_time' => Carbon::parse($link->valid_before)->format('Y-m-d H:i:s'),
+            'timezone' => 'UTC+8' //TODO: 修改时区时要修改此处传参
+        ];
+        // 邮件标题
+        $container_number = $this->containerNumber ?? '-';
+        $title = "上传DO【{$container_number}】 / DO, [{$container_number}] upload";
+        foreach ($this->emails as $email) {
+            $sender->email($email, 'truck-delivery-order', '至美通海外仓客户', $title, $data);
+        }
+        return $data;
     }
 
     public function saveDourl($url)
@@ -367,5 +414,9 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function user()
     {
         return $this->belongsTo(User::class, 'userId');
+    }
+    public function links()
+    {
+        return $this->morphMany(ExternalShortLink::class, 'linkable');
     }
 }

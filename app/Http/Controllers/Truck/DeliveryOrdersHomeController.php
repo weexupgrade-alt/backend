@@ -114,4 +114,13 @@ class DeliveryOrdersHomeController extends Controller
     {
         //
     }
+    /**
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function getExternalCode($id)
+    {
+        $order = $this->getOrder($id);
+        return $this->response($order->sendEmail());
+    }
 }
