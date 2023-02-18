@@ -23,4 +23,10 @@ class OutboundOrdersAdminController extends Controller
         $this->editOrder($order, $request, true);
         return $this->response();
     }
+    public function show($id)
+    {
+        $order = $this->getOrder($id);
+        $order->address;
+        return $this->response($order);
+    }
 }

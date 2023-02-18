@@ -30,6 +30,15 @@ class OutboundOrdersHomeController extends Controller
         $order = $this->createOrder($request);
         return $this->response($order);
     }
+    public function show($id)
+    {
+        $order = $this->getOrder($id);
+        if ($order->user_id != $this->user_id) {
+            throw new LogicException("You don't have permission to access this order");
+        }
+        $order->address;
+        return $this->response($order);
+    }
     public function update($id, Request $request)
     {
         $order = $this->getOrder($id);

@@ -60,6 +60,13 @@ trait TruckOutboundOrderTrait
         if ($shipping_mark) {
             $query->where('shipping_mark', 'like', "%{$shipping_mark}%");
         }
+        // 按仓库筛选
+        $warehouse_id = $request->input('warehouse_id');
+        if ($warehouse_id) {
+            $query->whereHas('inboundOrder', function ($sub) use ($warehouse_id) {
+                $sub->where('warehouse_id', $warehouse_id);
+            });
+        }
         return $query;
     }
     protected function createOrder(Request $request)

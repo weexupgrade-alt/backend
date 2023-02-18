@@ -86,7 +86,6 @@ class TruckOutboundOrder extends Model implements Auditable
         'shipping_channel_key' => 'nullable|string',
         'shipping_mark' => 'nullable|string',
         'shipment_id' => 'nullable|string',
-        'shipment_address' => 'nullable|string',
         'is_custom' => 'boolean',
         'amazon_ref' => 'nullable|string',
         'express_ref' => 'nullable|string',
