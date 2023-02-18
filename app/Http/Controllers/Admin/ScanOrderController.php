@@ -155,6 +155,11 @@ class ScanOrderController extends BaseController
             $order->actual_width = $actualWidth;
             $order->actual_height = $actualHeight;
 
+            // 扫描出库，无法计算运费运费的订单，抛出提示信息
+            if (!isset($order->priceTable['sum'])) {
+                throw new LogicException('订单无法计算价格');
+            }
+
             // 保存扫码出库完成时间
             $order->scan_order_at  = \Carbon\Carbon::now();
             $order->dimension_unit = 'cm';
