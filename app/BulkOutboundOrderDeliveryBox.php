@@ -13,6 +13,9 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 
     public $current_order;

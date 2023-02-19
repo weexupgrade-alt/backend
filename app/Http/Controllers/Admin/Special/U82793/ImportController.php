@@ -49,13 +49,21 @@ class ImportController extends BaseController
                 "tracking" => trim(array_get($item, "container")),
                 "seal" => trim(array_get($item, "seal")),
                 "sku" => trim(array_get($item, "item ref")),
-                "qty" => str_replace(",", "", trim(array_get($item, "pieces"))),
+                "qty" => (int)str_replace(",", "", trim(array_get($item, "pieces"))),
             ];
 
             if (empty($row["sku"]) || empty($row["qty"]) || empty($row["tracking"]) || empty($row["seal"])) {
                 $errors[] = [
                     "data" => $row,
                     "error" => "sku, qty, tracking, seal can not be empty",
+                ];
+                continue;
+            }
+
+            if ($row["qty"] <= 0) {
+                $errors[] = [
+                    "data" => $row,
+                    "error" => "qty must be a positive integer",
                 ];
                 continue;
             }
@@ -129,7 +137,7 @@ class ImportController extends BaseController
         foreach ($raw as $item) {
             $row = [
                 "sku" => trim($item["sku"]),
-                "qty" => str_replace(",", "", trim($item["qty shipped"])),
+                "qty" => (int)str_replace(",", "", trim($item["qty shipped"])),
                 "load_no" => trim($item["load no."]),
                 "tracking" => trim($item["po#"]),
             ];
@@ -138,6 +146,14 @@ class ImportController extends BaseController
                 $errors[] = [
                     "data" => $row,
                     "error" => "sku, qty, tracking can not be empty",
+                ];
+                continue;
+            }
+
+            if ($row["qty"] <= 0) {
+                $errors[] = [
+                    "data" => $row,
+                    "error" => "qty must be a positive integer",
                 ];
                 continue;
             }
@@ -219,13 +235,12 @@ class ImportController extends BaseController
                 $tracking = $entry["tracking"];
                 $boxes = $entry["boxes"];
 
-                $entry = \App\BulkWarehouseEntry::where("trackingNumber", $tracking)->first();
+                $entryBefore = \App\BulkWarehouseEntry::where("trackingNumber", $tracking)->first();
 
-                if ($entry) {
-                    Helper::writeLog("import-" . static::USER_ID . "-from-csv", $entry->entryId . " / " . $tracking . " 已存在，跳过创建...");
+                if ($entryBefore) {
+                    Helper::writeLog("import-" . static::USER_ID . "-from-csv", $entryBefore->entryId . " / " . $tracking . " 已存在，跳过创建...");
                     continue;
                 }
-
 
                 list($notfound, $errors) = $this->getUnavailableEntrySKU($boxes, $entry, $errors);
                 if ($notfound) continue;
