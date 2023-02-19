@@ -52,7 +52,7 @@ class EmptyCommodityStorage extends Command
             // 废弃草稿和等待分拣状态的订单
             foreach ($warehouseIds as $warehouseId) {
                 $orders = \App\OutboundOrder::query()
-                    ->whereIn('state', [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_WAITING_FOR_SORT])
+                    ->whereIn('state', [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED])
                     ->where('warehouse_id', $warehouseId)
                     ->whereIn('user_id', $userIds)
                     ->get();
