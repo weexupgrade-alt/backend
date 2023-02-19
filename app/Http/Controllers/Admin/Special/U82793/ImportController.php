@@ -202,6 +202,7 @@ class ImportController extends BaseController
     public function importBulkWarehouseEntries(Request $request)
     {
         set_time_limit(0);
+        \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkWarehouseEntries started...");
 
         $file = $request->file("file");
         if (!$file) {
@@ -267,6 +268,8 @@ class ImportController extends BaseController
             }
         }
 
+        \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkWarehouseEntries ended...");
+
         if (!empty($errors)) {
             Helper::writeLog("import-" . static::USER_ID . "-from-csv", json_encode($errors));
             return $this->response($errors, "BulkWarehouseEntries SKUs Not Found.", 400);
@@ -278,6 +281,7 @@ class ImportController extends BaseController
     public function importBulkOutboundOrders(Request $request)
     {
         set_time_limit(0);
+        \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkOutboundOrders started...");
 
         $file = $request->file("file");
         if (!$file) {
@@ -356,6 +360,8 @@ class ImportController extends BaseController
                 \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv failed " . str_limit($exception->getTraceAsString(), 3000));
             }
         }
+
+        \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkOutboundOrders ended...");
 
         if (!empty($errors)) {
             Helper::writeLog("import-" . static::USER_ID . "-from-csv", json_encode($errors));
