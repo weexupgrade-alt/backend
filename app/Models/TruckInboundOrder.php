@@ -33,7 +33,6 @@ class TruckInboundOrder extends Model implements Auditable
     protected $fillable = [
         'inbound_type',
         'container_number',
-        'shipper_order',
         'warehouse_id',
         'user_id',
     ];
@@ -46,7 +45,6 @@ class TruckInboundOrder extends Model implements Auditable
     public static $rules = [
         'inbound_type' => 'required|string',
         'container_number' => 'required|string',
-        'shipper_order' => 'nullable|string',
         'warehouse_id' => 'nullable|numeric',
         'user_id' => 'numeric',
         'plan_shipping_time' => 'nullable|date',

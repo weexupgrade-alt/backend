@@ -24,7 +24,7 @@ trait TruckOutboundOrderTrait
             'user_id' => 'numeric|gt:80000',
             'state' => 'string|in:draft,waiting,sorted,request_pause,paused,waiting_for_ship,finished,uncharged',
             'inbound_sn' => 'alpha_num',
-            'container_number' => 'alpha_num',
+            'container_number' => 'string',
             'outbound_type' => 'string|in:express,partly,full',
             'outbound_dest' => 'string|in:amazon,zipto,private',
             'shipping_channel_key' => 'alpha_dash',
@@ -66,9 +66,7 @@ trait TruckOutboundOrderTrait
         }
         // 按仓库筛选
         if (isset($valid['warehouse_id'])) {
-            $query->whereHas('inboundOrder', function ($sub) use ($valid) {
-                $sub->where('warehouse_id', $valid['warehouse_id']);
-            });
+            $query->where('warehouse_id', $valid['warehouse_id']);
         }
         return $query->orderBy('created_at', 'DESC');
     }
@@ -86,6 +84,7 @@ trait TruckOutboundOrderTrait
         $data['user_id'] = $this->user_id;
         $data['inbound_id'] = $order->id;
         $data['container_number'] = $order->container_number;
+        $data['warehouse_id'] = $order->warehouse_id;
 
         $vali = validator($data, TruckOutboundOrder::$rules);
         if ($vali->fails()) {

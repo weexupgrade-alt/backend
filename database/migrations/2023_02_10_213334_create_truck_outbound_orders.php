@@ -33,8 +33,10 @@ class CreateTruckOutboundOrders extends Migration
             $table->decimal('volume', 10, 2)->comment('体积');
             $table->decimal('actual_weight', 10, 2)->comment('实重');
             $table->json('charge_details')->nullable();
-            $table->bigInteger('user_id')->unsigned();
+            $table->unsignedInteger('user_id')->index();
             $table->foreign('user_id')->references('id')->on('users');
+            $table->unsignedBigInteger('warehouse_id')->index();
+            $table->foreign('warehouse_id')->references('id')->on('warehouses');
             $table->integer('pallet_count')->nullable()->comment('卡板数');
             $table->string('pallet_size')->nullable()->comment('卡板尺寸');
             $table->string('cargo_receipt')->nullable()->comment('签收凭证');

@@ -26,8 +26,7 @@ trait TruckInboundOrderTrait
             'state' => 'string|in:draft,submitted,processing,finished',
             'inbound_type' => 'string|in:express,partly,full',
             'inbound_sn' => 'alpha_num',
-            'container_number' => 'alpha_num',
-            'shipper_order' => 'alpha_num',
+            'container_number' => 'string',
             'warehouse_id' => 'numeric|gt:0',
         ]);
         // 关联的 CLIENT_ID
@@ -51,10 +50,6 @@ trait TruckInboundOrderTrait
         if (isset($valid['container_number'])) {
             $query->where('container_number', 'like', "%{$valid['container_number']}%");
         }
-        // SO
-        if (isset($valid['shipper_order'])) {
-            $query->where('shipper_order', 'like', "%{$valid['shipper_order']}%");
-        }
         // 仓库ID
         if (isset($valid['warehouse_id'])) {
             $query->where('warehouse_id', $valid['warehouse_id']);
@@ -76,6 +71,7 @@ trait TruckInboundOrderTrait
                 $outboundOrder['inbound_id'] = $order->id;
                 $outboundOrder['user_id'] = $order->user_id;
                 $outboundOrder['container_number'] = $order->container_number;
+                $outboundOrder['warehouse_id'] = $order->warehouse_id;
                 $vali = validator($outboundOrder, TruckOutboundOrder::$rules);
                 if ($vali->fails()) {
                     throw new LogicException($vali->errors()->first());

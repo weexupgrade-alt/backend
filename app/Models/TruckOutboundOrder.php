@@ -49,6 +49,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'pallet_time' => 'datetime',
         'shipping_time' => 'datetime',
         'pickup_time' => 'datetime',
+        'ready_time' => 'datetime',
     ];
     protected $fillable = [
         'inbound_id',
@@ -65,18 +66,8 @@ class TruckOutboundOrder extends Model implements Auditable
         'count',
         'volume',
         'actual_weight',
-        'charge_details',
         'user_id',
-        'cargo_receipt',
-        'proof_of_delivery',
-        'pallet_count',
-        'pallet_size',
-        'plan_fba_time',
-        'actual_fba_time',
-        'pallet_time',
-        'ready_time',
-        'shipping_time',
-        'pickup_time',
+        'warehouse_id',
     ];
     public static $rules = [
         'inbound_id' => 'required|numeric',
@@ -95,6 +86,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'actual_weight' => 'required|numeric|gt:0',
         'charge_details' => 'nullable|array',
         'user_id' => 'required|numeric',
+        'warehouse_id' => 'required|numeric',
         'cargo_receipt' => 'nullable|string',
         'proof_of_delivery' => 'nullable|string',
         'pallet_count' => 'nullable|numeric|gt:0',
