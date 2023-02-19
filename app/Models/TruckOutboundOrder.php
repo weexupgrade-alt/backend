@@ -81,8 +81,8 @@ class TruckOutboundOrder extends Model implements Auditable
     public static $rules = [
         'inbound_id' => 'required|numeric',
         'container_number' => 'required|string',
-        'outbound_dest' => 'required|string',
-        'outbound_type' => 'required|string',
+        'outbound_dest' => 'required|string|in:amazon,zipto,private',
+        'outbound_type' => 'required|string|in:express,partly,full',
         'shipping_channel_key' => 'nullable|string',
         'shipping_mark' => 'nullable|string',
         'shipment_id' => 'nullable|string',
@@ -152,7 +152,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 'to' => self::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
                     $this->ready_time = Carbon::now();
-                    if (!$this->outbound_type == self::TYPE_EXPRESS) {
+                    if ($this->outbound_type !== self::TYPE_EXPRESS) {
                         $this->pallet_time = Carbon::now();
                         if (empty($this->pallet_count)) {
                             throw new LogicException("pallet count required");
@@ -253,7 +253,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 throw new LogicException("{$this->outbound_sn}:zipto ref is not valid");
             }
             $is_bulk = starts_with($this->zipto_ref, 'BA');
-            $entry_class = $is_bulk ? WarehouseEntry::class : BulkWarehouseEntry::class;
+            $entry_class = $is_bulk ? BulkWarehouseEntry::class : WarehouseEntry::class;
             $entry_order = $entry_class::where('entryId', $this->zipto_ref)->first();
             if (empty($entry_order)) {
                 throw new LogicException("{$this->outbound_sn}:WarehouseEntry order not found");

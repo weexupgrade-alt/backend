@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Traits;
 
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\Exceptions\LogicException;
-use App\Models\TruckInboundOrder;
 
 trait TruckOutboundOrderTrait
 {
@@ -20,54 +20,57 @@ trait TruckOutboundOrderTrait
     }
     protected function buildQuery($query, Request $request)
     {
+        $valid = $request->validate([
+            'user_id' => 'numeric|gt:80000',
+            'state' => 'string|in:draft,waiting,sorted,request_pause,paused,waiting_for_ship,finished,uncharged',
+            'inbound_sn' => 'alpha_num',
+            'container_number' => 'alpha_num',
+            'outbound_type' => 'string|in:express,partly,full',
+            'outbound_dest' => 'string|in:amazon,zipto,private',
+            'shipping_channel_key' => 'alpha_dash',
+            'shipping_mark' => 'alpha_num',
+            'warehouse_id' => 'numeric|gt:0',
+        ]);
         // 关联的 CLIENT_ID
-        $user_id = isset($this->user_id) ? $this->user_id : $request->input('user_id');
-        if ($user_id) {
+        if (isset($this->user_id) || isset($valid['user_id'])) {
+            $user_id =  isset($this->user_id) ? $this->user_id : $valid['user_id'] ;
             $query->where('user_id', $user_id);
         }
         // 状态
-        $state = $request->input('state');
-        if ($state) {
-            $query->where('state', $state);
+        if (isset($valid['state'])) {
+            $query->where('state', $valid['state']);
         }
         // 入单号
-        $inbound_sn = $request->input('inbound_sn');
-        if ($inbound_sn) {
-            $query->where('inbound_sn', 'like', "%{$inbound_sn}%");
+        if (isset($valid['inbound_sn'])) {
+            $query->where('inbound_sn', 'like', "%{$valid['inbound_sn']}%");
         }
         // 柜号
-        $container_number = $request->input('container_number');
-        if ($container_number) {
-            $query->where('container_number', 'like', "%{$container_number}%");
+        if (isset($valid['container_number'])) {
+            $query->where('container_number', 'like', "%{$valid['container_number']}%");
         }
         // 配送类型
-        $outbound_type = $request->input('outbound_type');
-        if ($outbound_type) {
-            $query->where('outbound_type', $outbound_type);
+        if (isset($valid['outbound_type'])) {
+            $query->where('outbound_type', $valid['outbound_type']);
         }
         // 配送地址
-        $outbound_dest = $request->input('outbound_dest');
-        if ($outbound_dest) {
-            $query->where('outbound_dest', $outbound_dest);
+        if (isset($valid['outbound_dest'])) {
+            $query->where('outbound_dest', $valid['outbound_dest']);
         }
         // 配送渠道
-        $shipping_channel_key = $request->input('shipping_channel_key');
-        if ($shipping_channel_key) {
-            $query->where('shipping_channel_key', $shipping_channel_key);
+        if (isset($valid['shipping_channel_key'])) {
+            $query->where('shipping_channel_key', $valid['shipping_channel_key']);
         }
         // 外箱唛
-        $shipping_mark = $request->input('shipping_mark');
-        if ($shipping_mark) {
-            $query->where('shipping_mark', 'like', "%{$shipping_mark}%");
+        if (isset($valid['shipping_mark'])) {
+            $query->where('shipping_mark', 'like', "%{$valid['shipping_mark']}%");
         }
         // 按仓库筛选
-        $warehouse_id = $request->input('warehouse_id');
-        if ($warehouse_id) {
-            $query->whereHas('inboundOrder', function ($sub) use ($warehouse_id) {
-                $sub->where('warehouse_id', $warehouse_id);
+        if (isset($valid['warehouse_id'])) {
+            $query->whereHas('inboundOrder', function ($sub) use ($valid) {
+                $sub->where('warehouse_id', $valid['warehouse_id']);
             });
         }
-        return $query;
+        return $query->orderBy('created_at', 'DESC');
     }
     protected function createOrder(Request $request)
     {
