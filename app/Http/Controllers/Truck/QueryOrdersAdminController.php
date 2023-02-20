@@ -35,26 +35,6 @@ class QueryOrdersAdminController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create(Request $request)
-    {
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
      * Display the specified resource.
      *
      * @param  int  $id
@@ -63,17 +43,6 @@ class QueryOrdersAdminController extends Controller
     public function show($id)
     {
         return $this->response($this->getOrder($id));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
     }
 
     /**
@@ -123,5 +92,6 @@ class QueryOrdersAdminController extends Controller
             throw new LogicException("该询价单不能作废");
         }
         $order->delete();
+        return $this->response();
     }
 }
