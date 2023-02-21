@@ -45,7 +45,7 @@ class TruckInboundOrder extends Model implements Auditable
     public static $rules = [
         'inbound_type' => 'required|string',
         'container_number' => 'required|string',
-        'warehouse_id' => 'nullable|numeric',
+        'warehouse_id' => 'required|numeric|gt:0',
         'user_id' => 'numeric',
         'plan_shipping_time' => 'nullable|date',
         'actual_shipping_time' => 'nullable|date',
@@ -143,6 +143,10 @@ class TruckInboundOrder extends Model implements Auditable
         return $this->belongsTo(User::class, 'user_id');
     }
     public function outboundOrders()
+    {
+        return $this->hasMany(TruckOutboundOrder::class, 'inbound_id')->with('address');
+    }
+    public function outboundOrdersWithoutAddress()
     {
         return $this->hasMany(TruckOutboundOrder::class, 'inbound_id');
     }

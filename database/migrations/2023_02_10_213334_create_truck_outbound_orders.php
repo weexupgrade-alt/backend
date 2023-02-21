@@ -18,7 +18,7 @@ class CreateTruckOutboundOrders extends Migration
             $table->string('outbound_sn')->index();
             $table->bigInteger('inbound_id')->unsigned();
             $table->enum('state', ['draft','waiting','sorted','request_pause','paused','waiting_for_ship','finished','uncharged'])->default('draft');
-            $table->enum('outbound_type', ['express','partly','full'])->nullable()->comment('快递/散卡/整卡');
+            $table->enum('outbound_type', ['express','truck','ship','hold','other'])->nullable()->comment('快递/卡派/海柜直送/暂存/其他');
             $table->enum('outbound_dest', ['amazon','zipto','private'])->nullable()->comment('配送至 亚马逊/至美通/私人地址');
             $table->string('container_number')->comment('柜号');
             $table->string('shipping_mark')->comment('外箱唛');
@@ -32,6 +32,7 @@ class CreateTruckOutboundOrders extends Migration
             $table->integer('count')->unsigned()->comment('件数');
             $table->decimal('volume', 10, 2)->comment('体积');
             $table->decimal('actual_weight', 10, 2)->comment('实重');
+            $table->string('remark')->nullable()->comment('备注');
             $table->json('charge_details')->nullable();
             $table->unsignedInteger('user_id')->index();
             $table->foreign('user_id')->references('id')->on('users');

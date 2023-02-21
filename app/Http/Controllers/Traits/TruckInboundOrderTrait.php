@@ -7,15 +7,23 @@ use Illuminate\Http\Request;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Services\ExcelReader\TruckInboundOrderReader;
+use App\Warehouse;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 trait TruckInboundOrderTrait
 {
+    protected $is_user = false;
+    protected $user_id = null;
     protected function getOrder($id)
     {
         $order = TruckInboundOrder::find($id);
         if (empty($order)) {
             throw new LogicException("Order not found");
+        }
+        if ($this->is_user && $order->user_id != $this->user_id) {
+            throw new LogicException("You don't have permission to access this order");
         }
         return $order;
     }
@@ -77,8 +85,9 @@ trait TruckInboundOrderTrait
                     throw new LogicException($vali->errors()->first());
                 }
                 $created = TruckOutboundOrder::create($outboundOrder);
-
-                $created->storeAddress($outboundOrder);
+                if (!empty($outboundOrder['street1']) && !empty($outboundOrder['postal_code'])) {
+                    $created->storeAddress($outboundOrder);
+                }
             }
         });
         return $order;
@@ -86,9 +95,9 @@ trait TruckInboundOrderTrait
     protected function editOrder(TruckInboundOrder $order, Request $request)
     {
         foreach ($order->getFillable() as $key) {
-            if ($request->input($key)) {
+            if ($request->has($key)) {
                 $tmp = $request->input($key);
-                if ($key == 'plan_shipping_time' || $key == 'actual_shipping_time' || $key == 'finish_time') {
+                if (ends_with($key, '_time')) {
                     $tmp = Carbon::parse($request->input($key));
                 }
                 $order->setAttribute($key, $tmp);
@@ -99,13 +108,14 @@ trait TruckInboundOrderTrait
             throw new LogicException($vali->errors()->first());
         }
         $order->save();
-        if ($request->input('event')) {
-            $order->runEvent($request->input('event'));
+        if ($request->has('event')) {
+            $event = $request->validate(['event' => 'string|in:submit,finish'])['event'];
+            $order->runEvent($event);
         }
     }
-    protected function deleteOrder(TruckInboundOrder $order, Bool $is_admin = false)
+    protected function deleteOrder(TruckInboundOrder $order)
     {
-        if (!$is_admin && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
+        if ($this->is_user && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
             throw new LogicException("You can't delete this order");
         }
         if ($order->currentState() == TruckInboundOrder::STATE_UNCHARGED ||
@@ -121,5 +131,54 @@ trait TruckInboundOrderTrait
             }
             $order->delete();
         });
+    }
+
+    protected function importFromExcel(Request $request)
+    {
+        if (!$this->user_id) {
+            throw new LogicException("User not found");
+        }
+        $count = 0;
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $data = new TruckInboundOrderReader();
+            Excel::import($data, $file);
+            DB::transaction(function () use ($data, &$count) {
+                $warehouse = Warehouse::where('code', $data->getZiptoWarehouse())->first();
+                if (!$warehouse) {
+                    throw new LogicException('未找到填写的仓库');
+                }
+                $order = TruckInboundOrder::create([
+                    'inbound_type' => 'full',
+                    'container_number' => $data->getContainerNumber(),
+                    'warehouse_id' => $warehouse->id,
+                    'user_id' => $this->user_id,
+                ]);
+                $amazon_warehouses = config('amazon_warehouses');
+                // 将仓库代码作为整个字段的 key 以便查询
+                $combined = array_combine(array_column($amazon_warehouses, 'warehouse_code'), $amazon_warehouses);
+                foreach ($data->getSheetData() as $outboundOrder) {
+                    $count ++;
+                    $outboundOrder['inbound_id'] = $order->id;
+                    $outboundOrder['user_id'] = $order->user_id;
+                    $outboundOrder['container_number'] = $order->container_number;
+                    $outboundOrder['warehouse_id'] = $order->warehouse_id;
+                    $created = TruckOutboundOrder::create($outboundOrder);
+                    if (!empty($outboundOrder['warehouse_code']) && isset($combined[$outboundOrder['warehouse_code']])) {
+                        $search = $combined[$outboundOrder['warehouse_code']];
+                        $outboundOrder["country"] = $search["country"];
+                        $outboundOrder["state"] = $search["state"];
+                        $outboundOrder["city"] = $search["city"];
+                        $outboundOrder["street1"] = $search["address1"];
+                        $outboundOrder["street2"] = $search["address2"];
+                        $outboundOrder["postal_code"] = $search["zipcode"];
+                    }
+                    if (!empty($outboundOrder['street1']) && !empty($outboundOrder['postal_code'])) {
+                        $created->storeAddress($outboundOrder);
+                    }
+                }
+            });
+        }
+        return $count;
     }
 }

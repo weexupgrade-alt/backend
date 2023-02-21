@@ -6,6 +6,7 @@ Route::group(['namespace' => 'Truck', 'prefix' => 'truck-service', 'as' => 'truc
     Route::resource('queries', 'QueryOrdersHomeController');
     Route::resource('deliveries', 'DeliveryOrdersHomeController');
     Route::resource('inbound-orders', 'InboundOrdersHomeController');
+    Route::post('inbound-orders/batch-store', 'InboundOrdersHomeController@batchStore');
     Route::resource('outbound-orders', 'OutboundOrdersHomeController');
     Route::get('piers', 'HomeController@piers')->name('piers');
     Route::get('geocode', 'HomeController@getPostalCode')->name('geocode');

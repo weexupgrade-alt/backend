@@ -33,8 +33,10 @@ class TruckOutboundOrder extends Model implements Auditable
     public const STATE_UNCHARGED = 'uncharged';
 
     public const TYPE_EXPRESS = 'express';  // 快递
-    public const TYPE_PARTLY = 'partly';  // 散卡、散柜
-    public const TYPE_FULL = 'full'; // 整柜
+    public const TYPE_TRUCK = 'truck';  // 卡车派送
+    public const TYPE_SHIP = 'ship'; // 海柜直送
+    public const TYPE_HOLD = 'hold'; // 暂存
+    public const TYPE_OTHER = 'other'; // 其他
 
     public const DEST_AMAZON = 'amazon'; // 配送至亚马逊
     public const DEST_ZIPTO = 'zipto'; // 至美通头程
@@ -66,6 +68,8 @@ class TruckOutboundOrder extends Model implements Auditable
         'count',
         'volume',
         'actual_weight',
+        'remark',
+        'charge_details',
         'user_id',
         'warehouse_id',
     ];
@@ -84,6 +88,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'count' => 'required|numeric|gt:0',
         'volume' => 'required|numeric|gt:0',
         'actual_weight' => 'required|numeric|gt:0',
+        'remark' => 'nullable|string',
         'charge_details' => 'nullable|array',
         'user_id' => 'required|numeric',
         'warehouse_id' => 'required|numeric',
@@ -144,7 +149,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 'to' => self::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
                     $this->ready_time = Carbon::now();
-                    if ($this->outbound_type !== self::TYPE_EXPRESS) {
+                    if ($this->outbound_type == self::TYPE_TRUCK || $this->outbound_type == self::TYPE_SHIP) {
                         $this->pallet_time = Carbon::now();
                         if (empty($this->pallet_count)) {
                             throw new LogicException("pallet count required");
@@ -245,12 +250,19 @@ class TruckOutboundOrder extends Model implements Auditable
                 throw new LogicException("{$this->outbound_sn}:zipto ref is not valid");
             }
             $is_bulk = starts_with($this->zipto_ref, 'BA');
-            $entry_class = $is_bulk ? BulkWarehouseEntry::class : WarehouseEntry::class;
-            $entry_order = $entry_class::where('entryId', $this->zipto_ref)->first();
+            $entry_order = null;
+            $entry_state = '';
+            if ($is_bulk) {
+                $entry_order = BulkWarehouseEntry::where('entryId', $this->zipto_ref)->first();
+                $entry_state = BulkWarehouseEntry::STATE_ON_SHELVES;
+            } else {
+                $entry_order = WarehouseEntry::where('entryId', $this->zipto_ref)->first();
+                $entry_state = WarehouseEntry::STATE_ON_SHELVES;
+            }
             if (empty($entry_order)) {
                 throw new LogicException("{$this->outbound_sn}:WarehouseEntry order not found");
             }
-            if ($entry_order->currentState() == $entry_class::STATE_ON_SHELVES) {
+            if ($entry_order->currentState() == $entry_state) {
                 throw new LogicException("{$this->outbound_sn}:Entry order state is already on shelves");
             }
             if (empty($this->warehouse_code)) {
@@ -275,11 +287,17 @@ class TruckOutboundOrder extends Model implements Auditable
 
     public function storeAddress($data)
     {
-        if (empty($data['street1'])) {
-            throw new LogicException("Order address street required");
-        }
-        if (empty($data['postal_code'])) {
-            throw new LogicException("Order address postal code required");
+        $vali = validator($data, [
+            'country' => 'nullable|string',
+            'state' => 'nullable|string',
+            'city' => 'nullable|string',
+            'street1' => 'required|string',
+            'postal_code' => 'required|numeric',
+            'phone' => 'nullable|alpha_dash',
+            'email' => 'nullable|email',
+        ]);
+        if ($vali->fails()) {
+            throw new LogicException($vali->errors()->first());
         }
         $address = new OrderAddress([
             'country' => $data['country'],
@@ -288,6 +306,8 @@ class TruckOutboundOrder extends Model implements Auditable
             'postal_code' => $data['postal_code'],
             'street1' => $data['street1'],
             'street2' => $data['street2'],
+            'phone' => $data['phone'],
+            'email' => $data['email'],
         ]);
         $address->orderable_type = self::class;
         $address->orderable_id = $this->id;

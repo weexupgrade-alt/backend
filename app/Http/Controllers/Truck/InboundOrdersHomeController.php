@@ -16,6 +16,7 @@ class InboundOrdersHomeController extends Controller
 
     public function __construct()
     {
+        $this->is_user = true;
         $this->user_id = auth()->id();
     }
 
@@ -28,9 +29,6 @@ class InboundOrdersHomeController extends Controller
     public function show($id)
     {
         $order = $this->getOrder($id);
-        if ($order->user_id != $this->user_id) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $order->outboundOrders;
         return $this->response($order);
     }
@@ -39,24 +37,20 @@ class InboundOrdersHomeController extends Controller
         $order = $this->createOrder($request);
         return $this->response($order);
     }
+    public function batchStore(Request $request)
+    {
+        $count = $this->importFromExcel($request);
+        return $this->response([], "成功导入{$count}条记录");
+    }
     public function update($id, Request $request)
     {
         $order = $this->getOrder($id);
-        if ($order->user_id != $this->user_id) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $this->editOrder($order, $request);
         return $this->response();
     }
     public function destroy($id)
     {
         $order = $this->getOrder($id);
-        if ($order->user_id != $this->user_id) {
-            throw new LogicException("You don't have permission to access this order");
-        }
-        if ($order->currentState() != TruckInboundOrder::STATE_DRAFT) {
-            throw new LogicException("You can't delete this order");
-        }
         $this->deleteOrder($order);
         return $this->response();
     }

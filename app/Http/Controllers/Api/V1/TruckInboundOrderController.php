@@ -13,7 +13,6 @@ use App\Http\Controllers\Traits\TruckInboundOrderTrait;
 class TruckInboundOrderController extends ApiController
 {
     use TruckInboundOrderTrait;
-    public $user_id;
 
     public function getUserId()
     {
@@ -34,9 +33,6 @@ class TruckInboundOrderController extends ApiController
     {
         $this->user_id = $this->getUserId();
         $order = $this->getOrder($id);
-        if ($order->user_id != $this->user_id) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $order->outboundOrders;
         return $this->response($order);
     }

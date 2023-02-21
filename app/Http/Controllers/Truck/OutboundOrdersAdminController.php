@@ -20,7 +20,7 @@ class OutboundOrdersAdminController extends Controller
     public function update($id, Request $request)
     {
         $order = $this->getOrder($id);
-        $this->editOrder($order, $request, true);
+        $this->editOrder($order, $request);
         return $this->response();
     }
     public function show($id)
@@ -28,5 +28,11 @@ class OutboundOrdersAdminController extends Controller
         $order = $this->getOrder($id);
         $order->address;
         return $this->response($order);
+    }
+    public function destroy($id)
+    {
+        $order = $this->getOrder($id);
+        $this->deleteOrder($order);
+        return $this->response();
     }
 }

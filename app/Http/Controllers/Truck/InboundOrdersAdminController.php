@@ -31,7 +31,7 @@ class InboundOrdersAdminController extends Controller
     public function destroy($id)
     {
         $order = $this->getOrder($id);
-        $this->deleteOrder($order, true);
+        $this->deleteOrder($order);
         return $this->response();
     }
 }
