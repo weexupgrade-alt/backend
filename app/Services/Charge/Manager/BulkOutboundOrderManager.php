@@ -154,6 +154,9 @@ class BulkOutboundOrderManager extends ChargeManager
      * 统计该订单下，的超长附加费
      */
     public function getOverLongPrice(){
+        if ($this->chargeable->custom_channel){ //自提不收取
+            return null;
+        }
         $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_LONG, 0);
         foreach ($this->chargeable->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
@@ -174,6 +177,9 @@ class BulkOutboundOrderManager extends ChargeManager
      * 统计该订单下 超重附加费
      */
     public function getOverWeightPrice(){
+        if ($this->chargeable->custom_channel){ //自提不收取
+            return null;
+        }
         $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_WEIGHT, 0);
         foreach ($this->chargeable->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
@@ -194,6 +200,9 @@ class BulkOutboundOrderManager extends ChargeManager
      * 统计该订单下 超大件附加费
      */
     public function getOverLargePrice(){
+        if ($this->chargeable->custom_channel){ //自提不收取
+            return null;
+        }
         $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_OVER_LARGE, 0);
         foreach ($this->chargeable->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
@@ -213,6 +222,9 @@ class BulkOutboundOrderManager extends ChargeManager
      * 偏远附加费
      */
     public function getRemotePrice(){
+        if ($this->chargeable->custom_channel){ //自提不收取
+            return null;
+        }
         $chargeItem = new ChargeItemWithReduce(static::CHARGE_NAME_ADDRESS_REMOTE, 0);
         foreach ($this->chargeable->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
@@ -236,6 +248,9 @@ class BulkOutboundOrderManager extends ChargeManager
 
     public function getBusySeasonCharge()
     {
+        if ($this->chargeable->custom_channel){ //自提不收取
+            return null;
+        }
         if (!$this->isBusySeason()){
             return null;
         }
