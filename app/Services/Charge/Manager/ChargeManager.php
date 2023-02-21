@@ -100,7 +100,7 @@ class ChargeManager
         return $finalMoney;
     }
 
-    public function __construct(ShippingOrder $shippingOrder)
+    public function __construct($shippingOrder)
     {
         $this->chargeable = $shippingOrder;
     }
@@ -770,8 +770,8 @@ class ChargeManager
      */
     public static function checkDemensions($obj)
     {
-        
-        
+
+
         if (
             isset($obj->length)
             && isset($obj->width)
@@ -787,12 +787,12 @@ class ChargeManager
         }
 
         foreach($obj as $k => $v){
-            if (is_object($v)) { 
+            if (is_object($v)) {
                 ChargeManager::checkDemensions($v);
             }
             if(is_array($v)){
                 foreach($v as $_k => $_v){
-                    if (is_object($_v)) { 
+                    if (is_object($_v)) {
                         ChargeManager::checkDemensions($_v);
                     }
                 }
