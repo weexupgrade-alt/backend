@@ -172,8 +172,8 @@ class ChargeManager
     // 计扣费校验，默认无校验，返回true
     public function validate()
     {
-        $data = json_decode(json_encode($this->chargeable));
-        ChargeManager::checkDemensions($data);
+        
+        ChargeManager::checkDemensions($this->chargeable);
 
         return true;
     }
@@ -771,6 +771,8 @@ class ChargeManager
     public static function checkDemensions($obj)
     {
         
+        $className = get_class($obj);
+        $id = isset($obj->id) ? $obj->id : '';
         
         if (
             isset($obj->length)
@@ -782,21 +784,9 @@ class ChargeManager
                 $obj->width,
                 $obj->height
             )) {
-                throw new ChargeException("计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
+                throw new ChargeException("类名 : {$className} , ID: {$id} ,计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
             }
         }
 
-        foreach($obj as $k => $v){
-            if (is_object($v)) { 
-                ChargeManager::checkDemensions($v);
-            }
-            if(is_array($v)){
-                foreach($v as $_k => $_v){
-                    if (is_object($_v)) { 
-                        ChargeManager::checkDemensions($_v);
-                    }
-                }
-            }
-        }
     }
 }
