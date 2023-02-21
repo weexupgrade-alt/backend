@@ -22,6 +22,23 @@ class DimensionsObserver
         $this->detectDimensions($this->actualDimensionsKeys);
     }
 
+    public function retrieved($model){
+        $this->model = $model;
+        if(get_class($this->model)=="App\OutboundOrder"){
+                if($this->model->actual_length == null){
+                        $this->model->actual_length = $this->model->length;
+                }
+                if($this->model->actual_width == null){
+                        $this->model->actual_width = $this->model->width;
+                }
+                if($this->model->actual_height == null){
+                        $this->model->actual_height = $this->model->height;
+                }
+
+                $this->detectDimensions($this->actualDimensionsKeys);
+        }
+    }
+
     private function isDimensionsKeysExists($dimensionsKeys)
     {
         foreach ($dimensionsKeys as $key) {
