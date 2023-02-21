@@ -86,6 +86,7 @@ class ChargeManager
     const CHARGE_NAME_REFUSE_BACK = '拒收/召回费';
     const CHARGE_NAME_RETURN_BACK = '无法派送退回费';
     const CHARGE_NAME_ADDRESS_CHARGE = '无法派送退回费';
+    private $addtionPriceTable = null;
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
