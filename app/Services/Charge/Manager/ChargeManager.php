@@ -86,6 +86,7 @@ class ChargeManager
     const CHARGE_NAME_REFUSE_BACK = '拒收/召回费';
     const CHARGE_NAME_RETURN_BACK = '无法派送退回费';
     const CHARGE_NAME_ADDRESS_CHARGE = '无法派送退回费';
+    private $addtionPriceTable = null;
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
@@ -100,7 +101,7 @@ class ChargeManager
         return $finalMoney;
     }
 
-    public function __construct(ShippingOrder $shippingOrder)
+    public function __construct($shippingOrder)
     {
         $this->chargeable = $shippingOrder;
     }
@@ -172,7 +173,7 @@ class ChargeManager
     // 计扣费校验，默认无校验，返回true
     public function validate()
     {
-        
+
         ChargeManager::checkDemensions($this->chargeable);
 
         return true;
@@ -770,10 +771,10 @@ class ChargeManager
      */
     public static function checkDemensions($obj)
     {
-        
+
         $className = get_class($obj);
         $id = isset($obj->id) ? $obj->id : '';
-        
+
         if (
             isset($obj->length)
             && isset($obj->width)
