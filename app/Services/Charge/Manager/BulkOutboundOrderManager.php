@@ -151,7 +151,8 @@ class BulkOutboundOrderManager extends ChargeManager
 
 
     /**
-     * 统计该订单下，的超长附加费
+     * @return ChargeItemWithReduce|null
+     * @throws LogicException
      */
     public function getOverLongPrice(){
         if ($this->chargeable->custom_channel){ //自提不收取
@@ -173,8 +174,8 @@ class BulkOutboundOrderManager extends ChargeManager
     }
 
     /**
-     * @return ChargeItem
-     * 统计该订单下 超重附加费
+     * @return ChargeItemWithReduce|null
+     * @throws LogicException
      */
     public function getOverWeightPrice(){
         if ($this->chargeable->custom_channel){ //自提不收取
@@ -196,8 +197,8 @@ class BulkOutboundOrderManager extends ChargeManager
     }
 
     /**
-     * @return ChargeItem
-     * 统计该订单下 超大件附加费
+     * @return ChargeItemWithReduce|null
+     * @throws LogicException
      */
     public function getOverLargePrice(){
         if ($this->chargeable->custom_channel){ //自提不收取
@@ -219,7 +220,9 @@ class BulkOutboundOrderManager extends ChargeManager
     }
 
     /**
-     * 偏远附加费
+     * @return ChargeItemWithReduce|null
+     * @throws LogicException
+     * 偏远地址附加费
      */
     public function getRemotePrice(){
         if ($this->chargeable->custom_channel){ //自提不收取
@@ -246,6 +249,11 @@ class BulkOutboundOrderManager extends ChargeManager
         return $chargeItem;
     }
 
+    /**
+     * @return ChargeItemWithReduce|null
+     * @throws LogicException
+     * 旺季附加费
+     */
     public function getBusySeasonCharge()
     {
         if ($this->chargeable->custom_channel){ //自提不收取
