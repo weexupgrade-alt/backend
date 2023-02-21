@@ -8,6 +8,7 @@ class DimensionsObserver
     private $model;
 
     private array $dimensionsKeys = ['length', 'width', 'height'];
+    private array $actualDimensionsKeys = ['actual_length', 'actual_width', 'actual_height'];
     
     /**
      * 观察保存中事件，进行校正
@@ -15,7 +16,10 @@ class DimensionsObserver
     public function saving($model)
     {
         $this->model = $model;
-        $this->detectDimensions($this->dimensionsKeys);
+        //不对OutboundOrder检查长宽高，只检查实际长宽高
+        if(get_class($this->model)!="App\OutboundOrder")
+            $this->detectDimensions($this->dimensionsKeys);
+        $this->detectDimensions($this->actualDimensionsKeys);
     }
 
     private function isDimensionsKeysExists($dimensionsKeys)
