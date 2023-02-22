@@ -9,12 +9,14 @@ use Carbon\Carbon;
 
 trait TruckQueryOrderTrait
 {
+    protected $userId;
+    protected $is_user = false;
     protected function buildQuery($query, $request)
     {
         $request->validate([
             'status' => 'string|in:draft,quering,auto_responsed,answered,used,outdated',
-            'querySN' => 'alpha_num',
-            'query_sn' => 'alpha_num',
+            'querySN' => 'alpha_num|max:16',
+            'query_sn' => 'alpha_num|max:16',
             'liveOrDrop' => 'string|in:live,drop',
             'live_or_drop' => 'string|in:live,drop',
             'predictedDeliveryStart' => 'date',
@@ -66,6 +68,9 @@ trait TruckQueryOrderTrait
         $order = TruckQueryOrder::find($id);
         if (empty($order)) {
             throw new LogicException("Order not found");
+        }
+        if ($this->is_user && $order->userId != $this->userId) {
+            throw new LogicException("You don't have permission to access this order");
         }
         $order->append('charge_items');
         return $order;

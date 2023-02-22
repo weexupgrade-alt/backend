@@ -16,6 +16,10 @@ class TruckDeliveryOrderController extends ApiController
 {
     use TruckDeliveryOrderTrait;
 
+    public function __construct()
+    {
+        $this->is_user = true;
+    }
     public function getUserId()
     {
         $user = Auth::user();
@@ -40,7 +44,7 @@ class TruckDeliveryOrderController extends ApiController
     public function store(Request $request)
     {
         try {
-            $userId = $this->getUserId();
+            $this->userId = $this->getUserId();
             $data = [
                 'queryId' => $request->input('query_id'),
                 'email' => $request->input('email'),

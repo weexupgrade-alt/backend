@@ -13,10 +13,10 @@ use App\Http\Controllers\Traits\TruckDeliveryOrderTrait;
 class DeliveryOrdersHomeController extends Controller
 {
     use TruckDeliveryOrderTrait;
-    protected $userId;
 
     public function __construct()
     {
+        $this->is_user = true;
         $this->userId = auth()->id();
     }
 
@@ -58,9 +58,6 @@ class DeliveryOrdersHomeController extends Controller
     public function show($id)
     {
         $order = $this->getOrder($id);
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $order->queryOrder;
         $order->makeVisible('deliveryFiles');
         return $this->response($order);
@@ -76,9 +73,6 @@ class DeliveryOrdersHomeController extends Controller
     public function update(Request $request, $id)
     {
         $order = $this->getOrder($id);
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $this->editOrder($order, $request);
         return $this->response();
     }

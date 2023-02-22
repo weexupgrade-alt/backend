@@ -17,6 +17,9 @@ class AddTruckQueryOrderRemarkColumn extends Migration
             $table->string('client_remark')->nullable()->comment('用户备注');
             $table->string('host_remark')->nullable()->comment('HOST备注');
         });
+        Schema::table('truck_delivery_orders', function (Blueprint $table) {
+            $table->string('freePerDiemUntil')->change();
+        });
     }
 
     /**
@@ -29,6 +32,9 @@ class AddTruckQueryOrderRemarkColumn extends Migration
         Schema::table('truck_query_orders', function (Blueprint $table) {
             $table->dropColumn('client_remark');
             $table->dropColumn('host_remark');
+        });
+        Schema::table('truck_delivery_orders', function (Blueprint $table) {
+            $table->text('freePerDiemUntil')->change();
         });
     }
 }

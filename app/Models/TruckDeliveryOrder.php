@@ -85,21 +85,21 @@ class TruckDeliveryOrder extends Model implements Auditable
     ];
 
     public static $rules = [
-        'queryId' => 'required|numeric',
-        'adminId' => 'nullable|numeric',
-        'userId' => 'numeric',
-        'email' => 'required',
-        'dourl' => 'nullable|string',
+        'queryId' => 'required|numeric|gt:0',
+        'adminId' => 'nullable|numeric|gt:0',
+        'userId' => 'numeric|gte:80000',
+        'email' => 'required|string|max:255',
+        'dourl' => 'nullable|string|max:255',
         'deliveryFiles' => 'array',
         'chargeTable' => 'array',
         'arrivedAt' => 'required|date',
         'shipUnloadAt' => 'nullable|date|afterOrEqual:arrivedAt',
         'freeChargeUntil' => 'nullable|date|afterOrEqual:arrivedAt',
-        'freePerDiemUntil' => 'nullable|string',
-        'containerNumber' => 'nullable|string',
-        'punumber' => 'nullable|string',
-        'pod' => 'nullable|string',
-        'eir' => 'nullable|string',
+        'freePerDiemUntil' => 'nullable|numeric|between:0,100',
+        'containerNumber' => 'nullable|string|max:31',
+        'punumber' => 'nullable|string|max:255',
+        'pod' => 'nullable|string|max:255',
+        'eir' => 'nullable|string|max:255',
         'appointed_at' => 'nullable|date',
         'loaded_at' => 'nullable|date',
         'delivered_at' => 'nullable|date',
@@ -267,7 +267,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 "?code=" . $code,
         ]);
         // 发送邮件
-        $sender = new SenderService();
+        $sender = app(SenderService::class);
         // 使用短链接地址域名
         $short_link = config('services.shortlink.server_uri');
         $link_url = $short_link . "/" . $code;

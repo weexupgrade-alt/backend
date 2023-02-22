@@ -2,7 +2,6 @@
 
 Route::group(['namespace' => 'Truck', 'prefix' => 'truck-service', 'as' => 'truck.', 'middleware' => ['auth.guard:web', 'home']], function () {
     Route::get('/', 'HomeController@index')->name('index');
-    Route::get('/queries/search', 'QueryOrdersHomeController@search')->name('queries.search');
     Route::resource('queries', 'QueryOrdersHomeController');
     Route::resource('deliveries', 'DeliveryOrdersHomeController');
     Route::get('piers', 'HomeController@piers')->name('piers');

@@ -10,18 +10,20 @@ use Illuminate\Http\Request;
 
 trait TruckDeliveryOrderTrait
 {
+    protected $userId;
+    protected $is_user = false;
     protected function buildQuery($query, Request $request)
     {
         $request->validate([
             'state' => 'string|in:draft,submitted,appointed,loaded,delivered,unloaded,returned,finished,uncharged',
             'userId' => 'numeric|gte:80000',
             'user_id' => 'numeric|gte:80000',
-            'deliverySN' => 'alpha_num',
-            'delivery_sn' => 'alpha_num',
-            'containerNumber' => 'string',
-            'container_number' => 'string',
-            'arrivedAtRange' => 'string',
-            'arrived_at_range' => 'string',
+            'deliverySN' => 'alpha_num|max:16',
+            'delivery_sn' => 'alpha_num|max:16',
+            'containerNumber' => 'string|max:31',
+            'container_number' => 'string|max:31',
+            'arrivedAtRange' => 'string|max:23',
+            'arrived_at_range' => 'string|max:23',
         ]);
         // 送货单状态
         $state = $request->input('state');
@@ -60,6 +62,9 @@ trait TruckDeliveryOrderTrait
         $order = TruckDeliveryOrder::find($id);
         if (empty($order)) {
             throw new LogicException("Order not found");
+        }
+        if ($this->is_user && $order->userId != $this->userId) {
+            throw new LogicException("You don't have permission to access this order");
         }
         return $order;
     }

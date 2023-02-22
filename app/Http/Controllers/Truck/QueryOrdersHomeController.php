@@ -11,10 +11,10 @@ use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 class QueryOrdersHomeController extends Controller
 {
     use TruckQueryOrderTrait;
-    protected $userId;
 
     public function __construct()
     {
+        $this->is_user = true;
         $this->userId = auth()->id();
     }
 
@@ -55,9 +55,6 @@ class QueryOrdersHomeController extends Controller
     public function show($id)
     {
         $order = $this->getOrder($id);
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         return $this->response($order);
     }
 
@@ -76,12 +73,5 @@ class QueryOrdersHomeController extends Controller
         }
         $this->editOrder($order, $request);
         return $this->response();
-    }
-
-    public function search(Request $request)
-    {
-        $query = TruckQueryOrder::where('userId', $this->userId);
-        $res = $this->buildQuery($query, $request)->first();
-        return $this->response($res);
     }
 }

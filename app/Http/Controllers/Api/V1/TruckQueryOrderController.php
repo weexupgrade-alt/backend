@@ -14,6 +14,10 @@ class TruckQueryOrderController extends ApiController
 {
     use TruckQueryOrderTrait;
 
+    public function __construct()
+    {
+        $this->is_user = true;
+    }
     public function getUserId()
     {
         $user = Auth::user();
@@ -70,7 +74,7 @@ class TruckQueryOrderController extends ApiController
     {
         // 提交询价单草稿
         try {
-            $userId = $this->getUserId();
+            $this->userId = $this->getUserId();
             $order = null;
             $id = $request->input('order_id');
             $sn = $request->input('query_sn');
@@ -84,9 +88,6 @@ class TruckQueryOrderController extends ApiController
             }
             if (empty($order)) {
                 throw new LogicException("Can't find query order");
-            }
-            if ($order->userId != $userId) {
-                throw new LogicException("You don't have permission to access this order");
             }
             if ($order->status != TruckQueryOrder::STATE_DRAFT) {
                 throw new LogicException("Query order already submitted");
