@@ -10,7 +10,7 @@ use App\BulkCommodity;
 use App\BulkPackingMaterial;
 use App\PackingMaterial;
 use App\OutboundOrder;
-
+use App\ReturnOrder;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
@@ -42,5 +42,6 @@ class EventServiceProvider extends ServiceProvider
         PackingMaterial::observe(DimensionsObserver::class);
         BulkPackingMaterial::observe(DimensionsObserver::class);
         OutboundOrder::observe(DimensionsObserver::class);
+        ReturnOrder::observe(DimensionsObserver::class);
     }
 }
