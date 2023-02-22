@@ -34,8 +34,9 @@ trait TruckInboundOrderTrait
             'state' => 'string|in:draft,submitted,processing,finished',
             'inbound_type' => 'string|in:express,partly,full',
             'inbound_sn' => 'alpha_num|max:16',
-            'container_number' => 'string|max:31',
+            'container_number' => 'alpha_num|max:11',
             'warehouse_id' => 'numeric|gt:0',
+            'shipping_mark' => 'alpha_num|max:30',
         ]);
         // 关联的 CLIENT_ID
         if (isset($this->user_id) || isset($valid['user_id'])) {
@@ -62,6 +63,12 @@ trait TruckInboundOrderTrait
         if (isset($valid['warehouse_id'])) {
             $query->where('warehouse_id', $valid['warehouse_id']);
         }
+        // 外箱唛
+        if (isset($valid['shipping_mark'])) {
+            $query->whereHas('outboundOrders', function ($sub) use ($valid) {
+                $sub->where('shipping_mark', 'like', "%{$valid['shipping_mark']}%");
+            });
+        }
         return $query->orderBy('created_at', 'DESC');
     }
     protected function createOrder(Request $request)
@@ -85,7 +92,7 @@ trait TruckInboundOrderTrait
                     throw new LogicException($vali->errors()->first());
                 }
                 $created = TruckOutboundOrder::create($outboundOrder);
-                if (!empty($outboundOrder['street1']) && !empty($outboundOrder['postal_code'])) {
+                if (empty($outboundOrder['zipto_ref'])) {
                     $created->storeAddress($outboundOrder);
                 }
             }
@@ -107,7 +114,24 @@ trait TruckInboundOrderTrait
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
         }
-        $order->save();
+        if ($order->isDirty()) {
+            if ($order->currentState() !== TruckInboundOrder::STATE_DRAFT) {
+                throw new LogicException("已提交的入单不能编辑");
+            }
+            DB::transaction(function () use ($order) {
+                if ($order->isDirty('container_number')) {
+                    TruckOutboundOrder::where('inbound_id', $order->id)->update(['container_number' => $order->container_number]);
+                }
+                if ($order->isDirty('warehouse_id')) {
+                    $warehouse = Warehouse::find($order->warehouse_id);
+                    if (!$warehouse || $warehouse->has_truck_service === false) {
+                        throw new LogicException("Selected warehouse is not available");
+                    }
+                    TruckOutboundOrder::where('inbound_id', $order->id)->update(['warehouse_id', $order->warehouse_id]);
+                }
+                $order->save();
+            });
+        }
         if ($request->has('event')) {
             $event = $request->validate(['event' => 'string|in:submit,finish'])['event'];
             $order->runEvent($event);
@@ -144,9 +168,9 @@ trait TruckInboundOrderTrait
             $data = new TruckInboundOrderReader();
             Excel::import($data, $file);
             DB::transaction(function () use ($data, &$count) {
-                $warehouse = Warehouse::where('code', $data->getZiptoWarehouse())->first();
+                $warehouse = Warehouse::where('code', $data->getZiptoWarehouse())->where('has_truck_service', true)->first();
                 if (!$warehouse) {
-                    throw new LogicException('未找到填写的仓库');
+                    throw new LogicException('未找到填写的仓库,或该仓库没有卡车业务');
                 }
                 $order = TruckInboundOrder::create([
                     'inbound_type' => 'full',
@@ -154,9 +178,6 @@ trait TruckInboundOrderTrait
                     'warehouse_id' => $warehouse->id,
                     'user_id' => $this->user_id,
                 ]);
-                $amazon_warehouses = config('amazon_warehouses');
-                // 将仓库代码作为整个字段的 key 以便查询
-                $combined = array_combine(array_column($amazon_warehouses, 'warehouse_code'), $amazon_warehouses);
                 foreach ($data->getSheetData() as $outboundOrder) {
                     $count ++;
                     $outboundOrder['inbound_id'] = $order->id;
@@ -164,29 +185,7 @@ trait TruckInboundOrderTrait
                     $outboundOrder['container_number'] = $order->container_number;
                     $outboundOrder['warehouse_id'] = $order->warehouse_id;
                     $created = TruckOutboundOrder::create($outboundOrder);
-                    if (!empty($outboundOrder['warehouse_code']) && isset($combined[$outboundOrder['warehouse_code']])) {
-                        $search = $combined[$outboundOrder['warehouse_code']];
-                        // 以用户填写的地址为准
-                        if (empty($outboundOrder["country"])) {
-                            $outboundOrder["country"] = $search["country"];
-                        }
-                        if (empty($outboundOrder["state"])) {
-                            $outboundOrder["state"] = $search["state"];
-                        }
-                        if (empty($outboundOrder["city"])) {
-                            $outboundOrder["city"] = $search["city"];
-                        }
-                        if (empty($outboundOrder["street1"])) {
-                            $outboundOrder["street1"] = $search["address1"];
-                        }
-                        if (empty($outboundOrder["street2"])) {
-                            $outboundOrder["street2"] = $search["address2"];
-                        }
-                        if (empty($outboundOrder["postal_code"])) {
-                            $outboundOrder["postal_code"] = $search["zipcode"];
-                        }
-                    }
-                    if (!empty($outboundOrder['street1']) && !empty($outboundOrder['postal_code'])) {
+                    if (empty($outboundOrder['zipto_ref'])) {
                         $created->storeAddress($outboundOrder);
                     }
                 }

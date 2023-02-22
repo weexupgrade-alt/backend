@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\User;
+use App\Warehouse;
 use App\Incrementer;
 use App\Traits\StateMachine;
 use App\Exceptions\LogicException;
@@ -35,6 +36,8 @@ class TruckInboundOrder extends Model implements Auditable
         'container_number',
         'warehouse_id',
         'user_id',
+        'plan_shipping_time',
+        'actual_shipping_time',
     ];
     protected $casts = [
         'charge_details' => 'array',
@@ -44,11 +47,11 @@ class TruckInboundOrder extends Model implements Auditable
     ];
     public static $rules = [
         'inbound_type' => 'required|string|in:express,partly,full',
-        'container_number' => 'required|string|max:31',
+        'container_number' => 'required|regex:/[a-zA-Z]{4}\d{7}/',
         'warehouse_id' => 'required|numeric|gt:0',
-        'user_id' => 'numeric|gt:80000',
+        'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
-        'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
+        'actual_shipping_time' => 'nullable|date|after:plan_shipping_time',
         'finish_time' => 'nullable|date|after:actual_shipping_time',
         'outbound_bills' => 'array',
     ];
@@ -102,6 +105,10 @@ class TruckInboundOrder extends Model implements Auditable
     {
         static::creating(function ($model) {
             $model->inbound_sn = self::generateSN($model->user_id);
+            $warehouse = Warehouse::find($model->warehouse_id);
+            if (!$warehouse || $warehouse->has_truck_service === false) {
+                throw new LogicException("Selected warehouse is not available");
+            }
         });
     }
     public function checkFinish()
@@ -143,10 +150,6 @@ class TruckInboundOrder extends Model implements Auditable
         return $this->belongsTo(User::class, 'user_id');
     }
     public function outboundOrders()
-    {
-        return $this->hasMany(TruckOutboundOrder::class, 'inbound_id')->with('address');
-    }
-    public function outboundOrdersWithoutAddress()
     {
         return $this->hasMany(TruckOutboundOrder::class, 'inbound_id');
     }

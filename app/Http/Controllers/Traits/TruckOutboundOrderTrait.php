@@ -27,14 +27,12 @@ trait TruckOutboundOrderTrait
     protected function buildQuery($query, Request $request)
     {
         $valid = $request->validate([
-            'user_id' => 'numeric|gt:80000',
+            'user_id' => 'numeric|gte:80000',
             'state' => 'string|in:draft,waiting,sorted,request_pause,paused,waiting_for_ship,finished,uncharged',
-            'inbound_sn' => 'alpha_num|max:16',
-            'container_number' => 'string|max:31',
-            'outbound_type' => 'string|in:express,partly,full',
+            'container_number' => 'alpha_num|max:11',
+            'outbound_type' => 'string|in:express,truck,other,hold',
             'outbound_dest' => 'string|in:amazon,zipto,private',
-            'shipping_channel_key' => 'alpha_dash|max:31',
-            'shipping_mark' => 'alpha_num|max:31',
+            'shipping_mark' => 'alpha_num|max:30',
             'warehouse_id' => 'numeric|gt:0',
         ]);
         // 关联的 CLIENT_ID
@@ -45,10 +43,6 @@ trait TruckOutboundOrderTrait
         // 状态
         if (isset($valid['state'])) {
             $query->where('state', $valid['state']);
-        }
-        // 入单号
-        if (isset($valid['inbound_sn'])) {
-            $query->where('inbound_sn', 'like', "%{$valid['inbound_sn']}%");
         }
         // 柜号
         if (isset($valid['container_number'])) {
@@ -61,10 +55,6 @@ trait TruckOutboundOrderTrait
         // 配送地址
         if (isset($valid['outbound_dest'])) {
             $query->where('outbound_dest', $valid['outbound_dest']);
-        }
-        // 配送渠道
-        if (isset($valid['shipping_channel_key'])) {
-            $query->where('shipping_channel_key', $valid['shipping_channel_key']);
         }
         // 外箱唛
         if (isset($valid['shipping_mark'])) {
@@ -99,7 +89,7 @@ trait TruckOutboundOrderTrait
         $order = null;
         DB::transaction(function () use ($data, &$order) {
             $order = TruckOutboundOrder::create($data);
-            if (!empty($data['street1']) && !empty($data['postal_code'])) {
+            if (empty($data['zipto_ref'])) {
                 $order->storeAddress($data);
             }
         });
@@ -130,17 +120,7 @@ trait TruckOutboundOrderTrait
             }
             $address->save();
         } elseif ($request->has('street1')) {
-            $validated = $request->validate([
-                'country' => 'nullable|string|max:5',
-                'state' => 'nullable|string|max:7',
-                'city' => 'nullable|string|max:63',
-                'street1' => 'nullable|string|max:255',
-                'street2' => 'nullable|string|max:255',
-                'postal_code' => 'nullable|numeric|gt:0',
-                'phone' => 'nullable|numeric|string',
-                'email' => 'nullable|email|max:31'
-            ]);
-            $order->storeAddress($validated);
+            $order->storeAddress($request->toArray());
         }
         if ($request->has('event')) {
             $event = $request->validate(['event' => 'string|in:submit,sort,request_pause,confirm_pause,continue,ready,finish'])['event'];

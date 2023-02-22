@@ -29,7 +29,9 @@ class InboundOrdersHomeController extends Controller
     public function show($id)
     {
         $order = $this->getOrder($id);
-        $order->outboundOrders;
+        $order->outboundOrders->flatMap(function ($order) {
+            $order->address;
+        });
         return $this->response($order);
     }
     public function store(Request $request)

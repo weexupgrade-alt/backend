@@ -19,5 +19,4 @@ Route::group(['namespace' => 'Truck', 'prefix' => 'admin/truck-service', 'as' =>
     Route::resource('inbound-orders', 'InboundOrdersAdminController');
     Route::resource('outbound-orders', 'OutboundOrdersAdminController');
     Route::get('piers', 'HomeController@piers')->name('piers');
-    Route::post('geocode', 'HomeController@getGeoCoding')->name('geocode');
 });

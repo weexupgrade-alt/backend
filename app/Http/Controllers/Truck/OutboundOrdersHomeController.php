@@ -27,6 +27,7 @@ class OutboundOrdersHomeController extends Controller
     public function store(Request $request)
     {
         $order = $this->createOrder($request);
+        $order->address;
         return $this->response($order);
     }
     public function show($id)
@@ -39,7 +40,7 @@ class OutboundOrdersHomeController extends Controller
     {
         $order = $this->getOrder($id);
         $this->editOrder($order, $request);
-        return $this->response();
+        return $this->response($order);
     }
     public function destroy($id)
     {

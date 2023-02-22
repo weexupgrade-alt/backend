@@ -42,8 +42,8 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
                 '联系电话' => 'phone',
                 '联系邮箱'=> 'email',
                 '是否自提(是/否)*' => 'is_custom',
-                '派送方式(卡派/快递/海柜直送/暂存/其他)*' => 'outbound_type',
-                '快递单号' => 'express_ref',
+                '派送方式(卡派/快递/暂存/其他)*' => 'outbound_type',
+                '快递单号' => 'tracking_number',
                 '备注' => 'remark'
             ];
             return $map[$value] ?? null;
@@ -60,7 +60,6 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
     public function collection(Collection $collection)
     {
         foreach ($collection->toArray() as $item) {
-            $item['outbound_dest'] = $this->outboundDestMap($item);
             $item['outbound_type'] = $this->outhboundTypeMap($item['outbound_type']);
             $item['is_custom'] = $this->isCustomMap($item['is_custom']);
             $item['warehouse_code'] = strtoupper($item['warehouse_code']);
@@ -74,23 +73,23 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             'shipping_mark' => 'required|alpha_num',
             'zipto_ref' => 'nullable|alpha_num',
             'warehouse_code' => 'nullable|alpha_num|min:4|max:4',
-            'shipment_id' => 'nullable|alpha_num',
-            'amazon_ref' => 'nullable|alpha_num',
+            'shipment_id' => 'nullable|alpha_num|max:12',
+            'amazon_ref' => 'nullable|alpha_num|max:8',
             'count' => 'required|numeric|gt:0',
             'volume' => 'required|numeric|gt:0',
             'actual_weight' => 'required|numeric|gt:0',
-            'country' => 'nullable|string',
-            'state' => 'nullable|string',
-            'city' => 'nullable|string',
-            'street1' => 'nullable|string',
-            'street2' => 'nullable|string',
-            'postal_code' => 'nullable|numeric',
-            'phone' => 'nullable|numeric|string',
+            'country' => 'nullable|string|max:2',
+            'state' => 'nullable|string|max:2',
+            'city' => 'nullable|string|max:30',
+            'street1' => 'nullable|string|max:255',
+            'street2' => 'nullable|string|max:255',
+            'postal_code' => 'nullable|alpha_num|between:5,10',
+            'phone' => 'nullable|regex:/.*/|max:15',
             'email' => 'nullable|email',
             'is_custom' => 'required|string|in:是,否',
-            'outbound_type' => 'required|string|in:卡派,快递,海柜直送,暂存,其他',
-            'express_ref' => 'nullable|string',
-            'remark' => 'nullable|string',
+            'outbound_type' => 'required|string|in:卡派,快递,暂存,其他',
+            'tracking_number' => 'nullable|string|max:1024',
+            'remark' => 'nullable|string|max:1024',
         ];
     }
     public function isEmptyWhen(array $row): bool
@@ -108,7 +107,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
                 }
                 $this->zipto_warehouse = strtoupper($h3_val);
                 $k3_val = $event->sheet->getCell('K3')->getValue();
-                if (!ctype_alnum($k3_val)) {
+                if (!preg_match("/^[a-zA-Z]{4}\d{7}$/", $k3_val)) {
                     throw new LogicException("柜号填写不正确");
                 }
                 $this->container_number = strtoupper($k3_val);
@@ -120,7 +119,6 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
         $map = [
             '卡派' => TruckOutboundOrder::TYPE_TRUCK,
             '快递' => TruckOutboundOrder::TYPE_EXPRESS,
-            '海柜直送' => TruckOutboundOrder::TYPE_SHIP,
             '暂存' => TruckOutboundOrder::TYPE_HOLD,
             '其他' => TruckOutboundOrder::TYPE_OTHER,
         ];
@@ -131,19 +129,9 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
         // 上面的 Validation rules 中校验了传入的key 只能为 “是” 或 “否”
         return $key === '是';
     }
-    private function outboundDestMap(array $data): string
-    {
-        if (!empty($data['amazon_ref']) || !empty($data['warehouse_code'])) {
-            return TruckOutboundOrder::DEST_AMAZON;
-        }
-        if (!empty($data['zipto_ref'])) {
-            return TruckOutboundOrder::DEST_ZIPTO;
-        }
-        return TruckOutboundOrder::DEST_PRIVATE;
-    }
     private function logicValidation(array $data): void
     {
-        if ($data['outbound_dest'] !== TruckOutboundOrder::DEST_ZIPTO) {
+        if (empty($data['zipto_ref'])) {
             $vali = validator($data, [
                 'country' => 'required',
                 'state' => 'required',
@@ -156,11 +144,19 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             if ($vali->fails()) {
                 throw new LogicException($vali->errors()->first());
             }
+            if (empty($data['email']) && empty($data['phone'])) {
+                throw new LogicException("外箱唛：{$data['shipping_mark']}，手机或邮箱必须填写一个");
+            }
         }
-        if ($data['outbound_dest'] === TruckOutboundOrder::DEST_AMAZON
-            && (empty($data['warehouse_code']) || empty($data['amazon_ref']))
-        ) {
-            throw new LogicException("外箱唛：{$data['shipping_mark']}，配送至亚马逊时，亚马逊仓库代码和REF ID必须填写");
+        $is_amazon = !empty($data['amazon_ref']) || !empty($data['warehouse_code']) || !empty($data['shipment_id']);
+        if ($is_amazon && empty($data['warehouse_code'])) {
+            throw new LogicException("外箱唛：{$data['shipping_mark']}，配送至亚马逊时，仓库代码必须填写");
+        }
+        if ($is_amazon && empty($data['shipment_id'])) {
+            throw new LogicException("外箱唛：{$data['shipping_mark']}，配送至亚马逊时，SHIPMENT ID必须填写");
+        }
+        if ($is_amazon && empty($data['amazon_ref'])) {
+            throw new LogicException("外箱唛：{$data['shipping_mark']}，配送至亚马逊时，REF ID必须填写");
         }
     }
     public function getSheetData(): array
