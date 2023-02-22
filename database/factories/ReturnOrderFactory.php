@@ -14,7 +14,7 @@ $factory->define(ReturnOrder::class, function (Faker $faker) {
         'tracking_no' => $faker->word(),
         'label_fetched' => $faker->boolean(),
         'state' => "finished",
-        'shipping_channel_key' => "FedEx",
+        'shipping_channel_key' => "FedEx_Grd",
         'ref_no' => $faker->word(),
         'package_type' => 'package',
         'remark' => $faker->word(),

@@ -188,7 +188,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function canEditOrderManually()
     {
-        return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_LTL_DELIVERY';
+        return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_HD_LTL';
     }
 
     public function getPricesTableAttribute()
