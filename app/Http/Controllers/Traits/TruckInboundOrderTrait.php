@@ -33,8 +33,8 @@ trait TruckInboundOrderTrait
             'user_id' => 'numeric|gte:80000',
             'state' => 'string|in:draft,submitted,processing,finished',
             'inbound_type' => 'string|in:express,partly,full',
-            'inbound_sn' => 'alpha_num',
-            'container_number' => 'string',
+            'inbound_sn' => 'alpha_num|max:16',
+            'container_number' => 'string|max:31',
             'warehouse_id' => 'numeric|gt:0',
         ]);
         // 关联的 CLIENT_ID

@@ -29,12 +29,12 @@ trait TruckOutboundOrderTrait
         $valid = $request->validate([
             'user_id' => 'numeric|gt:80000',
             'state' => 'string|in:draft,waiting,sorted,request_pause,paused,waiting_for_ship,finished,uncharged',
-            'inbound_sn' => 'alpha_num',
-            'container_number' => 'string',
+            'inbound_sn' => 'alpha_num|max:16',
+            'container_number' => 'string|max:31',
             'outbound_type' => 'string|in:express,partly,full',
             'outbound_dest' => 'string|in:amazon,zipto,private',
-            'shipping_channel_key' => 'alpha_dash',
-            'shipping_mark' => 'alpha_num',
+            'shipping_channel_key' => 'alpha_dash|max:31',
+            'shipping_mark' => 'alpha_num|max:31',
             'warehouse_id' => 'numeric|gt:0',
         ]);
         // 关联的 CLIENT_ID
@@ -131,14 +131,14 @@ trait TruckOutboundOrderTrait
             $address->save();
         } elseif ($request->has('street1')) {
             $validated = $request->validate([
-                'country' => 'nullable|string',
-                'state' => 'nullable|string',
-                'city' => 'nullable|string',
-                'street1' => 'nullable|string',
-                'street2' => 'nullable|string',
-                'postal_code' => 'nullable|numeric',
+                'country' => 'nullable|string|max:5',
+                'state' => 'nullable|string|max:7',
+                'city' => 'nullable|string|max:63',
+                'street1' => 'nullable|string|max:255',
+                'street2' => 'nullable|string|max:255',
+                'postal_code' => 'nullable|numeric|gt:0',
                 'phone' => 'nullable|numeric|string',
-                'email' => 'nullable|email'
+                'email' => 'nullable|email|max:31'
             ]);
             $order->storeAddress($validated);
         }

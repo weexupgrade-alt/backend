@@ -43,13 +43,13 @@ class TruckInboundOrder extends Model implements Auditable
         'finish_time' => 'datetime',
     ];
     public static $rules = [
-        'inbound_type' => 'required|string',
-        'container_number' => 'required|string',
+        'inbound_type' => 'required|string|in:express,partly,full',
+        'container_number' => 'required|string|max:31',
         'warehouse_id' => 'required|numeric|gt:0',
-        'user_id' => 'numeric',
+        'user_id' => 'numeric|gt:80000',
         'plan_shipping_time' => 'nullable|date',
-        'actual_shipping_time' => 'nullable|date',
-        'finish_time' => 'nullable|date',
+        'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
+        'finish_time' => 'nullable|date|after:actual_shipping_time',
         'outbound_bills' => 'array',
     ];
 
