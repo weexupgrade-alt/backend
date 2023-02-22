@@ -16,6 +16,15 @@ class DimensionsObserver
     public function saving($model)
     {
         if(get_class($model)=="App\ReturnOrder"){
+            if(isset($model->length)){
+                unset($model->length);
+            }
+            if(isset($model->width)){
+                unset($model->width);
+            }
+            if(isset($model->height)){
+                unset($model->height);
+            }
             return;
         }
         $this->model = $model;
