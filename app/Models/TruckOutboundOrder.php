@@ -293,7 +293,7 @@ class TruckOutboundOrder extends Model implements Auditable
             'city' => 'nullable|string',
             'street1' => 'required|string',
             'postal_code' => 'required|numeric',
-            'phone' => 'nullable|alpha_dash',
+            'phone' => 'nullable|numeric|string',
             'email' => 'nullable|email',
         ]);
         if ($vali->fails()) {

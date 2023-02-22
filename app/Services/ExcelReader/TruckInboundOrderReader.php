@@ -85,7 +85,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             'street1' => 'nullable|string',
             'street2' => 'nullable|string',
             'postal_code' => 'nullable|numeric',
-            'phone' => 'nullable|alpha_dash',
+            'phone' => 'nullable|numeric|string',
             'email' => 'nullable|email',
             'is_custom' => 'required|string|in:是,否',
             'outbound_type' => 'required|string|in:卡派,快递,海柜直送,暂存,其他',

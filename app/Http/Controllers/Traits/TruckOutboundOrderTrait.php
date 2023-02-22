@@ -137,7 +137,7 @@ trait TruckOutboundOrderTrait
                 'street1' => 'nullable|string',
                 'street2' => 'nullable|string',
                 'postal_code' => 'nullable|numeric',
-                'phone' => 'nullable|alpha_dash',
+                'phone' => 'nullable|numeric|string',
                 'email' => 'nullable|email'
             ]);
             $order->storeAddress($validated);
