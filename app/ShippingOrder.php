@@ -588,6 +588,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      * get this order's shipping channel object according to order's shipping chanel key
      *
      * @return \App\ShippingChannel ShippingChannel
+     * @return null
      * @throws LogicException
      */
     public function getShippingChannel($usePool = false)
