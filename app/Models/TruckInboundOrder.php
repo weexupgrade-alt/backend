@@ -131,7 +131,7 @@ class TruckInboundOrder extends Model implements Auditable
 
     public function getUser()
     {
-        $user = User::find($this->userId);
+        $user = User::find($this->user_id);
         if (!$user) {
             throw new LogicException("You don't have the required privilege to access this user");
         }

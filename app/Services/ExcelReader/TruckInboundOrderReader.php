@@ -143,7 +143,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
     }
     private function logicValidation(array $data): void
     {
-        if ($data['is_custom'] === false && $data['outbound_dest'] === TruckOutboundOrder::DEST_PRIVATE) {
+        if ($data['outbound_dest'] !== TruckOutboundOrder::DEST_ZIPTO) {
             $vali = validator($data, [
                 'country' => 'required',
                 'state' => 'required',
@@ -151,7 +151,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
                 'street1' => 'required',
                 'postal_code' => 'required',
             ], [
-                '*.required' => "外箱唛：{$data['shipping_mark']}，非自提且配送至私人地址时，收货地址详情必须填写",
+                '*.required' => "外箱唛：{$data['shipping_mark']}，收货地址详情必须填写",
             ]);
             if ($vali->fails()) {
                 throw new LogicException($vali->errors()->first());

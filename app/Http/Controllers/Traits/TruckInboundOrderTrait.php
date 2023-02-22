@@ -166,12 +166,25 @@ trait TruckInboundOrderTrait
                     $created = TruckOutboundOrder::create($outboundOrder);
                     if (!empty($outboundOrder['warehouse_code']) && isset($combined[$outboundOrder['warehouse_code']])) {
                         $search = $combined[$outboundOrder['warehouse_code']];
-                        $outboundOrder["country"] = $search["country"];
-                        $outboundOrder["state"] = $search["state"];
-                        $outboundOrder["city"] = $search["city"];
-                        $outboundOrder["street1"] = $search["address1"];
-                        $outboundOrder["street2"] = $search["address2"];
-                        $outboundOrder["postal_code"] = $search["zipcode"];
+                        // 以用户填写的地址为准
+                        if (empty($outboundOrder["country"])) {
+                            $outboundOrder["country"] = $search["country"];
+                        }
+                        if (empty($outboundOrder["state"])) {
+                            $outboundOrder["state"] = $search["state"];
+                        }
+                        if (empty($outboundOrder["city"])) {
+                            $outboundOrder["city"] = $search["city"];
+                        }
+                        if (empty($outboundOrder["street1"])) {
+                            $outboundOrder["street1"] = $search["address1"];
+                        }
+                        if (empty($outboundOrder["street2"])) {
+                            $outboundOrder["street2"] = $search["address2"];
+                        }
+                        if (empty($outboundOrder["postal_code"])) {
+                            $outboundOrder["postal_code"] = $search["zipcode"];
+                        }
                     }
                     if (!empty($outboundOrder['street1']) && !empty($outboundOrder['postal_code'])) {
                         $created->storeAddress($outboundOrder);
