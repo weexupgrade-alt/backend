@@ -64,6 +64,9 @@ class OrderItemsController extends Controller
                 throw new LogicException("Ali order actual_weight,actual_length,actual_width,actual_height is required.");
             }
 
+            if(!\App\Helper::isDimensionsCorrect($actualLength,$actualWidth,$actualHeight)){
+                [$actualLength,$actualWidth,$actualHeight] = \App\Helper::dimensionsCorrect($actualLength,$actualWidth,$actualHeight);
+            }
             $order->actualWeight = $actualWeight;
             $order->actualLength = $actualLength;
             $order->actualWidth  = $actualWidth;

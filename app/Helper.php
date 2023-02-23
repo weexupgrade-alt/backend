@@ -562,4 +562,11 @@ class Helper
         return $length >= $width && $width >= $height;
     }
 
+    public static function dimensionsCorrect($length,$width,$height){
+        $dimensions = [$length,$width,$height];
+        rsort($dimensions);
+        [$length,$width,$height] = $dimensions;
+        return [$length,$width,$height];
+    }
+
 }
