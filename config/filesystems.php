@@ -60,6 +60,12 @@ return [
             'root' => storage_path('labels'),
         ],
 
+        // 临时文件存储
+        'temp' => [
+            'driver' => 'local',
+            'root' => storage_path('temp'),
+        ],
+
 
         's3' => [
             'driver' => 's3',
