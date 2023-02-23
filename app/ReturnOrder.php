@@ -332,13 +332,9 @@ class ReturnOrder extends ShippingOrder implements Auditable
             $height = parent::getHeightAttribute();
         }
 
-        \App\Helper::WriteLog("getDimensions","start");
-        \App\Helper::WriteLog("getDimensions",[$length,$width,$height]);
         if(!\App\Helper::isDimensionsCorrect($length,$width,$height)){
             [$length,$width,$height] = \App\Helper::dimensionsCorrect($length,$width,$height);
         }
-        \App\Helper::WriteLog("getDimensions",[$length,$width,$height]);
-        \App\Helper::WriteLog("getDimensions","end");
 
         return [ 'length' => $length , 'width' => $width , 'height' => $height];
 
