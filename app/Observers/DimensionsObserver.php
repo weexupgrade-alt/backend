@@ -15,18 +15,7 @@ class DimensionsObserver
      */
     public function saving($model)
     {
-        if(get_class($model)=="App\ReturnOrder"){
-            if(isset($model->length)){
-                unset($model->length);
-            }
-            if(isset($model->width)){
-                unset($model->width);
-            }
-            if(isset($model->height)){
-                unset($model->height);
-            }
-            return;
-        }
+
         $this->model = $model;
         //不对OutboundOrder检查长宽高，只检查实际长宽高
         if(get_class($this->model)!="App\OutboundOrder")
@@ -49,10 +38,6 @@ class DimensionsObserver
 
                 $this->detectDimensions($this->actualDimensionsKeys);
         }
-        if(get_class($this->model)=="App\ReturnOrder"){
-            $this->detectDimensions($this->dimensionsKeys);
-        }
-
     }
 
     private function isDimensionsKeysExists($dimensionsKeys)
