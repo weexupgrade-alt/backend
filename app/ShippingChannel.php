@@ -896,7 +896,7 @@ class ShippingChannel
 
     public function isUPS()
     {
-        return 0 === strpos($this->getAttribute('key'), 'UPS');
+        return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
     }
 
     public function isUSPS()
@@ -911,7 +911,7 @@ class ShippingChannel
 
     public function isFEDEX()
     {
-        return 0 === strpos($this->getAttribute('key'), 'FedEx');
+        return 0 === strpos($this->getAttribute('key'), 'FedEx_GRD');
     }
 
     public function isOSM()

@@ -53,7 +53,7 @@ class ReturnOrdersController extends ApiController
         }
 
         if (!isset($data['logisticsCompanyCode']) || !in_array($data['logisticsCompanyCode'], $supportChannels)) {
-            throw new LogicException('渠道不可用，仅支持FedEx、UPS_Grd、UPS_Mail_Innovations_Return');
+            throw new LogicException('渠道不可用，仅支持FedEx_GRD、UPS_GRD、UPS_Mail_Innovations_Return');
         }
 
         if (!isset($data['locationID']) || $data['locationID'] != 'IL1') {
