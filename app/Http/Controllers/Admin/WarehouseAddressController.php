@@ -43,7 +43,7 @@ class WarehouseAddressController extends BaseController
             'state.required' => '州必须填写'
         ]);
 
-        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active']);
+        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active','has_truck_service']);
 
         Warehouse::find($id)->update($data);
 
@@ -52,7 +52,7 @@ class WarehouseAddressController extends BaseController
 
     public function setDefaultAddress($id)
     {
-        if (Warehouse::isDisable($id)){
+        if (Warehouse::isDisable($id)) {
             throw new LogicException("不能切换到已禁用仓库");
         }
         \Auth::guard('admin')->user()->update(['default_warehouse' => $id]);

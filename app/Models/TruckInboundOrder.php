@@ -41,18 +41,20 @@ class TruckInboundOrder extends Model implements Auditable
     ];
     protected $casts = [
         'charge_details' => 'array',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
         'plan_shipping_time' => 'datetime',
         'actual_shipping_time' => 'datetime',
         'finish_time' => 'datetime',
     ];
     public static $rules = [
         'inbound_type' => 'required|string|in:express,partly,full',
-        'container_number' => 'required|regex:/[a-zA-Z]{4}\d{7}/',
+        'container_number' => 'required|string',
         'warehouse_id' => 'required|numeric|gt:0',
         'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
-        'actual_shipping_time' => 'nullable|date|after:plan_shipping_time',
-        'finish_time' => 'nullable|date|after:actual_shipping_time',
+        'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
+        'finish_time' => 'nullable|date|after_or_equal:actual_shipping_time',
         'outbound_bills' => 'array',
     ];
 
@@ -71,6 +73,11 @@ class TruckInboundOrder extends Model implements Auditable
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_SUBMITTED,
                 'before' => function () {
+                    if ($this->inbound_type == self::TYPE_FULL) {
+                        if (!preg_match("/^\w{4}\d{7}$/", $this->container_number)) {
+                            throw new LogicException("填写的柜号不正确");
+                        }
+                    }
                     DB::transaction(function () {
                         foreach ($this->outboundOrders as $order) {
                             $order->checkValid(); // 校验出单是否可以提交
@@ -107,7 +114,7 @@ class TruckInboundOrder extends Model implements Auditable
             $model->inbound_sn = self::generateSN($model->user_id);
             $warehouse = Warehouse::find($model->warehouse_id);
             if (!$warehouse || $warehouse->has_truck_service === false) {
-                throw new LogicException("Selected warehouse is not available");
+                throw new LogicException("选择的仓库不支持卡车业务");
             }
         });
     }

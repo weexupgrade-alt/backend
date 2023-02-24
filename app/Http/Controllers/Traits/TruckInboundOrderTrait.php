@@ -115,7 +115,9 @@ trait TruckInboundOrderTrait
             throw new LogicException($vali->errors()->first());
         }
         if ($order->isDirty()) {
-            if ($order->currentState() !== TruckInboundOrder::STATE_DRAFT) {
+            if (($order->isDirty('container_number') || $order->isDirty('warehouse_id')) &&
+                $order->currentState() !== TruckInboundOrder::STATE_DRAFT
+            ) {
                 throw new LogicException("已提交的入单不能编辑");
             }
             DB::transaction(function () use ($order) {

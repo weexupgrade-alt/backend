@@ -46,12 +46,16 @@ class TruckOutboundOrder extends Model implements Auditable
 
     protected $casts = [
         'charge_details' => 'array',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
         'plan_fba_time' => 'datetime',
         'actual_fba_time' => 'datetime',
         'pallet_time' => 'datetime',
         'shipping_time' => 'datetime',
         'pickup_time' => 'datetime',
         'ready_time' => 'datetime',
+        'cargo_receipt' => 'array',
+        'proof_of_delivery' => 'array',
     ];
     protected $fillable = [
         'inbound_id',
@@ -82,9 +86,9 @@ class TruckOutboundOrder extends Model implements Auditable
     ];
     public static $rules = [
         'inbound_id' => 'required|numeric|gt:0',
-        'container_number' => 'required|string|max:31',
+        'container_number' => 'required|string',
         'outbound_type' => 'required|string|in:express,truck,hold,other',
-        'shipping_mark' => 'nullable|alpha_dash|max:30',
+        'shipping_mark' => 'nullable|alpha_dash|between:1,30',
         'is_custom' => 'boolean',
         'shipment_id' => 'nullable|alpha_num|max:12',
         'amazon_ref' => 'nullable|alpha_num|max:8',
@@ -98,16 +102,16 @@ class TruckOutboundOrder extends Model implements Auditable
         'charge_details' => 'nullable|array',
         'user_id' => 'required|numeric|gte:80000',
         'warehouse_id' => 'required|numeric|gt:0',
-        'cargo_receipt' => 'nullable|string|max:255',
-        'proof_of_delivery' => 'nullable|string|max:255',
+        'cargo_receipt' => 'nullable|array',
+        'proof_of_delivery' => 'nullable|array',
         'pallet_count' => 'nullable|numeric|between:0,10000',
         'pallet_size' => 'nullable|string|max:255',
         'plan_fba_time' => 'nullable|date',
-        'actual_fba_time' => 'nullable|date|after:plan_fba_time',
+        'actual_fba_time' => 'nullable|date|after_or_equal:plan_fba_time',
         'pallet_time' => 'nullable|date',
-        'ready_time' => 'nullable|date|after:pallet_time',
-        'shipping_time' => 'nullable|date|after:ready_time',
-        'pickup_time' => 'nullable|date|after:shipping_time',
+        'ready_time' => 'nullable|date|after_or_equal:pallet_time',
+        'shipping_time' => 'nullable|date|after_or_equal:ready_time',
+        'pickup_time' => 'nullable|date|after_or_equal:shipping_time',
     ];
 
     public function __construct(array $attributes = [])

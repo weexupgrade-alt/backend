@@ -39,8 +39,8 @@ class CreateTruckOutboundOrders extends Migration
             $table->foreign('warehouse_id')->references('id')->on('warehouses');
             $table->integer('pallet_count')->nullable()->comment('卡板数');
             $table->string('pallet_size')->nullable()->comment('卡板尺寸');
-            $table->string('cargo_receipt')->nullable()->comment('签收凭证');
-            $table->string('proof_of_delivery')->nullable()->comment('送达凭证');
+            $table->json('cargo_receipt')->nullable()->comment('签收凭证');
+            $table->json('proof_of_delivery')->nullable()->comment('送达凭证');
             $table->timestampTz('plan_fba_time')->nullable()->comment('计划送FBA时间');
             $table->timestampTz('actual_fba_time')->nullable()->comment('实际送FBA时间');
             $table->timestampTz('pallet_time')->nullable()->comment('打托完成时间');
