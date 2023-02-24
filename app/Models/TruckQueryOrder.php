@@ -57,9 +57,9 @@ class TruckQueryOrder extends Model implements Auditable
     ];
     public static $rules =[
         'dock' => 'required|string|max:63',
-        'country' => 'required|string|max:5',
+        'country' => 'required|string|max:4',
         'city' => 'required|string|max:63',
-        'state' => 'required|string|max:7',
+        'state' => 'required|string|max:63',
         'zipcode' => 'required|numeric|gt:0',
         'address' => 'required|string|max:255',
         'containerStandard' => 'required|alpha_num',
