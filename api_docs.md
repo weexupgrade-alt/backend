@@ -62,10 +62,10 @@
    2. Tracking的规格要求：
       1. DHL: PAGM开头
       2. AMAZON：TBA开头，15位
-      3. UPS_GRD: 1Z开头，18位
+      3. UPS: 1Z开头，18位
       4. USPS/类USPS: 420开头，30位，截取后22位
-      5. FedEx_GRD: 34位截后12位
-      6. FedEx_GRD: 22位长截后15位
+      5. FedEx: 34位截后12位
+      6. FedEx: 22位长截后15位
       7. 卡车公司: 纯数字，长度不定，多为10位以内
    3. Tracking的部分规格要求会做截取，截取产生的新Tracking和原Tracking一起提交后端，即query1与query2，因为实际贴包裹上的Tracking有可能是截取前完整的，也可能是截取后的，这不可控，两个都查一下
    4. disable条码输入框的条件：
