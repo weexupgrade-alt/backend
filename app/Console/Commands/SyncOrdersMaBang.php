@@ -11,6 +11,7 @@ use App\OrderItem;
 use Illuminate\Console\Command;
 use Carbon\Carbon;
 use App\Services\ERP\MaBangService;
+use Illuminate\Support\Facades\DB;
 use Storage;
 
 class SyncOrdersMaBang extends Command
@@ -133,6 +134,12 @@ class SyncOrdersMaBang extends Command
                             continue;
                         }
 
+                        // 邮编和国家代码不存在则不创建订单
+                        if (!$val->postCode || !$val->countryCode) {
+                            Helper::WriteLog('mabang_get_order_info_error', $val->orderId . "Mabang postal_code or country is null." . json_encode($val));
+                            continue;
+                        }
+
                         $shippingChannelKey = $val->tWarehourseCode;
 
                         if ($shippingChannelKey == 'UPS_Exp_Mail_Innovation_Exp+') {
@@ -145,50 +152,49 @@ class SyncOrdersMaBang extends Command
                             $shippingChannelKey = 'DHL_GM_Packet_Priority';
                         }
 
-                        $order = new OutboundOrder([
-                            'erp_name' => User::ERP_MABANG,
-                            'erp_order_id' => $val->orderId,
-                            'ref_no' => '',
-                            'shop_name' => '',
-                            'package_type' => 'package',
-                            'shipping_channel_key' => $shippingChannelKey,
-                            'remark' => '',
-                            'sku_info' => '',
-                            'is_package' => false
-                        ]);
-                        $order->user_id = $user->id;
-                        $order->save();
+                        DB::transaction(function () use ($val, $shippingChannelKey, $user, $items)
+                        {
+                            $order = new OutboundOrder([
+                                'erp_name' => User::ERP_MABANG,
+                                'erp_order_id' => $val->orderId,
+                                'ref_no' => '',
+                                'shop_name' => '',
+                                'package_type' => 'package',
+                                'shipping_channel_key' => $shippingChannelKey,
+                                'remark' => '',
+                                'sku_info' => '',
+                                'is_package' => false
+                            ]);
+                            $order->user_id = $user->id;
+                            $order->save();
 
-                        if (!$val->postCode || !$val->countryCode) {
-                            Helper::WriteLog('mabang_get_order_info_error', $val->orderId . "Mabang postal_code or country is null." . json_encode($val));
-                            continue;
-                        }
+                            $address = new OrderAddress([
+                                'contact_name' => $val->buyerName,
+                                'country' => $val->countryCode,
+                                'state' => $val->province,
+                                'city' => $val->city,
+                                'street1' => $val->street1,
+                                'street2' => $val->street2,
+                                'postal_code' => $val->postCode,
+                                'phone' => $val->phone1,
+                                'email' => $val->email,
+                            ]);
+                            $order->shipTo()->save($address);
 
-                        $address = new OrderAddress([
-                            'contact_name' => $val->buyerName,
-                            'country' => $val->countryCode,
-                            'state' => $val->province,
-                            'city' => $val->city,
-                            'street1' => $val->street1,
-                            'street2' => $val->street2,
-                            'postal_code' => $val->postCode,
-                            'phone' => $val->phone1,
-                            'email' => $val->email,
-                        ]);
-                        $order->shipTo()->save($address);
+                            foreach ($items as $v) {
+                                $id = $v['commodity_id'];
+                                $count = $v['count'];
+                                $orderItem = new OrderItem();
+                                $orderItem->commodity_id = $id;
+                                $orderItem->count = $count;
+                                $order->items()->save($orderItem);
+                            }
 
-                        foreach ($items as $v) {
-                            $id = $v['commodity_id'];
-                            $count = $v['count'];
-                            $orderItem = new OrderItem();
-                            $orderItem->commodity_id = $id;
-                            $orderItem->count = $count;
-                            $order->items()->save($orderItem);
-                        }
+                            if ($order->items->count() == count($items)) {
+                                $order->runEvent('confirm');
+                            }
+                        });
 
-                        if ($order->items->count() == count($items)) {
-                            $order->runEvent('confirm');
-                        }
                     } catch (\Exception $e) {
                         Helper::WriteLog('mabang_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage() . " " . json_encode($val));
                     }
