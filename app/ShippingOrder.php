@@ -183,7 +183,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function isUPSGrdChannelOrder()
     {
-        return $this->shipping_channel_key == 'UPS_Grd';
+        return $this->shipping_channel_key == 'UPS_GRD';
     }
 
     public function canEditOrderManually()

@@ -3,7 +3,7 @@
 $trackingUrl = 'https://wwwapps.ups.com/tracking/tracking.cgi?tracknum=';
 
 return [
-    'UPS_Grd' => [
+    'UPS_GRD' => [
         'name' => 'UPS Ground',
         'chinese_name' => 'UPS 地面服务',
         'english_name' => 'UPS Ground',

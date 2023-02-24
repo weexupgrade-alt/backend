@@ -33,7 +33,7 @@ class UpdateOutboundOrdersShippingChannelKeyToNewKey extends Migration
         OutboundOrder::query()
             ->where('shipping_channel_key', 'FedEx')
             ->update([
-                'shipping_channel_key' => 'FedEx_Grd'
+                'shipping_channel_key' => 'FedEx_GRD'
             ]);
 
         OutboundOrder::query()
@@ -75,7 +75,7 @@ class UpdateOutboundOrdersShippingChannelKeyToNewKey extends Migration
             ]);
 
         OutboundOrder::query()
-            ->where('shipping_channel_key', 'FedEx_Grd')
+            ->where('shipping_channel_key', 'FedEx_GRD')
             ->update([
                 'shipping_channel_key' => 'FedEx'
             ]);

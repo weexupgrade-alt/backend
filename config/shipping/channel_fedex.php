@@ -7,7 +7,7 @@ $watermarkParams = [
 ];
 
 return [
-    'FedEx_Grd' => [
+    'FedEx_GRD' => [
         'name' => 'FedEx GROUND',
         'chinese_name' => 'FedEx 地面服务',
         'english_name' => 'FedEx GROUND',

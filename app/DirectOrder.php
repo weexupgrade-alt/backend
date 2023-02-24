@@ -92,7 +92,7 @@ class DirectOrder extends OutboundOrder implements Auditable
 
     public static function normalChannelKeys()
     {
-        return ['ZIPTO_LTWT', 'ZIPTO_EXP', 'FedEx_Grd'];
+        return ['ZIPTO_LTWT', 'ZIPTO_EXP', 'FedEx_GRD'];
     }
 
     public static function plusChannelKeys()
