@@ -1,4 +1,5 @@
 <?php
+
 /* Last Update : 20170208 ,Laravel 5.3 */
 return [
 
@@ -149,7 +150,25 @@ return [
         'state' => '状态',
         'image' => '图片',
         'url' => '网络地址',
-        'charge' => '收费金额'
+        'charge' => '收费金额',
+        'shipping-count' => '在途数量',
+        'container_number' => '柜号',
+        'containerNumber' => '柜号',
+        'entryCount' => '货柜数',
+        'containerStandard' => '柜型',
+        'shipUnloadAt' => '卸船时间',
+        'freeChargeUntil' => '免堆期',
+        'freePerDiemUntil' => '免柜时长',
+        'inbound_type' => '来货方式',
+        'tracking_number' => '运单号',
+        'cargo_receipt' => '货物收据',
+        'proof_of_delivery' => '交货证明',
+        'pallet_count' => '卡板数',
+        'pallet_size' => '卡板尺寸',
+        'plan_fba_time' => '计划FBA时间',
+        'actual_fba_time' => '实际FBA时间',
+        'pickup_time' => '揽收时间',
+        'pickup_time' => '揽收时间',
     ],
 
 ];

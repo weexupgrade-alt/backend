@@ -108,7 +108,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'pallet_size' => 'nullable|string|max:255',
         'plan_fba_time' => 'nullable|date',
         'actual_fba_time' => 'nullable|date|after_or_equal:plan_fba_time',
-        'pallet_time' => 'nullable|date',
+        'pallet_time' => 'nullable|date|before_or_equal:now',
         'ready_time' => 'nullable|date|after_or_equal:pallet_time',
         'shipping_time' => 'nullable|date|after_or_equal:ready_time',
         'pickup_time' => 'nullable|date|after_or_equal:shipping_time',
@@ -197,8 +197,6 @@ class TruckOutboundOrder extends Model implements Auditable
                         }
                     } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
                         $this->shipping_time = Carbon::now();
-                    }
-                    if ($this->is_custom) {
                         if (empty($this->cargo_receipt)) {
                             throw new LogicException("cargo receipt required");
                         }

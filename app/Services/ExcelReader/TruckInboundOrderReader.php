@@ -42,7 +42,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
                 '联系电话' => 'phone',
                 '联系邮箱'=> 'email',
                 '是否自提(是/否)*' => 'is_custom',
-                '派送方式(卡派/快递/暂存/其他)*' => 'outbound_type',
+                '派送方式(卡派/快递/暂存)*' => 'outbound_type',
                 '快递单号' => 'tracking_number',
                 '备注' => 'remark'
             ];
@@ -87,7 +87,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             'phone' => 'nullable|regex:/.*/|max:15',
             'email' => 'nullable|email',
             'is_custom' => 'required|string|in:是,否',
-            'outbound_type' => 'required|string|in:卡派,快递,暂存,其他',
+            'outbound_type' => 'required|string|in:卡派,快递,暂存',
             'tracking_number' => 'nullable|string|max:1024',
             'remark' => 'nullable|string|max:1024',
         ];
@@ -120,7 +120,6 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             '卡派' => TruckOutboundOrder::TYPE_TRUCK,
             '快递' => TruckOutboundOrder::TYPE_EXPRESS,
             '暂存' => TruckOutboundOrder::TYPE_HOLD,
-            '其他' => TruckOutboundOrder::TYPE_OTHER,
         ];
         return $map[$key];
     }
@@ -139,7 +138,11 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
                 'street1' => 'required',
                 'postal_code' => 'required',
             ], [
-                '*.required' => "外箱唛：{$data['shipping_mark']}，收货地址详情必须填写",
+                'country.required' => "外箱唛：{$data['shipping_mark']}，收货国家代码必须填写",
+                'country.state' => "外箱唛：{$data['shipping_mark']}，收货州代码必须填写",
+                'country.city' => "外箱唛：{$data['shipping_mark']}，收货城市必须填写",
+                'country.steet1' => "外箱唛：{$data['shipping_mark']}，收货地址必须填写",
+                'country.postal_code' => "外箱唛：{$data['shipping_mark']}，收货邮编必须填写",
             ]);
             if ($vali->fails()) {
                 throw new LogicException($vali->errors()->first());

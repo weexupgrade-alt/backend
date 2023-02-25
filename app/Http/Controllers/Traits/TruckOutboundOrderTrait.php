@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use Carbon\Carbon;
+use App\OrderAddress;
 use Illuminate\Http\Request;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
@@ -140,6 +141,12 @@ trait TruckOutboundOrderTrait
             $order->currentState() == TruckOutboundOrder::STATE_FINISHED) {
             throw new LogicException("You can't delete this order");
         }
-        $order->delete();
+        DB::transaction(function () use ($order) {
+            if ($order->address) {
+                // TruckOutboundOrder address 属性中限制了不返回 id (前端需求)，故不能以传统方式删除
+                OrderAddress::where('orderable_id', $order->id)->where('orderable_type', TruckOutboundOrder::class)->delete();
+            }
+            $order->delete();
+        });
     }
 }

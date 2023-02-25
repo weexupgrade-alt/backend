@@ -55,7 +55,7 @@ class TruckInboundOrder extends Model implements Auditable
         'plan_shipping_time' => 'nullable|date',
         'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
         'finish_time' => 'nullable|date|after_or_equal:actual_shipping_time',
-        'outbound_bills' => 'array',
+        'outbound_orders' => 'array',
     ];
 
     public function __construct(array $attributes = [])

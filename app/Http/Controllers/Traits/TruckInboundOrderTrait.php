@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Traits;
 
 use Carbon\Carbon;
+use App\Warehouse;
+use App\OrderAddress;
 use Illuminate\Http\Request;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\Exceptions\LogicException;
-use App\Services\ExcelReader\TruckInboundOrderReader;
-use App\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
+use App\Services\ExcelReader\TruckInboundOrderReader;
 
 trait TruckInboundOrderTrait
 {
@@ -69,6 +70,7 @@ trait TruckInboundOrderTrait
                 $sub->where('shipping_mark', 'like', "%{$valid['shipping_mark']}%");
             });
         }
+        $query->with('outboundOrders');
         return $query->orderBy('created_at', 'DESC');
     }
     protected function createOrder(Request $request)
@@ -76,9 +78,9 @@ trait TruckInboundOrderTrait
         if (!$this->user_id) {
             throw new LogicException("User not found");
         }
-        $validatedData = $request->validate(TruckInboundOrder::$rules);
+        $validatedData = array_except($request->validate(TruckInboundOrder::$rules), ['plan_shipping_time','actual_shipping_time']);
         $validatedData['user_id'] = $this->user_id;
-        $outboundOrders = $request->input('outbound_orders');
+        $outboundOrders = $validatedData['outbound_orders'] ?? [];
         $order = null;
         DB::transaction(function () use ($validatedData, $outboundOrders, &$order) {
             $order = TruckInboundOrder::create($validatedData);
@@ -151,7 +153,8 @@ trait TruckInboundOrderTrait
         DB::transaction(function () use ($order) {
             foreach ($order->outboundOrders as $outbound) {
                 if ($outbound->address) {
-                    $outbound->address->delete();
+                    // TruckOutboundOrder address 属性中限制了不返回 id (前端需求)，故不能以传统方式删除
+                    OrderAddress::where('orderable_id', $outbound->id)->where('orderable_type', TruckOutboundOrder::class)->delete();
                 }
                 $outbound->delete();
             }
