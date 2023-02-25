@@ -30,9 +30,9 @@ class GoogleGeoService
             ]);
             $response = $client->request('GET', "/maps/api/geocode/json", self::formQueryParameter(['postal_code' => $code]));
             $ret = [
-                "city"=> [],
-                "state"=> [],
-                "country"=> [],
+                "city"=> "",
+                "state"=> "",
+                "country"=> "",
             ];
             $res = json_decode($response->getBody(), true);
             if (!empty($res['results'])) {

@@ -240,20 +240,30 @@ class TruckQueryOrder extends Model implements Auditable
         }
     }
 
+    public function getContainerStd()
+    {
+        $query_std = substr($this->containerStandard, 0, 2);
+        if ($query_std == '45') {
+            $query_std = '40'; // 45的柜型按40处理
+        }
+        return $query_std;
+    }
+
+    public function isOverWeight()
+    {
+        return $this->weight >= self::OVERWEIGHT_KG_VALUE;
+    }
+
     public function getChargeItemsAttribute()
     {
         $default_items = config('truck_charge_details');
         $charge_items = [];
-        $query_std = substr($this->containerStandard, 0, 2);
+        $query_std = $this->getContainerStd();
         foreach ($default_items as $item) {
             if ($item['name'] == 'TRUCK_DRAYAGE') {
                 $item['price'] = $this->drayage;
                 $item['amount'] = 1;
                 $item['final'] = $this->drayage;
-            }
-            if ($item['name'] == 'TRUCK_PORT_CONGESTION') {
-                $item['amount'] = 1;
-                $item['final'] = $item['price'];
             }
             if ($item['name'] == 'TRUCK_CHASSIS' && $this->weight < self::OVERWEIGHT_KG_VALUE) {
                 $item['amount'] = 1;

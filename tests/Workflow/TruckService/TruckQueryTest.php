@@ -19,6 +19,10 @@ class TruckQueryTest extends WorkflowTestCase
         $this->mock(SenderService::class, function (MockInterface $mock) {
             $mock->shouldReceive('email')->withAnyArgs()->andReturn([]);
         });
+        // mock message service
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
+        });
     }
     /**
      * A basic feature test example.
@@ -58,7 +62,7 @@ class TruckQueryTest extends WorkflowTestCase
         // 送货单创建
         $response = $this->requestWithUser()->postJson(route("truck.deliveries.store"), [
             'queryId' => $order_id,
-            'containerNumber' => 'TST0001',
+            'containerNumber' => 'TEST0000001',
             'email' => 'test@test.com',
             'arrivedAt' =>Carbon::now()
         ])->assertStatus(200);
@@ -107,7 +111,7 @@ class TruckQueryTest extends WorkflowTestCase
         ])->assertStatus(200);
         $delivery = TruckDeliveryOrder::find($delivery_id);
         $this->assertEquals($delivery['state'], TruckDeliveryOrder::STATE_UNLOADED);
-        $this->assertEquals($delivery->getPrice(), 690.0);
+        $this->assertEquals($delivery->getPrice(), 540.0);
 
         // 还柜
         $this->requestWithAdmin()->patchJson(route("admin.truck.deliveries.update", ['delivery'=> $delivery_id]), [
@@ -127,7 +131,7 @@ class TruckQueryTest extends WorkflowTestCase
             ]
         ])->assertStatus(200);
         $delivery = TruckDeliveryOrder::find($delivery_id);
-        $this->assertEquals($delivery->getPrice(), 865.7);
+        $this->assertEquals($delivery->getPrice(), 715.7);
         $this->assertEquals($delivery['state'], TruckDeliveryOrder::STATE_RETURNED);
 
         // 完成
@@ -135,7 +139,7 @@ class TruckQueryTest extends WorkflowTestCase
             'event' => 'finish',
         ])->assertStatus(200);
         $delivery = TruckDeliveryOrder::find($delivery_id);
-        $this->assertEquals($delivery->getPrice(), 865.7);
+        $this->assertEquals($delivery->getPrice(), 715.7);
         $this->assertEquals($delivery['state'], TruckDeliveryOrder::STATE_FINISHED);
     }
 }

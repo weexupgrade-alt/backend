@@ -12,6 +12,7 @@ use App\AdminUser;
 use App\User;
 use App\Models\ExternalShortLink;
 use App\Exceptions\LogicException;
+use App\MessageHelper;
 use App\Services\Sender\SenderService;
 use App\Services\UserPanel\UserPanelService;
 use Carbon\Carbon;
@@ -96,7 +97,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         'shipUnloadAt' => 'nullable|date|afterOrEqual:arrivedAt',
         'freeChargeUntil' => 'nullable|date|afterOrEqual:arrivedAt',
         'freePerDiemUntil' => 'nullable|numeric|between:0,100',
-        'containerNumber' => 'nullable|string|max:31',
+        'containerNumber' => 'nullable|regex:/[A-Za-z]{4}\d{7}/',
         'punumber' => 'nullable|string|max:255',
         'pod' => 'nullable|string|max:255',
         'eir' => 'nullable|string|max:255',
@@ -386,9 +387,6 @@ class TruckDeliveryOrder extends Model implements Auditable
     }
     public function checkDetails()
     {
-        if (empty($this->chargeTable)) {
-            return $this;
-        }
         if (isset($this->chargeTable['chargeTable'])) {
             throw new LogicException("格式不正确");
         }
@@ -404,26 +402,21 @@ class TruckDeliveryOrder extends Model implements Auditable
         $truck_drayage['final'] = $this->queryOrder->drayage;
         $table = [$truck_drayage];
         $charges = array_column($this->chargeTable, 'name');
-        if (!in_array('TRUCK_CHASSIS', $charges) && $this->queryOrder->weight < TruckQueryOrder::OVERWEIGHT_KG_VALUE) {
+        $is_over_weight = $this->queryOrder->isOverWeight();
+        if (!$is_over_weight && !in_array('TRUCK_CHASSIS', $charges)) {
             $truck_chassis = $conbined['TRUCK_CHASSIS'];
             $truck_chassis['amount'] = 1;
             $truck_chassis['final'] = $truck_chassis['price'];
             $table[] = $truck_chassis;
         }
-        if (!in_array('TRUCK_TRI_AXLE', $charges) && $this->queryOrder->weight >= TruckQueryOrder::OVERWEIGHT_KG_VALUE) {
+        if ($is_over_weight && !in_array('TRUCK_TRI_AXLE', $charges)) {
             $truck_tri_axle = $conbined['TRUCK_TRI_AXLE'];
             $truck_tri_axle['amount'] = 1;
             $truck_tri_axle['final'] = $truck_tri_axle['price'];
             $table[] = $truck_tri_axle;
         }
-        if (!in_array('TRUCK_PORT_CONGESTION', $charges)) {
-            $truck_port_congestion = $conbined['TRUCK_PORT_CONGESTION'];
-            $truck_port_congestion['amount'] = 1;
-            $truck_port_congestion['final'] = $truck_port_congestion['price'];
-            $table[] = $truck_port_congestion;
-        }
         // 询价单中的柜型
-        $query_std = substr($this->queryOrder->containerStandard, 0, 2);
+        $query_std = $this->queryOrder->getContainerStd();
         foreach ($this->chargeTable as $item) {
             $key = $item['name'];
             if ($key == 'TRUCK_DRAYAGE') {
@@ -470,7 +463,30 @@ class TruckDeliveryOrder extends Model implements Auditable
             }
         }
         $this->chargeTable = $table;
+        $this->diffChanges($table);
         return $this;
+    }
+
+    public function diffChanges($input = [])
+    {
+        $charge_names = "";
+        $origin = array_column($this->getOriginal('chargeTable') ?? [], 'cn');
+        $new = array_column($input, 'cn');
+        $added = array_diff($new, $origin);
+        $deleted = array_diff($origin, $new);
+        if (count($added)> 0) {
+            $charge_names .= "新增" .join("、", $added). "，";
+        }
+        if (count($deleted)> 0) {
+            $charge_names .= "删除" .join("、", $deleted). "，";
+        }
+        if ($charge_names !== "") {
+            MessageHelper::sendMessage('truck_delivery_change', $this->userId, [
+                'delivery_sn' => $this->deliverySN,
+                'charge_total' => $this->getPrice(),
+                'charge_names' => rtrim($charge_names, "，")
+            ]);
+        }
     }
 
     public function getPrice()

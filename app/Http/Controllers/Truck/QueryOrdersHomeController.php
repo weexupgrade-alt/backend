@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\TruckQueryOrder;
 use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 
 class QueryOrdersHomeController extends Controller
@@ -44,6 +45,23 @@ class QueryOrdersHomeController extends Controller
         $order->userId = $this->userId;
         $order->fillDefault()->checkDate()->save();
         return $this->response(['orderId'=>$order->id,'querySN'=>$order->querySN]);
+    }
+
+    public function batchStore(Request $request)
+    {
+        $validatedData = $request->validate(TruckQueryOrder::$rules);
+        $batchCount = $request->input('batch_count');
+        $user_id = $this->userId ;
+        if ($batchCount > 1) {
+            DB::transaction(function () use ($batchCount, $validatedData, $user_id) {
+                for ($i=0; $i < $batchCount; $i++) {
+                    $order = new TruckQueryOrder($validatedData);
+                    $order->userId = $user_id;
+                    $order->fillDefault()->checkDate()->save();
+                }
+            });
+        }
+        return $this->response();
     }
 
     /**

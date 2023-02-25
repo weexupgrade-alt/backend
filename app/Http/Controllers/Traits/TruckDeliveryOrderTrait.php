@@ -20,8 +20,8 @@ trait TruckDeliveryOrderTrait
             'user_id' => 'numeric|gte:80000',
             'deliverySN' => 'alpha_num|max:16',
             'delivery_sn' => 'alpha_num|max:16',
-            'containerNumber' => 'string|max:31',
-            'container_number' => 'string|max:31',
+            'containerNumber' => 'alpha_num|max:11',
+            'container_number' => 'alpha_num|max:11',
             'arrivedAtRange' => 'string|max:23',
             'arrived_at_range' => 'string|max:23',
             'orderBy' => 'string|in:state,created_at',
@@ -77,9 +77,9 @@ trait TruckDeliveryOrderTrait
     protected function editOrder(TruckDeliveryOrder $order, Request $request)
     {
         foreach ($order->getFillable() as $key) {
-            if ($request->input($key)) {
+            if ($request->has($key)) {
                 $tmp = $request->input($key);
-                if ($key == 'arrivedAt' || $key == 'shipUnloadAt' || $key == 'freeChargeUntil') {
+                if ($key == 'arrivedAt' || $key == 'shipUnloadAt' || $key == 'freeChargeUntil' || ends_with($key, '_at')) {
                     $tmp = Carbon::parse($request->input($key));
                 }
                 if ($key == 'email') {
