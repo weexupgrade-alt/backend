@@ -24,6 +24,8 @@ trait TruckDeliveryOrderTrait
             'container_number' => 'string|max:31',
             'arrivedAtRange' => 'string|max:23',
             'arrived_at_range' => 'string|max:23',
+            'orderBy' => 'string|in:state,created_at',
+            'orderDir' => 'string|in:asc,desc'
         ]);
         // 送货单状态
         $state = $request->input('state');
@@ -55,16 +57,20 @@ trait TruckDeliveryOrderTrait
         }
         $query->with('queryOrder:id,querySN');
 
-        return $query->orderBy('created_at', 'desc')->orderBy('state');
+        if ($request->has('orderBy')) {
+            $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        }
+
+        return $query;
     }
     protected function getOrder($id)
     {
         $order = TruckDeliveryOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("Order not found");
+            throw new LogicException("送货单未找到");
         }
         if ($this->is_user && $order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
+            throw new LogicException("您不能访问这个送货单");
         }
         return $order;
     }
@@ -79,7 +85,7 @@ trait TruckDeliveryOrderTrait
                 if ($key == 'email') {
                     $emailVali = validator(['emails' =>explode(',', $request->input('email'))], ['emails.*'=>'required|email']);
                     if ($emailVali->fails()) {
-                        throw new LogicException('Invalid email address');
+                        throw new LogicException('邮件地址不正确');
                     }
                 }
                 $order->editable($key)->updateAndSaveHistory($key, $tmp);
@@ -94,10 +100,10 @@ trait TruckDeliveryOrderTrait
         }
         if ($request->input('extra_files') === []) {
             // extra_files 不能提交空数组
-            throw new LogicException('Overweight extra files must be specified');
+            throw new LogicException('超重文件不能为空');
         }
         if ($order->isOverWeight() && empty($order->extra_files)) {
-            throw new LogicException('Overweight extra files required');
+            throw new LogicException('请提交超重文件');
         }
         if (!$order->isOverWeight()) {
             // 送货单不超重清空extra_files
@@ -112,16 +118,16 @@ trait TruckDeliveryOrderTrait
     {
         $query = TruckQueryOrder::find($validatedData['queryId']);
         if (empty($query)) {
-            throw new LogicException("Query order not found");
+            throw new LogicException("询价单未找到");
         }
         if (!$query->isAnswered()) {
-            throw new LogicException("Query order must be answered");
+            throw new LogicException("询价单必须是已回复的");
         }
         $query->valid();
 
         $emailVali = validator(['emails' =>explode(',', $validatedData['email'])], ['emails.*'=>'required|email']);
         if ($emailVali->fails()) {
-            throw new LogicException('Invalid email address');
+            throw new LogicException('邮件地址不正确');
         }
         $order = new TruckDeliveryOrder($validatedData);
         if (isset($validatedData['arrivedAt'])) {
@@ -133,16 +139,7 @@ trait TruckDeliveryOrderTrait
         if (isset($validatedData['dourl'])) {
             $order->saveDourl($validatedData['dourl']);
         }
-        $tmp_charge = $query->charge_items;
-        // 送货单必收的费用
-        $must_charge = ['TRUCK_CHASSIS','TRUCK_PORT_CONGESTION'];
-        foreach ($tmp_charge as &$chargeItem) {
-            if (in_array($chargeItem['name'], $must_charge)) {
-                $chargeItem['amount'] = 1;
-                $chargeItem['final'] = round($chargeItem['price']*$chargeItem['amount'], 2);
-            }
-        }
-        $order->chargeTable = $tmp_charge;
+        $order->chargeTable = $query->charge_items;
         $order->userId = $query->userId;
         $order->deliverySN = TruckDeliveryOrder::generateSN($query->userId);
         $order->checkDetails()->save();

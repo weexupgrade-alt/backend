@@ -31,6 +31,8 @@ class TruckQueryOrder extends Model implements Auditable
     public const QUERY_DIFF_BETWEEN_DATES = 28; // 4周
     public const QUERY_TICKET_COUNT = 5;
 
+    public const OVERWEIGHT_KG_VALUE = 21772; // 48000lbs = 21772.43kg
+
     protected $casts = [
         'validBefore' => 'datetime',
         'predictedDeliveryStart' => 'datetime',
@@ -45,6 +47,7 @@ class TruckQueryOrder extends Model implements Auditable
         'zipcode',
         'address',
         'containerStandard',
+        'standard_remark',
         'client_remark',
         'isDangerous',
         'liveOrDrop',
@@ -57,12 +60,13 @@ class TruckQueryOrder extends Model implements Auditable
     ];
     public static $rules =[
         'dock' => 'required|string|max:63',
-        'country' => 'required|string|max:4',
+        'country' => 'required|string|max:2',
         'city' => 'required|string|max:63',
-        'state' => 'required|string|max:63',
+        'state' => 'required|string|max:2',
         'zipcode' => 'required|numeric|gt:0',
         'address' => 'required|string|max:255',
-        'containerStandard' => 'required|alpha_num',
+        'containerStandard' => 'required|in:20GP,40GP,40HQ,45HQ,Other',
+        'standard_remark' => 'nullable|required_if:containerStandard,Other|string|max:255',
         'host_remark' => 'nullable|string|max:255',
         'client_remark' => 'nullable|string|max:255',
         'isDangerous' => 'required|boolean',
@@ -162,7 +166,7 @@ class TruckQueryOrder extends Model implements Auditable
     public function fillDefault()
     {
         if (empty($this->userId)) {
-            throw new LogicException("userId is required");
+            throw new LogicException("用户信息丢失");
         }
         if (empty($this->querySN)) {
             $this->querySN = self::generateSN($this->userId);
@@ -184,7 +188,7 @@ class TruckQueryOrder extends Model implements Auditable
         $end = Carbon::parse($this->predictedDeliveryEnd);
         $diffDays = $start->diffInDays($end);
         if ($diffDays > self::QUERY_DIFF_BETWEEN_DATES) {
-            throw new LogicException("predicted delivery start and end date must be within 4 weeks");
+            throw new LogicException("预计到港时间和预计截止时间间隔不能超过4周");
         }
         return $this;
     }
@@ -238,15 +242,43 @@ class TruckQueryOrder extends Model implements Auditable
 
     public function getChargeItemsAttribute()
     {
-        $chargeItems = config('truck_charge_details');
-        foreach ($chargeItems as &$item) {
+        $default_items = config('truck_charge_details');
+        $charge_items = [];
+        $query_std = substr($this->containerStandard, 0, 2);
+        foreach ($default_items as $item) {
             if ($item['name'] == 'TRUCK_DRAYAGE') {
                 $item['price'] = $this->drayage;
-                $item['number'] = 1;
+                $item['amount'] = 1;
                 $item['final'] = $this->drayage;
-                break;
             }
+            if ($item['name'] == 'TRUCK_PORT_CONGESTION') {
+                $item['amount'] = 1;
+                $item['final'] = $item['price'];
+            }
+            if ($item['name'] == 'TRUCK_CHASSIS' && $this->weight < self::OVERWEIGHT_KG_VALUE) {
+                $item['amount'] = 1;
+                $item['final'] = $item['price'];
+            }
+            if ($item['name'] == 'TRUCK_TRI_AXLE' && $this->weight >= self::OVERWEIGHT_KG_VALUE) {
+                $item['amount'] = 1;
+                $item['final'] = $item['price'];
+            }
+            if (starts_with($item['name'], 'TRUCK_HAZMATSURCHARGE')) {
+                // 检查危险品柜型与实际是否相符
+                $hazmat_std = substr($item['name'], -2);
+                if ($hazmat_std != $query_std && $query_std != 'Other') {
+                    continue;
+                }
+            }
+            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT')) {
+                // 检查超重柜型与实际是否相符
+                $overweight_std = substr($item['name'], 17, 2);
+                if ($overweight_std != $query_std && $query_std != 'Other') {
+                    continue;
+                }
+            }
+            $charge_items[] = $item;
         }
-        return $chargeItems;
+        return $charge_items;
     }
 }

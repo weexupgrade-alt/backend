@@ -23,6 +23,8 @@ trait TruckQueryOrderTrait
             'predicted_delivery_start' => 'date',
             'predictedDeliveryEnd' => 'date',
             'predicted_delivery_end' => 'date',
+            'orderBy' => 'string|in:status,created_at',
+            'orderDir' => 'string|in:asc,desc'
         ]);
         TruckQueryOrder::checkOutdated();
         // 查询单状态
@@ -60,17 +62,21 @@ trait TruckQueryOrderTrait
             $query->where('predictedDeliveryEnd', '>=', $predicted_end);
         }
 
-        return $query->orderBy('created_at', 'desc')->orderBy('status');
+        if ($request->has('orderBy')) {
+            $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        }
+
+        return $query;
     }
 
     protected function getOrder($id)
     {
         $order = TruckQueryOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("Order not found");
+            throw new LogicException("询价单未找到");
         }
         if ($this->is_user && $order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
+            throw new LogicException("您不能使用这个询价单");
         }
         $order->append('charge_items');
         return $order;
@@ -78,7 +84,7 @@ trait TruckQueryOrderTrait
     protected function editOrder(TruckQueryOrder $order, Request $request)
     {
         if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {
-            throw new LogicException("Can't update order in state ".$order->currentState());
+            throw new LogicException("不能修改询价单");
         }
         foreach ($order->getFillable() as $key) {
             if ($request->input($key)) {

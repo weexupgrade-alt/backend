@@ -36,7 +36,7 @@ class TruckDeliveryOrder extends Model implements Auditable
 
     protected $hidden = ['deliveryFiles'];
 
-    protected $appends = ['emails'];
+    protected $appends = ['emails','subtotal'];
 
     protected $casts = [
         'deliveryFiles' => 'array',
@@ -136,7 +136,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'to' => self::STATE_APPOINTED,
                 'before' => function () {
                     if (empty($this->appointed_at)) {
-                        throw new LogicException("appoint time required");
+                        throw new LogicException("预约时间必填");
                     }
                 }
             ],
@@ -146,12 +146,12 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'to' => self::STATE_LOADED,
                 'before' => function () {
                     if (empty($this->loaded_at)) {
-                        throw new LogicException("load time required");
+                        throw new LogicException("提柜时间必填");
                     }
                     //做余额+信用额度的判断
                     $total  = bcadd($this->getUser()->getCreditAttribute(), $this->getUser()->getBalanceAttribute(), 2);
                     if ($this->getPrice() > floatval($total)) {
-                        throw new LogicException('insufficient balance');
+                        throw new LogicException("用户当前余额不足");
                     };
                 }
             ],
@@ -161,10 +161,10 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'to' => self::STATE_DELIVERED,
                 'before' => function () {
                     if (empty($this->pod)) {
-                        throw new LogicException("POD file required");
+                        throw new LogicException("请上传POD");
                     }
                     if (empty($this->delivered_at)) {
-                        throw new LogicException("delivery time required");
+                        throw new LogicException("请输入送达时间");
                     }
                 }
             ],
@@ -184,10 +184,10 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'to' => self::STATE_RETURNED,
                 'before' => function () {
                     if (empty($this->eir)) {
-                        throw new LogicException("EIR file required");
+                        throw new LogicException("请上传EIR");
                     }
                     if (empty($this->returned_at)) {
-                        throw new LogicException("return time required");
+                        throw new LogicException("请输入还柜时间");
                     }
                 }
             ],
@@ -231,11 +231,11 @@ class TruckDeliveryOrder extends Model implements Auditable
         parent::boot();
         static::creating(function ($model) {
             if (empty($model->queryId)) {
-                throw new LogicException("QueryId is required");
+                throw new LogicException("QueryId未找到");
             }
             $query = TruckQueryOrder::find($model->queryId);
             if (empty($query)) {
-                throw new LogicException("Query order not found");
+                throw new LogicException("询价单未找到");
             }
         });
     }
@@ -384,7 +384,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         }
         return false;
     }
-    public function checkDetails($input = [])
+    public function checkDetails()
     {
         if (empty($this->chargeTable)) {
             return $this;
@@ -398,17 +398,32 @@ class TruckDeliveryOrder extends Model implements Auditable
         $all = config('truck_charge_details');
         $names = array_column($all, 'name');
         $mutex = [];
-        // 始终将运费放在第一位
-        $table = [[
-            'name' => 'TRUCK_DRAYAGE',
-            'cn' => '运费',
-            'price' => 0,
-            'amount' => 0,
-            'unit' => '次',
-            'final'=> $this->queryOrder->drayage,
-            'mutex' => [],
-            'note'=> '',
-        ]];
+        // 始终将运费放在第一位,添加必收费用
+        $conbined = array_combine(array_column($all, 'name'), $all);
+        $truck_drayage = $conbined['TRUCK_DRAYAGE'];
+        $truck_drayage['final'] = $this->queryOrder->drayage;
+        $table = [$truck_drayage];
+        $charges = array_column($this->chargeTable, 'name');
+        if (!in_array('TRUCK_CHASSIS', $charges) && $this->queryOrder->weight < TruckQueryOrder::OVERWEIGHT_KG_VALUE) {
+            $truck_chassis = $conbined['TRUCK_CHASSIS'];
+            $truck_chassis['amount'] = 1;
+            $truck_chassis['final'] = $truck_chassis['price'];
+            $table[] = $truck_chassis;
+        }
+        if (!in_array('TRUCK_TRI_AXLE', $charges) && $this->queryOrder->weight >= TruckQueryOrder::OVERWEIGHT_KG_VALUE) {
+            $truck_tri_axle = $conbined['TRUCK_TRI_AXLE'];
+            $truck_tri_axle['amount'] = 1;
+            $truck_tri_axle['final'] = $truck_tri_axle['price'];
+            $table[] = $truck_tri_axle;
+        }
+        if (!in_array('TRUCK_PORT_CONGESTION', $charges)) {
+            $truck_port_congestion = $conbined['TRUCK_PORT_CONGESTION'];
+            $truck_port_congestion['amount'] = 1;
+            $truck_port_congestion['final'] = $truck_port_congestion['price'];
+            $table[] = $truck_port_congestion;
+        }
+        // 询价单中的柜型
+        $query_std = substr($this->queryOrder->containerStandard, 0, 2);
         foreach ($this->chargeTable as $item) {
             $key = $item['name'];
             if ($key == 'TRUCK_DRAYAGE') {
@@ -426,8 +441,14 @@ class TruckDeliveryOrder extends Model implements Auditable
                 if (starts_with($key, 'TRUCK_HAZMATSURCHARGE')) {
                     // 检查危险品柜型与实际是否相符
                     $hazmat_std = substr($key, -2);
-                    $query_std = substr($this->queryOrder->containerStandard, 0, 2);
-                    if ($hazmat_std != $query_std) {
+                    if ($hazmat_std != $query_std && $query_std != 'Other') {
+                        throw new LogicException("扣费项目:{$tmp['cn']}与柜型不符");
+                    }
+                }
+                if (starts_with($key, 'TRUCK_OVERWEIGHT')) {
+                    // 检查超重柜型与实际是否相符
+                    $overweight_std = substr($key, 17, 2);
+                    if ($overweight_std != $query_std && $query_std != 'Other') {
                         throw new LogicException("扣费项目:{$tmp['cn']}与柜型不符");
                     }
                 }
@@ -501,6 +522,11 @@ class TruckDeliveryOrder extends Model implements Auditable
         return explode(',', $this->email);
     }
 
+    public function getSubtotalAttribute()
+    {
+        return $this->getPrice();
+    }
+
     public function queryOrder()
     {
         return $this->belongsTo(TruckQueryOrder::class, 'queryId');
@@ -515,7 +541,7 @@ class TruckDeliveryOrder extends Model implements Auditable
     {
         $user = User::find($this->userId);
         if (!$user) {
-            throw new LogicException("You don't have the required privilege to access this user");
+            throw new LogicException("您的访问数据权限不足");
         }
         return $user;
     }

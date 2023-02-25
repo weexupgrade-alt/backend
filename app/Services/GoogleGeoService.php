@@ -29,7 +29,11 @@ class GoogleGeoService
                 'base_uri' => self::$base,
             ]);
             $response = $client->request('GET', "/maps/api/geocode/json", self::formQueryParameter(['postal_code' => $code]));
-            $ret = [];
+            $ret = [
+                "city"=> [],
+                "state"=> [],
+                "country"=> [],
+            ];
             $res = json_decode($response->getBody(), true);
             if (!empty($res['results'])) {
                 // 数据结构: {results:[{address_components:[{short_name:'',types:[]}]}]}

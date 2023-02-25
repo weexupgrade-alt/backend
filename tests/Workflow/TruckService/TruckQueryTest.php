@@ -116,16 +116,6 @@ class TruckQueryTest extends WorkflowTestCase
             'returned_at' => Carbon::now(),
             'chargeTable' => [
                 [
-                    'name' => 'TRUCK_CHASSIS',
-                    'amount' => 1,
-                    'final'=> 40,
-                ],
-                [
-                    'name' => 'TRUCK_PORT_CONGESTION',
-                    'amount' => 1,
-                    'final'=> 150,
-                ],
-                [
                     'name' => 'TRUCK_PIER_PASS',
                     'amount' => 1,
                     'final'=> 75,

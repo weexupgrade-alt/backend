@@ -86,4 +86,32 @@ class DeliveryOrdersHomeController extends Controller
         $order = $this->getOrder($id);
         return $this->response($order->sendEmail());
     }
+
+    public function duplicate(Request $request)
+    {
+        $id = $request->input('delivery_id');
+        $originOrder = $this->getOrder($id);
+        if (!$originOrder->queryOrder) {
+            throw new LogicException("关联的询价单未找到");
+        }
+        $originOrder->queryOrder->valid();
+        $new = new TruckDeliveryOrder([
+            'queryId' => $originOrder->queryId,
+            'email' => $originOrder->email,
+            'chargeTable' => $originOrder->chargeTable,
+            'shipUnloadAt' => $originOrder->shipUnloadAt,
+            'freeChargeUntil' => $originOrder->freeChargeUntil,
+            'freePerDiemUntil' => $originOrder->freePerDiemUntil,
+            'containerNumber' => $originOrder->containerNumber,
+            'punumber' => $originOrder->punumber,
+            'history_change' => $originOrder->history_change,
+            'extra_files' => $originOrder->extra_files,
+        ]);
+        $new->userId = $originOrder->userId;
+        $new->arrivedAt = $originOrder->arrivedAt;
+        $new->deliverySN = TruckDeliveryOrder::generateSN($originOrder->userId);
+        $new->checkDetails()->save();
+        $originOrder->queryOrder->checkUse();
+        return $this->response($new);
+    }
 }
