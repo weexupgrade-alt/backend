@@ -10,6 +10,7 @@ use App\Setting;
 use App\Warehouse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Auth;
 
 class WarehouseAddressController extends BaseController
 {
@@ -55,7 +56,12 @@ class WarehouseAddressController extends BaseController
         if (Warehouse::isDisable($id)) {
             throw new LogicException("不能切换到已禁用仓库");
         }
-        \Auth::guard('admin')->user()->update(['default_warehouse' => $id]);
+        $user = Auth::guard('admin')->user();
+        if ($user && $user instanceof AdminUser) {
+            $user->update(['default_warehouse' => $id]);
+        } else {
+            throw new LogicException("管理员用户未找到");
+        }
 
         return $this->response();
     }
