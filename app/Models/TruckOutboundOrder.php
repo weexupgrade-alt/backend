@@ -44,6 +44,12 @@ class TruckOutboundOrder extends Model implements Auditable
 
     public const OUTBOUND_ORDER_PREFIX = 'TO';
 
+    protected $appends = [
+        'pallet_size_l',
+        'pallet_size_w',
+        'pallet_size_h',
+    ];
+
     protected $casts = [
         'charge_details' => 'array',
         'created_at' => 'datetime',
@@ -77,6 +83,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'warehouse_id',
         'cargo_receipt',
         'proof_of_delivery',
+        'pallet_time',
         'pallet_count',
         'pallet_size',
         'plan_fba_time',
@@ -105,7 +112,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'cargo_receipt' => 'nullable|array',
         'proof_of_delivery' => 'nullable|array',
         'pallet_count' => 'nullable|numeric|between:0,10000',
-        'pallet_size' => 'nullable|string|max:255',
+        'pallet_size' => 'nullable|regex:/\d+,\d+,\d+/',
         'plan_fba_time' => 'nullable|date',
         'actual_fba_time' => 'nullable|date|after_or_equal:plan_fba_time',
         'pallet_time' => 'nullable|date|before_or_equal:now',
@@ -161,13 +168,13 @@ class TruckOutboundOrder extends Model implements Auditable
                     $this->ready_time = Carbon::now();
                     if ($this->outbound_type == self::TYPE_TRUCK) {
                         if (empty($this->pallet_time)) {
-                            throw new LogicException("pallet time required");
+                            throw new LogicException("请填写打托时间");
                         }
                         if (empty($this->pallet_count)) {
-                            throw new LogicException("pallet count required");
+                            throw new LogicException("请填写卡板数");
                         }
                         if (empty($this->pallet_size)) {
-                            throw new LogicException("pallet size required");
+                            throw new LogicException("请填写卡板尺寸");
                         }
                     }
                 }
@@ -187,18 +194,18 @@ class TruckOutboundOrder extends Model implements Auditable
                     }
                     if ($this->outbound_dest == self::DEST_AMAZON) {
                         if (empty($this->plan_fba_time) || empty($this->actual_fba_time)) {
-                            throw new LogicException("plan fba time and actual fba time required");
+                            throw new LogicException("请填写FBA时间");
                         }
                     }
                     if ($this->outbound_type == self::TYPE_TRUCK) {
                         $this->pickup_time = Carbon::now();
                         if (empty($this->proof_of_delivery)) {
-                            throw new LogicException("pod required");
+                            throw new LogicException("请上传交货证明");
                         }
                     } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
                         $this->shipping_time = Carbon::now();
                         if (empty($this->cargo_receipt)) {
-                            throw new LogicException("cargo receipt required");
+                            throw new LogicException("请上传货物收据");
                         }
                     }
                     try {
@@ -352,6 +359,28 @@ class TruckOutboundOrder extends Model implements Auditable
             throw new LogicException("You don't have the required privilege to access this user");
         }
         return $user;
+    }
+
+    public function getPalletSizeLAttribute()
+    {
+        if (empty($this->pallet_size)) {
+            return 0;
+        }
+        return intval(explode(',', $this->pallet_size)[0]);
+    }
+    public function getPalletSizeWAttribute()
+    {
+        if (empty($this->pallet_size)) {
+            return 0;
+        }
+        return intval(explode(',', $this->pallet_size)[1]);
+    }
+    public function getPalletSizeHAttribute()
+    {
+        if (empty($this->pallet_size)) {
+            return 0;
+        }
+        return intval(explode(',', $this->pallet_size)[2]);
     }
 
     public function user()

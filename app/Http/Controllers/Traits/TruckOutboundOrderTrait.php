@@ -18,10 +18,10 @@ trait TruckOutboundOrderTrait
     {
         $order = TruckOutboundOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("Order not found");
+            throw new LogicException("出单未找到");
         }
         if ($this->is_user && $order->user_id != $this->user_id) {
-            throw new LogicException("You don't have permission to access this order");
+            throw new LogicException("您不能访问这个出单");
         }
         return $order;
     }
@@ -70,12 +70,12 @@ trait TruckOutboundOrderTrait
     protected function createOrder(Request $request)
     {
         if (!$this->user_id) {
-            throw new LogicException("User not found");
+            throw new LogicException("未找到用户");
         }
         $inbound_id = $request->input('inbound_id');
         $order = TruckInboundOrder::find($inbound_id);
         if (!$order) {
-            throw new LogicException("Inbound order not found");
+            throw new LogicException("未找到关联入单");
         }
         $data = $request->all();
         $data['user_id'] = $this->user_id;
@@ -113,13 +113,21 @@ trait TruckOutboundOrderTrait
         }
         $order->save();
         if ($order->address) {
-            $address = $order->address;
-            foreach ($address->getFillable() as $key) {
-                if ($request->input($key)) {
-                    $address->setAttribute($key, $request->input($key));
-                }
+            $address_data = $request->only('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
+            $vali = validator($address_data, [
+                'country' => 'string|max:2',
+                'state' => 'string|max:2',
+                'city' => 'string|max:30',
+                'street1' => 'string|max:255',
+                'street2' => 'string|max:255',
+                'postal_code' => 'alpha_num|between:5,10',
+                'phone' => 'regex:/.*/|max:15',
+                'email' => 'email',
+            ]);
+            if ($vali->fails()) {
+                throw new LogicException($vali->errors()->first());
             }
-            $address->save();
+            $order->address->update($address_data);
         } elseif ($request->has('street1')) {
             $order->storeAddress($request->toArray());
         }
@@ -127,7 +135,7 @@ trait TruckOutboundOrderTrait
             $event = $request->validate(['event' => 'string|in:submit,sort,request_pause,confirm_pause,continue,ready,finish'])['event'];
             $forbidden = ['sort','confirm_pause','ready','finish'];
             if ($this->is_user && in_array($event, $forbidden)) {
-                throw new LogicException("You can't run this order event");
+                throw new LogicException("您不能触发该事件");
             }
             $order->runEvent($event);
         }
@@ -135,11 +143,11 @@ trait TruckOutboundOrderTrait
     protected function deleteOrder(TruckOutboundOrder $order)
     {
         if ($this->is_user && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
-            throw new LogicException("You can't delete this order");
+            throw new LogicException("您不能作废这个出单");
         }
         if ($order->currentState() == TruckOutboundOrder::STATE_UNCHARGED ||
             $order->currentState() == TruckOutboundOrder::STATE_FINISHED) {
-            throw new LogicException("You can't delete this order");
+            throw new LogicException("您不能作废这个出单");
         }
         DB::transaction(function () use ($order) {
             if ($order->address) {

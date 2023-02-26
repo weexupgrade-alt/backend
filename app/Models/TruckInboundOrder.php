@@ -49,7 +49,7 @@ class TruckInboundOrder extends Model implements Auditable
     ];
     public static $rules = [
         'inbound_type' => 'required|string|in:express,partly,full',
-        'container_number' => 'required|string',
+        'container_number' => 'required|string|unique:truck_inbound_orders',
         'warehouse_id' => 'required|numeric|gt:0',
         'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
@@ -74,7 +74,7 @@ class TruckInboundOrder extends Model implements Auditable
                 'to' => self::STATE_SUBMITTED,
                 'before' => function () {
                     if ($this->inbound_type == self::TYPE_FULL) {
-                        if (!preg_match("/^\w{4}\d{7}$/", $this->container_number)) {
+                        if (!preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)) {
                             throw new LogicException("填写的柜号不正确");
                         }
                     }

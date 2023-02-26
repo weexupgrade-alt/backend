@@ -92,9 +92,17 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             'remark' => 'nullable|string|max:1024',
         ];
     }
+    public function customValidationMessages(): array
+    {
+        return [
+            'count.gt' => '箱数必须是数字且大于0',
+            'volume.gt' => '体积必须是数字且大于0',
+            'actual_weight.gt' => '重量必须是数字且大于0',
+        ];
+    }
     public function isEmptyWhen(array $row): bool
     {
-        return empty($row['count']);
+        return (empty($row['shipping_mark']) || starts_with($row['shipping_mark'], '#')) && empty($row['count']);
     }
     public function registerEvents(): array
     {

@@ -21,10 +21,10 @@ trait TruckInboundOrderTrait
     {
         $order = TruckInboundOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("Order not found");
+            throw new LogicException("入单未找到");
         }
         if ($this->is_user && $order->user_id != $this->user_id) {
-            throw new LogicException("You don't have permission to access this order");
+            throw new LogicException("您不能访问这个入单");
         }
         return $order;
     }
@@ -76,7 +76,7 @@ trait TruckInboundOrderTrait
     protected function createOrder(Request $request)
     {
         if (!$this->user_id) {
-            throw new LogicException("User not found");
+            throw new LogicException("用户未找到");
         }
         $validatedData = array_except($request->validate(TruckInboundOrder::$rules), ['plan_shipping_time','actual_shipping_time']);
         $validatedData['user_id'] = $this->user_id;
@@ -129,7 +129,7 @@ trait TruckInboundOrderTrait
                 if ($order->isDirty('warehouse_id')) {
                     $warehouse = Warehouse::find($order->warehouse_id);
                     if (!$warehouse || $warehouse->has_truck_service === false) {
-                        throw new LogicException("Selected warehouse is not available");
+                        throw new LogicException('未找到填写的仓库,或该仓库没有卡车业务');
                     }
                     TruckOutboundOrder::where('inbound_id', $order->id)->update(['warehouse_id', $order->warehouse_id]);
                 }
@@ -144,11 +144,11 @@ trait TruckInboundOrderTrait
     protected function deleteOrder(TruckInboundOrder $order)
     {
         if ($this->is_user && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
-            throw new LogicException("You can't delete this order");
+            throw new LogicException("您不能作废这个入单");
         }
         if ($order->currentState() == TruckInboundOrder::STATE_UNCHARGED ||
          $order->currentState() == TruckInboundOrder::STATE_FINISHED) {
-            throw new LogicException("You can't delete this order");
+            throw new LogicException("您不能作废这个入单");
         }
         DB::transaction(function () use ($order) {
             foreach ($order->outboundOrders as $outbound) {
