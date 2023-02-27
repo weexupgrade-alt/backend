@@ -1407,6 +1407,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return parent::getWeightAttribute();
     }
 
+    
     public function getWidthAttribute()
     {
         if ($this->actual_width) {

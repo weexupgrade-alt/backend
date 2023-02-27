@@ -302,46 +302,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return parent::getWeightAttribute();
     }
 
-    public function getDimensions(){
-        
-
-        $length  = null;
-        if ($this->actualLength) {
-            $length = $this->actualLength;
-        }else if(isset($this->extend_info['actualLength'])){
-            $length  = $this->extend_info['actualLength'];
-        }else{
-            $length  = parent::getLengthAttribute();
-        }
-
-        $width = null;
-        if ($this->actualWidth) {
-            $width = $this->actualWidth;
-        }else if(isset($this->extend_info['actualWidth'])){
-            $width = $this->extend_info['actualWidth'];
-        }else{
-            $width = parent::getWidthAttribute();
-        }
-
-        $height = null;
-        if ($this->actualHeight) {
-            $height = $this->actualHeight;
-        }else if(isset($this->extend_info['actualHeight'])){
-            $height = $this->extend_info['actualHeight'];
-        }else{
-            $height = parent::getHeightAttribute();
-        }
-
-        if(!\App\Helper::isDimensionsCorrect($length,$width,$height)){
-            [$length,$width,$height] = \App\Helper::dimensionsCorrect($length,$width,$height);
-        }
-
-        return [ 'length' => $length , 'width' => $width , 'height' => $height];
-
-    }
     public function getLengthAttribute()
     {
-        return $this->getDimensions()['length'];
         if ($this->actualLength) {
             return $this->actualLength;
         }
@@ -355,7 +317,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     public function getWidthAttribute()
     {
-        return $this->getDimensions()['width'];
         if ($this->actualWidth) {
             return $this->actualWidth;
         }
@@ -369,7 +330,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     public function getHeightAttribute()
     {
-        return $this->getDimensions()['height'];
         if ($this->actualHeight) {
             return $this->actualHeight;
         }

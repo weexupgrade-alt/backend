@@ -105,16 +105,15 @@ class ScanOrderController extends BaseController
         $actualLength = $request->json('actual_length');
         $actualWidth  = $request->json('actual_width');
         $actualHeight = $request->json('actual_height');
-        if (!$actualWeight || !$actualWidth || !$actualHeight) {
-            $actualLength = $actualWidth = $actualHeight = null;
+
+        if (!$actualLength || !$actualWidth || !$actualHeight) {
+            throw new LogicException('实际长宽高必须填写');
+        } 
+        
+        if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+            [$actualLength, $actualWidth, $actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
         }
-        // 长边取最长边
-        $maxLength = max($actualLength, $actualWidth, $actualHeight);
-        if ($actualLength != $maxLength) {
-            $scanParams = [$actualLength, $actualWidth, $actualHeight];
-            rsort($scanParams);
-            list($actualLength, $actualWidth, $actualHeight) = $scanParams;
-        }
+        
 
         if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
             throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
