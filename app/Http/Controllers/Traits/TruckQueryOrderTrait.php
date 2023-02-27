@@ -6,6 +6,9 @@ use App\Models\TruckQueryOrder;
 use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
+use App\Services\ExcelReader\TruckQueryOrderReader;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\DB;
 
 trait TruckQueryOrderTrait
 {
@@ -64,6 +67,8 @@ trait TruckQueryOrderTrait
 
         if ($request->has('orderBy')) {
             $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        } else {
+            $query->orderBy('created_at', 'desc');
         }
 
         return $query;
@@ -91,12 +96,12 @@ trait TruckQueryOrderTrait
                 throw new LogicException("不能修改询价单");
             }
             foreach ($order->getFillable() as $key) {
-                if ($request->input($key)) {
+                if ($request->has($key)) {
+                    $tmp = $request->input($key);
                     if ($key == 'predictedDeliveryStart' || $key == 'predictedDeliveryEnd') {
-                        $order->$key = Carbon::parse($request->input($key));
-                    } else {
-                        $order->$key = $request->input($key);
+                        $tmp = Carbon::parse($request->input($key));
                     }
+                    $order->setAttribute($key, $tmp);
                 }
             }
             $vali = validator($order->toArray(), TruckQueryOrder::$rules);
@@ -108,5 +113,31 @@ trait TruckQueryOrderTrait
                 $order->runEvent($request->input('event'));
             }
         }
+    }
+    protected function importFromExcel(Request $request)
+    {
+        if (!$this->userId) {
+            throw new LogicException("未找到用户");
+        }
+        $count = 0;
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $read = new TruckQueryOrderReader();
+            Excel::import($read, $file);
+            $data = $read->getSheetData();
+            if (count($data) < 1) {
+                throw new LogicException("没有找到需要导入的数据");
+            }
+            $user_id = $this->userId;
+            DB::transaction(function () use ($data, $user_id, &$count) {
+                foreach ($data as $row) {
+                    $count++;
+                    $order = new TruckQueryOrder($row);
+                    $order->userId = $user_id;
+                    $order->fillDefault()->checkDate()->save();
+                }
+            });
+        }
+        return $count;
     }
 }

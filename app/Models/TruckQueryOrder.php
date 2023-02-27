@@ -74,8 +74,8 @@ class TruckQueryOrder extends Model implements Auditable
         'weight' => 'required|numeric|between:0,32767',
         'entryCount' => 'numeric|between:0,32767',
         'warehouseId' => 'nullable|numeric|gt:0',
-        'validBefore' => 'nullable|date|after:today',
-        'predictedDeliveryStart' => 'nullable|date|after_or_equal:today',
+        'validBefore' => 'nullable|date|after:now',
+        'predictedDeliveryStart' => 'nullable|date|after_or_equal:now',
         'predictedDeliveryEnd' => 'nullable|date|after:predictedDeliveryStart',
     ];
 
@@ -96,6 +96,15 @@ class TruckQueryOrder extends Model implements Auditable
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_QUERING,
                 'before' => function () {
+                    if (empty($this->country)) {
+                        throw new LogicException("请填写国家代码");
+                    }
+                    if (empty($this->state)) {
+                        throw new LogicException("请填写收货州");
+                    }
+                    if (empty($this->city)) {
+                        throw new LogicException("请填写收货城市");
+                    }
                     if (Carbon::parse($this->predictedDeliveryStart)->isBefore('now')) {
                         throw new LogicException("预计到港时间必须大于当前时间");
                     }
@@ -152,6 +161,22 @@ class TruckQueryOrder extends Model implements Auditable
         return 'status';
     }
 
+    public static function matchPiers($piers)
+    {
+        $list = array_keys(config('truck_dock_pier'));
+        foreach ($list as $item) {
+            $sublist = explode('/', $item);
+            foreach ($sublist as $subitem) {
+                $subitem_match = strtolower(str_replace(" ", "", $subitem));
+                $pier_match =strtolower(str_replace(" ", "", $piers));
+                if ($subitem_match === $pier_match) {
+                    return $item;
+                }
+            }
+        }
+        return $piers;
+    }
+
     public static function checkOutdated()
     {
         $outdated_key = 'TRUCK_QUERY_OUTDATED';
@@ -192,7 +217,7 @@ class TruckQueryOrder extends Model implements Auditable
             $this->predictedDeliveryStart = Carbon::now();
         }
         if (empty($this->predictedDeliveryEnd)) {
-            $this->predictedDeliveryEnd = Carbon::now()->addWeeks(4);
+            $this->predictedDeliveryEnd = Carbon::parse($this->predictedDeliveryStart)->addWeeks(4);
         }
         return $this;
     }
@@ -279,13 +304,21 @@ class TruckQueryOrder extends Model implements Auditable
                 $item['amount'] = 1;
                 $item['final'] = $this->drayage;
             }
-            if ($item['name'] == 'TRUCK_CHASSIS' && $this->weight < self::OVERWEIGHT_KG_VALUE) {
-                $item['amount'] = 1;
-                $item['final'] = $item['price'];
+            if ($item['name'] == 'TRUCK_CHASSIS') {
+                if ($this->isOverWeight()) {
+                    continue;
+                } else {
+                    $item['amount'] = 1;
+                    $item['final'] = $item['price'];
+                }
             }
-            if ($item['name'] == 'TRUCK_TRI_AXLE' && $this->weight >= self::OVERWEIGHT_KG_VALUE) {
-                $item['amount'] = 1;
-                $item['final'] = $item['price'];
+            if ($item['name'] == 'TRUCK_TRI_AXLE') {
+                if ($this->isOverWeight()) {
+                    $item['amount'] = 1;
+                    $item['final'] = $item['price'];
+                } else {
+                    continue;
+                }
             }
             if (starts_with($item['name'], 'TRUCK_HAZMATSURCHARGE')) {
                 // 检查危险品柜型与实际是否相符

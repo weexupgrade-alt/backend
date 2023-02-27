@@ -43,7 +43,7 @@ class TruckQueryOrderController extends ApiController
         try {
             $userId = $this->getUserId();
             $data = [
-                'dock' => $this->matchPiers($request->input('dock')),
+                'dock' => TruckQueryOrder::matchPiers($request->input('dock')),
                 'country' => $request->input('country'),
                 'city' => $request->input('city'),
                 'state' => $request->input('state'),
@@ -97,20 +97,5 @@ class TruckQueryOrderController extends ApiController
         } catch (LogicException $e) {
             return response()->json(['message'=>$e->getMessage()], 400);
         }
-    }
-    protected function matchPiers($piers)
-    {
-        $list = array_keys(config('truck_dock_pier'));
-        foreach ($list as $item) {
-            $sublist = explode('/', $item);
-            foreach ($sublist as $subitem) {
-                $subitem_match = strtolower(str_replace(" ", "", $subitem));
-                $pier_match =strtolower(str_replace(" ", "", $piers));
-                if ($subitem_match === $pier_match) {
-                    return $item;
-                }
-            }
-        }
-        return $piers;
     }
 }

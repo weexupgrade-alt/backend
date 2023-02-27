@@ -59,6 +59,8 @@ trait TruckDeliveryOrderTrait
 
         if ($request->has('orderBy')) {
             $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        } else {
+            $query->orderBy('created_at', 'desc');
         }
 
         return $query;
@@ -102,15 +104,18 @@ trait TruckDeliveryOrderTrait
             // extra_files 不能提交空数组
             throw new LogicException('超重文件不能为空');
         }
-        if ($order->isOverWeight() && empty($order->extra_files)) {
+        if ($order->requireOverweightFile()) {
             throw new LogicException('请提交超重文件');
-        }
-        if (!$order->isOverWeight()) {
+        } else {
             // 送货单不超重清空extra_files
             $order->extra_files = null;
         }
-        if ($request->input('event')) {
-            $order->runEvent($request->input('event'));
+        if ($request->has('event')) {
+            $event = $request->input('event');
+            if (!in_array($event, ['submit','appoint','load','deliver','unload','return','finish'])) {
+                throw new LogicException('您不能执行当前事件');
+            }
+            $order->runEvent($event);
         }
         $order->checkDetails()->save();
     }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +15,7 @@ class GoogleGeoService
     private static $key = 'AIzaSyCFCTtyw7obmFgNiWmzlrfjy44DFGtlwnI';
     private static $components_list = ['postal_code','country'];
     private static $query_list = ['address','language'];
+    private static $connect_timeout = 2;
 
     public static $empty_results = [
         "results" => [],
@@ -23,18 +25,19 @@ class GoogleGeoService
 
     public static function getPostalCode($code)
     {
+        $ret = [
+            "city"=> "",
+            "state"=> "",
+            "country"=> "",
+        ];
         try {
             Helper::WriteLog('GoogleGeoService', 'postal_code:'.$code);
             $client = new Client([
                 'base_uri' => self::$base,
             ]);
             $response = $client->request('GET', "/maps/api/geocode/json", self::formQueryParameter(['postal_code' => $code]));
-            $ret = [
-                "city"=> "",
-                "state"=> "",
-                "country"=> "",
-            ];
-            $res = json_decode($response->getBody(), true);
+
+            $res = json_decode((string)$response->getBody(), true);
             if (!empty($res['results'])) {
                 // 数据结构: {results:[{address_components:[{short_name:'',types:[]}]}]}
                 $arr = current(array_values(current($res['results'])));
@@ -51,8 +54,10 @@ class GoogleGeoService
                 }
             }
             return $ret;
-        } catch (ClientException $e) {
-            throw new LogicException($e->getMessage());
+        } catch (Exception $e) {
+            Helper::WriteLog('GoogleGeoService', $e->getMessage());
+            // throw new LogicException($e->getMessage());
+            return $ret;
         }
     }
 
@@ -91,6 +96,9 @@ class GoogleGeoService
             $query['components'] = ltrim($components, '|');
         }
         $query['key'] = self::$key;
-        return compact('query');
+        return [
+            'query' => $query,
+            'connect_timeout' => self::$connect_timeout,
+        ];
     }
 }

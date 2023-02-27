@@ -372,14 +372,21 @@ class TruckDeliveryOrder extends Model implements Auditable
         return $this;
     }
 
-    public function isOverWeight()
+    public function requireOverweightFile()
     {
+        if (in_array($this->currentState(), [
+            self::STATE_DRAFT,
+            self::STATE_SUBMITTED,
+        ])) {
+            // 草稿和已提交状态不检查超重
+            return false;
+        }
         $chargeTable = $this->chargeTable;
         foreach ($chargeTable as $item) {
-            if ($item['name'] == 'TRUCK_TRI-AXLE') {
+            if ($item['name'] == 'TRUCK_TRI-AXLE' && empty($this->extra_files)) {
                 return true;
             }
-            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT')) {
+            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT') && empty($this->extra_files)) {
                 return true;
             }
         }
@@ -448,7 +455,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 $round_final = round($item['final'], 2);
                 if ($tmp['price'] > 0 && isset($item['amount']) && $item['amount'] > 0) {
                     $tmp['amount'] = intval($item['amount']);
-                    if ($tmp['amount'] > 999 || $round_final > 99999) {
+                    if ($tmp['amount'] > 99 || $round_final > 99999) {
                         throw new LogicException("扣费项目{$tmp['cn']}填写有误");
                     }
                     $calculated_final = round($tmp['amount'] * $tmp['price'], 2);

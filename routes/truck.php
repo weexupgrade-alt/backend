@@ -7,7 +7,7 @@ Route::group(['namespace' => 'Truck', 'prefix' => 'truck-service', 'as' => 'truc
     Route::resource('deliveries', 'DeliveryOrdersHomeController');
     Route::get('piers', 'HomeController@piers')->name('piers');
     Route::get('geocode', 'HomeController@getPostalCode')->name('geocode');
-    Route::post('deliveries/duplicate', 'DeliveryOrdersAdminController@duplicate')->name('duplicate');
+    Route::post('deliveries/duplicate', 'DeliveryOrdersHomeController@duplicate')->name('duplicate');
     Route::post('upload-do-link/{id}', 'DeliveryOrdersHomeController@getExternalCode')->name('upload-do-link');
 });
 

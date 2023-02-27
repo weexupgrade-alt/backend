@@ -49,19 +49,8 @@ class QueryOrdersHomeController extends Controller
 
     public function batchStore(Request $request)
     {
-        $validatedData = $request->validate(TruckQueryOrder::$rules);
-        $batchCount = $request->input('batch_count');
-        $user_id = $this->userId ;
-        if ($batchCount > 1) {
-            DB::transaction(function () use ($batchCount, $validatedData, $user_id) {
-                for ($i=0; $i < $batchCount; $i++) {
-                    $order = new TruckQueryOrder($validatedData);
-                    $order->userId = $user_id;
-                    $order->fillDefault()->checkDate()->save();
-                }
-            });
-        }
-        return $this->response();
+        $count = $this->importFromExcel($request);
+        return $this->response([], "成功导入{$count}条记录");
     }
 
     /**
