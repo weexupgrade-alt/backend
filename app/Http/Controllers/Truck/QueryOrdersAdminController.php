@@ -55,27 +55,31 @@ class QueryOrdersAdminController extends Controller
     public function update($id, Request $request)
     {
         $order = $this->getOrder($id);
-        if ($order->currentState() != TruckQueryOrder::STATE_QUERING &&
-         $order->currentState() != TruckQueryOrder::STATE_AUTO_RESPONSED) {
-            throw new LogicException("Can't update order in state ".$order->currentState());
-        }
-
-        $order->adminId = $this->adminId;
-        $order->validBefore = Carbon::parse($request->input('validBefore'));
-        $drayage = round($request->input('drayage'), 2);
-        if ($drayage <= 0) {
-            throw new LogicException("运费必须大于0");
-        }
-        $order->drayage = $drayage;
         if ($request->has('host_remark')) {
             $order->host_remark = $request->input('host_remark');
+            $order->save();
+            return $this->response();
         }
-        $vali = validator($order->toArray(), TruckQueryOrder::$rules);
-        if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+        if ($order->currentState() != TruckQueryOrder::STATE_QUERING &&
+         $order->currentState() != TruckQueryOrder::STATE_AUTO_RESPONSED) {
+            throw new LogicException("不能修改这个询价单");
         }
-        $order->runEvent('answer');
+        $order->adminId = $this->adminId;
+        if ($request->has('validBefore')) {
+            $order->validBefore = Carbon::parse($request->input('validBefore'));
+        }
+        if ($request->has('drayage')) {
+            $drayage = round($request->input('drayage'), 2);
+            if ($drayage <= 0) {
+                throw new LogicException("运费必须大于0");
+            }
+            $order->drayage = $drayage;
+        }
         $order->checkdate()->save();
+
+        if ($request->has('event') && $request->input('event') == 'answer') {
+            $order->runEvent('answer');
+        }
         return $this->response();
     }
 

@@ -92,4 +92,20 @@ class QueryOrdersHomeController extends Controller
         $this->editOrder($order, $request);
         return $this->response();
     }
+
+    /**
+     * Remove the specified resource from storage.
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function destroy($id)
+    {
+        $order = $this->getOrder($id);
+        if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {
+            throw new LogicException("该询价单不能作废");
+        }
+        $order->delete();
+        return $this->response();
+    }
 }

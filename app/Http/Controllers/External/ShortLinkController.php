@@ -9,30 +9,24 @@ use App\Models\ExternalShortLink;
 
 class ShortLinkController extends Controller
 {
-    protected function getLink($code, $setInvalid = true)
+    protected function getLink($code)
     {
         if (empty($code)) {
-            throw new LogicException('Invalid link');
+            throw new LogicException('Code无效');
         }
         ExternalShortLink::setOutdatedInvalid();
         $link = ExternalShortLink::where('code', $code)->first();
         if (empty($link) || !$link->isValid()) {
-            throw new LogicException('Link invalid or Outdated');
-        }
-
-        if ($setInvalid) {
-            // 短链接失效
-            $link->valid = false;
-            $link->save();
+            throw new LogicException('链接无效或已过期');
         }
 
         return $link;
     }
     public function index($code)
     {
-        $link = $this->getLink($code, false);
+        $link = $this->getLink($code);
         if (empty($link->redirect_to)) {
-            throw new LogicException('Link can not be redirected');
+            throw new LogicException('该链接无法跳转');
         }
         return redirect($link->redirect_to);
     }

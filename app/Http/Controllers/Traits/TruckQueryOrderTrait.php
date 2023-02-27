@@ -83,25 +83,30 @@ trait TruckQueryOrderTrait
     }
     protected function editOrder(TruckQueryOrder $order, Request $request)
     {
-        if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {
-            throw new LogicException("不能修改询价单");
-        }
-        foreach ($order->getFillable() as $key) {
-            if ($request->input($key)) {
-                if ($key == 'predictedDeliveryStart' || $key == 'predictedDeliveryEnd') {
-                    $order->$key = Carbon::parse($request->input($key));
-                } else {
-                    $order->$key = $request->input($key);
+        if ($request->has('client_remark')) {
+            $order->client_remark = $request->input('client_remark');
+            $order->save();
+        } else {
+            if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {
+                throw new LogicException("不能修改询价单");
+            }
+            foreach ($order->getFillable() as $key) {
+                if ($request->input($key)) {
+                    if ($key == 'predictedDeliveryStart' || $key == 'predictedDeliveryEnd') {
+                        $order->$key = Carbon::parse($request->input($key));
+                    } else {
+                        $order->$key = $request->input($key);
+                    }
                 }
             }
+            $vali = validator($order->toArray(), TruckQueryOrder::$rules);
+            if ($vali->fails()) {
+                throw new LogicException($vali->errors()->first());
+            }
+            $order->checkdate()->save();
+            if ($request->has('event')) {
+                $order->runEvent($request->input('event'));
+            }
         }
-        $vali = validator($order->toArray(), TruckQueryOrder::$rules);
-        if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
-        }
-        if ($request->input('event')) {
-            $order->runEvent($request->input('event'));
-        }
-        $order->checkdate()->save();
     }
 }

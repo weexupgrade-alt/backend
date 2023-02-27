@@ -15,7 +15,7 @@ class TruckDeliveryOrderController extends ShortLinkController
         $link = $this->getLink($code);
         $order = $link->linkable;
         if ($link->linkable_type != TruckDeliveryOrder::class || empty($order)) {
-            throw new LogicException('Delivery order has no associated');
+            throw new LogicException('未找到关联的送货单');
         }
         $data = $order->only([
             'deliverySN',
@@ -33,7 +33,9 @@ class TruckDeliveryOrderController extends ShortLinkController
             'linkable_type' => TruckDeliveryOrder::class,
             'redirect_to' => route('external.truck-delivery-order-detail', ['code' =>$upload_code])
         ]);
-
+        // 使链接失效
+        $link->valid = false;
+        $link->save();
         $data['upload_code'] = $upload_code;
         return $this->response($data);
     }
@@ -42,18 +44,21 @@ class TruckDeliveryOrderController extends ShortLinkController
         $code = $request->input('code');
         $do_url = $request->input('do_url');
         if (empty($code)) {
-            throw new LogicException('Code required');
+            throw new LogicException('Code无效');
         }
         if (empty($do_url)) {
-            throw new LogicException('DO file required');
+            throw new LogicException('请上传DO文件');
         }
         $link = $this->getLink($code);
         $order = $link->linkable;
         if ($link->linkable_type != TruckDeliveryOrder::class || empty($order)) {
-            throw new LogicException('Delivery order has no associated');
+            throw new LogicException('未找到关联的送货单');
         }
         $order->editable('dourl')->saveDourl($do_url);
         $order->save();
+        // 使链接失效
+        $link->valid = false;
+        $link->save();
         return $this->response();
     }
 }

@@ -95,6 +95,12 @@ class TruckQueryOrder extends Model implements Auditable
                 'name' => 'query',
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_QUERING,
+                'before' => function () {
+                    if (Carbon::parse($this->predictedDeliveryStart)->isBefore('now')) {
+                        throw new LogicException("预计到港时间必须大于当前时间");
+                    }
+                    $this->predictedDeliveryEnd = Carbon::parse($this->predictedDeliveryStart)->addWeeks(4);
+                },
                 'after' => function () {
                     $piers = config('truck_dock_pier');
                     if (isset($piers[$this->dock]) && $piers[$this->dock]) {
@@ -116,6 +122,14 @@ class TruckQueryOrder extends Model implements Auditable
                 'name'=>'answer' ,
                 'from' => [self::STATE_QUERING,self::STATE_AUTO_RESPONSED],
                 'to' => self::STATE_ANSWERED,
+                'before' => function () {
+                    if ($this->drayage <= 0) {
+                        throw new LogicException("运费必须大于0");
+                    }
+                    if (Carbon::parse($this->validBefore)->isBefore('now')) {
+                        throw new LogicException("有效时间必须大于当前时间");
+                    }
+                }
             ],
             [
                 'name'=>'use' ,

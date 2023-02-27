@@ -409,8 +409,8 @@ class TruckDeliveryOrder extends Model implements Auditable
             $truck_chassis['final'] = $truck_chassis['price'];
             $table[] = $truck_chassis;
         }
-        if ($is_over_weight && !in_array('TRUCK_TRI_AXLE', $charges)) {
-            $truck_tri_axle = $conbined['TRUCK_TRI_AXLE'];
+        if ($is_over_weight && !in_array('TRUCK_TRI-AXLE', $charges)) {
+            $truck_tri_axle = $conbined['TRUCK_TRI-AXLE'];
             $truck_tri_axle['amount'] = 1;
             $truck_tri_axle['final'] = $truck_tri_axle['price'];
             $table[] = $truck_tri_axle;
@@ -448,6 +448,9 @@ class TruckDeliveryOrder extends Model implements Auditable
                 $round_final = round($item['final'], 2);
                 if ($tmp['price'] > 0 && isset($item['amount']) && $item['amount'] > 0) {
                     $tmp['amount'] = intval($item['amount']);
+                    if ($tmp['amount'] > 999 || $round_final > 99999) {
+                        throw new LogicException("扣费项目{$tmp['cn']}填写有误");
+                    }
                     $calculated_final = round($tmp['amount'] * $tmp['price'], 2);
                     if ($calculated_final <= 0) {
                         throw new LogicException("扣费项目:{$tmp['cn']}总价必须大于0");
