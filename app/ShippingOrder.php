@@ -22,6 +22,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     protected $api;
     protected $shipping_channel;
+    protected $dimensions = null;
 
     public static function calcOrderId($user_id)
     {
@@ -384,17 +385,75 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function getLengthAttribute()
     {
-        return $this->itemsLength();
+        if($this->dimensions == null){
+            $this->dimensions = ShippingOrder::getDimensions($this->items);
+        }
+        return $this->dimensions['length'];
     }
 
     public function getWidthAttribute()
     {
-        return $this->itemsWidth();
+        if($this->dimensions == null){
+            $this->dimensions = ShippingOrder::getDimensions($this->items);
+        }
+        return $this->dimensions['width'];
     }
 
     public function getHeightAttribute()
     {
-        return $this->itemsHeight();
+        if($this->dimensions == null){
+            $this->dimensions = ShippingOrder::getDimensions($this->items);
+        }
+        return $this->dimensions['height'];
+    }
+
+    /**
+     * 新的长宽高算法
+     */
+    static function getDimensions($items){
+        //初始化最大长宽高
+        $maxLength = $maxWidth = $maxHeight = 0;
+       
+        //初始化长宽高
+        $length = $width =  $height = 0;
+        
+        $totalVolume = 0;  //总体积
+        
+        foreach ($items as $item) {
+
+            $length = $item->commodity ? $item->commodity->length : 0;
+            $width = $item->commodity ? $item->commodity->width : 0;
+            $height = $item->commodity ? $item->commodity->height : 0;
+            
+            //校正长宽高
+            [$length, $width, $height] = \App\Helper::dimensionsCorrect($length, $width, $height);
+            //高度叠加
+            $height = $height * $item->count;
+            //再次校正长宽高
+            [$length, $width, $height] = \App\Helper::dimensionsCorrect($length, $width, $height);
+            //最大长度
+            $maxLength = max($maxLength, $length);
+            //总体积计算
+            $totalVolume += ($length * $width * $height);
+        }
+        
+        if (count($items) == 1) {
+            //只有一个产品，返回校正后的宽和高
+            $maxWidth = $width;
+            $maxHeight = $height;
+        } else {
+            //宽与高按照 总体积/最长边 的平方根 向上取整
+            if ($maxLength != 0)
+                $maxHeight = $maxWidth = ceil(sqrt($totalVolume / $maxLength));
+        }
+
+        [$maxLength, $maxWidth, $maxHeight] = \App\Helper::dimensionsCorrect($maxLength, $maxWidth, $maxHeight);
+        
+        return [
+            'length' => $maxLength,
+            'width' => $maxWidth,
+            'height' => $maxHeight
+        ];
     }
 
     /**

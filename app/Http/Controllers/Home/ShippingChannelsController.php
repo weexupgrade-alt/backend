@@ -79,9 +79,10 @@ class ShippingChannelsController extends BaseController
         $items = collect($items);
 
         $weight = ShippingOrder::itemsSumWeight($items);
-        $length = ShippingOrder::itemsSumLength($items);
-        $width  = ShippingOrder::itemsSumWidth($items);
-        $height = ShippingOrder::itemsSumHeight($items);
+        $dimensions = ShippingOrder::getDimensions($items);
+        $length = $dimensions['length'];
+        $width  = $dimensions['width'];
+        $height = $dimensions['height'];
 
         $channels = ShippingChannel::all(
             Auth::user()->id,

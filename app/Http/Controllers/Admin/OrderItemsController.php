@@ -42,6 +42,15 @@ class OrderItemsController extends Controller
         $actualWidth  = $request->json('actual_width');
         $actualHeight = $request->json('actual_height');
 
+        //实际长宽高和重量必须填写 见issue #1002
+        if (!$actualWeight || !$actualLength || !$actualWidth || !$actualHeight) {
+            throw new LogicException("实际长宽高与重量必须填写");
+        }
+        // 对实际长宽高进行校正
+        if(!\App\Helper::isDimensionsCorrect($actualLength,$actualWidth,$actualHeight)){
+            [$actualLength,$actualWidth,$actualHeight] = \App\Helper::dimensionsCorrect($actualLength,$actualWidth,$actualHeight);
+        }
+        
         $item = OrderItem::find($id);
         if (!$item) {
             throw new LogicException("Invalid order item id");
@@ -58,15 +67,8 @@ class OrderItemsController extends Controller
         }
 
         // 退件ali单
-        if ($item->orderable_type == ReturnOrder::class && $order->source == ReturnOrder::SOURCE_ALI) {
-            // ali 订单长宽高重量必填
-            if (!$actualWeight || !$actualLength || !$actualWidth || !$actualHeight) {
-                throw new LogicException("Ali order actual_weight,actual_length,actual_width,actual_height is required.");
-            }
-
-            if(!\App\Helper::isDimensionsCorrect($actualLength,$actualWidth,$actualHeight)){
-                [$actualLength,$actualWidth,$actualHeight] = \App\Helper::dimensionsCorrect($actualLength,$actualWidth,$actualHeight);
-            }
+        if ($item->orderable_type == ReturnOrder::class ) {
+           
             $order->actualWeight = $actualWeight;
             $order->actualLength = $actualLength;
             $order->actualWidth  = $actualWidth;
