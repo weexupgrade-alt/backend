@@ -168,7 +168,7 @@ return [
         'plan_fba_time' => '计划FBA时间',
         'actual_fba_time' => '实际FBA时间',
         'pickup_time' => '揽收时间',
-        'pickup_time' => '揽收时间',
+        'outbound_type' => '派送方式',
     ],
 
 ];

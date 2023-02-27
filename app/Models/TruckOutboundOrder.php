@@ -102,7 +102,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'warehouse_code' => 'nullable|string|max:4',
         'tracking_number' => 'nullable|string|max:1024',
         'zipto_ref' => 'nullable|string|max:17',
-        'count' => 'required|numeric|between:0,10000',
+        'count' => 'required|integer|between:0,10000',
         'volume' => 'required|numeric|between:0,10000',
         'actual_weight' => 'required|numeric|between:0,10000',
         'remark' => 'nullable|string|max:255',
@@ -111,8 +111,8 @@ class TruckOutboundOrder extends Model implements Auditable
         'warehouse_id' => 'required|numeric|gt:0',
         'cargo_receipt' => 'nullable|array',
         'proof_of_delivery' => 'nullable|array',
-        'pallet_count' => 'nullable|numeric|between:0,10000',
-        'pallet_size' => 'nullable|regex:/\d+,\d+,\d+/',
+        'pallet_count' => 'nullable|integer|between:0,10000',
+        'pallet_size' => 'nullable|regex:/\d{1,3},\d{1,3},\d{1,3}/',
         'plan_fba_time' => 'nullable|date',
         'actual_fba_time' => 'nullable|date|after_or_equal:plan_fba_time',
         'pallet_time' => 'nullable|date|before_or_equal:now',
@@ -364,14 +364,14 @@ class TruckOutboundOrder extends Model implements Auditable
     public function getPalletSizeLAttribute()
     {
         if (empty($this->pallet_size)) {
-            return 0;
+            return 48;
         }
         return intval(explode(',', $this->pallet_size)[0]);
     }
     public function getPalletSizeWAttribute()
     {
         if (empty($this->pallet_size)) {
-            return 0;
+            return 40;
         }
         return intval(explode(',', $this->pallet_size)[1]);
     }

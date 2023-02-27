@@ -78,6 +78,9 @@ class TruckInboundOrder extends Model implements Auditable
                             throw new LogicException("填写的柜号不正确");
                         }
                     }
+                    if (count($this->outboundOrders)< 1) {
+                        throw new LogicException("不能提交空的入单");
+                    }
                     DB::transaction(function () {
                         foreach ($this->outboundOrders as $order) {
                             $order->checkValid(); // 校验出单是否可以提交

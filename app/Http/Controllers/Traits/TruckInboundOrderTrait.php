@@ -81,6 +81,9 @@ trait TruckInboundOrderTrait
         $validatedData = array_except($request->validate(TruckInboundOrder::$rules), ['plan_shipping_time','actual_shipping_time']);
         $validatedData['user_id'] = $this->user_id;
         $outboundOrders = $validatedData['outbound_orders'] ?? [];
+        if (count($outboundOrders) < 1) {
+            throw new LogicException('至少需要包含1个子单');
+        }
         $order = null;
         DB::transaction(function () use ($validatedData, $outboundOrders, &$order) {
             $order = TruckInboundOrder::create($validatedData);
@@ -183,6 +186,9 @@ trait TruckInboundOrderTrait
                     'warehouse_id' => $warehouse->id,
                     'user_id' => $this->user_id,
                 ]);
+                if (count($data->getSheetData()) < 1) {
+                    throw new LogicException('当前导入至少需要包含1个子单');
+                }
                 foreach ($data->getSheetData() as $outboundOrder) {
                     $count ++;
                     $outboundOrder['inbound_id'] = $order->id;
