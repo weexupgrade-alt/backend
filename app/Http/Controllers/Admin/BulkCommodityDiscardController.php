@@ -27,7 +27,7 @@ class BulkCommodityDiscardController extends BaseController
             ->where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM);
 
         if ($request->has('state')) {
-            $query->where('state', $request->has('state'));
+            $query->where('state', $request->get('state'));
         }
         if ($SKU) {
             $query->whereHas(
@@ -112,8 +112,10 @@ class BulkCommodityDiscardController extends BaseController
         });
         $commodityDiscard->state = BulkCommodityDiscard::STATE_FINISHED;
         $commodityDiscard->save();
+        //清除大宗商品查询缓存
+        BulkCommodity::flushQueryCache();
 
-        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count);
+        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count, $warehouseId);
 
         return $this->response();
 
