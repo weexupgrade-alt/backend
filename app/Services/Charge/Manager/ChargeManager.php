@@ -785,7 +785,7 @@ class ChargeManager
                 $obj->width,
                 $obj->height
             )) {
-                throw new ChargeException("类名 : {$className} , ID: {$id} ,计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
+                throw new ChargeException("类名:{$className},ID:{$id},计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
             }
         }
 
