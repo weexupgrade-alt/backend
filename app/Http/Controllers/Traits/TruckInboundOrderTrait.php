@@ -82,7 +82,7 @@ trait TruckInboundOrderTrait
         $validatedData['user_id'] = $this->user_id;
         $outboundOrders = $validatedData['outbound_orders'] ?? [];
         if (count($outboundOrders) < 1) {
-            throw new LogicException('至少需要包含1个子单');
+            throw new LogicException('至少需要包含1个出单');
         }
         $order = null;
         DB::transaction(function () use ($validatedData, $outboundOrders, &$order) {
@@ -187,7 +187,7 @@ trait TruckInboundOrderTrait
                     'user_id' => $this->user_id,
                 ]);
                 if (count($data->getSheetData()) < 1) {
-                    throw new LogicException('当前导入至少需要包含1个子单');
+                    throw new LogicException('当前导入至少需要包含1个出单');
                 }
                 foreach ($data->getSheetData() as $outboundOrder) {
                     $count ++;
