@@ -49,7 +49,7 @@ class TruckInboundOrder extends Model implements Auditable
     ];
     public static $rules = [
         'inbound_type' => 'required|string|in:express,partly,full',
-        'container_number' => 'required|string|unique:truck_inbound_orders',
+        'container_number' => 'required|string',
         'warehouse_id' => 'required|numeric|gt:0',
         'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
@@ -73,6 +73,10 @@ class TruckInboundOrder extends Model implements Auditable
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_SUBMITTED,
                 'before' => function () {
+                    if (self::where('container_number', $this->container_number)->count() > 1) {
+                        // 包含自己在内，如果重复应大于 1
+                        throw new LogicException("填写的柜号/运单号在系统中重复");
+                    }
                     if ($this->inbound_type == self::TYPE_FULL) {
                         if (!preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)) {
                             throw new LogicException("填写的柜号不正确");
@@ -118,6 +122,9 @@ class TruckInboundOrder extends Model implements Auditable
             $warehouse = Warehouse::find($model->warehouse_id);
             if (!$warehouse || $warehouse->has_truck_service === false) {
                 throw new LogicException("选择的仓库不支持卡车业务");
+            }
+            if (self::where('container_number', $model->container_number)->count() > 0) {
+                throw new LogicException("填写的柜号/运单号在系统中重复");
             }
         });
     }

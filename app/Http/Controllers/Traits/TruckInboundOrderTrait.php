@@ -32,7 +32,7 @@ trait TruckInboundOrderTrait
     {
         $valid = $request->validate([
             'user_id' => 'numeric|gte:80000',
-            'state' => 'string|in:draft,submitted,processing,finished',
+            'state' => 'string|in:draft,submitted,processing,finished,uncharged',
             'inbound_type' => 'string|in:express,partly,full',
             'inbound_sn' => 'alpha_num|max:16',
             'container_number' => 'alpha_num|max:11',
@@ -127,6 +127,9 @@ trait TruckInboundOrderTrait
             }
             DB::transaction(function () use ($order) {
                 if ($order->isDirty('container_number')) {
+                    if (TruckInboundOrder::where('container_number', $order->container_number)->count()) {
+                        throw new LogicException("填写的柜号/运单号在系统中重复");
+                    }
                     TruckOutboundOrder::where('inbound_id', $order->id)->update(['container_number' => $order->container_number]);
                 }
                 if ($order->isDirty('warehouse_id')) {
