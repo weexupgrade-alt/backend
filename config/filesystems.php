@@ -69,19 +69,6 @@ return [
             'bucket' => env('AWS_BUCKET'),
         ],
 
-        'qiniu' => [
-            'driver' => 'qiniu',
-            'domains' => [
-                'default' => 'cdn-assets.zipto.cn',
-                'https' => '',
-                'custom' => 'cdn-assets.zipto.cn',
-            ],
-            'access_key' => 'iIccISIqgg6HhzOSCtsMiEgRWTBDFRtryCPCiWfb',
-            'secret_key' => '6UCsPkrJ3t-3zcXZW3x0BFJQ0UuuDCw2OCAoUbEQ',
-            'bucket' => 'zipto',
-            'notify_url' => '',
-            'access' => 'public'
-        ],
 
         'oss' => [
             'driver' => 'oss',

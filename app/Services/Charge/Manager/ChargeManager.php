@@ -11,14 +11,21 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
-use Illuminate\Support\Facades\Redis;
-use malkusch\lock\mutex\PredisMutex;
+use Carbon\Carbon;
 
 class ChargeManager
 {
     public $chargeable = null;
     public $callBeforeFn = null;
     public $callAfterFn = null;
+
+    /**
+     * 旺季附加费 收费标准
+     */
+    public static $busySeasonPrice = [
+        'large' => 47, //旺季附加费，超大收取47美金
+        'long_weight' => 4.1  //旺季附加费，超长 或 超重收取4.1美金
+    ];
 
     /**
      * @var ScheduleServer
@@ -67,6 +74,19 @@ class ChargeManager
     const CHARGE_NAME_LIVE_UNLOADING = '当场卸柜费';
     const CHARGE_NAME_UNLOADING_BOXES = '卸柜箱数附加费';
     const CHARGE_NAME_UNLOADING_SKUS = '卸柜SKU附加费';
+    const CHARGE_NAME_RESIDENCE = '住宅地址附加费';
+    const CHARGE_NAME_OVER_LONG = '超长附加费';
+    const CHARGE_NAME_OVER_WEIGHT = '超重附加费';
+    const CHARGE_NAME_OVER_LARGE = '超大件附加费';
+    const CHARGE_NAME_ADDRESS_REMOTE = '偏远地址附加费';
+    const CHARGE_NAME_OVER_CHANNEL = '超渠道附加费';
+    const CHARGE_NAME_ABNORMITY = '异形附加费';
+    const CHARGE_NAME_DANGER = '危险品附加费';
+    const CHARGE_NAME_BUSY_SEASON = '旺季附加费';
+    const CHARGE_NAME_REFUSE_BACK = '拒收/召回费';
+    const CHARGE_NAME_RETURN_BACK = '无法派送退回费';
+    const CHARGE_NAME_ADDRESS_CHARGE = '无法派送退回费';
+    private $addtionPriceTable = null;
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
@@ -81,7 +101,7 @@ class ChargeManager
         return $finalMoney;
     }
 
-    public function __construct(ShippingOrder $shippingOrder)
+    public function __construct($shippingOrder)
     {
         $this->chargeable = $shippingOrder;
     }
@@ -153,6 +173,9 @@ class ChargeManager
     // 计扣费校验，默认无校验，返回true
     public function validate()
     {
+
+        ChargeManager::checkDemensions($this->chargeable);
+
         return true;
     }
 
@@ -279,6 +302,8 @@ class ChargeManager
         if ($this->callBeforeFn != null) {
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
         }
+
+        $this->validate();
 
         \DB::transaction(function () use ($chargeType) {
             // 设置计费类型
@@ -686,5 +711,83 @@ class ChargeManager
     public function getUnloadingSkus()
     {
         return null;
+    }
+
+    // 超渠道附加费
+    public function getOverChannelCharge(){
+        return null;
+    }
+
+    //异形附加费
+    public function getAbnormityCharge(){
+        return null;
+    }
+
+    // 危险品附加费
+    public function getDangerCharge(){
+        return null;
+    }
+
+
+    /**
+     * 判断当前是否应收旺季附加费，
+     * 暂定是在 1月1日到12月31日
+     */
+    public function isBusySeason(){
+        $start = Carbon::create(date('Y'), 1, 1);
+        $end = Carbon::create(date('Y'), 12, 31);
+        if (!Carbon::now()->isBetween($start, $end)) {
+            return false;
+        }
+        return true;
+    }
+
+    // 旺季附加费
+    public function getBusySeasonCharge(){
+        return null;
+    }
+
+    // 拒收/召回费
+    public function getRefuseBackCharge()
+    {
+        return null;
+    }
+
+    // 无法派送退回费
+    public function getReturnBackCharge()
+    {
+        return null;
+    }
+
+    // 地址校验更改费
+    public function getAddressChangeCharge()
+    {
+        return null;
+    }
+
+
+    /**
+     * 递归检查chargeable对象是否存在长宽高属性，以及长宽高是否对应最长边，次长边，最短边
+     */
+    public static function checkDemensions($obj)
+    {
+
+        $className = get_class($obj);
+        $id = isset($obj->id) ? $obj->id : '';
+
+        if (
+            isset($obj->length)
+            && isset($obj->width)
+            && isset($obj->height)
+        ) {
+            if (!Helper::isDimensionsCorrect(
+                $obj->length,
+                $obj->width,
+                $obj->height
+            )) {
+                throw new ChargeException("类名:{$className},ID:{$id},计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
+            }
+        }
+
     }
 }

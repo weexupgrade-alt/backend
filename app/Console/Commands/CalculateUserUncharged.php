@@ -36,10 +36,10 @@ class CalculateUserUncharged extends Command
 
     protected $user_group = [];
 
-    const TYPE_OUTBOUND = 'outbound_uncharged';
-    const TYPE_BULK_OUTBOUND = 'bulk_outbound_uncharged';
-    const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
-    const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
+    public const TYPE_OUTBOUND = 'outbound_uncharged';
+    public const TYPE_BULK_OUTBOUND = 'bulk_outbound_uncharged';
+    public const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
+    public const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
 
     /**
      * Create a new command instance.
@@ -63,6 +63,17 @@ class CalculateUserUncharged extends Command
         $error_txt = '--------------- Outbound Order ---------------';
         $error_txt .= PHP_EOL;
 
+        // 初始化user_group
+        $user_ids = \App\User::whereNotIn('state', ['disabled'])->get()->pluck('id');
+        foreach ($user_ids as $userId) {
+            if (!isset($this->user_group[$userId])) {
+                $this->user_group[$userId] = [
+                    static::TYPE_OUTBOUND => 0,
+                    static::TYPE_BULK_OUTBOUND => 0,
+                ];
+            }
+        }
+
         // 小包订单
         $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)->get();
         foreach ($outBoundOrders as $order) {
@@ -85,12 +96,12 @@ class CalculateUserUncharged extends Command
             $table = $bulkOrder->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
-                $msg =  "OrderId:". $order->orderId . "，计算失败：" . $table['error'] ."。Id:". $order->id;
+                $msg =  "OrderId:". $bulkOrder->orderId . "，计算失败：" . $table['error'] ."。Id:". $bulkOrder->id;
                 Helper::writeLog('calc_uncharged', $msg);
                 $error_txt .= $msg .PHP_EOL;
                 continue;
             }
-            $this->addToUserGroup($order->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
+            $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
         }
 
         $notified = Redis::get(static::CACHE_NOTIFY_KEY);

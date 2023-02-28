@@ -183,7 +183,6 @@ class CommoditiesController extends BaseController
         return $this->response($logs);
     }
 
-    // todo deprecated
     public function discard(Request $request, $id)
     {
         /** @var BulkCommodity $commodity */
@@ -191,10 +190,12 @@ class CommoditiesController extends BaseController
         $count = $request->get('count', 0);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+        // 只能从非转运储位中扣减
+        $warehouseMountedCount = $commodity->warehouseNotTransportMountedCountRealTime($warehouseId);
+
         Helper::writeLog('debug', 'DISCARD start: comId='.$id.'| count='.$count.'| wId='.$warehouseId.'| warehouseMountedCount='.$warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
-            return $this->response([], '商品库存不足', 400);
+            return $this->response([], '只能从非转运储位弃置，当前商品库存不足', 400);
         }
 
         DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
@@ -235,7 +236,7 @@ class CommoditiesController extends BaseController
             }
         });
 
-        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count);
+        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count, $warehouseId);
 
         return $this->response();
     }

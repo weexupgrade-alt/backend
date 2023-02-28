@@ -52,102 +52,33 @@ class Handle82793BulkWarehouse extends Command
         /*
         [
             [
-                "tracking" => "BEAU5173217",
-                "sku" => 100012588,
-                "qty" => 190
+                "tracking" => "BSIU9977065",
+                "seal" => "EMCMVP4632",
+                "sku" => "FC2-66",
+                "qty" => 63
             ],
             [
-                "tracking" => "BEAU5173217",
-                "sku" => 100012580,
-                "qty" => 10
+                "tracking" => "EMCU1539709",
+                "seal" => "EMCMVP4672",
+                "sku" => "FC2-66",
+                "qty" => 63
             ]
         ]
         */
         $rawdata = [
+            // dispatched asc, MBL# asc, container asc
+            // ID000002945/006, 2022/12/6, MEDUZX564194, TXGU5376350, FJ17154758, 100012585, 498
             [
-                "tracking" => "CAAU5481720",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "EGHU9718516",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "EITU1263216",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "TGBU5810530",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "TXGU5702707",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "BMOU5450194",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "EGHU9351328",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "EITU1041610",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "EMCU8205241",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "EMCU8243175",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "FCIU7521211",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "TCLU9130657",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "TGBU4473774",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "TGBU6614001",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "TRHU8706142",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
-            [
-                "tracking" => "TXGU5652421",
-                "sku" => "E4AA65R-G",
-                "qty" => 244
-            ],
+                "tracking" => "container",
+                "seal" => "seal",
+                "sku" => "item ref",
+                "qty" => "pieces"
+            ]
         ];
         /*
         [
             "tracking" => "EGHU8297599",
+            "seal" => "SEAL_EXAMPLE",
             "boxes" => [
                 [
                     "qty" => 1000,
@@ -162,10 +93,23 @@ class Handle82793BulkWarehouse extends Command
         */
         $entries = [];
         foreach ($rawdata as $item) {
-            $tracking = $item["tracking"];
-            if (!isset($entries[$tracking])) {
-                $entries[$tracking] = [
+            $seal = $item["seal"];
+            if (!isset($entries[$seal])) {
+                $tracking = $item["tracking"];
+                if (!$tracking) {
+                    foreach ($rawdata as $tmp) {
+                        if ($tmp['seal'] == $seal && $tmp['tracking']) {
+                            $tracking = $tmp['tracking'];
+                        }
+                    }
+                    if (!$tracking) {
+                        $this->error("cant match tracking for " . json_encode($item));
+                        return;
+                    }
+                }
+                $entries[$seal] = [
                     "tracking" => $tracking,
+                    "seal" => $seal,
                     "boxes" => [
                         [
                             "sku" => $item["sku"],
@@ -174,13 +118,14 @@ class Handle82793BulkWarehouse extends Command
                     ],
                 ];
             } else {
-                $entries[$tracking]["boxes"][] = [
+                $entries[$seal]["boxes"][] = [
                     "sku" => $item["sku"],
                     "qty" => $item["qty"],
                 ];
             }
         }
         $entries = array_values($entries);
+        $this->line(json_encode($entries));
         foreach ($entries as $entry) {
             try {
                 $this->line('====> ' . json_encode($entry));

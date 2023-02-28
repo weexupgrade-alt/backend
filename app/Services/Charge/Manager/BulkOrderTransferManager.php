@@ -24,12 +24,16 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
     {
         return collect([
             $this->getShippingCharge(),
-            $this->getShippingAdditionalCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getChangeBarcodeCharge(),
             $this->getCategoryCharge(),
             $this->getPickUpSelfCharge(),
+            $this->getRemotePrice(),
+            $this->getOverLongPrice(),
+            $this->getOverWeightPrice(),
+            $this->getOverLargePrice(),
+            $this->getBusySeasonCharge()
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -72,5 +76,26 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
                 'operator' => "*"
             ]
         ]);
+    }
+
+    public function getCategoryCharge()
+    {
+        if ($this->chargeable->canTransport()) {
+            return null;
+        }
+
+        $charge = 0;
+        // 品类数小于gateCount不计费
+        $gateCount = 2;
+
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
+            if ($box->items->count() <= $gateCount) {
+                continue;
+            }
+
+            $charge += 1 * $box->items->count();
+        }
+
+        return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
     }
 }

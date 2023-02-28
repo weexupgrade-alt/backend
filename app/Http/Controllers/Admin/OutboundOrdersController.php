@@ -6,12 +6,10 @@ use App\Commodity;
 use App\DimensionWithUnit;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
-use App\Models\OrderLogistics;
 use App\OutboundOrder;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use Carbon\Carbon;
-use DB;
 use Illuminate\Http\Request;
 
 class OutboundOrdersController extends BaseController
@@ -43,6 +41,11 @@ class OutboundOrdersController extends BaseController
         if (is_null($request->input('skip-state-check')) && !$order->isState(OutboundOrder::STATE_SORTED)) {
             $humanState = $order->humanState();
             return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
+        }
+
+        // PAC_SS 渠道,未填写价格不允许执行扣费
+        if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
+            throw new LogicException("订单：".$order->orderId.' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
         }
 
         if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
@@ -131,11 +134,9 @@ class OutboundOrdersController extends BaseController
             $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
             if($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
-                $orderItems = \App\OrderItem::query()->select(['orderable_id'])->whereIn("commodity_id", $commodityIds)->where("orderable_type", OutboundOrder::class)->get();
-                if($orderItems->isNotEmpty()) {
-                    $orderableIds = $orderItems->pluck("orderable_id");
-                    $ordersQuery->whereIn("id", $orderableIds);
-                }
+                $ordersQuery->whereHas('items',function($query) use ($commodityIds){
+                    $query->whereIn('commodity_id', $commodityIds);
+                });
             }
         }
 
@@ -343,7 +344,7 @@ class OutboundOrdersController extends BaseController
             return $this->response([], $e->getMessage(), 400);
         }
 
-        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no);
+        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no,$order->warehouse_id);
         return $this->response();
     }
 
@@ -354,7 +355,7 @@ class OutboundOrdersController extends BaseController
             if ($order->adminCanDelete()) {
                 $order->delete();
             } else {
-                throw new LogicException('该订单目前状态已无法删除。');
+                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
         return $this->response();

@@ -157,9 +157,10 @@ class ReturnPlanEntriesController extends BaseController
             return $this->response([], '追踪号:' . $tracking . '已存在，不能重复入库', 422);
         }
 
+        $warehouseId = BulkCommodity::currentWarehouse();
         $warehouseBox = BulkWarehouseBox::build(
             $barcodes,
-            BulkCommodity::currentWarehouse(),
+            $warehouseId,
             BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
             $tracking,
             $unExistBarcodes,
@@ -232,7 +233,7 @@ class ReturnPlanEntriesController extends BaseController
             });
         }
 
-        ReturnPlanEntryError::build($unExistBarcodes, $warehouseBox->userId(), $tracking);
+        ReturnPlanEntryError::build($unExistBarcodes, $warehouseBox->userId(), $tracking,$warehouseId);
 
         $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
         $newContainer = Redis::get('new_container_' . $box->entry->user_id);

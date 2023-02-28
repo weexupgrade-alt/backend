@@ -39,7 +39,10 @@ class CommoditiesController extends ApiController
         }
 
         if ($name) {
-            $commoditiesQuery = $commoditiesQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            });
         }
 
         $commodities = $commoditiesQuery->paginate(request('limit'));
@@ -98,7 +101,7 @@ class CommoditiesController extends ApiController
             $query = $query->where('warehouse_id', $warehouseId);
         }
 
-        $commodities = $query->paginate(50);
+        $commodities = $query->paginate(request('limit',50));
 
         if (!$commodities) {
             return response()->json(['message' => 'data not found.'], 404);

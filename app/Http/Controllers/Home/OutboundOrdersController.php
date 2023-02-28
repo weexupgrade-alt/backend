@@ -148,6 +148,8 @@ class OutboundOrdersController extends BaseController
         }else if (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
             $isOutOfStock = false;
         }
+        // 精准查询移除时间限制
+        $removeTime = false;
 
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
@@ -162,11 +164,9 @@ class OutboundOrdersController extends BaseController
             $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
             if($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
-                $orderItems = \App\OrderItem::query()->select(['orderable_id'])->whereIn("commodity_id", $commodityIds)->where("orderable_type", OutboundOrder::class)->get();
-                if($orderItems->isNotEmpty()) {
-                    $orderableIds = $orderItems->pluck("orderable_id");
-                    $ordersQuery->whereIn("id", $orderableIds);
-                }
+                $ordersQuery->whereHas('items',function($query) use ($commodityIds){
+                    $query->whereIn('commodity_id', $commodityIds);
+                });
             }
         }
 
@@ -177,6 +177,12 @@ class OutboundOrdersController extends BaseController
         if ($queryChannel) {
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
+
+        // 默认时间查询范围
+        $from = Carbon::now()->subMonths(3)->startOfDay();
+        $to = Carbon::now()->endOfDay();
+        $startDate = $from->toDateString();
+        $endDate = $to->toDateString();
 
         if ($queryMultiOrderId) {
             $queryOrderIds = explode(',', $queryMultiOrderId);
@@ -191,10 +197,12 @@ class OutboundOrdersController extends BaseController
                     $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
                 });
             }
+            $removeTime = true;
         }
 
         if ($queryRefNo) {
             $ordersQuery->byRefNo($queryRefNo);
+            $removeTime = true;
         }
 
         if ($queryContactName) {
@@ -203,14 +211,16 @@ class OutboundOrdersController extends BaseController
             });
         }
 
-        $startDate = null;
-        $endDate = null;
+        if (!$removeTime) {
+            if ($queryDateRange) {
+                [$startDate, $endDate] = explode(' - ', $queryDateRange);
+                $from = Carbon::parse($startDate)->startOfDay();
+                $to = Carbon::parse($endDate)->endOfDay();
+                if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
+                    throw new LogicException('查询时间范围不能超过三个月');
+                }
 
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-
+            }
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
 
@@ -461,7 +471,10 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
             }
 
-            $order->runEvent('confirm');
+            //改为异步后台执行
+            $serviceClass = BTaskOutboundOrdersConfirm::class;
+            $this->_spreadBatchConfirm($request, $serviceClass, [$id]);
+            // $order->runEvent('confirm');
 
             return $this->response();
         } catch (LogicException $e) {
@@ -600,6 +613,7 @@ class OutboundOrdersController extends BaseController
                 //地址
                 $newAddress = $originOrder->shipTo->replicate();
                 $newAddress->orderable_id = $order->id;
+                $newAddress->is_residence = 0;
                 $newAddress->save();
 
                 //订单明细
@@ -665,6 +679,7 @@ class OutboundOrdersController extends BaseController
             $orderData = array_merge($orderData, [
                 'warehouse_id' => $warehouseId,
                 'shipping_channel_meta' => $shippingChannelMeta,
+                'order_type' => $orderType,
             ]);
 
             if ($orderType == OutboundOrder::TYPE_DIRECT_ORDER) {

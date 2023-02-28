@@ -210,7 +210,7 @@ class TimingTask extends Command
         // $this->check81197BulkStorageCharge();
 
         // 异常货物 延迟处理费
-        $this->checkReturnErrorHandleTimeoutCharge();
+        // $this->checkReturnErrorHandleTimeoutCharge();
 
         // 超过1个月没使用的库存为0的小包流通储位自动清空
         // $this->clearEmptyWarehouseStorageCommodities();

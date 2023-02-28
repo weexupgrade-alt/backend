@@ -81,6 +81,7 @@ abstract class BackendTaskService
     abstract public static function validTargetsQuery(Builder $query);
 
     /**
+     * 通过任务ID实例化任务服务
      * @param $id
      * @return BackendTaskService
      * @throws \Exception
@@ -95,6 +96,24 @@ abstract class BackendTaskService
             return $service;
         }
         throw new \Exception('no such type. |id='.$model->id);
+    }
+
+    // 仅创建btask用于进度更新，不生产子任务
+    public static function makeNewForProgress($progressTotal, $user) {
+        Helper::WriteLog(BackendTaskService::$logFile, 'Make New For Count Start: '.static::$type.'|'.$user->id);
+        $model = new BackendTask();
+        $model->type = static::$type;
+        $model->user_type = $user->getMorphClass();
+        $model->user_id = $user->id;
+        $model->status = BackendTask::STATUS_INIT;
+        $model->targets = [];
+        $model->params = [];
+        $model->progress_total = $progressTotal;
+        $model->progress_current = 0;
+        $model->succeed_num = 0;
+        $model->failed_ids = [];
+        $model->save();
+        Helper::WriteLog(BackendTaskService::$logFile, 'Make New For Count Succeed: '.static::$type.'|'.$user->id);
     }
 
     /**
@@ -399,13 +418,16 @@ abstract class BackendTaskService
         Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout succeed:'.$this->model->id);
     }
 
+    /**
+     * 是否结束或超时
+     * @return bool
+     */
     public function canEndByTimeout()
     {
-        $now = Carbon::now();
         if ($this->model->status === BackendTask::STATUS_ENDED) {
             return false;
         }
-        $timeoutPoint = Carbon::parse($now)->subSeconds(static::$maxRunTime);
+        $timeoutPoint = Carbon::now()->subSeconds(static::$maxRunTime);
         if ($this->model->created_at > $timeoutPoint) {
             return false;
         }

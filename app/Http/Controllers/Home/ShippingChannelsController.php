@@ -45,7 +45,7 @@ class ShippingChannelsController extends BaseController
                 Auth::user()->id,
                 $warehouseId
             );
-            $channels = $this->filterCanUseChannels($channels, $orderType)->map(function ($channel) {
+            $channels = $this->filterCanUseChannels($channels, $warehouseId)->map(function ($channel) {
                 $obj = $channel->toArray();
                 $obj['errors'] = [];
                 return $obj;
@@ -79,9 +79,10 @@ class ShippingChannelsController extends BaseController
         $items = collect($items);
 
         $weight = ShippingOrder::itemsSumWeight($items);
-        $length = ShippingOrder::itemsSumLength($items);
-        $width  = ShippingOrder::itemsSumWidth($items);
-        $height = ShippingOrder::itemsSumHeight($items);
+        $dimensions = ShippingOrder::getDimensions($items);
+        $length = $dimensions['length'];
+        $width  = $dimensions['width'];
+        $height = $dimensions['height'];
 
         $channels = ShippingChannel::all(
             Auth::user()->id,
@@ -116,7 +117,7 @@ class ShippingChannelsController extends BaseController
             });
         }
 
-        $channels = $this->filterCanUseChannels($channels, $orderType);
+        $channels = $this->filterCanUseChannels($channels, $warehouseId);
 
         $tips = config('shipping.tips');
         $channels = $channels->map(function (ShippingChannel $channel) use ($weight, $length, $width, $height, $tips) {
@@ -134,12 +135,10 @@ class ShippingChannelsController extends BaseController
         return $this->response($channels);
     }
 
-    private function filterCanUseChannels($channels, $orderType)
+    private function filterCanUseChannels($channels, $warehouseId)
     {
-        $permissions = config("user_shipping." . $orderType);
-
-        $channels = $channels->filter(function (ShippingChannel $channel) use ($orderType, $permissions) {
-            return $channel->getAttribute('disabled') != 'true' && $channel->canUseChannel($orderType, \Auth::user()->id, $permissions);
+        $channels = $channels->filter(function (ShippingChannel $channel) use ($warehouseId) {
+            return $channel->getAttribute('disabled') != 'true';
         });
 
         return $channels;

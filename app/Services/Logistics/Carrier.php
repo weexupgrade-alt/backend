@@ -5,7 +5,6 @@ namespace App\Services\Logistics;
 use App\ShippingOrderInterface;
 use GuzzleHttp\Client;
 use Psr\Http\Message\ResponseInterface;
-use Qiniu\Storage\UploadManager;
 use App\Exceptions\LogicException;
 use App\Helper;
 use DB;
@@ -53,19 +52,25 @@ abstract class Carrier
     public function extraPrice($params, $withOverResults = false)
     {
         if ($withOverResults) {
-            return [
-                "extra_price" => 0,
-                "over_long_weight" => 0,
-                "over_long" => false,
-                "over_weight" => false,
-            ];
+            return self::getDefaultExtraPrice();
         }
+        return null;
+    }
 
-        return 0;
+    public static function getDefaultExtraPrice(){
+        return [
+            "extra_price" => 0,
+            "over_long_price" => 0,
+            "over_weight_price" => 0,
+            "over_large_price" => 0,
+            "over_long_weight" => 0,
+            "over_long" => false,
+            "over_weight" => false,
+        ];
     }
 
     /**
-     * save base64 image to qiniu server
+     * save base64 image to OSS server
      *
      * @param $b64Content
      * @return mixed

@@ -3,6 +3,9 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\Charge\ChargeItem;
+use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Logistics\Carrier;
 use App\Services\SingletonPool\PoolShippingChannel;
 use App\Services\SingletonPool\SingletonPoolService;
 use Webit\Util\EvalMath\EvalMath;
@@ -122,6 +125,12 @@ class ShippingChannel
         return null;
     }
 
+    /**
+     * @param $order
+     * @return array|int|mixed|null
+     * @throws LogicException
+     * 得到超长超重附加费 和 偏远地址附加费组成的数组
+     */
     public function getExtraPriceWithRemote($order)
     {
         $class = get_class($order);
@@ -157,6 +166,7 @@ class ShippingChannel
         }
 
         $zone = $this->getRemoteExtraZoneOfPostalCode($customPostalCode);
+
         if (!$zone || !isset($remoteExtraPrice[$zone])) {
             return 0;
         }
@@ -239,12 +249,7 @@ class ShippingChannel
         }
 
         $baseCharge = 0;
-        $extraCharge = [
-            "extra_price" => 0,
-            "over_long" => false,
-            "over_long_weight" => 0,
-            "over_weight" => false,
-        ];
+        $extraCharge = Carrier::getDefaultExtraPrice();
         $remoteExtraCharge = 0;
 
         if (!$shippingCharge) {
@@ -291,6 +296,14 @@ class ShippingChannel
             "shipping_charge" => $shippingCharge,
             "cal_price_without_zone" => $calPriceWithoutZone,
         ]));
+
+        // TODO 2023-01-19 渠道ZIPTO_EXP的订单，体积大于6500时，强制多收1美金
+        if ($this->getAttribute('key') === 'ZIPTO_EXP') {
+            $volume = $order->calcVolume();
+            if ($volume > 6500) {
+                $shippingCharge += 1;
+            }
+        }
 
         return $shippingCharge;
     }
@@ -438,8 +451,14 @@ class ShippingChannel
         }
 
         $volume = $order->calcVolume();
+
         // 默认单位为克（g）
         $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+
+        // 大宗订单，非转运、未选择包材,体积重 = 原体积重 * 1.3
+        if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {
+            $volumeWeight = \bcmul($volumeWeight, 1.3, 2);
+        }
 
         if ($unit == 'lb') {
             $volumeWeight = $this->gToLb($volumeWeight);
@@ -923,37 +942,46 @@ class ShippingChannel
 
         // 重量从默认单位转换为渠道单位
         $weightResult = $this->weightAvailable($this->weightConvert($weight));
-
         if (isset($weightResult['error'])) {
             $errors[] = $weightResult['error'];
         }
 
         // 长度验证
         $lengthResult = $this->lengthAvailable($length);
-
         if (isset($lengthResult['error'])) {
             $errors[] = $lengthResult['error'];
         }
 
         // 宽度验证
         $widthResult = $this->widthAvailable($width);
-
         if (isset($widthResult['error'])) {
             $errors[] = $widthResult['error'];
         }
 
         // 高度验证
         $heightResult = $this->heightAvailable($height);
-
         if (isset($heightResult['error'])) {
             $errors[] = $heightResult['error'];
         }
 
+        // 最长边、第二长边、第三长边验证
+        for ($i = 0; $i < 3; $i++) {
+            $side = $this->longestSideAvailable($length, $width, $height, $i);
+            if (isset($side['error'])) {
+                $errors[] = $side['error'];
+            }
+        }
+
         // 尺寸验证
         $dimensionResult = $this->dimensionAvailable($length, $width, $height);
-
         if (isset($dimensionResult['error'])) {
             $errors[] = $dimensionResult['error'];
+        }
+
+        // 体积验证
+        $volumeResult = $this->volumeAvailable($length, $width, $height);
+        if (isset($volumeResult['error'])) {
+            $errors[] = $volumeResult['error'];
         }
 
         return $errors;
@@ -981,6 +1009,53 @@ class ShippingChannel
     {
         $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
         return $this->availableFinder($height, 'height_limit', $limitUnit);
+    }
+
+    public function longestSideAvailable($length, $width, $height, $position = 0)
+    {
+        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
+        $sides = [$length, $width, $height];
+        rsort($sides);
+        list($length, $width, $height) = $sides;
+
+        if ($position === 0) {
+            // 最长边
+            return $this->availableFinder($length, 'longest_side', $limitUnit);
+        } else if ($position === 1) {
+            // 第二长边
+            return $this->availableFinder($width, 'second_long_side', $limitUnit);
+        } else if ($position === 2) {
+            // 第三长边
+            return $this->availableFinder($height, 'third_long_side', $limitUnit);
+        }
+
+        throw new LogicException('Cant find position ' . $position);
+    }
+
+    public function volumeAvailable($length, $width, $height)
+    {
+        $volumeEquation = $this->getAttribute('volume_equation');
+        $volumeLimit = $this->getAttribute('volume_limit');
+
+        if (is_null($volumeEquation) || is_null($volumeLimit)) {
+            return $this->matchSuccess();
+        }
+
+        $m = new EvalMath();
+        $equation = 'f(L,W,H) = ' . $volumeEquation;
+
+        $equation = str_replace('L', 'x', $equation);
+        $equation = str_replace('W', 'y', $equation);
+        $equation = str_replace('H', 'z', $equation);
+
+        $m->evaluate($equation);
+        $result = $m->evaluate("f({$length}, {$width}, {$height})");
+
+        if ($this->matchRange($result, $volumeLimit)) {
+            return $this->matchSuccess();
+        } else {
+            return $this->matchError($result, $volumeEquation . $volumeLimit, 'volume_limit');
+        }
     }
 
     public function dimensionAvailable($length, $width, $height)
@@ -1047,6 +1122,14 @@ class ShippingChannel
         switch ($attribute) {
             case 'weight_limit':
                 return '重量限制';
+            case 'volume_limit':
+                return '体积限制';
+            case 'longest_side':
+                return '最长边限制';
+            case 'second_long_side':
+                return '第二长边限制';
+            case 'third_long_side':
+                return '第三长边限制';
             case 'length_limit':
                 return '长度限制';
             case 'width_limit':
@@ -1120,95 +1203,6 @@ class ShippingChannel
     }
 
     /**
-     * merge channels in user_shipping config
-     * @param $orderType
-     * @param $userId
-     * @param $key
-     * @return void
-     */
-    public function mergeUserConfigChannels($orderType, $userId)
-    {
-        if (!$orderType) {
-            return;
-        }
-
-        $channels = config("user_shipping." . $orderType);
-        if (!$channels || !array_key_exists($userId, $channels)) {
-            return;
-        }
-
-        $userChannels = $channels[$userId];
-        if (!array_key_exists('settings', $userChannels)) {
-            return;
-        }
-
-        $channelKey = $this->getAttribute("key");
-        $channelSettings = $userChannels['settings'];
-        if (!array_key_exists($channelKey, $channelSettings)) {
-            return;
-        }
-
-        $this->attributes = array_merge($this->attributes, $channelSettings[$channelKey]);
-    }
-
-    /**
-     * confirm user has permission to use channel
-     * @param $orderType
-     * @param $userId
-     * @param $permissions
-     * @return bool
-     */
-    public function canUseChannel($orderType, $userId, $permissionConfig = null)
-    {
-        if (!$orderType) {
-            return true;
-        }
-
-        $permissionConfig = $permissionConfig ?? config("user_shipping." . $orderType);
-        $channelKey = $this->getAttribute("key");
-
-        // 合并用户自定义的渠道配置
-        $this->mergeUserConfigChannels($orderType, $userId);
-
-        // 没有针对user做过滤则使用默认配置
-        if (!array_key_exists($userId, $permissionConfig)) {
-            $userId = "default";
-        }
-
-        $userPermissions = $permissionConfig[$userId];
-
-        if (in_array($channelKey, $userPermissions["allow"])) {
-            $canUseAllow = true;
-        } elseif ($userPermissions["allow"][0] === "-") {
-            $canUseAllow = false;
-        } elseif ($userPermissions["allow"][0] === "*") {
-            $canUseAllow = true;
-        } else {
-            $canUseAllow = false;
-        }
-
-        if (in_array($channelKey, $userPermissions["deny"])) {
-            $canUseDeny = false;
-        } elseif ($userPermissions["deny"][0] === "-") {
-            $canUseDeny = true;
-        } elseif ($userPermissions["deny"][0] === "*") {
-            $canUseDeny = false;
-        } else {
-            $canUseDeny = true;
-        }
-
-        if ($userPermissions["operate"] === "and") {
-            return $canUseAllow && $canUseDeny;
-        }
-
-        if ($userPermissions["operate"] === "or") {
-            return $canUseAllow || $canUseDeny;
-        }
-
-        return true;
-    }
-
-    /**
      * get shipping channel object from key
      *
      * @param $key
@@ -1233,14 +1227,18 @@ class ShippingChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
+        $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        $dbConfig = $dbConfig ?: [];
+
         $panelConfig = [];
         if ($userId && $warehouseId) {
             $service = app('user_panel');
             $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
             $panelConfig = collect($panelConfig)->filter()->all();
         }
-
-        return new ShippingChannel(array_merge($channelConfig, $panelConfig));
+        $finalConfig = collect($channelConfig);
+        $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+        return new ShippingChannel($attributes);
     }
 
     public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
@@ -1264,13 +1262,18 @@ class ShippingChannel
             $channelConfig = $rawConfig[$channelName];
             $channelConfig['key'] = $channelName;
 
+            $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $channelName); #数据库里的配置
+            $dbConfig = $dbConfig ?: [];
+
             $panelConfig = [];
             if ($userId && $warehouseId) {
                 $panelConfig = $service->getVendorConfig($userId, $warehouseId, $channelName);
                 $panelConfig = collect($panelConfig)->filter()->all();
             }
 
-            $attributes = array_merge($channelConfig, $panelConfig);
+            $finalConfig = collect($channelConfig);
+            $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+
             $channels[] = new static($attributes);
         }
 

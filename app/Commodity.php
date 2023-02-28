@@ -64,6 +64,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     protected $appends = ['imageUrl'];
 
     protected static $miniPool = [];
+
     //项目中有一些地方需要批量根据商品id获取商品的SKU等，所以用这个提高批量读取效率。
     public static function miniSingleton($id)
     {
@@ -270,12 +271,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function totalCountByWarehouse($warehouseId)
     {
         $sum = 0;
-        $query  =  $this->warehouseStorage()->where('warehouse_id', $warehouseId);
+        $query = $this->warehouseStorage()->where('warehouse_id', $warehouseId);
 
         $res = $query->get();
         foreach ($res as $val) {
             if ($val) {
-                $sum +=  $val->storageCommodity->where('warehouse_id', $warehouseId)->sum('mounted_count');
+                $sum += $val->storageCommodity->where('warehouse_id', $warehouseId)->sum('mounted_count');
             }
         }
         return $sum;
@@ -292,10 +293,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $sum;
     }
 
-    public function storageContainerId()
+    public function storageContainerId($warehouseId = '')
     {
         $containers = [];
-        $warehouses = Warehouse::all();
+        if (empty($warehouseId)){
+            $warehouses = Warehouse::all();
+        } else {
+            $warehouses = Warehouse::where('id', $warehouseId)->get();
+        }
 
         foreach ($warehouses as $warehouse) {
             $storage = $this->storageByWarehouse($warehouse->id);
@@ -541,4 +546,5 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
         return $types[$typeIndex]['short_name'];
     }
+
 }

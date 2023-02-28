@@ -4,6 +4,7 @@ namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
 
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\UserPanel\UserPanelService;
 use App\MessageHelper;
 use App\WarehouseEntry;
 
@@ -11,6 +12,7 @@ class UnloadingFullManager extends ChargeManager
 {
     protected $chargesMap = [];
     protected $containerStandard = null;
+    protected $chargeClass = null;
 
     public function __construct(WarehouseEntry $entry)
     {
@@ -29,20 +31,20 @@ class UnloadingFullManager extends ChargeManager
             ],
             static::CHARGE_NAME_UNLOADING_BOXES => [
                 '20GP' => 250,
-                '40GP' => 550,
-                '40HQ' => 550,
-                '45HQ' => 600,
+                '40GP' => 650,
+                '40HQ' => 650,
+                '45HQ' => 700,
             ],
-            // TODO 2021-05-08 未确定的价格
             static::CHARGE_NAME_UNLOADING_SKUS => [
-                '20GP' => 1,
-                '40GP' => 2,
-                '40HQ' => 3,
-                '45HQ' => 4,
+                '20GP' => 25,
+                '40GP' => 25,
+                '40HQ' => 25,
+                '45HQ' => 25,
             ],
         ];
         $this->chargeable = $entry;
         $this->containerStandard = $entry->container_standard;
+        $this->chargeClass = UserPanelService::TYPE_COMMODITY;
     }
 
     public function chargeItemsAtOnce()
@@ -51,7 +53,7 @@ class UnloadingFullManager extends ChargeManager
             $this->getUnloadingCharge(),
             $this->getLiveUnloadingCharge(),
             $this->getUnloadingBoxes(),
-            // $this->getUnloadingSkus(),
+            $this->getUnloadingSkus(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -82,6 +84,22 @@ class UnloadingFullManager extends ChargeManager
         // }
     }
 
+    public function getChargeDiscountWithName($chargeName, $operator = '*')
+    {
+        $service = app('user_panel');
+        $discount = floatval($service->getOneDiscount(
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $chargeName,
+            $this->chargeClass,
+            $service::MODE_DEFAULT
+        ));
+        if ($discount != 0) {
+            return ['operator' => $operator, 'value' => $discount];
+        }
+        return [];
+    }
+
     // TODO 缺折扣
     public function getUnloadingCharge()
     {
@@ -100,8 +118,9 @@ class UnloadingFullManager extends ChargeManager
 
         $name = static::CHARGE_NAME_LIVE_UNLOADING;
         $charges = $this->chargesMap[$name];
+        $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING, '+');
 
-        return new ChargeItem($name, $charges[$this->containerStandard]);
+        return new ChargeItem($name, $charges[$this->containerStandard], ['discount' => $discount]);
     }
 
     // TODO 缺折扣
@@ -133,9 +152,15 @@ class UnloadingFullManager extends ChargeManager
     {
         $name = static::CHARGE_NAME_UNLOADING_SKUS;
         $charges = $this->chargesMap[$name];
-        $perSKUCharge = 0.5;
+        $perSKUCharge = 5;
 
         $maxSKUs = $charges[$this->containerStandard];
+
+        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
+        if ($this->chargeable->user_id == 82837) {
+            $maxSKUs = 90;
+        }
+
         $skuCount = $this->chargeable
             ->items()
             ->select('commodity_id')

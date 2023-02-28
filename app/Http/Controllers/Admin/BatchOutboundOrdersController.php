@@ -8,12 +8,14 @@ use App\Exceptions\LogicException;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\WarehousesStorageCommodity;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Services\ZFilesService;
 use DB;
 use App\Traits\ImagesToPdf;
+use Illuminate\Database\Eloquent\Builder;
 
 class BatchOutboundOrdersController extends BaseController
 {
@@ -21,12 +23,27 @@ class BatchOutboundOrdersController extends BaseController
 
     public function printLabels(Request $request)
     {
+        Helper::writeLog('BatchPrintLabel', '进入到控制器-'.date('Y-m-d H:i:s'));
         $ids = $request->input('ids');
-        $orders = OutboundOrder::whereIn('batch_id', $ids)->get()->sortBy('sortIndex');
+        $orders = OutboundOrder::with([
+                'items',
+                'items.commodity',
+                'items.commodity.warehouseStorage' => function($query) {
+                    $query->orderBy('warehouse_id', 'desc');
+                }
+            ])
+            ->whereIn('batch_id', $ids)
+            ->get();
+
+        Helper::writeLog('BatchPrintLabel', '订单查询完成-'.date('Y-m-d H:i:s'));
+        $orders = $orders->sortBy('sortIndex');
+        Helper::writeLog('BatchPrintLabel', '订单排序完成-'.date('Y-m-d H:i:s'));
 
         $imageUrls = $orders->map(function ($order) {
             return $order->sort_image_urls;
         })->flatten()->all();
+
+        Helper::writeLog('BatchPrintLabel', '图片地址处理完成-'.date('Y-m-d H:i:s'));
 
         if (empty($imageUrls)) {
             throw new LogicException('no labels found.');
@@ -34,6 +51,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $fileService = new ZFilesService();
         $labelLink = $fileService->batchPrintLabels($imageUrls);
+        Helper::writeLog('BatchPrintLabel', '文件服务请求完成-'.date('Y-m-d H:i:s'));
         return redirect($labelLink);
 
         // $file = $this->imagesToPdf($imageUrls);
@@ -194,5 +212,48 @@ where id in
         });
 
         return $this->response();
+    }
+
+    public function printPickList($id)
+    {
+        $batchOutboundOrder = BatchOutboundOrder::query()->findOrFail($id);
+
+        if (!\in_array($batchOutboundOrder->state, [BatchOutboundOrder::STATE_SORTED, BatchOutboundOrder::STATE_SORTING])) {
+            throw new LogicException('状态为：'.$batchOutboundOrder->state.'，不能查看拣货单');
+        }
+
+        $orderItems = OrderItem::query()
+            ->with([
+                'orderable',
+                'commodity'
+            ])
+            ->whereHasMorph('orderable', [OutboundOrder::class], function (Builder $query) use ($id)
+            {
+                $query->where('batch_id', $id);
+            })
+            ->orderBy('commodity_id', 'desc')
+            ->get();
+
+
+        $pickLists = [];
+        foreach ($orderItems as $orderItem) {
+            if (isset($pickLists[$orderItem->commodity_id]['count'])) {
+                $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
+            } else {;
+                $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
+                $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
+                $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;
+                $pickLists[$orderItem->commodity_id]['totalCount'] = $orderItem->commodity->totalCountByWarehouse($orderItem->orderable->warehouse_id);
+            }
+        }
+
+        $html = view(
+            'admin.batch-outbound-orders.pick-list',
+            [
+                'pickLists' => $pickLists,
+                'id' => $id
+            ]
+        )->render();
+        return response($html);
     }
 }
