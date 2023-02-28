@@ -206,6 +206,8 @@ class BulkCommodity extends Commodity implements Auditable
 
     /**
      * 统计非转运储位的实时库存
+     * @param $warehouseId
+     * @return int
      */
     public function warehouseNotTransportMountedCountRealTime($warehouseId)
     {
