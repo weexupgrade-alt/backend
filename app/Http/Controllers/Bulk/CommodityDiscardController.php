@@ -21,7 +21,7 @@ class CommodityDiscardController extends BaseController
         $query = BulkCommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)->where('user_id', Auth::user()->id);
 
         if ($request->has('state')) {
-            $query->where('state', $request->has('state'));
+            $query->where('state', $request->get('state'));
         }
         if ($SKU) {
             $query->whereHas(
