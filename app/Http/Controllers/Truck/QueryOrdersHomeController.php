@@ -75,9 +75,6 @@ class QueryOrdersHomeController extends Controller
     public function update($id, Request $request)
     {
         $order = $this->getOrder($id);
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $this->editOrder($order, $request);
         return $this->response();
     }

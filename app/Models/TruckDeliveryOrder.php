@@ -96,16 +96,16 @@ class TruckDeliveryOrder extends Model implements Auditable
         'arrivedAt' => 'required|date',
         'shipUnloadAt' => 'nullable|date|afterOrEqual:arrivedAt',
         'freeChargeUntil' => 'nullable|date|afterOrEqual:arrivedAt',
-        'freePerDiemUntil' => 'nullable|numeric|between:0,100',
+        'freePerDiemUntil' => 'nullable|integer|between:0,30',
         'containerNumber' => 'nullable|regex:/[A-Za-z]{4}\d{7}/',
         'punumber' => 'nullable|string|max:255',
         'pod' => 'nullable|string|max:255',
         'eir' => 'nullable|string|max:255',
-        'appointed_at' => 'nullable|date',
-        'loaded_at' => 'nullable|date',
-        'delivered_at' => 'nullable|date',
-        'unloaded_at' => 'nullable|date',
-        'returned_at' => 'nullable|date',
+        'appointed_at' => 'nullable|date|after:arrivedAt',
+        'loaded_at' => 'nullable|date|after:arrivedAt',
+        'delivered_at' => 'nullable|date|after:loaded_at',
+        'unloaded_at' => 'nullable|date|after:delivered_at',
+        'returned_at' => 'nullable|date|after:unloaded_at',
     ];
 
     public function __construct(array $attributes = [])
@@ -455,7 +455,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 $round_final = round($item['final'], 2);
                 if ($tmp['price'] > 0 && isset($item['amount']) && $item['amount'] > 0) {
                     $tmp['amount'] = intval($item['amount']);
-                    if ($tmp['amount'] > 99 || $round_final > 99999) {
+                    if ($tmp['amount'] > 100 || $round_final > 100000) {
                         throw new LogicException("扣费项目{$tmp['cn']}填写有误");
                     }
                     $calculated_final = round($tmp['amount'] * $tmp['price'], 2);
