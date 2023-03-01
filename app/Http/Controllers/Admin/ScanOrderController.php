@@ -210,7 +210,6 @@ class ScanOrderController extends BaseController
             if ($order->canRunEvent('deduce_failed')) {
                 $order->runEvent('deduce_failed');
             }
-            $order->changedErrorOrder($e->getMessage());
             throw new LogicException($e->getMessage() . '，订单已进入未扣费状态。');
         }
         $this->sendWeChatTpl($order);

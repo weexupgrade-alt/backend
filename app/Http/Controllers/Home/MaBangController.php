@@ -14,6 +14,7 @@ use App\Services\ERP\MaBangService;
 use Illuminate\Http\Request;
 use App\Commodity;
 use App\OutboundOrder;
+use App\Exceptions\LogicException;
 
 class MaBangController extends BaseController
 {
@@ -21,6 +22,7 @@ class MaBangController extends BaseController
 
     public function __construct()
     {
+        throw new LogicException('该服务已停用');
         $this->mabangService = new MaBangService();
     }
 

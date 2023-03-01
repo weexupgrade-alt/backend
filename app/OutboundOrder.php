@@ -169,7 +169,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->fireConfirmedEvent();
                     $this->notifyShopify(); //notify shopify
                     $this->performWarehouseHandleItems();
-                    $this->translationOrderInfo();
                 },
             ],
             [
