@@ -85,7 +85,7 @@ class ChargeManager
     const CHARGE_NAME_BUSY_SEASON = '旺季附加费';
     const CHARGE_NAME_REFUSE_BACK = '拒收/召回费';
     const CHARGE_NAME_RETURN_BACK = '无法派送退回费';
-    const CHARGE_NAME_ADDRESS_CHARGE = '无法派送退回费';
+    const CHARGE_NAME_ADDRESS_CHARGE = '地址校验更改费';
     private $addtionPriceTable = null;
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
