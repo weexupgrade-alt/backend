@@ -53,7 +53,7 @@ class Message
     }
 
     //获取用户未读站内信数量
-    public function getUnreadMessageCount($userId, $namespace, $maxCount = null, $ignoreTime = false)
+    public function getUnreadMessageCount($userId, $namespace = null, $maxCount = null, $ignoreTime = false)
     {
         $params = [
             'user_id' => $userId,
