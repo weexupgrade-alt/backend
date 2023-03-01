@@ -107,9 +107,6 @@ trait TruckDeliveryOrderTrait
         }
         if ($order->requireOverweightFile()) {
             throw new LogicException('请提交超重文件');
-        } else {
-            // 送货单不超重清空extra_files
-            $order->extra_files = null;
         }
         if ($request->has('event')) {
             $event = $request->input('event');

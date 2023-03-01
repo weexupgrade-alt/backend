@@ -97,7 +97,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         'shipUnloadAt' => 'nullable|date|afterOrEqual:arrivedAt',
         'freeChargeUntil' => 'nullable|date|afterOrEqual:arrivedAt',
         'freePerDiemUntil' => 'nullable|integer|between:0,30',
-        'containerNumber' => 'nullable|regex:/[A-Za-z]{4}\d{7}/',
+        'containerNumber' => 'required|regex:/[A-Za-z]{4}\d{7}/',
         'punumber' => 'nullable|string|max:255',
         'pod' => 'nullable|string|max:255',
         'eir' => 'nullable|string|max:255',
@@ -390,6 +390,8 @@ class TruckDeliveryOrder extends Model implements Auditable
                 return true;
             }
         }
+        // 不超重清空 extra_files
+        $this->extra_files = null;
         return false;
     }
     public function checkDetails()
