@@ -44,7 +44,8 @@ class TruckQueryTest extends WorkflowTestCase
             'liveOrDrop' => 'live',
             'entryCount' => 1,
             'weight' => 2000,
-            'isDangerous' => false
+            'isDangerous' => false,
+            'predictedDeliveryStart' => Carbon::now('Asia/shanghai')->addDay(),
         ])->assertStatus(200);
         $order_id = $response->decodeResponseJson()['data']['orderId'];
         $order = TruckQueryOrder::find($order_id);
@@ -64,7 +65,7 @@ class TruckQueryTest extends WorkflowTestCase
             'queryId' => $order_id,
             'containerNumber' => 'TEST0000001',
             'email' => 'test@test.com',
-            'arrivedAt' =>Carbon::now()
+            'arrivedAt' =>Carbon::now('Asia/Shanghai'),
         ])->assertStatus(200);
         $order = TruckQueryOrder::find($order_id);
         // 询价单已使用
@@ -83,7 +84,7 @@ class TruckQueryTest extends WorkflowTestCase
         // 预约送货单
         $this->requestWithAdmin()->patchJson(route("admin.truck.deliveries.update", ['delivery'=> $delivery_id]), [
             'event' => 'appoint',
-            'appointed_at' => Carbon::now()
+            'appointed_at' => Carbon::now('Asia/Shanghai')->addDays(1)
         ])->assertStatus(200);
         $delivery = TruckDeliveryOrder::find($delivery_id);
         $this->assertEquals($delivery['state'], TruckDeliveryOrder::STATE_APPOINTED);
@@ -91,7 +92,7 @@ class TruckQueryTest extends WorkflowTestCase
         // 提柜
         $this->requestWithAdmin()->patchJson(route("admin.truck.deliveries.update", ['delivery'=> $delivery_id]), [
             'event' => 'load',
-            'loaded_at' => Carbon::now()
+            'loaded_at' => Carbon::now('Asia/Shanghai')->addDays(2)
         ])->assertStatus(200);
         $delivery = TruckDeliveryOrder::find($delivery_id);
         $this->assertEquals($delivery['state'], TruckDeliveryOrder::STATE_LOADED);
@@ -99,7 +100,7 @@ class TruckQueryTest extends WorkflowTestCase
         // 送达
         $this->requestWithAdmin()->patchJson(route("admin.truck.deliveries.update", ['delivery'=> $delivery_id]), [
             'event' => 'deliver',
-            'delivered_at' => Carbon::now(),
+            'delivered_at' => Carbon::now('Asia/Shanghai')->addDays(3),
             'pod' => 'uploaded-file-path',
         ])->assertStatus(200);
         $delivery = TruckDeliveryOrder::find($delivery_id);
@@ -112,12 +113,15 @@ class TruckQueryTest extends WorkflowTestCase
         $delivery = TruckDeliveryOrder::find($delivery_id);
         $this->assertEquals($delivery['state'], TruckDeliveryOrder::STATE_UNLOADED);
         $this->assertEquals($delivery->getPrice(), 540.0);
+        // unloaded_at 为系统自动赋值的时间
+        $delivery->unloaded_at = Carbon::now('Asia/Shanghai')->addDays(4);
+        $delivery->save();
 
         // 还柜
         $this->requestWithAdmin()->patchJson(route("admin.truck.deliveries.update", ['delivery'=> $delivery_id]), [
             'event' => 'return',
             'eir' => 'uploaded-file-path',
-            'returned_at' => Carbon::now(),
+            'returned_at' => Carbon::now('Asia/Shanghai')->addDays(5),
             'chargeTable' => [
                 [
                     'name' => 'TRUCK_PIER_PASS',

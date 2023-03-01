@@ -96,6 +96,7 @@ trait TruckDeliveryOrderTrait
         if ($request->input('dourl')) {
             $order->saveDourl($request->input('dourl'));
         }
+        $order->checkDetails();
         $vali = validator($order->toArray(), TruckDeliveryOrder::$rules);
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
@@ -117,7 +118,7 @@ trait TruckDeliveryOrderTrait
             }
             $order->runEvent($event);
         }
-        $order->checkDetails()->save();
+        $order->save();
     }
     protected function createOrder($validatedData)
     {

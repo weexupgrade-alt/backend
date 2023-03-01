@@ -433,6 +433,9 @@ class TruckDeliveryOrder extends Model implements Auditable
             if (false === $found) {
                 throw new LogicException("未找到费用项目: $key");
             }
+            if (!isset($item['final'])) {
+                throw new LogicException("传入的扣费项目:{$item['name']}不正确");
+            }
             if ($item['final'] > 0) {
                 $tmp = $all[$found];
                 if (in_array($key, $mutex)) {
@@ -480,10 +483,34 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function diffChanges($input = [])
     {
         $charge_names = "";
-        $origin = array_column($this->getOriginal('chargeTable') ?? [], 'cn');
-        $new = array_column($input, 'cn');
-        $added = array_diff($new, $origin);
-        $deleted = array_diff($origin, $new);
+        $origin = $this->getOriginal('chargeTable') ?? [];
+        $origin_names = array_column($origin, 'name');
+        $new_names = array_column($input, 'name');
+        $origin_hash = array_combine($origin_names, $origin);
+        $new_hash = array_combine($new_names, $input);
+
+        $added = [];
+        $deleted = [];
+
+        // 已有名目中变动的
+        foreach ($origin_hash as $origin_name => $origin_value) {
+            if (isset($new_hash[$origin_name])) {
+                $new_value = $new_hash[$origin_name];
+                if ($origin_value['final'] > $new_value['final']) {
+                    $deleted[] = $origin_value['cn'] . max($origin_value['amount'] - $new_value['amount'], 1) . $origin_value['unit'];
+                } elseif ($origin_value['final'] < $new_value['final']) {
+                    $added[] = $origin_value['cn'] . max($new_value['amount'] - $origin_value['amount'], 1) . $origin_value['unit'];
+                }
+            } else {
+                $deleted[] = $origin_value['cn'] . max($origin_value['amount'], 1) . $origin_value['unit'];
+            }
+        }
+        // 新增的名目
+        foreach ($new_hash as $name => $value) {
+            if (!isset($origin_hash[$name])) {
+                $added[] = $value['cn'] . max($value['amount'], 1) . $value['unit'];
+            }
+        }
         if (count($added)> 0) {
             $charge_names .= "新增" .join("、", $added). "，";
         }
