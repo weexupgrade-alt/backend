@@ -14,8 +14,8 @@ class AddTruckQueryOrderRemarkColumn extends Migration
     public function up()
     {
         Schema::table('truck_query_orders', function (Blueprint $table) {
-            $table->string('client_remark')->nullable()->comment('用户备注');
-            $table->string('host_remark')->nullable()->comment('HOST备注');
+            $table->mediumText('client_remark')->nullable()->comment('用户备注');
+            $table->mediumText('host_remark')->nullable()->comment('HOST备注');
         });
         Schema::table('truck_delivery_orders', function (Blueprint $table) {
             $table->string('freePerDiemUntil')->change();

@@ -14,7 +14,7 @@ class AddStandardRemarkToTruckQueryOrder extends Migration
     public function up()
     {
         Schema::table('truck_query_orders', function (Blueprint $table) {
-            $table->string('standard_remark')->nullable()->comment('其他柜型备注');
+            $table->mediumText('standard_remark')->nullable()->comment('其他柜型备注');
         });
     }
 
