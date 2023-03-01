@@ -107,6 +107,9 @@ trait TruckInboundOrderTrait
     protected function editOrder(TruckInboundOrder $order, Request $request)
     {
         foreach ($order->getFillable() as $key) {
+            if ($this->is_user && in_array($key, ['plan_shipping_time', 'actual_shipping_time'])) {
+                continue;
+            }
             if ($request->has($key)) {
                 $tmp = $request->input($key);
                 if (ends_with($key, '_time')) {
@@ -127,9 +130,17 @@ trait TruckInboundOrderTrait
             }
             DB::transaction(function () use ($order) {
                 if ($order->isDirty('container_number')) {
-                    if (TruckInboundOrder::where('container_number', $order->container_number)->count()) {
+                    if ($order->inbound_type !== TruckInboundOrder::TYPE_EXPRESS &&
+                        !preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)
+                    ) {
+                        throw new LogicException("填写的柜号不正确");
+                    }
+                    if (!empty($order->container_number) &&
+                        TruckInboundOrder::where('container_number', $order->container_number)->count() > 0
+                    ) {
                         throw new LogicException("填写的柜号/运单号在系统中重复");
                     }
+
                     TruckOutboundOrder::where('inbound_id', $order->id)->update(['container_number' => $order->container_number]);
                 }
                 if ($order->isDirty('warehouse_id')) {

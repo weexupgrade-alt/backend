@@ -95,8 +95,8 @@ class TruckOutboundOrder extends Model implements Auditable
         'inbound_id' => 'required|numeric|gt:0',
         'container_number' => 'required|string',
         'outbound_type' => 'required|string|in:express,truck,hold,other',
-        'shipping_mark' => 'nullable|alpha_dash|between:1,30',
-        'is_custom' => 'boolean',
+        'shipping_mark' => 'required|alpha_dash|between:1,30',
+        'is_custom' => 'required|boolean',
         'shipment_id' => 'nullable|alpha_num|max:12',
         'amazon_ref' => 'nullable|alpha_num|max:8',
         'warehouse_code' => 'nullable|string|max:4',
@@ -115,7 +115,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'pallet_size' => 'nullable|regex:/\d{1,3},\d{1,3},\d{1,3}/',
         'plan_fba_time' => 'nullable|date',
         'actual_fba_time' => 'nullable|date|after_or_equal:plan_fba_time',
-        'pallet_time' => 'nullable|date|before_or_equal:now',
+        'pallet_time' => 'nullable|date|after_or_equal:now',
         'ready_time' => 'nullable|date|after_or_equal:pallet_time',
         'shipping_time' => 'nullable|date|after_or_equal:ready_time',
         'pickup_time' => 'nullable|date|after_or_equal:shipping_time',
@@ -204,9 +204,6 @@ class TruckOutboundOrder extends Model implements Auditable
                         }
                     } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
                         $this->shipping_time = Carbon::now();
-                        if (empty($this->cargo_receipt)) {
-                            throw new LogicException("请上传货物收据");
-                        }
                     }
                     try {
                         // $this->getUser()->deduceBalance(
@@ -261,15 +258,15 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         $warehouse = Warehouse::find($this->warehouse_id);
         if (!$warehouse || $warehouse->has_truck_service === false) {
-            throw new LogicException("Selected warehouse is not available");
+            throw new LogicException("选定的仓库不可用或没有卡车服务");
         }
         if ($this->outbound_dest == self::DEST_ZIPTO) {
             // 校验至美通 大宗\小包 头程订单
             if (empty($this->zipto_ref)) {
-                throw new LogicException("{$this->outbound_sn}:zipto ref is required");
+                throw new LogicException("{$this->outbound_sn}:至美通头程单号缺失");
             }
             if (!preg_match("/^(BA|A)8\d{14}$/", $this->zipto_ref)) {
-                throw new LogicException("{$this->outbound_sn}:zipto ref is not valid");
+                throw new LogicException("{$this->outbound_sn}:至美通头程单号填写不正确");
             }
             $is_bulk = starts_with($this->zipto_ref, 'BA');
             $entry_order = null;
@@ -282,32 +279,32 @@ class TruckOutboundOrder extends Model implements Auditable
                 $entry_state = WarehouseEntry::STATE_ON_SHELVES;
             }
             if (empty($entry_order)) {
-                throw new LogicException("{$this->outbound_sn}:WarehouseEntry order not found");
+                throw new LogicException("{$this->outbound_sn}:至美通头程单未找到");
             }
             if ($entry_order->currentState() == $entry_state) {
-                throw new LogicException("{$this->outbound_sn}:Entry order state is already on shelves");
+                throw new LogicException("{$this->outbound_sn}:至美通头程单已上架");
             }
         } else {
             // 非至美通头程需包含地址
             if (!$this->address) {
-                throw new LogicException("{$this->outbound_sn}:address is required");
+                throw new LogicException("{$this->outbound_sn}:地址详情必填");
             }
             if (empty($this->address->phone) && empty($this->address->email)) {
-                throw new LogicException("{$this->outbound_sn}:either phone or email is required");
+                throw new LogicException("{$this->outbound_sn}:电话或邮件至少填写一个");
             }
             if ($this->outbound_dest == self::DEST_AMAZON) {
                 // 亚马逊关联检查
                 if (empty($this->warehouse_code)) {
-                    throw new LogicException("{$this->outbound_sn}:warehouse code is required");
+                    throw new LogicException("{$this->outbound_sn}:仓库编码必填");
                 }
                 if (empty($this->shipment_id)) {
-                    throw new LogicException("{$this->outbound_sn}:SHIPMENT ID code is required");
+                    throw new LogicException("{$this->outbound_sn}:SHIPMENT ID必填");
                 }
                 if (empty($this->amazon_ref)) {
-                    throw new LogicException("{$this->outbound_sn}: REF ID is required");
+                    throw new LogicException("{$this->outbound_sn}: REF ID 必填");
                 }
                 if (!preg_match("/^(FBA)[\w]{9}$/", $this->shipment_id)) {
-                    throw new LogicException("{$this->outbound_sn}:shipment_id is invalid");
+                    throw new LogicException("{$this->outbound_sn}:shipment_id格式不正确");
                 }
             }
         }
@@ -356,7 +353,7 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         $user = User::find($this->user_id);
         if (!$user) {
-            throw new LogicException("You don't have the required privilege to access this user");
+            throw new LogicException("您没有数据访问权限操作这个客户");
         }
         return $user;
     }
