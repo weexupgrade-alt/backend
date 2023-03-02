@@ -38,6 +38,8 @@ trait TruckInboundOrderTrait
             'container_number' => 'alpha_num|max:11',
             'warehouse_id' => 'numeric|gt:0',
             'shipping_mark' => 'alpha_num|max:30',
+            'orderDir' => 'string|in:asc,desc',
+            'orderBy' => 'string|in:state,created_at',
         ]);
         // 关联的 CLIENT_ID
         if (isset($this->user_id) || isset($valid['user_id'])) {
@@ -70,8 +72,8 @@ trait TruckInboundOrderTrait
                 $sub->where('shipping_mark', 'like', "%{$valid['shipping_mark']}%");
             });
         }
-        if ($request->has('orderBy')) {
-            $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        if (isset($valid['orderBy'])) {
+            $query->orderBy($valid['orderBy'], $valid['orderDir'] ?? 'desc');
         } else {
             $query->orderBy('created_at', 'desc');
         }
@@ -117,11 +119,16 @@ trait TruckInboundOrderTrait
             }
             if ($request->has($key)) {
                 $tmp = $request->input($key);
-                if (ends_with($key, '_time')) {
-                    $tmp = Carbon::parse($request->input($key));
+                if (!is_null($tmp)) {
+                    if (ends_with($key, '_time')) {
+                        $tmp = Carbon::parse($request->input($key))->timezone(config('app.timezone'));
+                    }
+                    $order->setAttribute($key, $tmp);
                 }
-                $order->setAttribute($key, $tmp);
             }
+        }
+        if ($request->has('tracking_number')) {
+            $order->container_number = $request->input('tracking_number');
         }
         $vali = validator($order->toArray(), TruckInboundOrder::$rules);
         if ($vali->fails()) {
@@ -135,7 +142,7 @@ trait TruckInboundOrderTrait
             }
             DB::transaction(function () use ($order) {
                 if ($order->isDirty('container_number')) {
-                    if ($order->inbound_type !== TruckInboundOrder::TYPE_EXPRESS &&
+                    if ($order->inbound_type === TruckInboundOrder::TYPE_FULL &&
                         !preg_match("/^[a-zA-Z]{4}\d{7}$/", $order->container_number)
                     ) {
                         throw new LogicException("填写的柜号不正确");

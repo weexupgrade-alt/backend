@@ -31,6 +31,8 @@ class TruckInboundOrder extends Model implements Auditable
 
     public const INBOUND_ORDER_PREFIX = 'TI';
 
+    protected $appends = ['tracking_number'];
+
     protected $fillable = [
         'inbound_type',
         'container_number',
@@ -79,7 +81,7 @@ class TruckInboundOrder extends Model implements Auditable
                         // 包含自己在内，如果重复应大于 1
                         throw new LogicException("填写的柜号/运单号在系统中重复");
                     }
-                    if ($this->inbound_type !== self::TYPE_EXPRESS &&
+                    if ($this->inbound_type === self::TYPE_FULL &&
                         !preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)
                     ) {
                         throw new LogicException("填写的柜号不正确");
@@ -125,7 +127,7 @@ class TruckInboundOrder extends Model implements Auditable
             if (!$warehouse || $warehouse->has_truck_service === false) {
                 throw new LogicException("选择的仓库不支持卡车业务");
             }
-            if ($model->inbound_type != self::TYPE_EXPRESS &&
+            if ($model->inbound_type === self::TYPE_FULL &&
              !preg_match("/^[a-zA-Z]{4}\d{7}$/", $model->container_number)) {
                 throw new LogicException("填写的柜号不正确");
             }
@@ -176,6 +178,11 @@ class TruckInboundOrder extends Model implements Auditable
     }
     public function outboundOrders()
     {
-        return $this->hasMany(TruckOutboundOrder::class, 'inbound_id');
+        return $this->hasMany(TruckOutboundOrder::class, 'inbound_id')->orderBy('outbound_sn');
+    }
+
+    public function getTrackingNumberAttribute()
+    {
+        return $this->container_number;
     }
 }

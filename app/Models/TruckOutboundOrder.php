@@ -93,7 +93,7 @@ class TruckOutboundOrder extends Model implements Auditable
     ];
     public static $rules = [
         'inbound_id' => 'required|numeric|gt:0',
-        'container_number' => 'required|string',
+        'container_number' => 'nullable|string',
         'outbound_type' => 'required|string|in:express,truck,hold,other',
         'shipping_mark' => 'required|alpha_dash|between:1,30',
         'is_custom' => 'required|boolean',

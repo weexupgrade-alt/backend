@@ -35,6 +35,8 @@ trait TruckOutboundOrderTrait
             'outbound_dest' => 'string|in:amazon,zipto,private',
             'shipping_mark' => 'alpha_num|max:30',
             'warehouse_id' => 'numeric|gt:0',
+            'orderDir' => 'string|in:asc,desc',
+            'orderBy' => 'string|in:state,created_at',
         ]);
         // 关联的 CLIENT_ID
         if (isset($this->user_id) || isset($valid['user_id'])) {
@@ -65,8 +67,8 @@ trait TruckOutboundOrderTrait
         if (isset($valid['warehouse_id'])) {
             $query->where('warehouse_id', $valid['warehouse_id']);
         }
-        if ($request->has('orderBy')) {
-            $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        if (isset($valid['orderBy'])) {
+            $query->orderBy($valid['orderBy'], $valid['orderDir'] ?? 'desc');
         } else {
             $query->orderBy('created_at', 'desc');
         }
@@ -106,13 +108,15 @@ trait TruckOutboundOrderTrait
         foreach ($order->getFillable() as $key) {
             if ($request->input($key)) {
                 $tmp = $request->input($key);
-                if (ends_with($key, '_time')) {
-                    $tmp = Carbon::parse($request->input($key));
+                if (!is_null($tmp)) {
+                    if (ends_with($key, '_time')) {
+                        $tmp = Carbon::parse($request->input($key))->timezone(config('app.timezone'));
+                    }
+                    if ($key == 'pallet_time' && Carbon::now()->isAfter($tmp)) {
+                        throw new LogicException("打托时间需要晚于当前时间");
+                    }
+                    $order->setAttribute($key, $tmp);
                 }
-                if ($key == 'pallet_time' && Carbon::now()->isBefore($tmp)) {
-                    throw new LogicException("打托时间需要晚于当前时间");
-                }
-                $order->setAttribute($key, $tmp);
             }
         }
         $vali = validator($order->toArray(), TruckOutboundOrder::$rules);
@@ -127,10 +131,10 @@ trait TruckOutboundOrderTrait
                 'state' => 'string|max:2',
                 'city' => 'string|max:30',
                 'street1' => 'string|max:255',
-                'street2' => 'string|max:255',
+                'street2' => 'nullable|string|max:255',
                 'postal_code' => 'alpha_num|between:5,10',
-                'phone' => 'regex:/.*/|max:15',
-                'email' => 'email',
+                'phone' => 'nullable|regex:/.*/|max:15',
+                'email' => 'nullable|email',
             ]);
             if ($vali->fails()) {
                 throw new LogicException($vali->errors()->first());
