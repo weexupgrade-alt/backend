@@ -42,6 +42,9 @@ class SyncProductsMabang extends Command
      */
     public function handle()
     {
+        $this->warn('该服务已停用');
+        return;
+
         $mabangService = new MaBangService();
         $mabangUsers = User::where('erp_name', User::ERP_MABANG)->whereNotNull('erp_access_token')->get();
 

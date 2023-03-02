@@ -48,6 +48,8 @@ class SyncOrdersMaBang extends Command
      */
     public function handle()
     {
+        $this->warn('该服务已停用');
+        return;
         Helper::WriteLog('mabang_get_order_info', 'MaBang Service...');
 
         $maxPage = 100;
