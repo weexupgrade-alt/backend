@@ -63,7 +63,7 @@ class TruckQueryOrderReader extends DefaultValueBinder implements ToCollection, 
             'containerStandard' => 'required|in:20GP,40GP,40HQ,45HQ,Other',
             'isDangerous' => 'required|in:是,否',
             'liveOrDrop' => 'required|in:live,drop,Live,Drop',
-            'weight' => 'required|numeric|between:0,32000',
+            'weight' => 'required|numeric|between:1000,30000',
             'entryCount' => 'nullable|integer|gt:0',
             'predictedDeliveryStart' => 'nullable|date|after_or_equal:now',
         ];
@@ -71,7 +71,7 @@ class TruckQueryOrderReader extends DefaultValueBinder implements ToCollection, 
     public function customValidationMessages(): array
     {
         return [
-            'weight.gt' => '重量必须是数字且大于0',
+            'weight.between' => '重量必须是数字且在1000-30000之间',
             'entryCount.gt' => '货柜数必须是整数且大于0',
             'predictedDeliveryStart' => '预计到港时间必须晚于当前时间',
         ];

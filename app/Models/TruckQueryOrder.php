@@ -74,8 +74,8 @@ class TruckQueryOrder extends Model implements Auditable
         'weight' => 'required|numeric|between:1000,30000',
         'entryCount' => 'integer|between:1,10000',
         'warehouseId' => 'nullable|numeric|gt:0',
-        'validBefore' => 'nullable|date|after:now',
-        'predictedDeliveryStart' => 'nullable|date|after_or_equal:now',
+        'validBefore' => 'nullable|date',
+        'predictedDeliveryStart' => 'nullable|date',
         'predictedDeliveryEnd' => 'nullable|date|after:predictedDeliveryStart',
     ];
 

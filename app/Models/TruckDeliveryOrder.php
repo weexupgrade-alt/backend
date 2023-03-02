@@ -161,9 +161,6 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from'=>self::STATE_LOADED,
                 'to' => self::STATE_DELIVERED,
                 'before' => function () {
-                    if (empty($this->pod)) {
-                        throw new LogicException("请上传POD");
-                    }
                     if (empty($this->delivered_at)) {
                         throw new LogicException("请输入送达时间");
                     }
@@ -184,9 +181,6 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from'=>self::STATE_UNLOADED,
                 'to' => self::STATE_RETURNED,
                 'before' => function () {
-                    if (empty($this->eir)) {
-                        throw new LogicException("请上传EIR");
-                    }
                     if (empty($this->returned_at)) {
                         throw new LogicException("请输入还柜时间");
                     }
@@ -382,16 +376,25 @@ class TruckDeliveryOrder extends Model implements Auditable
             return false;
         }
         $chargeTable = $this->chargeTable;
+        $is_over_weight = false;
         foreach ($chargeTable as $item) {
-            if ($item['name'] == 'TRUCK_TRI-AXLE' && empty($this->extra_files)) {
-                return true;
+            if ($item['name'] == 'TRUCK_TRI-AXLE') {
+                $is_over_weight = true;
+                break;
             }
-            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT') && empty($this->extra_files)) {
-                return true;
+            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT')) {
+                $is_over_weight =  true;
+                break;
             }
         }
-        // 不超重清空 extra_files
-        $this->extra_files = null;
+        if ($is_over_weight) {
+            if (empty($this->extra_files)) {
+                return true;
+            }
+        } else {
+            // 不超重清空 extra_files
+            $this->extra_files = null;
+        }
         return false;
     }
     public function checkDetails()
@@ -430,6 +433,12 @@ class TruckDeliveryOrder extends Model implements Auditable
             $key = $item['name'];
             if ($key == 'TRUCK_DRAYAGE') {
                 continue;
+            }
+            if (!$is_over_weight && $key == 'TRUCK_CHASSIS' && intval($item['amount']) < 1) {
+                throw new LogicException("车架费数量不能为0");
+            }
+            if ($is_over_weight && $key == 'TRUCK_TRI-AXLE' && intval($item['amount']) < 1) {
+                throw new LogicException("三轴车架费数量不能为0");
             }
             $found = array_search($key, $names);
             if (false === $found) {

@@ -101,6 +101,9 @@ trait TruckQueryOrderTrait
                     if ($key == 'predictedDeliveryStart' || $key == 'predictedDeliveryEnd') {
                         $tmp = Carbon::parse($request->input($key));
                     }
+                    if ($key == 'predictedDeliveryStart' && Carbon::now()->isBefore($tmp)) {
+                        throw new LogicException("预计到港时间需要晚于当前时间");
+                    }
                     $order->setAttribute($key, $tmp);
                 }
             }
