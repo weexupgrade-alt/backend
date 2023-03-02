@@ -116,7 +116,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'plan_fba_time' => 'nullable|date',
         'actual_fba_time' => 'nullable|date|after_or_equal:plan_fba_time',
         'pallet_time' => 'nullable|date',
-        'ready_time' => 'nullable|date|after_or_equal:pallet_time',
+        'ready_time' => 'nullable|date', // TODO: pallet_time 手动填写，read_time 系统填写当前时间，pallet_time 如果晚于当前时间会卡死流程
         'shipping_time' => 'nullable|date|after_or_equal:ready_time',
         'pickup_time' => 'nullable|date|after_or_equal:shipping_time',
     ];

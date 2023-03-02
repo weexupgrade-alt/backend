@@ -136,7 +136,7 @@ trait TruckInboundOrderTrait
             DB::transaction(function () use ($order) {
                 if ($order->isDirty('container_number')) {
                     if ($order->inbound_type !== TruckInboundOrder::TYPE_EXPRESS &&
-                        !preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)
+                        !preg_match("/^[a-zA-Z]{4}\d{7}$/", $order->container_number)
                     ) {
                         throw new LogicException("填写的柜号不正确");
                     }
