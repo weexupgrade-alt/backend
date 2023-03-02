@@ -104,7 +104,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         'appointed_at' => 'nullable|date|after:arrivedAt',
         'loaded_at' => 'nullable|date|after:arrivedAt',
         'delivered_at' => 'nullable|date|after:loaded_at',
-        'unloaded_at' => 'nullable|date|after:delivered_at',
+        'unloaded_at' => 'nullable|date', // TODO: delivered_at 手填，unloaded_at 系统填，如果 delivered_at 晚于当前时间，会导致流程卡住
         'returned_at' => 'nullable|date|after:unloaded_at',
     ];
 
@@ -196,6 +196,12 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from' => [self::STATE_RETURNED,self::STATE_UNCHARGED],
                 'to' => self::STATE_FINISHED,
                 'before' => function () {
+                    if (empty($this->pod)) {
+                        throw new LogicException("请上传POD");
+                    }
+                    if (empty($this->eir)) {
+                        throw new LogicException("请上传EIR");
+                    }
                     try {
                         $this->getUser()->deduceBalance(
                             0,
@@ -411,6 +417,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         // 始终将运费放在第一位,添加必收费用
         $conbined = array_combine(array_column($all, 'name'), $all);
         $truck_drayage = $conbined['TRUCK_DRAYAGE'];
+        $truck_drayage['amount'] = 1;
         $truck_drayage['final'] = $this->queryOrder->drayage;
         $table = [$truck_drayage];
         $charges = array_column($this->chargeTable, 'name');
@@ -434,12 +441,6 @@ class TruckDeliveryOrder extends Model implements Auditable
             if ($key == 'TRUCK_DRAYAGE') {
                 continue;
             }
-            if (!$is_over_weight && $key == 'TRUCK_CHASSIS' && intval($item['amount']) < 1) {
-                throw new LogicException("车架费数量不能为0");
-            }
-            if ($is_over_weight && $key == 'TRUCK_TRI-AXLE' && intval($item['amount']) < 1) {
-                throw new LogicException("三轴车架费数量不能为0");
-            }
             $found = array_search($key, $names);
             if (false === $found) {
                 throw new LogicException("未找到费用项目: $key");
@@ -447,8 +448,20 @@ class TruckDeliveryOrder extends Model implements Auditable
             if (!isset($item['final'])) {
                 throw new LogicException("传入的扣费项目:{$item['name']}不正确");
             }
+            $tmp = $all[$found];
+            if (!$is_over_weight && $key == 'TRUCK_CHASSIS') {
+                if (intval($item['amount']) < 1 || intval($item['final']) < 0) {
+                    $item['amount'] = 1;
+                    $item['final'] = $tmp['price'];
+                }
+            }
+            if ($is_over_weight && $key == 'TRUCK_TRI-AXLE') {
+                if (intval($item['amount']) < 1 || intval($item['final']) < 0) {
+                    $item['amount'] = 1;
+                    $item['final'] = $tmp['price'];
+                }
+            }
             if ($item['final'] > 0) {
-                $tmp = $all[$found];
                 if (in_array($key, $mutex)) {
                     throw new LogicException("扣费项目:{$tmp['cn']}与已有项目冲突");
                 }

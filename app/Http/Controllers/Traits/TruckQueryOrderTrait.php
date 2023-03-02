@@ -98,13 +98,15 @@ trait TruckQueryOrderTrait
             foreach ($order->getFillable() as $key) {
                 if ($request->has($key)) {
                     $tmp = $request->input($key);
-                    if ($key == 'predictedDeliveryStart' || $key == 'predictedDeliveryEnd') {
-                        $tmp = Carbon::parse($request->input($key));
+                    if (!is_null($tmp)) {
+                        if ($key == 'predictedDeliveryStart') {
+                            $tmp = Carbon::parse($request->input($key))->timezone(config('app.timezone'));
+                        }
+                        if ($key == 'predictedDeliveryStart' && Carbon::now()->isAfter($tmp)) {
+                            throw new LogicException("预计到港时间需要晚于当前时间");
+                        }
+                        $order->setAttribute($key, $tmp);
                     }
-                    if ($key == 'predictedDeliveryStart' && Carbon::now()->isBefore($tmp)) {
-                        throw new LogicException("预计到港时间需要晚于当前时间");
-                    }
-                    $order->setAttribute($key, $tmp);
                 }
             }
             $vali = validator($order->toArray(), TruckQueryOrder::$rules);

@@ -66,7 +66,7 @@ class QueryOrdersAdminController extends Controller
         }
         $order->adminId = $this->adminId;
         if ($request->has('validBefore')) {
-            $order->validBefore = Carbon::parse($request->input('validBefore'));
+            $order->validBefore = Carbon::parse($request->input('validBefore'))->endOfDay();
         }
         if ($request->has('drayage')) {
             $drayage = round($request->input('drayage'), 2);

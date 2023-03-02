@@ -24,7 +24,7 @@ trait TruckDeliveryOrderTrait
             'container_number' => 'alpha_num|max:11',
             'arrivedAtRange' => 'string|max:23',
             'arrived_at_range' => 'string|max:23',
-            'orderBy' => 'string|in:state,created_at',
+            'orderBy' => 'string|in:state,created_at,arrivedAt,shipUnloadAt,freeChargeUntil',
             'orderDir' => 'string|in:asc,desc'
         ]);
         // 送货单状态
@@ -81,13 +81,15 @@ trait TruckDeliveryOrderTrait
         foreach ($order->getFillable() as $key) {
             if ($request->has($key)) {
                 $tmp = $request->input($key);
-                if ($key == 'arrivedAt' || $key == 'shipUnloadAt' || $key == 'freeChargeUntil' || ends_with($key, '_at')) {
-                    $tmp = Carbon::parse($request->input($key));
-                }
-                if ($key == 'email') {
-                    $emailVali = validator(['emails' =>explode(',', $request->input('email'))], ['emails.*'=>'required|email']);
-                    if ($emailVali->fails()) {
-                        throw new LogicException('邮件地址不正确');
+                if (!is_null($tmp)) {
+                    if ($key == 'freeChargeUntil' || ends_with($key, '_at') || ends_with($key, 'At')) {
+                        $tmp = Carbon::parse($request->input($key))->timezone(config('app.timezone'));
+                    }
+                    if ($key == 'email') {
+                        $emailVali = validator(['emails' =>explode(',', $request->input('email'))], ['emails.*'=>'required|email']);
+                        if ($emailVali->fails()) {
+                            throw new LogicException('邮件地址不正确');
+                        }
                     }
                 }
                 $order->editable($key)->updateAndSaveHistory($key, $tmp);
