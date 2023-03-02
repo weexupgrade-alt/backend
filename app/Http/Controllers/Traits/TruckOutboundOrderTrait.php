@@ -65,7 +65,12 @@ trait TruckOutboundOrderTrait
         if (isset($valid['warehouse_id'])) {
             $query->where('warehouse_id', $valid['warehouse_id']);
         }
-        return $query->orderBy('created_at', 'DESC');
+        if ($request->has('orderBy')) {
+            $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+        return $query;
     }
     protected function createOrder(Request $request)
     {

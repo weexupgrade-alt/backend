@@ -70,8 +70,13 @@ trait TruckInboundOrderTrait
                 $sub->where('shipping_mark', 'like', "%{$valid['shipping_mark']}%");
             });
         }
+        if ($request->has('orderBy')) {
+            $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
         $query->with('outboundOrders');
-        return $query->orderBy('created_at', 'DESC');
+        return $query;
     }
     protected function createOrder(Request $request)
     {
