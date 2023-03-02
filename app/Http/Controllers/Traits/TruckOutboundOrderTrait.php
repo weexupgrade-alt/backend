@@ -109,6 +109,9 @@ trait TruckOutboundOrderTrait
                 if (ends_with($key, '_time')) {
                     $tmp = Carbon::parse($request->input($key));
                 }
+                if ($key == 'pallet_time' && Carbon::now()->isBefore($tmp)) {
+                    throw new LogicException("打托时间需要晚于当前时间");
+                }
                 $order->setAttribute($key, $tmp);
             }
         }

@@ -115,7 +115,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'pallet_size' => 'nullable|regex:/\d{1,3},\d{1,3},\d{1,3}/',
         'plan_fba_time' => 'nullable|date',
         'actual_fba_time' => 'nullable|date|after_or_equal:plan_fba_time',
-        'pallet_time' => 'nullable|date|after_or_equal:now',
+        'pallet_time' => 'nullable|date',
         'ready_time' => 'nullable|date|after_or_equal:pallet_time',
         'shipping_time' => 'nullable|date|after_or_equal:ready_time',
         'pickup_time' => 'nullable|date|after_or_equal:shipping_time',
