@@ -200,7 +200,7 @@ class TruckOutboundOrder extends Model implements Auditable
                     if ($this->outbound_type == self::TYPE_TRUCK) {
                         $this->pickup_time = Carbon::now();
                         if (empty($this->proof_of_delivery)) {
-                            throw new LogicException("请上传交货证明");
+                            throw new LogicException("请上传货物收据");
                         }
                     } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
                         $this->shipping_time = Carbon::now();
@@ -239,7 +239,7 @@ class TruckOutboundOrder extends Model implements Auditable
         parent::boot();
         static::creating(function ($model) {
             if (empty($model->inbound_id)) {
-                throw new LogicException("Inbound_id is required");
+                throw new LogicException("入单ID必填");
             }
             $model->outbound_sn = self::generateSN($model->user_id);
 
