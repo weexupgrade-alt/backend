@@ -125,10 +125,9 @@ class TruckInboundOrder extends Model implements Auditable
             if (!$warehouse || $warehouse->has_truck_service === false) {
                 throw new LogicException("选择的仓库不支持卡车业务");
             }
-            if ($model->inbound_type != self::TYPE_EXPRESS) {
-                if (!preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)) {
-                    throw new LogicException("填写的柜号不正确");
-                }
+            if ($model->inbound_type != self::TYPE_EXPRESS &&
+             !preg_match("/^[a-zA-Z]{4}\d{7}$/", $model->container_number)) {
+                throw new LogicException("填写的柜号不正确");
             }
             if (!empty($model->container_number) &&
                 self::where('container_number', $model->container_number)->count() > 0) {
