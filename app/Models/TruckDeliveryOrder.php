@@ -238,6 +238,12 @@ class TruckDeliveryOrder extends Model implements Auditable
             if (empty($query)) {
                 throw new LogicException("询价单未找到");
             }
+            if ($model->shipUnloadAt && $model->freeChargeUntil) {
+                $free_charge_until = Carbon::parse($model->freeChargeUntil);
+                if (Carbon::parse($model->shipUnloadAt)->isAfter($free_charge_until)) {
+                    throw new LogicException("卸船时间不能晚于免堆截止时间");
+                }
+            }
         });
     }
 

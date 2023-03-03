@@ -28,7 +28,88 @@ class TruckDeliveryOrderController extends ApiController
         }
         return $user->id;
     }
-
+    /**
+     *
+     * @apiGroup 卡车服务
+     * @apiName 送货单列表
+     * @api {get} /api/v1/truck-service/deliveries 送货单列表
+     *
+     * @apiVersion 1.0.0
+     *
+     * @apiHeader {string} Authorization Bearer Token
+     *
+     * @apiParam {string="draft","submitted","appointed","loaded","delivered","unloaded","returned","finished","uncharged"} [state] 送货单状态(草稿/已提交/已预约/已提柜/已送达/已卸柜/已还柜/已完成/未扣费)
+     * @apiParam {string{..16}} [delivery_sn] 送货单号
+     * @apiParam {string{..11}} [container_number] 柜号[字母数字]
+     * @apiParam {string{..23}} [arrived_at_range] 到港时间
+     * @apiParam {integer} [limit] 每页数量
+     * @apiParam {integer} [page] 页数
+     *
+     * @apiSuccessExample {json}
+     * {
+     *      "data": [
+     *          {
+     *              "id": 471914063253868544,
+     *              "deliverySN": "TD81137230302001",
+     *              "queryId": 471912881575825408,
+     *              "adminId": 440402688010752000,
+     *              "userId": 81137,
+     *              "email": "skyrem@qq.com",
+     *              "state": "finished",
+     *              "chargeTable": [
+     *                  {
+     *                      "name": "TRUCK_DRAYAGE",
+     *                      "cn": "运费",
+     *                      "price": 0,
+     *                      "amount": 1,
+     *                      "unit": "次",
+     *                      "final": "1200.00",
+     *                      "mutex": [],
+     *                      "note": ""
+     *                  },
+     *                  {
+     *                      "name": "TRUCK_CHASSIS",
+     *                      "cn": "车架费",
+     *                      "price": 40,
+     *                      "amount": 1,
+     *                      "unit": "天",
+     *                      "final": 40,
+     *                      "mutex": [
+     *                          "TRUCK_TRI-AXLE"
+     *                      ],
+     *                      "note": "最低收费2天"
+     *                  }
+     *              ],
+     *              "dourl": "delivery-files/2023/03/4cdb76a6-5619-494c-aa5c-de413b821a08",
+     *              "arrivedAt": "2023-03-02T16:00:00.000000Z",
+     *              "shipUnloadAt": null,
+     *              "freeChargeUntil": null,
+     *              "created_at": "2023-03-02T05:46:08.000000Z",
+     *              "updated_at": "2023-03-02T08:49:47.000000Z",
+     *              "containerNumber": "ABCD1234567",
+     *              "punumber": null,
+     *              "pod": "pod/2023/03/至美通批量导入询价单模板-bc0be32e.xlsx",
+     *              "eir": "eir/2023/03/至美通批量导入询价单模板-c1b90ecc.xlsx",
+     *              "freePerDiemUntil": null,
+     *              "appointed_at": "2023-03-02T17:00:00.000000Z",
+     *              "loaded_at": "2023-03-02T17:00:00.000000Z",
+     *              "delivered_at": "2023-03-02T18:00:00.000000Z",
+     *              "unloaded_at": "2023-03-02T07:09:16.000000Z",
+     *              "returned_at": "2023-03-02T20:00:00.000000Z",
+     *              "history_change": null,
+     *              "extra_files": null,
+     *              "emails": [
+     *                  "skyrem@qq.com"
+     *              ],
+     *              "subtotal": 1240,
+     *              "query_order": {
+     *                  "id": 471912881575825408,
+     *                  "querySN": "TQ81137230302001"
+     *              }
+     *          }
+     *      ]
+     *  }
+     */
     public function index(Request $request)
     {
         try {
@@ -40,7 +121,86 @@ class TruckDeliveryOrderController extends ApiController
             return response()->json(['message'=>$e->getMessage()], 400);
         }
     }
-
+    /**
+     *
+     * @apiGroup 卡车服务
+     * @apiName 创建送货单
+     * @api {post} /api/v1/truck-service/deliveries 创建送货单
+     *
+     * @apiVersion 1.0.0
+     *
+     * @apiHeader {string} Authorization Bearer Token
+     *
+     * @apiBody {integer} query_id 询价单ID
+     * @apiBody {string{..255}} email 邮件[多个邮件用英文","分隔]
+     * @apiBody {string{11}} container_numer 柜号[4位字母+7位数字]
+     * @apiBody {date} arrived_at 到港时间
+     * @apiBody {integer{0-30}} free_per_diem_until 免柜期时长
+     * @apiBody {date} ship_unload_at 卸船时间[需晚于到港时间]
+     * @apiBody {date} free_charge_until 免堆截止时间[需晚于卸船时间，如果没有卸船时间，需晚于到港时间]
+     * @apiBody {string} do_base64 BASE64格式的DO文件,不超过5M
+     *
+     * @apiSuccessExample {json}
+     * {
+     *     "id": 471914063253868544,
+     *     "deliverySN": "TD81137230302001",
+     *     "queryId": 471912881575825408,
+     *     "adminId": 440402688010752000,
+     *     "userId": 81137,
+     *     "email": "skyrem@qq.com",
+     *     "state": "finished",
+     *     "chargeTable": [
+     *         {
+     *             "name": "TRUCK_DRAYAGE",
+     *             "cn": "运费",
+     *             "price": 0,
+     *             "amount": 1,
+     *             "unit": "次",
+     *             "final": "1200.00",
+     *             "mutex": [],
+     *             "note": ""
+     *         },
+     *         {
+     *             "name": "TRUCK_CHASSIS",
+     *             "cn": "车架费",
+     *             "price": 40,
+     *             "amount": 1,
+     *             "unit": "天",
+     *             "final": 40,
+     *             "mutex": [
+     *                 "TRUCK_TRI-AXLE"
+     *             ],
+     *             "note": "最低收费2天"
+     *         }
+     *     ],
+     *     "dourl": "delivery-files/2023/03/4cdb76a6-5619-494c-aa5c-de413b821a08",
+     *     "arrivedAt": "2023-03-02T16:00:00.000000Z",
+     *     "shipUnloadAt": null,
+     *     "freeChargeUntil": null,
+     *     "created_at": "2023-03-02T05:46:08.000000Z",
+     *     "updated_at": "2023-03-02T08:49:47.000000Z",
+     *     "containerNumber": "ABCD1234567",
+     *     "punumber": null,
+     *     "pod": "pod/2023/03/至美通批量导入询价单模板-bc0be32e.xlsx",
+     *     "eir": "eir/2023/03/至美通批量导入询价单模板-c1b90ecc.xlsx",
+     *     "freePerDiemUntil": null,
+     *     "appointed_at": "2023-03-02T17:00:00.000000Z",
+     *     "loaded_at": "2023-03-02T17:00:00.000000Z",
+     *     "delivered_at": "2023-03-02T18:00:00.000000Z",
+     *     "unloaded_at": "2023-03-02T07:09:16.000000Z",
+     *     "returned_at": "2023-03-02T20:00:00.000000Z",
+     *     "history_change": null,
+     *     "extra_files": null,
+     *     "emails": [
+     *         "skyrem@qq.com"
+     *     ],
+     *     "subtotal": 1240,
+     *     "query_order": {
+     *         "id": 471912881575825408,
+     *         "querySN": "TQ81137230302001"
+     *     }
+     * }
+     */
     public function store(Request $request)
     {
         try {
@@ -49,6 +209,7 @@ class TruckDeliveryOrderController extends ApiController
                 'queryId' => $request->input('query_id'),
                 'email' => $request->input('email'),
                 'arrivedAt' => $request->input('arrived_at'),
+                'containerNumber' => $request->input('container_number'),
                 'freeChargeUntil' => $request->input('free_charge_until'),
                 'freePerDiemUntil' => $request->input('free_per_diem_until'),
                 'shipUnloadAt' => $request->input('ship_unload_at'),
