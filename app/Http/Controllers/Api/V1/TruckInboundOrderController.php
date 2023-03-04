@@ -31,14 +31,78 @@ class TruckInboundOrderController extends ApiController
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiBody {string="draft","submitted","processing","finished","uncharged"} [state] 入单状态(草稿/已提交/处理中/已完成/未扣费)
-     * @apiBody {string="express","partly","full"} [inbound_type] 来货方式(快递/散卡/整柜)
-     * @apiBody {string{..16}} [inbound_sn] 入单号
-     * @apiBody {string{..11}} [container_number] 柜号
-     * @apiBody {number} [warehouse_id] 仓库ID
-     * @apiBody {string{..30}} [shipping_mark] 外箱唛
-     * @apiBody {number} [limit] 每页数量
-     * @apiBody {number} [page] 页数
+     * @apiParam {string="draft","submitted","processing","finished","uncharged"} [state] 入单状态(草稿/已提交/处理中/已完成/未扣费)
+     * @apiParam {string="express","partly","full"} [inbound_type] 来货方式(快递/散卡/整柜)
+     * @apiParam {string{..16}} [inbound_sn] 入单号
+     * @apiParam {string{..11}} [container_number] 柜号
+     * @apiParam {integer} [warehouse_id] 仓库ID
+     * @apiParam {string{..30}} [shipping_mark] 外箱唛 [字母数字]
+     * @apiParam {integer} [limit] 每页数量
+     * @apiParam {integer} [page] 页数
+     *
+     * @apiSuccessExample {json} Success-Response:
+     * {
+     *      "data": [
+     *          {
+     *              "id": 471992578145914880,
+     *              "inbound_sn": "TI81137230302005",
+     *              "state": "finished",
+     *              "inbound_type": "full",
+     *              "container_number": "QWEQ3112451",
+     *              "container_standard": null,
+     *              "user_id": 81137,
+     *              "warehouse_id": 2,
+     *              "plan_shipping_time": "2023-03-02T16:00:00.000000Z",
+     *              "actual_shipping_time": "2023-03-02T17:00:00.000000Z",
+     *              "finish_time": null,
+     *              "created_at": "2023-03-02T10:58:07.000000Z",
+     *              "updated_at": "2023-03-02T11:02:39.000000Z",
+     *              "tracking_number": "QWEQ3112451",
+     *              "outbound_orders": [
+     *                  {
+     *                      "id": 471992578305298432,
+     *                      "outbound_sn": "TO81137230302006",
+     *                      "inbound_id": 471992578145914880,
+     *                      "state": "finished",
+     *                      "outbound_type": "truck",
+     *                      "outbound_dest": "amazon",
+     *                      "container_number": "QWEQ3112451",
+     *                      "shipping_mark": "SFSA1231",
+     *                      "shipment_id": "FBA123151112",
+     *                      "is_custom": false,
+     *                      "warehouse_code": "BHI1",
+     *                      "amazon_ref": "OID93AS2",
+     *                      "tracking_number": null,
+     *                      "zipto_ref": null,
+     *                      "count": 100,
+     *                      "volume": "10.00",
+     *                      "actual_weight": "100.00",
+     *                      "remark": null,
+     *                      "charge_details": null,
+     *                      "user_id": 81137,
+     *                      "warehouse_id": 2,
+     *                      "pallet_count": 10,
+     *                      "pallet_size": "48,40,12",
+     *                      "cargo_receipt": null,
+     *                      "proof_of_delivery": [
+     *                          "proof_of_delivery/2023/03/135F15344-25-e739a977.jpg"
+     *                      ],
+     *                      "plan_fba_time": "2023-03-03T03:00:00.000000Z",
+     *                      "actual_fba_time": "2023-03-03T04:00:00.000000Z",
+     *                      "pallet_time": "2023-03-03T02:00:00.000000Z",
+     *                      "ready_time": "2023-03-02T11:01:24.000000Z",
+     *                      "shipping_time": null,
+     *                      "pickup_time": "2023-03-02T11:02:39.000000Z",
+     *                      "created_at": "2023-03-02T10:58:07.000000Z",
+     *                      "updated_at": "2023-03-02T11:02:39.000000Z",
+     *                      "pallet_size_l": 48,
+     *                      "pallet_size_w": 40,
+     *                      "pallet_size_h": 12
+     *                  }
+     *              ]
+     *          }
+     *      ]
+     *  }
      */
     public function index(Request $request)
     {
@@ -61,6 +125,64 @@ class TruckInboundOrderController extends ApiController
      * @apiHeader {string} Authorization Bearer Token
      *
      * @apiParam {number} id 入单ID
+     *
+     * @apiSuccessExample {json} Success-Response:
+     * {
+     *      "id": 471992578145914880,
+     *      "inbound_sn": "TI81137230302005",
+     *      "state": "finished",
+     *      "inbound_type": "full",
+     *      "container_number": "QWEQ3112451",
+     *      "container_standard": null,
+     *      "user_id": 81137,
+     *      "warehouse_id": 2,
+     *      "plan_shipping_time": "2023-03-02T16:00:00.000000Z",
+     *      "actual_shipping_time": "2023-03-02T17:00:00.000000Z",
+     *      "finish_time": null,
+     *      "created_at": "2023-03-02T10:58:07.000000Z",
+     *      "updated_at": "2023-03-02T11:02:39.000000Z",
+     *      "tracking_number": "QWEQ3112451",
+     *      "outbound_orders": [
+     *          {
+     *              "id": 471992578233995264,
+     *              "outbound_sn": "TO81137230302005",
+     *              "inbound_id": 471992578145914880,
+     *              "state": "finished",
+     *              "outbound_type": "express",
+     *              "outbound_dest": "private",
+     *              "container_number": "QWEQ3112451",
+     *              "shipping_mark": "KLJDF92342SD",
+     *              "shipment_id": null,
+     *              "is_custom": false,
+     *              "warehouse_code": null,
+     *              "amazon_ref": null,
+     *              "tracking_number": "OISDF90234234",
+     *              "zipto_ref": null,
+     *              "count": 100,
+     *              "volume": "100.00",
+     *              "actual_weight": "100.00",
+     *              "remark": null,
+     *              "charge_details": null,
+     *              "user_id": 81137,
+     *              "warehouse_id": 2,
+     *              "pallet_count": null,
+     *              "pallet_size": null,
+     *              "cargo_receipt": null,
+     *              "proof_of_delivery": null,
+     *              "plan_fba_time": null,
+     *              "actual_fba_time": null,
+     *              "pallet_time": null,
+     *              "ready_time": "2023-03-02T10:59:32.000000Z",
+     *              "shipping_time": "2023-03-02T11:00:23.000000Z",
+     *              "pickup_time": null,
+     *              "created_at": "2023-03-02T10:58:07.000000Z",
+     *              "updated_at": "2023-03-02T11:00:23.000000Z",
+     *              "pallet_size_l": 48,
+     *              "pallet_size_w": 40,
+     *              "pallet_size_h": 0
+     *          }
+     *      ]
+     *  }
      */
     public function show($id)
     {
@@ -83,16 +205,15 @@ class TruckInboundOrderController extends ApiController
      * @apiHeader {string} Authorization Bearer Token
      *
      * @apiBody {string="express","partly","full"} inbound_type 来货方式(快递/散卡/整柜)
-     * @apiBody {string} container_number 柜号
+     * @apiBody {string} container_number 柜号 [4位字母+8位数字,来货方选快递/散卡可不填]
      * @apiBody {integer} warehouse_id 仓库ID
      * @apiBody {object[]} outbound_orders 出单
      * @apiBody {string="express","truck","hold"} outbound_orders.0.outbound_type 派送类型(快递/卡派/暂存)
-     * @apiBody {string{..30}} outbound_orders.0.shipping_mark 外箱唛
+     * @apiBody {string{..30}} outbound_orders.0.shipping_mark 外箱唛 [字母数字]
      * @apiBody {boolean} outbound_orders.0.is_custom 是否自提
-     * @apiBody {number} outbound_orders.0.warehouse_id 仓库ID
-     * @apiBody {number{1-10000}} outbound_orders.0.count 件数
-     * @apiBody {number{1-10000}} outbound_orders.0.volume 体积
-     * @apiBody {number{1-10000}} outbound_orders.0.actual_weigth 实重
+     * @apiBody {integer{1-10000}} outbound_orders.0.count 件数
+     * @apiBody {number{0.01-10000}} outbound_orders.0.volume 体积
+     * @apiBody {number{0.01-10000}} outbound_orders.0.actual_weigth 实重
      * @apiBody {string{2}} outbound_orders.0.country 收货国家
      * @apiBody {string{2}} outbound_orders.0.state 收货州
      * @apiBody {string{..30}} outbound_orders.0.city 收货城市
@@ -101,12 +222,31 @@ class TruckInboundOrderController extends ApiController
      * @apiBody {string{5..10}} outbound_orders.0.postal_code 邮编
      * @apiBody {string{..15}} outbound_orders.0.phone 电话(电话邮箱必须填一个)
      * @apiBody {string} [outbound_orders.0.email] 邮箱(电话邮箱必须填一个)
-     * @apiBody {string{..12}} [outbound_orders.0.shipment_id] AmazonFBA参考号
-     * @apiBody {string{..8}} [outbound_orders.0.amazon_ref] AmazonFBAPO号
-     * @apiBody {string{4}} [outbound_orders.0.warehouse_code] Amazon仓库编码
-     * @apiBody {string{..1024}} [outbound_orders.0.tracking_number] 快递单号
-     * @apiBody {string{16,17}} [outbound_orders.0.zipto_ref] 至美通头程号
+     * @apiBody {string{..12}} [outbound_orders.0.shipment_id] Amazon FBA 参考号 [FBA+9位字母数字]
+     * @apiBody {string{..8}} [outbound_orders.0.amazon_ref] Amazon FBA PO号 [字母数字]
+     * @apiBody {string{4}} [outbound_orders.0.warehouse_code] Amazon仓库编码 [字母数字]
+     * @apiBody {string{..1024}} [outbound_orders.0.tracking_number] 快递单号 [字母数字]
+     * @apiBody {string{16,17}} [outbound_orders.0.zipto_ref] 至美通头程号 [(BA/A)开头,15位数字]
      * @apiBody {string{..1024}} [outbound_orders.0.remark] 备注
+     *
+     * @apiSuccessExample {json} Success-Response:
+     * {
+     *  "data":{
+     *    "inbound_type":"express",
+     *    "container_number":"84",
+     *    "shipper_order":"in commodo quis",
+     *    "warehouse_id":1,
+     *    "user_id":80000,
+     *    "id":"466130083820736512",
+     *    "state":"draft",
+     *    "inbound_sn":"TI80000230214001",
+     *    "updated_at":"2023-02-14T06:42:40.000000Z",
+     *    "created_at":"2023-02-14T06:42:40.000000Z"
+     *  },
+     *  "meta":[],
+     *  "message":"操作成功",
+     *  "code":200
+     *  }
      */
     public function store(Request $request)
     {
