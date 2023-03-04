@@ -9,6 +9,8 @@ use App\ModelLog;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\BulkOutboundOrderLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseLogBuilder;
 
 class BulkOutboundOrderManager extends InventoryManager
 {
@@ -17,6 +19,7 @@ class BulkOutboundOrderManager extends InventoryManager
     // 库存变更业务: 大宗产品 出库订单
     public function __construct(BulkOutboundOrderDeliveryItem $deliveryItem)
     {
+        $this->loggerBuilder = new BulkOutboundOrderLogBuilder();
         $this->inventoryable = $deliveryItem;
         $this->inventoryChangeCount = $deliveryItem->count;
 
@@ -25,12 +28,13 @@ class BulkOutboundOrderManager extends InventoryManager
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->setItem($this->inventoryable);
+        $this->loggerBuilder->saveLog();
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
 
         $boxes = collect($this->inventoryable->delivery->boxes)->pluck('id')->all();
-
 
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
@@ -95,8 +99,19 @@ class BulkOutboundOrderManager extends InventoryManager
         }
 
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $res1 = $this->bulkWarehouseManager->outbound();
 
         return $res1;
     }
+
+    /**
+     * @return mixed
+     */
+    public function getOrder()
+    {
+        return $this->order;
+    }
+
+
 }

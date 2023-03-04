@@ -9,6 +9,8 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\InventoryLog;
 use App\ModelLog;
+use App\Services\Inventory\Logger\BulkReturnPlanDeleteBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 
@@ -154,6 +156,17 @@ class ReturnPlanEntryStoragesController extends BaseController
 
                     $container->logs()->save(ModelLog::build($params));
 
+                    $logger = new BulkWarehouseInventoryLogger();
+                    $logger->setBulkCommodity($commodity);
+                    $logger->setWarehouseId($warehouseId);
+                    $logger->setMeta($meta);
+                    $logger->setDeduceQuantity($item->mounted_count);
+                    $logger->setBeforeQuantity($beforeCount);
+                    $logger->setContainers($container->container_id);
+                    $logger->setContainerId($container->id);
+                    $builder = new BulkReturnPlanDeleteBuilder();
+                    $builder->setChangedLog($logger);
+                    $builder->saveLog();
                     $commodity->deduceWarehouseMountedCount($item->mounted_count, $warehouseId);
 
                     $item->delete();

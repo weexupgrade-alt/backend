@@ -138,6 +138,7 @@ class BulkOutboundOrdersController extends BaseController
                 ];
                 $orders->makeHidden($hiddenAttribute);
             }
+            /** @var BulkOutboundOrder $order */
             foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式

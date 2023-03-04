@@ -158,7 +158,6 @@ class WarehousesStorage extends Model implements Auditable
             'warehouse_id' => $this->warehouse_id,
             'source' => $changeMethod,
             'count' => $count,
-            'mounted_count' => $count,
             'commodity_id' => $this->commodity_id,
             'user_id' => $this->commodity->user_id
         ]);

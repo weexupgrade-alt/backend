@@ -6,6 +6,8 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -87,6 +89,11 @@ class BulkCommodity extends Commodity implements Auditable
     public function logs()
     {
         return $this->morphMany(ModelLog::class, 'logable');
+    }
+
+    public function warehouseLogs()
+    {
+        return $this->morphMany(BulkWarehouseInventoryLog::class, 'logable');
     }
 
     public function returnBoxItem()
@@ -426,6 +433,14 @@ class BulkCommodity extends Commodity implements Auditable
                     $log->container_id = $box->container_id;
                     $log->container = $container->container_id;
 
+                    $logger = new BulkWarehouseInventoryLogger();
+                    $logger->setBulkCommodity($commodity);
+                    $logger->setMeta($logMeta);
+                    $logger->setWarehouseId($warehouseId);
+                    $logger->setContainerId($box->container_id);
+                    $logger->setContainers($container->container_id);
+
+
                     // 满足扣减条件
                     if ($itemRemainCount >= 0) {
 
@@ -440,6 +455,15 @@ class BulkCommodity extends Commodity implements Auditable
                         $log->after_quantity  = $logMeta['after_count'];
 
                         $container->logs()->save($log);
+
+                        $logger->setDeduceQuantity($remainNeedCount);
+                        $logger->setBeforeQuantity($item->mounted_count);
+                        $logger->setMeta($logMeta);
+                        $logBuilder = new BulkCommodityDiscardLogBuilder();
+                        $logBuilder->setChangedLog($logger);
+                        $logBuilder->saveLog();
+
+
                         $item->mounted_count -= $remainNeedCount;
                         $item->save();
 
