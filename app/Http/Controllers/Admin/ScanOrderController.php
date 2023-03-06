@@ -109,9 +109,9 @@ class ScanOrderController extends BaseController
         
         if (!$actualLength || !$actualWidth || !$actualHeight) {
             //如果实际长宽高未填写，且渠道要求必填，抛出异常
-            if($order->has_volume_weight){
-                throw new LogicException('实际长宽高必须填写');
-            }
+            // if($order->has_volume_weight){
+                // throw new LogicException('实际长宽高必须填写');
+            // }
             //渠道无要求，且长宽高未填全，全部设置为null
             $actualLength = $actualWidth = $actualHeight = null;
         }else{
