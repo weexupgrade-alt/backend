@@ -13,6 +13,10 @@ use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
 class TruckOutboundOrderController extends ApiController
 {
     use TruckOutboundOrderTrait;
+    public function __construct()
+    {
+        $this->is_user = true;
+    }
 
     public function getUserId()
     {
@@ -25,6 +29,7 @@ class TruckOutboundOrderController extends ApiController
     /**
      * @apiGroup 卡车服务
      * @apiName 获取出单列表
+     * @apiDeprecated 暂不开放
      * @api {get} /api/v1/truck-service/outbound-orders 获取出单列表
      *
      * @apiVersion 1.0.0
@@ -170,6 +175,7 @@ class TruckOutboundOrderController extends ApiController
     /**
      * @apiGroup 卡车服务
      * @apiName 创建出单
+     * @apiDeprecated 暂不开放
      * @api {post} /api/v1/truck-service/outbound-orders 创建出单
      *
      * @apiVersion 1.0.0

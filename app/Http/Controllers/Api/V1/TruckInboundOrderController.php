@@ -13,7 +13,10 @@ use App\Http\Controllers\Traits\TruckInboundOrderTrait;
 class TruckInboundOrderController extends ApiController
 {
     use TruckInboundOrderTrait;
-
+    public function __construct()
+    {
+        $this->is_user = true;
+    }
     public function getUserId()
     {
         $user = Auth::user();
@@ -21,6 +24,27 @@ class TruckInboundOrderController extends ApiController
             throw new LogicException('尚未开通卡车服务');
         }
         return $user->id;
+    }
+    public function getPostOrder(Request $request)
+    {
+        $this->user_id = $this->getUserId();
+        $order = null;
+        $validated = $request->validate([
+            'order_id' => 'required_without:inbound_sn|numeric',
+            'inbound_sn' => 'required_without:order_id|regex:/TI8\d{13}/',
+        ]);
+        if (isset($validated['order_id'])) {
+            $order = TruckInboundOrder::find($validated['order_id']);
+        } elseif (isset($validated['inbound_sn'])) {
+            $order = TruckInboundOrder::where('inbound_sn', $validated['inbound_sn'])->first();
+        }
+        if (empty($order)) {
+            throw new LogicException("未找到该订单");
+        }
+        if ($order->user_id !== $this->user_id) {
+            throw new LogicException("您不能操作这个订单");
+        }
+        return $order;
     }
     /**
      * @apiGroup 卡车服务
@@ -205,7 +229,7 @@ class TruckInboundOrderController extends ApiController
      * @apiHeader {string} Authorization Bearer Token
      *
      * @apiBody {string="express","partly","full"} inbound_type 来货方式(快递/散卡/整柜)
-     * @apiBody {string} container_number 柜号 [4位字母+8位数字,来货方选快递/散卡可不填]
+     * @apiBody {string} container_number 柜号 [4位字母+7位数字,来货方选快递/散卡可不填]
      * @apiBody {integer} warehouse_id 仓库ID
      * @apiBody {object[]} outbound_orders 出单
      * @apiBody {string="express","truck","hold"} outbound_orders.0.outbound_type 派送类型(快递/卡派/暂存)
@@ -231,21 +255,16 @@ class TruckInboundOrderController extends ApiController
      *
      * @apiSuccessExample {json} Success-Response:
      * {
-     *  "data":{
-     *    "inbound_type":"express",
-     *    "container_number":"84",
-     *    "shipper_order":"in commodo quis",
-     *    "warehouse_id":1,
-     *    "user_id":80000,
-     *    "id":"466130083820736512",
-     *    "state":"draft",
-     *    "inbound_sn":"TI80000230214001",
-     *    "updated_at":"2023-02-14T06:42:40.000000Z",
-     *    "created_at":"2023-02-14T06:42:40.000000Z"
-     *  },
-     *  "meta":[],
-     *  "message":"操作成功",
-     *  "code":200
+     *      "inbound_type": "express",
+     *      "container_number": "LYRS224941912",
+     *      "warehouse_id": 1,
+     *      "user_id": 80000,
+     *      "id": "473512214150647808",
+     *      "state": "draft",
+     *      "inbound_sn": "TI80000230306001",
+     *      "updated_at": "2023-03-06T15:36:37.000000Z",
+     *      "created_at": "2023-03-06T15:36:37.000000Z",
+     *      "tracking_number": "LYRS224941912"
      *  }
      */
     public function store(Request $request)
@@ -254,6 +273,124 @@ class TruckInboundOrderController extends ApiController
             $this->user_id = $this->getUserId();
             $order = $this->createOrder($request);
             return response()->json($order);
+        } catch (LogicException $e) {
+            return response()->json(['message'=>$e->getMessage()], 400);
+        }
+    }
+    /**
+     * @apiGroup 卡车服务
+     * @apiName 提交入单
+     * @api {post} /api/v1/truck-service/inbound-orders/submit 提交入单
+     *
+     * @apiVersion 1.0.0
+     *
+     * @apiHeader {string} Authorization Bearer Token
+     *
+     * @apiBody {integer} order_id 入单ID[入单ID，入单号二选一]
+     * @apiBody {string} [inbound_sn] 入单号[入单ID，入单号二选一]
+     *
+     * @apiSuccessExample {json} Success-Response:
+     * {
+     *      "id": 473517498759778304,
+     *      "inbound_sn": "TI80000230306009",
+     *      "state": "submitted",
+     *      "inbound_type": "full",
+     *      "container_number": "LYLF2678652",
+     *      "user_id": 80000,
+     *      "warehouse_id": 1,
+     *      "plan_shipping_time": null,
+     *      "actual_shipping_time": null,
+     *      "finish_time": null,
+     *      "created_at": "2023-03-06T15:57:37.000000Z",
+     *      "updated_at": "2023-03-06T15:57:48.000000Z",
+     *      "tracking_number": "LYLF2678652",
+     *      "outbound_orders": [
+     *          {
+     *              "id": 473517499326009344,
+     *              "outbound_sn": "TO80000230306006",
+     *              "inbound_id": 473517498759778304,
+     *              "state": "waiting",
+     *              "outbound_type": "truck",
+     *              "outbound_dest": "amazon",
+     *              "container_number": "LYLF2678652",
+     *              "shipping_mark": "860B53TLGL8W",
+     *              "shipment_id": "FBA0SO7VIU46",
+     *              "is_custom": false,
+     *              "warehouse_code": "75P7",
+     *              "amazon_ref": "27W1Z615",
+     *              "tracking_number": null,
+     *              "zipto_ref": null,
+     *              "count": 68,
+     *              "volume": "5890.00",
+     *              "actual_weight": "7218.00",
+     *              "remark": null,
+     *              "charge_details": null,
+     *              "user_id": 80000,
+     *              "warehouse_id": 1,
+     *              "pallet_count": null,
+     *              "pallet_size": null,
+     *              "cargo_receipt": null,
+     *              "proof_of_delivery": null,
+     *              "plan_fba_time": null,
+     *              "actual_fba_time": null,
+     *              "pallet_time": null,
+     *              "ready_time": null,
+     *              "shipping_time": null,
+     *              "pickup_time": null,
+     *              "created_at": "2023-03-06T15:57:37.000000Z",
+     *              "updated_at": "2023-03-06T15:57:48.000000Z",
+     *              "pallet_size_l": 48,
+     *              "pallet_size_w": 40,
+     *              "pallet_size_h": 0,
+     *              "address": {
+     *                  "country": "US",
+     *                  "state": "TG",
+     *                  "city": "city",
+     *                  "street1": "fugiat nulla ad adipisicing",
+     *                  "postal_code": "6217336974",
+     *                  "phone": "18174563684",
+     *                  "email": "e.xjijvkdi@qq.com"
+     *              }
+     *          }
+     *      ]
+     *  }
+     */
+    public function submit(Request $request)
+    {
+        try {
+            $order = $this->getPostOrder($request);
+            if ($order->currentState() !== TruckInboundOrder::STATE_DRAFT) {
+                throw new LogicException("该入单已经提交过");
+            }
+            $order->runEvent('submit');
+            return response()->json($order);
+        } catch (LogicException $e) {
+            return response()->json(['message'=>$e->getMessage()], 400);
+        }
+    }
+    /**
+     * @apiGroup 卡车服务
+     * @apiName 作废入单
+     * @api {post} /api/v1/truck-service/inbound-orders/delete 作废入单
+     *
+     * @apiVersion 1.0.0
+     *
+     * @apiHeader {string} Authorization Bearer Token
+     *
+     * @apiBody {integer} order_id 入单ID[入单ID，入单号二选一]
+     * @apiBody {string} [inbound_sn] 入单号[入单ID，入单号二选一]
+     *
+     * @apiSuccessExample {json} Success-Response:
+     * {
+     *      "message": "操作成功"
+     *  }
+     */
+    public function delete(Request $request)
+    {
+        try {
+            $order = $this->getPostOrder($request);
+            $this->deleteOrder($order);
+            return response()->json(['message' => '操作成功']);
         } catch (LogicException $e) {
             return response()->json(['message'=>$e->getMessage()], 400);
         }
