@@ -45,7 +45,7 @@ class TruckDeliveryOrderController extends ApiController
      * @apiParam {integer} [limit] 每页数量
      * @apiParam {integer} [page] 页数
      *
-     * @apiSuccessExample {json}
+     * @apiSuccessExample {json} Success-Response:
      * {
      *      "data": [
      *          {
@@ -140,7 +140,7 @@ class TruckDeliveryOrderController extends ApiController
      * @apiBody {date} free_charge_until 免堆截止时间[需晚于卸船时间，如果没有卸船时间，需晚于到港时间]
      * @apiBody {string} do_base64 BASE64格式的DO文件,不超过5M
      *
-     * @apiSuccessExample {json}
+     * @apiSuccessExample {json} Success-Response:
      * {
      *     "id": 471914063253868544,
      *     "deliverySN": "TD81137230302001",

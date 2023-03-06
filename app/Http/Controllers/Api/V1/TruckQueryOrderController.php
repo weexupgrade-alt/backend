@@ -102,7 +102,7 @@ class TruckQueryOrderController extends ApiController
      * @apiBody {string{2}} country 收货国家
      * @apiBody {string{2}} state 收货州
      * @apiBody {string{..30}} city 收货城市
-     * @apiBody {number} zipcode 收货邮编
+     * @apiBody {string{5-10}} zipcode 收货邮编
      * @apiBody {string{..255}} address 收货地址
      * @apiBody {string="20GP","40GP","40HQ","45HQ","Other"} container_standard 柜型
      * @apiBody {boolean} is_dangerous 是否危险品
@@ -112,7 +112,7 @@ class TruckQueryOrderController extends ApiController
      * @apiBody {string{..1024}} [standard_remark] 柜型备注[柜型选Other必填]
      * @apiBody {date} [predicted_delivery_start] 预计到港时间
      *
-     * @apiSuccessExample {json}
+     * @apiSuccessExample {json} Success-Response:
      * {
      *      "dock": "Los Angeles/Long Beach",
      *      "country": "US",
@@ -181,7 +181,7 @@ class TruckQueryOrderController extends ApiController
      * @apiBody {integer} order_id 询价单ID,询价单号二选一
      * @apiBody {string} [query_sn] 询价单号,询价单ID二选一
      *
-     * @apiSuccessExample {json}
+     * @apiSuccessExample {json} Success-Response:
      * {
      * {
      *      "id": 472755691929604096,
@@ -218,21 +218,20 @@ class TruckQueryOrderController extends ApiController
         try {
             $this->userId = $this->getUserId();
             $order = null;
-            $id = $request->input('order_id');
-            $sn = $request->input('query_sn');
-            if ($id) {
-                if (!is_numeric($id)) {
-                    throw new LogicException("Order ID must be numeric");
-                }
-                $order = TruckQueryOrder::find($id);
-            } elseif ($sn) {
-                $order = TruckQueryOrder::where('querySN', $sn)->first();
+            $valid = $request->validate([
+                'order_id' => 'required_without:query_sn|numeric',
+                'query_sn' => 'required_without:order_id|regex:/TQ8\d{13}/',
+            ]);
+            if (isset($valid['order_id'])) {
+                $order = TruckQueryOrder::find($valid['order_id']);
+            } elseif (isset($valid['query_sn'])) {
+                $order = TruckQueryOrder::where('querySN', $valid['query_sn'])->first();
             }
             if (empty($order)) {
-                throw new LogicException("Can't find query order");
+                throw new LogicException("没有找到这个订单");
             }
             if ($order->status != TruckQueryOrder::STATE_DRAFT) {
-                throw new LogicException("Query order already submitted");
+                throw new LogicException("询价单已经提交过");
             }
             $order->runEvent('query');
             return response()->json($order);

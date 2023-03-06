@@ -63,7 +63,7 @@ class TruckQueryOrder extends Model implements Auditable
         'country' => 'required|string|max:2',
         'city' => 'required|string|max:30',
         'state' => 'required|string|max:2',
-        'zipcode' => 'required|numeric|gt:0',
+        'zipcode' => 'required|alpha_num|between:5,10',
         'address' => 'required|string|max:255',
         'containerStandard' => 'required|in:20GP,40GP,40HQ,45HQ,Other',
         'standard_remark' => 'nullable|required_if:containerStandard,Other|string|max:1024',
