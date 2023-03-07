@@ -325,6 +325,9 @@ class TruckOutboundOrder extends Model implements Auditable
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
         }
+        if (empty($data['phone']) && empty($data['email'])) {
+            throw new LogicException("电话和邮件地址必须填写一个");
+        }
         $address = new OrderAddress([
             'country' => $data['country'],
             'state' => $data['state'],

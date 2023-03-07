@@ -144,11 +144,11 @@ class TruckInboundOrderController extends ApiController
      * @apiName 获取入单详情
      * @api {get} /api/v1/truck-service/inbound-orders/:id 获取入单详情
      *
-     * @apiVersion 1.0.0
+     * @apiVersion 1.0.1
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiParam {number} id 入单ID
+     * @apiParam {string} id 入单ID
      *
      * @apiSuccessExample {json} Success-Response:
      * {
@@ -237,7 +237,7 @@ class TruckInboundOrderController extends ApiController
      * @apiBody {boolean} outbound_orders.0.is_custom 是否自提
      * @apiBody {integer{1-10000}} outbound_orders.0.count 件数
      * @apiBody {number{0.01-10000}} outbound_orders.0.volume 体积
-     * @apiBody {number{0.01-10000}} outbound_orders.0.actual_weigth 实重
+     * @apiBody {number{0.01-10000}} outbound_orders.0.actual_weight 实重
      * @apiBody {string{2}} outbound_orders.0.country 收货国家
      * @apiBody {string{2}} outbound_orders.0.state 收货州
      * @apiBody {string{..30}} outbound_orders.0.city 收货城市
@@ -282,11 +282,11 @@ class TruckInboundOrderController extends ApiController
      * @apiName 提交入单
      * @api {post} /api/v1/truck-service/inbound-orders/submit 提交入单
      *
-     * @apiVersion 1.0.0
+     * @apiVersion 1.0.1
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiBody {integer} order_id 入单ID[入单ID，入单号二选一]
+     * @apiBody {string} order_id 入单ID[入单ID，入单号二选一]
      * @apiBody {string} [inbound_sn] 入单号[入单ID，入单号二选一]
      *
      * @apiSuccessExample {json} Success-Response:
@@ -373,11 +373,11 @@ class TruckInboundOrderController extends ApiController
      * @apiName 作废入单
      * @api {post} /api/v1/truck-service/inbound-orders/delete 作废入单
      *
-     * @apiVersion 1.0.0
+     * @apiVersion 1.0.1
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiBody {integer} order_id 入单ID[入单ID，入单号二选一]
+     * @apiBody {string} order_id 入单ID[入单ID，入单号二选一]
      * @apiBody {string} [inbound_sn] 入单号[入单ID，入单号二选一]
      *
      * @apiSuccessExample {json} Success-Response:

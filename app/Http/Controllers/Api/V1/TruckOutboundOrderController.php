@@ -39,7 +39,7 @@ class TruckOutboundOrderController extends ApiController
      * @apiParam {string="draft","waiting","sorted","request_pause","paused","waiting_for_ship","finished","uncharged"} [state] 出单状态(草稿/已提交/处理中/已完成/未扣费)
      * @apiParam {string="express","truck","hold"} [outbound_type] 派送方式(快递/卡派/暂存)
      * @apiParam {string="amazon","zipto","private"} [outbound_dest] 目的地(亚马逊/至美通/私人地址)
-     * @apiParam {string{..11}} [container_number] 柜号
+     * @apiParam {string{..11}} [container_number] 柜号 [4位字母+7位数字]
      * @apiParam {string{..30}} [shipping_mark] 外箱唛 [字母数字]
      * @apiParam {integer} [warehouse_id] 仓库ID
      * @apiParam {integer} [limit] 每页数量
@@ -109,7 +109,7 @@ class TruckOutboundOrderController extends ApiController
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiParam {number} id 出单ID
+     * @apiParam {string} id 出单ID
      *
      * @apiSuccessExample {json} Success-Response:
      * {
@@ -182,14 +182,14 @@ class TruckOutboundOrderController extends ApiController
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiBody {number} inbound_id 出单
+     * @apiBody {string} inbound_id 出单ID
      * @apiBody {string="express","truck","hold"} outbound_type 派送类型(快递/卡派/暂存)
      * @apiBody {string{..30}} shipping_mark 外箱唛 [字母数字]
      * @apiBody {boolean} is_custom 是否自提
      * @apiBody {integer} warehouse_id 仓库ID
      * @apiBody {integer{1-10000}} count 件数
      * @apiBody {number{0.01-10000}} volume 体积
-     * @apiBody {number{0.01-10000}} actual_weigth 实重
+     * @apiBody {number{0.01-10000}} actual_weight 实重
      * @apiBody {string{2}} country 收货国家
      * @apiBody {string{2}} state 收货州
      * @apiBody {string{..30}} city 收货城市
