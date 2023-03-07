@@ -153,6 +153,7 @@ class TruckQueryOrderController extends ApiController
                 'weight' => $request->input('weight'),
                 'entryCount' => $request->input('entry_count', 0),
                 'warehouseId' => $request->input('warehouse_id'),
+                'standard_remark' => $request->input('standard_remark'),
                 'predictedDeliveryStart' => $request->input('predicted_delivery_start'),
                 'predictedDeliveryEnd' => $request->input('predicted_delivery_end'),
             ];
