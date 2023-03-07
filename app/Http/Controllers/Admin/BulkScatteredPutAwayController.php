@@ -186,7 +186,13 @@ class BulkScatteredPutAwayController extends BaseController
 
                 //如果都已经走完了，尝试释放 box
                 if ($box_items->sum('mounted_count') == 0) {
-                    $box_items->first()->box->tryRelease();
+
+                    $box_items->each(function ($item) {
+                        // 因为 box 和 item 为一对多的关系，也许 box 已经被之前的 item 释放了，所以这里判断下，避免出现 box 为 null的情况
+                        if ($item->box){
+                            $item->box->tryRelease();
+                        }
+                    });
 
                     //如果 container 里 box 都空了，释放 container
                     if ($container->storageBoxes()->count() == 0) {
