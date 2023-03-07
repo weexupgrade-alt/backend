@@ -110,7 +110,7 @@ class TruckQueryOrderController extends ApiController
      * @apiBody {number{1000-30000}} weight 重量
      * @apiBody {integer{1-10000}} [entry_count] 货柜数
      * @apiBody {string{..1024}} [standard_remark] 柜型备注[柜型选Other必填]
-     * @apiBody {date} [predicted_delivery_start] 预计到港时间
+     * @apiBody {date} [predicted_delivery_start] 预计到港时间[需晚于当前时间]
      *
      * @apiSuccessExample {json} Success-Response:
      * {

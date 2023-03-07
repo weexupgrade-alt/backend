@@ -214,7 +214,7 @@ class TruckQueryOrder extends Model implements Auditable
             $this->entryCount = 1;
         }
         if (empty($this->predictedDeliveryStart)) {
-            $this->predictedDeliveryStart = Carbon::now();
+            $this->predictedDeliveryStart = Carbon::now()->addDay(); // 默认填当前时间会导致后面提交时报不能晚于当前时间校验，所以提交时+24小时
         }
         if (empty($this->predictedDeliveryEnd)) {
             $this->predictedDeliveryEnd = Carbon::parse($this->predictedDeliveryStart)->addWeeks(4);

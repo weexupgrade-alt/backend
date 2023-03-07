@@ -424,7 +424,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         $conbined = array_combine(array_column($all, 'name'), $all);
         $truck_drayage = $conbined['TRUCK_DRAYAGE'];
         $truck_drayage['amount'] = 1;
-        $truck_drayage['final'] = $this->queryOrder->drayage;
+        $truck_drayage['final'] = round($this->queryOrder->drayage, 2);
         $table = [$truck_drayage];
         $charges = array_column($this->chargeTable, 'name');
         $is_over_weight = $this->queryOrder->isOverWeight();

@@ -131,7 +131,7 @@ class TruckDeliveryOrderController extends ApiController
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiBody {integer} query_id 询价单ID
+     * @apiBody {string} query_id 询价单ID
      * @apiBody {string{..255}} email 邮件[多个邮件用英文","分隔]
      * @apiBody {string{11}} container_numer 柜号[4位字母+7位数字]
      * @apiBody {date} arrived_at 到港时间
