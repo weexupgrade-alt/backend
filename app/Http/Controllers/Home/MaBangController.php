@@ -22,12 +22,12 @@ class MaBangController extends BaseController
 
     public function __construct()
     {
-        throw new LogicException('该服务已停用');
         $this->mabangService = new MaBangService();
     }
 
     public function mabangAuthorize(Request $request)
     {
+        throw new LogicException('该服务已停用');
         $accountId = $request->get('erp_account_id');
 
         if (!$accountId) {
@@ -52,6 +52,7 @@ class MaBangController extends BaseController
      */
     public function getProductionInfo()
     {
+        throw new LogicException('该服务已停用');
         $user = \Auth::user();
         $res = $this->mabangService->getProductInfo($user, 1);
         return $this->response($res);
@@ -59,6 +60,7 @@ class MaBangController extends BaseController
 
     public function sendHwcProduct(Request $request)
     {
+        throw new LogicException('该服务已停用');
         $user = \Auth::user();
         $commodites = Commodity::where('user_id', $user->id)->get();
         $this->mabangService->sendHwcProduct($user, $commodites);
@@ -72,6 +74,7 @@ class MaBangController extends BaseController
      */
     public function translationOrderInfo(Request $request)
     {
+        throw new LogicException('该服务已停用');
         $user = \Auth::user();
         $orders = OutboundOrder::where('user_id', $user->id)->where('state', OutboundOrder::STATE_FINISHED)->get();
         $items = [];
