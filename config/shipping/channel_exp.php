@@ -108,11 +108,12 @@ return [
                 '609.6-1016' => 350,
             ],
         ], // 服务费
-        'remote_extra_table' => '??_zone',
-        'remote_extra_price' => [
-            'zonea' => 0.17,// 0.17每磅，最低50
-            'zoneb' => 0.25, // 0.25每磅，最低75
-        ],
+        // 'remote_extra_table' => '??_zone',
+        // 'remote_extra_price' => [
+        //     'zonea' => 0.17,// 0.17每磅，最低50
+        //     'zoneb' => 0.25, // 0.25每磅，最低75
+        // ],
+        // 发件省或收件省是CA，满足一个或两个，都额外收$15
     ],
     'ZIPTO_USPS' => [
         'name' => 'ZIPTO USPS',
