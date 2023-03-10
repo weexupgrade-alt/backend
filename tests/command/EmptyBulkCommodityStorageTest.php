@@ -42,7 +42,7 @@ class EmptyBulkCommodityStorageTest extends TestCase
             'mounted_count' => 0,
         ]);
 
-        $this->artisan('empty:bulk-commodity-storage --warehouseid=' . $warehouse->id . ' --save=2 ');
+        $this->artisan('manuals:empty:bulk-commodity-storage --warehouseid=' . $warehouse->id . ' --save=2 ');
         $this->assertNull($bulkStorageHistory->released_at);
         $bulkStorageHistory->refresh();
         $this->assertNotNull($bulkStorageHistory->released_at);

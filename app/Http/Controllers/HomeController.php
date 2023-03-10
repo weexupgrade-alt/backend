@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Helper;
 use App\Http\Controllers\Home\BaseController;
 use App\User;
 use App\UserBill;
 use App\Warehouse;
 use Illuminate\Support\Facades\Auth;
-use App\Console\Commands\CalculateUserUncharged;
 
 class HomeController extends BaseController
 {

@@ -3,14 +3,9 @@
 namespace App\Console\Commands\Manuals\MountedCount;
 
 use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Helper;
-use App\Services\ExcelWriter\ScanStorageCountDiffWriter;
 use App\Warehouse;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Redis;
 
 class AdjustTotalMountedCount extends Command
 {
@@ -20,7 +15,7 @@ class AdjustTotalMountedCount extends Command
      *
      * @var string
      */
-    protected $signature = 'mountedCount:AdjustTotalMountedCount  {--save=0}';
+    protected $signature = 'manuals:mounted-count:adjust-total-mounted-count  {--save=0}';
 
     /**
      * The console command description.
