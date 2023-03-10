@@ -14,8 +14,10 @@ use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
+use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\UserBill;
 use Auth;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -110,6 +112,8 @@ class CommoditiesController extends BaseController
         $queryCommodityName = $request->input('queryCommodityName');
         $queryType = $request->input('queryType', '');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $exportExcel = $request->input('exportExcel', false);
+        $queryDateRange = $request->input('queryDateRange');
 
         $user = Auth::user();
         $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
@@ -125,6 +129,22 @@ class CommoditiesController extends BaseController
             } else {
                 $query->where('change_method', $queryType);
             }
+        }
+
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
+                throw new LogicException('查询时间范围不能超过三个月');
+            }
+            $query->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($exportExcel) {
+            $query->select(BulkCommodityStorageRecordsWriter::selectFields());
+            $records = $query->get();
+            return (new BulkCommodityStorageRecordsWriter($records, \Auth::user()->id .'-'.$warehouseId.'-'.$queryDateRange.'-大宗商品出入库记录.csv'))->download();
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
