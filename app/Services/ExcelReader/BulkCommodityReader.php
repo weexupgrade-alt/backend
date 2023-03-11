@@ -26,6 +26,7 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
         HeadingRowFormatter::extend('custom', function ($value) {
             $map = [
                 'SKU' => 'SKU',
+                '分类(必选)' => 'categoryName',
                 '条码' => 'barCode',
                 '申报中文名称' => 'declareChineseName',
                 '申报英文名称' => 'declareEnglishName',
@@ -57,6 +58,18 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
 
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
+        // 必选分类
+        if (!isset($row['categoryName'])) {
+            throw new LogicException("Line: $rowIndex 分类必选");
+        }
+        // 找到 categoryName 对应的 category_id
+        $system_category = array_column(config('commodity_categories'), 'id', 'chinese_name');
+        if (!isset($system_category[$row['categoryName']])){
+            throw new LogicException("Line: $rowIndex 分类错误，请不要改动模板，并从下拉列表中选择分类");
+        }
+        $row['category_id'] = $system_category[$row['categoryName']];
+        unset($row['categoryName']);
+
         if (!isset($row['barCode'])) {
             throw new LogicException("Line: $rowIndex 产品条码必填");
         }
@@ -82,7 +95,10 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
 
     public function rules(): array
     {
-        return BulkCommodity::$rules;
+        $rules = BulkCommodity::$rules;
+        // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
+        unset($rules['category_id']);
+        return $rules;
     }
 
     public function getRowCount(): int

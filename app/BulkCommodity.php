@@ -57,6 +57,7 @@ class BulkCommodity extends Commodity implements Auditable
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
+        'category_id' => 'required',
     ];
 
     protected static $miniPool = [];

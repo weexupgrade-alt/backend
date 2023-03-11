@@ -59,6 +59,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
+        'category_id' => 'required',
     ];
 
     protected $appends = ['imageUrl'];
