@@ -619,7 +619,7 @@ class ShippingChannel
      * 获取不分区的运费
      *
      * @param $weight
-     * @return float |null
+     * @return float|null
      */
     public function getNoZoneShippingPrice($weight, $tableType = 'price_table')
     {
@@ -744,7 +744,7 @@ class ShippingChannel
     /**
      * read channel zone table
      *
-     * @return array
+     * @return array|null
      */
     public function getZoneTable($warehouseId = null)
     {
