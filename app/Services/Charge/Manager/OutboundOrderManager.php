@@ -120,6 +120,10 @@ class OutboundOrderManager extends ChargeManager
             $shippingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
             $shippingCharge = $this->rawShippingCharge();
+            //计算额外省份附加费
+            $channel = $this->chargeable->getShippingChannel();
+            $shippingCharge += $channel->getProvinceExtraPrice($this->chargeable);
+
             $options = [
                 'discount' => [
                     'value' => $this->chargeable->getShippingChargeDiscount(),
@@ -321,15 +325,11 @@ class OutboundOrderManager extends ChargeManager
     /**
      * 偏远附加费
      */
-    public function getRemotePrice()
-    {
-        $address = $this->chargeable->shipToAddress();
-        if (!$address) {
-            throw new LogicException('Cant find order address...', 100);
-        }
-        $customPostalCode = $address->postal_code;
+    public function getRemotePrice(){
+        
         $channel = $this->chargeable->getShippingChannel();
-        $charge = $channel->getRemoteExtraPrice($customPostalCode);
+        $charge = $channel->getRemoteExtraPrice($this->chargeable);
+        
         return new ChargeItem(static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'), $charge);
     }
 

@@ -141,12 +141,20 @@ class ShippingChannel
             throw new LogicException('Cant find order address...', 100);
         }
 
-        $customPostalCode = $address->postal_code;
-
+        $priceTable = [];
         $extraCharge = $this->getExtraPrice($order);
-        $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
+        $priceTable[] = $extraCharge ? $extraCharge->toArray() : [];
 
-        return $extraCharge + $remoteExtraCharge;
+        if ($isReturnOrder) {
+            return $priceTable;
+        }
+
+        $remoteExtraCharge = $this->getRemoteExtraPrice($order);
+        $remoteChargeItem = new ChargeItem(
+            ChargeManager::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'),
+            $remoteExtraCharge);
+        $priceTable[] = $remoteChargeItem->toArray();
+        return $priceTable;
     }
 
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
@@ -156,22 +164,124 @@ class ShippingChannel
         return $api->extraPrice($apiParams, $withOverResults);
     }
 
-    // 带有附加费逻辑的偏远地区邮编检查，命中后返回偏远地区附加费；
-    public function getRemoteExtraPrice($customPostalCode)
+    /**
+     * 
+     * 针对特定发货或收获省份/州的额外运费
+     * issue #1178 
+     * 
+     * @param ShippingOrderInterface $order
+     * @return float
+     * @throws LogicException
+     */
+    public function getProvinceExtraPrice(ShippingOrderInterface $order)
     {
-        $remoteExtraTable = $this->getAttribute('remote_extra_table');
-        $remoteExtraPrice = $this->getAttribute('remote_extra_price');
-        if (!$remoteExtraTable || !$remoteExtraPrice) {
-            return 0;
+        
+        //初始化省份/州附加费
+        $extraPrice = 0;
+
+        //特定省份附加费, 针对CA省份额外收取17美金 , 无论发件还是收件
+        $provinceExtraPrice = $this->getAttribute('province_extra_price');
+
+        if(!$provinceExtraPrice){
+            return $extraPrice;
         }
 
-        $zone = $this->getRemoteExtraZoneOfPostalCode($customPostalCode);
+        //获取发发件省/州与收件省/州的地址
+        $shipFromAddress = $order->shipFromAddress();
+        $shipToAddress = $order->shipToAddress();
+
+        //检查地址是否存在
+        if(!$shipFromAddress || !$shipToAddress){
+            throw new LogicException('Cant find order address...', 100);
+        }
+
+        $fromProvince = $order->shipFromAddress()->state;
+        $toProvince = $order->shipToAddress()->state;
+
+        //无论发件省还是收件省，任意一个符合配置，则收取额外附加费17美金
+        if(isset($provinceExtraPrice['shipFrom'][$fromProvince])){
+            $extraPrice = $provinceExtraPrice['shipTo'][$fromProvince];
+        }
+
+        if(isset($provinceExtraPrice['shipTo'][$toProvince])){
+            $extraPrice = $provinceExtraPrice['shipTo'][$toProvince];
+        }
+
+        //日志记录
+        $orderClass = get_class($order);
+        \App\Helper::writeLog("province_extra_price","class:{$orderClass},id:{$order->id},fromProvince:{$fromProvince},toProvince:{$toProvince},extraPrice:{$extraPrice}");
+
+        return $extraPrice;
+    }
+
+    /**
+     * 
+     * 偏远地区附加费
+     * issue #1178 2023/03/09重构，增加重量逻辑
+     * 
+     * @param ShippingOrderInterface $order 
+     * @return float
+     * @throws LogicException
+     */
+    public function getRemoteExtraPrice(ShippingOrderInterface $order)
+    {
+        //检查收货地址是否存在
+        $address = $order->shipToAddress();
+        if (!$address) {
+            throw new LogicException('Cant find order address...', 100);
+        }
+
+        //收件邮编
+        $toPostalCode = $address->postal_code;
+        
+        //偏远地区附加费表格
+        $remoteExtraTable = $this->getAttribute('remote_extra_table');
+        //偏远读附加费价格
+        $remoteExtraPrice = $this->getAttribute('remote_extra_price');
+        //偏远地区附加费类型，fixed 按固定，weight 按重量
+        $remoteExtraPriceType = $this->getAttribute('remote_extra_price_type');
+        
+        //初始化偏远地区附加费
+        $extraPrice = 0;
+
+        //没有设置偏远地区附加费，直接返回
+        if (!$remoteExtraTable || !$remoteExtraPrice) {
+            return $extraPrice;
+        }
+
+        //根据邮编检查是否属于偏远地区
+        $zone = $this->getRemoteExtraZoneOfPostalCode($toPostalCode);
 
         if (!$zone || !isset($remoteExtraPrice[$zone])) {
-            return 0;
+            return $extraPrice;
         }
 
-        return $remoteExtraPrice[$zone];
+        // 判断偏远附加费类型是否为按重量
+        if($remoteExtraPriceType == 'weight'){
+
+            //取体积重、产品重、超长重中的最大值，单位磅
+            $weight = $this->shippingWeight($order,'lb');
+            
+            //按照每磅价格计算偏远附加费
+            $extraPriceByWeight = $remoteExtraPrice[$zone]['per_pound'] * $weight;
+            $extraPriceByWeight = round($extraPriceByWeight,2);
+
+            //最小附加费金额
+            $minPrice = $remoteExtraPrice[$zone]['min_price'];
+            
+            //如果附加费大于最小金额，按附加费收取，否则按最小金额收取
+            $extraPrice += ($extraPriceByWeight > $minPrice) ? $extraPriceByWeight : $minPrice;
+
+            //日志记录
+            $class = get_class($order);
+            \App\Helper::writeLog("remote_extra_price","class:{$class},id:{$order->id},postcode:{$toPostalCode},zone:{$zone},weight:{$weight},extraPriceByWeight:{$extraPriceByWeight},min_price:{$minPrice}\n");
+
+        }else{
+            //按固定金额计算偏远附加费
+            $extraPrice += $remoteExtraPrice[$zone];
+        }
+
+        return $extraPrice;
     }
 
     // 无后续计费逻辑的偏远地区邮编检查，返回是否为偏远地区；
@@ -263,7 +373,8 @@ class ShippingChannel
 
             $extraCharge = $this->getExtraPrice($order, true);
             // 退件订单不收取zonea/zoneb附加费
-            $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
+
+            $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($order);
         }
 
         $this->setChargeable(array_merge($this->getChargeable(), [

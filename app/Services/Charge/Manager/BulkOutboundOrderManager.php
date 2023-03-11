@@ -250,12 +250,8 @@ class BulkOutboundOrderManager extends ChargeManager
             }
             foreach ($delivery->boxes as $box) {
                 $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-                $address = $order->shipToAddress();
-                if (!$address) {
-                    throw new LogicException('Cant find order address...', 100);
-                }
                 // 获得该 box 的偏远地址附加费
-                $charge = $channel->getRemoteExtraPrice($address->postal_code);
+                $charge = $channel->getRemoteExtraPrice($order);
                 $boxChargeItem = new ChargeItem(
                     static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'),
                     $charge

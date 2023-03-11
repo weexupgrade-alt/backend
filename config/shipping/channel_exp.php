@@ -108,12 +108,26 @@ return [
                 '609.6-1016' => 350,
             ],
         ], // 服务费
-        // 'remote_extra_table' => '??_zone',
-        // 'remote_extra_price' => [
-        //     'zonea' => 0.17,// 0.17每磅，最低50
-        //     'zoneb' => 0.25, // 0.25每磅，最低75
-        // ],
-        // 发件省或收件省是CA，满足一个或两个，都额外收$15
+        'remote_extra_price_type' => 'weight', //偏远地区附加费类型 weight 按重量 fixed 按固定值
+        'remote_extra_table' => 'exp_zone',
+        'remote_extra_price' => [ //偏远地区附加费
+            'zonea' => [
+                'per_pound' => 0.17, //每磅附加费
+                'min_price' => 50, //最小附加费金额
+            ],
+            'zoneb' => [
+                'per_pound' => 0.25,
+                'min_price' => 75,
+            ],
+        ],
+        'province_extra_price' => [ //特定发件或收件省/州附加运费
+            'shipTo' => [
+                'CA' => 17,
+            ],
+            'shipFrom' => [
+                'CA' => 17,
+            ]
+        ]
     ],
     'ZIPTO_USPS' => [
         'name' => 'ZIPTO USPS',
