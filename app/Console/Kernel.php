@@ -56,7 +56,6 @@ use App\Console\Commands\SyncUserState;
 use App\Console\Commands\SyncWarehouseHandleItems;
 use App\Console\Commands\SystemReconcile;
 use App\Console\Commands\TimingTask;
-use App\Console\Commands\UpdateCategoryCommand;
 use App\Console\Commands\UpdateWechatOfficalMenu;
 use App\Console\Commands\CalculateUserUncharged;
 use App\Console\Commands\ClearBulkOutboundOrderBoxData;
@@ -209,8 +208,6 @@ class Kernel extends ConsoleKernel
         // --- ones 一次性命令 开始 ---
         FixPutOnAtWhenCommodityToBulk20230215::class,
         // --- ones 一次性命令 结束 ---
-
-        UpdateCategoryCommand::class,
     ];
 
     /**
