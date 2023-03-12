@@ -18,10 +18,10 @@ trait TruckOutboundOrderTrait
     {
         $order = TruckOutboundOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("出单未找到");
+            throw new LogicException("操作条目未找到");
         }
         if ($this->is_user && $order->user_id != $this->user_id) {
-            throw new LogicException("您不能访问这个出单");
+            throw new LogicException("您不能访问这个操作条目");
         }
         return $order;
     }
@@ -82,7 +82,7 @@ trait TruckOutboundOrderTrait
         $inbound_id = $request->input('inbound_id');
         $order = TruckInboundOrder::find($inbound_id);
         if (!$order) {
-            throw new LogicException("未找到关联入单");
+            throw new LogicException("未找到关联库内操作单");
         }
         $data = $request->all();
         $data['user_id'] = $this->user_id;
@@ -119,11 +119,18 @@ trait TruckOutboundOrderTrait
                 }
             }
         }
+        if (!$this->is_user && $request->has('drayage')) {
+            $drayage = round($request->input('drayage'), 2);
+            if ($drayage <= 0) {
+                throw new LogicException("运费输入不正确");
+            }
+            $order->drayage = $drayage;
+        }
         $vali = validator($order->toArray(), TruckOutboundOrder::$rules);
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
         }
-        $order->save();
+        $order->checkChargeDetails()->save();
         if ($order->address) {
             $address_data = $request->only('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
             $vali = validator($address_data, [
@@ -161,11 +168,11 @@ trait TruckOutboundOrderTrait
     protected function deleteOrder(TruckOutboundOrder $order)
     {
         if ($this->is_user && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
-            throw new LogicException("您不能作废这个出单");
+            throw new LogicException("您不能作废这个操作条目");
         }
         if ($order->currentState() == TruckOutboundOrder::STATE_UNCHARGED ||
             $order->currentState() == TruckOutboundOrder::STATE_FINISHED) {
-            throw new LogicException("您不能作废这个出单");
+            throw new LogicException("您不能作废这个操作条目");
         }
         DB::transaction(function () use ($order) {
             if ($order->address) {

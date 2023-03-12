@@ -28,15 +28,15 @@ class TruckOutboundOrderController extends ApiController
     }
     /**
      * @apiGroup 卡车服务
-     * @apiName 获取出单列表
+     * @apiName 获取操作条目列表
      * @apiDeprecated 暂不开放
-     * @api {get} /api/v1/truck-service/outbound-orders 获取出单列表
+     * @api {get} /api/v1/truck-service/outbound-orders 获取操作条目列表
      *
      * @apiVersion 1.0.0
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiParam {string="draft","waiting","sorted","request_pause","paused","waiting_for_ship","finished","uncharged"} [state] 出单状态(草稿/已提交/处理中/已完成/未扣费)
+     * @apiParam {string="draft","waiting","sorted","request_pause","paused","waiting_for_ship","finished","uncharged"} [state] 操作条目状态(草稿/已提交/处理中/已完成/未扣费)
      * @apiParam {string="express","truck","hold"} [outbound_type] 派送方式(快递/卡派/暂存)
      * @apiParam {string="amazon","zipto","private"} [outbound_dest] 目的地(亚马逊/至美通/私人地址)
      * @apiParam {string{..11}} [container_number] 柜号 [4位字母+7位数字]
@@ -102,14 +102,14 @@ class TruckOutboundOrderController extends ApiController
     }
     /**
      * @apiGroup 卡车服务
-     * @apiName 获取出单详情
-     * @api {get} /api/v1/truck-service/outbound-orders/:id 获取出单详情
+     * @apiName 获取操作条目详情
+     * @api {get} /api/v1/truck-service/outbound-orders/:id 获取操作条目详情
      *
      * @apiVersion 1.0.0
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiParam {string} id 出单ID
+     * @apiParam {string} id 操作条目ID
      *
      * @apiSuccessExample {json} Success-Response:
      * {
@@ -174,15 +174,15 @@ class TruckOutboundOrderController extends ApiController
     }
     /**
      * @apiGroup 卡车服务
-     * @apiName 创建出单
+     * @apiName 创建操作条目
      * @apiDeprecated 暂不开放
-     * @api {post} /api/v1/truck-service/outbound-orders 创建出单
+     * @api {post} /api/v1/truck-service/outbound-orders 创建操作条目
      *
      * @apiVersion 1.0.0
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiBody {string} inbound_id 出单ID
+     * @apiBody {string} inbound_id 操作条目ID
      * @apiBody {string="express","truck","hold"} outbound_type 派送类型(快递/卡派/暂存)
      * @apiBody {string{..30}} shipping_mark 外箱唛 [字母数字]
      * @apiBody {boolean} is_custom 是否自提

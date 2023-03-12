@@ -21,10 +21,10 @@ trait TruckInboundOrderTrait
     {
         $order = TruckInboundOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("入单未找到");
+            throw new LogicException("库内操作单未找到");
         }
         if ($this->is_user && $order->user_id != $this->user_id) {
-            throw new LogicException("您不能访问这个入单");
+            throw new LogicException("您不能访问这个库内操作单");
         }
         return $order;
     }
@@ -54,7 +54,7 @@ trait TruckInboundOrderTrait
         if (isset($valid['inbound_type'])) {
             $query->where('inbound_type', $valid['inbound_type']);
         }
-        // 入单号
+        // 库内操作单号
         if (isset($valid['inbound_sn'])) {
             $query->where('inbound_sn', 'like', "%{$valid['inbound_sn']}%");
         }
@@ -89,7 +89,7 @@ trait TruckInboundOrderTrait
         $validatedData['user_id'] = $this->user_id;
         $outboundOrders = $validatedData['outbound_orders'] ?? [];
         if (count($outboundOrders) < 1) {
-            throw new LogicException('至少需要包含1个出单');
+            throw new LogicException('至少需要包含1个操作条目');
         }
         $order = null;
         DB::transaction(function () use ($validatedData, $outboundOrders, &$order) {
@@ -130,6 +130,14 @@ trait TruckInboundOrderTrait
         if ($request->has('tracking_number')) {
             $order->container_number = $request->input('tracking_number');
         }
+        if (!$this->is_user && $request->has('truck_unloading')) {
+            $truck_unloading = round($request->input('truck_unloading'), 2);
+            if ($truck_unloading <= 0) {
+                throw new LogicException("卸柜费输入不正确");
+            }
+            $order->truck_unloading = $truck_unloading;
+        }
+
         $vali = validator($order->toArray(), TruckInboundOrder::$rules);
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
@@ -138,7 +146,7 @@ trait TruckInboundOrderTrait
             if (($order->isDirty('container_number') || $order->isDirty('warehouse_id')) &&
                 $order->currentState() !== TruckInboundOrder::STATE_DRAFT
             ) {
-                throw new LogicException("已提交的入单不能编辑");
+                throw new LogicException("已提交的库内操作单不能编辑");
             }
             DB::transaction(function () use ($order) {
                 if ($order->isDirty('container_number')) {
@@ -173,11 +181,11 @@ trait TruckInboundOrderTrait
     protected function deleteOrder(TruckInboundOrder $order)
     {
         if ($this->is_user && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
-            throw new LogicException("您不能作废这个入单");
+            throw new LogicException("您不能作废这个库内操作单");
         }
         if ($order->currentState() == TruckInboundOrder::STATE_UNCHARGED ||
          $order->currentState() == TruckInboundOrder::STATE_FINISHED) {
-            throw new LogicException("您不能作废这个入单");
+            throw new LogicException("您不能作废这个库内操作单");
         }
         DB::transaction(function () use ($order) {
             foreach ($order->outboundOrders as $outbound) {
@@ -213,7 +221,7 @@ trait TruckInboundOrderTrait
                     'user_id' => $this->user_id,
                 ]);
                 if (count($data->getSheetData()) < 1) {
-                    throw new LogicException('当前导入至少需要包含1个出单');
+                    throw new LogicException('当前导入至少需要包含1个操作条目');
                 }
                 foreach ($data->getSheetData() as $outboundOrder) {
                     $count ++;

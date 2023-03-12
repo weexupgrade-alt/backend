@@ -44,10 +44,13 @@ class TruckOutboundOrder extends Model implements Auditable
 
     public const OUTBOUND_ORDER_PREFIX = 'TO';
 
+    public const STORAGE_FREE_DAYS = 7;
+
     protected $appends = [
         'pallet_size_l',
         'pallet_size_w',
         'pallet_size_h',
+        'sub_total',
     ];
 
     protected $casts = [
@@ -60,6 +63,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'shipping_time' => 'datetime',
         'pickup_time' => 'datetime',
         'ready_time' => 'datetime',
+        'paused_time' => 'datetime',
         'cargo_receipt' => 'array',
         'proof_of_delivery' => 'array',
     ];
@@ -90,6 +94,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'actual_fba_time',
         'shipping_time',
         'pickup_time',
+        'paused_time',
     ];
     public static $rules = [
         'inbound_id' => 'required|numeric|gt:0',
@@ -105,6 +110,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'count' => 'required|integer|between:1,10000',
         'volume' => 'required|numeric|between:0.01,10000',
         'actual_weight' => 'required|numeric|between:0.01,10000',
+        'drayage' => 'nullable|numeric',
         'remark' => 'nullable|string|max:255',
         'charge_details' => 'nullable|array',
         'user_id' => 'required|numeric|gte:80000',
@@ -119,6 +125,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'ready_time' => 'nullable|date', // TODO: pallet_time 手动填写，read_time 系统填写当前时间，pallet_time 如果晚于当前时间会卡死流程
         'shipping_time' => 'nullable|date|after_or_equal:ready_time',
         'pickup_time' => 'nullable|date|after_or_equal:shipping_time',
+        'paused_time' => 'nullable|date',
     ];
 
     public function __construct(array $attributes = [])
@@ -144,6 +151,14 @@ class TruckOutboundOrder extends Model implements Auditable
                 'name'=>'sort' ,
                 'from' => self::STATE_WAITING,
                 'to' => self::STATE_SORTED,
+                'before' => function () {
+                    if (!$this->inboundOrder->actual_shipping_time) {
+                        throw new LogicException("实际入库时间尚未填写");
+                    }
+                    if ($this->inboundOrder->truck_unloading < 1) {
+                        throw new LogicException("卸柜费尚未填写");
+                    }
+                }
             ],
             [
                 'name'=>'request_pause' ,
@@ -154,6 +169,16 @@ class TruckOutboundOrder extends Model implements Auditable
                 'name'=>'confirm_pause' ,
                 'from' => self::STATE_REQUEST_PAUSE,
                 'to' => self::STATE_PAUSED,
+                'before' => function () {
+                    if (!$this->inboundOrder->actual_shipping_time) {
+                        throw new LogicException("实际入库时间尚未填写");
+                    }
+                },
+                'after' => function () {
+                    $this->paused_time = Carbon::now();
+                    $this->save();
+                    $this->inboundOrder->checkFinish();
+                }
             ],
             [
                 'name'=>'continue' ,
@@ -205,22 +230,24 @@ class TruckOutboundOrder extends Model implements Auditable
                     } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
                         $this->shipping_time = Carbon::now();
                     }
-                    try {
-                        // $this->getUser()->deduceBalance(
-                        //     0,
-                        //     UserPanelService::CHARGE_MODE_MSB,
-                        //     $this->formInvoice(UserPanelService::CHARGE_MODE_MSB),
-                        //     $this->getPrice(),
-                        //     $this->formChargeDetail(),
-                        //     (string)$this->outbound_sn,
-                        //     (string)$this->id,
-                        //     $this->charge_details
-                        // );
-                    } catch (LogicException $e) {
-                        throw $e;
-                    } finally {
-                        if ($this->currentState() == self::STATE_WAITING_FOR_SHIP) {
-                            $this->runEvent('uncharge');
+                    if ($this->inboundOrder->isFinished()) {
+                        try {
+                            $this->getUser()->deduceBalance(
+                                $this->inboundOrder->warehouse_id,
+                                UserPanelService::CHARGE_MODE_ONCE,
+                                $this->formInvoice(),
+                                $this->getSubTotal(),
+                                $this->formChargeDetail(),
+                                (string)$this->outbound_sn,
+                                (string)$this->id,
+                                $this->charge_details
+                            );
+                        } catch (LogicException $e) {
+                            throw $e;
+                        } finally {
+                            if ($this->currentState() == self::STATE_WAITING_FOR_SHIP) {
+                                $this->runEvent('uncharge');
+                            }
                         }
                     }
                 },
@@ -239,7 +266,7 @@ class TruckOutboundOrder extends Model implements Auditable
         parent::boot();
         static::creating(function ($model) {
             if (empty($model->inbound_id)) {
-                throw new LogicException("入单ID必填");
+                throw new LogicException("库内操作单ID必填");
             }
             $model->outbound_sn = self::generateSN($model->user_id);
 
@@ -383,6 +410,161 @@ class TruckOutboundOrder extends Model implements Auditable
         return intval(explode(',', $this->pallet_size)[2]);
     }
 
+    public function formInvoice()
+    {
+        $invoices = [];
+        foreach ($this->charge_details as $item) {
+            if ($item['final'] <= 0) {
+                continue; // 仓储费可能为 0，用户面板 invoice 不允许传 0 值
+            }
+            $invoices[] = [
+                "name" => $item['name'],
+                "plan_amount" => $item['final'],
+                "charged_at" => Carbon::now(),
+                "identifier_type" => (string)self::class,
+                "identifier" => (string)$this->id,
+                "mode" => UserPanelService::CHARGE_MODE_ONCE,
+            ];
+        }
+        return $invoices;
+    }
+    public function formChargeDetail()
+    {
+        $detail = '卡车操作条目扣费,';
+        foreach ($this->charge_details as $item) {
+            $detail .= $item['cn'];
+            $detail .= ":";
+            $detail .= $item['final'];
+            $detail .= ",";
+        }
+        return rtrim($detail, ',');
+    }
+
+    public function checkChargeDetails()
+    {
+        $charge_details = [];
+        $charge_details[] = $this->getDrayage();
+        if (!is_null($this->paused_time)) {
+            $charge_details[] = $this->getStorage();
+        }
+        if (!is_null($this->charge_details) && count($this->charge_details) > 0) {
+            $items = $this->getChargeItems();
+            $names = array_column($items, 'name');
+            $skip = ['TRUCK_DRAYAGE','TRUCK_STORAGE'];
+            foreach ($this->charge_details as $charge) {
+                if (in_array($charge['name'], $skip)) {
+                    continue;
+                }
+                $search = array_search($charge['name'], $names);
+                if (!$search) {
+                    throw new LogicException("未找到费用项目: {$charge['name']}");
+                }
+                $tmp = $items[$search];
+                $round_final = round($charge['final']);
+                if ($round_final < 0) {
+                    throw new LogicException("扣费项目: {$tmp['cn']}计费错误");
+                }
+                $int_amount = intval($charge['amount']);
+                if (bcmul((string)$int_amount, (string)$tmp['price'], 2) != $round_final) {
+                    throw new LogicException("扣费项目: {$tmp['cn']}计费错误");
+                }
+                $charge_details[] = [
+                    'name' => $tmp['name'],
+                    'cn' => $tmp['cn'],
+                    'unit' => $tmp['unit'],
+                    'price' => $tmp['price'],
+                    'amount' => $int_amount,
+                    'final' => $round_final,
+                    'note' => $tmp['note'],
+                ];
+            }
+        }
+        $this->charge_details = $charge_details;
+        return $this;
+    }
+
+    public function getStorage()
+    {
+        if (!$this->inboundOrder->actual_shipping_time) {
+            throw new LogicException("实际入库时间尚未填写");
+        }
+        $start_time = Carbon::parse($this->inboundOrder->actual_shipping_time);
+        $diff_days = Carbon::now()->diffInDays($start_time);
+        if ($diff_days < 0) {
+            throw new LogicException("实际入库时间填写错误");
+        }
+        $calculated_diff_days = max($diff_days - self::STORAGE_FREE_DAYS, 0);
+        $storage_charge = $this->getStorageCharge();
+        $storage_fee = bcmul((string)$calculated_diff_days, (string)$storage_charge, 2);
+        $storage_amount = $this->getStorageAmount();
+        $final_fee = bcmul((string)$storage_amount, (string)$storage_fee, 2);
+        return [
+            'name' => 'TRUCK_STORAGE',
+            'cn' => '仓储费',
+            'price' => $storage_fee,
+            'amount' => $storage_amount,
+            'unit' => '卡板',
+            'final'=> $final_fee,
+            'note'=> "暂存{$diff_days}天,前".self::STORAGE_FREE_DAYS."天免费",
+        ];
+    }
+
+    public function getDrayage()
+    {
+        if (empty($this->drayage)) {
+            throw new LogicException("运费不能为空");
+        }
+        $drayage = round($this->drayage, 2);
+        return [
+            'name' => 'TRUCK_DRAYAGE',
+            'cn' => '运费',
+            'price' => $drayage,
+            'amount' => 1,
+            'unit' => '次',
+            'final'=> $drayage,
+            'note'=> '',
+        ];
+    }
+
+    public function getSubTotal()
+    {
+        $charge_details = $this->charge_details ?? [];
+        $sum = '0';
+        foreach ($charge_details as $charge) {
+            if (isset($charge['final'])) {
+                $sum = bcadd((string)$charge['final'], $sum, 2);
+            }
+        }
+        return round($sum, 2);
+    }
+
+    public function getStorageCharge()
+    {
+        $charges = $this->getChargeItems();
+        foreach ($charges as $item) {
+            if ($item['name'] == 'TRUCK_STORAGE') {
+                return round($item['price'], 2);
+            }
+        }
+        throw new LogicException("获取仓储费价格错误");
+    }
+    public function getStorageAmount()
+    {
+        $amount = intval($this->count);
+        $charges = $this->charge_details ?? [];
+        foreach ($charges as $item) {
+            if ($item['name'] == 'TRUCK_STORAGE') {
+                $amount = intval($item['amount']);
+            }
+        }
+        return $amount;
+    }
+
+    public function getChargeItems()
+    {
+        return config('truck_outbound_charge');
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -394,5 +576,9 @@ class TruckOutboundOrder extends Model implements Auditable
     public function address()
     {
         return $this->morphOne(OrderAddress::class, 'orderable')->select('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
+    }
+    public function getSubTotalAttribute()
+    {
+        return $this->getSubTotal();
     }
 }

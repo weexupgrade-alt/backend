@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\User;
 use App\Warehouse;
+use Carbon\Carbon;
 use App\Incrementer;
 use App\Traits\StateMachine;
 use App\Exceptions\LogicException;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\UserPanel\UserPanelService;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
 class TruckInboundOrder extends Model implements Auditable
@@ -53,6 +55,7 @@ class TruckInboundOrder extends Model implements Auditable
         'inbound_type' => 'required|string|in:express,partly,full',
         'container_number' => 'nullable|string',
         'warehouse_id' => 'required|numeric|gt:0',
+        'truck_unloading' => 'nullable|numeric',
         'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
         'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
@@ -87,11 +90,11 @@ class TruckInboundOrder extends Model implements Auditable
                         throw new LogicException("填写的柜号不正确");
                     }
                     if (count($this->outboundOrders)< 1) {
-                        throw new LogicException("不能提交空的入单");
+                        throw new LogicException("不能提交空的库内操作单");
                     }
                     DB::transaction(function () {
                         foreach ($this->outboundOrders as $order) {
-                            $order->checkValid(); // 校验出单是否可以提交
+                            $order->checkValid(); // 校验操作条目是否可以提交
                             $order->runEvent('submit');
                         }
                     });
@@ -112,7 +115,24 @@ class TruckInboundOrder extends Model implements Auditable
                 'from' => [self::STATE_PROCESSING,self::STATE_UNCHARGED],
                 'to' => self::STATE_FINISHED,
                 'before' => function () {
-                    // TODO: 通知用户面板生成账单
+                    try {
+                        $this->getUser()->deduceBalance(
+                            $this->warehouse_id,
+                            UserPanelService::CHARGE_MODE_ONCE,
+                            $this->formInvoice(),
+                            $this->getPrice(),
+                            $this->formChargeDetail(),
+                            (string)$this->inbound_sn,
+                            (string)$this->id,
+                            $this->charge_details
+                        );
+                    } catch (LogicException $e) {
+                        throw $e;
+                    } finally {
+                        if ($this->currentState() == self::STATE_PROCESSING) {
+                            $this->runEvent('uncharge');
+                        }
+                    }
                 }
             ],
         ];
@@ -138,20 +158,110 @@ class TruckInboundOrder extends Model implements Auditable
         });
     }
 
+    public function isFinished()
+    {
+        $state = $this->currentState();
+        return ($state === self::STATE_FINISHED || $state === self::STATE_UNCHARGED);
+    }
+
     public function checkFinish()
     {
         // 检查母单下的所有子单是否完成，或被跳过
-        $all_finished = count($this->outboundOrders) > 0;
-        foreach ($this->outboundOrders as $order) {
-            if ($order->currentState() != TruckOutboundOrder::STATE_FINISHED &&
-            $order->currentState() != TruckOutboundOrder::STATE_PAUSED) {
-                $all_finished = false;
-                break;
+        if ($this->currentState() != self::STATE_FINISHED) {
+            $outbound_count = count($this->outboundOrders);
+            $all_finished =  $outbound_count > 0;
+            $paused_count = 0;
+            foreach ($this->outboundOrders as $order) {
+                if ($order->currentState() != TruckOutboundOrder::STATE_FINISHED) {
+                    if ($order->currentState() == TruckOutboundOrder::STATE_PAUSED) {
+                        $paused_count++;
+                    } else {
+                        $all_finished = false;
+                        break;
+                    }
+                }
+            }
+            if ($all_finished && $outbound_count > $paused_count) { //若全部暂停，则不完成母单
+                $this->runEvent('finish');
             }
         }
-        if ($all_finished) {
-            $this->runEvent('finish');
+    }
+
+    public function getPrice()
+    {
+        $charge_details = $this->getChargeDetails();
+        $sum = '0';
+        foreach ($charge_details as $charge) {
+            $sum = bcadd((string)$charge['final'], $sum, 2);
         }
+        return round($sum, 2);
+    }
+    public function getTruckUnloading()
+    {
+        if (floatval($this->truck_unloading) < 0) {
+            throw new LogicException("卸柜费不能为空");
+        }
+        $truck_unloading = round($this->truck_unloading, 2);
+        return [
+            'name' => 'TRUCK_UNLOADING',
+            'cn' => '卸柜费',
+            'price' => $truck_unloading,
+            'amount' => 1,
+            'unit' => '次',
+            'final'=> $truck_unloading,
+            'note'=> '根据柜型确定',
+        ];
+    }
+    public function getChargeDetails()
+    {
+        $charge_details = [];
+        $charge_details[] = $this->getTruckUnloading();
+        foreach ($this->outboundOrders as $outbound) {
+            if ($outbound->currentState() == TruckOutboundOrder::STATE_PAUSED) {
+                continue;
+            }
+            $details = $outbound->charge_details;
+            if (empty($details)) {
+                throw new LogicException("{$outbound->outbound_sn}:收费项目不能为空");
+            }
+            $charge_details = array_merge($charge_details, $details);
+        }
+        $this->charge_details = $charge_details;
+        $this->save();
+        return $this->charge_details;
+    }
+    public function formInvoice()
+    {
+        $invoices = [];
+        $item = $this->getTruckUnloading();
+        $invoices[] = [
+            "name" => $item['name'],
+            "plan_amount" => $item['final'],
+            "charged_at" => Carbon::now(),
+            "identifier_type" => (string)self::class,
+            "identifier" => (string)$this->id,
+            "mode" => UserPanelService::CHARGE_MODE_ONCE,
+        ];
+        foreach ($this->outboundOrders as $outbound) {
+            if ($outbound->currentState() == TruckOutboundOrder::STATE_PAUSED) {
+                continue;
+            }
+            $outbound_invoices = $outbound->formInvoice();
+            $invoices = array_merge($invoices, $outbound_invoices);
+        }
+        return $invoices;
+    }
+    public function formChargeDetail()
+    {
+        $detail = '卡车库内操作单扣费,';
+        $charge_details = $this->getChargeDetails();
+        foreach ($charge_details as $item) {
+            $detail .= $item['cn'];
+            $detail .= ":";
+            $detail .= $item['final'];
+            $detail .= ",";
+        }
+        return rtrim($detail, ',');
     }
 
     public static function generateSN($user_id)
@@ -167,7 +277,7 @@ class TruckInboundOrder extends Model implements Auditable
     {
         $user = User::find($this->user_id);
         if (!$user) {
-            throw new LogicException("You don't have the required privilege to access this user");
+            throw new LogicException("您没有数据访问权限操作这个客户");
         }
         return $user;
     }

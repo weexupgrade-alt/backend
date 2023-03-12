@@ -21,7 +21,7 @@ class TruckInboundTest extends WorkflowTestCase
         Warehouse::find(1)->update(['has_truck_service' => true]);
         // 至美通大宗头程
         $entry_id = factory(BulkWarehouseEntry::class)->create()->entryId;
-        // 创建入单
+        // 创建库内操作单
         $response = $this->requestWithUser()->postJson(route("truck.inbound-orders.store"), [
             'inbound_type' => 'full',
             'container_number' => 'ASDF1234567',
@@ -75,7 +75,7 @@ class TruckInboundTest extends WorkflowTestCase
         $outbound_order_count = TruckOutboundOrder::where('inbound_id', $inbound_id)->count();
         $this->assertEquals($inbound_order->currentState(), TruckInboundOrder::STATE_DRAFT);
         $this->assertEquals($outbound_order_count, 3);
-        // 提交入单
+        // 提交库内操作单
         $response = $this->requestWithUser()->patchJson(route("truck.inbound-orders.update", ['inbound_order'=> $inbound_id]), [
             'event' => 'submit',
         ])->assertStatus(200);
@@ -86,7 +86,7 @@ class TruckInboundTest extends WorkflowTestCase
     public function test_client_process()
     {
         $inbound_id = $this->insert_basic_data();
-        // CLIENT 暂扣出单
+        // CLIENT 暂扣操作条目
         $outbound_orders = TruckOutboundOrder::where('inbound_id', $inbound_id)->get();
         foreach ($outbound_orders as $outbound) {
             $this->assertEquals($outbound->currentState(), TruckOutboundOrder::STATE_WAITING);
@@ -96,6 +96,10 @@ class TruckInboundTest extends WorkflowTestCase
         }
         // HOST 确认暂停
         $outbound_orders = TruckOutboundOrder::where('inbound_id', $inbound_id)->get();
+        $inbound_order = TruckInboundOrder::find($inbound_id);
+        $inbound_order->plan_shipping_time = Carbon::now();
+        $inbound_order->actual_shipping_time = Carbon::now();
+        $inbound_order->save();
         foreach ($outbound_orders as $outbound) {
             $this->assertEquals($outbound->currentState(), TruckOutboundOrder::STATE_REQUEST_PAUSE);
             $outbound->runEvent('confirm_pause');
@@ -119,8 +123,9 @@ class TruckInboundTest extends WorkflowTestCase
         $inbound_id = $this->insert_basic_data();
         // HOST 更新入库时间
         $this->requestWithAdmin()->patchJson(route("admin.truck.inbound-orders.update", ['inbound_order'=> $inbound_id]), [
-            'plan_shipping_time' => Carbon::now('Asia/Shanghai')->addHour(),
-            'actual_shipping_time' => Carbon::now('Asia/Shanghai')->addHours(2)
+            'plan_shipping_time' => Carbon::now('Asia/Shanghai')->subDays(11),
+            'actual_shipping_time' => Carbon::now('Asia/Shanghai')->subDays(10),
+            'truck_unloading' => 1000,
         ])->assertStatus(200);
         // CLIENT 请求暂扣
         $outbound_orders = TruckOutboundOrder::where('inbound_id', $inbound_id)->get();
@@ -142,7 +147,7 @@ class TruckInboundTest extends WorkflowTestCase
             $this->assertEquals($outbound->currentState(), TruckOutboundOrder::STATE_PAUSED);
             $outbound->runEvent('continue');
         }
-        // HOST 操作清点出单
+        // HOST 操作清点操作条目
         $outbound_orders = TruckOutboundOrder::where('inbound_id', $inbound_id)->get();
         foreach ($outbound_orders as $outbound) {
             $this->assertEquals($outbound->currentState(), TruckOutboundOrder::STATE_WAITING);
@@ -166,7 +171,16 @@ class TruckInboundTest extends WorkflowTestCase
         $outbound_orders = TruckOutboundOrder::where('inbound_id', $inbound_id)->get();
         foreach ($outbound_orders as $outbound) {
             $this->assertEquals($outbound->currentState(), TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
-            $request_data = ['event' => 'finish'];
+            $request_data = [
+                'event' => 'finish',
+                'drayage' => 100,
+                'charge_details' => [
+                    [
+                        'name' => 'TRUCK_STORAGE',
+                        'amount' => 10,
+                    ]
+                ],
+            ];
             if ($outbound['outbound_dest'] == TruckOutboundOrder::DEST_AMAZON) {
                 $request_data['plan_fba_time'] = Carbon::now('Asia/Shanghai')->addHours(4);
                 $request_data['actual_fba_time'] = Carbon::now('Asia/Shanghai')->addHours(5);
@@ -176,7 +190,7 @@ class TruckInboundTest extends WorkflowTestCase
             }
             $this->requestWithAdmin()->patchJson(route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound['id']]), $request_data)->assertStatus(200);
         }
-        // 检查出单及母单是否都已完成
+        // 检查操作条目及母单是否都已完成
         $outbound_orders = TruckOutboundOrder::where('inbound_id', $inbound_id)->get();
         foreach ($outbound_orders as $outbound) {
             $this->assertEquals($outbound->currentState(), TruckOutboundOrder::STATE_FINISHED);

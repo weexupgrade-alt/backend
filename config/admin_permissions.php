@@ -846,7 +846,7 @@ return [
                 ],
             ],
             [
-                'name' => '入单查询',
+                'name' => '库内操作单查询',
                 'values' => [
                     'admin.truck.inbound-orders.index',
                     'admin.truck.inbound-orders.view',
@@ -854,21 +854,21 @@ return [
                 ],
             ],
             [
-                'name' => '入单操作',
+                'name' => '库内操作单操作',
                 'values' => [
                     'admin.truck.inbound-orders.update',
                     'admin.truck.inbound-orders.destroy',
                 ],
             ],
             [
-                'name' => '出单查询',
+                'name' => '操作条目查询',
                 'values' => [
                     'admin.truck.outbound-orders.index',
                     'admin.truck.outbound-orders.view',
                 ],
             ],
             [
-                'name' => '出单操作',
+                'name' => '操作条目操作',
                 'values' => [
                     'admin.truck.outbound-orders.update',
                 ],

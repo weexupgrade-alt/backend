@@ -75,17 +75,17 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
         Route::get('truck-service/deliveries', ['as' => 'api.v1.truckDeliveryOrderIndex', 'uses' => 'TruckDeliveryOrderController@index']);
         // 卡车创建送货单
         Route::post('truck-service/deliveries', ['as' => 'api.v1.truckDeliveryOrderStore', 'uses' => 'TruckDeliveryOrderController@store']);
-        // 创建入单
+        // 创建库内操作单
         Route::post('truck-service/inbound-orders', ['as' => 'api.v1.truckInboundOrderStore', 'uses' => 'TruckInboundOrderController@store']);
-        // 卡车入单查询
+        // 卡车库内操作单查询
         Route::get('truck-service/inbound-orders', ['as' => 'api.v1.truckInboundOrderIndex', 'uses' => 'TruckInboundOrderController@index']);
-        // 卡车入单详情
+        // 卡车库内操作单详情
         Route::get('truck-service/inbound-orders/{id}', ['as' => 'api.v1.truckInboundOrderShow', 'uses' => 'TruckInboundOrderController@show']);
-        // 卡车入单提交
+        // 卡车库内操作单提交
         Route::post('truck-service/inbound-orders/submit', ['as' => 'api.v1.truckInboundOrderSubmit', 'uses' => 'TruckInboundOrderController@submit']);
-        // 卡车入单作废
+        // 卡车库内操作单作废
         Route::post('truck-service/inbound-orders/delete', ['as' => 'api.v1.truckInboundOrderDelete', 'uses' => 'TruckInboundOrderController@delete']);
-        // 卡车出单详情
+        // 卡车操作条目详情
         Route::get('truck-service/outbound-orders/{id}', ['as' => 'api.v1.truckOutboundOrderShow', 'uses' => 'TruckOutboundOrderController@show']);
     });
 });

@@ -16,7 +16,7 @@ class CreateTruckInboundOrders extends Migration
         Schema::create('truck_inbound_orders', function (Blueprint $table) {
             $table->id();
             $table->string('inbound_sn')->index();
-            $table->enum('state', ['draft','submitted','processing','finished'])->default('draft');
+            $table->enum('state', ['draft','submitted','processing','finished','uncharged'])->default('draft');
             $table->enum('inbound_type', ['express','partly','full'])->comment('来货方式:快递、散卡/散柜、整柜');
             $table->string('container_number')->comment('柜号');
             $table->string('container_standard')->nullable()->comment('柜型');

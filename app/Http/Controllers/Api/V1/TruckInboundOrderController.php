@@ -48,16 +48,16 @@ class TruckInboundOrderController extends ApiController
     }
     /**
      * @apiGroup 卡车服务
-     * @apiName 获取入单列表
-     * @api {get} /api/v1/truck-service/inbound-orders 获取入单列表
+     * @apiName 获取库内操作单列表
+     * @api {get} /api/v1/truck-service/inbound-orders 获取库内操作单列表
      *
      * @apiVersion 1.0.0
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiParam {string="draft","submitted","processing","finished","uncharged"} [state] 入单状态(草稿/已提交/处理中/已完成/未扣费)
+     * @apiParam {string="draft","submitted","processing","finished","uncharged"} [state] 库内操作单状态(草稿/已提交/处理中/已完成/未扣费)
      * @apiParam {string="express","partly","full"} [inbound_type] 来货方式(快递/散卡/整柜)
-     * @apiParam {string{..16}} [inbound_sn] 入单号
+     * @apiParam {string{..16}} [inbound_sn] 库内操作单号
      * @apiParam {string{..11}} [container_number] 柜号
      * @apiParam {integer} [warehouse_id] 仓库ID
      * @apiParam {string{..30}} [shipping_mark] 外箱唛 [字母数字]
@@ -141,14 +141,14 @@ class TruckInboundOrderController extends ApiController
     }
     /**
      * @apiGroup 卡车服务
-     * @apiName 获取入单详情
-     * @api {get} /api/v1/truck-service/inbound-orders/:id 获取入单详情
+     * @apiName 获取库内操作单详情
+     * @api {get} /api/v1/truck-service/inbound-orders/:id 获取库内操作单详情
      *
      * @apiVersion 1.0.1
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiParam {string} id 入单ID
+     * @apiParam {string} id 库内操作单ID
      *
      * @apiSuccessExample {json} Success-Response:
      * {
@@ -221,8 +221,8 @@ class TruckInboundOrderController extends ApiController
     }
     /**
      * @apiGroup 卡车服务
-     * @apiName 创建入单
-     * @api {post} /api/v1/truck-service/inbound-orders 创建入单
+     * @apiName 创建库内操作单
+     * @api {post} /api/v1/truck-service/inbound-orders 创建库内操作单
      *
      * @apiVersion 1.0.0
      *
@@ -231,7 +231,7 @@ class TruckInboundOrderController extends ApiController
      * @apiBody {string="express","partly","full"} inbound_type 来货方式(快递/散卡/整柜)
      * @apiBody {string} container_number 柜号 [4位字母+7位数字,来货方选快递/散卡可不填]
      * @apiBody {integer} warehouse_id 仓库ID
-     * @apiBody {object[]} outbound_orders 出单
+     * @apiBody {object[]} outbound_orders 操作条目
      * @apiBody {string="express","truck","hold"} outbound_orders.0.outbound_type 派送类型(快递/卡派/暂存)
      * @apiBody {string{..30}} outbound_orders.0.shipping_mark 外箱唛 [字母数字]
      * @apiBody {boolean} outbound_orders.0.is_custom 是否自提
@@ -279,15 +279,15 @@ class TruckInboundOrderController extends ApiController
     }
     /**
      * @apiGroup 卡车服务
-     * @apiName 提交入单
-     * @api {post} /api/v1/truck-service/inbound-orders/submit 提交入单
+     * @apiName 提交库内操作单
+     * @api {post} /api/v1/truck-service/inbound-orders/submit 提交库内操作单
      *
      * @apiVersion 1.0.1
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiBody {string} order_id 入单ID[入单ID，入单号二选一]
-     * @apiBody {string} [inbound_sn] 入单号[入单ID，入单号二选一]
+     * @apiBody {string} order_id 库内操作单ID[库内操作单ID，库内操作单号二选一]
+     * @apiBody {string} [inbound_sn] 库内操作单号[库内操作单ID，库内操作单号二选一]
      *
      * @apiSuccessExample {json} Success-Response:
      * {
@@ -360,7 +360,7 @@ class TruckInboundOrderController extends ApiController
         try {
             $order = $this->getPostOrder($request);
             if ($order->currentState() !== TruckInboundOrder::STATE_DRAFT) {
-                throw new LogicException("该入单已经提交过");
+                throw new LogicException("该库内操作单已经提交过");
             }
             $order->runEvent('submit');
             return response()->json($order);
@@ -370,15 +370,15 @@ class TruckInboundOrderController extends ApiController
     }
     /**
      * @apiGroup 卡车服务
-     * @apiName 作废入单
-     * @api {post} /api/v1/truck-service/inbound-orders/delete 作废入单
+     * @apiName 作废库内操作单
+     * @api {post} /api/v1/truck-service/inbound-orders/delete 作废库内操作单
      *
      * @apiVersion 1.0.1
      *
      * @apiHeader {string} Authorization Bearer Token
      *
-     * @apiBody {string} order_id 入单ID[入单ID，入单号二选一]
-     * @apiBody {string} [inbound_sn] 入单号[入单ID，入单号二选一]
+     * @apiBody {string} order_id 库内操作单ID[库内操作单ID，库内操作单号二选一]
+     * @apiBody {string} [inbound_sn] 库内操作单号[库内操作单ID，库内操作单号二选一]
      *
      * @apiSuccessExample {json} Success-Response:
      * {
