@@ -202,19 +202,6 @@ class Helper
     }
 
 
-    public static function qiniuToken()
-    {
-        $auth = new Auth(config('filesystems.disks.qiniu.access_key'), config('filesystems.disks.qiniu.secret_key'));
-
-        $policy = [
-            'returnBody' => '{"key": $(key), "hash": $(key), "link": "' . config('filesystems.disks.qiniu.domains.default') . '/${key}"}',
-        ];
-
-        $expire = 3600 * 24 * 1;
-
-        return $auth->uploadToken(config('filesystems.disks.qiniu.bucket'), null, $expire, $policy);
-    }
-
     public static function getIp()
     {
         foreach (['HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED', 'HTTP_X_CLUSTER_CLIENT_IP', 'HTTP_FORWARDED_FOR', 'HTTP_FORWARDED', 'REMOTE_ADDR'] as $key) {
@@ -362,21 +349,6 @@ class Helper
         curl_close($ch);
 
         return $response;
-    }
-
-    public static function array2Xml($data, &$xml_data)
-    {
-        foreach ($data as $key => $value) {
-            if (is_numeric($key)) {
-                $key = 'item' . $key; //dealing with <0/>..<n/> issues
-            }
-            if (is_array($value)) {
-                $subnode = $xml_data->addChild($key);
-                array_to_xml($value, $subnode);
-            } else {
-                $xml_data->addChild("$key", htmlspecialchars("$value"));
-            }
-        }
     }
 
     public static function readCsv($fileName)
