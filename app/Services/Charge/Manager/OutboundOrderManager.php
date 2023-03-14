@@ -37,7 +37,8 @@ class OutboundOrderManager extends ChargeManager
             $this->getOverLongPrice(),
             $this->getOverWeightPrice(),
             $this->getOverLargePrice(),
-            $this->getBusySeasonCharge()
+            $this->getBusySeasonCharge(),
+            $this->getCalsurCharge()
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -110,6 +111,21 @@ class OutboundOrderManager extends ChargeManager
         return $shippingCharge;
     }
 
+    /**
+     * 加州地区附加费
+     */
+    public function getCalsurCharge()
+    {
+        $chargeName = static::CHARGE_NAME_CALSUR;
+        $calsurCharge = null;
+        $options = [];
+
+        $channel = $this->chargeable->getShippingChannel();
+        $calsurCharge = $channel->getProvinceExtraPrice($this->chargeable);
+
+        return new ChargeItem($chargeName, $calsurCharge, $options);
+    }
+
     public function getShippingCharge()
     {
         $chargeName = static::getChargeName('CHARGE_NAME_SHIPPING');
@@ -120,9 +136,6 @@ class OutboundOrderManager extends ChargeManager
             $shippingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
             $shippingCharge = $this->rawShippingCharge();
-            //计算额外省份附加费
-            $channel = $this->chargeable->getShippingChannel();
-            $shippingCharge += $channel->getProvinceExtraPrice($this->chargeable);
 
             $options = [
                 'discount' => [
