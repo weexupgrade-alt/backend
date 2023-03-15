@@ -31,6 +31,7 @@ class Warehouse extends Model implements Auditable
         'type',
         'gmt_offset',
         'active',
+        'has_truck_service'
     ];
 
     public static function singleton($id)
