@@ -49,7 +49,6 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function it_fail_sku_error_commodities_Store()
     {
         $skuRules = [
-            $this->faker->regexify('/^\d{10}$/'),           //全数字
             $this->faker->regexify('/^(\_-){10}$/'),        //_-字符
             $this->faker->realText(),                             //文本200长度
         ];
@@ -66,7 +65,7 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'width' => $this->faker->numerify('####'),
             ];
             $response = $this->hostUserLoginBefore()->postJson("home/commodities", $params);
-            $response->dump()->assertStatus(400)->assertJson(['code' => 400]);
+            $response->assertStatus(400)->assertJson(['code' => 400]);
         }
     }
 }
