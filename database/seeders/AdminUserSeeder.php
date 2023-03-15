@@ -25,6 +25,7 @@ class AdminUserSeeder extends Seeder
         $salesRole->save();
 
         $user = new \App\AdminUser([
+            'id'=>1,
             'username' => 'chareice',
             'password' => bcrypt('password'),
             'name' => 'ChengLei Shao',

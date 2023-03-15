@@ -1,0 +1,45 @@
+<?php
+
+namespace Tests\Traits;
+
+use App\AdminUser;
+use App\User;
+
+trait SignIn
+{
+    /**
+     * 模拟host用户登录
+     * 如果没有传入用户，创建一个用户
+     * @param \App\User|null $user
+     * @return \Tests\FeatureTestCase
+     */
+    public function signIn(\App\User $user = null)
+    {
+        if (!empty($user)) { //如果有传user，则按照这个 user 登录
+            $loginUser = $user;
+        } else {
+            $loginUser = factory(User::class)->create();
+        }
+        $token = auth()->login($loginUser);
+        return $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+    }
+
+
+    /**
+     * 模拟管理员登录
+     * @param AdminUser|null $adminUser
+     * @return \Tests\FeatureTestCase
+     */
+    public function adminSignIn(AdminUser $adminUser = null)
+    {
+        if (empty($adminUser)) {
+            $adminUser = AdminUser::find(1);
+        }
+        $token = auth()->login($adminUser);
+        return $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+    }
+}
