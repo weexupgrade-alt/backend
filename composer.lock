@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "eb55b6d836d431facbac45792a881a66",
+    "content-hash": "660223b3332eea9d1be09513f38fa50a",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -11590,7 +11590,7 @@
             "time": "2022-06-03T18:03:27+00:00"
         },
         {
-            "name": "wuhuaji/aliyun-log-php-sdk",
+            "name": "zipto/aliyun-log-php-sdk",
             "version": "0.0.1",
             "source": {
                 "type": "git",
