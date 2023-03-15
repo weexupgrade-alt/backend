@@ -8,28 +8,4 @@ use PHPUnit\Framework\TestCase;
 class CommoditiesControllerTest extends TestCase
 {
 
-    public function testStockInfoList()
-    {
-
-    }
-
-    public function testStockInfo()
-    {
-
-    }
-
-    public function testIndex()
-    {
-
-    }
-
-    public function testGetTotalCount()
-    {
-
-    }
-
-    public function testShow()
-    {
-
-    }
 }
