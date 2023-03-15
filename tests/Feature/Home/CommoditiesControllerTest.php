@@ -26,7 +26,7 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function it_success_commodities_Store()
     {
         $params = [
-            "id"=>$this->faker->randomNumber(),
+            "id"=>$this->faker->numerify('##'),
             "SKU"=>$this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
             'declareEnglishName'=>$this->faker->realText(20),
             'declareChineseName'=>$this->faker->realText(20),
@@ -54,7 +54,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         ];
         foreach ($skuRules as $skuVal) {
             $params = [
-                "id" => $this->faker->randomNumber(),
+                "id" => $this->faker->numerify('##'),
                 "SKU" => $skuVal,
                 'declareEnglishName' => $this->faker->realText(20),
                 'declareChineseName' => $this->faker->realText(20),

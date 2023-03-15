@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Mockery\MockInterface;
 use Tests\Traits\SignIn;
@@ -13,7 +14,7 @@ class FeatureTestCase extends TestCase
 {
     use SignIn,
         Asserts,
-        DatabaseTransactions;
+        RefreshDatabase;
 
     public function setUp(): void
     {
