@@ -69,8 +69,13 @@ trait CommoditiesController
             $commoditiesQuery = $commoditiesQuery->where('category_id', $categoryId);
         }
 
-        if ($name) {
-            $commoditiesQuery = $commoditiesQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%')->where('user_id', Auth::user()->id)->orderBy('id');
+	    if ($name) {
+            $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            })
+            ->where('user_id', Auth::user()->id)
+            ->orderBy('id');
         }
 
         if ($exportExcel) {

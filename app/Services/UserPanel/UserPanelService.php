@@ -30,6 +30,7 @@ class UserPanelService
     const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
     const NAME_CHANGE_BARCODE = "change_barcode";
     const NAME_PICKUP_SELF = "pickup_self";
+    const NAME_LIVE_UNLOADING = "live_unloading";
 
     const MODE_DEFAULT = "default";
     const MODE_BY_MONTH = "by_month";
@@ -179,8 +180,8 @@ class UserPanelService
 
     public function pushCommodityHandleDiscounts08($userId)
     {
-        // 创建用户时触发，除CA1仓外，所有仓库直接保存小包处理费折扣0.8
-        $warehouseIds = Warehouse::where("code", "!=", "CA1")->pluck("id");
+        // 创建用户时触发，IL1仓库小包处理费折扣0.8
+        $warehouseIds = Warehouse::where("code", "IL1")->pluck("id");
 
         foreach ($warehouseIds as $warehouseId) {
             $discount = $this->request("Discount", "POST", "/discounts/u/{$userId}/save", [
@@ -333,7 +334,7 @@ class UserPanelService
 
             $invoices[] = [
                 "name" => $this->toName($detail->name),
-                "plan_amount" => $detail->plan_amount,
+                "plan_amount" => round($detail->plan_amount, 2),
                 "charged_at" => Carbon::now("UTC"),
                 "identifier_type" => $detail->chargeable_type,
                 "identifier" => (string)$detail->chargeable_id,
@@ -393,6 +394,18 @@ class UserPanelService
                 return "UNLOADING_BOXES";
             case "卸柜SKU附加费":
                 return "UNLOADING_SKUS";
+            case "住宅地址附加费":
+                return "RESIDENCE";
+            case "超长附加费":
+                return "OVER_LONG";
+            case "超重附加费":
+                return "OVER_WEIGHT";
+            case "超大件附加费":
+                return "OVER_LARGE";
+            case "旺季附加费":
+                return "BUSY_SEASON";
+            case "偏远地址附加费":
+                return "ADDRESS_REMOTE";
             default:
                 return null;
         }

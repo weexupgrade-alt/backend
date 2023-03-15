@@ -8,7 +8,7 @@
                 <span class="ant-legacy-form-item-children">
                     <select class="ant-input" name="warehouseId">
                         @php
-                        $warehouses = \App\Warehouse::all()->toArray();
+                        $warehouses = \App\Warehouse::getActiveWarehouses()->toArray();
                         if(isset($noDefaultWarehouse) && $noDefaultWarehouse){
                             $warehouseId = $warehouseId ?? "";
                             $warehouses[] = ["id" => "", "code" => "全部仓库"];

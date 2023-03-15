@@ -93,7 +93,10 @@ trait AdminCommoditiesController
         }
 
         if ($name) {
-            $commoditiesQuery = $commoditiesQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            });
         }
 
         if ($exportExcel) {

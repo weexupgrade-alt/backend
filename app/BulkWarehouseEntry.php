@@ -70,6 +70,21 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         }
     }
 
+    public static function getFirstPutOnTimeBatch($entries){
+        $entries_ids = $entries->pluck('id')->toArray();
+
+        $batch = BulkWarehousesPutStorageBatch::whereIn('source_id', $entries_ids)->where('source', 'bulk_warehouse_entry')
+            ->orderBy('put_at')->get()->groupBy('source_id')->toArray();
+        foreach ($entries as $entry) {
+            if (isset($batch[$entry->id])) {
+                $entry->put_on_at = $batch[$entry->id][0]['put_at'];
+            }
+        }
+        return $entries;
+    }
+
+
+
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {

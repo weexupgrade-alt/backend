@@ -9,16 +9,18 @@ $watermarkParams = [
 return [
     'ZIPTO_EXP' => [
         'name' => 'ZIPTO EXP',
-        'chinese_name' => '至美通自营小包',
+        'chinese_name' => '至美通快速小包',
         'english_name' => 'ZIPTO EXP',
         'api' => 'zipto_exp',
         'api_params' => [],
         'weight_limit' => '0-450)',
         'weight_limit_unit' => 'g',
-        'length_limit' => '<60',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<210',
-        'dimension_limit_unit' => 'in',
+        'longest_side' => '0-50)',
+        'second_long_side' => '0-40)',
+        'third_long_side' => '0-40)',
+        'volume_equation' => 'L*W*H',
+        'volume_limit' => '<56000',
+        'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp',
         'price_table_weight_unit' => 'g',
         'zone_table' => 'osm_zone',
@@ -29,18 +31,21 @@ return [
     ],
     'ZIPTO_EXP_PLUS' => [
         'name' => 'ZIPTO EXP PLUS',
-        'chinese_name' => '至美通自营大包',
+        'chinese_name' => '至美通快速大包',
         'english_name' => 'ZIPTO EXP PLUS',
         'api' => 'zipto_exp',
         'api_params' => [],
-        'weight_limit' => '450-6800',
+        'weight_limit' => '450-6750)',
         'weight_limit_unit' => 'g',
-        'length_limit' => '<60',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<210',
-        'dimension_limit_unit' => 'in',
+        'longest_side' => '0-50)',
+        'second_long_side' => '0-40)',
+        'third_long_side' => '0-40)',
+        'volume_equation' => 'L*W*H',
+        'volume_limit' => '<56000',
+        'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp_plus',
         'price_table_weight_unit' => 'g',
+        'vol_weight_parameter' => 6000,
         'zone_table' => 'osm_zone',
         'use_remote_zone' => 'true',
         'use_warehouse_zone' => 'true',
@@ -71,24 +76,24 @@ return [
     ],
     'ZIPTO_LTL_DELIVERY' => [
         'name' => 'ZIPTO LTL Delivery',
-        'chinese_name' => '至美通自营小卡车',
-        'english_name' => 'ZIPTO LTL Delivery',
+        'chinese_name' => '至美通住宅地址卡车',
+        'english_name' => 'ZIPTO Home Delivery LTL',
         'api' => 'void',
         'api_params' => [],
         'vol_weight_parameter' => 6700, // 体积重=长*宽*高/6700，实重与体积重取大值
-        'fule_rate' => 0.506,
+        'fule_rate' => 0.416,
         'price_table' => 'zipto_ltl',
         'price_table_weight_unit' => 'lb',
         'zone_table' => 'zipto_ltl_zone',
         'use_warehouse_zone' => 'true',
         'use_price_unit' => true, // 价格表每个区间的价格都是单价，需要乘以克数
         'lowest_price' => [
-            'z1' => 117.21,
-            'z2' => 121.99,
-            'z3' => 125.58,
-            'z4' => 129.17,
-            'z5' => 131.56,
-            'z6' => 132.76
+            'z1' => 123.07,
+            'z2' => 128.09,
+            'z3' => 131.86,
+            'z4' => 135.63,
+            'z5' => 138.14,
+            'z6' => 139.40
         ], // 价格表每个区间计算出的价格小于最低价，则使用最低价
         'charge_packing' => 15, // 包材费固定 $15
         'charge_service' => [
@@ -97,10 +102,18 @@ return [
                 '11000-11499' => 75, // 满足邮编范围，多收服务费 $75
             ],
             'longest_side' => [ // 单位厘米
-                '304.8-607.6' => 100, // 最长边大于等于304.8cm，小于609.6cm，多收服务费 $100
-                '607.6-1016' => 250, // 最长边大于等于609.6cm，小于1016cm，多收服务费 $250
+                '243.84-304.8' => 100, // 最长边大于等于243.84cm，小于304.8cm，多收服务费 $100
+                '304.8-487.68' => 150,
+                '487.68-609.6' => 200,
+                '609.6-1016' => 350,
             ],
         ], // 服务费
+        // 'remote_extra_table' => '??_zone',
+        // 'remote_extra_price' => [
+        //     'zonea' => 0.17,// 0.17每磅，最低50
+        //     'zoneb' => 0.25, // 0.25每磅，最低75
+        // ],
+        // 发件省或收件省是CA，满足一个或两个，都额外收$15
     ],
     'ZIPTO_USPS' => [
         'name' => 'ZIPTO USPS',

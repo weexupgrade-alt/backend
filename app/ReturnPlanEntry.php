@@ -104,7 +104,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 ],
                 'to' => static::STATE_CHECKED,
                 'after' => function () {
-                    MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId);
+                    MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId, $this->warehouse_id);
                     $this->finished();
                 },
             ],

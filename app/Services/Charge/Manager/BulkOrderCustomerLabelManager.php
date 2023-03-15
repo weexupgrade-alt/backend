@@ -11,9 +11,32 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
     {
         return collect([
             $this->getHandleCharge(),
+            $this->getPackingCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    public function getPackingCharge()
+    {
+        $charge = 0;
+
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
+            if ($box->packingMaterial) {
+                $charge += $box->packingMaterial->charge;
+            }
+        }
+
+        //卡板（托盘）的包材费
+        $perTrayCharge = 15;
+        $charge += $perTrayCharge * $this->getTrayCount();
+
+        return new ChargeItem(static::CHARGE_NAME_PACKING, $charge, [
+            'discount' => [
+                'value' => $this->chargeable->getPackageChargeDiscount(),
+                'operator' => "*"
+            ]
+        ]);
     }
 
     public function getHandleCharge()
@@ -21,16 +44,27 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
         $charge = 0;
 
         foreach ($this->chargeable->deliveryBoxes() as $box) {
-            $charge += 2.5;
-
             $weight = $box->calculateBoxTotalWeight();
-            $weight = (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
+            if ($box->packingMaterial) {
+                $weight = $box->packingMaterial->weight;
+            }
 
-            // 每个tracking实重小于等于25lb时，收费$2.5；实重大于25lb后，每额外10lb，增收$0.5
-            if ($weight > 25) {
-                $charge += ceil(($weight - 25) / 10) * 0.5;
+            if ($weight <= 2000) {
+                $charge += 1.5;
+            } elseif ($weight > 2000 && $weight <= 5000) {
+                $charge += 2;
+            } else {
+                // > 5000 && <= 10000
+                $charge += 2.5;
+                if ($weight > 10000) {
+                    $charge += ceil(($weight - 10000) / 5000) * 0.5;
+                }
             }
         }
+
+        //卡板（托盘）的处理费
+        $perTrayCharge = 5;
+        $charge += $perTrayCharge * $this->getTrayCount();
 
         return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
             'discount' => [

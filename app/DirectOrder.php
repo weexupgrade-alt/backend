@@ -124,6 +124,10 @@ class DirectOrder extends OutboundOrder implements Auditable
             $model->order_type = 'direct_order';
         });
 
+        self::saving(function ($model) {
+            $model->order_type = 'direct_order';
+        });
+
         static::addGlobalScope('order_type', function ($builder) {
             $builder->where('order_type', 'direct_order');
         });

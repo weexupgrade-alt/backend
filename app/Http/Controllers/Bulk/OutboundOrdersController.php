@@ -43,6 +43,7 @@ class OutboundOrdersController extends BaseController
     {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
@@ -50,6 +51,14 @@ class OutboundOrdersController extends BaseController
         ];
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
             ->where('is_mws', false);
+
+        if ($state){
+            if ($state == 'deleted') {
+                $query->onlyTrashed();
+            }
+        }else{
+            $query->withTrashed();
+        }
 
         if ($isQueryWarehouse) {
             $query->where('warehouse_id', $warehouseId);
@@ -222,7 +231,7 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->orderQuery()->find($id);
+        $order = $this->orderQuery()->withTrashed()->find($id);
 
         $order->load([
                          'deliveries.items.storageItems.box.container',
@@ -238,6 +247,7 @@ class OutboundOrdersController extends BaseController
             $delivery->boxes->each(function ($box) use ($order, $delivery) {
                 $box->current_order = $order;
                 $box->current_delivery = $delivery;
+                $box->label_image_url = null;
             });
         });
 
@@ -272,7 +282,7 @@ class OutboundOrdersController extends BaseController
             if ($order->canDelete()) {
                 $order->delete();
             }else {
-                throw new LogicException('该订单目前状态已无法删除。');
+                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
 

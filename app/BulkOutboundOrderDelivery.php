@@ -66,6 +66,9 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+    
     public $current_order;
 
     protected $shipping_channel;

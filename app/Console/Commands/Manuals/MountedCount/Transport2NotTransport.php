@@ -2,22 +2,9 @@
 
 namespace App\Console\Commands\Manuals\MountedCount;
 
-use App\BulkCommodity;
 use App\BulkWarehouseStorage;
-use App\Commodity;
-use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
-use App\Helper;
-use App\InventoryLog;
-use App\Services\Charge\Manager\ChargeManager;
-use App\User;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Validator;
 
 class Transport2NotTransport extends Command
 {
@@ -27,7 +14,7 @@ class Transport2NotTransport extends Command
      *
      * @var string
      */
-    protected $signature = 'mounted:Transport2NotTransport {--save=0}';
+    protected $signature = 'manuals:mounted-count:transport-2-not-transport {--save=0}';
 
     /**
      * The console command description.

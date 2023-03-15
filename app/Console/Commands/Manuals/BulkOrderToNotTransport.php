@@ -2,17 +2,10 @@
 
 namespace App\Console\Commands\Manuals;
 
-use App\AdminUser;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntryBox;
 use App\Helper;
-use App\User;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Validator;
 
 class BulkOrderToNotTransport extends Command
 {
@@ -22,7 +15,7 @@ class BulkOrderToNotTransport extends Command
      *
      * @var string
      */
-    protected $signature = 'BulkOrderToNotTransport';
+    protected $signature = 'manuals:bulk-order-to-not-transport';
 
     /**
      * The console command description.

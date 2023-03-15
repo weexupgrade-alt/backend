@@ -10,6 +10,7 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\ReturnPlanEntryBox;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\ReturnPlanErrorLogBuilder;
 use Carbon\Carbon;
 
 class ReturnPlanErrorManager extends ReturnPlanEntryManager
@@ -19,10 +20,12 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
     {
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
+        $this->loggerBuilder = new ReturnPlanErrorLogBuilder();
     }
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->saveLog();
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
 
@@ -81,6 +84,7 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
 
         $box->setMeta('storageBatch', $storageBatch);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $this->result = $this->bulkWarehouseManager->putAway();
 
         return $this->result;
