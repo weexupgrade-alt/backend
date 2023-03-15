@@ -176,7 +176,7 @@ class TruckInboundTest extends WorkflowTestCase
                 'drayage' => 100,
                 'charge_details' => [
                     [
-                        'name' => 'TRUCK_STORAGE',
+                        'name' => 'STORAGE',
                         'amount' => 10,
                     ]
                 ],

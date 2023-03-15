@@ -143,6 +143,11 @@ trait TruckInboundOrderTrait
             throw new LogicException($vali->errors()->first());
         }
         if ($order->isDirty()) {
+            if ($order->currentState() == TruckInboundOrder::STATE_FINISHED ||
+                $order->currentState() == TruckInboundOrder::STATE_UNCHARGED
+            ) {
+                throw new LogicException("您不能编辑这个库内操作单");
+            }
             if (($order->isDirty('container_number') || $order->isDirty('warehouse_id')) &&
                 $order->currentState() !== TruckInboundOrder::STATE_DRAFT
             ) {

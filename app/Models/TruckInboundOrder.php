@@ -3,17 +3,19 @@
 namespace App\Models;
 
 use App\User;
+use Exception;
+use App\Helper;
 use App\Warehouse;
-use Carbon\Carbon;
 use App\Incrementer;
+use App\ChargeDetail;
 use App\Traits\StateMachine;
 use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\UserPanel\UserPanelService;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use App\Services\Charge\Manager\TruckInboundOrderManager;
 
 class TruckInboundOrder extends Model implements Auditable
 {
@@ -33,6 +35,8 @@ class TruckInboundOrder extends Model implements Auditable
 
     public const INBOUND_ORDER_PREFIX = 'TI';
 
+    protected $chargeManager;
+
     protected $appends = ['tracking_number'];
 
     protected $fillable = [
@@ -44,7 +48,7 @@ class TruckInboundOrder extends Model implements Auditable
         'actual_shipping_time',
     ];
     protected $casts = [
-        'charge_details' => 'array',
+        'charge_table' => 'array',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'plan_shipping_time' => 'datetime',
@@ -115,24 +119,7 @@ class TruckInboundOrder extends Model implements Auditable
                 'from' => [self::STATE_PROCESSING,self::STATE_UNCHARGED],
                 'to' => self::STATE_FINISHED,
                 'before' => function () {
-                    try {
-                        $this->getUser()->deduceBalance(
-                            $this->warehouse_id,
-                            UserPanelService::CHARGE_MODE_ONCE,
-                            $this->formInvoice(),
-                            $this->getPrice(),
-                            $this->formChargeDetail(),
-                            (string)$this->inbound_sn,
-                            (string)$this->id,
-                            $this->charge_details
-                        );
-                    } catch (LogicException $e) {
-                        throw $e;
-                    } finally {
-                        if ($this->currentState() == self::STATE_PROCESSING) {
-                            $this->runEvent('uncharge');
-                        }
-                    }
+                    $this->charge();
                 }
             ],
         ];
@@ -189,10 +176,12 @@ class TruckInboundOrder extends Model implements Auditable
 
     public function getPrice()
     {
-        $charge_details = $this->getChargeDetails();
+        $charge_table = $this->getChargeTable();
         $sum = '0';
-        foreach ($charge_details as $charge) {
-            $sum = bcadd((string)$charge['final'], $sum, 2);
+        foreach ($charge_table as $charge) {
+            if (isset($charge['final_price'])) {
+                $sum = bcadd((string)$charge['final_price'], $sum, 2);
+            }
         }
         return round($sum, 2);
     }
@@ -204,64 +193,31 @@ class TruckInboundOrder extends Model implements Auditable
         $truck_unloading = round($this->truck_unloading, 2);
         return [
             'name' => 'TRUCK_UNLOADING',
-            'cn' => '卸柜费',
+            'chinese_name' => '卸柜费',
             'price' => $truck_unloading,
             'amount' => 1,
             'unit' => '次',
-            'final'=> $truck_unloading,
+            'final_price'=> $truck_unloading,
             'note'=> '根据柜型确定',
         ];
     }
-    public function getChargeDetails()
+    public function getChargeTable()
     {
-        $charge_details = [];
-        $charge_details[] = $this->getTruckUnloading();
+        $charge_table = [];
+        $charge_table[] = $this->getTruckUnloading();
         foreach ($this->outboundOrders as $outbound) {
             if ($outbound->currentState() == TruckOutboundOrder::STATE_PAUSED) {
                 continue;
             }
-            $details = $outbound->charge_details;
+            $details = $outbound->charge_table;
             if (empty($details)) {
                 throw new LogicException("{$outbound->outbound_sn}:收费项目不能为空");
             }
-            $charge_details = array_merge($charge_details, $details);
+            $charge_table = array_merge($charge_table, $details);
         }
-        $this->charge_details = $charge_details;
+        $this->charge_table = $charge_table;
         $this->save();
-        return $this->charge_details;
-    }
-    public function formInvoice()
-    {
-        $invoices = [];
-        $item = $this->getTruckUnloading();
-        $invoices[] = [
-            "name" => $item['name'],
-            "plan_amount" => $item['final'],
-            "charged_at" => Carbon::now(),
-            "identifier_type" => (string)self::class,
-            "identifier" => (string)$this->id,
-            "mode" => UserPanelService::CHARGE_MODE_ONCE,
-        ];
-        foreach ($this->outboundOrders as $outbound) {
-            if ($outbound->currentState() == TruckOutboundOrder::STATE_PAUSED) {
-                continue;
-            }
-            $outbound_invoices = $outbound->formInvoice();
-            $invoices = array_merge($invoices, $outbound_invoices);
-        }
-        return $invoices;
-    }
-    public function formChargeDetail()
-    {
-        $detail = '卡车库内操作单扣费,';
-        $charge_details = $this->getChargeDetails();
-        foreach ($charge_details as $item) {
-            $detail .= $item['cn'];
-            $detail .= ":";
-            $detail .= $item['final'];
-            $detail .= ",";
-        }
-        return rtrim($detail, ',');
+        return $this->charge_table;
     }
 
     public static function generateSN($user_id)
@@ -273,15 +229,6 @@ class TruckInboundOrder extends Model implements Auditable
         return self::INBOUND_ORDER_PREFIX . $user_id . $today . $id;
     }
 
-    public function getUser()
-    {
-        $user = User::find($this->user_id);
-        if (!$user) {
-            throw new LogicException("您没有数据访问权限操作这个客户");
-        }
-        return $user;
-    }
-
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -290,9 +237,38 @@ class TruckInboundOrder extends Model implements Auditable
     {
         return $this->hasMany(TruckOutboundOrder::class, 'inbound_id')->orderBy('outbound_sn');
     }
-
     public function getTrackingNumberAttribute()
     {
         return $this->container_number;
+    }
+    public function getOrderId()
+    {
+        return (string)$this->inbound_sn;
+    }
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new TruckInboundOrderManager($this);
+        }
+        return $this->chargeManager;
+    }
+    public function charge()
+    {
+        try {
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id]);
+            $chargeManager->doCharge();
+        } catch (Exception $e) {
+            Helper::writeLog('truck-service-error', $e->getMessage());
+            throw $e;
+        } finally {
+            if ($this->currentState() == self::STATE_PROCESSING) {
+                $this->runEvent('uncharge');
+            }
+        }
     }
 }

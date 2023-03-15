@@ -126,11 +126,11 @@ class TruckQueryTest extends WorkflowTestCase
                 [
                     'name' => 'TRUCK_PIER_PASS',
                     'amount' => 1,
-                    'final'=> 75,
+                    'final_price'=> 75,
                 ],
                 [
                     'name' => 'TRUCK_SPECIAL_LOCATION_RETURN_CHARGE',
-                    'final'=> 100.7,
+                    'final_price'=> 100.7,
                 ],
             ]
         ])->assertStatus(200);

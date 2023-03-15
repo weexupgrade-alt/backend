@@ -406,6 +406,44 @@ class UserPanelService
                 return "BUSY_SEASON";
             case "偏远地址附加费":
                 return "ADDRESS_REMOTE";
+            case '卡车运费':
+                return 'TRUCK_DRAYAGE';
+            case '车架费':
+                return 'TRUCK_CHASSIS';
+            case '车架费(三轴)':
+                return 'TRUCK_TRI-AXLE';
+            case '车架分离费':
+                return 'TRUCK_CHASSISS_PLIT';
+            case '疏港费':
+                return 'TRUCK_PIER_PASS';
+            case '预提费':
+                return 'TRUCK_PRE-PULL';
+            case '空跑费':
+                return 'TRUCK_DRY_RUN';
+            case '存柜费':
+                return 'TRUCK_YARD_STORAGE';
+            case '卸货等待费':
+                return 'TRUCK_DETENTION';
+            case '超重费':
+                return 'TRUCK_OVERWEIGHT';
+            case '拥堵费':
+                return 'TRUCK_PORT_CONGESTION';
+            case '加急费':
+                return 'TRUCK_RUSH';
+            case '称重费':
+                return 'TRUCK_SCALE_CHARGE';
+            case '卡车清洁费':
+                return 'TRUCK_CLEANING_FEE';
+            case '取消费':
+                return 'TRUCK_CANCEL_FEE';
+            case '特殊地点还柜费':
+                return 'TRUCK_SPECIAL_LOCATION_RETURN_CHARGE';
+            case '代缴Demurrage':
+                return 'TRUCK_SERVICE_DEMURRAGE';
+            case '代缴Detention':
+                return 'TRUCK_SERVICE_DETENTION';
+            case '9类危险品附加费':
+                return 'TRUCK_HAZMATSURCHARGE';
             default:
                 return null;
         }

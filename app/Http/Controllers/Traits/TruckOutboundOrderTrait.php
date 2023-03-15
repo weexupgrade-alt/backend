@@ -105,6 +105,9 @@ trait TruckOutboundOrderTrait
     }
     protected function editOrder(TruckOutboundOrder $order, Request $request)
     {
+        if ($order->currentState() == TruckOutboundOrder::STATE_FINISHED) {
+            throw new LogicException("您不能编辑这个操作条目");
+        }
         foreach ($order->getFillable() as $key) {
             if ($request->input($key)) {
                 $tmp = $request->input($key);
@@ -119,18 +122,24 @@ trait TruckOutboundOrderTrait
                 }
             }
         }
-        if (!$this->is_user && $request->has('drayage')) {
-            $drayage = round($request->input('drayage'), 2);
-            if ($drayage <= 0) {
-                throw new LogicException("运费输入不正确");
+        if ($this->is_user) { // CLIENT
+            if ($order->isDirty() && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
+                throw new LogicException("您不能编辑这个操作条目");
             }
-            $order->drayage = $drayage;
+        } else { // HOST
+            if ($request->has('drayage')) {
+                $drayage = round($request->input('drayage'), 2);
+                if ($drayage <= 0) {
+                    throw new LogicException("运费输入不正确");
+                }
+                $order->drayage = $drayage;
+            }
         }
         $vali = validator($order->toArray(), TruckOutboundOrder::$rules);
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
         }
-        $order->checkChargeDetails()->save();
+        $order->checkChargeTable()->save();
         if ($order->address) {
             $address_data = $request->only('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
             $vali = validator($address_data, [
