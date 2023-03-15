@@ -198,7 +198,7 @@ class TruckInboundOrder extends Model implements Auditable
     }
     public function getTruckUnloading()
     {
-        if (floatval($this->truck_unloading) < 0) {
+        if (floatval($this->truck_unloading) <= 0) {
             throw new LogicException("卸柜费不能为空");
         }
         $truck_unloading = round($this->truck_unloading, 2);

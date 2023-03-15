@@ -155,7 +155,7 @@ class TruckOutboundOrder extends Model implements Auditable
                     if (!$this->inboundOrder->actual_shipping_time) {
                         throw new LogicException("实际入库时间尚未填写");
                     }
-                    if ($this->inboundOrder->truck_unloading < 1) {
+                    if ($this->inboundOrder->truck_unloading <= 0) {
                         throw new LogicException("卸柜费尚未填写");
                     }
                 }
