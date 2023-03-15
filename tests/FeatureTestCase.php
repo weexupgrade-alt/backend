@@ -14,7 +14,7 @@ class FeatureTestCase extends TestCase
 {
     use SignIn,
         Asserts,
-        RefreshDatabase;
+        DatabaseTransactions;
 
     public function setUp(): void
     {
