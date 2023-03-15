@@ -12,6 +12,7 @@ use App\User;
 use App\AdminUser;
 use App\Incrementer;
 use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\Redis;
 
 class TruckQueryOrder extends Model implements Auditable
 {
@@ -30,6 +31,8 @@ class TruckQueryOrder extends Model implements Auditable
     public const QUERY_DIFF_BETWEEN_DATES = 28; // 4周
     public const QUERY_TICKET_COUNT = 5;
 
+    public const OVERWEIGHT_KG_VALUE = 21772; // 48000lbs = 21772.43kg
+
     protected $casts = [
         'validBefore' => 'datetime',
         'predictedDeliveryStart' => 'datetime',
@@ -44,6 +47,8 @@ class TruckQueryOrder extends Model implements Auditable
         'zipcode',
         'address',
         'containerStandard',
+        'standard_remark',
+        'client_remark',
         'isDangerous',
         'liveOrDrop',
         'warehouseId',
@@ -54,20 +59,23 @@ class TruckQueryOrder extends Model implements Auditable
         'predictedDeliveryEnd',
     ];
     public static $rules =[
-        'dock' => 'required',
-        'country' => 'required',
-        'city' => 'required',
-        'state' => 'required',
-        'zipcode' => 'required',
-        'address' => 'required',
-        'containerStandard' => 'required',
-        'isDangerous' => 'required',
+        'dock' => 'required|string|max:30',
+        'country' => 'required|string|max:2',
+        'city' => 'required|string|max:30',
+        'state' => 'required|string|max:2',
+        'zipcode' => 'required|alpha_num|between:5,10',
+        'address' => 'required|string|max:255',
+        'containerStandard' => 'required|in:20GP,40GP,40HQ,45HQ,Other',
+        'standard_remark' => 'nullable|required_if:containerStandard,Other|string|max:1024',
+        'host_remark' => 'nullable|string|max:1024',
+        'client_remark' => 'nullable|string|max:1024',
+        'isDangerous' => 'required|boolean',
         'liveOrDrop' => 'required|in:live,drop',
-        'weight' => 'required',
-        'entryCount' => 'numeric',
-        'warehouseId' => 'nullable|string',
-        'validBefore' => 'nullable|date|after:today',
-        'predictedDeliveryStart' => 'nullable|date|after_or_equal:today',
+        'weight' => 'required|numeric|between:1000,30000',
+        'entryCount' => 'integer|between:1,10000',
+        'warehouseId' => 'nullable|numeric|gt:0',
+        'validBefore' => 'nullable|date',
+        'predictedDeliveryStart' => 'nullable|date',
         'predictedDeliveryEnd' => 'nullable|date|after:predictedDeliveryStart',
     ];
 
@@ -87,6 +95,21 @@ class TruckQueryOrder extends Model implements Auditable
                 'name' => 'query',
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_QUERING,
+                'before' => function () {
+                    if (empty($this->country)) {
+                        throw new LogicException("请填写国家代码");
+                    }
+                    if (empty($this->state)) {
+                        throw new LogicException("请填写收货州");
+                    }
+                    if (empty($this->city)) {
+                        throw new LogicException("请填写收货城市");
+                    }
+                    if (Carbon::parse($this->predictedDeliveryStart)->isBefore('now')) {
+                        throw new LogicException("预计到港时间必须大于当前时间");
+                    }
+                    $this->predictedDeliveryEnd = Carbon::parse($this->predictedDeliveryStart)->addWeeks(4);
+                },
                 'after' => function () {
                     $piers = config('truck_dock_pier');
                     if (isset($piers[$this->dock]) && $piers[$this->dock]) {
@@ -108,6 +131,14 @@ class TruckQueryOrder extends Model implements Auditable
                 'name'=>'answer' ,
                 'from' => [self::STATE_QUERING,self::STATE_AUTO_RESPONSED],
                 'to' => self::STATE_ANSWERED,
+                'before' => function () {
+                    if ($this->drayage <= 0) {
+                        throw new LogicException("运费必须大于0");
+                    }
+                    if (Carbon::parse($this->validBefore)->isBefore('now')) {
+                        throw new LogicException("有效时间必须大于当前时间");
+                    }
+                }
             ],
             [
                 'name'=>'use' ,
@@ -130,6 +161,37 @@ class TruckQueryOrder extends Model implements Auditable
         return 'status';
     }
 
+    public static function matchPiers($piers)
+    {
+        $list = array_keys(config('truck_dock_pier'));
+        foreach ($list as $item) {
+            $sublist = explode('/', $item);
+            foreach ($sublist as $subitem) {
+                $subitem_match = strtolower(str_replace(" ", "", $subitem));
+                $pier_match =strtolower(str_replace(" ", "", $piers));
+                if ($subitem_match === $pier_match) {
+                    return $item;
+                }
+            }
+        }
+        return $piers;
+    }
+
+    public static function checkOutdated()
+    {
+        $outdated_key = 'TRUCK_QUERY_OUTDATED';
+        $check = Redis::get($outdated_key);
+        if (empty($check)) {
+            $now = Carbon::now();
+            // 每小时触发一次过期检查
+            Redis::set($outdated_key, 1);
+            Redis::expire($outdated_key, $now->addHour()->diffInSeconds());
+            self::where('validBefore', '<', $now)
+            ->whereIn('status', [self::STATE_ANSWERED, self::STATE_AUTO_RESPONSED])
+            ->update(['status' => self::STATE_OUTDATED]);
+        }
+    }
+
     public static function generateSN($user_id)
     {
         $today = date('ymd');
@@ -143,7 +205,7 @@ class TruckQueryOrder extends Model implements Auditable
     public function fillDefault()
     {
         if (empty($this->userId)) {
-            throw new LogicException("userId is required");
+            throw new LogicException("用户信息丢失");
         }
         if (empty($this->querySN)) {
             $this->querySN = self::generateSN($this->userId);
@@ -152,10 +214,10 @@ class TruckQueryOrder extends Model implements Auditable
             $this->entryCount = 1;
         }
         if (empty($this->predictedDeliveryStart)) {
-            $this->predictedDeliveryStart = Carbon::now();
+            $this->predictedDeliveryStart = Carbon::now()->addDay(); // 默认填当前时间会导致后面提交时报不能晚于当前时间校验，所以提交时+24小时
         }
         if (empty($this->predictedDeliveryEnd)) {
-            $this->predictedDeliveryEnd = Carbon::now()->addWeeks(4);
+            $this->predictedDeliveryEnd = Carbon::parse($this->predictedDeliveryStart)->addWeeks(4);
         }
         return $this;
     }
@@ -165,7 +227,7 @@ class TruckQueryOrder extends Model implements Auditable
         $end = Carbon::parse($this->predictedDeliveryEnd);
         $diffDays = $start->diffInDays($end);
         if ($diffDays > self::QUERY_DIFF_BETWEEN_DATES) {
-            throw new LogicException("predicted delivery start and end date must be within 4 weeks");
+            throw new LogicException("预计到港时间和预计截止时间间隔不能超过4周");
         }
         return $this;
     }
@@ -193,9 +255,15 @@ class TruckQueryOrder extends Model implements Auditable
     {
         $now = Carbon::now();
         if ($now->greaterThan($this->validBefore)) {
-            $this->runEvent('outdate');
+            if ($this->currentState() !== self::STATE_OUTDATED) {
+                $this->runEvent('outdate');
+            }
             throw new LogicException('该报价已过期');
         };
+        $usedCount = TruckDeliveryOrder::where('queryId', $this->id)->count();
+        if ($usedCount >= $this->entryCount) {
+            throw new LogicException('该报价单已被使用');
+        }
     }
 
     public function checkUse()
@@ -211,17 +279,63 @@ class TruckQueryOrder extends Model implements Auditable
         }
     }
 
+    public function getContainerStd()
+    {
+        $query_std = substr($this->containerStandard, 0, 2);
+        if ($query_std == '45') {
+            $query_std = '40'; // 45的柜型按40处理
+        }
+        return $query_std;
+    }
+
+    public function isOverWeight()
+    {
+        return $this->weight >= self::OVERWEIGHT_KG_VALUE;
+    }
+
     public function getChargeItemsAttribute()
     {
-        $chargeItems = config('truck_charge_details');
-        foreach ($chargeItems as &$item) {
+        $default_items = config('truck_charge_details');
+        $charge_items = [];
+        $query_std = $this->getContainerStd();
+        foreach ($default_items as $item) {
             if ($item['name'] == 'TRUCK_DRAYAGE') {
                 $item['price'] = $this->drayage;
-                $item['number'] = 1;
+                $item['amount'] = 1;
                 $item['final'] = $this->drayage;
-                break;
             }
+            if ($item['name'] == 'TRUCK_CHASSIS') {
+                if ($this->isOverWeight()) {
+                    continue;
+                } else {
+                    $item['amount'] = 1;
+                    $item['final'] = $item['price'];
+                }
+            }
+            if ($item['name'] == 'TRUCK_TRI_AXLE') {
+                if ($this->isOverWeight()) {
+                    $item['amount'] = 1;
+                    $item['final'] = $item['price'];
+                } else {
+                    continue;
+                }
+            }
+            if (starts_with($item['name'], 'TRUCK_HAZMATSURCHARGE')) {
+                // 检查危险品柜型与实际是否相符
+                $hazmat_std = substr($item['name'], -2);
+                if ($hazmat_std != $query_std && $query_std != 'Other') {
+                    continue;
+                }
+            }
+            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT')) {
+                // 检查超重柜型与实际是否相符
+                $overweight_std = substr($item['name'], 17, 2);
+                if ($overweight_std != $query_std && $query_std != 'Other') {
+                    continue;
+                }
+            }
+            $charge_items[] = $item;
         }
-        return $chargeItems;
+        return $charge_items;
     }
 }

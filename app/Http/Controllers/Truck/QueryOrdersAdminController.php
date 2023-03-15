@@ -35,26 +35,6 @@ class QueryOrdersAdminController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create(Request $request)
-    {
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
      * Display the specified resource.
      *
      * @param  int  $id
@@ -63,17 +43,6 @@ class QueryOrdersAdminController extends Controller
     public function show($id)
     {
         return $this->response($this->getOrder($id));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
     }
 
     /**
@@ -86,21 +55,31 @@ class QueryOrdersAdminController extends Controller
     public function update($id, Request $request)
     {
         $order = $this->getOrder($id);
+        if ($request->has('host_remark')) {
+            $order->host_remark = $request->input('host_remark');
+            $order->save();
+            return $this->response();
+        }
         if ($order->currentState() != TruckQueryOrder::STATE_QUERING &&
          $order->currentState() != TruckQueryOrder::STATE_AUTO_RESPONSED) {
-            throw new LogicException("Can't update order in state ".$order->currentState());
+            throw new LogicException("不能修改这个询价单");
         }
-
         $order->adminId = $this->adminId;
-        $order->validBefore = Carbon::parse($request->input('validBefore'));
-        $order->drayage = $request->input('drayage');
-
-        $vali = validator($order->toArray(), TruckQueryOrder::$rules);
-        if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
+        if ($request->has('validBefore')) {
+            $order->validBefore = Carbon::parse($request->input('validBefore'))->endOfDay();
         }
-        $order->runEvent('answer');
+        if ($request->has('drayage')) {
+            $drayage = round($request->input('drayage'), 2);
+            if ($drayage <= 0 || $drayage > 99999) {
+                throw new LogicException("运费填写有误");
+            }
+            $order->drayage = $drayage;
+        }
         $order->checkdate()->save();
+
+        if ($request->has('event') && $request->input('event') == 'answer') {
+            $order->runEvent('answer');
+        }
         return $this->response();
     }
 
@@ -112,6 +91,11 @@ class QueryOrdersAdminController extends Controller
      */
     public function destroy($id)
     {
-        //
+        $order = $this->getOrder($id);
+        if (count($order->deliveryOrders) > 0) {
+            throw new LogicException("该询价单不能作废");
+        }
+        $order->delete();
+        return $this->response();
     }
 }

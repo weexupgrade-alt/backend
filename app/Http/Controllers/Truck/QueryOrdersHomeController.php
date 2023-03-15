@@ -6,15 +6,16 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\TruckQueryOrder;
 use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 
 class QueryOrdersHomeController extends Controller
 {
     use TruckQueryOrderTrait;
-    protected $userId;
 
     public function __construct()
     {
+        $this->is_user = true;
         $this->userId = auth()->id();
     }
 
@@ -32,15 +33,6 @@ class QueryOrdersHomeController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create(Request $request)
-    {
-    }
-
-    /**
      * Store a newly created resource in storage.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -55,6 +47,12 @@ class QueryOrdersHomeController extends Controller
         return $this->response(['orderId'=>$order->id,'querySN'=>$order->querySN]);
     }
 
+    public function batchStore(Request $request)
+    {
+        $count = $this->importFromExcel($request);
+        return $this->response([], "成功导入{$count}条记录");
+    }
+
     /**
      * Display the specified resource.
      *
@@ -64,21 +62,7 @@ class QueryOrdersHomeController extends Controller
     public function show($id)
     {
         $order = $this->getOrder($id);
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         return $this->response($order);
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
     }
 
     /**
@@ -91,9 +75,6 @@ class QueryOrdersHomeController extends Controller
     public function update($id, Request $request)
     {
         $order = $this->getOrder($id);
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $this->editOrder($order, $request);
         return $this->response();
     }
@@ -106,13 +87,11 @@ class QueryOrdersHomeController extends Controller
      */
     public function destroy($id)
     {
-        //
-    }
-
-    public function search(Request $request)
-    {
-        $query = TruckQueryOrder::where('userId', $this->userId);
-        $res = $this->buildQuery($query, $request)->first();
-        return $this->response($res);
+        $order = $this->getOrder($id);
+        if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {
+            throw new LogicException("该询价单不能作废");
+        }
+        $order->delete();
+        return $this->response();
     }
 }
