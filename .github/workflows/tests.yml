@@ -86,6 +86,7 @@ jobs:
       - name: Run migrations
         run: php artisan migrate --no-interaction -vvv
         env:
+          DB_DATABASE: zipto_testing
           DB_HOST: localhost
           DB_PASSWORD: postgres
           REDIS_HOST: localhost
@@ -99,6 +100,7 @@ jobs:
       - name: Run Unit test suite
         run: php artisan test -c phpunit.xml --testsuite ${{ matrix.testsuite }} --log-junit ./results/junit/results${{ matrix.testsuite }}.xml  --coverage-clover ./results/coverage/coverage${{ matrix.testsuite }}.xml
         env:
+          DB_DATABASE: zipto_testing
           DB_HOST: localhost
           DB_PASSWORD: postgres
           REDIS_HOST: localhost
