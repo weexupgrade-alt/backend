@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "660223b3332eea9d1be09513f38fa50a",
+    "content-hash": "438ef5a4b20d44eba849c71677e627a3",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -157,16 +157,16 @@
         },
         {
             "name": "alibabacloud/sdk",
-            "version": "1.8.1738",
+            "version": "1.8.1739",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aliyun/openapi-sdk-php.git",
-                "reference": "70eca648159543a5a35f42ca85d23e8c646438de"
+                "reference": "eb264112fcc46a76c4b9747815fc40fc8ed443f2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aliyun/openapi-sdk-php/zipball/70eca648159543a5a35f42ca85d23e8c646438de",
-                "reference": "70eca648159543a5a35f42ca85d23e8c646438de",
+                "url": "https://api.github.com/repos/aliyun/openapi-sdk-php/zipball/eb264112fcc46a76c4b9747815fc40fc8ed443f2",
+                "reference": "eb264112fcc46a76c4b9747815fc40fc8ed443f2",
                 "shasum": "",
                 "mirrors": [
                     {
@@ -397,7 +397,7 @@
                 "issues": "https://github.com/aliyun/openapi-sdk-php/issues",
                 "source": "https://github.com/aliyun/openapi-sdk-php"
             },
-            "time": "2023-03-14T02:49:34+00:00"
+            "time": "2023-03-14T09:38:52+00:00"
         },
         {
             "name": "aliyuncs/oss-sdk-php",
@@ -11591,16 +11591,16 @@
         },
         {
             "name": "zipto/aliyun-log-php-sdk",
-            "version": "0.0.1",
+            "version": "0.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/zipto/aliyun-log-php-sdk.git",
-                "reference": "37b1932ffe72293fd5b413a6792af6172480a42a"
+                "reference": "972bc32a0156b1538e4eda9cf7f2fba2f5a3d043"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/zipto/aliyun-log-php-sdk/zipball/37b1932ffe72293fd5b413a6792af6172480a42a",
-                "reference": "37b1932ffe72293fd5b413a6792af6172480a42a",
+                "url": "https://api.github.com/repos/zipto/aliyun-log-php-sdk/zipball/972bc32a0156b1538e4eda9cf7f2fba2f5a3d043",
+                "reference": "972bc32a0156b1538e4eda9cf7f2fba2f5a3d043",
                 "shasum": "",
                 "mirrors": [
                     {
@@ -11617,7 +11617,7 @@
             "autoload": {
                 "psr-4": {
                     "GPBMetadata\\": "src/GPBMetadata",
-                    "Wuhuaji\\AliyunLogSdk\\": "src/"
+                    "Zipto\\AliyunLogSdk\\": "src/"
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
@@ -11626,15 +11626,15 @@
             ],
             "authors": [
                 {
-                    "name": "wuhuaji",
-                    "email": "wuhuaji0@gmail.com"
+                    "name": "zipto",
+                    "email": "pacific.asiana@gmail.com"
                 }
             ],
             "support": {
                 "issues": "https://github.com/zipto/aliyun-log-php-sdk/issues",
-                "source": "https://github.com/zipto/aliyun-log-php-sdk/tree/0.0.1"
+                "source": "https://github.com/zipto/aliyun-log-php-sdk/tree/0.0.2"
             },
-            "time": "2023-03-14T07:33:42+00:00"
+            "time": "2023-03-15T10:02:32+00:00"
         }
     ],
     "packages-dev": [

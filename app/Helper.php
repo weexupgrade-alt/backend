@@ -9,7 +9,7 @@ use Exception;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Wuhuaji\AliyunLogSdk\Client;
+use Zipto\AliyunLogSdk\Client;
 
 class Helper
 {
