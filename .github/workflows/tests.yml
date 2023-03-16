@@ -17,7 +17,7 @@ jobs:
       matrix:
         php-version: [ '8.0' ]
         postgres-version: [ '9.6' ]
-        testsuite: [ Api, Feature, Commands]
+        testsuite: [ Api, Feature, Commands, Unit-Models, Unit-Services ]
 
     name: "Zipto Unit Test"
     runs-on: ubuntu-latest
