@@ -31,7 +31,7 @@ use App\Helper;
      * @group Unit/Helpers
      * @return void
      */
-    public function it_should_return_true_when_the_dimensions_are_incorrect()
+    public function it_should_return_false_when_the_dimensions_are_incorrect()
     {
         $result = Helper::isDimensionsCorrect(1,2,3);
         $this->assertFalse($result);
