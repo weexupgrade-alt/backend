@@ -86,13 +86,13 @@ while true; do
                     ;;
                 8)
                     echo "初始化大宗储位..."
-                    docker exec -i zipto_php php artisan init:warehouse --step=4 --save=1
+                    docker exec -i zipto_php php artisan manuals:init:warehouse --step=4 --save=1
                     wait
-                    docker exec -i zipto_php php artisan init:warehouse --step=5 --save=1
+                    docker exec -i zipto_php php artisan manuals:init:warehouse --step=5 --save=1
                     wait
-                    docker exec -i zipto_php php artisan init:warehouse --step=6 --save=1
+                    docker exec -i zipto_php php artisan manuals:init:warehouse --step=6 --save=1
                     wait
-                    docker exec -i zipto_php php artisan init:warehouse --step=7 --save=1
+                    docker exec -i zipto_php php artisan manuals:init:warehouse --step=7 --save=1
                     wait
                     ((STEP++))
                     ;;

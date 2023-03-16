@@ -18,16 +18,18 @@ class SendMessage implements ShouldQueue
     protected $template;
     protected $userId;
     protected $params;
+    protected $warehouseId;
 
-    public function __construct($template, $userId, $params)
+    public function __construct($template, $userId, $params, $warehouseId = 0)
     {
         $this->template = $template;
         $this->userId = $userId;
         $this->params = $params;
+        $this->warehouseId = $warehouseId;
     }
 
     public function handle()
     {
-        \App\MessageHelper::doSendMessage($this->template, $this->userId, $this->params);
+        \App\MessageHelper::doSendMessage($this->template, $this->userId, $this->params, $this->warehouseId);
     }
 }

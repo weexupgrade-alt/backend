@@ -13,7 +13,7 @@ class FindBulkCommodityLog extends Command
      *
      * @var string
      */
-    protected $signature = 'find:bulk-commodity-log {--commodityid=0} {--warehouseid=0}';
+    protected $signature = 'manuals:find:bulk-commodity-log {--commodityid=0} {--warehouseid=0}';
 
     /**
      * The console command description.

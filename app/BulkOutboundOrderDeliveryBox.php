@@ -13,6 +13,9 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 
     public $current_order;
@@ -149,7 +152,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $delivery = $this->current_delivery ?? $this->delivery;
 
         if (!$order) {
-            $order = BulkOutboundOrder::find($this->delivery->order_id);
+            $order = BulkOutboundOrder::withTrashed()->find($this->delivery->order_id);
         }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
@@ -183,7 +186,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
         $text = trim(implode("\n", $text), "\n");
 
-        $image = imagecreate(200, 30 * count($this->items));
+        $image = imagecreate(250, 30 * count($this->items));
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
@@ -260,5 +263,27 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     public function setLabelImageUrlAttribute($value)
     {
         $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+    }
+
+    /**
+     * @param array $table1
+     * @param array $table2
+     * @return bool
+     */
+    public static function equalPriceTable(array $table1, array $table2){
+        if (count($table1) != count($table2)){
+            return false;
+        }
+        for($i = 0; $i < count($table1) ; $i++){
+            $item1 = $table1[$i];
+            $item2 = $table2[$i];
+            if ($item1['name'] != $item2['name']){
+                return false;
+            }
+            if ($item1['price'] != $item2['price']){
+                return false;
+            }
+        }
+        return true;
     }
 }

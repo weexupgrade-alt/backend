@@ -6,6 +6,7 @@ use App\BulkWarehouseBox;
 use App\InventoryLog;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\ReturnPlanEntryLogBuilder;
 
 class ReturnPlanEntryManager extends InventoryManager
 {
@@ -13,10 +14,13 @@ class ReturnPlanEntryManager extends InventoryManager
     public function __construct(BulkWarehouseBox $warehouseBox)
     {
         $this->inventoryable = $warehouseBox;
+        $this->loggerBuilder = new ReturnPlanEntryLogBuilder();
     }
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->setBox($this->inventoryable);
+        $this->loggerBuilder->saveLog();
         $tracking = $this->inventoryable->trackingNumber();
         $userId = $this->inventoryable->userId();
         $type = $this->inventoryable->storageType();
@@ -60,6 +64,7 @@ class ReturnPlanEntryManager extends InventoryManager
     public function saveInventories()
     {
         $this->bulkWarehouseManager = new BulkWarehouseManager($this->inventoryable);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $res = $this->bulkWarehouseManager->putAway();
         $this->result = $this->bulkWarehouseManager->changedStorages[0];
         return $res;

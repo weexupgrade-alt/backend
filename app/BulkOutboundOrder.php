@@ -6,9 +6,12 @@ use App\Exceptions\LogicException;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
+use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Sales\WayfairService;
+use App\Services\SnowflakeService;
 use App\Services\ZFilesService;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
@@ -311,7 +314,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'after' => function () {
                     $this->saveStateTable();
-                    MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId());
+                    MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(),$this->warehouse_id);
                 }
             ],
             [
@@ -359,8 +362,28 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'after' => function () {
                     $this->saveStateTable();
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $this->user->balance);
+                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $this->user->balance, $this->warehouse_id);
                 }
+            ],
+            [
+                'name' => 'check_finish',
+                'from' => static::STATE_WAITING_FOR_SHIP,
+                'to' => static::STATE_UNCHARGED,
+                'before' => function () {
+                    $this->saveStateTable();
+                },
+                'after' => function () {
+                    $this->saveStateTable();
+                }
+            ],
+            [
+                'name' => 'check_revert',
+                'from' => static::STATE_UNCHARGED,
+                'to' => static::STATE_WAITING_FOR_SHIP,
+                'after' => function () {
+                    $this->scan_order_at = null;
+                    $this->save();
+                },
             ],
             [
                 'name' => 'deduce_failed',
@@ -375,12 +398,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_UNCHARGED, static::STATE_CHARGING],
                 'to' => static::STATE_FINISHED,
                 'before' => function () {
-                    // 保存时间表
                     $this->saveStateTable();
-                    // 保存价格表
                     $this->savePriceTable();
-                    // 扣减库存
                     $this->deduceInventory();
+                },
+                'after' => function () {
+                    $this->saveStateTable();
                 }
             ],
             [
@@ -461,7 +484,24 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function canDelete()
     {
-        return !in_array($this->state, static::canNotDeleteStates());
+        return !in_array($this->state, static::canNotDeleteStates()) || $this->canDeleteNoPrint();
+    }
+
+    /**
+     * 删除未打印的大宗订单
+     * 状态为 草稿｜等待发货
+     * 目前仅 三方面单 直连/上传
+     * @return bool
+     */
+    public function canDeleteNoPrint()
+    {
+        return in_array($this->type, [
+                static::TYPE_BILL_TO_THIRD,
+                static::TYPE_CUSTOMER_LABEL
+            ]) && empty($this->last_printed_at) && in_array($this->state, [
+                static::STATE_DRAFT,
+                static::STATE_WAITING_FOR_SHIP,
+            ]);
     }
 
     public function canAdminDelete()
@@ -637,6 +677,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         $showState = $this->state;
         $backendTaskMark = $this->getBackendTaskMark();
+        if ($this->deleted_at) {
+            return 'deleted';
+        }
         if (!empty($backendTaskMark['action'])) {
             switch ($backendTaskMark['action']) {
                 case 'confirm':
@@ -652,7 +695,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function getCustomChannelAttribute()
     {
-        if ($this->type == self::TYPE_VC){
+        if ($this->type == self::TYPE_VC) {
             return false;
         }
 
@@ -690,6 +733,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if ($backendTaskMark['action'] === 'delete') {
             return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
+        if ($this->deleted_at) {
+            return ['view'];
+        }
         $actions = ['view', 'edit-mark'];
 
         if ($this->state == static::STATE_DRAFT) {
@@ -723,8 +769,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if ($backendTaskMark['action'] === 'delete') {
             return [];  //大宗订单目前controller是无法看到或处理被删除的订单。
         }
+        if ($this->deleted_at) {
+            return ['view'];
+        }
         $actions = ['view'];
-
         if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
             $actions[] = 'sub-box';
         }
@@ -844,11 +892,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
                     $charge = $channel->getShippingPrice($order);
-                    $extraCharge = $channel->getExtraPriceWithRemote($order);
+
                     Helper::WriteLog('zipto_charging', $channel->getChargeable());
 
                     $box->base_shipping_charge = $charge;
-                    $box->base_shipping_additional_charge = $extraCharge;
 
                     for ($i = 0; $i <= count($updateBoxes) + 1; $i++) {
                         if (!isset($updateBoxes[$i][0])) {
@@ -856,10 +903,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                             break;
                         }
 
-                        if (
-                            $updateBoxes[$i][0]->base_shipping_charge == $box->base_shipping_charge &&
-                            $updateBoxes[$i][0]->base_shipping_additional_charge == $box->base_shipping_additional_charge
-                        ) {
+                        if ($updateBoxes[$i][0]->base_shipping_charge == $box->base_shipping_charge) {
                             $updateBoxes[$i][] = $box;
                             break;
                         }
@@ -870,7 +914,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 foreach ($updateBoxes as $updateBox) {
                     BulkOutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))->update([
                         'base_shipping_charge' => array_first($updateBox)->base_shipping_charge,
-                        'base_shipping_additional_charge' => array_first($updateBox)->base_shipping_additional_charge,
                     ]);
                 }
             } catch (\Exception $e) {
@@ -1061,17 +1104,20 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     // 指定ERP上传图片转PDF
                     if (Helper::isAPIV2ConvertImageToPDFERP($this->erp_name)) {
                         $extension = Helper::getBase64Extension($boxData['label_image_base64']);
-                        if ($extension != 'png') {
-                            throw new Exception("不支持的label格式:" . $extension);
+                        if (!in_array($extension, ['png', 'jpg'])) {
+                            throw new LogicException("不支持的label格式:" . $extension);
                         }
                         $pdfPath = $this->base64ToPdf($boxData['label_image_base64']);
                         $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
                         $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
                         Helper::writeLog('debug', $boxData['label_image_url']);
                     }
+                } catch (LogicException $e) {
+                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000));
+                    throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     \Log::info("图片转PDF失败:$key", [$e->getMessage()]);
-                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--".$e->getMessage(), 3000));
+                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000));
                 }
             }
 
@@ -1243,7 +1289,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $packages = [];
         foreach (PackingMaterial::all() as $package) {
-            $volume = sprintf("%.2f", $package->width * $package->height * $package->length);
+            // 2022-12-01 包材尺寸单位从 in 改为 cm，这里计算体积时，为了保持跟之前业务逻辑一致，需要转换成 in 进行计算
+            $width = (new DimensionConverter($package->width, 'cm'))->getDimensionInUnit('in');
+            $height = (new DimensionConverter($package->height, 'cm'))->getDimensionInUnit('in');
+            $length = (new DimensionConverter($package->length, 'cm'))->getDimensionInUnit('in');
+            $volume = sprintf("%.2f", $width * $height * $length);
             $packages[$volume] = $package->id;
         }
         krsort($packages); // 箱子体积按从大到小排序
@@ -1294,9 +1344,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         // 获取包材（箱子）体积
         $packages = [];
         foreach (PackingMaterial::all() as $package) {
-            $width = floor((new DimensionConverter($package->width, 'in'))->getDimensionInUnit('cm'));
-            $height = floor((new DimensionConverter($package->height, 'in'))->getDimensionInUnit('cm'));
-            $length = floor((new DimensionConverter($package->length, 'in'))->getDimensionInUnit('cm'));
+            $width = floor($package->width);
+            $height = floor($package->height);
+            $length = floor($package->length);
             $volume = sprintf("%.2f", $width * $height * $length);
             $packages[$volume]['volume'] = $volume;
             $packages[$volume]['width'] = $width;
@@ -1307,10 +1357,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
         krsort($packages); // 箱子体积按从大到小排序
 
-        $largestPackage = current($packages);
+        // $largestPackage = current($packages);
 
         try {
             \DB::transaction(function () use ($deliveries, $packages) {
+                $rows = [];
                 foreach ($deliveries as $delivery) {
                     BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
                     BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
@@ -1326,53 +1377,76 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                         $row['width'] = $item->width;
                         $row['length'] = $item->length;
                         $row['volume'] = sprintf("%.2f", $row['length'] * $row['width'] * $row['height'] * $row['count']); //总体积
-
-                        BulkOutboundOrderDeliveryTempItem::create($row);  // 建立临时分箱产品数据
+                        $row['id'] = SnowflakeService::getInstance()->snowflake->id();
+                        $rows[] = $row;
                     }
                 }
+                BulkOutboundOrderDeliveryTempItem::insert($rows);  // 建立临时分箱产品数据
 
                 $this->autoSubbox($packages, $deliveries, 'large');
 
                 foreach ($deliveries as $delivery) {
-                    $boxes = BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->get();
 
-                    foreach ($boxes as $box) {
-                        $meta = json_decode($box->meta);
+                    BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->chunk(100,function($boxes)use ($delivery){
+                        $deliverBoxes = [];
+                        $itemsData = [];
+                        foreach ($boxes as $box) {
+                            $meta = json_decode($box->meta);
 
-                        $weight = 0;
-                        foreach ($meta as $val) {
-                            $weight = $weight + $val->weight;
+                            $weight = 0;
+                            foreach ($meta as $val) {
+                                $weight = $weight + $val->weight;
+                            }
+
+                            $package = PackingMaterial::find($box->packing_material_id);
+                            if ($package) {
+                                $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
+                                $packing_material_id = $package->id;
+                            } else {
+                                $packageWeight = $weight;
+                                $packing_material_id = null;
+                            }
+
+                            $deliverBoxId = SnowflakeService::getInstance()->snowflake->id();
+                            $deliverBoxes[] = [
+                                'id' => $deliverBoxId,
+                                'delivery_id' => $delivery->id,
+                                'packing_material_id' => $packing_material_id,
+                                'type' => 'box',
+                                'weight' => $packageWeight,
+                                'created_at' => Carbon::now(),
+                                'updated_at' => Carbon::now(),
+                            ];
+                            // $deliverBox = BulkOutboundOrderDeliveryBox::create([
+                            //     'delivery_id' => $delivery->id,
+                            //     'packing_material_id' => $packing_material_id,
+                            //     'type' => 'box',
+                            //     'weight' => $packageWeight
+                            // ]);
+
+                            foreach ($meta as $val) {
+                                $r['commodity_id'] = $val->commodity_id;
+                                $r['box_id'] = $deliverBoxId;
+                                $r['count'] = $val->count;
+                                $r['created_at'] = Carbon::now();
+                                $r['updated_at'] = Carbon::now();
+                                $r['id'] = SnowflakeService::getInstance()->snowflake->id();
+                                $itemsData[] = $r;
+                            }
                         }
-
-                        $package = PackingMaterial::find($box->packing_material_id);
-                        if ($package) {
-                            $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
-                            $packing_material_id = $package->id;
-                        } else {
-                            $packageWeight = $weight;
-                            $packing_material_id = null;
-                        }
-
-                        $deliverBox = BulkOutboundOrderDeliveryBox::create([
-                            'delivery_id' => $delivery->id,
-                            'packing_material_id' => $packing_material_id,
-                            'type' => 'box',
-                            'weight' => $packageWeight
-                        ]);
-
-                        foreach ($meta as $val) {
-                            $r['commodity_id'] = $val->commodity_id;
-                            $r['box_id'] = $deliverBox->id;
-                            $r['count'] = $val->count;
-
-                            BulkOutboundOrderDeliveryBoxItem::create($r);
-                        }
-                    }
-
+                        BulkOutboundOrderDeliveryBox::insert($deliverBoxes);
+                        BulkOutboundOrderDeliveryBoxItem::insert($itemsData);
+                    });
                     BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
                     BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
                 }
             });
+            BulkOutboundOrderDeliveryBox::flushQueryCache();
+            if (in_array($this->type, BulkOutboundOrder::typesForScan())) {
+                if ($this->boxes->count() > 0) {
+                    throw new LogicException('该订单类型只能创建一个箱子。');
+                }
+            }
         } catch (Exception $exception) {
             Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
 
@@ -1428,9 +1502,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 //如果箱子尺寸小于商品尺寸 则建立无箱容器
                 if ($number['total_number'] == 0) {
                     $count = $commodity['count'];
+                    $boxes = [];
                     for ($i = 1; $i <= $count; $i++) {
                         $meta = [];
-
+                        $box = [];
                         $box['delivery_id'] = $commodity['delivery_id'];
                         $box['packing_material_id'] = 0;
 
@@ -1445,14 +1520,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                         $box['weight'] = 0;
                         $box['used'] = 0;
                         $box['status'] = 1;
-
-                        $tempBox = BulkOutboundOrderDeliveryTempBox::create($box);
+                        $box['id'] = SnowflakeService::getInstance()->snowflake->id();
+                        $boxes[] = $box;
 
                         $commodity['count'] = $commodity['count'] - 1;
 
-                        BulkOutboundOrderDeliveryTempItem::where('id', $commodity['id'])
-                            ->update(['count' => $commodity['count']]);
                     }
+                    BulkOutboundOrderDeliveryTempBox::insert($boxes);
+                    BulkOutboundOrderDeliveryTempItem::where('id', $commodity['id'])
+                        ->update(['count' => $commodity['count']]);
                     continue;
                 }
 
@@ -1460,7 +1536,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $box = BulkOutboundOrderDeliveryTempBox::where('status', 0)->where('delivery_id', $deliveryId)->first();
 
                 if (!$box) {
-                    $flag = 0;
                     $meta = [];
 
                     $box['delivery_id'] = $commodity['delivery_id'];
@@ -1478,7 +1553,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $box['height'] = $number['left_height'];
                     $box['weight'] = 0;
                     $box['used'] = $number['used'];
-                    $box['status'] = $box['used'] > 80 ? 1 : 0;
+                    // $box['status'] = $box['used'] > 80 ? 1 : 0;
                     $box['box_number'] = $number['total_number'] - $count;
 
                     if ($type == 'large') {
@@ -1508,7 +1583,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                         foreach ($commodites as $item) {
                             $result = $this->calculatecBoxSize($boxItem, $item);
                             if ($result) {
-                                $itemNumber = $box->box_number >= $item['count'] ? $item['count'] : $box->box_number;
+                                $itemNumber = min($box->box_number, $item['count']);
                                 $box->box_number = $box->box_number - $itemNumber;
                                 $boxMeta = json_decode($box->meta);
 
@@ -1879,7 +1954,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         // 推荐奖励
         $this->user->sendRecommendRewardIfNeeded();
-        MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId());
+        MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(),$this->warehouse_id);
 
         Helper::WriteLog('charging_queue', '[runCharge] End OrderId: ' . $this->orderId);
     }
@@ -2036,7 +2111,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $delivery->checkShip();
                 if ($delivery->isCustomChannel()) {
                     $orderAmount = $this->price_table['sum'];
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $this->user->balance);
+                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $this->user->balance, $this->warehouse_id);
                 }
             } catch (LogicException $exception) {
                 throw new LogicException('发货信息' . ($index + 1) . $exception->getMessage());
@@ -2475,7 +2550,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if ($model->erp_name) {
                 $order = BulkOutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
                 if ($order) {
-                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists.");
+                    throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
                 }
             }
         });

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class BulkPutCommodityBatchManager extends ChargeManager
 {
-    private $busyTime = ['2022-12-30 00:00:00', '2023-03-31 23:59:59'];
+    private $busyTime = ['2023-12-30 00:00:00', '2024-03-31 23:59:59'];
     private $today;
 
     // 执行扣费的周期(天)

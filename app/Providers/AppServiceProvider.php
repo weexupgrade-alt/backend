@@ -9,6 +9,7 @@ use App\Message;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\DispatchService;
 use App\Services\SingletonPool\SingletonPoolService;
+use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Queue\Events\JobFailed;
@@ -118,6 +119,10 @@ class AppServiceProvider extends ServiceProvider
         });
         $this->app->singleton('dispatch_service', function () {
             return new DispatchService();
+        });
+
+        $this->app->singleton(SnowflakeService::class, function () {
+            return new SnowflakeService();
         });
 
         $this->app->singleton(SingletonPoolService::class, function () {

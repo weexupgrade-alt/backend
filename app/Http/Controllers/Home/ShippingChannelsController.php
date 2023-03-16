@@ -23,6 +23,9 @@ class ShippingChannelsController extends BaseController
             $warehouseId
         );
 
+        // 过滤已禁用渠道
+        $all = $this->filterCanUseChannels(\collect($all), $warehouseId);
+
         foreach ($all as $key => $channel) {
             $config = $channel->toArray();
             $config['id'] = $key;
@@ -79,9 +82,10 @@ class ShippingChannelsController extends BaseController
         $items = collect($items);
 
         $weight = ShippingOrder::itemsSumWeight($items);
-        $length = ShippingOrder::itemsSumLength($items);
-        $width  = ShippingOrder::itemsSumWidth($items);
-        $height = ShippingOrder::itemsSumHeight($items);
+        $dimensions = ShippingOrder::getDimensions($items);
+        $length = $dimensions['length'];
+        $width  = $dimensions['width'];
+        $height = $dimensions['height'];
 
         $channels = ShippingChannel::all(
             Auth::user()->id,

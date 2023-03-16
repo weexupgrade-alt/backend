@@ -37,6 +37,7 @@ class BulkOutboundOrdersController extends BaseController
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $SKU            = $request->input('SKU');
+        $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
@@ -47,6 +48,14 @@ class BulkOutboundOrdersController extends BaseController
 
         if ($isQueryWarehouse) {
             $query->where('warehouse_id', $warehouseId);
+        }
+
+        if ($state){
+            if ($state == 'deleted') {
+                $query->onlyTrashed();
+            }
+        }else{
+            $query->withTrashed();
         }
 
         if ($SKU) {
@@ -76,8 +85,8 @@ class BulkOutboundOrdersController extends BaseController
         $search         = $request->all();
         $exportExcel    = $request->input('exportExcel', false);
         $ids            = $request->input('ids', null);
-        $isPrinted            = $request->input('is_printed', null);
-        $customChannel            = $request->input('custom_channel', null);
+        $isPrinted      = $request->input('is_printed', null);
+        $customChannel  = $request->input('custom_channel', null);
 
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
@@ -110,7 +119,8 @@ class BulkOutboundOrdersController extends BaseController
             $orders = $query->get();
             return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
         } else {
-            $orders = $query->orderByRaw("
+            $orders = $query->orderBy('deleted_at', 'desc')
+                ->orderByRaw("
              CASE state
                 WHEN 'waiting_for_sub_box' THEN 1
                 WHEN 'waiting_for_tracking' THEN 2
@@ -128,6 +138,7 @@ class BulkOutboundOrdersController extends BaseController
                 ];
                 $orders->makeHidden($hiddenAttribute);
             }
+            /** @var BulkOutboundOrder $order */
             foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
@@ -230,7 +241,7 @@ class BulkOutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = BulkOutboundOrder::find($id);
+        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
         if ($order) {
             $order->load(

@@ -64,6 +64,17 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
 
         //获取物流信息
         Route::post('outbound-orders/get-tracking-status', ['as' => 'api.v1.outboundOrders.tracking', 'uses' => 'OutboundOrdersController@getTrackStatus']);
+
+        // 卡车询价单查询
+        Route::get('truck-service/queries', ['as' => 'api.v1.truckQueryOrderIndex', 'uses' => 'TruckQueryOrderController@index']);
+        // 卡车创建询价单
+        Route::post('truck-service/queries', ['as' => 'api.v1.truckQueryOrderStore', 'uses' => 'TruckQueryOrderController@store']);
+        // 卡车提交询价单
+        Route::post('truck-service/submit-query', ['as' => 'api.v1.truckQueryOrderSubmit', 'uses' => 'TruckQueryOrderController@submit']);
+        // 卡车送货单查询
+        Route::get('truck-service/deliveries', ['as' => 'api.v1.truckDeliveryOrderIndex', 'uses' => 'TruckDeliveryOrderController@index']);
+        // 卡车创建送货单
+        Route::post('truck-service/deliveries', ['as' => 'api.v1.truckDeliveryOrderStore', 'uses' => 'TruckDeliveryOrderController@store']);
     });
 });
 
@@ -128,6 +139,8 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
 
         // 取消出库单
         Route::post('cancel-orders', ['as' => 'api.v2.outboundDirectOrders.cancel', 'uses' => 'OutboundOrdersController@cancel']);
+        // 作废大宗出库订单
+        Route::delete('bulk-outbound-orders/{orderId}', ['as' => 'api.v2.bulk-outboundOrders.destroy', 'uses' => 'BulkOutboundOrdersController@destroy']);
 
         //获取物流信息
         Route::post('outbound-orders/get-tracking-status', ['as' => 'api.v2.outboundOrders.tracking', 'uses' => 'OutboundOrdersController@getTrackStatus']);

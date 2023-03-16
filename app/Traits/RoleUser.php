@@ -48,12 +48,13 @@ trait RoleUser
             "admin.me",
             "admin.login",
             "admin.logout",
-            "admin.qiniu-token",
             "admin.shipping-channels.all",
             "admin.account.change-password",
             "admin.backend-task.index",
             "admin.backend-task.details",
             "admin.backend-task.active-num",
+            "admin.import-82793-bulk-warehouse-entries",
+            "admin.import-82793-bulk-outbound-orders"
         ];
 
         // 指定特殊账号扩展白名单

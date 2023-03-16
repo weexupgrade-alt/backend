@@ -4,6 +4,7 @@ return [
     // 未开通服务
     'unactivated-inventory-transfer-service' => '未开通退仓服务',
     'unactivated-bulk-service' => '未开通大宗服务',
+    'unactivated-truck-service' => '未开通卡车服务',
     'unactivated-support-ticket-service' => '未开通站内信服务',
     'unactivated-direct-order-service' => '未开通虚拟仓业务',
     'unactivated-return-order-service' => '未开通退件认领功能',

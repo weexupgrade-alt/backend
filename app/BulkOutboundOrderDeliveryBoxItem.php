@@ -11,7 +11,7 @@ class BulkOutboundOrderDeliveryBoxItem extends Model implements Auditable
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     use \OwenIt\Auditing\Auditable;

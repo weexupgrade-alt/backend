@@ -5,9 +5,12 @@ namespace App\Services\Inventory\Manager;
 use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
+use App\Helper;
 use App\InventoryLog;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseEntryLogBuilder;
 
 class BulkWarehouseEntryManager extends InventoryManager
 {
@@ -15,10 +18,14 @@ class BulkWarehouseEntryManager extends InventoryManager
     public function __construct(BulkWarehouseBox $box)
     {
         $this->inventoryable = $box;
+        $this->loggerBuilder = new BulkWarehouseEntryLogBuilder();
     }
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
+        $this->loggerBuilder->saveLog();
+
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
@@ -34,12 +41,12 @@ class BulkWarehouseEntryManager extends InventoryManager
             ], $meta);
 
             $params = [
-                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
-                'warehouse_id'=> $changed['warehouseId'],
+                'warehouse_id' => $changed['warehouseId'],
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'add_quantity' => $changed['type'] == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity' => $changed['type'] == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $changed['commodity']->id,
@@ -60,6 +67,7 @@ class BulkWarehouseEntryManager extends InventoryManager
     public function saveInventories()
     {
         $this->bulkWarehouseManager = new BulkWarehouseManager($this->inventoryable);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $res = $this->bulkWarehouseManager->putAway();
         $this->result = $this->bulkWarehouseManager->changedStorages[0];
         return $res;

@@ -5,7 +5,6 @@ namespace App\Console\Commands\Manuals\MountedCount;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Helper;
 use App\Warehouse;
 use Illuminate\Console\Command;
@@ -22,7 +21,7 @@ class ScanStorageCountDiff extends Command
      *
      * @var string
      */
-    protected $signature = 'mountedCount:ScanStorageCountDiff';
+    protected $signature = 'manuals:mounted-count:scan-storage-count-diff';
 
     /**
      * The console command description.
