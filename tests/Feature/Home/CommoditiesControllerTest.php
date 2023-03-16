@@ -26,7 +26,7 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function it_success_commodities_Store()
     {
         $params = [
-            "id"=>$this->faker->numerify('##'),
+            //"id"=>$this->faker->numerify('##'),
             "SKU"=>$this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
             'declareEnglishName'=>$this->faker->realText(20),
             'declareChineseName'=>$this->faker->realText(20),
