@@ -58,10 +58,18 @@ return [
                     'home.settings.index',
                     'home.settings.store',
                     'home.settings.create',
-                    'home.settings.show ',
+                    'home.settings.show',
                     'home.settings.update',
                     'home.settings.destroy',
                     'home.settings.edit'
+                ],
+            ],
+            [
+                'name' => '微信授权账号管理',
+                'values' => [
+                    'weixin.accounts',
+                    'weixin.bind-qr-code',
+                    'weixin.account.delete',
                 ],
             ]
         ]
@@ -1029,6 +1037,197 @@ return [
                 'name' => '删除退仓计划',
                 'values' => [
                     'return-plan.return-plan-entries.destroy'
+                ],
+            ]
+        ]
+    ],
+    [
+        'key' => 'truck-service',
+        'name' => '卡车服务',
+        'children' => [
+            [
+                'name' => '首页',
+                'values' => [
+                    'truck.index'
+                ],
+            ],
+            [
+                'name' => '获取地址编码',
+                'values' => [
+                    'truck.geocode'
+                ],
+            ],
+            [
+                'name' => '获取码头列表',
+                'values' => [
+                    'truck.piers'
+                ],
+            ]
+        ]
+    ],
+    [
+        'key' => 'truck-service-queries',
+        'name' => '卡车服务-询价订单',
+        'children' => [
+            [
+                'name' => '列表',
+                'values' => [
+                    'truck.queries.index',
+                    'truck.queries.search '
+                ],
+            ],
+            [
+                'name' => '查看',
+                'values' => [
+                    'truck.queries.show'
+                ],
+            ],
+            [
+                'name' => '创建',
+                'values' => [
+                    'truck.queries.create',
+                    'truck.queries.store',
+                    'truck.query-batch-store',
+                ],
+            ],
+            [
+                'name' => '编辑',
+                'values' => [
+                    'truck.queries.edit',
+                    'truck.queries.update',
+                ],
+            ],
+            [
+                'name' => '删除',
+                'values' => [
+                    'truck.queries.destroy',
+                ],
+            ]
+        ]
+    ],
+    [
+        'key' => 'truck-service-deliveries',
+        'name' => '卡车服务-送货单',
+        'children' => [
+            [
+                'name' => '列表',
+                'values' => [
+                    'truck.deliveries.index',
+                ],
+            ],
+            [
+                'name' => '查看',
+                'values' => [
+                    'truck.deliveries.show'
+                ],
+            ],
+            [
+                'name' => '创建',
+                'values' => [
+                    'truck.deliveries.create',
+                    'truck.deliveries.store',
+                ],
+            ],
+            [
+                'name' => '复制',
+                'values' => [
+                    'truck.duplicate',
+                ],
+            ],
+            [
+                'name' => '编辑',
+                'values' => [
+                    'truck.deliveries.edit',
+                    'truck.deliveries.update',
+                ],
+            ],
+            [
+                'name' => '发送邮件',
+                'values' => [
+                    'truck.upload-do-link',
+                ],
+            ],
+            [
+                'name' => '删除',
+                'values' => [
+                    'truck.deliveries.destroy',
+                ],
+            ]
+        ]
+    ],
+    [
+        'key' => 'truck-service-inbound-orders',
+        'name' => '卡车服务-入单',
+        'children' => [
+            [
+                'name' => '列表',
+                'values' => [
+                    ' truck.inbound-orders.index',
+                ],
+            ],
+            [
+                'name' => '查看',
+                'values' => [
+                    'truck.inbound-orders.show'
+                ],
+            ],
+            [
+                'name' => '创建',
+                'values' => [
+                    'truck.inbound-orders.create',
+                    'truck.inbound-orders.store',
+                    'truck.inbound-orders.batch-store',
+                ],
+            ],
+            [
+                'name' => '编辑',
+                'values' => [
+                    'truck.inbound-orders.edit',
+                    'truck.inbound-orders.update',
+                ],
+            ],
+            [
+                'name' => '删除',
+                'values' => [
+                    'truck.inbound-orders.destroy',
+                ],
+            ]
+        ]
+    ],
+    [
+        'key' => 'truck-service-deliveries',
+        'name' => '卡车服务-出单',
+        'children' => [
+            [
+                'name' => '列表',
+                'values' => [
+                    ' truck.outbound-orders.index',
+                ],
+            ],
+            [
+                'name' => '查看',
+                'values' => [
+                    'truck.outbound-orders.show'
+                ],
+            ],
+            [
+                'name' => '创建',
+                'values' => [
+                    'truck.outbound-orders.create',
+                    'truck.outbound-orders.store',
+                ],
+            ],
+            [
+                'name' => '编辑',
+                'values' => [
+                    'truck.outbound-orders.edit',
+                    'truck.outbound-orders.update',
+                ],
+            ],
+            [
+                'name' => '删除',
+                'values' => [
+                    'truck.outbound-orders.destroy',
                 ],
             ]
         ]
