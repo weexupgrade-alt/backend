@@ -168,6 +168,9 @@ jobs:
         run: |
           SONAR_COVERAGE=$(ls -m --format=comma results/coverage/coverage*.xml | sed -e ':a;N;$!ba;s/\n//g; s/ //g;')
           echo "list=$SONAR_COVERAGE" >> $GITHUB_OUTPUT
+          touch .env
+          echo "SONAR_TOKEN=sqp_efc78996c59c9d007a62582d2e7304defc3a26da" >> .env
+          echo "SONAR_HOST_URL=http://sonar.iannil.net/" >> .env
 
       - name: SonarCloud Scan
         uses: SonarSource/sonarqube-scan-action@master
