@@ -5,13 +5,15 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use OwenIt\Auditing\Contracts\Auditable;
 
-class BulkWarehouseInventoryLog extends ModelLog
+class BulkWarehouseInventoryLog extends ModelLog implements Auditable
 {
 
     protected $table = 'bulk_warehouse_inventory_logs';
 
     use HasSnowflakePrimary;
+    use \OwenIt\Auditing\Auditable;
 
     protected $casts = [
         'meta' => 'array',
