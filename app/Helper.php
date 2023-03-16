@@ -292,6 +292,9 @@ class Helper
 
         // 把日志推送到阿里云一份
         $config = config('aliyun_log');
+        if (App::environment("local") || App::environment("testing") || !$config['push']){ //local 和 testing 不推送、明确配置了不推送也不推送
+            return ;
+        }
         $ali_sls_client = new Client($config['access_key_id'], $config['access_key_secret'], $config['endpoint'], $config['project'], $fileName);
         try {
             $ali_sls_client->log($message,$topic,$level);
