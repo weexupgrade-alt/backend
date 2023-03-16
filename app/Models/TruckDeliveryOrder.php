@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use App\Incrementer;
 use App\ChargeDetail;
 use App\MessageHelper;
+use App\Traits\ChargeTable;
 use App\Traits\StateMachine;
 use App\Models\ExternalShortLink;
 use App\Exceptions\LogicException;
@@ -22,8 +23,9 @@ use App\Services\Charge\Manager\TruckDeliveryOrderManager;
 
 class TruckDeliveryOrder extends Model implements Auditable
 {
-    use AuditableTrait;
+    use ChargeTable;
     use StateMachine;
+    use AuditableTrait;
     use HasSnowflakePrimary;
 
     public const STATE_DRAFT = 'draft';
@@ -37,6 +39,8 @@ class TruckDeliveryOrder extends Model implements Auditable
     public const STATE_UNCHARGED = 'uncharged';
 
     public const DELIVERY_ORDER_PREFIX = 'TD';
+
+
 
     protected $chargeManager;
 
@@ -227,22 +231,22 @@ class TruckDeliveryOrder extends Model implements Auditable
                 throw new LogicException("询价单未找到");
             }
             if ($model->shipUnloadAt && $model->freeChargeUntil) {
-                $free_charge_until = Carbon::parse($model->freeChargeUntil);
-                if (Carbon::parse($model->shipUnloadAt)->isAfter($free_charge_until)) {
+                $freeChargeUntil = Carbon::parse($model->freeChargeUntil);
+                if (Carbon::parse($model->shipUnloadAt)->isAfter($freeChargeUntil)) {
                     throw new LogicException("卸船时间不能晚于免堆截止时间");
                 }
             }
         });
     }
 
-    public static function generateSN($user_id)
+    public static function generateSN($userId)
     {
         $today = date('ymd');
-        $namespace = 'truck_delivery_order' . $user_id . $today;
+        $namespace = 'truck_delivery_order' . $userId . $today;
 
         $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
 
-        return self::DELIVERY_ORDER_PREFIX . $user_id . $today . $id;
+        return self::DELIVERY_ORDER_PREFIX . $userId . $today . $id;
     }
 
     public function sendEmail()
@@ -264,20 +268,20 @@ class TruckDeliveryOrder extends Model implements Auditable
         // 发送邮件
         $sender = app(SenderService::class);
         // 使用短链接地址域名
-        $short_link = config('services.shortlink.server_uri');
-        $link_url = $short_link . "/" . $code;
-        if (empty($short_link)) {
-            $link_url = route('external.short-link', ['code' =>$code]);
+        $shortLink = config('services.shortlink.server_uri');
+        $linkUrl = $shortLink . "/" . $code;
+        if (empty($shortLink)) {
+            $linkUrl = route('external.short-link', ['code' =>$code]);
         }
         $data = [
-            'url'=> $link_url,
+            'url'=> $linkUrl,
             'user_id' => (string)$this->userId,
             'expire_time' => Carbon::parse($link->valid_before)->format('Y-m-d H:i:s'),
             'timezone' => 'UTC+8' //TODO: 修改时区时要修改此处传参
         ];
         // 邮件标题
-        $container_number = $this->containerNumber ?? '-';
-        $title = "上传DO【{$container_number}】 / DO, [{$container_number}] upload";
+        $containerNumber = $this->containerNumber ?? '-';
+        $title = "上传DO【{$containerNumber}】 / DO, [{$containerNumber}] upload";
         foreach ($this->emails as $email) {
             $sender->email($email, 'truck-delivery-order', '至美通海外仓客户', $title, $data);
         }
@@ -300,10 +304,10 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function updateAndSaveHistory($key, $value)
     {
         $tmp = $this->history_change;
-        $old_val = $this->getAttribute($key);
-        if (in_array($key, $this->saveHistory) && !empty($old_val) && $value != $old_val) {
+        $oldVal = $this->getAttribute($key);
+        if (in_array($key, $this->saveHistory) && !empty($oldVal) && $value != $oldVal) {
             $tmp[$key] = [
-                'value' => $old_val,
+                'value' => $oldVal,
                 'time' => Carbon::now(),
                 'host' => $this->adminId
             ];
@@ -376,18 +380,18 @@ class TruckDeliveryOrder extends Model implements Auditable
             return false;
         }
         $chargeTable = $this->chargeTable;
-        $is_over_weight = false;
+        $isOverWeight = false;
         foreach ($chargeTable as $item) {
-            if ($item['name'] == 'TRUCK_TRI-AXLE') {
-                $is_over_weight = true;
+            if ($item['name'] == $this->getTriAxleChargeName()) {
+                $isOverWeight = true;
                 break;
             }
-            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT')) {
-                $is_over_weight =  true;
+            if (starts_with($item['name'], $this->getOverweightChargeName())) {
+                $isOverWeight =  true;
                 break;
             }
         }
-        if ($is_over_weight) {
+        if ($isOverWeight) {
             if (empty($this->extra_files)) {
                 return true;
             }
@@ -397,162 +401,148 @@ class TruckDeliveryOrder extends Model implements Auditable
         }
         return false;
     }
+
+    public function getDefaultChargeItems()
+    {
+        return config('truck_charge_details');
+    }
+    public function getChargeTable()
+    {
+        return $this->chargeTable ?? [];
+    }
+    public function getDrayageItem()
+    {
+        $item = $this->getChargeItem($this->getDrayageChargeName());
+        if (isset($item['cn'])) {
+            unset($item['cn']);
+        }
+        if (isset($item['final'])) {
+            unset($item['final']);
+        }
+        $item['amount'] = 1;
+        $item['final_price'] =round($this->queryOrder->drayage, 2);
+        return $item;
+    }
     public function checkDetails()
     {
-        if (isset($this->chargeTable['chargeTable'])) {
+        if (!is_array($this->chargeTable)) {
             throw new LogicException("格式不正确");
         }
         if (!$this->queryOrder) {
             throw new LogicException("未找到关联的询价单");
         }
-        $all = config('truck_charge_details');
-        $names = array_column($all, 'name');
         $mutex = [];
         // 始终将运费放在第一位,添加必收费用
-        $conbined = array_combine(array_column($all, 'name'), $all);
-        $truck_drayage = $conbined['TRUCK_DRAYAGE'];
-        $truck_drayage['amount'] = 1;
-        $truck_drayage['final_price'] = round($this->queryOrder->drayage, 2);
-        $table = [$truck_drayage];
+        $table[] = $this->getDrayageItem();
         $charges = array_column($this->chargeTable, 'name');
-        $is_over_weight = $this->queryOrder->isOverWeight();
-        if (!$is_over_weight && !in_array('TRUCK_CHASSIS', $charges)) {
-            $truck_chassis = $conbined['TRUCK_CHASSIS'];
-            $truck_chassis['amount'] = 1;
-            $truck_chassis['final_price'] = $truck_chassis['price'];
-            $table[] = $truck_chassis;
-        }
-        if ($is_over_weight && !in_array('TRUCK_TRI-AXLE', $charges)) {
-            $truck_tri_axle = $conbined['TRUCK_TRI-AXLE'];
-            $truck_tri_axle['amount'] = 1;
-            $truck_tri_axle['final_price'] = $truck_tri_axle['price'];
-            $table[] = $truck_tri_axle;
+        $chassisName = $this->queryOrder->isOverWeight() ?
+                    $this->getTriAxleChargeName() : $this->getChassisChargeName();
+        if (!in_array($chassisName, $charges)) { // 超重必须包含三轴车架费,不超重必须包含车架费
+            $item = $this->getChargeItem($chassisName);
+            $item['amount'] = 1;
+            $item['final_price'] = $item['price'];
+            $table[] = $item;
         }
         // 询价单中的柜型
-        $query_std = $this->queryOrder->getContainerStd();
+        $queryStd = $this->queryOrder->getContainerStd();
         foreach ($this->chargeTable as $item) {
             $key = $item['name'];
-            if ($key == 'TRUCK_DRAYAGE') {
+            if ($key == $this->getDrayageChargeName()) {
                 continue;
             }
-            $found = array_search($key, $names);
-            if (false === $found) {
-                throw new LogicException("未找到费用项目: $key");
+            if ($key == $chassisName && $item['amount'] <= 0) {
+                throw new LogicException("车架费不能删除");
             }
-            if (!isset($item['final_price'])) {
-                throw new LogicException("传入的扣费项目:{$item['name']}不正确");
+            // 最初使用的是 final 作为最终价格
+            if (isset($item['final']) && !isset($item['final_price'])) {
+                $item['final_price'] = $item['final'];
             }
-            $tmp = $all[$found];
-            if (!$is_over_weight && $key == 'TRUCK_CHASSIS') {
-                if (intval($item['amount']) < 1 || intval($item['final_price']) < 0) {
-                    $item['amount'] = 1;
-                    $item['final_price'] = $tmp['price'];
-                }
-            }
-            if ($is_over_weight && $key == 'TRUCK_TRI-AXLE') {
-                if (intval($item['amount']) < 1 || intval($item['final_price']) < 0) {
-                    $item['amount'] = 1;
-                    $item['final_price'] = $tmp['price'];
-                }
-            }
-            if ($item['final_price'] > 0) {
+            $merged = $this->checkAndMergeItem($item);
+            if (!is_null($merged)) {
                 if (in_array($key, $mutex)) {
-                    throw new LogicException("扣费项目:{$tmp['chinese_name']}与已有项目冲突");
+                    throw new LogicException("扣费项目:{$merged['chinese_name']}与已有项目冲突");
                 }
-                if (starts_with($key, 'TRUCK_HAZMATSURCHARGE')) {
+                if (starts_with($key, $this->getHazamatChargeName())) {
                     // 检查危险品柜型与实际是否相符
-                    $hazmat_std = substr($key, -2);
-                    if ($hazmat_std != $query_std && $query_std != 'Other') {
-                        throw new LogicException("扣费项目:{$tmp['chinese_name']}与柜型不符");
+                    $hazmatStd = substr($key, -2);
+                    if ($hazmatStd != $queryStd && $queryStd != 'Other') {
+                        throw new LogicException("扣费项目:{$merged['chinese_name']}与柜型不符");
                     }
                 }
-                if (starts_with($key, 'TRUCK_OVERWEIGHT')) {
+                if (starts_with($key, $this->getOverweightChargeName())) {
                     // 检查超重柜型与实际是否相符
-                    $overweight_std = substr($key, 17, 2);
-                    if ($overweight_std != $query_std && $query_std != 'Other') {
-                        throw new LogicException("扣费项目:{$tmp['chinese_name']}与柜型不符");
+                    $overweightStd = substr($key, 17, 2);
+                    if ($overweightStd != $queryStd && $queryStd != 'Other') {
+                        throw new LogicException("扣费项目:{$merged['chinese_name']}与柜型不符");
                     }
                 }
-                $round_final = round($item['final_price'], 2);
-                if ($tmp['price'] > 0 && isset($item['amount']) && $item['amount'] > 0) {
-                    $tmp['amount'] = intval($item['amount']);
-                    if ($tmp['amount'] > 100 || $round_final > 100000) {
-                        throw new LogicException("扣费项目{$tmp['chinese_name']}填写有误");
-                    }
-                    $calculated_final = round($tmp['amount'] * $tmp['price'], 2);
-                    if ($calculated_final <= 0) {
-                        throw new LogicException("扣费项目:{$tmp['chinese_name']}总价必须大于0");
-                    }
-                    if ($calculated_final != $round_final) {
-                        throw new LogicException("扣费项目:{$tmp['chinese_name']}总价有误");
-                    }
-                }
-                $tmp['final_price'] = $round_final;
-                $mutex = array_merge($mutex, $tmp['mutex']);
-                // 只显示 当前扣费项目
-                $table[] = $tmp;
+                $mutex = array_merge($mutex, $merged['mutex']);
+                // 只显示当前扣费项目
+                $table[] = $merged;
             }
         }
         $this->chargeTable = $table;
         $this->diffChanges($table);
         return $this;
     }
+    public function getOldChargeTableAttribute()
+    {
+        $tableItems = $this->chargeTable ?? [];
+        foreach ($tableItems as &$item) {
+            // 兼容最初版本的参数
+            $item['cn'] = $item['chinese_name'];
+            $item['final'] = $item['final_price'];
+        }
+        return $tableItems;
+    }
 
     public function diffChanges($input = [])
     {
-        $charge_names = "";
+        $chargeNames = "";
         $origin = $this->getOriginal('chargeTable') ?? [];
-        $origin_names = array_column($origin, 'name');
-        $new_names = array_column($input, 'name');
-        $origin_hash = array_combine($origin_names, $origin);
-        $new_hash = array_combine($new_names, $input);
+        $originNames = array_column($origin, 'name');
+        $newNames = array_column($input, 'name');
+        $originHash = array_combine($originNames, $origin);
+        $newHash = array_combine($newNames, $input);
 
         $added = [];
         $deleted = [];
 
         // 已有名目中变动的
-        foreach ($origin_hash as $origin_name => $origin_value) {
-            if (isset($new_hash[$origin_name])) {
-                $new_value = $new_hash[$origin_name];
-                if ($origin_value['final_price'] > $new_value['final_price']) {
-                    $deleted[] = $origin_value['chinese_name'] . max($origin_value['amount'] - $new_value['amount'], 1) . $origin_value['unit'];
-                } elseif ($origin_value['final_price'] < $new_value['final_price']) {
-                    $added[] = $origin_value['chinese_name'] . max($new_value['amount'] - $origin_value['amount'], 1) . $origin_value['unit'];
+        foreach ($originHash as $originName => $originValue) {
+            if (isset($newHash[$originName])) {
+                $newValue = $newHash[$originName];
+                if ($originValue['final_price'] > $newValue['final_price']) {
+                    $deleted[] = $originValue['chinese_name'] . max($originValue['amount'] - $newValue['amount'], 1)
+                                . $originValue['unit'];
+                } elseif ($originValue['final_price'] < $newValue['final_price']) {
+                    $added[] = $originValue['chinese_name'] . max($newValue['amount'] - $originValue['amount'], 1)
+                                . $originValue['unit'];
                 }
             } else {
-                $deleted[] = $origin_value['chinese_name'] . max($origin_value['amount'], 1) . $origin_value['unit'];
+                $deleted[] = $originValue['chinese_name'] . max($originValue['amount'], 1)
+                            . $originValue['unit'];
             }
         }
         // 新增的名目
-        foreach ($new_hash as $name => $value) {
-            if (!isset($origin_hash[$name])) {
+        foreach ($newHash as $name => $value) {
+            if (!isset($originHash[$name])) {
                 $added[] = $value['chinese_name'] . max($value['amount'], 1) . $value['unit'];
             }
         }
         if (!empty($added)) {
-            $charge_names .= "新增" .join("、", $added). "，";
+            $chargeNames .= "新增" .join("、", $added). "，";
         }
         if (!empty($deleted)) {
-            $charge_names .= "删除" .join("、", $deleted). "，";
+            $chargeNames .= "删除" .join("、", $deleted). "，";
         }
-        if ($charge_names !== "") {
+        if ($chargeNames !== "") {
             MessageHelper::sendMessage('truck_delivery_change', $this->userId, [
                 'delivery_sn' => $this->deliverySN,
                 'charge_total' => $this->getPrice(),
-                'charge_names' => rtrim($charge_names, "，")
+                'charge_names' => rtrim($chargeNames, "，")
             ]);
         }
-    }
-
-    public function getPrice()
-    {
-        $sum = '0';
-        foreach ($this->chargeTable as $item) {
-            if (isset($item['final_price'])) {
-                $sum = bcadd((string)$item['final_price'], $sum, 2);
-            }
-        }
-        return floatval($sum);
     }
 
     public function getEmailsAttribute()
@@ -595,6 +585,26 @@ class TruckDeliveryOrder extends Model implements Auditable
     public function chargeDetails()
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+    public function getDrayageChargeName()
+    {
+        return TruckDeliveryOrderManager::getChargeItemName('drayage');
+    }
+    public function getChassisChargeName()
+    {
+        return TruckDeliveryOrderManager::getChargeItemName('chassis');
+    }
+    public function getTriAxleChargeName()
+    {
+        return TruckDeliveryOrderManager::getChargeItemName('tri-axle');
+    }
+    public function getHazamatChargeName()
+    {
+        return TruckDeliveryOrderManager::getChargeItemName('hazamat');
+    }
+    public function getOverweightChargeName()
+    {
+        return TruckDeliveryOrderManager::getChargeItemName('overweight');
     }
     public function getChargeManager()
     {

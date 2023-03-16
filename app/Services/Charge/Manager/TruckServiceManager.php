@@ -8,19 +8,31 @@ use App\Services\Charge\ChargeItem;
 
 class TruckServiceManager extends ChargeManager
 {
-    protected $message_head = '卡车服务扣费';
+    protected $messageHead = '卡车服务扣费';
     protected $invoice = [];
+
+    public const NAME_TRUCK_DRAYAGE = 'TRUCK/DRAYAGE';
+    public const NAME_TRUCK_CHASSIS = 'TRUCK/CHASSIS';
+    public const NAME_TRUCK_TRI_AXLE = 'TRUCK/TRI_AXLE';
+    public const NAME_TRUCK_OVERWEIGHT = 'TRUCK/OVERWEIGHT';
+    public const NAME_TRUCK_HAZMATSURCHARGE = 'TRUCK/HAZMATSURCHARGE';
+    public const NAME_TRUCK_STORAGE = 'STORAGE';
+    public const NAME_TRUCK_SHIPPING = 'SHIPPING';
+    public const NAME_TRUCK_MANIPULATE = 'TRUCK/MANIPULATE';
 
     public function executeChargeAtOnce()
     {
-        $total_price = $this->totalPrice();
+        $totalPrice = $this->totalPrice();
         $message = $this->getMessage();
-        $order_id = $this->getOrderId();
+        $orderId = $this->getOrderId();
         $tracking = $this->getTracking();
         $meta = $this->getChargeTable();
 
-        Helper::WriteLog('truck-service-charge', '[orderId]' . $order_id . '[orderType]' . $tracking . '[meta]' . json_encode($meta));
-        return $this->executeAtomicCharge($total_price, $message, $order_id, $tracking, $meta);
+        Helper::WriteLog(
+            'truck-service-charge',
+            '[orderId]' . $orderId . '[orderType]' . $tracking . '[meta]' . json_encode($meta)
+        );
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $tracking, $meta);
     }
     public function getChargeTable(): array
     {
@@ -32,7 +44,7 @@ class TruckServiceManager extends ChargeManager
     }
     public function getMessage(): string
     {
-        $detail = $this->message_head . ',';
+        $detail = $this->messageHead . ',';
         foreach ($this->getChargeTable() as $item) {
             $detail .= $item['chinese_name'];
             $detail .= ":";
@@ -51,11 +63,11 @@ class TruckServiceManager extends ChargeManager
     }
     public function chargeTableToChargeItems(): array
     {
-        $charge_items = [];
+        $chargeItems = [];
         foreach ($this->getChargeTable() as $item) {
-            $charge_items[] = $this->tableItemToChargeItem($item);
+            $chargeItems[] = $this->tableItemToChargeItem($item);
         }
-        return $charge_items;
+        return $chargeItems;
     }
     public function tableItemToChargeItem(array $item): ChargeItem
     {
@@ -72,16 +84,48 @@ class TruckServiceManager extends ChargeManager
             return $item->base() > 0;
         })->toArray();
     }
+    public static function getChargeItemName(string $name): string
+    {
+        $itemName = null;
+        if ($name == 'drayage') {
+            $itemName = self::NAME_TRUCK_DRAYAGE;
+        }
+        if ($name == 'chassis') {
+            $itemName = self::NAME_TRUCK_CHASSIS;
+        }
+        if ($name == 'tri-axle') {
+            $itemName = self::NAME_TRUCK_TRI_AXLE;
+        }
+        if ($name == 'hazamat') {
+            $itemName = self::NAME_TRUCK_HAZMATSURCHARGE;
+        }
+        if ($name == 'overweight') {
+            $itemName = self::NAME_TRUCK_OVERWEIGHT;
+        }
+        if ($name == 'shipping') {
+            $itemName = self::NAME_TRUCK_SHIPPING;
+        }
+        if ($name == 'storage') {
+            $itemName = self::NAME_TRUCK_STORAGE;
+        }
+        if ($name == 'manipulate') {
+            $itemName = self::NAME_TRUCK_MANIPULATE;
+        }
+        if (is_null($itemName)) {
+            throw new LogicException("未找到扣费项目");
+        }
+        return $itemName;
+    }
     public function convertName(string $name): string
     {
         switch ($name) {
-            case '超重(38,000-40,000lb)':
-            case '超重(40,000-42,000lb)':
-            case '超重(42,000-44,000lb)':
-            case '超重(44,000-48,000lb)':
-            case '超重(42,000-46,000lb)':
-            case '超重(46,000-48,000lb)':
-                return '超重费';
+            case '卡车/超重(38,000-40,000lb)':
+            case '卡车/超重(40,000-42,000lb)':
+            case '卡车/超重(42,000-44,000lb)':
+            case '卡车/超重(44,000-48,000lb)':
+            case '卡车/超重(42,000-46,000lb)':
+            case '卡车/超重(46,000-48,000lb)':
+                return '卡车/超重费';
             default:
                 return $name;
         }

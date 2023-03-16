@@ -11,12 +11,12 @@ class OutboundOrdersHomeController extends Controller
 {
     use TruckOutboundOrderTrait;
 
-    protected $user_id;
+    protected $userId;
 
     public function __construct()
     {
-        $this->is_user = true;
-        $this->user_id = auth()->id();
+        $this->isUser = true;
+        $this->userId = auth()->id();
     }
     public function index(Request $request)
     {

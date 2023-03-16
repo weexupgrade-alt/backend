@@ -16,7 +16,7 @@ class TruckQueryOrderController extends ApiController
 
     public function __construct()
     {
-        $this->is_user = true;
+        $this->isUser = true;
     }
     public function getUserId()
     {
@@ -151,7 +151,7 @@ class TruckQueryOrderController extends ApiController
                 'isDangerous' => $request->input('is_dangerous'),
                 'liveOrDrop' => $request->input('live_or_drop'),
                 'weight' => $request->input('weight'),
-                'entryCount' => $request->input('entry_count', 0),
+                'entryCount' => $request->input('entry_count', 1),
                 'warehouseId' => $request->input('warehouse_id'),
                 'standard_remark' => $request->input('standard_remark'),
                 'predictedDeliveryStart' => $request->input('predicted_delivery_start'),

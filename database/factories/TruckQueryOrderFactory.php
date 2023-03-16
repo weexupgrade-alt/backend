@@ -12,9 +12,12 @@ use App\Models\TruckQueryOrder;
 $factory->define(TruckQueryOrder::class, function (Faker $faker) {
     return [
         'querySN' => $faker->numerify('TQ8###########'),
-        'status' => $faker->randomElement(['draft','querying','auto_responsed','answered','used','outdated']),
         'userId' => function () {
-            return factory(User::class)->create()->id;
+            return factory(User::class)->create([
+                'confirmed_clause' => true,
+                'email_verify' => true,
+                'can_use_truck_service' => true,
+            ])->id;
         },
         'adminId' => function () {
             return factory(AdminUser::class)->create()->id;
@@ -31,9 +34,9 @@ $factory->define(TruckQueryOrder::class, function (Faker $faker) {
         'weight' => $faker->randomFloat(2, 1000, 30000),
         'entryCount' => $faker->randomDigitNot(0),
         'drayage' => $faker->randomFloat(2, 1000, 3000),
-        'validBefore' => $faker->dateTimeBetween('today', '+1 month'),
+        'validBefore' => $faker->dateTimeBetween('today', '+4 weeks'),
         'predictedDeliveryStart' => $faker->dateTimeBetween('+1 day', '+2 days'),
-        'predictedDeliveryEnd' => $faker->dateTimeBetween('+2 days', '+1 month'),
+        'predictedDeliveryEnd' => $faker->dateTimeBetween('+2 days', '+4 weeks'),
         'client_remark' => $faker->sentence(),
         'host_remark' => $faker->sentence(),
         'standard_remark' => $faker->sentence(),

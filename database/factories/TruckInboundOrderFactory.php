@@ -14,7 +14,6 @@ $factory->define(
     function (Faker $faker) {
         return [
             'inbound_sn' => $faker->numerify('TI8###########'),
-            'state' => $faker->randomElement(['draft','submitted','processing','finished','uncharged']),
             'inbound_type' => $faker->randomElement(['express','partly','full']),
             'container_number' => $faker->regexify('[A-Z]{4}\d{7}'),
             'warehouse_id' => function () {
@@ -26,9 +25,10 @@ $factory->define(
                 return factory(User::class)->create([
                     'confirmed_clause' => true,
                     'can_use_truck_service' => true,
+                    'email_verify' => true,
                 ])->id;
             },
-            'truck_unloading' => $faker->randomFloat(2, 1000, 2000),
+            'manipulate_fee' => $faker->randomFloat(2, 1000, 2000),
             'plan_shipping_time' => $faker->dateTimeBetween('-10 days', '-7 days'),
             'actual_shipping_time' => $faker->dateTimeBetween('-6 days', '-1 day'),
             'finish_time' => $faker->dateTimeBetween('+1 month', '+2 months'),

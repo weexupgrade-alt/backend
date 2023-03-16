@@ -59,7 +59,7 @@ class TruckInboundOrder extends Model implements Auditable
         'inbound_type' => 'required|string|in:express,partly,full',
         'container_number' => 'nullable|string',
         'warehouse_id' => 'required|numeric|gt:0',
-        'truck_unloading' => 'nullable|numeric',
+        'manipulate_fee' => 'nullable|numeric',
         'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
         'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
@@ -155,20 +155,20 @@ class TruckInboundOrder extends Model implements Auditable
     {
         // 检查母单下的所有子单是否完成，或被跳过
         if ($this->currentState() != self::STATE_FINISHED) {
-            $outbound_count = count($this->outboundOrders);
-            $all_finished =  $outbound_count > 0;
-            $paused_count = 0;
+            $outboundCount = count($this->outboundOrders);
+            $allFinished =  $outboundCount > 0;
+            $pausedCount = 0;
             foreach ($this->outboundOrders as $order) {
                 if ($order->currentState() != TruckOutboundOrder::STATE_FINISHED) {
                     if ($order->currentState() == TruckOutboundOrder::STATE_PAUSED) {
-                        $paused_count++;
+                        $pausedCount++;
                     } else {
-                        $all_finished = false;
+                        $allFinished = false;
                         break;
                     }
                 }
             }
-            if ($all_finished && $outbound_count > $paused_count) { //若全部暂停，则不完成母单
+            if ($allFinished && $outboundCount > $pausedCount) { //若全部暂停，则不完成母单
                 $this->runEvent('finish');
             }
         }
@@ -176,35 +176,39 @@ class TruckInboundOrder extends Model implements Auditable
 
     public function getPrice()
     {
-        $charge_table = $this->getChargeTable();
+        $chargeTable = $this->getChargeTable();
         $sum = '0';
-        foreach ($charge_table as $charge) {
+        foreach ($chargeTable as $charge) {
             if (isset($charge['final_price'])) {
                 $sum = bcadd((string)$charge['final_price'], $sum, 2);
             }
         }
         return round($sum, 2);
     }
-    public function getTruckUnloading()
+    public function getManipulateChargeName()
     {
-        if (floatval($this->truck_unloading) <= 0) {
-            throw new LogicException("卸柜费不能为空");
+        return TruckInboundOrderManager::getChargeItemName('manipulate');
+    }
+    public function getManipulateChargeItem()
+    {
+        $manipulateCharge = round($this->manipulate_fee, 2);
+        if ($manipulateCharge <= 0) {
+            throw new LogicException("仓库操作费不能为空");
         }
-        $truck_unloading = round($this->truck_unloading, 2);
-        return [
-            'name' => 'TRUCK_UNLOADING',
-            'chinese_name' => '卸柜费',
-            'price' => $truck_unloading,
-            'amount' => 1,
-            'unit' => '次',
-            'final_price'=> $truck_unloading,
-            'note'=> '根据柜型确定',
-        ];
+        $charges = config('truck_outbound_charge');
+        foreach ($charges as $item) {
+            if ($item['name'] == $this->getManipulateChargeName()) {
+                $item['price'] = $manipulateCharge;
+                $item['final_price'] = $manipulateCharge;
+                return $item;
+            }
+        }
+        throw new LogicException("获取仓库操作费项目失败");
     }
     public function getChargeTable()
     {
-        $charge_table = [];
-        $charge_table[] = $this->getTruckUnloading();
+        $chargeTable = [];
+        $chargeTable[] = $this->getManipulateChargeItem();
         foreach ($this->outboundOrders as $outbound) {
             if ($outbound->currentState() == TruckOutboundOrder::STATE_PAUSED) {
                 continue;
@@ -213,20 +217,20 @@ class TruckInboundOrder extends Model implements Auditable
             if (empty($details)) {
                 throw new LogicException("{$outbound->outbound_sn}:收费项目不能为空");
             }
-            $charge_table = array_merge($charge_table, $details);
+            $chargeTable = array_merge($chargeTable, $details);
         }
-        $this->charge_table = $charge_table;
+        $this->charge_table = $chargeTable;
         $this->save();
         return $this->charge_table;
     }
 
-    public static function generateSN($user_id)
+    public static function generateSN($userId)
     {
         $today = date('ymd');
-        $namespace = 'truck_inbound_order' . $user_id . $today;
+        $namespace = 'truck_inbound_order' . $userId . $today;
         $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
 
-        return self::INBOUND_ORDER_PREFIX . $user_id . $today . $id;
+        return self::INBOUND_ORDER_PREFIX . $userId . $today . $id;
     }
 
     public function user()

@@ -13,6 +13,7 @@ use App\AdminUser;
 use App\Incrementer;
 use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Redis;
+use App\Services\Charge\Manager\TruckServiceManager;
 
 class TruckQueryOrder extends Model implements Auditable
 {
@@ -30,6 +31,7 @@ class TruckQueryOrder extends Model implements Auditable
     public const QUERY_ORDER_PREFIX = 'TQ';
     public const QUERY_DIFF_BETWEEN_DATES = 28; // 4周
     public const QUERY_TICKET_COUNT = 5;
+    public const CACHE_OUTEDATED_KEY = 'TRUCK_QUERY_OUTDATED';
 
     public const OVERWEIGHT_KG_VALUE = 21772; // 48000lbs = 21772.43kg
 
@@ -113,9 +115,9 @@ class TruckQueryOrder extends Model implements Auditable
                 'after' => function () {
                     $piers = config('truck_dock_pier');
                     if (isset($piers[$this->dock]) && $piers[$this->dock]) {
-                        $auto_respond = config('truck_drayage_auto_respond');
-                        if (isset($auto_respond[$this->zipcode])) {
-                            $this->drayage = $auto_respond[$this->zipcode];
+                        $autoRespond = config('truck_drayage_auto_respond');
+                        if (isset($autoRespond[$this->zipcode])) {
+                            $this->drayage = $autoRespond[$this->zipcode];
                             $this->validBefore = $this->predictedDeliveryEnd;
                             $this->runEvent('auto_response');
                         }
@@ -167,9 +169,9 @@ class TruckQueryOrder extends Model implements Auditable
         foreach ($list as $item) {
             $sublist = explode('/', $item);
             foreach ($sublist as $subitem) {
-                $subitem_match = strtolower(str_replace(" ", "", $subitem));
-                $pier_match =strtolower(str_replace(" ", "", $piers));
-                if ($subitem_match === $pier_match) {
+                $subitemMatch = strtolower(str_replace(" ", "", $subitem));
+                $pierMatch =strtolower(str_replace(" ", "", $piers));
+                if ($subitemMatch === $pierMatch) {
                     return $item;
                 }
             }
@@ -179,27 +181,26 @@ class TruckQueryOrder extends Model implements Auditable
 
     public static function checkOutdated()
     {
-        $outdated_key = 'TRUCK_QUERY_OUTDATED';
-        $check = Redis::get($outdated_key);
+        $check = Redis::get(self::CACHE_OUTEDATED_KEY);
         if (empty($check)) {
             $now = Carbon::now();
             // 每小时触发一次过期检查
-            Redis::set($outdated_key, 1);
-            Redis::expire($outdated_key, $now->addHour()->diffInSeconds());
+            Redis::set(self::CACHE_OUTEDATED_KEY, 1);
+            Redis::expire(self::CACHE_OUTEDATED_KEY, $now->addHour()->diffInSeconds());
             self::where('validBefore', '<', $now)
             ->whereIn('status', [self::STATE_ANSWERED, self::STATE_AUTO_RESPONSED])
             ->update(['status' => self::STATE_OUTDATED]);
         }
     }
 
-    public static function generateSN($user_id)
+    public static function generateSN($userId)
     {
         $today = date('ymd');
-        $namespace = 'truck_query_order' . $user_id . $today;
+        $namespace = 'truck_query_order' . $userId . $today;
 
         $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
 
-        return self::QUERY_ORDER_PREFIX . $user_id . $today . $id;
+        return self::QUERY_ORDER_PREFIX . $userId . $today . $id;
     }
 
     public function fillDefault()
@@ -253,6 +254,9 @@ class TruckQueryOrder extends Model implements Auditable
 
     public function valid()
     {
+        if (!$this->isAnswered()) {
+            throw new LogicException("询价单必须是已回复的");
+        }
         $now = Carbon::now();
         if ($now->greaterThan($this->validBefore)) {
             if ($this->currentState() !== self::STATE_OUTDATED) {
@@ -281,11 +285,14 @@ class TruckQueryOrder extends Model implements Auditable
 
     public function getContainerStd()
     {
-        $query_std = substr($this->containerStandard, 0, 2);
-        if ($query_std == '45') {
-            $query_std = '40'; // 45的柜型按40处理
+        if ($this->containerStandard == 'Other') {
+            return $this->containerStandard;
         }
-        return $query_std;
+        $queryStd = substr($this->containerStandard, 0, 2);
+        if ($queryStd == '45') {
+            $queryStd = '40'; // 45的柜型按40处理
+        }
+        return $queryStd;
     }
 
     public function isOverWeight()
@@ -295,47 +302,70 @@ class TruckQueryOrder extends Model implements Auditable
 
     public function getChargeItemsAttribute()
     {
-        $default_items = config('truck_charge_details');
-        $charge_items = [];
-        $query_std = $this->getContainerStd();
-        foreach ($default_items as $item) {
-            if ($item['name'] == 'TRUCK_DRAYAGE') {
+        $defaultItems = config('truck_charge_details');
+        $chargeItems = [];
+        $queryStd = $this->getContainerStd();
+        foreach ($defaultItems as $item) {
+            if ($item['name'] == $this->getDrayageChargeName()) {
                 $item['price'] = $this->drayage;
                 $item['amount'] = 1;
-                $item['final'] = $this->drayage;
+                $item['final_price'] = $this->drayage;
             }
-            if ($item['name'] == 'TRUCK_CHASSIS') {
+            if ($item['name'] == $this->getChassisChargeName()) {
                 if ($this->isOverWeight()) {
                     continue;
                 } else {
                     $item['amount'] = 1;
-                    $item['final'] = $item['price'];
+                    $item['final_price'] = $item['price'];
                 }
             }
-            if ($item['name'] == 'TRUCK_TRI_AXLE') {
+            if ($item['name'] == $this->getTriAxleChargeName()) {
                 if ($this->isOverWeight()) {
                     $item['amount'] = 1;
-                    $item['final'] = $item['price'];
+                    $item['final_price'] = $item['price'];
                 } else {
                     continue;
                 }
             }
-            if (starts_with($item['name'], 'TRUCK_HAZMATSURCHARGE')) {
+            if (starts_with($item['name'], $this->getHazamatChargeName())) {
                 // 检查危险品柜型与实际是否相符
-                $hazmat_std = substr($item['name'], -2);
-                if ($hazmat_std != $query_std && $query_std != 'Other') {
+                $hazmatStd = substr($item['name'], -2);
+                if ($hazmatStd != $queryStd && $queryStd != 'Other') {
                     continue;
                 }
             }
-            if (starts_with($item['name'], 'TRUCK_OVERWEIGHT')) {
+            if (starts_with($item['name'], $this->getOverweightChargeName())) {
                 // 检查超重柜型与实际是否相符
-                $overweight_std = substr($item['name'], 17, 2);
-                if ($overweight_std != $query_std && $query_std != 'Other') {
+                $overweightStd = substr($item['name'], 17, 2);
+                if ($overweightStd != $queryStd && $queryStd != 'Other') {
                     continue;
                 }
             }
-            $charge_items[] = $item;
+            // 兼容最初版本的参数
+            $item['cn'] = $item['chinese_name'];
+            $item['final'] = $item['final_price'];
+            $chargeItems[] = $item;
         }
-        return $charge_items;
+        return $chargeItems;
+    }
+    public function getDrayageChargeName()
+    {
+        return TruckServiceManager::getChargeItemName('drayage');
+    }
+    public function getChassisChargeName()
+    {
+        return TruckServiceManager::getChargeItemName('chassis');
+    }
+    public function getTriAxleChargeName()
+    {
+        return TruckServiceManager::getChargeItemName('tri-axle');
+    }
+    public function getHazamatChargeName()
+    {
+        return TruckServiceManager::getChargeItemName('hazamat');
+    }
+    public function getOverweightChargeName()
+    {
+        return TruckServiceManager::getChargeItemName('overweight');
     }
 }

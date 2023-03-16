@@ -64,29 +64,6 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
 
         //获取物流信息
         Route::post('outbound-orders/get-tracking-status', ['as' => 'api.v1.outboundOrders.tracking', 'uses' => 'OutboundOrdersController@getTrackStatus']);
-
-        // 卡车询价单查询
-        Route::get('truck-service/queries', ['as' => 'api.v1.truckQueryOrderIndex', 'uses' => 'TruckQueryOrderController@index']);
-        // 卡车创建询价单
-        Route::post('truck-service/queries', ['as' => 'api.v1.truckQueryOrderStore', 'uses' => 'TruckQueryOrderController@store']);
-        // 卡车提交询价单
-        Route::post('truck-service/submit-query', ['as' => 'api.v1.truckQueryOrderSubmit', 'uses' => 'TruckQueryOrderController@submit']);
-        // 卡车送货单查询
-        Route::get('truck-service/deliveries', ['as' => 'api.v1.truckDeliveryOrderIndex', 'uses' => 'TruckDeliveryOrderController@index']);
-        // 卡车创建送货单
-        Route::post('truck-service/deliveries', ['as' => 'api.v1.truckDeliveryOrderStore', 'uses' => 'TruckDeliveryOrderController@store']);
-        // 创建库内操作单
-        Route::post('truck-service/inbound-orders', ['as' => 'api.v1.truckInboundOrderStore', 'uses' => 'TruckInboundOrderController@store']);
-        // 卡车库内操作单查询
-        Route::get('truck-service/inbound-orders', ['as' => 'api.v1.truckInboundOrderIndex', 'uses' => 'TruckInboundOrderController@index']);
-        // 卡车库内操作单详情
-        Route::get('truck-service/inbound-orders/{id}', ['as' => 'api.v1.truckInboundOrderShow', 'uses' => 'TruckInboundOrderController@show']);
-        // 卡车库内操作单提交
-        Route::post('truck-service/inbound-orders/submit', ['as' => 'api.v1.truckInboundOrderSubmit', 'uses' => 'TruckInboundOrderController@submit']);
-        // 卡车库内操作单作废
-        Route::post('truck-service/inbound-orders/delete', ['as' => 'api.v1.truckInboundOrderDelete', 'uses' => 'TruckInboundOrderController@delete']);
-        // 卡车操作条目详情
-        Route::get('truck-service/outbound-orders/{id}', ['as' => 'api.v1.truckOutboundOrderShow', 'uses' => 'TruckOutboundOrderController@show']);
     });
 });
 

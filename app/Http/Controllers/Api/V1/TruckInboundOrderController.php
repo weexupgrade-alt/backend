@@ -15,7 +15,7 @@ class TruckInboundOrderController extends ApiController
     use TruckInboundOrderTrait;
     public function __construct()
     {
-        $this->is_user = true;
+        $this->isUser = true;
     }
     public function getUserId()
     {
@@ -27,7 +27,7 @@ class TruckInboundOrderController extends ApiController
     }
     public function getPostOrder(Request $request)
     {
-        $this->user_id = $this->getUserId();
+        $this->userId = $this->getUserId();
         $order = null;
         $validated = $request->validate([
             'order_id' => 'required_without:inbound_sn|numeric',
@@ -41,7 +41,7 @@ class TruckInboundOrderController extends ApiController
         if (empty($order)) {
             throw new LogicException("未找到该订单");
         }
-        if ($order->user_id !== $this->user_id) {
+        if ($order->user_id !== $this->userId) {
             throw new LogicException("您不能操作这个订单");
         }
         return $order;
@@ -132,7 +132,7 @@ class TruckInboundOrderController extends ApiController
     {
         try {
             $query = TruckInboundOrder::query();
-            $this->user_id = $this->getUserId();
+            $this->userId = $this->getUserId();
             $res = $this->buildQuery($query, $request)->paginate(request('limit', 50));
             return response()->json($res);
         } catch (LogicException $e) {
@@ -211,7 +211,7 @@ class TruckInboundOrderController extends ApiController
     public function show($id)
     {
         try {
-            $this->user_id = $this->getUserId();
+            $this->userId = $this->getUserId();
             $order = $this->getOrder($id);
             $order->outboundOrders;
             return response()->json($order);
@@ -270,7 +270,7 @@ class TruckInboundOrderController extends ApiController
     public function store(Request $request)
     {
         try {
-            $this->user_id = $this->getUserId();
+            $this->userId = $this->getUserId();
             $order = $this->createOrder($request);
             return response()->json($order);
         } catch (LogicException $e) {

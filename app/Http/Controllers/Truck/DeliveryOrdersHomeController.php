@@ -16,7 +16,7 @@ class DeliveryOrdersHomeController extends Controller
 
     public function __construct()
     {
-        $this->is_user = true;
+        $this->isUser = true;
         $this->userId = auth()->id();
     }
 
@@ -60,6 +60,7 @@ class DeliveryOrdersHomeController extends Controller
         $order = $this->getOrder($id);
         $order->queryOrder;
         $order->makeVisible('deliveryFiles');
+        $order->chargeTable = $order->old_charge_table;
         return $this->response($order);
     }
 

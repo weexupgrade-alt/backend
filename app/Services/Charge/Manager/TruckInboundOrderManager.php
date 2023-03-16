@@ -6,10 +6,10 @@ use App\Models\TruckInboundOrder;
 
 class TruckInboundOrderManager extends TruckServiceManager
 {
-    protected $message_head = '卡车库内操作单扣费';
-    public function __construct(TruckInboundOrder $inbound_order)
+    protected $messageHead = '卡车库内操作单扣费';
+    public function __construct(TruckInboundOrder $inbound)
     {
-        $this->chargeable = $inbound_order;
+        $this->chargeable = $inbound;
     }
     public function getChargeTable(): array
     {

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 trait TruckQueryOrderTrait
 {
     protected $userId;
-    protected $is_user = false;
+    protected $isUser = false;
     protected function buildQuery($query, $request)
     {
         $request->validate([
@@ -43,26 +43,26 @@ trait TruckQueryOrderTrait
             }
         }
         // 查询单号
-        $query_sn = $request->input('querySN') ?? $request->input('query_sn');
-        if ($query_sn) {
-            $query->where('querySN', 'like', '%'.$query_sn.'%');
+        $querySN = $request->input('querySN') ?? $request->input('query_sn');
+        if ($querySN) {
+            $query->where('querySN', 'like', '%'.$querySN.'%');
         }
 
-        $live_or_drop = $request->input('liveOrDrop') ?? $request->input('live_or_drop');
-        if ($live_or_drop) {
-            $query->where('liveOrDrop', $live_or_drop);
+        $liveOrDrop = $request->input('liveOrDrop') ?? $request->input('live_or_drop');
+        if ($liveOrDrop) {
+            $query->where('liveOrDrop', $liveOrDrop);
         }
 
         // 预计送达开始时间
-        $predicted_start = $request->input('predictedDeliveryStart') ?? $request->input('predicted_delivery_start');
-        if ($predicted_start) {
-            $query->where('predictedDeliveryStart', '>=', $predicted_start);
+        $predictedStart = $request->input('predictedDeliveryStart') ?? $request->input('predicted_delivery_start');
+        if ($predictedStart) {
+            $query->where('predictedDeliveryStart', '>=', $predictedStart);
         }
 
         // 预计送达结束时间
-        $predicted_end = $request->input('predictedDeliveryEnd') ?? $request->input('predicted_delivery_end');
-        if ($predicted_end) {
-            $query->where('predictedDeliveryEnd', '>=', $predicted_end);
+        $predictedEnd = $request->input('predictedDeliveryEnd') ?? $request->input('predicted_delivery_end');
+        if ($predictedEnd) {
+            $query->where('predictedDeliveryEnd', '>=', $predictedEnd);
         }
 
         if ($request->has('orderBy')) {
@@ -80,7 +80,7 @@ trait TruckQueryOrderTrait
         if (empty($order)) {
             throw new LogicException("询价单未找到");
         }
-        if ($this->is_user && $order->userId != $this->userId) {
+        if ($this->isUser && $order->userId != $this->userId) {
             throw new LogicException("您不能使用这个询价单");
         }
         $order->append('charge_items');
@@ -133,12 +133,12 @@ trait TruckQueryOrderTrait
             if (count($data) < 1) {
                 throw new LogicException("没有找到需要导入的数据");
             }
-            $user_id = $this->userId;
-            DB::transaction(function () use ($data, $user_id, &$count) {
+            $userId = $this->userId;
+            DB::transaction(function () use ($data, $userId, &$count) {
                 foreach ($data as $row) {
                     $count++;
                     $order = new TruckQueryOrder($row);
-                    $order->userId = $user_id;
+                    $order->userId = $userId;
                     $order->fillDefault()->checkDate()->save();
                 }
             });

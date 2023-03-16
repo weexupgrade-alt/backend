@@ -12,15 +12,15 @@ use Illuminate\Support\Facades\DB;
 
 trait TruckOutboundOrderTrait
 {
-    protected $is_user = false;
-    protected $user_id = null;
+    protected $isUser = false;
+    protected $userId = null;
     protected function getOrder($id)
     {
         $order = TruckOutboundOrder::find($id);
         if (empty($order)) {
             throw new LogicException("操作条目未找到");
         }
-        if ($this->is_user && $order->user_id != $this->user_id) {
+        if ($this->isUser && $order->user_id != $this->userId) {
             throw new LogicException("您不能访问这个操作条目");
         }
         return $order;
@@ -39,9 +39,9 @@ trait TruckOutboundOrderTrait
             'orderBy' => 'string|in:state,created_at',
         ]);
         // 关联的 CLIENT_ID
-        if (isset($this->user_id) || isset($valid['user_id'])) {
-            $user_id =  isset($this->user_id) ? $this->user_id : $valid['user_id'] ;
-            $query->where('user_id', $user_id);
+        if (isset($this->userId) || isset($valid['user_id'])) {
+            $userId =  isset($this->userId) ? $this->userId : $valid['user_id'] ;
+            $query->where('user_id', $userId);
         }
         // 状态
         if (isset($valid['state'])) {
@@ -76,16 +76,16 @@ trait TruckOutboundOrderTrait
     }
     protected function createOrder(Request $request)
     {
-        if (!$this->user_id) {
+        if (!$this->userId) {
             throw new LogicException("未找到用户");
         }
-        $inbound_id = $request->input('inbound_id');
-        $order = TruckInboundOrder::find($inbound_id);
+        $inboundId = $request->input('inbound_id');
+        $order = TruckInboundOrder::find($inboundId);
         if (!$order) {
             throw new LogicException("未找到关联库内操作单");
         }
         $data = $request->all();
-        $data['user_id'] = $this->user_id;
+        $data['user_id'] = $this->userId;
         $data['inbound_id'] = $order->id;
         $data['container_number'] = $order->container_number;
         $data['warehouse_id'] = $order->warehouse_id;
@@ -122,17 +122,17 @@ trait TruckOutboundOrderTrait
                 }
             }
         }
-        if ($this->is_user) { // CLIENT
+        if ($this->isUser) { // CLIENT
             if ($order->isDirty() && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
                 throw new LogicException("您不能编辑这个操作条目");
             }
         } else { // HOST
-            if ($request->has('drayage')) {
-                $drayage = round($request->input('drayage'), 2);
-                if ($drayage <= 0) {
+            if ($request->has('shipping_fee')) {
+                $shippingFee = round($request->input('shipping_fee'), 2);
+                if ($shippingFee <= 0 || $shippingFee > 100000) {
                     throw new LogicException("运费输入不正确");
                 }
-                $order->drayage = $drayage;
+                $order->shipping_fee = $shippingFee;
             }
         }
         $vali = validator($order->toArray(), TruckOutboundOrder::$rules);
@@ -141,8 +141,8 @@ trait TruckOutboundOrderTrait
         }
         $order->checkChargeTable()->save();
         if ($order->address) {
-            $address_data = $request->only('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
-            $vali = validator($address_data, [
+            $addressData = $request->only('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
+            $vali = validator($addressData, [
                 'country' => 'string|max:2',
                 'state' => 'string|max:2',
                 'city' => 'string|max:30',
@@ -155,20 +155,20 @@ trait TruckOutboundOrderTrait
             if ($vali->fails()) {
                 throw new LogicException($vali->errors()->first());
             }
-            if (isset($address_data['phone']) && isset($address_data['email']) &&
-                empty($address_data['phone']) && empty($address_data['email'])
+            if (isset($addressData['phone']) && isset($addressData['email']) &&
+                empty($addressData['phone']) && empty($addressData['email'])
             ) {
                 throw new LogicException("电话和邮件地址必须填写一个");
             }
             $address = OrderAddress::where('orderable_id', $order->id)->where('orderable_type', TruckOutboundOrder::class)->first();
-            $address->update($address_data);
+            $address->update($addressData);
         } elseif ($request->has('street1')) {
             $order->storeAddress($request->toArray());
         }
         if ($request->has('event')) {
             $event = $request->validate(['event' => 'string|in:submit,sort,request_pause,confirm_pause,continue,ready,finish'])['event'];
             $forbidden = ['sort','confirm_pause','ready','finish'];
-            if ($this->is_user && in_array($event, $forbidden)) {
+            if ($this->isUser && in_array($event, $forbidden)) {
                 throw new LogicException("您不能触发该事件");
             }
             $order->runEvent($event);
@@ -176,7 +176,7 @@ trait TruckOutboundOrderTrait
     }
     protected function deleteOrder(TruckOutboundOrder $order)
     {
-        if ($this->is_user && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
+        if ($this->isUser && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
             throw new LogicException("您不能作废这个操作条目");
         }
         if ($order->currentState() == TruckOutboundOrder::STATE_UNCHARGED ||

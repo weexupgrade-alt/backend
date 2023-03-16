@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 trait TruckDeliveryOrderTrait
 {
     protected $userId;
-    protected $is_user = false;
+    protected $isUser = false;
     protected function buildQuery($query, Request $request)
     {
         $request->validate([
@@ -33,24 +33,24 @@ trait TruckDeliveryOrderTrait
             $query->where('state', $state);
         }
         // 关联的 CLIENT_ID
-        $user_id = $request->input('userId') ?? $request->input('user_id');
-        if ($user_id) {
-            $query->where('userId', $user_id);
+        $userId = $request->input('userId') ?? $request->input('user_id');
+        if ($userId) {
+            $query->where('userId', $userId);
         }
         // 送货单号
-        $delivery_sn = $request->input('deliverySN') ?? $request->input('delivery_sn');
-        if ($delivery_sn) {
-            $query->where('deliverySN', 'like', '%'.$delivery_sn.'%');
+        $deliverySN = $request->input('deliverySN') ?? $request->input('delivery_sn');
+        if ($deliverySN) {
+            $query->where('deliverySN', 'like', '%'.$deliverySN.'%');
         }
         // 柜号
-        $container_number = $request->input('containerNumber') ?? $request->input('container_number');
-        if ($container_number) {
-            $query->where('containerNumber', 'like', '%'.$container_number.'%');
+        $containerNumber = $request->input('containerNumber') ?? $request->input('container_number');
+        if ($containerNumber) {
+            $query->where('containerNumber', 'like', '%'.$containerNumber.'%');
         }
         // 到港时间
-        $arrived_at_range = $request->input('arrivedAtRange') ?? $request->input('arrived_at_range');
-        if ($arrived_at_range) {
-            list($startDate, $endDate) = explode(' - ', $arrived_at_range);
+        $arrivedAtRange = $request->input('arrivedAtRange') ?? $request->input('arrived_at_range');
+        if ($arrivedAtRange) {
+            list($startDate, $endDate) = explode(' - ', $arrivedAtRange);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             $query->whereBetween('arrivedAt', [$from, $to]);
@@ -71,7 +71,7 @@ trait TruckDeliveryOrderTrait
         if (empty($order)) {
             throw new LogicException("送货单未找到");
         }
-        if ($this->is_user && $order->userId != $this->userId) {
+        if ($this->isUser && $order->userId != $this->userId) {
             throw new LogicException("您不能访问这个送货单");
         }
         return $order;
@@ -125,11 +125,7 @@ trait TruckDeliveryOrderTrait
         if (empty($query)) {
             throw new LogicException("询价单未找到");
         }
-        if (!$query->isAnswered()) {
-            throw new LogicException("询价单必须是已回复的");
-        }
         $query->valid();
-
         $emailVali = validator(['emails' =>explode(',', $validatedData['email'])], ['emails.*'=>'required|email']);
         if ($emailVali->fails()) {
             throw new LogicException('邮件地址不正确');

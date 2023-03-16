@@ -70,7 +70,7 @@ class QueryOrdersAdminController extends Controller
         }
         if ($request->has('drayage')) {
             $drayage = round($request->input('drayage'), 2);
-            if ($drayage <= 0 || $drayage > 99999) {
+            if ($drayage <= 0 || $drayage > 100000) {
                 throw new LogicException("运费填写有误");
             }
             $order->drayage = $drayage;

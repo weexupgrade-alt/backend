@@ -14,10 +14,10 @@ $factory->define(TruckDeliveryOrder::class, function (Faker $faker) {
     $userId = factory(User::class)->create([
         'confirmed_clause' => true,
         'can_use_truck_service' => true,
+        'email_verify' => true,
     ])->id;
     return [
         'deliverySN' => $faker->numerify('TD8###########'),
-        'state' => $faker->randomElement(['draft','submitted','appointed','loaded','delivered','unloaded','returned','finished','uncharged']),
         'queryId' => function () use ($userId) {
             return factory(TruckQueryOrder::class)->create([
                 'status' => TruckQueryOrder::STATE_ANSWERED,

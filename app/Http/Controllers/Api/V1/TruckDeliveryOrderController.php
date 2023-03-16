@@ -18,7 +18,7 @@ class TruckDeliveryOrderController extends ApiController
 
     public function __construct()
     {
-        $this->is_user = true;
+        $this->isUser = true;
     }
     public function getUserId()
     {
@@ -58,24 +58,24 @@ class TruckDeliveryOrderController extends ApiController
      *              "state": "finished",
      *              "chargeTable": [
      *                  {
-     *                      "name": "TRUCK_DRAYAGE",
-     *                      "cn": "运费",
+     *                      "name": "TRUCK/DRAYAGE",
+     *                      "chinese_name": "卡车/拖车费",
      *                      "price": 0,
      *                      "amount": 1,
      *                      "unit": "次",
-     *                      "final": "1200.00",
+     *                      "final_price": "1200.00",
      *                      "mutex": [],
      *                      "note": ""
      *                  },
      *                  {
-     *                      "name": "TRUCK_CHASSIS",
-     *                      "cn": "车架费",
+     *                      "name": "TRUCK/CHASSIS",
+     *                      "chinese_name": "卡车/车架费",
      *                      "price": 40,
      *                      "amount": 1,
      *                      "unit": "天",
-     *                      "final": 40,
+     *                      "final_price": 40,
      *                      "mutex": [
-     *                          "TRUCK_TRI-AXLE"
+     *                          "TRUCK/TRI_AXLE"
      *                      ],
      *                      "note": "最低收费2天"
      *                  }
@@ -151,24 +151,24 @@ class TruckDeliveryOrderController extends ApiController
      *     "state": "finished",
      *     "chargeTable": [
      *         {
-     *             "name": "TRUCK_DRAYAGE",
-     *             "cn": "运费",
+     *             "name": "TRUCK/DRAYAGE",
+     *             "chinese_name": "卡车/拖车费",
      *             "price": 0,
      *             "amount": 1,
      *             "unit": "次",
-     *             "final": "1200.00",
+     *             "final_price": "1200.00",
      *             "mutex": [],
      *             "note": ""
      *         },
      *         {
-     *             "name": "TRUCK_CHASSIS",
-     *             "cn": "车架费",
+     *             "name": "TRUCK/CHASSIS",
+     *             "chinese_name": "卡车/车架费",
      *             "price": 40,
      *             "amount": 1,
      *             "unit": "天",
-     *             "final": 40,
+     *             "final_price": 40,
      *             "mutex": [
-     *                 "TRUCK_TRI-AXLE"
+     *                 "TRUCK/TRI_AXLE"
      *             ],
      *             "note": "最低收费2天"
      *         }

@@ -15,15 +15,15 @@ use App\Services\ExcelReader\TruckInboundOrderReader;
 
 trait TruckInboundOrderTrait
 {
-    protected $is_user = false;
-    protected $user_id = null;
+    protected $isUser = false;
+    protected $userId = null;
     protected function getOrder($id)
     {
         $order = TruckInboundOrder::find($id);
         if (empty($order)) {
             throw new LogicException("库内操作单未找到");
         }
-        if ($this->is_user && $order->user_id != $this->user_id) {
+        if ($this->isUser && $order->user_id != $this->userId) {
             throw new LogicException("您不能访问这个库内操作单");
         }
         return $order;
@@ -42,9 +42,9 @@ trait TruckInboundOrderTrait
             'orderBy' => 'string|in:state,created_at',
         ]);
         // 关联的 CLIENT_ID
-        if (isset($this->user_id) || isset($valid['user_id'])) {
-            $user_id =  isset($this->user_id) ? $this->user_id : $valid['user_id'] ;
-            $query->where('user_id', $user_id);
+        if (isset($this->userId) || isset($valid['user_id'])) {
+            $userId =  isset($this->userId) ? $this->userId : $valid['user_id'] ;
+            $query->where('user_id', $userId);
         }
         // 状态
         if (isset($valid['state'])) {
@@ -82,11 +82,11 @@ trait TruckInboundOrderTrait
     }
     protected function createOrder(Request $request)
     {
-        if (!$this->user_id) {
+        if (!$this->userId) {
             throw new LogicException("用户未找到");
         }
         $validatedData = array_except($request->validate(TruckInboundOrder::$rules), ['plan_shipping_time','actual_shipping_time']);
-        $validatedData['user_id'] = $this->user_id;
+        $validatedData['user_id'] = $this->userId;
         $outboundOrders = $validatedData['outbound_orders'] ?? [];
         if (count($outboundOrders) < 1) {
             throw new LogicException('至少需要包含1个操作条目');
@@ -114,7 +114,7 @@ trait TruckInboundOrderTrait
     protected function editOrder(TruckInboundOrder $order, Request $request)
     {
         foreach ($order->getFillable() as $key) {
-            if ($this->is_user && in_array($key, ['plan_shipping_time', 'actual_shipping_time'])) {
+            if ($this->isUser && in_array($key, ['plan_shipping_time', 'actual_shipping_time'])) {
                 continue;
             }
             if ($request->has($key)) {
@@ -130,12 +130,12 @@ trait TruckInboundOrderTrait
         if ($request->has('tracking_number')) {
             $order->container_number = $request->input('tracking_number');
         }
-        if (!$this->is_user && $request->has('truck_unloading')) {
-            $truck_unloading = round($request->input('truck_unloading'), 2);
-            if ($truck_unloading <= 0) {
-                throw new LogicException("卸柜费输入不正确");
+        if (!$this->isUser && $request->has('manipulate_fee')) {
+            $manipulateFee = round($request->input('manipulate_fee'), 2);
+            if ($manipulateFee <= 0 || $manipulateFee > 100000) {
+                throw new LogicException("仓库操作费输入不正确");
             }
-            $order->truck_unloading = $truck_unloading;
+            $order->manipulate_fee = $manipulateFee;
         }
 
         $vali = validator($order->toArray(), TruckInboundOrder::$rules);
@@ -185,12 +185,12 @@ trait TruckInboundOrderTrait
     }
     protected function deleteOrder(TruckInboundOrder $order)
     {
-        if ($this->is_user && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
+        if ($this->isUser && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
             throw new LogicException("您不能作废这个库内操作单");
         }
         if ($order->currentState() == TruckInboundOrder::STATE_UNCHARGED ||
          $order->currentState() == TruckInboundOrder::STATE_FINISHED) {
-            throw new LogicException("您不能作废这个库内操作单");
+            throw new LogicException("库内操作单已完成或未扣费不能作废");
         }
         DB::transaction(function () use ($order) {
             foreach ($order->outboundOrders as $outbound) {
@@ -206,7 +206,7 @@ trait TruckInboundOrderTrait
 
     protected function importFromExcel(Request $request)
     {
-        if (!$this->user_id) {
+        if (!$this->userId) {
             throw new LogicException("User not found");
         }
         $count = 0;
@@ -223,7 +223,7 @@ trait TruckInboundOrderTrait
                     'inbound_type' => 'full',
                     'container_number' => $data->getContainerNumber(),
                     'warehouse_id' => $warehouse->id,
-                    'user_id' => $this->user_id,
+                    'user_id' => $this->userId,
                 ]);
                 if (count($data->getSheetData()) < 1) {
                     throw new LogicException('当前导入至少需要包含1个操作条目');

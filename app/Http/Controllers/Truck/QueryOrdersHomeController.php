@@ -15,7 +15,7 @@ class QueryOrdersHomeController extends Controller
 
     public function __construct()
     {
-        $this->is_user = true;
+        $this->isUser = true;
         $this->userId = auth()->id();
     }
 
