@@ -2,35 +2,38 @@
 
 namespace Database\Factories;
 
-use Illuminate\Database\Eloquent\Factories\Factory;
-use App\Models\TruckInboundOrder;
 use App\User;
+use App\Warehouse;
+use Carbon\Carbon;
+use Faker\Generator as Faker;
+use App\Models\TruckInboundOrder;
 
-class TruckInboundOrderFactory extends Factory
-{
-    protected $mode = TruckInboundOrder::class;
-    /**
-     * Define the model's default state.
-     *
-     * @return array
-     */
-    public function definition()
-    {
+/** @var \Illuminate\Database\Eloquent\Factory $factory */
+$factory->define(
+    TruckInboundOrder::class,
+    function (Faker $faker) {
         return [
-            'inbound_sn' => $this->faker->numerify('TI############'),
-            'state' => $this->faker->randomElement(['draft','submitted','processing','finished','uncharged']),
-            'inbound_type' => $this->faker->randomElement(['express','partly','full']),
-            'container_number' => $this->faker->numerify('TST#######'),
-            'shipper_order' => $this->faker->numerify(),
-            'warehouse_id' => $this->faker->numerify(),
-            'user_id' => function () {
-                return factory(User::class)->create()->id;
+            'inbound_sn' => $faker->numerify('TI8###########'),
+            'state' => $faker->randomElement(['draft','submitted','processing','finished','uncharged']),
+            'inbound_type' => $faker->randomElement(['express','partly','full']),
+            'container_number' => $faker->regexify('[A-Z]{4}\d{7}'),
+            'warehouse_id' => function () {
+                return factory(Warehouse::class)->create([
+                    'has_truck_service' => true,
+                ])->id;
             },
-            'plan_shipping_time' => $this->faker->dateTimeThisMonth(),
-            'actual_shipping_time' => $this->faker->dateTimeThisMonth(),
-            'finish_time' => $this->faker->dateTimeThisMonth(),
-            'created_time' => $this->faker->dateTimeThisMonth(),
-            'updated_time' => $this->faker->dateTimeThisMonth(),
+            'user_id' => function () {
+                return factory(User::class)->create([
+                    'confirmed_clause' => true,
+                    'can_use_truck_service' => true,
+                ])->id;
+            },
+            'truck_unloading' => $faker->randomFloat(2, 1000, 2000),
+            'plan_shipping_time' => $faker->dateTimeBetween('-10 days', '-7 days'),
+            'actual_shipping_time' => $faker->dateTimeBetween('-6 days', '-1 day'),
+            'finish_time' => $faker->dateTimeBetween('+1 month', '+2 months'),
+            'created_at' => Carbon::now(),
+            'updated_at' => Carbon::now(),
         ];
     }
-}
+);
