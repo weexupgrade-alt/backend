@@ -3,12 +3,9 @@
 namespace App;
 
 
-use OwenIt\Auditing\Contracts\Auditable;
-
-class WarehouseInventoryLog extends InventoryLog implements Auditable
+class WarehouseInventoryLog extends InventoryLog
 {
     protected $table = 'warehouse_inventory_logs';
-    use \OwenIt\Auditing\Auditable;
 
     protected $fillable = [
         'storage_area',
