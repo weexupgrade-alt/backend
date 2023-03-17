@@ -503,6 +503,13 @@ class BulkCommodity extends Commodity implements Auditable
                         $log->meta = $logMeta;
                         $container->logs()->save($log);
 
+                        $logger->setDeduceQuantity($item->mounted_count);
+                        $logger->setBeforeQuantity($item->mounted_count);
+                        $logger->setMeta($logMeta);
+                        $logBuilder = new BulkCommodityDiscardLogBuilder();
+                        $logBuilder->setChangedLog($logger);
+                        $logBuilder->saveLog();
+
                         $item->mounted_count = 0;
                         $item->save();
                         $box->tryRelease();
