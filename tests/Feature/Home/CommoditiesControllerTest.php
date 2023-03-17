@@ -30,7 +30,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             "SKU"=>$this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
             'declareEnglishName'=>$this->faker->realText(20),
             'declareChineseName'=>$this->faker->realText(20),
-            'declareValue'=>$this->faker->randomNumber(),
+            'declareValue'=>$this->faker->numerify('##'),
             'weight'=>$this->faker->numerify('##'),
             'length'=>$this->faker->numerify('##'),
             'height'=>$this->faker->numerify('###'),
