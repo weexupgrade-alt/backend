@@ -12,9 +12,9 @@ use App\BulkWarehouseInventoryLog;
 class BulkCommodityDiscardLogBuilder extends BulkWarehouseInventoryBuilder
 {
 
-    protected $event = InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD;
+    protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
-    protected $method = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
+    protected $method = InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD;
 
 
     public function saveLog()
