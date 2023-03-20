@@ -78,11 +78,11 @@ class TruckOutboundControllerTest extends FeatureTestCase
         ];
         $invalid = [
             'inbound_id' => $this->faker->numerify('TI###########'),
-            'outbound_type' => $this->faker->text(),
-            'shipping_mark' => $this->faker->regexify('[A-Z\d]{31}'),
+            'outbound_type' => $this->faker->sentence(),
+            'shipping_mark' => $this->faker->sentence(),
             'shipment_id' => $this->faker->numerify("FBA##########"),
-            'warehouse_code' => $this->faker->regexify('[A-Z\d]{5}'),
-            'amazon_ref' => $this->faker->regexify('[A-Z\d]{9}'),
+            'warehouse_code' => $this->faker->lexify('?????'),
+            'amazon_ref' => $this->faker->sentence(),
             'count' => $this->faker->numberBetween(-1000, -1),
             'volume' => $this->faker->randomFloat(2, -100, -1),
             'actual_weight' => $this->faker->randomFloat(2, -100, -1),

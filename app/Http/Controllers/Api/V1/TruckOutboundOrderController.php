@@ -15,7 +15,7 @@ class TruckOutboundOrderController extends ApiController
     use TruckOutboundOrderTrait;
     public function __construct()
     {
-        $this->is_user = true;
+        $this->isUser = true;
     }
 
     public function getUserId()
@@ -91,7 +91,7 @@ class TruckOutboundOrderController extends ApiController
     public function show($id)
     {
         try {
-            $this->user_id = $this->getUserId();
+            $this->userId = $this->getUserId();
             $order = $this->getOrder($id);
             $order->address;
             return response()->json($order);
