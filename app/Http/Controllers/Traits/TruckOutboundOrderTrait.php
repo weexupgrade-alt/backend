@@ -80,6 +80,9 @@ trait TruckOutboundOrderTrait
             throw new LogicException("未找到用户");
         }
         $inboundId = $request->input('inbound_id');
+        if (!is_numeric($inboundId)) {
+            throw new LogicException("库内操作单ID不正确");
+        }
         $order = TruckInboundOrder::find($inboundId);
         if (!$order) {
             throw new LogicException("未找到关联库内操作单");
