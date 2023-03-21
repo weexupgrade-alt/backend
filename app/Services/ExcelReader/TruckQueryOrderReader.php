@@ -64,7 +64,7 @@ class TruckQueryOrderReader extends DefaultValueBinder implements ToCollection, 
             'isDangerous' => 'required|in:是,否',
             'liveOrDrop' => 'required|in:live,drop,Live,Drop',
             'weight' => 'required|numeric|between:1000,30000',
-            'entryCount' => 'nullable|integer|gt:0',
+            'entryCount' => 'nullable|integer|between:1,10000',
             'predictedDeliveryStart' => 'nullable|date|after_or_equal:now',
         ];
     }

@@ -6,6 +6,7 @@ use App\User;
 use Carbon\Carbon;
 use Tests\FeatureTestCase;
 use App\Models\TruckQueryOrder;
+use Illuminate\Http\UploadedFile;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -205,5 +206,20 @@ class TruckQueryControllerTest extends FeatureTestCase
             "truck.queries.destroy",
             ['query'=> $query->id]
         ))->assertStatus(422);
+    }
+    /**
+     * 批量导入询价单
+     */
+    public function test_batch_create_query_success()
+    {
+        $path = 'tests/files/test_truck_query_import.xlsx';
+        $user = User::find(80000);
+        $this->assertFileExists($path);
+        $this->signIn($user)->postJson(
+            route("truck.query-batch-store"),
+            ['file' => new UploadedFile($path, 'test.xlsx')]
+        )->assertStatus(200);
+        // 成功导入5条数据
+        $this->assertEquals(5, TruckQueryOrder::count());
     }
 }

@@ -2,14 +2,13 @@
 
 namespace Tests\Feature\Home;
 
-use App\Models\TruckInboundOrder;
-use App\Models\TruckOutboundOrder;
 use App\User;
-use Carbon\Carbon;
 use App\Warehouse;
 use Tests\FeatureTestCase;
+use Illuminate\Http\UploadedFile;
+use App\Models\TruckInboundOrder;
+use App\Models\TruckOutboundOrder;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Foundation\Testing\WithFaker;
 
 class TruckInboundControllerTest extends FeatureTestCase
@@ -240,5 +239,24 @@ class TruckInboundControllerTest extends FeatureTestCase
             route("truck.inbound-orders.destroy", ['inbound_order' => $outbound->inbound_id]),
         )->assertStatus(422)
         ->assertSeeText('\u60a8\u4e0d\u80fd\u4f5c\u5e9f\u8fd9\u4e2a\u5e93\u5185\u64cd\u4f5c\u5355'); //您不能作废这个库内操作单
+    }
+    /**
+     * 批量创建入单
+     */
+    public function test_batch_create_inbound_success()
+    {
+        $path = 'tests/files/test_truck_inbound_import.xlsx';
+        $user = User::find(80000);
+        $warehouse = Warehouse::find(1);
+        $warehouse->has_truck_service = true;
+        $warehouse->save();
+        $this->assertFileExists($path);
+        $this->signIn($user)->postJson(
+            route("truck.inbound-orders.batch-store"),
+            ['file' => new UploadedFile($path, 'test.xlsx')]
+        )->assertStatus(200);
+        // 成功导入1条入单, 4条出单
+        $this->assertEquals(1, TruckInboundOrder::count());
+        $this->assertEquals(4, TruckOutboundOrder::count());
     }
 }

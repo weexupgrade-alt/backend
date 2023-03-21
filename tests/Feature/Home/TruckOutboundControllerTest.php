@@ -2,8 +2,9 @@
 
 namespace Tests\Feature\Home;
 
-use App\BulkOutboundOrder;
 use App\User;
+use App\OrderAddress;
+use App\BulkOutboundOrder;
 use Tests\FeatureTestCase;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
@@ -215,6 +216,11 @@ class TruckOutboundControllerTest extends FeatureTestCase
     public function test_destroy_outbound_success()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
         $user = User::find($outbound->user_id);
         $this->signIn($user)->deleteJson(
             route("truck.outbound-orders.destroy", ['outbound_order' => $outbound->id])
