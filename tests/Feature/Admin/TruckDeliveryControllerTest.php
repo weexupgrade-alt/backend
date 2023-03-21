@@ -30,7 +30,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单更新数据 - 成功
      */
-    public function test_update_delivery_success()
+    public function testUpdateDeliverySuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $this->adminSignIn()->patchJson(
@@ -48,7 +48,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单更新收费项目 - 成功
      */
-    public function test_update_delivery_charge_detail_success()
+    public function testUpdateDeliveryChargeDetailSuccess()
     {
         $chargeItems = [];
         foreach (config('truck_charge_details') as $item) {
@@ -69,9 +69,53 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         )->assertStatus(200);
     }
     /**
+     * 送货单更新失败 - 提交空文件
+     */
+    public function testUpdateDeliveryWithEmptyFileFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
+            ['extra_files' => []]
+        )->assertStatus(422)
+        ->assertSeeText('\u8d85\u91cd\u6587\u4ef6\u4e0d\u80fd\u4e3a\u7a7a'); //超重文件不能为空
+    }
+    /**
+     * 送货单更新失败 - 超重未提交文件
+     */
+    public function testUpdateDeliveryOverweightWithNullFileFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create([
+            'extra_files' => null,
+        ]);
+        $delivery->state = $this->faker->randomElement([
+           TruckDeliveryOrder::STATE_APPOINTED,
+           TruckDeliveryOrder::STATE_LOADED,
+           TruckDeliveryOrder::STATE_DELIVERED,
+           TruckDeliveryOrder::STATE_UNLOADED,
+        ]);
+        $delivery->save();
+        $query = TruckQueryOrder::find($delivery->queryId);
+        $query->weight = 2000;
+        $query->save();
+        $submit = [];
+        foreach ($query->chargeItems as $item) {
+            if (starts_with($item['name'], $delivery->getOverweightChargeName())) {
+                $item['amount'] = 1;
+                $item['final_price'] = $item['price'];
+                $submit[] = $item;
+                break;
+            }
+        }
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
+            ['chargeTable' => $submit]
+        )->assertStatus(422);
+    }
+    /**
      * 预约送货单成功
      */
-    public function test_delivery_appoint_success()
+    public function testDeliveryAppointSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHour(),
@@ -87,7 +131,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 预约送货单失败
      */
-    public function test_delivery_appoint_fail()
+    public function testDeliveryAppointFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHour(),
@@ -104,7 +148,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单提柜成功
      */
-    public function test_delivery_load_success()
+    public function testDeliveryLoadSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHour(),
@@ -124,7 +168,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单提柜失败-余额+信用不足
      */
-    public function test_delivery_load_credit_check_fail()
+    public function testDeliveryLoadCreditCheckFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHour(),
@@ -145,7 +189,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单提柜失败-未填写提柜时间
      */
-    public function test_delivery_load_time_check_fail()
+    public function testDeliveryLoadTimeCheckFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHour(),
@@ -166,7 +210,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单送达成功
      */
-    public function test_delivery_deliver_success()
+    public function testDeliveryDeliverSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHours(2),
@@ -182,7 +226,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单送达失败-时间错误
      */
-    public function test_delivery_delivered_at_fail()
+    public function testDeliveryDeliveredAtFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'loaded_at' => Carbon::now()->addHour(),
@@ -198,7 +242,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单送达失败-未填写送达时间
      */
-    public function test_delivery_null_delivered_at_fail()
+    public function testDeliveryNullDeliveredAtFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'delivered_at' => null
@@ -214,7 +258,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单卸柜成功
      */
-    public function test_delivery_unload_success()
+    public function testDeliveryUnloadSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => null,
@@ -229,7 +273,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单还柜成功
      */
-    public function test_delivery_return_success()
+    public function testDeliveryReturnSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => Carbon::now()->subHour(),
@@ -244,7 +288,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单还柜失败-时间错误
      */
-    public function test_delivery_returned_at_fail()
+    public function testDeliveryReturnedAtFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => Carbon::now()->addHour(),
@@ -260,7 +304,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单还柜失败-未填写时间
      */
-    public function test_delivery_null_returned_at_fail()
+    public function testDeliveryNullReturnedAtFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'returned_at' => null,
@@ -274,9 +318,41 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ->assertSeeText("\u8bf7\u8f93\u5165\u8fd8\u67dc\u65f6\u95f4"); // 请输入还柜时间
     }
     /**
+     * 送货单还柜后更新参数失败
+     */
+    public function testUpdateDeliveryParamAfterReturnedFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->state = TruckDeliveryOrder::STATE_RETURNED;
+        $delivery->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            ['email' => $this->faker->email()]
+        )->assertStatus(422);
+    }
+    /**
+     * 送货单完成或未扣费后更新参数失败
+     */
+    public function testUpdateDeliveryParamAfterFinishedFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->state = $this->faker->randomElement([
+            TruckDeliveryOrder::STATE_FINISHED,
+            TruckDeliveryOrder::STATE_UNCHARGED
+        ]);
+        $delivery->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            [
+                'email' => $this->faker->email(),
+                'shipUnloadAt' => Carbon::now(),
+            ]
+        )->assertStatus(422);
+    }
+    /**
      * 送货单扣费成功
      */
-    public function test_delivery_charge_success()
+    public function testDeliveryChargeSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->state = $this->faker->randomElement([
@@ -296,7 +372,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单扣费失败-非扣费状态
      */
-    public function test_delivery_charge_state_fail()
+    public function testDeliveryChargeStateFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->state = $this->faker->randomElement([
@@ -317,7 +393,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单完成失败-缺失POD
      */
-    public function test_delivery_finish_null_pod_fail()
+    public function testDeliveryFinishNullPodFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'pod' => null
@@ -333,7 +409,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单完成失败-缺失EIR
      */
-    public function test_delivery_finish_null_eir_fail()
+    public function testDeliveryFinishNullEirFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'eir' => null
@@ -349,7 +425,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单更新扣费项目-非互斥项
      */
-    public function test_delivery_add_charge_item_success()
+    public function testDeliveryAddChargeItemSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->state = $this->faker->randomElement([
@@ -385,9 +461,48 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $this->assertEquals($delivery->getPrice(), $sum);
     }
     /**
-     * 送货单更新扣费项目失败-超重
+     * 送货单更新扣费项目-老参数
      */
-    public function test_delivery_add_mutex_charge_item_fail()
+    public function testDeliveryAddOldChargeItemSuccess()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->state = $this->faker->randomElement([
+           TruckDeliveryOrder::STATE_SUBMITTED,
+           TruckDeliveryOrder::STATE_APPOINTED,
+           TruckDeliveryOrder::STATE_LOADED,
+           TruckDeliveryOrder::STATE_DELIVERED,
+           TruckDeliveryOrder::STATE_UNLOADED,
+        ]);
+        $delivery->save();
+        $query = TruckQueryOrder::find($delivery->queryId);
+        $chassisName = $query->isOverweight() ? $delivery->getTriAxleChargeName() : $delivery->getChassisChargeName();
+        $sum = 0;
+        $submit = [];
+        foreach ($query->chargeItems as $item) {
+            if ($item['name'] == $chassisName || empty($item['mutex'])) {
+                $item['amount'] = 1;
+                $price = round($item['price'], 2);
+                if ($price == 0) {
+                    $price = $this->faker()->randomFloat(2, 100, 200);
+                }
+                unset($item['final_price']);
+                $item['final'] = $price;
+                $submit[] = $item;
+                $sum = round($sum + $price, 2);
+            }
+        }
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            ['chargeTable' => $submit]
+        )->assertStatus(200);
+        // 总价相等
+        $delivery->refresh();
+        $this->assertEquals($delivery->getPrice(), $sum);
+    }
+    /**
+     * 送货单更新扣费项目失败-超重互斥
+     */
+    public function testDeliveryAddMutexChargeItemFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->state = $this->faker->randomElement([
@@ -416,7 +531,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单更新扣费项目失败-删除车架费
      */
-    public function test_delivery_delete_chassis_fail()
+    public function testDeliveryDeleteChassisFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->state = $this->faker->randomElement([
@@ -439,9 +554,74 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ->assertSeeText('\u8f66\u67b6\u8d39\u4e0d\u80fd\u5220\u9664'); // 车架费不能删除
     }
     /**
+     * 送货单更新扣费项目失败-危险品与柜型不符
+     */
+    public function testDeliveryAddIncorrectHazamatChargeItemFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->state = $this->faker->randomElement([
+           TruckDeliveryOrder::STATE_SUBMITTED,
+           TruckDeliveryOrder::STATE_APPOINTED,
+           TruckDeliveryOrder::STATE_LOADED,
+           TruckDeliveryOrder::STATE_DELIVERED,
+           TruckDeliveryOrder::STATE_UNLOADED,
+        ]);
+        $delivery->save();
+        $query = TruckQueryOrder::find($delivery->queryId);
+        $query->containerStandard = $this->faker->randomElement(['20GP','40GP','40HQ','45HQ']);
+        $query->save();
+        $mutex = [];
+        foreach (config('truck_charge_details') as $item) {
+            if (starts_with($item['name'], $delivery->getHazamatChargeName()) &&
+                substr($item['name'], -2) != $query->getContainerStd()) {
+                $item['amount'] = 1;
+                $item['final_price'] = $item['price'];
+                $mutex[] = $item;
+            }
+        }
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            ['chargeTable' => $mutex]
+        )->assertStatus(422)
+        ->assertSeeText('\u4e0e\u67dc\u578b\u4e0d\u7b26'); // 与柜型不符
+    }
+    /**
+     * 送货单更新扣费项目失败-超重与柜型不符
+     */
+    public function testDeliveryAddIncorrectOverweightChargeItemFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->state = $this->faker->randomElement([
+           TruckDeliveryOrder::STATE_SUBMITTED,
+           TruckDeliveryOrder::STATE_APPOINTED,
+           TruckDeliveryOrder::STATE_LOADED,
+           TruckDeliveryOrder::STATE_DELIVERED,
+           TruckDeliveryOrder::STATE_UNLOADED,
+        ]);
+        $delivery->save();
+        $query = TruckQueryOrder::find($delivery->queryId);
+        $query->containerStandard = $this->faker->randomElement(['20GP','40GP','40HQ','45HQ']);
+        $query->save();
+        $mutex = [];
+        foreach (config('truck_charge_details') as $item) {
+            if (starts_with($item['name'], $delivery->getOverweightChargeName()) &&
+                substr($item['name'], -2) != $query->getContainerStd()) {
+                $item['amount'] = 1;
+                $item['final_price'] = $item['price'];
+                $mutex[] = $item;
+                break;
+            }
+        }
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            ['chargeTable' => $mutex]
+        )->assertStatus(422)
+        ->assertSeeText('\u4e0e\u67dc\u578b\u4e0d\u7b26'); // 与柜型不符
+    }
+    /**
      * 送货单更新扣费项目失败-非法输入
      */
-    public function test_delivery_wrong_charge_item_fail()
+    public function testDeliveryWrongChargeItemFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->state = $this->faker->randomElement([
@@ -464,13 +644,84 @@ class TruckDeliveryControllerTest extends FeatureTestCase
                 ['chargeTable' => [$item]]
             )->assertStatus(422);
         }
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            ['chargeTable' => 'wrongformat']
+        )->assertStatus(422);
+    }
+    /**
+     * 送货单更新扣费项目成功 - 新增
+     */
+    public function testDeliveryUpdateAddChargeItemSuccess()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->state = $this->faker->randomElement([
+           TruckDeliveryOrder::STATE_SUBMITTED,
+           TruckDeliveryOrder::STATE_APPOINTED,
+           TruckDeliveryOrder::STATE_LOADED,
+           TruckDeliveryOrder::STATE_DELIVERED,
+           TruckDeliveryOrder::STATE_UNLOADED,
+        ]);
+        $query = TruckQueryOrder::find($delivery->queryId);
+        $submit = [];
+        foreach ($query->chargeItems as $item) {
+            if (empty($item['mutex'])) {
+                $item['amount'] = 1;
+                $price = round($item['price'], 2);
+                if ($price == 0) {
+                    $price = $this->faker()->randomFloat(2, 100, 200);
+                }
+                $item['final_price'] = $price;
+                $submit[] = $item;
+            }
+        }
+        $delivery->chargeTable = $this->faker()->randomElements($submit, count($submit) - 2);
+        $delivery->checkdetails()->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            ['chargeTable' =>  $submit]
+        )->assertStatus(200);
+    }
+    /**
+     * 送货单更新扣费项目成功 - 删除
+     */
+    public function testDeliveryUpdateSubChargeItemSuccess()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->state = $this->faker->randomElement([
+           TruckDeliveryOrder::STATE_SUBMITTED,
+           TruckDeliveryOrder::STATE_APPOINTED,
+           TruckDeliveryOrder::STATE_LOADED,
+           TruckDeliveryOrder::STATE_DELIVERED,
+           TruckDeliveryOrder::STATE_UNLOADED,
+        ]);
+        $query = TruckQueryOrder::find($delivery->queryId);
+        $submit = [];
+        foreach ($query->chargeItems as $item) {
+            if (empty($item['mutex'])) {
+                $item['amount'] = 1;
+                $price = round($item['price'], 2);
+                if ($price == 0) {
+                    $price = $this->faker()->randomFloat(2, 100, 200);
+                }
+                $item['final_price'] = $price;
+                $submit[] = $item;
+            }
+        }
+        $delivery->chargeTable = $submit;
+        $delivery->checkdetails()->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            ['chargeTable' =>  $this->faker()->randomElements($submit, count($submit) - 2)]
+        )->assertStatus(200);
     }
     /**
      * 送货单详情
      */
-    public function test_delivery_show_success()
+    public function testDeliveryShowSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->checkdetails()->save();
         $this->adminSignIn()->get(
             route("admin.truck.deliveries.show", ['delivery'=> $delivery->id])
         )->assertStatus(200);
@@ -478,9 +729,10 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单列表查询
      */
-    public function test_delivery_list_success()
+    public function testDeliveryListSuccess()
     {
         $params = [
+            'userId' => 80000,
             'state' => $this->faker->randomElement(['draft','submitted','appointed','loaded','delivered','unloaded','returned','finished','uncharged']),
             'deliverySN' => $this->faker()->numerify('TD8###########'),
             'containerNumber' => $this->faker()->regexify('[A-Z]{4}\d{7}'),

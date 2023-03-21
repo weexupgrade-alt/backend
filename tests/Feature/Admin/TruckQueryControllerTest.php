@@ -21,7 +21,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 回复询价单成功
      */
-    public function test_query_answer_success()
+    public function testQueryAnswerSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'drayage' => 0,
@@ -40,9 +40,46 @@ class TruckQueryControllerTest extends FeatureTestCase
         )->assertStatus(200);
     }
     /**
+     * 回复询价单成功
+     */
+    public function testQueryUpdateDrayageSuccess()
+    {
+        $query = factory(TruckQueryOrder::class)->create([
+            'drayage' => 0,
+            'validBefore' => null
+        ]);
+        $query->status = TruckQueryOrder::STATE_QUERING;
+        $query->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.queries.update", ['query'=> $query->id]),
+            [
+                'drayage' => $this->faker->randomFloat(2, 1, 100000),
+            ]
+        )->assertStatus(200);
+    }
+    /**
+     * 回复询价单失败 - 不能编辑
+     */
+    public function testQueryUpdateDrayageWithWrongStatusFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create([
+            'drayage' => 0,
+            'validBefore' => null
+        ]);
+        $query->status = TruckQueryOrder::STATE_ANSWERED;
+        $query->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.queries.update", ['query'=> $query->id]),
+            [
+                'drayage' => $this->faker->randomFloat(2, 1, 100000),
+            ]
+        )->assertStatus(422)
+        ->assertSeeText("\u4e0d\u80fd\u4fee\u6539\u8fd9\u4e2a\u8be2\u4ef7\u5355"); //不能修改这个询价单
+    }
+    /**
      * 回复询价单失败-价格错误
      */
-    public function test_query_answer_drayage_fail()
+    public function testQueryAnswerDrayageFail()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'drayage' => 0,
@@ -62,7 +99,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 回复询价单失败-时间错误
      */
-    public function test_query_answer_valid_fail()
+    public function testQueryAnswerValidFail()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'drayage' => 0,
@@ -83,7 +120,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单查看详情
      */
-    public function test_query_details_success()
+    public function testQueryDetailsSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create();
         $this->adminSignIn()->get(route(
@@ -94,7 +131,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单列表查询
      */
-    public function test_query_with_params_success()
+    public function testQueryWithParamsSuccess()
     {
         $params = [
             'status' => $this->faker->randomElement(['draft','quering','answered','used','outdated']),
@@ -115,7 +152,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单作废成功
      */
-    public function test_query_delete_success()
+    public function testQueryDeleteSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create();
         $query->status = TruckQueryOrder::STATE_ANSWERED;
@@ -128,7 +165,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单作废失败-已有送货单
      */
-    public function test_query_delete_with_delivery_fail()
+    public function testQueryDeleteWithDeliveryFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $this->adminSignIn()->deleteJson(route(

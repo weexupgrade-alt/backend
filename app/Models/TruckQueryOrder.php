@@ -205,9 +205,6 @@ class TruckQueryOrder extends Model implements Auditable
 
     public function fillDefault()
     {
-        if (empty($this->userId)) {
-            throw new LogicException("用户信息丢失");
-        }
         if (empty($this->querySN)) {
             $this->querySN = self::generateSN($this->userId);
         }

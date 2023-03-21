@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Tests\FeatureTestCase;
 use App\Models\TruckQueryOrder;
 use Illuminate\Http\UploadedFile;
+use App\Exceptions\LogicException;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -23,7 +24,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单创建成功
      */
-    public function test_create_query_success()
+    public function testCreateQuerySuccess()
     {
         $user = User::find(80000);
         $this->signIn($user)->postJson(
@@ -48,7 +49,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单创建失败-非法输入
      */
-    public function test_create_query_fail()
+    public function testCreateQueryFail()
     {
         $param = [
             'dock' => $this->faker->word(),
@@ -88,9 +89,114 @@ class TruckQueryControllerTest extends FeatureTestCase
         }
     }
     /**
+     * 询价单创建成功-自动填写EntryCount
+     */
+    public function testCreateQueryModelWithNullEntryCountSuccess()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->entryCount = null;
+        $query->fillDefault()->save();
+        $this->assertEquals($query->entryCount, 1);
+    }
+    /**
+     * 询价单创建失败-到港时间错误
+     */
+    public function testCreateQueryModelWithWroingDeliveryEndFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->predictedDeliveryEnd = Carbon::now()->addMonth(2);
+        $this->expectExceptionMessage('预计到港时间和预计截止时间间隔不能超过4周');
+        $query->checkdate();
+    }
+    /**
+     * 询价单更新失败 - 非草稿
+     */
+    public function testUpdateQueryWithNonDraftFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->status = $this->faker->randomElement([
+            TruckQueryOrder::STATE_QUERING,
+            TruckQueryOrder::STATE_ANSWERED,
+            TruckQueryOrder::STATE_AUTO_RESPONSED,
+            TruckQueryOrder::STATE_OUTDATED,
+            TruckQueryOrder::STATE_USED,
+        ]);
+        $query->save();
+        $this->signIn($query->user)->patchJson(
+            route("truck.queries.update", ['query' => $query->id]),
+            [
+                'dock' => $this->faker->word(),
+                'country' => $this->faker->randomElement(['US','CA','DE']),
+                'state' => $this->faker->regexify('[A-Z]{2}'),
+                'city' => $this->faker->word(),
+                'zipcode' => $this->faker->numerify('#####'),
+                'address' => $this->faker->word(),
+                'containerStandard' => $this->faker->randomElement(['20GP','40GP','40HQ','45HQ','Other']),
+                'standard_remark' => $this->faker->sentence(),
+                'isDangerous' => $this->faker->boolean(),
+                'liveOrDrop' => $this->faker->randomElement(['live','drop']),
+                'weight' => $this->faker->randomFloat(2, 1000, 30000),
+                'entryCount' => $this->faker->randomDigitNot(0),
+                'predictedDeliveryStart' => $this->faker->dateTimeBetween('today', '+4 weeks')->format('Y-m-d'),
+            ]
+        )->assertStatus(422)
+        ->assertSeeText('\u4e0d\u80fd\u4fee\u6539\u8be2\u4ef7\u5355'); //不能修改询价单
+    }
+    /**
+     * 询价单更新失败 - 预计到港时间错误
+     */
+    public function testUpdateQueryWithWrongPredictedDeliveryStartFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $this->signIn($query->user)->patchJson(
+            route("truck.queries.update", ['query' => $query->id]),
+            [
+                'predictedDeliveryStart' => Carbon::now()->addMonth('2 months'),
+            ]
+        )->assertStatus(422)
+        ->assertSeeText('\u9884\u8ba1\u5230\u6e2f\u65f6\u95f4\u9700\u8981\u665a\u4e8e\u5f53\u524d\u65f6\u95f4'); //预计到港时间需要晚于当前时间
+    }
+    /**
+     * 询价单创建失败-非法输入
+     */
+    public function testUpdateQueryWithInvalidParamFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $invalid = [
+            'dock' => $this->faker->text(300),
+            'country' => $this->faker->regexify('[A-Z]{3}'),
+            'state' => $this->faker->regexify('[A-Z]{3}'),
+            'city' => $this->faker->realText(),
+            'zipcode' => $this->faker->numerify('###########'),
+            'containerStandard' => $this->faker->word(),
+            'isDangerous' => $this->faker->word(),
+            'liveOrDrop' => $this->faker->word(),
+            'weight' => $this->faker->numberBetween(-100, 999),
+            'entryCount' => $this->faker->numberBetween(-100, -1),
+        ];
+        foreach ($invalid as $key => $value) {
+            $this->signIn($query->user)->patchJson(
+                route("truck.queries.update", ['query' => $query->id]),
+                [$key => $value]
+            )->assertStatus(422);
+        }
+    }
+    /**
+     * 询价单校验 - 已过期
+     */
+    public function testCheckQueryValidBeforeFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->validBefore = Carbon::now()->subDay();
+        $query->status = TruckQueryOrder::STATE_ANSWERED;
+        $query->save();
+        $this->expectExceptionMessage('该报价已过期');
+        $query->valid();
+    }
+    /**
      * 询价单提交备注-成功
      */
-    public function test_submit_query_client_remark_success()
+    public function testSubmitQueryClientRemarkSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create();
         $user = User::find($query->userId);
@@ -100,9 +206,60 @@ class TruckQueryControllerTest extends FeatureTestCase
         )->assertStatus(200);
     }
     /**
+     * 询价单提交失败-缺少国家代码
+     */
+    public function testSubmitQueryWithNullCountryFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->country = null;
+        $this->expectExceptionMessage('请填写国家代码');
+        $query->runEvent('query');
+    }
+    /**
+     * 询价单提交失败-缺少收货州
+     */
+    public function testSubmitQueryWithNullStateFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->state = null;
+        $this->expectExceptionMessage('请填写收货州');
+        $query->runEvent('query');
+    }
+    /**
+     * 询价单提交失败-缺少收货城市
+     */
+    public function testSubmitQueryWithNullCityFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->city = null;
+        $this->expectExceptionMessage('请填写收货城市');
+        $query->runEvent('query');
+    }
+    /**
+     * 询价单提交失败-预计到港时间必须大于当前时间
+     */
+    public function testSubmitQueryWithWrongTimeFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->predictedDeliveryStart = Carbon::now()->subHour();
+        $this->expectExceptionMessage('预计到港时间必须大于当前时间');
+        $query->runEvent('query');
+    }
+    /**
+     * 询价单回复失败-运费小于0
+     */
+    public function testAnswerQueryWithWrongDrayageFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $query->status = TruckQueryOrder::STATE_QUERING;
+        $query->drayage = $this->faker->numberBetween(-100, 0);
+        $this->expectExceptionMessage('运费必须大于0');
+        $query->runEvent('answer');
+    }
+    /**
      * 询价单提交成功 - 自动回复
      */
-    public function test_submit_query_success()
+    public function testSubmitQuerySuccess()
     {
         $query = factory(TruckQueryOrder::class)->create(
             [
@@ -121,7 +278,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单查看过期
      */
-    public function test_query_outdated_success()
+    public function testQueryOutdatedSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'validBefore' => Carbon::now()->subHour(),
@@ -137,30 +294,43 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单查看详情
      */
-    public function test_query_details_success()
+    public function testQueryDetailsSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create();
-        $user = User::find($query->userId);
+        $query->adminUser;
+        $user = $query->user;
         $this->signIn($user)->get(route(
             "truck.queries.show",
             ['query'=> $query->id]
         ))->assertStatus(200);
     }
     /**
+     * 询价单查看详情失败
+     */
+    public function testQueryDetailFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $user = User::find(80000);
+        $this->signIn($user)->get(route(
+            "truck.queries.show",
+            ['query'=> $query->id]
+        ))->assertStatus(422);
+    }
+    /**
      * 询价单列表查询
      */
-    public function test_query_with_params_success()
+    public function testQueryWithParamsSuccess()
     {
         $user = User::find(80000);
         $params = [
             'status' => $this->faker->randomElement([
                 TruckQueryOrder::STATE_DRAFT,
                 TruckQueryOrder::STATE_QUERING,
-                TruckQueryOrder::STATE_ANSWERED,
                 TruckQueryOrder::STATE_AUTO_RESPONSED,
                 TruckQueryOrder::STATE_USED,
                 TruckQueryOrder::STATE_OUTDATED,
             ]),
+            'status' => TruckQueryOrder::STATE_ANSWERED,
             'querySN' => $this->faker->numerify('TQ8###########'),
             'liveOrDrop' => $this->faker->randomElement(['live','drop']),
             'predictedDeliveryStart' => $this->faker->dateTimeThisMonth()->format('Y-m-d'),
@@ -178,7 +348,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单作废成功
      */
-    public function test_query_delete_success()
+    public function testQueryDeleteSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create();
         $user = User::find($query->userId);
@@ -190,7 +360,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单作废失败- 非草稿状态
      */
-    public function test_query_delete_wrong_status_fail()
+    public function testQueryDeleteWrongStatusFail()
     {
         $query = factory(TruckQueryOrder::class)->create();
         $query->status = $this->faker->randomElement([
@@ -210,7 +380,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 批量导入询价单
      */
-    public function test_batch_create_query_success()
+    public function testBatchCreateQuerySuccess()
     {
         $path = 'tests/files/test_truck_query_import.xlsx';
         $user = User::find(80000);

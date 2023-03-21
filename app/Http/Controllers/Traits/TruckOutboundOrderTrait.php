@@ -158,11 +158,6 @@ trait TruckOutboundOrderTrait
             if ($vali->fails()) {
                 throw new LogicException($vali->errors()->first());
             }
-            if (isset($addressData['phone']) && isset($addressData['email']) &&
-                empty($addressData['phone']) && empty($addressData['email'])
-            ) {
-                throw new LogicException("电话和邮件地址必须填写一个");
-            }
             $address = OrderAddress::where('orderable_id', $order->id)->where('orderable_type', TruckOutboundOrder::class)->first();
             $address->update($addressData);
         } elseif ($request->has('street1')) {

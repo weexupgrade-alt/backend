@@ -3,7 +3,7 @@
 namespace App\Services\Charge\Manager;
 
 use App\Helper;
-use LogicException;
+use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 
 class TruckServiceManager extends ChargeManager

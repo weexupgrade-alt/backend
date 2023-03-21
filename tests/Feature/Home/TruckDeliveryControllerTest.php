@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use App\Models\TruckQueryOrder;
+use App\Exceptions\LogicException;
 use App\Models\TruckDeliveryOrder;
 use Database\Seeders\TestingSeeder;
 use App\Services\Sender\SenderService;
@@ -32,7 +33,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单创建成功
      */
-    public function test_create_delivery_success()
+    public function testCreateDeliverySuccess()
     {
         $user = User::find(80000);
         $query = factory(TruckQueryOrder::class)->create([
@@ -52,9 +53,31 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         )->assertStatus(200);
     }
     /**
+     * 送货单创建成功 - 自动回复询价单
+     */
+    public function testCreateDeliveryWithAutoRespondSuccess()
+    {
+        $user = User::find(80000);
+        $query = factory(TruckQueryOrder::class)->create([
+            'userId' => $user->id,
+        ]);
+        $query->status = TruckQueryOrder::STATE_AUTO_RESPONSED;
+        $query->save();
+        $this->signIn($user)->postJson(
+            route("truck.deliveries.store"),
+            [
+                'deliverySN' => $this->faker->numerify('TD8###########'),
+                'queryId' =>$query->id,
+                'email' => $this->faker->lexify('??????@example.com'),
+                'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
+                'arrivedAt' => $this->faker->dateTimeBetween('today', '+1 day')->format('Y-m-d'),
+            ]
+        )->assertStatus(200);
+    }
+    /**
      * 送货单创建失败 - 询价单不是已回复状态
      */
-    public function test_create_delivery_with_query_wrong_status_fail()
+    public function testCreateDeliveryWithQueryWrongStatusFail()
     {
         $user = User::find(80000);
         $query = factory(TruckQueryOrder::class)->create([
@@ -81,11 +104,12 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单创建失败 - 卸船时间晚于免堆截止时间
      */
-    public function test_create_delivery_with_wrong_unload_time_fail()
+    public function testCreateDeliveryWithWrongUnloadTimeFail()
     {
         $user = User::find(80000);
         $query = factory(TruckQueryOrder::class)->create([
             'userId' => $user->id,
+            'validBefore' => Carbon::now()->addDays(10)
         ]);
         $query->status = TruckQueryOrder::STATE_ANSWERED;
         $query->save();
@@ -105,7 +129,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单创建失败 - 非法输入
      */
-    public function test_create_delivery_with_invalid_input_fail()
+    public function testCreateDeliveryWithInvalidInputFail()
     {
         $user = User::find(80000);
         $query = factory(TruckQueryOrder::class)->create([
@@ -135,9 +159,48 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         }
     }
     /**
+     * 送货单创建失败 - queryId参数不正确
+     */
+    public function testCreateDeliveryWithWrongQueryIdFail()
+    {
+        $this->expectException(LogicException::class);
+        TruckDeliveryOrder::create([
+            'queryId' => $this->faker->numerify('#######'),
+            'email' => $this->faker->lexify('??????@example.com'),
+            'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
+            'arrivedAt' => Carbon::now(),
+            'shipUnloadAt' => Carbon::now()->addDay(),
+            'freeChargeUntil' => Carbon::now()->addHour()
+        ]);
+    }
+    /**
+     * 送货单创建失败 - queryId参数丢失
+     */
+    public function testCreateDeliveryWithNullQueryIdFail()
+    {
+        $this->expectException(LogicException::class);
+        TruckDeliveryOrder::create([
+            'email' => $this->faker->lexify('??????@example.com'),
+            'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
+            'arrivedAt' => Carbon::now(),
+            'shipUnloadAt' => Carbon::now()->addDay(),
+            'freeChargeUntil' => Carbon::now()->addHour()
+        ]);
+    }
+    /**
+     * 送货单更新失败 - query order 丢失
+     */
+    public function testCreateDeliveryWithNullQueryFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->queryId = $this->faker->numerify('########');
+        $this->expectExceptionMessage('未找到关联的询价单');
+        $delivery->checkDetails();
+    }
+    /**
      * 送货单更新DOURL - 成功
      */
-    public function test_update_delivery_success()
+    public function testUpdateDeliverySuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $user = User::find($delivery->userId);
@@ -147,12 +210,41 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         )->assertStatus(200);
     }
     /**
-     * 送货单详情
+     * 送货单更新邮件地址 - 失败
      */
-    public function test_delivery_show_success()
+    public function testUpdateDeliveryEmailFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $user = User::find($delivery->userId);
+        $this->signIn($user)->patchJson(
+            route("truck.deliveries.update", ['delivery' => $delivery->id]),
+            ['email' => $this->faker->email(). ',worngemailaddress']
+        )->assertStatus(422)
+        ->assertSeeText('\u90ae\u4ef6\u5730\u5740\u4e0d\u6b63\u786e'); //邮件地址不正确
+    }
+    /**
+     * 送货单更新失败 - 非法 event
+     */
+    public function testUpdateDeliveryWithWrongEventFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $user = User::find($delivery->userId);
+        $this->signIn($user)->patchJson(
+            route("truck.deliveries.update", ['delivery' => $delivery->id]),
+            ['event' => $this->faker->word()]
+        )->assertStatus(422)
+        ->assertSeeText('\u60a8\u4e0d\u80fd\u6267\u884c\u5f53\u524d\u4e8b\u4ef6'); //您不能执行当前事件
+    }
+
+    /**
+     * 送货单详情
+     */
+    public function testDeliveryShowSuccess()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->admin;
+        $delivery->links;
+        $user = $delivery->user;
         $this->signIn($user)->get(
             route("truck.deliveries.show", ['delivery'=> $delivery->id])
         )->assertStatus(200);
@@ -160,10 +252,11 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单复制-成功
      */
-    public function test_delivery_duplicate_success()
+    public function testDeliveryDuplicateSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $query = TruckQueryOrder::find($delivery->queryId);
+        $query->entryCount = 2;
         $query->status = TruckQueryOrder::STATE_ANSWERED;
         $query->save();
         $user = User::find($delivery->userId);
@@ -175,7 +268,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单复制-失败
      */
-    public function test_delivery_duplicate_fail()
+    public function testDeliveryDuplicateFail()
     {
         $user = User::find(80000);
         $this->signIn($user)->postJson(
@@ -187,7 +280,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单复制-失败询价单不是已回复的
      */
-    public function test_delivery_duplicate_wrong_status_of_query_fail()
+    public function testDeliveryDuplicateWrongStatusOfQueryFail()
     {
         $user = User::find(80000);
         $delivery = factory(TruckDeliveryOrder::class)->create();
@@ -205,9 +298,25 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         )->assertStatus(422);
     }
     /**
+     * 送货单复制-失败询价单已使用
+     */
+    public function testDeliveryDuplicateUsedQueryFail()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $user = User::find($delivery->userId);
+        $query = TruckQueryOrder::find($delivery->queryId);
+        $query->entryCount = 1;
+        $query->status = TruckQueryOrder::STATE_ANSWERED;
+        $query->save();
+        $this->signIn($user)->postJson(
+            route("truck.duplicate"),
+            ['delivery_id'=> $delivery->id]
+        )->assertStatus(422);
+    }
+    /**
      * 送货单提交-成功
      */
-    public function test_delivery_submit_success()
+    public function testDeliverySubmitSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $query = TruckQueryOrder::find($delivery->queryId);
@@ -222,7 +331,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单发送邮件成功
      */
-    public function test_delivery_send_email_success()
+    public function testDeliverySendEmailSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->state = TruckDeliveryOrder::STATE_SUBMITTED;
@@ -234,7 +343,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单列表查询
      */
-    public function test_delivery_list_success()
+    public function testDeliveryListSuccess()
     {
         $user = User::find(80000);
         $params = [

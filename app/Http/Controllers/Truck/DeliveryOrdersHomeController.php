@@ -92,9 +92,6 @@ class DeliveryOrdersHomeController extends Controller
     {
         $id = $request->input('delivery_id');
         $originOrder = $this->getOrder($id);
-        if (!$originOrder->queryOrder) {
-            throw new LogicException("关联的询价单未找到");
-        }
         $originOrder->queryOrder->valid();
         $new = new TruckDeliveryOrder([
             'queryId' => $originOrder->queryId,

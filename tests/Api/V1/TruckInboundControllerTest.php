@@ -27,7 +27,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 入单创建成功
      */
-    public function test_create_inbound_success()
+    public function testCreateInboundSuccess()
     {
         $warehouse = factory(Warehouse::class)->create([
             'has_truck_service' => true,
@@ -92,7 +92,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 查看入单详情 - 成功
      */
-    public function test_inbound_show_success()
+    public function testInboundShowSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $user = User::find($outbound->user_id);
@@ -107,7 +107,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 查看入单列表 - 成功
      */
-    public function test_inbound_list_success()
+    public function testInboundListSuccess()
     {
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -118,7 +118,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 作废入单 - 成功
      */
-    public function test_inbound_destroy_success()
+    public function testInboundDestroySuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $user = User::find($outbound->user_id);
@@ -133,7 +133,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 提交入单 - 成功
      */
-    public function test_inbound_submit_success()
+    public function testInboundSubmitSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         factory(OrderAddress::class)->create([
@@ -149,5 +149,20 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->postJson(
             route("api.v1.truckInboundOrderSubmit", ['order_id' => $outbound->inbound_id]),
         )->assertStatus(200);
+    }
+    /**
+     * 用户未开通卡车业务
+     */
+    public function testUserWithNullTruckServiceFail()
+    {
+        $user = factory(User::class)->create();
+        $user->api_token = str_random(10);
+        $user->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->get(
+            route("api.v1.truckInboundOrderSubmit")
+        )->assertStatus(400)
+        ->assertSeeText("\u5c1a\u672a\u5f00\u901a\u5361\u8f66\u670d\u52a1"); //尚未开通卡车服务
     }
 }

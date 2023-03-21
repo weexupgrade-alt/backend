@@ -31,7 +31,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单创建成功
      */
-    public function test_create_delivery_success()
+    public function testCreateDeliverySuccess()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'userId' => $this->user->id,
@@ -54,7 +54,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单创建失败 - 非法输入
      */
-    public function test_create_delivery_with_invalid_input_fail()
+    public function testCreateDeliveryWithInvalidInputFail()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'userId' => $this->user->id,
@@ -87,7 +87,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     /**
      * 送货单列表查询
      */
-    public function test_delivery_list_success()
+    public function testDeliveryListSuccess()
     {
         $params = [
            'state' => $this->faker->randomElement([
@@ -112,5 +112,20 @@ class TruckDeliveryControllerTest extends FeatureTestCase
                 route("api.v1.truckDeliveryOrderIndex", [$key => $value])
             )->assertStatus(200);
         }
+    }
+    /**
+     * 用户未开通卡车业务
+     */
+    public function testUserWithNullTruckServiceFail()
+    {
+        $user = factory(User::class)->create();
+        $user->api_token = str_random(10);
+        $user->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->get(
+            route("api.v1.truckDeliveryOrderIndex")
+        )->assertStatus(400)
+        ->assertSeeText("\u5c1a\u672a\u5f00\u901a\u5361\u8f66\u670d\u52a1"); //尚未开通卡车服务
     }
 }

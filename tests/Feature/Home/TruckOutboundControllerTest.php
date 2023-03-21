@@ -4,11 +4,13 @@ namespace Tests\Feature\Home;
 
 use App\User;
 use App\OrderAddress;
-use App\BulkOutboundOrder;
+use App\WarehouseEntry;
+use App\BulkWarehouseEntry;
 use Tests\FeatureTestCase;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 
@@ -24,7 +26,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     /**
      * 出单创建成功
      */
-    public function test_create_outbound_success()
+    public function testCreateOutboundSuccess()
     {
         $inbound = factory(TruckInboundOrder::class)->create();
         $user = User::find($inbound->user_id);
@@ -54,7 +56,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     /**
      * 出单创建失败 -配送至亚马逊
      */
-    public function test_create_outbound_with_invalid_input_fail()
+    public function testCreateOutboundWithInvalidInputFail()
     {
         $inbound = factory(TruckInboundOrder::class)->create();
         $user = User::find($inbound->user_id);
@@ -104,9 +106,27 @@ class TruckOutboundControllerTest extends FeatureTestCase
         }
     }
     /**
-     * 出单创建 - 提交检查失败
+     * 出单创建 - 失败缺失 inbound_id
      */
-    public function test_create_outbound_and_submit_fail()
+    public function testCreateOutboundWithNullInboundIdFail()
+    {
+        $this->expectExceptionMessage("库内操作单ID必填");
+        TruckOutboundOrder::create([
+            'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
+            'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
+            'shipment_id' => $this->faker->numerify("FBA#########"),
+            'warehouse_code' => $this->faker->regexify('[A-Z\d]{4}'),
+            'amazon_ref' => $this->faker->regexify('[A-Z\d]{8}'),
+            'count' => $this->faker->numberBetween(1, 10000),
+            'volume' => $this->faker->randomFloat(2, 1, 10000),
+            'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
+            'is_custom' => $this->faker->boolean(),
+        ]);
+    }
+    /**
+     * 出单创建 - 至美通头程单号填写不正确
+     */
+    public function testCreateOutboundAndSubmitWithWrongNoFail()
     {
         $inbound = factory(TruckInboundOrder::class)->create();
         $user = User::find($inbound->user_id);
@@ -115,7 +135,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             [ // 配送到至美通
                 'inbound_id' => $inbound->id,
                 'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
-                'zipto_ref' => $this->faker->numerify('BA###############'),
+                'zipto_ref' => $this->faker->numerify('BA1##############'),
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'is_custom' => $this->faker->boolean(),
                 'count' => $this->faker->numberBetween(1, 10000),
@@ -124,19 +144,91 @@ class TruckOutboundControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
         $inbound->refresh();
-        try {
-            $inbound->outboundOrders->first()->checkValid();
-        } catch (\Throwable $th) {
-            $this->assertInstanceOf(LogicException::class, $th);
-        }
+        $this->expectException(LogicException::class);
+        $inbound->outboundOrders->first()->checkValid();
     }
     /**
-     * 出单创建 - 提交检查已完成头程失败
+     * 出单提交 - 至美通头程单缺失
      */
-    public function test_create_outbound_with_wrong_ba_fail()
+    public function testCreateOutboundAndSubmitWithNullBaNoFail()
     {
-        $bulk = factory(BulkOutboundOrder::class)->create();
-        $bulk->state = BulkOutboundOrder::STATE_FINISHED;
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound->outbound_dest = TruckOutboundOrder::DEST_ZIPTO;
+        $outbound->zipto_ref = null;
+        $this->expectException(LogicException::class);
+        $outbound->checkValid();
+    }
+    /**
+     * 出单提交 - 电话或邮件至少填写一个
+     */
+    public function testCreateOutboundAndSubmitWithNullPhonAndEmailFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+        ]);
+        $this->expectException(LogicException::class);
+        $outbound->checkValid();
+    }
+    /**
+     * 出单提交 - 仓库不可用或没有卡车服务
+     */
+    public function testCreateOutboundAndSubmitWithNullTruckServiceWarehouseFail()
+    {
+        $warehouse = factory(Warehouse::class)->create();
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound->warehouse_id = $warehouse->id;
+        $this->expectExceptionMessage("选定的仓库不可用或没有卡车服务");
+        $outbound->checkValid();
+    }
+    /**
+     * 出单创建 - 提交检查失败亚马逊相关参数shipment_id错误
+     */
+    public function testCreateOutboundWithWrongAmazonInvalidShipmentIdFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
+        $outbound->outbound_dest = TruckOutboundOrder::DEST_AMAZON;
+        $outbound->shipment_id = $this->faker->word();
+        $this->expectException(LogicException::class);
+        $outbound->checkValid();
+    }
+    /**
+     * 出单创建 - 至美通头程单未找到
+     */
+    public function testCreateOutboundAndSubmitWithIntvalidNoFail()
+    {
+        $inbound = factory(TruckInboundOrder::class)->create();
+        $user = User::find($inbound->user_id);
+        $this->signIn($user)->postJson(
+            route("truck.outbound-orders.store"),
+            [ // 配送到至美通
+                'inbound_id' => $inbound->id,
+                'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
+                'zipto_ref' => $this->faker->numerify('BA8##############'),
+                'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
+                'is_custom' => $this->faker->boolean(),
+                'count' => $this->faker->numberBetween(1, 10000),
+                'volume' => $this->faker->randomFloat(2, 1, 10000),
+                'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
+            ]
+        )->assertStatus(200);
+        $inbound->refresh();
+        $this->expectException(LogicException::class);
+        $inbound->outboundOrders->first()->checkValid();
+    }
+    /**
+     * 出单创建 - 提交检查失败-已完成大宗头程
+     */
+    public function testCreateOutboundWithWrongBulkEntryFail()
+    {
+        $bulk = factory(BulkWarehouseEntry::class)->create();
+        $bulk->state = BulkWarehouseEntry::STATE_ON_SHELVES;
         $bulk->save();
         $inbound = factory(TruckInboundOrder::class)->create();
         $user = User::find($inbound->user_id);
@@ -145,7 +237,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             [ // 配送到至美通
                 'inbound_id' => $inbound->id,
                 'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
-                'zipto_ref' => $bulk->orderId,
+                'zipto_ref' => $bulk->entryId,
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'is_custom' => $this->faker->boolean(),
                 'count' => $this->faker->numberBetween(1, 10000),
@@ -154,19 +246,154 @@ class TruckOutboundControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
         $inbound->refresh();
-        try {
-            $inbound->outboundOrders->first()->checkValid();
-        } catch (\Throwable $th) {
-            $this->assertInstanceOf(LogicException::class, $th);
-        }
+        $this->expectException(LogicException::class);
+        $inbound->outboundOrders->first()->checkValid();
     }
+    /**
+     * 出单创建 - 提交检查失败-已完成头程
+     */
+    public function testCreateOutboundWithWrongEntryFail()
+    {
+        $entry = factory(WarehouseEntry::class)->create();
+        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->save();
+        $inbound = factory(TruckInboundOrder::class)->create();
+        $user = User::find($inbound->user_id);
+        $this->signIn($user)->postJson(
+            route("truck.outbound-orders.store"),
+            [ // 配送到至美通
+                'inbound_id' => $inbound->id,
+                'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
+                'zipto_ref' => $entry->entryId,
+                'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
+                'is_custom' => $this->faker->boolean(),
+                'count' => $this->faker->numberBetween(1, 10000),
+                'volume' => $this->faker->randomFloat(2, 1, 10000),
+                'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
+            ]
+        )->assertStatus(200);
+        $inbound->refresh();
+        $this->expectException(LogicException::class);
+        $inbound->outboundOrders->first()->checkValid();
+    }
+    /**
+     * 出单不包含地址校验失败
+     */
+    public function testUpdateOutboundAndSubmitWithNullAddressFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound->outbound_dest = $this->faker->randomElement([
+            TruckOutboundOrder::DEST_AMAZON,
+            TruckOutboundOrder::DEST_PRIVATE,
+        ]);
+        $outbound->save();
+        $this->expectException(LogicException::class);
+        $outbound->checkValid();
+    }
+    /**
+     * 出单创建 - 提交检查失败亚马逊相关参数错误缺 shipmnent_id
+     */
+    public function testCreateOutboundWithWrongAmazonMissingShipmentIdFail()
+    {
+        $inbound = factory(TruckInboundOrder::class)->create();
+        $user = User::find($inbound->user_id);
+        $this->signIn($user)->postJson(
+            route("truck.outbound-orders.store"),
+            [ // 配送到亚马逊
+                'inbound_id' => $inbound->id,
+                'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
+                'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
+                'amazon_ref' => $this->faker->regexify('[A-Z\d]{8}'),
+                'warehouse_code' => $this->faker->regexify('[A-Z\d]{4}'),
+                'count' => $this->faker->numberBetween(1, 10000),
+                'volume' => $this->faker->randomFloat(2, 1, 10000),
+                'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
+                'is_custom' => $this->faker->boolean(),
+                'country' => $this->faker->regexify('[A-Z]{2}'),
+                'state' => $this->faker->regexify('[A-Z]{2}'),
+                'city' => $this->faker->word(),
+                'street1' => $this->faker->sentence(),
+                'street2' => $this->faker->sentence(),
+                'postal_code' => $this->faker->regexify('\d{5,10}'),
+                'phone' => $this->faker->numerify('###########'),
+            ]
+        )->assertStatus(200);
+        $inbound->refresh();
+        $this->expectException(LogicException::class);
+        $inbound->outboundOrders->first()->checkValid();
+    }
+    /**
+     * 出单创建 - 提交检查失败亚马逊相关参数错误缺 amazon_ref
+     */
+    public function testCreateOutboundWithWrongAmazonMissingRefFail()
+    {
+        $inbound = factory(TruckInboundOrder::class)->create();
+        $user = User::find($inbound->user_id);
+        $this->signIn($user)->postJson(
+            route("truck.outbound-orders.store"),
+            [ // 配送到亚马逊
+                'inbound_id' => $inbound->id,
+                'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
+                'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
+                'shipment_id' => $this->faker->numerify("FBA#########"),
+                'warehouse_code' => $this->faker->regexify('[A-Z\d]{4}'),
+                'count' => $this->faker->numberBetween(1, 10000),
+                'volume' => $this->faker->randomFloat(2, 1, 10000),
+                'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
+                'is_custom' => $this->faker->boolean(),
+                'country' => $this->faker->regexify('[A-Z]{2}'),
+                'state' => $this->faker->regexify('[A-Z]{2}'),
+                'city' => $this->faker->word(),
+                'street1' => $this->faker->sentence(),
+                'street2' => $this->faker->sentence(),
+                'postal_code' => $this->faker->regexify('\d{5,10}'),
+                'phone' => $this->faker->numerify('###########'),
+            ]
+        )->assertStatus(200);
+        $inbound->refresh();
+        $this->expectException(LogicException::class);
+        $inbound->outboundOrders->first()->checkValid();
+    }
+    /**
+     * 出单创建 - 提交检查失败亚马逊相关参数错误缺 warehouse_code
+     */
+    public function testCreateOutboundWithWrongAmazonMissingWarehouseCodeFail()
+    {
+        $inbound = factory(TruckInboundOrder::class)->create();
+        $user = User::find($inbound->user_id);
+        $this->signIn($user)->postJson(
+            route("truck.outbound-orders.store"),
+            [ // 配送到亚马逊
+                'inbound_id' => $inbound->id,
+                'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
+                'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
+                'shipment_id' => $this->faker->numerify("FBA#########"),
+                'amazon_ref' => $this->faker->regexify('[A-Z\d]{8}'),
+                'count' => $this->faker->numberBetween(1, 10000),
+                'volume' => $this->faker->randomFloat(2, 1, 10000),
+                'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
+                'is_custom' => $this->faker->boolean(),
+                'country' => $this->faker->regexify('[A-Z]{2}'),
+                'state' => $this->faker->regexify('[A-Z]{2}'),
+                'city' => $this->faker->word(),
+                'street1' => $this->faker->sentence(),
+                'street2' => $this->faker->sentence(),
+                'postal_code' => $this->faker->regexify('\d{5,10}'),
+                'phone' => $this->faker->numerify('###########'),
+            ]
+        )->assertStatus(200);
+        $inbound->refresh();
+        $this->expectException(LogicException::class);
+        $inbound->outboundOrders->first()->checkValid();
+    }
+
     /**
      * 出单获取详情成功
      */
-    public function test_show_outbound_success()
+    public function testShowOutboundSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
-        $user = User::find($outbound->user_id);
+        $user = $outbound->user;
         $this->signIn($user)->get(
             route("truck.outbound-orders.show", ['outbound_order' => $outbound->id])
         )->assertStatus(200);
@@ -174,7 +401,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     /**
      * 出单获取列表成功
      */
-    public function test_list_outbound_success()
+    public function testListOutboundSuccess()
     {
         $user = User::find(80000);
         $params = [
@@ -200,7 +427,8 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 TruckOutboundOrder::DEST_ZIPTO,
             ]),
             'shipping_mark' => $this->faker->regexify('[A-Z\d]{30}'),
-            'warehous_id' => $this->faker->numerify('############'),
+            'container_number' => $this->faker->regexify('[A-Z\d]{3,11}'),
+            'warehouse_id' => $this->faker->numerify('############'),
             'orderBy' => $this->faker->randomElement(['state','created_at']),
             'orderDir' => $this->faker->randomElement(['asc','desc'])
         ];
@@ -213,7 +441,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     /**
      * 出单作废成功
      */
-    public function test_destroy_outbound_success()
+    public function testDestroyOutboundSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         factory(OrderAddress::class)->create([
@@ -229,7 +457,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     /**
      * 出单作废失败 - 非草稿
      */
-    public function test_destroy_outbound_with_wrong_state_fail()
+    public function testDestroyOutboundWithWrongStateFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $outbound->state = $this->faker->randomElement([
@@ -246,5 +474,136 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $this->signIn($user)->deleteJson(
             route("truck.outbound-orders.destroy", ['outbound_order' => $outbound->id])
         )->assertStatus(422);
+    }
+    /**
+     * 出单更新参数成功
+     */
+    public function testUpdateOutboundParamSuccess()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $user = $outbound->user;
+        $this->signIn($user)->patchJson(
+            route("truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            [
+                'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
+                'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
+                'is_custom' => $this->faker->boolean(),
+                'count' => $this->faker->numberBetween(1, 10000),
+                'volume' => $this->faker->randomFloat(2, 1, 10000),
+                'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
+                'country' => $this->faker->regexify('[A-Z]{2}'),
+                'state' => $this->faker->regexify('[A-Z]{2}'),
+                'city' => $this->faker->word(),
+                'street1' => $this->faker->sentence(),
+                'street2' => $this->faker->sentence(),
+                'postal_code' => $this->faker->regexify('\d{5,10}'),
+                'phone' => $this->faker->numerify('###########'),
+            ]
+        )->assertStatus(200);
+    }
+    /**
+     * 出单更新失败 - 地址非法输入
+     */
+    public function testUpdateOutboundWithInvalidParamFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
+        $params = [
+            'country' => $this->faker->regexify('[A-Z]{2}'),
+            'state' => $this->faker->regexify('[A-Z]{2}'),
+            'city' => $this->faker->word(),
+            'street1' => $this->faker->sentence(),
+            'street2' => $this->faker->sentence(),
+            'postal_code' => $this->faker->regexify('\d{5,10}'),
+        ];
+        $invalid = [
+            'country' => $this->faker->regexify('[A-Z]{3}'),
+            'state' => $this->faker->regexify('[A-Z]{3}'),
+            'postal_code' => $this->faker->regexify('\d{11}'),
+        ];
+        $user = $outbound->user;
+        foreach ($invalid as $key => $value) {
+            $tmp = $params;
+            $tmp[$key] = $value;
+            $this->signIn($user)->patchJson(
+                route("truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+                $tmp
+            )->assertStatus(422);
+        }
+    }
+    /**
+     * 出单更新失败 - 非草稿
+     */
+    public function testUpdateOutboundWithWrongStateFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound->state = $this->faker->randomElement([
+            TruckOutboundOrder::STATE_PAUSED,
+            TruckOutboundOrder::STATE_REQUEST_PAUSE,
+            TruckOutboundOrder::STATE_SORTED,
+            TruckOutboundOrder::STATE_WAITING,
+            TruckOutboundOrder::STATE_WAITING_FOR_SHIP,
+            TruckOutboundOrder::STATE_UNCHARGED,
+            TruckOutboundOrder::STATE_FINISHED,
+        ]);
+        $outbound->save();
+        $user = User::find($outbound->user_id);
+        $this->signIn($user)->patchJson(
+            route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            [
+                'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
+                'shipping_mark' => $this->faker->regexify('[A-Z\d]{30}'),
+                'container_number' => $this->faker->regexify('[A-Z]{4}\d{7}'),
+            ]
+        )->assertStatus(422);
+    }
+    /**
+     * 出单更新失败 - 非法用户
+     */
+    public function testUpdateOutboundWithWrongUserFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $user = User::find(80000);
+        $this->signIn($user)->patchJson(
+            route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            [
+                'outbound_type' => $this->faker->word(),
+            ]
+        )->assertStatus(422);
+    }
+    /**
+     * 出单更新失败 - 非法ID
+     */
+    public function testUpdateOutboundWithWrongIdFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $user = User::find($outbound->user_id);
+        $this->signIn($user)->patchJson(
+            route("truck.outbound-orders.update", ['outbound_order' => $outbound->inbound_id]),
+            [
+                'outbound_type' => $this->faker->word(),
+            ]
+        )->assertStatus(422);
+    }
+    /**
+     * 出单更新失败 - 请求非法 event
+     */
+    public function testUpdateOutboundWithWrongEventFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $user = User::find($outbound->user_id);
+        $this->signIn($user)->patchJson(
+            route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            [
+                'event' => $this->faker->randomElement([
+                    'sort','confirm_pause','ready','finish'
+                ]),
+            ]
+        )->assertStatus(422)
+        ->assertSeeText('\u60a8\u4e0d\u80fd\u89e6\u53d1\u8be5\u4e8b\u4ef6'); //您不能触发该事件
     }
 }

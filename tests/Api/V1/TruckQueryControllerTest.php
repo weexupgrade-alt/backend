@@ -25,7 +25,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单创建成功
      */
-    public function test_create_query_success()
+    public function testCreateQuerySuccess()
     {
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -51,7 +51,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单创建失败-非法输入
      */
-    public function test_create_query_fail()
+    public function testCreateQueryFail()
     {
         $param = [
             'dock' => 'Los Angeles/Long Beach',
@@ -94,7 +94,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单提交成功 - 自动回复
      */
-    public function test_submit_query_success()
+    public function testSubmitQuerySuccess()
     {
         $query = factory(TruckQueryOrder::class)->create(
             [
@@ -117,7 +117,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     /**
      * 询价单列表查询
      */
-    public function test_query_with_params_success()
+    public function testQueryWithParamsSuccess()
     {
         $params = [
             'status' => $this->faker->randomElement([
@@ -141,5 +141,20 @@ class TruckQueryControllerTest extends FeatureTestCase
                 [$key => $value]
             ))->assertStatus(200);
         }
+    }
+    /**
+     * 用户未开通卡车业务
+     */
+    public function testUserWithNullTruckServiceFail()
+    {
+        $user = factory(User::class)->create();
+        $user->api_token = str_random(10);
+        $user->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->get(
+            route("api.v1.truckQueryOrderIndex")
+        )->assertStatus(400)
+        ->assertSeeText("\u5c1a\u672a\u5f00\u901a\u5361\u8f66\u670d\u52a1"); //尚未开通卡车服务
     }
 }

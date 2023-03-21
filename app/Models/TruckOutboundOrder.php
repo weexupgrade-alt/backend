@@ -398,11 +398,16 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         return TruckOutboundOrderManager::getChargeItemName('storage');
     }
+    public function getManipulateChargeName()
+    {
+        return TruckOutboundOrderManager::getChargeItemName('manipulate');
+    }
     public function getSkipChargeArray()
     {
         return [
             $this->getShippingChargeName(),
             $this->getStorageChargeName(),
+            $this->getManipulateChargeName(),
         ];
     }
     public function getDefaultChargeItems()

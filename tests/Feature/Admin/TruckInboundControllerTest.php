@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Exceptions\LogicException;
 use Carbon\Carbon;
 use App\OrderAddress;
 use Tests\FeatureTestCase;
@@ -22,7 +23,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 更新入库时间，仓库操作费成功
      */
-    public function test_update_shipping_time_success()
+    public function testUpdateShippingTimeSuccess()
     {
         $inbound = factory(TruckInboundOrder::class)->create([
             'manipulate_fee' => 0,
@@ -41,7 +42,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 更新入库时间失败-计划时间晚于实际时间
      */
-    public function test_update_shipping_time_fail()
+    public function testUpdateShippingTimeFail()
     {
         $inbound = factory(TruckInboundOrder::class)->create([
             'manipulate_fee' => 0,
@@ -61,7 +62,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 更新入单失败-仓库操作费错误
      */
-    public function test_update_shipping_manipulate_fee_fail()
+    public function testUpdateShippingManipulateFeeFail()
     {
         $inbound = factory(TruckInboundOrder::class)->create([
             'manipulate_fee' => 0,
@@ -79,7 +80,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 查看入单详情 - 成功
      */
-    public function test_inbound_show_success()
+    public function testInboundShowSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         factory(OrderAddress::class)->create([
@@ -103,7 +104,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 作废入单 - 成功
      */
-    public function test_inbound_destroy_success()
+    public function testInboundDestroySuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -120,7 +121,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     /**
      * 作废入单失败- 已完成或未扣费
      */
-    public function test_inbound_destroy_with_wrong_state_fail()
+    public function testInboundDestroyWithWrongStateFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -133,5 +134,52 @@ class TruckInboundControllerTest extends FeatureTestCase
             route("admin.truck.inbound-orders.destroy", ['inbound_order' => $outbound->inbound_id]),
         )->assertStatus(422)
         ->assertSeeText("\u5e93\u5185\u64cd\u4f5c\u5355\u5df2\u5b8c\u6210\u6216\u672a\u6263\u8d39\u4e0d\u80fd\u4f5c\u5e9f"); // 库内操作单已完成或未扣费不能作废;
+    }
+    /**
+     * 入单获取仓库操作费失败
+     */
+    public function testInboundGetManipulateChargeItemFail()
+    {
+        $inbound = factory(TruckInboundOrder::class)->create();
+        $this->expectExceptionMessage("仓库操作费不能为空");
+        $inbound->manipulate_fee = 0;
+        $inbound->getManipulateChargeItem();
+    }
+    /**
+     * 入单获取仓库操作费失败
+     */
+    public function testInboundGetChargeTableFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $inbound = $outbound->inboundOrder;
+        $this->expectException(LogicException::class);
+        $inbound->getChargeTable();
+    }
+    /**
+     * 所有出单完成后，入单完成
+     */
+    public function testInboundFinishAfterAllOutboundFinishedSuccess()
+    {
+        $inbound = factory(TruckInboundOrder::class)->create();
+        factory(TruckOutboundOrder::class)->create([
+            'inbound_id' => $inbound->id
+        ]);
+        factory(TruckOutboundOrder::class)->create([
+            'inbound_id' => $inbound->id
+        ]);
+        $inbound->state = TruckInboundOrder::STATE_SUBMITTED;
+        $inbound->save();
+        foreach ($inbound->outboundOrders as $outbound) {
+            factory(OrderAddress::class)->create([
+                'orderable_type' => TruckOutboundOrder::class,
+                'orderable_id' => $outbound->id,
+                'phone' => $this->faker->numerify('###########'),
+            ]);
+            $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
+            $outbound->checkChargeTable()->save();
+            $outbound->runEvent('finish');
+        }
+        $inbound->refresh();
+        $this->assertEquals($inbound->currentState(), TruckInboundOrder::STATE_FINISHED);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Warehouse;
 use App\Commodity;
 use Carbon\Carbon;
 use Tests\TestCase;
@@ -13,13 +14,13 @@ use App\Exceptions\LogicException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Exception\ConnectException;
 use App\Services\UserPanel\UserPanelService;
-use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Collection;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class UserPanelServiceTest extends TestCase
 {
     use WithFaker;
+    use RefreshDatabase;
     public function mockUserServiceWithResponse($response = null)
     {
         if (is_null($response)) {
@@ -37,10 +38,33 @@ class UserPanelServiceTest extends TestCase
     public function testRequestFailAndThrowLogicException()
     {
         $userService = $this->mockUserServiceWithResponse([
-            new Response(400, [], 'error message'),
+            new Response(400, [], json_encode(['message' => 'error message'])),
         ]);
         $this->expectException(LogicException::class);
         $userService->request("name", "get", "test", [], 'data', 'throw');
+    }
+    /**
+     * 用户面板服务返回文件
+     */
+    public function testRequestFileSuccess()
+    {
+        $body = 'some file binary data';
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], $body),
+        ]);
+        $result = $userService->request("name", "get", "test", [], 'file');
+        $this->assertEquals($body, $result);
+    }
+    /**
+     * 用户面板服务返回null
+     */
+    public function testRequestNullReturnSuccess()
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400),
+        ]);
+        $result = $userService->request("name", "get", "test", []);
+        $this->assertEmpty($result);
     }
     /**
      * 用户面板服务无法访问
@@ -129,7 +153,9 @@ class UserPanelServiceTest extends TestCase
         $product = [
             "active_max" => $this->faker->numberBetween(100, 200),
             "has_battery" => $this->faker->boolean(),
+            "tranform_to_commodity" => $this->faker->boolean(),
             "tranform_to_bulk_commodity" => $this->faker->boolean(),
+            "null_return" => null,
         ];
         $response = new Response(
             200,
@@ -155,7 +181,9 @@ class UserPanelServiceTest extends TestCase
         $userService = $this->mockUserServiceWithResponse([
             $response,
             $response,
-            $response
+            $response,
+            $response,
+            $response,
         ]);
         foreach ($product as $key => $value) {
             $result = $userService->getOneProduct(80000, 1, 'commodity', $key);
@@ -340,17 +368,53 @@ class UserPanelServiceTest extends TestCase
         $this->assertEquals($discount, $result);
     }
     /**
+     * 用户面板获取用户 Discount
+     */
+    public function testUserPanelGetOneDiscountNullSuccess()
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['data' => [[]]])),
+        ]);
+        $result = $userService->getOneDiscount(80000, 1, 'handle', 'bulk_commodity', 'default');
+        $this->assertEmpty($result);
+    }
+    /**
      * 用户面板创建用户
      */
     public function testUserPanelPushUserSuccess()
     {
+        $warehouse = factory(Warehouse::class)->create();
+        $warehouse->code = 'IL1';
+        $warehouse->save();
         $user = (object)[
             'id' => $this->faker->numberBetween(80000, 100000),
             'username' => $this->faker->word(),
             'email' => $this->faker->email(),
             'state' => 'active'
         ];
-        $userService = $this->mockUserServiceWithResponse();
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(),
+            new Response(200, [], json_encode([
+                "data" => [
+                    "id" => 1,
+                    "name" => "handle",
+                    "warehouse_id" => "1",
+                    "product_type" => "commodity",
+                    "mode" => "default",
+                    "config" => ["value" => 0.8 ],
+                    "config_draft" => null,
+                    "verify_status" => "confirm",
+                    "remark" => "CREATED USER INIT COMMODITY HANDLE DISCOUNTS",
+                    "createdAt" => "2023-03-10T07:49:32.629Z",
+                    "updatedAt" => "2023-03-10T07:49:32.774Z",
+                    "deletedAt" => null,
+                    "user_id" => 80000,
+                    "discount_test_id" => null,
+                    "DiscountTestId" => null
+                ]
+            ])),
+            new Response(),
+        ]);
         $result = $userService->pushUser($user);
         $this->assertEmpty($result);
     }
@@ -384,7 +448,7 @@ class UserPanelServiceTest extends TestCase
     public function testUserPanelUpdateUserInfoSuccess()
     {
         $userService = $this->mockUserServiceWithResponse();
-        $result = $userService->changeUserStatus(80000, $this->faker->email());
+        $result = $userService->updateUserInfo(80000, $this->faker->email());
         $this->assertEmpty($result);
     }
     /**
@@ -392,7 +456,7 @@ class UserPanelServiceTest extends TestCase
      */
     public function testUserPanelPaySuccess()
     {
-        $random = $this->faker->randomElements([
+        $charges = [
             UserPanelService::NAME_CHANGE_BARCODE,
             UserPanelService::NAME_HANDLE,
             UserPanelService::NAME_LIVE_UNLOADING,
@@ -403,10 +467,10 @@ class UserPanelServiceTest extends TestCase
             UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
             UserPanelService::NAME_TRANSPORT_STORAGE,
             UserPanelService::NAME_VENDOR_SYS_STORAGE,
-        ]);
+        ];
         $details = [];
         $amount = 0;
-        foreach ($random as $item) {
+        foreach ($charges as $item) {
             $planAmount = $this->faker->randomFloat(2, 1, 100);
             $amount = round($amount + $planAmount, 2);
             $details[] = (object)[
@@ -416,6 +480,48 @@ class UserPanelServiceTest extends TestCase
                 'chargeable_id' => $this->faker->numerify('#################')
             ];
         }
+        $details[] = (object)[
+            'name' => $this->faker->randomElement($charges),
+            'plan_amount' => 0,
+            'chargeable_type' => Commodity::class,
+            'chargeable_id' => $this->faker->numerify('#################')
+        ];
+        $user = [
+            'id' => $this->faker->numberBetween(80000, 100000),
+            'username' => $this->faker->word(),
+            'email' => $this->faker->email(),
+            'state' => 'active'
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                "code" => 200,
+                "message" => "OK",
+                "data" => $user
+            ]))
+        ]);
+        $result = $userService->pay(
+            (object)$user,
+            1,
+            UserPanelService::CHARGE_MODE_ONCE,
+            $details,
+            $amount
+        );
+        $this->assertEquals($result, $user);
+    }
+    /**
+     * 用户面板用户toInvoice
+     */
+    public function testUserPanelToInvoiceSuccess()
+    {
+        $amount = $this->faker->randomFloat(2, 1, 100);
+        $details = [[
+            'name' => "STORAGE",
+            'plan_amount' => $amount,
+            'charged_at' => Carbon::now("UTC"),
+            'identifier_type' => Commodity::class,
+            'identifier' => $this->faker->numerify('#################'),
+            'mode' => UserPanelService::CHARGE_MODE_ONCE,
+        ]];
         $user = [
             'id' => $this->faker->numberBetween(80000, 100000),
             'username' => $this->faker->word(),

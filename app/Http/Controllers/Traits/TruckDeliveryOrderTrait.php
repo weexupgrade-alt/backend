@@ -137,9 +137,6 @@ trait TruckDeliveryOrderTrait
         if (isset($validatedData['shipUnloadAt'])) {
             $order->shipUnloadAt = Carbon::parse($validatedData['shipUnloadAt']);
         }
-        if (isset($validatedData['dourl'])) {
-            $order->saveDourl($validatedData['dourl']);
-        }
         $order->chargeTable = $query->charge_items;
         $order->userId = $query->userId;
         $order->deliverySN = TruckDeliveryOrder::generateSN($query->userId);
