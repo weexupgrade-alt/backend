@@ -605,7 +605,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $mutex = [];
         foreach (config('truck_charge_details') as $item) {
             if (starts_with($item['name'], $delivery->getOverweightChargeName()) &&
-                substr($item['name'], -2) != $query->getContainerStd()) {
+                substr($item['name'], 17, 2) != $query->getContainerStd()) {
                 $item['amount'] = 1;
                 $item['final_price'] = $item['price'];
                 $mutex[] = $item;
