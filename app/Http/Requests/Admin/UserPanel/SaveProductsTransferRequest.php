@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Requests\Admin\Users;
+namespace App\Http\Requests\Admin\UserPanel;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class TakeProductsTransferRequest extends FormRequest
+class SaveProductsTransferRequest extends FormRequest
 {
     public function rules() : array
     {
@@ -15,14 +15,15 @@ class TakeProductsTransferRequest extends FormRequest
                 'string',
             ],
             'warehouse_id' => [
-                'integer',
+                'numeric',
             ],
             'mode' => [
                 'string',
                 Rule::in(["bulk_commodity", "commodity"]),
             ],
-            'key' => [
-                'string',
+            'config' => [
+                'required',
+                'array',
             ],
         ];
     }

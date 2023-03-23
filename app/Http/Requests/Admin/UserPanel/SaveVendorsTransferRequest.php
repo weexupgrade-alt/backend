@@ -1,29 +1,30 @@
 <?php
 
-namespace App\Http\Requests\Admin\Users;
+namespace App\Http\Requests\Admin\UserPanel;
 
-use App\Services\UserPanel\UserPanelService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class TakeVendorsTransferRequest extends FormRequest
+class SaveVendorsTransferRequest extends FormRequest
 {
     public function rules() : array
     {
         return [
             'name' => [
+                'required',
                 'string',
             ],
+            'config' => [
+                'required',
+                'array',
+            ],
             'warehouse_id' => [
-                'integer',
+                'numeric',
                 'min:0',
             ],
             'mode' => [
                 'string',
                 Rule::in(["shipping", "commodity", "bulk_commodity"]),
-            ],
-            'key' => [
-                'string',
             ],
         ];
     }

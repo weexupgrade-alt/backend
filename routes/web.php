@@ -255,20 +255,32 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
      * --Start
      */
     // 用户面板-获取or处理用户的折扣数据
-    Route::get('user-panel/discounts/u/{id}', 'UsersController@takeDiscountsTransfer')->name('admin.user-panel.take-discounts-transfer');
-    Route::post('user-panel/discounts/u/{id}/save', 'UsersController@saveDiscountsTransfer')->name('admin.user-panel.save-discounts-transfer');
-    Route::post('user-panel/discounts/confirm', 'UsersController@confirmDiscountsTransfer')->name('admin.user-panel.confirm-discounts-transfer');
+    Route::get('user-panel/discounts/u/{id}', 'UserPanelController@takeDiscountsTransfer')->name('admin.user-panel.take-discounts-transfer');
+    Route::post('user-panel/discounts/u/{id}/save', 'UserPanelController@saveDiscountsTransfer')->name('admin.user-panel.save-discounts-transfer');
+    Route::post('user-panel/discounts/confirm', 'UserPanelController@confirmDiscountsTransfer')->name('admin.user-panel.confirm-discounts-transfer');
 
     // 用户面板-获取渠道配置相关
-    Route::get('user-panel/vendors/u/{id}', 'UsersController@takeVendorsTransfer')->name('admin.user-panel.take-vendors-transfer');
-    Route::post('user-panel/vendors/u/{id}/save', 'UsersController@saveVendorsTransfer')->name('admin.user-panel.save-vendors-transfer');
+    Route::get('user-panel/vendors/u/{id}', 'UserPanelController@takeVendorsTransfer')->name('admin.user-panel.take-vendors-transfer');
+    Route::post('user-panel/vendors/u/{id}/save', 'UserPanelController@saveVendorsTransfer')->name('admin.user-panel.save-vendors-transfer');
 
     // 用户面板-产品配置相关
-    Route::get('user-panel/products/u/{id}', 'UsersController@takeProductsTransfer')->name('admin.user-panel.take-products-transfer');
-    Route::post('user-panel/products/u/{id}/save', 'UsersController@saveProductsTransfer')->name('admin.user-panel.save-products-transfer');
+    Route::get('user-panel/products/u/{id}', 'UserPanelController@takeProductsTransfer')->name('admin.user-panel.take-products-transfer');
+    Route::post('user-panel/products/u/{id}/save', 'UserPanelController@saveProductsTransfer')->name('admin.user-panel.save-products-transfer');
 
     // 用户面板-考核参数相关
-    Route::post('user-panel/discount_tests/confirm', 'UserController@confirmDiscountTestsTransfer')->name('admin.user-panel.confirm-discount-tests-transfer');
+    Route::post('user-panel/discount_tests/confirm', 'UserPanelController@confirmDiscountTestsTransfer')->name('admin.user-panel.confirm-discount-tests-transfer');
+
+    // 用户面板-账期相关
+    Route::get('user-panel/users/{id}', 'UserPanelController@getUsersTransfer')->name('admin.user-panel.get-users-transfer');
+    Route::post('user-panel/users/{id}/save', 'UserPanelController@saveUsersTransfer')->name('admin.user-panel.get-users-transfer');
+
+    // 用户面板-账单相关
+    Route::post('user-panel/invoices/{bill_uuid}/export', 'UserPanelController@exportInvoicesTransfer')->name('admin.user-panel.export-invoices-transfer');
+    Route::get('user-panel/invoices/to_bills', 'UserPanelController@takeInvoicesToBillsTransfer')->name('admin.user-panel.take-invoices-to-bills-transfer');
+
+    // 用户面板-流水相关
+    Route::get('user-panel/statements', 'UserPanelController@takeStatementsTransfer')->name('admin.user-panel.take-statements-transfer');
+    Route::post('user-panel/statements/export', 'UserPanelController@exportStatementsTransfer')->name('admin.user-panel.export-statements-transfer');
     /**
      * 转发前端请求调用用户面板数据
      * --End

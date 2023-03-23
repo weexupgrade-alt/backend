@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Admin\Users;
+namespace App\Http\Requests\Admin\UserPanel;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -12,7 +12,7 @@ class ConfirmDiscountsTransferRequest extends FormRequest
         return [
             'discount_id' => [
                 'required',
-                'int',
+                'numeric',
                 'min:0'
             ],
             'remark' => [

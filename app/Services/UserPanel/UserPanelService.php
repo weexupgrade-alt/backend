@@ -319,15 +319,103 @@ class UserPanelService
     /**
      * 去用户面板里保存产品配置数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
      * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postProductsSaveForTransfer(int $userId, array $postData) : mixed
+    {
+        return $this->requestAuthentic("Products", "POST", "/products/u/{$userId}/save", [
+            'json' => $postData,
+        ], 'data', 'authentic');
+    }
+
+    /**
+     * 去用户面板里确认考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postConfirmDiscountTestsForTransfer(array $postData) : mixed
+    {
+        return $this->requestAuthentic("DiscountTests", "POST", "/discount_tests/confirm", [
+            'json' => $postData,
+        ], 'data', 'authentic');
+    }
+
+    /**
+     * 去用户面板里获取账期配置，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getUsersForTransfer(int $userId) : mixed
+    {
+        return $this->requestAuthentic("Users", "GET", "/users/{$userId}", [], 'data', 'authentic');
+    }
+
+    /**
+     * 去用户面板里保存账期配置，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function saveUsersForTransfer(int $userId, array $postData) : mixed
+    {
+        return $this->requestAuthentic("Users", "POST", "/users/{$userId}/save", [
+           'json' => $postData
+        ], 'data', 'authentic');
+    }
+
+    /**
+     * 去用户面板里导出账单的数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param mixed $bill_uuid
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postExportInvoicesForTransfer(mixed $bill_uuid) : mixed
+    {
+        return $this->requestAuthentic("Invoices", "POST", "/invoices/{$bill_uuid}/export", [], 'data', 'authentic');
+    }
+
+    /**
+     * 去用户面板里获取账单列表，作为前端中转接口，直接将数据进行返回，不进行额外加工
      * @param array $queryData
      * @return mixed
      * @throws GuzzleException
      */
-    public function postProductsSaveForTransfer(int $userId, array $queryData) : mixed
+    public function getInvoicesToBillsForTransfer(array $queryData) : mixed
     {
-        return $this->requestAuthentic("Products", "GET", "/products/u/{$userId}/save", [
-            'json' => $queryData,
-        ], 'data', 'authentic');
+        return $this->requestAuthentic("Invoices", "GET", "/invoices/to_bills", [
+            'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 去用户面板里获取用户流水，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getStatementsForTransfer(array $queryData) : mixed
+    {
+        return $this->requestAuthentic("Statements", "GET", "/statements", [
+           'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 去用户面板里获取导出用户流水数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postExportStatementsForTransfer(array $postData) : mixed
+    {
+        return $this->requestAuthentic("Statements", "POST", "/statements/export", [
+           'json' => $postData
+        ]);
     }
 
     public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
