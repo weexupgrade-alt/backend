@@ -2,6 +2,7 @@
 
 namespace Tests\Http\Controllers\Api\V1;
 
+use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\User;
 use App\Warehouse;
@@ -149,6 +150,45 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->postJson(
             route("api.v1.truckInboundOrderSubmit", ['order_id' => $outbound->inbound_id]),
         )->assertStatus(200);
+    }
+    /**
+     * 提交入单失败 - 非法用户
+     */
+    public function testInboundSubmitWithWrongUserFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route("api.v1.truckInboundOrderSubmit", ['order_id' => $outbound->inbound_id]),
+        )->assertStatus(400);
+    }
+    /**
+     * 提交入单失败 - 已提交入单
+     */
+    public function testInboundSubmitWithSubmittedFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
+        $outbound->inboundOrder->state = TruckInboundOrder::STATE_SUBMITTED;
+        $outbound->inboundOrder->save();
+        $user = $outbound->user;
+        $user->api_token = str_random(10);
+        $user->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->postJson(
+            route("api.v1.truckInboundOrderSubmit", ['order_id' => $outbound->inbound_id]),
+        )->assertStatus(400);
     }
     /**
      * 用户未开通卡车业务
