@@ -716,6 +716,51 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         )->assertStatus(200);
     }
     /**
+     * 送货单更新扣费项目成功 - 删除
+     */
+    public function testDeliveryUpdateSubChargeItemAmountSuccess()
+    {
+        $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->state = $this->faker->randomElement([
+           TruckDeliveryOrder::STATE_SUBMITTED,
+           TruckDeliveryOrder::STATE_APPOINTED,
+           TruckDeliveryOrder::STATE_LOADED,
+           TruckDeliveryOrder::STATE_DELIVERED,
+           TruckDeliveryOrder::STATE_UNLOADED,
+        ]);
+        $query = TruckQueryOrder::find($delivery->queryId);
+        $submit = [];
+        foreach ($query->chargeItems as $item) {
+            if (empty($item['mutex'])) {
+                $item['amount'] = $this->faker->numberBetween(2, 5);
+                $price = round($item['price'], 2);
+                if ($price == 0) {
+                    $price = $this->faker()->randomFloat(2, 100, 200);
+                }
+                $item['final_price'] = round($price * $item['amount'], 2);
+                $submit[] = $item;
+            }
+        }
+        $delivery->chargeTable = $submit;
+        $delivery->checkdetails()->save();
+        $change = [];
+        foreach ($query->chargeItems as $item) {
+            if (empty($item['mutex'])) {
+                $item['amount'] = 1;
+                $price = round($item['price'], 2);
+                if ($price == 0) {
+                    $price = $this->faker()->randomFloat(2, 100, 200);
+                }
+                $item['final_price'] =$price;
+                $change[] = $item;
+            }
+        }
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            ['chargeTable' =>  $change]
+        )->assertStatus(200);
+    }
+    /**
      * 送货单详情
      */
     public function testDeliveryShowSuccess()
