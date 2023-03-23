@@ -58,6 +58,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'pallet_size_w',
         'pallet_size_h',
         'sub_total',
+        'charge_items'
     ];
 
     protected $casts = [
@@ -505,6 +506,12 @@ class TruckOutboundOrder extends Model implements Auditable
     public function getSubTotalAttribute()
     {
         return $this->getPrice();
+    }
+    public function getChargeItemsAttribute()
+    {
+        $items = $this->getDefaultChargeItems();
+        array_shift($items);
+        return $items;
     }
     public function getOrderId()
     {

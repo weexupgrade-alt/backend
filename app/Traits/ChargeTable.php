@@ -64,9 +64,12 @@ trait ChargeTable
         if ($roundFinal < 0) {
             throw new LogicException("扣费项目: {$ret['chinese_name']}总价填写错误");
         }
-        $intAmount = intval($charge['amount']);
-        if ($intAmount < 0) {
-            throw new LogicException("扣费项目: {$ret['chinese_name']}数量填写错误");
+        $intAmount = 0;
+        if (isset($charge['amount'])) {
+            $intAmount = intval($charge['amount']);
+            if ($intAmount < 0) {
+                throw new LogicException("扣费项目: {$ret['chinese_name']}数量填写错误");
+            }
         }
         if ($ret['price'] > 0 && floatval(bcmul((string)$intAmount, (string)$ret['price'], 2)) != $roundFinal) {
             throw new LogicException("扣费项目: {$ret['chinese_name']}计费错误");
@@ -74,7 +77,7 @@ trait ChargeTable
         if ($roundFinal == 0) {
             return null;
         }
-        $ret['amount'] = $intAmount;
+        $ret['amount'] = max($intAmount, 1);
         $ret['final_price'] = $roundFinal;
         return $ret;
     }

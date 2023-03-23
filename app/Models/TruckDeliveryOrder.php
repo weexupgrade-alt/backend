@@ -490,8 +490,12 @@ class TruckDeliveryOrder extends Model implements Auditable
         $tableItems = $this->chargeTable ?? [];
         foreach ($tableItems as &$item) {
             // 兼容最初版本的参数
-            $item['cn'] = $item['chinese_name'];
-            $item['final'] = $item['final_price'];
+            if (isset($item['chinese_name'])) {
+                $item['cn'] = $item['chinese_name'];
+            }
+            if (isset($item['final_price'])) {
+                $item['final'] = $item['final_price'];
+            }
         }
         return $tableItems;
     }

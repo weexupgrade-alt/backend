@@ -65,7 +65,13 @@ class ChargeTableTraitWithOverrideTest extends TestCase
      */
     public function testCheckAndMergeItemWithMalformedFinalPrice()
     {
-        $item = $this->faker->randomElement($this->getDefaultChargeItems());
+        $item = null;
+        foreach ($this->getDefaultChargeItems() as $defaults) {
+            if ($defaults['price'] > 0) {
+                $item = $defaults;
+                break;
+            }
+        }
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("扣费项目: {$item['chinese_name']}计费错误");
         $item['amount'] = $this->faker->numberBetween(10, 100);
