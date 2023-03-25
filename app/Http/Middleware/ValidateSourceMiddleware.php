@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
 use Carbon\Carbon;
 use Closure;
@@ -31,11 +32,15 @@ class ValidateSourceMiddleware
         'home.account.send-email-verify'
     ];
     // 白名单，不受限制
-    private $whiteList = [80000];
+    private $whiteList = [];
 
     public function handle(Request $request, Closure $next)
     {
-        $userId = Auth::guard('web')->user()->id;
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            return $next($request);
+        }
+        $userId = $user->id;
         if (in_array($userId, $this->whiteList)) {
             return $next($request);
         }
@@ -44,17 +49,18 @@ class ValidateSourceMiddleware
         }
         if ($request->header('signature')) {
             $signature = $request->header('signature');
-            $decrypted = self::decryptString($signature);
-            if ($decrypted === false) {
+            $timestamp = self::decryptString($signature);
+            if ($timestamp === false) {
                 return $this->response([], 'Forbidden ', 403);
             }
-            parse_str($decrypted, $decryptedData);
-            $timestamp = $decryptedData['timestamp'] ?? 0;
             if (Carbon::now()->timestamp - $timestamp > self::REQUEST_TIME_LIMIT) {
                 return $this->response([], 'Forbidden ', 403);
             }
         } else {
-            return $this->response([], 'Forbidden ', 403);
+            // return $this->response([], 'Forbidden ', 403);
+            // TODO::暂时先去除，等待前端对接测试 记录未传签名的路径
+            Helper::writeLog('validate_source', $request->path());
+            return $next($request);
         }
         return $next($request);
     }
