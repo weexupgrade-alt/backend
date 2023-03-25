@@ -14,7 +14,7 @@ class ValidateSourceMiddleware
     use ResponseJSON;
 
     // AES加密秘钥
-    const ENCRYPT_KEY = 'base64:B5MNtrFbzYpPb26tawOKaAI81djJ0xQT1T3YDk4OS1Y=';
+    const ENCRYPT_KEY = '99e150aabc154d1d9a8b0115d310cdf1';
     // AES加密方法
     const ENCRYPT_METHOD = 'aes-256-cbc';
     // 请求有效时限(s)
@@ -42,8 +42,8 @@ class ValidateSourceMiddleware
         if (in_array($request->route()->getName(), $this->except)) {
             return $next($request);
         }
-        if ($request->has('signature') && $request->input('signature')) {
-            $signature = $request->input('signature');
+        if ($request->header('signature')) {
+            $signature = $request->header('signature');
             $decrypted = self::decryptString($signature);
             if ($decrypted === false) {
                 return $this->response([], 'Forbidden ', 403);
@@ -67,16 +67,15 @@ class ValidateSourceMiddleware
         if (false === $iv && false === $isStrong) {
             die('IV generate failed');
         }
-        $value = openssl_encrypt($value, self::ENCRYPT_METHOD, self::ENCRYPT_KEY, 0, $iv);
-        $iv = base64_encode($iv);
-        $json = json_encode(compact('iv', 'value'), JSON_UNESCAPED_SLASHES);
-        return base64_encode($json);
+        $encrypted = bin2hex(openssl_encrypt($value, self::ENCRYPT_METHOD, self::ENCRYPT_KEY, 1, $iv));
+        $iv = bin2hex($iv);
+        return json_encode(compact('iv', 'encrypted'), JSON_UNESCAPED_SLASHES);
     }
 
     public function decryptString($value)
     {
-        $payload = json_decode(base64_decode($value), true);
-        $iv = base64_decode($payload['iv']);
-        return openssl_decrypt($payload['value'], self::ENCRYPT_METHOD, self::ENCRYPT_KEY, 0, $iv);
+        $payload = json_decode($value, true);
+        $iv = hex2bin($payload['iv']);
+        return openssl_decrypt(hex2bin($payload['encrypted']), self::ENCRYPT_METHOD, self::ENCRYPT_KEY, 1, $iv);
     }
 }
