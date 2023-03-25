@@ -26,11 +26,9 @@ class TakeStatementsTransferRequest extends FormRequest
                 'string',
             ],
             'created_from' => [
-                'required',
                 'date',
             ],
             'created_to' => [
-                'required',
                 'date',
             ],
             'direction' => [

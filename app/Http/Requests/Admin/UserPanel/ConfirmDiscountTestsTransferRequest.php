@@ -11,6 +11,7 @@ class ConfirmDiscountTestsTransferRequest extends FormRequest
     {
         return [
             'verify_status' => [
+                'required',
                 'string',
                 Rule::in(["confirm", "reject"]),
             ],

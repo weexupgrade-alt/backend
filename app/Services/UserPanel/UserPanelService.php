@@ -127,6 +127,7 @@ class UserPanelService
         try {
             Helper::WriteLog("user-service-api", "Request Authentic-{$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
+
             $body = (string)$response->getBody();
             Helper::WriteLog("user-service-api", "Response Authentic-{$name}: " . $body);
             // 不做数据解析直接返回
@@ -137,7 +138,11 @@ class UserPanelService
             $responseBody = (string)$exception->getResponse()->getBody();
             Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             // 保持原汁原味的错误返回
-            return json_decode($responseBody, true);
+            $responseBody = json_decode($responseBody, true);
+            if (empty($responseBody['data'])){
+                $responseBody['data'] = [];
+            }
+            return $responseBody;
         }
     }
 
@@ -370,13 +375,13 @@ class UserPanelService
 
     /**
      * 去用户面板里导出账单的数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
-     * @param mixed $bill_uuid
+     * @param mixed $uuid
      * @return mixed
      * @throws GuzzleException
      */
-    public function postExportInvoicesForTransfer(mixed $bill_uuid) : mixed
+    public function postExportInvoicesForTransfer(mixed $uuid) : mixed
     {
-        return $this->requestAuthentic("Invoices", "POST", "/invoices/{$bill_uuid}/export", [], 'data', 'authentic');
+        return $this->requestAuthentic("Invoices", "POST", "/invoices/'{$uuid}'/export", []);
     }
 
     /**

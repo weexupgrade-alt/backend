@@ -19,10 +19,12 @@ class SaveVendorsTransferRequest extends FormRequest
                 'array',
             ],
             'warehouse_id' => [
+                'required',
                 'numeric',
                 'min:0',
             ],
             'mode' => [
+                'required',
                 'string',
                 Rule::in(["shipping", "commodity", "bulk_commodity"]),
             ],
