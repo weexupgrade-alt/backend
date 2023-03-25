@@ -22,6 +22,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 更新入库时间，仓库操作费成功
+     * @group TruckService
      */
     public function testUpdateShippingTimeSuccess()
     {
@@ -41,6 +42,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 更新入库时间失败-计划时间晚于实际时间
+     * @group TruckService
      */
     public function testUpdateShippingTimeFail()
     {
@@ -61,6 +63,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 更新入单失败-仓库操作费错误
+     * @group TruckService
      */
     public function testUpdateShippingManipulateFeeFail()
     {
@@ -79,6 +82,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 查看入单详情 - 成功
+     * @group TruckService
      */
     public function testInboundShowSuccess()
     {
@@ -94,6 +98,8 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 查看入单列表 - 成功
+     * @group TruckService
+     * @group TruckService
      */
     public function test_inbound_list_success()
     {
@@ -103,6 +109,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 作废入单 - 成功
+     * @group TruckService
      */
     public function testInboundDestroySuccess()
     {
@@ -120,6 +127,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 作废入单失败- 已完成或未扣费
+     * @group TruckService
      */
     public function testInboundDestroyWithWrongStateFail()
     {
@@ -137,6 +145,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单获取仓库操作费失败
+     * @group TruckService
      */
     public function testInboundGetManipulateChargeItemFail()
     {
@@ -147,6 +156,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单获取仓库操作费失败
+     * @group TruckService
      */
     public function testInboundGetChargeTableFail()
     {
@@ -157,6 +167,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 所有出单完成后，入单完成
+     * @group TruckService
      */
     public function testInboundFinishAfterAllOutboundFinishedSuccess()
     {

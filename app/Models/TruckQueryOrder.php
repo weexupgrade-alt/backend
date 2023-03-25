@@ -98,18 +98,7 @@ class TruckQueryOrder extends Model implements Auditable
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_QUERING,
                 'before' => function () {
-                    if (empty($this->country)) {
-                        throw new LogicException("请填写国家代码");
-                    }
-                    if (empty($this->state)) {
-                        throw new LogicException("请填写收货州");
-                    }
-                    if (empty($this->city)) {
-                        throw new LogicException("请填写收货城市");
-                    }
-                    if (Carbon::parse($this->predictedDeliveryStart)->isBefore('now')) {
-                        throw new LogicException("预计到港时间必须大于当前时间");
-                    }
+                    $this->canRunQueryEvent();
                     $this->predictedDeliveryEnd = Carbon::parse($this->predictedDeliveryStart)->addWeeks(4);
                 },
                 'after' => function () {
@@ -134,12 +123,7 @@ class TruckQueryOrder extends Model implements Auditable
                 'from' => [self::STATE_QUERING,self::STATE_AUTO_RESPONSED],
                 'to' => self::STATE_ANSWERED,
                 'before' => function () {
-                    if ($this->drayage <= 0) {
-                        throw new LogicException("运费必须大于0");
-                    }
-                    if (Carbon::parse($this->validBefore)->isBefore('now')) {
-                        throw new LogicException("有效时间必须大于当前时间");
-                    }
+                    $this->canRunAnswerEvent();
                 }
             ],
             [
@@ -155,6 +139,30 @@ class TruckQueryOrder extends Model implements Auditable
         ];
 
         $this->createMachine($states, self::STATE_DRAFT, $events);
+    }
+    public function canRunQueryEvent()
+    {
+        if (empty($this->country)) {
+            throw new LogicException("请填写国家代码");
+        }
+        if (empty($this->state)) {
+            throw new LogicException("请填写收货州");
+        }
+        if (empty($this->city)) {
+            throw new LogicException("请填写收货城市");
+        }
+        if (Carbon::parse($this->predictedDeliveryStart)->isBefore('now')) {
+            throw new LogicException("预计到港时间必须大于当前时间");
+        }
+    }
+    public function canRunAnswerEvent()
+    {
+        if ($this->drayage <= 0) {
+            throw new LogicException("运费必须大于0");
+        }
+        if (Carbon::parse($this->validBefore)->isBefore('now')) {
+            throw new LogicException("有效时间必须大于当前时间");
+        }
     }
 
     public function stateColumn()

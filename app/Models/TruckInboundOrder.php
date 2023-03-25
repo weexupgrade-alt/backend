@@ -82,20 +82,7 @@ class TruckInboundOrder extends Model implements Auditable
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_SUBMITTED,
                 'before' => function () {
-                    if (!empty($this->container_number) &&
-                        self::where('container_number', $this->container_number)->count() > 1
-                    ) {
-                        // 包含自己在内，如果重复应大于 1
-                        throw new LogicException("填写的柜号/运单号在系统中重复");
-                    }
-                    if ($this->inbound_type === self::TYPE_FULL &&
-                        !preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)
-                    ) {
-                        throw new LogicException("填写的柜号不正确");
-                    }
-                    if (count($this->outboundOrders)< 1) {
-                        throw new LogicException("不能提交空的库内操作单");
-                    }
+                    $this->canRunSubmitEvent();
                     DB::transaction(function () {
                         foreach ($this->outboundOrders as $order) {
                             $order->checkValid(); // 校验操作条目是否可以提交
@@ -173,7 +160,23 @@ class TruckInboundOrder extends Model implements Auditable
             }
         }
     }
-
+    public function canRunSubmitEvent()
+    {
+        if (!empty($this->container_number) &&
+            self::where('container_number', $this->container_number)->count() > 1
+        ) {
+            // 包含自己在内，如果重复应大于 1
+            throw new LogicException("填写的柜号/运单号在系统中重复");
+        }
+        if ($this->inbound_type === self::TYPE_FULL &&
+            !preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)
+        ) {
+            throw new LogicException("填写的柜号不正确");
+        }
+        if (count($this->outboundOrders)< 1) {
+            throw new LogicException("不能提交空的库内操作单");
+        }
+    }
     public function getPrice()
     {
         $chargeTable = $this->getChargeTable();

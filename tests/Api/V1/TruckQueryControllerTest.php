@@ -24,6 +24,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单创建成功
+     * @group TruckService
      */
     public function testCreateQuerySuccess()
     {
@@ -50,6 +51,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单创建失败-非法输入
+     * @group TruckService
      */
     public function testCreateQueryFail()
     {
@@ -72,7 +74,6 @@ class TruckQueryControllerTest extends FeatureTestCase
             'dock' => $this->faker->text(300),
             'country' => $this->faker->regexify('[A-Z]{3}'),
             'state' => $this->faker->regexify('[A-Z]{3}'),
-            'city' => $this->faker->realText(),
             'zipcode' => $this->faker->numerify('###########'),
             'container_standard' => $this->faker->word(),
             'is_dangerous' => $this->faker->word(),
@@ -93,6 +94,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交成功 - 自动回复
+     * @group TruckService
      */
     public function testSubmitQuerySuccess()
     {
@@ -116,6 +118,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单列表查询
+     * @group TruckService
      */
     public function testQueryWithParamsSuccess()
     {
@@ -144,6 +147,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 用户未开通卡车业务
+     * @group TruckService
      */
     public function testUserWithNullTruckServiceFail()
     {

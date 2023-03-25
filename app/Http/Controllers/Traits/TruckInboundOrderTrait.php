@@ -173,7 +173,7 @@ trait TruckInboundOrderTrait
                     if (!$warehouse || $warehouse->has_truck_service === false) {
                         throw new LogicException('未找到填写的仓库,或该仓库没有卡车业务');
                     }
-                    TruckOutboundOrder::where('inbound_id', $order->id)->update(['warehouse_id', $order->warehouse_id]);
+                    TruckOutboundOrder::where('inbound_id', $order->id)->update(['warehouse_id' => $warehouse->id]);
                 }
                 $order->save();
             });

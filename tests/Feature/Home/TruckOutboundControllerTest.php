@@ -25,6 +25,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建成功
+     * @group TruckService
      */
     public function testCreateOutboundSuccess()
     {
@@ -55,6 +56,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建失败 -配送至亚马逊
+     * @group TruckService
      */
     public function testCreateOutboundWithInvalidInputFail()
     {
@@ -85,7 +87,6 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'shipping_mark' => $this->faker->sentence(),
             'shipment_id' => $this->faker->numerify("FBA##########"),
             'warehouse_code' => $this->faker->lexify('?????'),
-            'amazon_ref' => $this->faker->sentence(),
             'count' => $this->faker->numberBetween(-1000, -1),
             'volume' => $this->faker->randomFloat(2, -100, -1),
             'actual_weight' => $this->faker->randomFloat(2, -100, -1),
@@ -107,6 +108,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 失败缺失 inbound_id
+     * @group TruckService
      */
     public function testCreateOutboundWithNullInboundIdFail()
     {
@@ -125,6 +127,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 至美通头程单号填写不正确
+     * @group TruckService
      */
     public function testCreateOutboundAndSubmitWithWrongNoFail()
     {
@@ -149,6 +152,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单提交 - 至美通头程单缺失
+     * @group TruckService
      */
     public function testCreateOutboundAndSubmitWithNullBaNoFail()
     {
@@ -160,6 +164,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单提交 - 电话或邮件至少填写一个
+     * @group TruckService
      */
     public function testCreateOutboundAndSubmitWithNullPhonAndEmailFail()
     {
@@ -173,6 +178,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单提交 - 仓库不可用或没有卡车服务
+     * @group TruckService
      */
     public function testCreateOutboundAndSubmitWithNullTruckServiceWarehouseFail()
     {
@@ -184,6 +190,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 提交检查失败亚马逊相关参数shipment_id错误
+     * @group TruckService
      */
     public function testCreateOutboundWithWrongAmazonInvalidShipmentIdFail()
     {
@@ -200,6 +207,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 至美通头程单未找到
+     * @group TruckService
      */
     public function testCreateOutboundAndSubmitWithIntvalidNoFail()
     {
@@ -224,6 +232,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 提交检查失败-已完成大宗头程
+     * @group TruckService
      */
     public function testCreateOutboundWithWrongBulkEntryFail()
     {
@@ -251,6 +260,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 提交检查失败-已完成头程
+     * @group TruckService
      */
     public function testCreateOutboundWithWrongEntryFail()
     {
@@ -278,6 +288,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单不包含地址校验失败
+     * @group TruckService
      */
     public function testUpdateOutboundAndSubmitWithNullAddressFail()
     {
@@ -292,6 +303,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 提交检查失败亚马逊相关参数错误缺 shipmnent_id
+     * @group TruckService
      */
     public function testCreateOutboundWithWrongAmazonMissingShipmentIdFail()
     {
@@ -324,6 +336,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 提交检查失败亚马逊相关参数错误缺 amazon_ref
+     * @group TruckService
      */
     public function testCreateOutboundWithWrongAmazonMissingRefFail()
     {
@@ -356,6 +369,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单创建 - 提交检查失败亚马逊相关参数错误缺 warehouse_code
+     * @group TruckService
      */
     public function testCreateOutboundWithWrongAmazonMissingWarehouseCodeFail()
     {
@@ -389,6 +403,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
 
     /**
      * 出单获取详情成功
+     * @group TruckService
      */
     public function testShowOutboundSuccess()
     {
@@ -400,6 +415,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单获取列表成功
+     * @group TruckService
      */
     public function testListOutboundSuccess()
     {
@@ -440,6 +456,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单作废成功
+     * @group TruckService
      */
     public function testDestroyOutboundSuccess()
     {
@@ -456,6 +473,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单作废失败 - 非草稿
+     * @group TruckService
      */
     public function testDestroyOutboundWithWrongStateFail()
     {
@@ -477,6 +495,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新参数成功
+     * @group TruckService
      */
     public function testUpdateOutboundParamSuccess()
     {
@@ -503,6 +522,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 地址非法输入
+     * @group TruckService
      */
     public function testUpdateOutboundWithInvalidParamFail()
     {
@@ -537,6 +557,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 非草稿
+     * @group TruckService
      */
     public function testUpdateOutboundWithWrongStateFail()
     {
@@ -563,6 +584,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 非法用户
+     * @group TruckService
      */
     public function testUpdateOutboundWithWrongUserFail()
     {
@@ -577,6 +599,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 非法ID
+     * @group TruckService
      */
     public function testUpdateOutboundWithWrongIdFail()
     {
@@ -591,6 +614,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 请求非法 event
+     * @group TruckService
      */
     public function testUpdateOutboundWithWrongEventFail()
     {

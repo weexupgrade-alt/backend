@@ -30,6 +30,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建成功
+     * @group TruckService
      */
     public function testCreateDeliverySuccess()
     {
@@ -53,6 +54,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建失败 - 非法输入
+     * @group TruckService
      */
     public function testCreateDeliveryWithInvalidInputFail()
     {
@@ -86,6 +88,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单列表查询
+     * @group TruckService
      */
     public function testDeliveryListSuccess()
     {
@@ -115,6 +118,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 用户未开通卡车业务
+     * @group TruckService
      */
     public function testUserWithNullTruckServiceFail()
     {

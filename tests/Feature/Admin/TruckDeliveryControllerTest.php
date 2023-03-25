@@ -29,6 +29,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新数据 - 成功
+     * @group TruckService
      */
     public function testUpdateDeliverySuccess()
     {
@@ -47,6 +48,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新收费项目 - 成功
+     * @group TruckService
      */
     public function testUpdateDeliveryChargeDetailSuccess()
     {
@@ -70,6 +72,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新失败 - 提交空文件
+     * @group TruckService
      */
     public function testUpdateDeliveryWithEmptyFileFail()
     {
@@ -82,6 +85,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新失败 - 超重未提交文件
+     * @group TruckService
      */
     public function testUpdateDeliveryOverweightWithNullFileFail()
     {
@@ -114,6 +118,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 预约送货单成功
+     * @group TruckService
      */
     public function testDeliveryAppointSuccess()
     {
@@ -130,6 +135,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 预约送货单失败
+     * @group TruckService
      */
     public function testDeliveryAppointFail()
     {
@@ -147,6 +153,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单提柜成功
+     * @group TruckService
      */
     public function testDeliveryLoadSuccess()
     {
@@ -167,6 +174,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单提柜失败-余额+信用不足
+     * @group TruckService
      */
     public function testDeliveryLoadCreditCheckFail()
     {
@@ -188,6 +196,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单提柜失败-未填写提柜时间
+     * @group TruckService
      */
     public function testDeliveryLoadTimeCheckFail()
     {
@@ -209,6 +218,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单送达成功
+     * @group TruckService
      */
     public function testDeliveryDeliverSuccess()
     {
@@ -225,6 +235,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单送达失败-时间错误
+     * @group TruckService
      */
     public function testDeliveryDeliveredAtFail()
     {
@@ -241,6 +252,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单送达失败-未填写送达时间
+     * @group TruckService
      */
     public function testDeliveryNullDeliveredAtFail()
     {
@@ -257,6 +269,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单卸柜成功
+     * @group TruckService
      */
     public function testDeliveryUnloadSuccess()
     {
@@ -272,6 +285,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单还柜成功
+     * @group TruckService
      */
     public function testDeliveryReturnSuccess()
     {
@@ -287,6 +301,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单还柜失败-时间错误
+     * @group TruckService
      */
     public function testDeliveryReturnedAtFail()
     {
@@ -303,6 +318,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单还柜失败-未填写时间
+     * @group TruckService
      */
     public function testDeliveryNullReturnedAtFail()
     {
@@ -319,6 +335,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单还柜后更新参数失败
+     * @group TruckService
      */
     public function testUpdateDeliveryParamAfterReturnedFail()
     {
@@ -332,6 +349,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单完成或未扣费后更新参数失败
+     * @group TruckService
      */
     public function testUpdateDeliveryParamAfterFinishedFail()
     {
@@ -351,6 +369,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单扣费成功
+     * @group TruckService
      */
     public function testDeliveryChargeSuccess()
     {
@@ -371,6 +390,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单扣费失败-非扣费状态
+     * @group TruckService
      */
     public function testDeliveryChargeStateFail()
     {
@@ -392,6 +412,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单完成失败-缺失POD
+     * @group TruckService
      */
     public function testDeliveryFinishNullPodFail()
     {
@@ -408,6 +429,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单完成失败-缺失EIR
+     * @group TruckService
      */
     public function testDeliveryFinishNullEirFail()
     {
@@ -424,6 +446,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目-非互斥项
+     * @group TruckService
      */
     public function testDeliveryAddChargeItemSuccess()
     {
@@ -462,6 +485,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目-老参数
+     * @group TruckService
      */
     public function testDeliveryAddOldChargeItemSuccess()
     {
@@ -501,6 +525,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目失败-超重互斥
+     * @group TruckService
      */
     public function testDeliveryAddMutexChargeItemFail()
     {
@@ -530,6 +555,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目失败-删除车架费
+     * @group TruckService
      */
     public function testDeliveryDeleteChassisFail()
     {
@@ -555,6 +581,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目失败-危险品与柜型不符
+     * @group TruckService
      */
     public function testDeliveryAddIncorrectHazamatChargeItemFail()
     {
@@ -587,6 +614,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目失败-超重与柜型不符
+     * @group TruckService
      */
     public function testDeliveryAddIncorrectOverweightChargeItemFail()
     {
@@ -620,6 +648,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目失败-非法输入
+     * @group TruckService
      */
     public function testDeliveryWrongChargeItemFail()
     {
@@ -651,6 +680,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目成功 - 新增
+     * @group TruckService
      */
     public function testDeliveryUpdateAddChargeItemSuccess()
     {
@@ -684,6 +714,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目成功 - 删除
+     * @group TruckService
      */
     public function testDeliveryUpdateSubChargeItemSuccess()
     {
@@ -717,6 +748,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新扣费项目成功 - 删除
+     * @group TruckService
      */
     public function testDeliveryUpdateSubChargeItemAmountSuccess()
     {
@@ -762,6 +794,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单详情
+     * @group TruckService
      */
     public function testDeliveryShowSuccess()
     {
@@ -773,6 +806,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单列表查询
+     * @group TruckService
      */
     public function testDeliveryListSuccess()
     {

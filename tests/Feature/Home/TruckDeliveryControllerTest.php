@@ -32,6 +32,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建成功
+     * @group TruckService
      */
     public function testCreateDeliverySuccess()
     {
@@ -54,6 +55,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建成功 - 自动回复询价单
+     * @group TruckService
      */
     public function testCreateDeliveryWithAutoRespondSuccess()
     {
@@ -76,6 +78,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建失败 - 询价单不是已回复状态
+     * @group TruckService
      */
     public function testCreateDeliveryWithQueryWrongStatusFail()
     {
@@ -103,6 +106,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建失败 - 卸船时间晚于免堆截止时间
+     * @group TruckService
      */
     public function testCreateDeliveryWithWrongUnloadTimeFail()
     {
@@ -128,6 +132,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建失败 - 非法输入
+     * @group TruckService
      */
     public function testCreateDeliveryWithInvalidInputFail()
     {
@@ -160,6 +165,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建失败 - queryId参数不正确
+     * @group TruckService
      */
     public function testCreateDeliveryWithWrongQueryIdFail()
     {
@@ -175,6 +181,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单创建失败 - queryId参数丢失
+     * @group TruckService
      */
     public function testCreateDeliveryWithNullQueryIdFail()
     {
@@ -189,16 +196,18 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新失败 - query order 丢失
+     * @group TruckService
      */
     public function testCreateDeliveryWithNullQueryFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
-        $delivery->queryId = $this->faker->numerify('########');
+        $delivery->queryId = (int)$this->faker->numerify('########');
         $this->expectExceptionMessage('未找到关联的询价单');
         $delivery->checkDetails();
     }
     /**
      * 送货单更新DOURL - 成功
+     * @group TruckService
      */
     public function testUpdateDeliverySuccess()
     {
@@ -211,6 +220,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新邮件地址 - 失败
+     * @group TruckService
      */
     public function testUpdateDeliveryEmailFail()
     {
@@ -224,6 +234,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单更新失败 - 非法 event
+     * @group TruckService
      */
     public function testUpdateDeliveryWithWrongEventFail()
     {
@@ -238,6 +249,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
 
     /**
      * 送货单详情
+     * @group TruckService
      */
     public function testDeliveryShowSuccess()
     {
@@ -251,6 +263,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单复制-成功
+     * @group TruckService
      */
     public function testDeliveryDuplicateSuccess()
     {
@@ -267,6 +280,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单复制-失败
+     * @group TruckService
      */
     public function testDeliveryDuplicateFail()
     {
@@ -279,6 +293,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单复制-失败询价单不是已回复的
+     * @group TruckService
      */
     public function testDeliveryDuplicateWrongStatusOfQueryFail()
     {
@@ -299,6 +314,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单复制-失败询价单已使用
+     * @group TruckService
      */
     public function testDeliveryDuplicateUsedQueryFail()
     {
@@ -315,6 +331,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单提交-成功
+     * @group TruckService
      */
     public function testDeliverySubmitSuccess()
     {
@@ -330,6 +347,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单发送邮件成功
+     * @group TruckService
      */
     public function testDeliverySendEmailSuccess()
     {
@@ -342,6 +360,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单列表查询
+     * @group TruckService
      */
     public function testDeliveryListSuccess()
     {

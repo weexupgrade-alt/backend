@@ -160,12 +160,8 @@ class TruckOutboundOrder extends Model implements Auditable
                 'from' => self::STATE_WAITING,
                 'to' => self::STATE_SORTED,
                 'before' => function () {
-                    if (!$this->inboundOrder->actual_shipping_time) {
-                        throw new LogicException("实际入库时间尚未填写");
-                    }
-                    if ($this->inboundOrder->manipulate_fee <= 0) {
-                        throw new LogicException("仓库操作费尚未填写");
-                    }
+                    $this->checkShippingTime();
+                    $this->checkManipulateFee();
                 }
             ],
             [
@@ -178,9 +174,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 'from' => self::STATE_REQUEST_PAUSE,
                 'to' => self::STATE_PAUSED,
                 'before' => function () {
-                    if (!$this->inboundOrder->actual_shipping_time) {
-                        throw new LogicException("实际入库时间尚未填写");
-                    }
+                    $this->checkShippingTime();
                 },
                 'after' => function () {
                     $this->paused_time = Carbon::now();
@@ -199,17 +193,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 'to' => self::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
                     $this->ready_time = Carbon::now();
-                    if ($this->outbound_type == self::TYPE_TRUCK) {
-                        if (empty($this->pallet_time)) {
-                            throw new LogicException("请填写打托时间");
-                        }
-                        if (empty($this->pallet_count)) {
-                            throw new LogicException("请填写卡板数");
-                        }
-                        if (empty($this->pallet_size)) {
-                            throw new LogicException("请填写卡板尺寸");
-                        }
-                    }
+                    $this->canRunReadyEvent();
                 }
             ],
             [
@@ -222,22 +206,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 'from' => [self::STATE_WAITING_FOR_SHIP,self::STATE_UNCHARGED],
                 'to' => self::STATE_FINISHED,
                 'before' => function () {
-                    if ($this->inboundOrder->currentState() == TruckInboundOrder::STATE_SUBMITTED) {
-                        $this->inboundOrder->runEvent('process');
-                    }
-                    if ($this->outbound_dest == self::DEST_AMAZON) {
-                        if (empty($this->plan_fba_time) || empty($this->actual_fba_time)) {
-                            throw new LogicException("请填写FBA时间");
-                        }
-                    }
-                    if ($this->outbound_type == self::TYPE_TRUCK) {
-                        $this->pickup_time = Carbon::now();
-                        if (empty($this->proof_of_delivery)) {
-                            throw new LogicException("请上传货物收据");
-                        }
-                    } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
-                        $this->shipping_time = Carbon::now();
-                    }
+                    $this->canRunFinishEvent();
                     if ($this->inboundOrder->isFinished()) {
                         $this->charge();
                     }
@@ -368,6 +337,55 @@ class TruckOutboundOrder extends Model implements Auditable
         $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
 
         return self::OUTBOUND_ORDER_PREFIX . $userId . $today . $id;
+    }
+
+    public function checkShippingTime()
+    {
+        if (!$this->inboundOrder->actual_shipping_time) {
+            throw new LogicException("实际入库时间尚未填写");
+        }
+    }
+    public function checkManipulateFee()
+    {
+        if ($this->inboundOrder->manipulate_fee <= 0) {
+            throw new LogicException("仓库操作费尚未填写");
+        }
+    }
+    public function canRunReadyEvent()
+    {
+        if ($this->outbound_type == self::TYPE_TRUCK) {
+            if (empty($this->pallet_time)) {
+                throw new LogicException("请填写打托时间");
+            }
+            if (empty($this->pallet_count)) {
+                throw new LogicException("请填写卡板数");
+            }
+            if (empty($this->pallet_size)) {
+                throw new LogicException("请填写卡板尺寸");
+            }
+        }
+    }
+    public function canRunFinishEvent()
+    {
+        if (round($this->shipping_fee) <= 0) {
+            throw new LogicException("请填写运费");
+        }
+        if ($this->inboundOrder->currentState() == TruckInboundOrder::STATE_SUBMITTED) {
+            $this->inboundOrder->runEvent('process');
+        }
+        if ($this->outbound_dest == self::DEST_AMAZON) {
+            if (empty($this->plan_fba_time) || empty($this->actual_fba_time)) {
+                throw new LogicException("请填写FBA时间");
+            }
+        }
+        if ($this->outbound_type == self::TYPE_TRUCK) {
+            $this->pickup_time = Carbon::now();
+            if (empty($this->proof_of_delivery)) {
+                throw new LogicException("请上传货物收据");
+            }
+        } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
+            $this->shipping_time = Carbon::now();
+        }
     }
 
     public function getPalletSizeLAttribute()
@@ -509,9 +527,17 @@ class TruckOutboundOrder extends Model implements Auditable
     }
     public function getChargeItemsAttribute()
     {
-        $items = $this->getDefaultChargeItems();
-        array_shift($items);
-        return $items;
+        $result = [];
+        foreach ($this->getDefaultChargeItems() as $item) {
+            if ($item['name'] == $this->getManipulateChargeName()) {
+                continue;
+            }
+            if (is_null($this->paused_time) && $item['name'] == $this->getStorageChargeName()) {
+                continue;
+            }
+            $result[] = $item;
+        }
+        return $result;
     }
     public function getOrderId()
     {

@@ -27,6 +27,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单创建成功
+     * @group TruckService
      */
     public function testCreateInboundSuccess()
     {
@@ -92,6 +93,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 查看入单详情 - 成功
+     * @group TruckService
      */
     public function testInboundShowSuccess()
     {
@@ -107,6 +109,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 查看入单列表 - 成功
+     * @group TruckService
      */
     public function testInboundListSuccess()
     {
@@ -118,6 +121,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 作废入单 - 成功
+     * @group TruckService
      */
     public function testInboundDestroySuccess()
     {
@@ -133,6 +137,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 提交入单 - 成功
+     * @group TruckService
      */
     public function testInboundSubmitSuccess()
     {
@@ -153,6 +158,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 提交入单失败 - 非法用户
+     * @group TruckService
      */
     public function testInboundSubmitWithWrongUserFail()
     {
@@ -170,6 +176,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 提交入单失败 - 已提交入单
+     * @group TruckService
      */
     public function testInboundSubmitWithSubmittedFail()
     {
@@ -192,6 +199,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 用户未开通卡车业务
+     * @group TruckService
      */
     public function testUserWithNullTruckServiceFail()
     {

@@ -23,6 +23,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单创建成功
+     * @group TruckService
      */
     public function testCreateQuerySuccess()
     {
@@ -48,6 +49,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单创建失败-非法输入
+     * @group TruckService
      */
     public function testCreateQueryFail()
     {
@@ -70,7 +72,6 @@ class TruckQueryControllerTest extends FeatureTestCase
             'dock' => $this->faker->text(300),
             'country' => $this->faker->regexify('[A-Z]{3}'),
             'state' => $this->faker->regexify('[A-Z]{3}'),
-            'city' => $this->faker->realText(),
             'zipcode' => $this->faker->numerify('###########'),
             'containerStandard' => $this->faker->word(),
             'isDangerous' => $this->faker->word(),
@@ -90,6 +91,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单创建成功-自动填写EntryCount
+     * @group TruckService
      */
     public function testCreateQueryModelWithNullEntryCountSuccess()
     {
@@ -100,6 +102,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单创建失败-到港时间错误
+     * @group TruckService
      */
     public function testCreateQueryModelWithWroingDeliveryEndFail()
     {
@@ -144,6 +147,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单更新失败 - 预计到港时间错误
+     * @group TruckService
      */
     public function testUpdateQueryWithWrongPredictedDeliveryStartFail()
     {
@@ -158,6 +162,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单创建失败-非法输入
+     * @group TruckService
      */
     public function testUpdateQueryWithInvalidParamFail()
     {
@@ -166,7 +171,6 @@ class TruckQueryControllerTest extends FeatureTestCase
             'dock' => $this->faker->text(300),
             'country' => $this->faker->regexify('[A-Z]{3}'),
             'state' => $this->faker->regexify('[A-Z]{3}'),
-            'city' => $this->faker->realText(),
             'zipcode' => $this->faker->numerify('###########'),
             'containerStandard' => $this->faker->word(),
             'isDangerous' => $this->faker->word(),
@@ -183,6 +187,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单校验 - 已过期
+     * @group TruckService
      */
     public function testCheckQueryValidBeforeFail()
     {
@@ -195,6 +200,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交备注-成功
+     * @group TruckService
      */
     public function testSubmitQueryClientRemarkSuccess()
     {
@@ -207,6 +213,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交失败-缺少国家代码
+     * @group TruckService
      */
     public function testSubmitQueryWithNullCountryFail()
     {
@@ -217,6 +224,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交失败-缺少收货州
+     * @group TruckService
      */
     public function testSubmitQueryWithNullStateFail()
     {
@@ -227,6 +235,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交失败-缺少收货城市
+     * @group TruckService
      */
     public function testSubmitQueryWithNullCityFail()
     {
@@ -237,6 +246,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交失败-预计到港时间必须大于当前时间
+     * @group TruckService
      */
     public function testSubmitQueryWithWrongTimeFail()
     {
@@ -247,6 +257,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单回复失败-运费小于0
+     * @group TruckService
      */
     public function testAnswerQueryWithWrongDrayageFail()
     {
@@ -258,6 +269,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交成功 - 自动回复
+     * @group TruckService
      */
     public function testSubmitQuerySuccess()
     {
@@ -277,6 +289,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单查看过期
+     * @group TruckService
      */
     public function testQueryOutdatedSuccess()
     {
@@ -293,6 +306,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单查看详情
+     * @group TruckService
      */
     public function testQueryDetailsSuccess()
     {
@@ -306,6 +320,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单查看详情失败
+     * @group TruckService
      */
     public function testQueryDetailFail()
     {
@@ -318,18 +333,12 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单列表查询
+     * @group TruckService
      */
     public function testQueryWithParamsSuccess()
     {
         $user = User::find(80000);
         $params = [
-            'status' => $this->faker->randomElement([
-                TruckQueryOrder::STATE_DRAFT,
-                TruckQueryOrder::STATE_QUERING,
-                TruckQueryOrder::STATE_AUTO_RESPONSED,
-                TruckQueryOrder::STATE_USED,
-                TruckQueryOrder::STATE_OUTDATED,
-            ]),
             'status' => TruckQueryOrder::STATE_ANSWERED,
             'querySN' => $this->faker->numerify('TQ8###########'),
             'liveOrDrop' => $this->faker->randomElement(['live','drop']),
@@ -347,6 +356,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单作废成功
+     * @group TruckService
      */
     public function testQueryDeleteSuccess()
     {
@@ -359,6 +369,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单作废失败- 非草稿状态
+     * @group TruckService
      */
     public function testQueryDeleteWrongStatusFail()
     {
@@ -379,6 +390,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 批量导入询价单
+     * @group TruckService
      */
     public function testBatchCreateQuerySuccess()
     {

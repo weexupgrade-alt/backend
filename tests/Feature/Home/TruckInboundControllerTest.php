@@ -24,6 +24,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单创建成功
+     * @group TruckService
      */
     public function testCreateInboundSuccess()
     {
@@ -90,6 +91,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单创建成功 - 快递单无柜号
+     * @group TruckService
      */
     public function testCreateInboundWithoutContainerNumberSuccess()
     {
@@ -127,6 +129,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单创建失败 - 未包含出单
+     * @group TruckService
      */
     public function testCreateInboundWithoutOutboundFail()
     {
@@ -146,6 +149,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单创建失败 - 仓库不支持卡车服务
+     * @group TruckService
      */
     public function testCreateInboundWithNoTruckServiceWarehouseFail()
     {
@@ -173,6 +177,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单创建失败 - 出单参数错误
+     * @group TruckService
      */
     public function testCreateInboundWithWrongOutboundOrderFail()
     {
@@ -201,6 +206,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单创建失败 - 柜号错误
+     * @group TruckService
      */
     public function testCreateInboundWithWrongContainerNumberFail()
     {
@@ -231,6 +237,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单创建失败 - 柜号重复
+     * @group TruckService
      */
     public function testCreateInboundWithDuoContainerNumberFail()
     {
@@ -266,6 +273,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 查看入单详情 - 成功
+     * @group TruckService
      */
     public function testInboundShowSuccess()
     {
@@ -278,6 +286,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 查看入单列表 - 成功
+     * @group TruckService
      */
     public function testInboundListSuccess()
     {
@@ -310,6 +319,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 作废入单 - 成功
+     * @group TruckService
      */
     public function testInboundDestroySuccess()
     {
@@ -326,6 +336,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 作废入单失败- 非草稿
+     * @group TruckService
      */
     public function testInboundDestroyWithWrongStateFail()
     {
@@ -346,6 +357,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 批量创建入单
+     * @group TruckService
      */
     public function testBatchCreateInboundSuccess()
     {
@@ -365,6 +377,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 批量创建入单失败 -仓库不支持
+     * @group TruckService
      */
     public function testBatchCreateInboundWithWrongWarehouseFail()
     {
@@ -379,10 +392,15 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单更新成功
+     * @group TruckService
      */
     public function testUpdateInboundSuccess()
     {
-        $inbound = factory(TruckInboundOrder::class)->create();
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $inbound = $outbound->inboundOrder;
+        $warehouse = factory(Warehouse::class)->create([
+            'has_truck_service' => true,
+        ]);
         $user = User::find($inbound->user_id);
         $this->signIn($user)->patchJson(
             route("truck.inbound-orders.update", ['inbound_order' => $inbound->id]),
@@ -391,11 +409,13 @@ class TruckInboundControllerTest extends FeatureTestCase
                 'actual_shipping_time' => Carbon::now(),
                 'inbound_type' => TruckInboundOrder::TYPE_EXPRESS,
                 'tracking_number' => $this->faker->word(),
+                'warehouse_id' => $warehouse->id,
             ]
         )->assertStatus(200);
     }
     /**
      * 入单更新失败 - 非草稿
+     * @group TruckService
      */
     public function testUpdateInboundWithNonDraftFail()
     {
@@ -417,6 +437,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单更新失败 - 已完成或未扣费
+     * @group TruckService
      */
     public function testUpdateInboundWithFinishFail()
     {
@@ -438,6 +459,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单更新失败 - 柜号不正确
+     * @group TruckService
      */
     public function testUpdateInboundWithInvalidContainerNumberFail()
     {
@@ -454,6 +476,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单更新失败 - 柜号重复
+     * @group TruckService
      */
     public function testUpdateInboundWithDuoContainerNumberFail()
     {
@@ -471,6 +494,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单更新失败 - 仓库不支持
+     * @group TruckService
      */
     public function testUpdateInboundWithInvalidWarehouseFail()
     {
@@ -487,6 +511,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单更新失败 - 非法用户
+     * @group TruckService
      */
     public function testUpdateOutboundWithWrongUserFail()
     {
@@ -501,6 +526,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单更新失败 - 非法ID
+     * @group TruckService
      */
     public function testUpdateOutboundWithWrongIdFail()
     {
@@ -514,6 +540,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单提交成功
+     * @group TruckService
      */
     public function testUpdateOutboundSubmitSuccess()
     {
@@ -533,6 +560,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单提交失败 - 柜号重复
+     * @group TruckService
      */
     public function testSubmitOutboundWithDuoContainerNumbserFail()
     {
@@ -553,6 +581,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单提交失败 - 空出单
+     * @group TruckService
      */
     public function testSubmitOutboundWithNullOutboundFail()
     {
@@ -562,6 +591,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单提交失败 - 填写的柜号不正确
+     * @group TruckService
      */
     public function testSubmitOutboundWithWrongContainerNumbserFail()
     {

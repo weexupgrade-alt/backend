@@ -145,9 +145,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from'=>self::STATE_SUBMITTED,
                 'to' => self::STATE_APPOINTED,
                 'before' => function () {
-                    if (empty($this->appointed_at)) {
-                        throw new LogicException("预约时间必填");
-                    }
+                    $this->canRunAppointEvent();
                 }
             ],
             [
@@ -155,14 +153,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from'=>self::STATE_APPOINTED,
                 'to' => self::STATE_LOADED,
                 'before' => function () {
-                    if (empty($this->loaded_at)) {
-                        throw new LogicException("提柜时间必填");
-                    }
-                    //做余额+信用额度的判断
-                    $total  = bcadd($this->getUser()->getCreditAttribute(), $this->getUser()->getBalanceAttribute(), 2);
-                    if ($this->getPrice() > floatval($total)) {
-                        throw new LogicException("用户当前余额不足");
-                    };
+                    $this->canRunLoadEvent();
                 }
             ],
             [
@@ -170,9 +161,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from'=>self::STATE_LOADED,
                 'to' => self::STATE_DELIVERED,
                 'before' => function () {
-                    if (empty($this->delivered_at)) {
-                        throw new LogicException("请输入送达时间");
-                    }
+                    $this->canRunDeliverEvent();
                 }
             ],
             [
@@ -180,9 +169,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from'=>self::STATE_DELIVERED,
                 'to' => self::STATE_UNLOADED,
                 'before' => function () {
-                    if (empty($this->unloaded_at)) {
-                        $this->unloaded_at = Carbon::now();
-                    }
+                    $this->canRunUnloadEvent();
                 }
             ],
             [
@@ -190,9 +177,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from'=>self::STATE_UNLOADED,
                 'to' => self::STATE_RETURNED,
                 'before' => function () {
-                    if (empty($this->returned_at)) {
-                        throw new LogicException("请输入还柜时间");
-                    }
+                    $this->canRunReturnEvent();
                 }
             ],
             [
@@ -205,12 +190,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'from' => [self::STATE_RETURNED,self::STATE_UNCHARGED],
                 'to' => self::STATE_FINISHED,
                 'before' => function () {
-                    if (empty($this->pod)) {
-                        throw new LogicException("请上传POD");
-                    }
-                    if (empty($this->eir)) {
-                        throw new LogicException("请上传EIR");
-                    }
+                    $this->canRunFinishEvent();
                     $this->charge();
                 },
             ],
@@ -237,6 +217,51 @@ class TruckDeliveryOrder extends Model implements Auditable
                 }
             }
         });
+    }
+
+    public function canRunAppointEvent()
+    {
+        if (empty($this->appointed_at)) {
+            throw new LogicException("预约时间必填");
+        }
+    }
+    public function canRunLoadEvent()
+    {
+        if (empty($this->loaded_at)) {
+            throw new LogicException("提柜时间必填");
+        }
+        //做余额+信用额度的判断
+        $total  = bcadd($this->getUser()->getCreditAttribute(), $this->getUser()->getBalanceAttribute(), 2);
+        if ($this->getPrice() > floatval($total)) {
+            throw new LogicException("用户当前余额不足");
+        };
+    }
+    public function canRunDeliverEvent()
+    {
+        if (empty($this->delivered_at)) {
+            throw new LogicException("请输入送达时间");
+        }
+    }
+    public function canRunUnloadEvent()
+    {
+        if (empty($this->unloaded_at)) {
+            $this->unloaded_at = Carbon::now();
+        }
+    }
+    public function canRunReturnEvent()
+    {
+        if (empty($this->returned_at)) {
+            throw new LogicException("请输入还柜时间");
+        }
+    }
+    public function canRunFinishEvent()
+    {
+        if (empty($this->pod)) {
+            throw new LogicException("请上传POD");
+        }
+        if (empty($this->eir)) {
+            throw new LogicException("请上传EIR");
+        }
     }
 
     public static function generateSN($userId)

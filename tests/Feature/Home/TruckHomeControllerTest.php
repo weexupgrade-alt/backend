@@ -23,6 +23,7 @@ class TruckHomeControllerTest extends FeatureTestCase
     }
     /**
      * 查看用户是否有卡车服务
+     * @group TruckService
      */
     public function testHomeIndexSuccess()
     {
@@ -33,6 +34,7 @@ class TruckHomeControllerTest extends FeatureTestCase
     }
     /**
      * 查看用户是否有卡车服务
+     * @group TruckService
      */
     public function testHomeIndexWithNonTruckServiceFail()
     {
@@ -45,6 +47,7 @@ class TruckHomeControllerTest extends FeatureTestCase
     }
     /**
      * 查看默认码头
+     * @group TruckService
      */
     public function testHomePiersSuccess()
     {
@@ -55,6 +58,7 @@ class TruckHomeControllerTest extends FeatureTestCase
     }
     /**
      * 搜索PostalCode
+     * @group TruckService
      */
     public function testHomePostalCode()
     {

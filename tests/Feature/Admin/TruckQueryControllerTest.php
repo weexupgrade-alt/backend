@@ -20,6 +20,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 回复询价单成功
+     * @group TruckService
      */
     public function testQueryAnswerSuccess()
     {
@@ -41,6 +42,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 回复询价单成功
+     * @group TruckService
      */
     public function testQueryUpdateDrayageSuccess()
     {
@@ -59,6 +61,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 回复询价单失败 - 不能编辑
+     * @group TruckService
      */
     public function testQueryUpdateDrayageWithWrongStatusFail()
     {
@@ -78,6 +81,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 回复询价单失败-价格错误
+     * @group TruckService
      */
     public function testQueryAnswerDrayageFail()
     {
@@ -98,6 +102,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 回复询价单失败-时间错误
+     * @group TruckService
      */
     public function testQueryAnswerValidFail()
     {
@@ -119,6 +124,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单查看详情
+     * @group TruckService
      */
     public function testQueryDetailsSuccess()
     {
@@ -130,6 +136,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单列表查询
+     * @group TruckService
      */
     public function testQueryWithParamsSuccess()
     {
@@ -151,6 +158,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单作废成功
+     * @group TruckService
      */
     public function testQueryDeleteSuccess()
     {
@@ -164,6 +172,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单作废失败-已有送货单
+     * @group TruckService
      */
     public function testQueryDeleteWithDeliveryFail()
     {

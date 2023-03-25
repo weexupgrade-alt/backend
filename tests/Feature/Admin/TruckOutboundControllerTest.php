@@ -22,6 +22,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单获取详情成功
+     * @group TruckService
      */
     public function testOutboundShowSuccess()
     {
@@ -32,6 +33,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单获取列表-成功
+     * @group TruckService
      */
     public function testOutboundListSuccess()
     {
@@ -41,6 +43,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单作废成功
+     * @group TruckService
      */
     public function testOutboundDestroySuccess()
     {
@@ -60,6 +63,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单作废失败 - 已完成或未扣费
+     * @group TruckService
      */
     public function testOutboundDestroyWrongStateFail()
     {
@@ -75,6 +79,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 已完成
+     * @group TruckService
      */
     public function testOutboundUpdateParamFail()
     {
@@ -94,6 +99,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 运费输入不正确
+     * @group TruckService
      */
     public function testOutboundUpdateWithInvalidShippingFeeFail()
     {
@@ -106,6 +112,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 非法输入
+     * @group TruckService
      */
     public function testOutboundUpdateWithInvalidInputFail()
     {
@@ -116,7 +123,6 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'shipping_mark' => $this->faker->sentence(),
             'shipment_id' => $this->faker->numerify("FBA##########"),
             'warehouse_code' => $this->faker->lexify('?????'),
-            'amazon_ref' => $this->faker->sentence(),
             'count' => $this->faker->numberBetween(-1000, -1),
             'volume' => $this->faker->randomFloat(2, -100, -1),
             'actual_weight' => $this->faker->randomFloat(2, -100, -1),
@@ -130,6 +136,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新失败 - 非法地址输入
+     * @group TruckService
      */
     public function testOutboundUpdateWithInvalidAddressFail()
     {
@@ -144,7 +151,6 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $invalid = [
             'country' => $this->faker->regexify('[A-Z]{3}'),
             'state' => $this->faker->regexify('[A-Z]{3}'),
-            'city' => $this->faker->sentence(),
             'postal_code' => $this->faker->regexify('\d{11}'),
             'email' => $this->faker->sentence(),
         ];
@@ -160,6 +166,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新地址失败 - 电话和邮件地址必须填写一个
+     * @group TruckService
      */
     public function testOutboundUpdateWithNullPhoneAndEmailFail()
     {
@@ -178,6 +185,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单更新地址成功
+     * @group TruckService
      */
     public function testOutboundUpdateAddressSuccess()
     {
@@ -196,6 +204,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单清点成功
+     * @group TruckService
      */
     public function testOutboundSortSuccess()
     {
@@ -214,6 +223,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单清点失败 - 入库时间未填写
+     * @group TruckService
      */
     public function testOutboundSortWithNullActualShippingTimeFail()
     {
@@ -234,6 +244,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单清点失败 - 仓库操作费未填写
+     * @group TruckService
      */
     public function testOutboundSortWithNullManipulateFeeFail()
     {
@@ -254,6 +265,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单清点失败 - 运费填写错误
+     * @group TruckService
      */
     public function testOutboundSortWithWrongManipulateFeeFail()
     {
@@ -275,6 +287,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单清点失败 - 仓库入库时间未填写
+     * @group TruckService
      */
     public function testOutboundSortWithNullShippingTimeFial()
     {
@@ -294,6 +307,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单确认暂扣成功
+     * @group TruckService
      */
     public function testOutboundConfirmPauseSuccess()
     {
@@ -312,6 +326,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单确认暂扣失败 - 未填写入库时间
+     * @group TruckService
      */
     public function testOutboundConfirmPauseWithNullActualShippingTimeFail()
     {
@@ -331,6 +346,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单确认暂扣失败 - 填写入库时间错误
+     * @group TruckService
      */
     public function testOutboundConfirmPauseWithWrongActualShippingTimeFail()
     {
@@ -353,6 +369,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单准备发货成功
+     * @group TruckService
      */
     public function testOutboundReadySuccess()
     {
@@ -371,6 +388,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单准备发货失败 - 未填写卡板数
+     * @group TruckService
      */
     public function testOutboundReadyWithNullPalletCountFail()
     {
@@ -393,6 +411,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单准备发货失败 - 未填写打托时间
+     * @group TruckService
      */
     public function testOutboundReadyWithNullPalletTimeFail()
     {
@@ -415,6 +434,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单准备发货失败 - 填写打托时间错误
+     * @group TruckService
      */
     public function testOutboundReadyWithWrongPalletTimeFail()
     {
@@ -440,6 +460,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单准备发货失败 - 未填写卡板尺寸
+     * @group TruckService
      */
     public function testOutboundReadyWithNullPalletSizeFail()
     {
@@ -462,6 +483,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单添加扣费项目成功
+     * @group TruckService
      */
     public function testOutboundAddChargeItemSuccess()
     {
@@ -486,6 +508,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单出单扣费成功
+     * @group TruckService
      */
     public function testInboundAndOutboundChargeSuccess()
     {
@@ -511,6 +534,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 入单出单扣费成功 - 跳过暂扣的出单
+     * @group TruckService
      */
     public function testInboundAndOutboundChargeSkipPausedSuccess()
     {
@@ -543,6 +567,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单单独扣费成功
+     * @group TruckService
      */
     public function testOutboundChargeSuccess()
     {
@@ -569,6 +594,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单单独扣费成功 - 含仓储费
+     * @group TruckService
      */
     public function testOutboundChargeWithStorageSuccess()
     {
@@ -613,7 +639,28 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $this->assertEquals($outbound->getPrice(), $calculatedPrice);
     }
     /**
+     * 出单完成失败 - 未填写运费
+     * @group TruckService
+     */
+    public function testOutboundFinishWithNullShippingFeeFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'email' => $this->faker->lexify('??????@example.com'),
+        ]);
+        $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $outbound->shipping_fee = 0;
+        $outbound->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            ['event' => 'finish']
+        )->assertStatus(422)->assertSeeText("\u8bf7\u586b\u5199\u8fd0\u8d39"); //请填写运费
+    }
+    /**
      * 出单获取仓储费失败 - 仓库入库时间未填写
+     * @group TruckService
      */
     public function testOutboundGetStorageWithNullShippingTimeFail()
     {
@@ -626,6 +673,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单完成失败 - 送Amazon未填写FBA时间
+     * @group TruckService
      */
     public function testOutboundFinishWithNullFbaTimeFail()
     {
@@ -649,6 +697,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 出单完成失败 - 卡车未填上传货物收据
+     * @group TruckService
      */
     public function testOutboundFinishWithNullPodFail()
     {

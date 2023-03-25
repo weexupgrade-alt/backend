@@ -24,6 +24,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
 
     /**
      * 出单获取详情成功
+     * @group TruckService
      */
     public function testShowOutboundSuccess()
     {
@@ -40,6 +41,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     }
     /**
      * 用户未开通卡车业务
+     * @group TruckService
      */
     public function testUserWithNullTruckServiceFail()
     {
