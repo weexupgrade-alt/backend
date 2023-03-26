@@ -26,16 +26,6 @@ class ChangeShippingChannelKeyToNew extends Command
     protected $description = '渠道 key 更新以后，处理历史数据';
 
     /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    /**
      * Execute the console command.
      *
      * @return mixed
