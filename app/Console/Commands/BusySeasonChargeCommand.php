@@ -167,7 +167,12 @@ class BusySeasonChargeCommand extends Command
         // 5，按2022年的补扣标准补扣，小包订单， fedex: 2023-01-10 之后的订单，ups: 2022-12-31 之后的订单
         $orders = OutboundOrder::where('outbound_orders.created_at', '<=', '2023-01-17 23:59:59')
             ->where('outbound_orders.state', OutboundOrder::STATE_FINISHED)
-            ->whereRaw("((outbound_orders.shipping_channel_key = 'FedEx_GRD' AND outbound_orders.created_at >= '2023-01-10 00:00:00') OR (outbound_orders.shipping_channel_key = 'UPS_GRD' AND outbound_orders.created_at >= '2022-12-31 00:00:00'))")
+            ->whereRaw("
+                (
+                    (outbound_orders.shipping_channel_key = 'FedEx_GRD' AND outbound_orders.created_at >= '2023-01-10 00:00:00')
+                    OR (outbound_orders.shipping_channel_key = 'UPS_GRD' AND outbound_orders.created_at >= '2022-12-31 00:00:00')
+                )
+            ")
             ->get();
         foreach ($orders as $order){
             $this->infoAndLog("开始处理2022年小包订单：{$order->orderId} , 创建时间：{$order->created_at}, 渠道：{$order->shipping_channel_key}");
@@ -189,7 +194,12 @@ class BusySeasonChargeCommand extends Command
         // 6，读取 2022-12月31日 到 2023-01-18 的 ups 退件订单，按2022年的补扣标准补扣
         $returnOrders = ReturnOrder::where('return_orders.created_at', '<=', '2023-01-17 23:59:59')
             ->where('return_orders.state', ReturnOrder::STATE_FINISHED)
-            ->whereRaw("((return_orders.shipping_channel_key = 'FedEx_GRD' AND return_orders.created_at >= '2023-01-10 00:00:00') OR (return_orders.shipping_channel_key = 'UPS_GRD' AND return_orders.created_at >= '2022-12-31 00:00:00'))")
+            ->whereRaw("
+                (
+                    (return_orders.shipping_channel_key = 'FedEx_GRD' AND return_orders.created_at >= '2023-01-10 00:00:00')
+                    OR (return_orders.shipping_channel_key = 'UPS_GRD' AND return_orders.created_at >= '2022-12-31 00:00:00')
+                )
+            ")
             ->get();
         foreach ($returnOrders as $returnOrder){
             $this->line("开始处理2022年退件订单：{$returnOrder->orderId} , 创建时间：{$returnOrder->created_at}, 渠道：{$returnOrder->shipping_channel_key}");
