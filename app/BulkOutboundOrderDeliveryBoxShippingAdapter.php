@@ -10,6 +10,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\ShippingOrder;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
@@ -64,22 +65,11 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             $this->length = new DimensionWithUnit($packingMaterial->length, 'cm');
         } else { // 非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
 
-            $this->height =  $this->box->items->reduce(function ($carry, $item) {
-                $height = $item->commodity ? $item->commodity->height : 0;
-                return $carry + ($height * $item->count);
-            }, 0);
+            $dimensions = ShippingOrder::getDimensions($this->box->items);
 
-            $this->length = $this->box->items->map(function ($item) {
-                return $item->commodity ? $item->commodity->length : 0;
-            })->max();
-
-            $this->width = $this->box->items->map(function ($item) {
-                return $item->commodity ? $item->commodity->width : 0;
-            })->max();
-
-            $this->height   = new DimensionWithUnit($this->height, 'cm');
-            $this->width    = new DimensionWithUnit($this->width, 'cm');
-            $this->length   = new DimensionWithUnit($this->length, 'cm');
+            $this->height   = new DimensionWithUnit($dimensions['height'], 'cm');
+            $this->width    = new DimensionWithUnit($dimensions['width'], 'cm');
+            $this->length   = new DimensionWithUnit($dimensions['length'], 'cm');
         }
     }
 

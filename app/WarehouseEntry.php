@@ -47,6 +47,9 @@ class WarehouseEntry extends AppModel implements Auditable
     protected $chargeManager = null;
     protected $chargeType = null;
 
+    private $backendTaskMark = null;
+    private $backendTaskMarkLoaded = null;
+
     protected $fillable = [
         'trackingNumber',
         'delivery',

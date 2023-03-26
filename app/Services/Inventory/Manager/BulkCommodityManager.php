@@ -10,6 +10,7 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
 use App\Services\Inventory\WarehouseManager;
 
 class BulkCommodityManager extends InventoryManager
@@ -19,6 +20,7 @@ class BulkCommodityManager extends InventoryManager
     // 库存变更业务: 大宗产品转一般产品
     public function __construct(BulkCommodity $bulkCommodity)
     {
+        $this->loggerBuilder = new BulkCommodityLogBuilder();
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
     }
@@ -30,6 +32,8 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->saveLog();
+
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
 
@@ -48,14 +52,14 @@ class BulkCommodityManager extends InventoryManager
                 'meta' => $meta,
                 'warehouse_id' => $this->externalData['warehouse_id'],
                 'change_method' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
+                'add_quantity' => $changed['type'] == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity' => $changed['type'] == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $this->inventoryable->id,
                 'commodity_name' => $this->inventoryable->declareChineseName,
                 'commodity_barcode' => $this->inventoryable->barCode,
-                'user_id' =>  $this->inventoryable->user_id,
+                'user_id' => $this->inventoryable->user_id,
                 'container_id' => implode(',', $containerIds),
                 'container' => implode(',', $containers),
             ];
@@ -73,6 +77,7 @@ class BulkCommodityManager extends InventoryManager
             'count' => $this->inventoryChangeCount
         ], $this->externalData['warehouse_id']);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
 
         // 取出大宗上架的时间
         // todo: 在这里取不够优雅，需要优化

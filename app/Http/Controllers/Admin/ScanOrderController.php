@@ -105,17 +105,22 @@ class ScanOrderController extends BaseController
         $actualLength = $request->json('actual_length');
         $actualWidth  = $request->json('actual_width');
         $actualHeight = $request->json('actual_height');
-        if (!$actualWeight || !$actualWidth || !$actualHeight) {
-            $actualLength = $actualWidth = $actualHeight = null;
-        }
-        // 长边取最长边
-        $maxLength = max($actualLength, $actualWidth, $actualHeight);
-        if ($actualLength != $maxLength) {
-            $scanParams = [$actualLength, $actualWidth, $actualHeight];
-            rsort($scanParams);
-            list($actualLength, $actualWidth, $actualHeight) = $scanParams;
-        }
 
+        
+        if (!$actualLength || !$actualWidth || !$actualHeight) {
+            //如果实际长宽高未填写，且渠道要求必填，抛出异常
+            // if($order->has_volume_weight){
+                // throw new LogicException('实际长宽高必须填写');
+            // }
+            //渠道无要求，且长宽高未填全，全部设置为null
+            $actualLength = $actualWidth = $actualHeight = null;
+        }else{
+            //实际长宽高都填写的情况下进行校正
+            if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+                [$actualLength, $actualWidth, $actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
+            }
+        } 
+        
         if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
             throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
         }
@@ -210,7 +215,6 @@ class ScanOrderController extends BaseController
             if ($order->canRunEvent('deduce_failed')) {
                 $order->runEvent('deduce_failed');
             }
-            $order->changedErrorOrder($e->getMessage());
             throw new LogicException($e->getMessage() . '，订单已进入未扣费状态。');
         }
         $this->sendWeChatTpl($order);

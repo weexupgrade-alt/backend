@@ -3,25 +3,8 @@
 namespace App\Console\Commands\Manuals\MountedCount;
 
 use App\BulkCommodity;
-use App\BulkWarehouseBox;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
-use App\Commodity;
-use App\Exceptions\InventoryException;
-use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
 use App\Helper;
-use App\InventoryLog;
-use App\ModelLog;
-use App\User;
-use App\Warehouse;
-use App\WarehousesStorage;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Validator;
 
 class BatchSpecScatPutAway extends Command
 {
@@ -31,7 +14,7 @@ class BatchSpecScatPutAway extends Command
      *
      * @var string
      */
-    protected $signature = 'mounted:BatchSpecScatPutAway';
+    protected $signature = 'manuals:mounted-count:batch-spec-scat-put-away';
 
     /**
      * The console command description.

@@ -59,6 +59,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
+        'category_id' => 'required',
     ];
 
     protected $appends = ['imageUrl'];
@@ -494,12 +495,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
             if ($model->warehouses() && $model->warehouses->isEmpty()) {
                 $model->fillWarehouse();
-            }
-
-            // 创建产品后，推送该产品信息到马帮
-            if ($model->user->erp_access_token && $model->user->erp_name == User::ERP_MABANG) {
-                $mabangService = new MaBangService();
-                $mabangService->sendHwcProduct($model->user, [$model]);
             }
         });
 

@@ -169,7 +169,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->fireConfirmedEvent();
                     $this->notifyShopify(); //notify shopify
                     $this->performWarehouseHandleItems();
-                    $this->translationOrderInfo();
                 },
             ],
             [
@@ -1407,6 +1406,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return parent::getWeightAttribute();
     }
 
+    
     public function getWidthAttribute()
     {
         if ($this->actual_width) {

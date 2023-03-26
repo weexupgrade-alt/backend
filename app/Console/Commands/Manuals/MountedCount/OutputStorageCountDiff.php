@@ -2,13 +2,7 @@
 
 namespace App\Console\Commands\Manuals\MountedCount;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
-use App\Helper;
 use App\Services\ExcelWriter\ScanStorageCountDiffWriter;
-use App\Warehouse;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
@@ -20,7 +14,7 @@ class OutputStorageCountDiff extends Command
      *
      * @var string
      */
-    protected $signature = 'mountedCount:OutputStorageCountDiff';
+    protected $signature = 'manuals:mounted-count:output-storage-count-diff';
 
     /**
      * The console command description.

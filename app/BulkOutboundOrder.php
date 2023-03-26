@@ -372,6 +372,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'before' => function () {
                     $this->saveStateTable();
                 },
+                'after' => function () {
+                    $this->saveStateTable();
+                }
             ],
             [
                 'name' => 'check_revert',
@@ -395,12 +398,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_UNCHARGED, static::STATE_CHARGING],
                 'to' => static::STATE_FINISHED,
                 'before' => function () {
-                    // 保存时间表
                     $this->saveStateTable();
-                    // 保存价格表
                     $this->savePriceTable();
-                    // 扣减库存
                     $this->deduceInventory();
+                },
+                'after' => function () {
+                    $this->saveStateTable();
                 }
             ],
             [

@@ -85,7 +85,7 @@ class ChargeManager
     const CHARGE_NAME_BUSY_SEASON = '旺季附加费';
     const CHARGE_NAME_REFUSE_BACK = '拒收/召回费';
     const CHARGE_NAME_RETURN_BACK = '无法派送退回费';
-    const CHARGE_NAME_ADDRESS_CHARGE = '无法派送退回费';
+    const CHARGE_NAME_ADDRESS_CHARGE = '地址校验更改费';
     private $addtionPriceTable = null;
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
@@ -785,7 +785,7 @@ class ChargeManager
                 $obj->width,
                 $obj->height
             )) {
-                throw new ChargeException("类名 : {$className} , ID: {$id} ,计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
+                throw new ChargeException("类名:{$className},ID:{$id},计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
             }
         }
 

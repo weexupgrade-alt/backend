@@ -59,10 +59,10 @@ REDIS_PORT=6379
 10, 还是在zipto_php容器中，初始化大宗储位。因为第9步中填充的数据不包括大宗储位，需要运行 artisan 脚本来填充，依次运行以下脚本：
 
 ```
-php artisan init:warehouse --step=4 --save=1
-php artisan init:warehouse --step=5 --save=1
-php artisan init:warehouse --step=6 --save=1
-php artisan init:warehouse --step=7 --save=1
+php artisan manuals:init:warehouse --step=4 --save=1
+php artisan manuals:init:warehouse --step=5 --save=1
+php artisan manuals:init:warehouse --step=6 --save=1
+php artisan manuals:init:warehouse --step=7 --save=1
 ```
 
 11, 进入 dispatch_php 容器：`docker exec -it dispatch_php bash`，运行 `php artisan sync:backend`，把前一步的基础数据填充到 dispatch 中
