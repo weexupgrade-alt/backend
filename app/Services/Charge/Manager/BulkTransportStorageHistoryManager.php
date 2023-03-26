@@ -149,7 +149,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
         // 查询当前在占据的储位下依然存放的箱子tracking；因为是转运储位，其tracking应必然包含头程号；
         $warehouseEntryId = null;
-        $currentBoxesCollect = BulkStorageBox::where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
+        $currentBoxesCollect = BulkStorageBox::query()->where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
         if ($currentBoxesCollect->count() == 1) {
             $first = $currentBoxesCollect->first();
             if (starts_with($first, 'bulk_warehouse_entry-BA')) {
@@ -157,9 +157,11 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             }
         }
 
-        // 转运大宗储位，仓租按箱收取，即每箱固定N美金
-        // 暂定为一箱 0.1 美金
-        $charge = $this->chargePerBox * count($this->boxIds);
+        // 转运大宗储位，仓租按箱收取
+        // 之前暂定为一箱 0.1 美金 现在改为根据库龄来收取租金
+        // 获取当前库龄所处的价格区间
+        $chargePrBoxPrice = $this->chargeable->getCurrentPrice();
+        $charge = $chargePrBoxPrice * count($this->boxIds);
 
         $logMeta = [
             'last_executed_at' => $this->today,
@@ -192,8 +194,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     /**
      * 旺季附加费
-     *
-     * @return void
+     * @return ChargeItem|null
      */
     public function extraCharge()
     {
