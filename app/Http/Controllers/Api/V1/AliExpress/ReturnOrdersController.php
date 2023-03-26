@@ -46,14 +46,14 @@ class ReturnOrdersController extends ApiController
             'logisticsMode'
         );
 
-        $supportChannels = ['FedEx', 'UPS_Grd', 'UPS_Mail_Innovations_Return'];
+        $supportChannels = ['FedEx_GRD', 'UPS_GRD', 'UPS_Mail_Innovations_Return'];
 
         if (!Helper::isAliUser(Auth::user()->id)) {
             throw new LogicException('非法用户,禁止访问');
         }
 
         if (!isset($data['logisticsCompanyCode']) || !in_array($data['logisticsCompanyCode'], $supportChannels)) {
-            throw new LogicException('渠道不可用，仅支持FedEx、UPS_Grd、UPS_Mail_Innovations_Return');
+            throw new LogicException('渠道不可用，仅支持FedEx_GRD、UPS_GRD、UPS_Mail_Innovations_Return');
         }
 
         if (!isset($data['locationID']) || $data['locationID'] != 'IL1') {

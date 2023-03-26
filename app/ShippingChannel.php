@@ -821,7 +821,7 @@ class ShippingChannel
     public function transform2NormalPackage()
     {
         $packages = [
-            'DHL_EC_Expedited_PLUS' => 'DHL_EC_Expedited',
+            'DHL_EC_EXP_PLUS' => 'DHL_EC_EXP',
             'ZIPTO_PS' => 'ZIPTO_LTWT',
             'ZIPTO_EXP_PLUS' => 'ZIPTO_EXP',
         ];
@@ -837,7 +837,7 @@ class ShippingChannel
     public function transform2PlusPackage()
     {
         $packages = [
-            'DHL_EC_Expedited' => 'DHL_EC_Expedited_PLUS',
+            'DHL_EC_EXP' => 'DHL_EC_EXP_PLUS',
             'ZIPTO_LTWT' => 'ZIPTO_PS',
             'ZIPTO_EXP' => 'ZIPTO_EXP_PLUS',
         ];
@@ -857,8 +857,8 @@ class ShippingChannel
     public static function packageChannelKeys()
     {
         return [
-            'DHL_EC_Expedited',
-            'DHL_EC_Expedited_PLUS',
+            'DHL_EC_EXP',
+            'DHL_EC_EXP_PLUS',
             'ZIPTO_LTWT',
             'ZIPTO_PS',
             'ZIPTO_EXP',
@@ -896,7 +896,7 @@ class ShippingChannel
 
     public function isUPS()
     {
-        return 0 === strpos($this->getAttribute('key'), 'UPS');
+        return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
     }
 
     public function isUSPS()
@@ -911,7 +911,7 @@ class ShippingChannel
 
     public function isFEDEX()
     {
-        return 0 === strpos($this->getAttribute('key'), 'FedEx');
+        return 0 === strpos($this->getAttribute('key'), 'FedEx_GRD');
     }
 
     public function isOSM()

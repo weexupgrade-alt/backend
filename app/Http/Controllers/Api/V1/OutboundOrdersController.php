@@ -436,7 +436,7 @@ class OutboundOrdersController extends ApiController
         }
 
         $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'ZIPTO_EXP_PLUS', 'ZIPTO_EXP', 'USPS_PM'];
-        $dhlChannelKeys = ['DHL_EC_Expedited', 'DHL_EC_Expedited_Max'];
+        $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
             $trackId = $order->tracking_no;
             $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';

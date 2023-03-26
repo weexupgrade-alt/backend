@@ -3,7 +3,7 @@
 $trackingUrl = 'https://wwwapps.ups.com/tracking/tracking.cgi?tracknum=';
 
 return [
-    'UPS_Grd' => [
+    'UPS_GRD' => [
         'name' => 'UPS Ground',
         'chinese_name' => 'UPS 地面服务',
         'english_name' => 'UPS Ground',
@@ -112,10 +112,10 @@ return [
         'outbound_channel' => true,
         'return_channel' => true,
     ],
-    'UPS_2nd' => [
-        'name' => 'UPS 2nd Day Air',
+    'UPS_2_DAY_AIR' => [
+        'name' => 'UPS 2 DAY AIR',
         'chinese_name' => 'UPS 两日达服务',
-        'english_name' => 'UPS 2nd Day Air',
+        'english_name' => 'UPS 2 DAY AIR',
         'api' => 'ups',
         'api_params' => [
             'Service' => [
