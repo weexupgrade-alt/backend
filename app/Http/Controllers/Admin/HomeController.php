@@ -28,11 +28,6 @@ class HomeController extends BaseController
         return $this->response(compact("unreadMessageCount", "messages"));
     }
 
-    public function qiniuToken()
-    {
-        return $this->response(Helper::qiniuToken());
-    }
-
     public function revisionable(Request $request)
     {
         $this->validate($request, [
