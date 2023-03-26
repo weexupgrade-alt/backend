@@ -38,6 +38,8 @@ class SystemReconcile extends Command
     public function __construct()
     {
         parent::__construct();
+        $this->start_date = now()->subDays(self::DAYS)->startOfDay();
+        $this->end_date = now()->endOfDay();
     }
 
     /**
@@ -47,9 +49,6 @@ class SystemReconcile extends Command
      */
     public function handle()
     {
-        $this->start_date = now()->subDays(self::DAYS)->startOfDay();
-        $this->end_date = now()->endOfDay();
-
         $this->checkChargeDetail();
         $this->sendNotification();
 
@@ -79,7 +78,7 @@ class SystemReconcile extends Command
 
         /** @var AppModel $class */
         foreach ($classes as $class) {
-            $this->info('start process ' . $class);
+//            $this->info('start process ' . $class);
             $query = $class::query()->where('created_at', '>=', $this->start_date)
                 ->select(['id', 'user_id', 'created_at', 'price_table']);
 
@@ -103,7 +102,7 @@ class SystemReconcile extends Command
 
             $index = 1;
             $rs = $query->chunk(5000, function ($items) use ($class, &$index) {
-                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
+//                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
                 foreach ($items as $item) {
                     $query = ChargeDetail::query()->where('chargeable_type', $class)
                         ->where('chargeable_id', $item->id);
