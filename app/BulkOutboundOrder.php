@@ -136,6 +136,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     private static $deliveryOrderMap = [];
     private $chargeManager = null;
 
+    private $backendTaskMark = null;
+    private $backendTaskMarkLoaded = null;
+
     protected $casts = [
         'meta' => 'array',
         'price_table' => 'array',

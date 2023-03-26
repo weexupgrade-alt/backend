@@ -39,6 +39,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public $chargeOrderType = null;
     public $transferCount = 0;
 
+    private $backendTaskMark = null;
+    private $backendTaskMarkLoaded = null;
+
     const STATE_DRAFT = 'draft';
     const STATE_ACCOUNTING_INVENTORY = 'accounting_inventory';
     const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
