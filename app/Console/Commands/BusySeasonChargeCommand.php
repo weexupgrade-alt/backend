@@ -169,8 +169,14 @@ class BusySeasonChargeCommand extends Command
             ->where('outbound_orders.state', OutboundOrder::STATE_FINISHED)
             ->whereRaw("
                 (
-                    (outbound_orders.shipping_channel_key = 'FedEx_GRD' AND outbound_orders.created_at >= '2023-01-10 00:00:00')
-                    OR (outbound_orders.shipping_channel_key = 'UPS_GRD' AND outbound_orders.created_at >= '2022-12-31 00:00:00')
+                    (
+                        outbound_orders.shipping_channel_key = 'FedEx_GRD'
+                        AND outbound_orders.created_at >= '2023-01-10 00:00:00'
+                    )
+                    OR (
+                        outbound_orders.shipping_channel_key = 'UPS_GRD'
+                        AND outbound_orders.created_at >= '2022-12-31 00:00:00'
+                    )
                 )
             ")
             ->get();
@@ -196,8 +202,14 @@ class BusySeasonChargeCommand extends Command
             ->where('return_orders.state', ReturnOrder::STATE_FINISHED)
             ->whereRaw("
                 (
-                    (return_orders.shipping_channel_key = 'FedEx_GRD' AND return_orders.created_at >= '2023-01-10 00:00:00')
-                    OR (return_orders.shipping_channel_key = 'UPS_GRD' AND return_orders.created_at >= '2022-12-31 00:00:00')
+                    (
+                        return_orders.shipping_channel_key = 'FedEx_GRD'
+                        AND return_orders.created_at >= '2023-01-10 00:00:00'
+                    )
+                    OR (
+                        return_orders.shipping_channel_key = 'UPS_GRD'
+                        AND return_orders.created_at >= '2022-12-31 00:00:00'
+                    )
                 )
             ")
             ->get();
