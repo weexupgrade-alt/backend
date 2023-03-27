@@ -120,28 +120,46 @@ class SystemReconcile extends Command
                          * 2. base 不为 0， price 最终计算结果为 0，那么可能是折扣的问题 折扣为0 的话，不管怎么计算都是0
                          * 如果是这两种之外的话，就比较危险需要手动排查下，进到这里面来，总要抛出去一个问题，不可能没问题
                          */
-                        if(empty($item->price_table)){
+                        if(empty($item->price_table)) {
                             ReconcileLog::record($item, '原始订单price_table 记录不存在');
                             continue;
                         }
+                        if (empty($item->price_table['items'])) {
+                            ReconcileLog::record($item, '原始订单price_table.items 记录不存在');
+                            continue;
+                        }
                         $errMsg = [];
-                        foreach($item->price_table['items'] as $priceItem){
+                        foreach ($item->price_table['items'] as $priceItem) {
+                            // 查看price 是否存在
+                            if (empty($priceItem['price'])) {
+                                $errMsg[] = '原始订单price_table.items.price 记录不存在';
+                                continue;
+                            }
                             $price = floatval($priceItem['price']);
-                            if($price > 0) {  // 严重错误，price_table 里面计的有费用 流水表里面却没有。
+                            if ($price > 0) {  // 严重错误，price_table 里面计的有费用 流水表里面却没有。
                                 $errMsg[] = '费用：' . $priceItem['name'] . ' 存在，却没有流水记录，严重！！！';
                             } else {
+                                // 查看基础费用是否存在
+                                if (empty($priceItem['base'])) {
+                                    $errMsg[] = '原始订单price_table基础费用 记录为0或不存在';
+                                    continue;
+                                }
                                 // 查看基础费用是否未0
-                                if(floatval($priceItem['base']) == 0) {
+                                if (floatval($priceItem['base']) == 0) {
                                     $errMsg[] = '费用：' . $priceItem['name'] . ' 基础金额为0';
                                     continue;
                                 }
+                                if (!empty($priceItem['operation']['discount']['value'])) {
+                                    $errMsg[] = '原始订单折扣 记录为0或不存在';
+                                    continue;
+                                }
                                 // 如果不是基础费用问题的话，查看折扣是否未0
-                                if(!is_null($priceItem['operation']['discount']['value']) && floatval($priceItem['operation']['discount']['value']) == 0) {
+                                if (floatval($priceItem['operation']['discount']['value']) == 0) {
                                     $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为0';
                                 }
                             }
                         }
-                        if(0 === count($errMsg)) {
+                        if (0 === count($errMsg)) {
                             $errMsg[] = '未知错误';
                         }
                         ReconcileLog::record($item, implode(' | ', $errMsg));
