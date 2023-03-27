@@ -70,10 +70,6 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
-use App\Console\Commands\Ones\ChangeBulkOutboundOrderDeliveryChannelKey;
-use App\Console\Commands\Ones\ChangeOrderLogisticsChannelKey;
-use App\Console\Commands\Ones\ChangeOutboundOrderChannelKey;
-use App\Console\Commands\Ones\ChangeReturnOrderChannelKey;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\DealLockOutboundOrderErrorCommand;
 use App\Console\Commands\Ones\Fixtures\AddWIdToBatchOutboundOrders;
@@ -277,10 +273,6 @@ class Kernel extends ConsoleKernel
         MigrateLogisticsToNewTableCommand::class,
         FixPutOnAtWhenCommodityToBulk20230215::class,
         FixOutboundActualDImensions::class,
-        ChangeOutboundOrderChannelKey::class,
-        ChangeBulkOutboundOrderDeliveryChannelKey::class,
-        ChangeReturnOrderChannelKey::class,
-        ChangeOrderLogisticsChannelKey::class,
         // --- ones 一次性命令 结束 ---
     ];
 
