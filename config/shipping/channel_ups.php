@@ -293,6 +293,7 @@ return [
         'tracking_url' => $trackingUrl,
         'outbound_channel' => false,
         'return_channel' => true,
+        'disabled' => true,
     ],
     // 'UPS_Express' => [
     //     'name' => 'UPS Express',
