@@ -184,12 +184,12 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function isUPSGrdChannelOrder()
     {
-        return $this->shipping_channel_key == 'UPS_Grd';
+        return $this->shipping_channel_key == 'UPS_GRD';
     }
 
     public function canEditOrderManually()
     {
-        return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_LTL_DELIVERY';
+        return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_HD_LTL';
     }
 
     public function getPricesTableAttribute()
@@ -647,6 +647,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
      * get this order's shipping channel object according to order's shipping chanel key
      *
      * @return \App\ShippingChannel ShippingChannel
+     * @return null
      * @throws LogicException
      */
     public function getShippingChannel($usePool = false)

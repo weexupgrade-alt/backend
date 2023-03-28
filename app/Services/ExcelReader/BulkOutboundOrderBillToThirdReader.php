@@ -91,7 +91,6 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
             if (empty($row['shipping_channel_key'])) {
                 throw new LogicException(__("exceptions.shipping-channel-required"));
             } else {
-                $row['shipping_channel_key'] = strtolower($row['shipping_channel_key']);
                 if (!in_array($row['shipping_channel_key'], BulkOutboundOrderDelivery::supportShippingChannels())) {
                     throw new LogicException('Unknown shipping channel key.');
                 }

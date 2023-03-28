@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys;
 
+use App\AppModel;
 use App\User;
 use App\UserStatement;
 use App\ReconcileLog;
@@ -37,6 +38,8 @@ class SystemReconcile extends Command
     public function __construct()
     {
         parent::__construct();
+        $this->start_date = now()->subDays(self::DAYS)->startOfDay();
+        $this->end_date = now()->endOfDay();
     }
 
     /**
@@ -46,49 +49,17 @@ class SystemReconcile extends Command
      */
     public function handle()
     {
-        $this->start_date = now()->subDays(self::DAYS)->startOfDay();
-        $this->end_date = now()->endOfDay();
-
-        $this->checkUserStatement();
-        $this->checkChargeDetai();
+        $this->checkChargeDetail();
         $this->sendNotification();
+
+        return 0;
     }
 
-    public function checkUserStatement()
-    {
-        User::chunk(300, function ($users) {
-            foreach ($users as $user) {
-                $statments = UserStatement::where('user_id', $user->id)
-                    ->where('created_at', '>=', $this->start_date)
-                    ->orderBy('created_at', 'asc')
-                    ->orderBy('id', 'asc')
-                    ->select(['id', 'beforeAmount', 'afterAmount', 'in', 'out', 'created_at'])
-                    ->get();
-
-                $lastStatment = null;
-                foreach ($statments as $statment) {
-                    if ($lastStatment) {
-                        //检查当前记录的初始值和上一条记录的最终值是否相符
-                        if ($statment->beforeAmount != $lastStatment->afterAmount) {
-                            ReconcileLog::record($statment, '余额流水异常');
-                            $this->error('find error ' . $statment->id);
-                        }
-                    }
-                    $lastStatment = $statment;
-                }
-            }
-        });
-    }
-
-    public function checkUserBalance()
-    {
-        User::chunk(300, function ($users) {
-            foreach ($users as $user) {
-            }
-        });
-    }
-
-    public function checkChargeDetai()
+    /**
+     * 检查原始订单流水是否有问题
+     * @return void
+     */
+    public function checkChargeDetail()
     {
         $classes = [
             \App\OutboundOrder::class,
@@ -105,14 +76,16 @@ class SystemReconcile extends Command
             // \App\BulkCommodity::class,
         ];
 
+        /** @var AppModel $class */
         foreach ($classes as $class) {
-            $this->info('start process ' . $class);
-            $query = $class::where('created_at', '>=', $this->start_date)
-                ->select(['id', 'user_id', 'created_at']);
+//            $this->info('start process ' . $class);
+            $query = $class::query()->where('created_at', '>=', $this->start_date)
+                ->select(['id', 'user_id', 'created_at', 'price_table']);
 
             if ($class == \App\OutboundOrder::class) {
                 $query->where('state', \App\OutboundOrder::STATE_FINISHED);
             } elseif ($class == \App\ReturnPlanEntryError::class) {
+                /** @pass */
             } elseif ($class == \App\ReturnOrder::class) {
                 $query->where('state', \App\ReturnOrder::STATE_FINISHED);
             } elseif ($class == \App\BulkOutboundOrder::class) {
@@ -120,16 +93,18 @@ class SystemReconcile extends Command
             } elseif ($class == \App\ReturnPlanEntryBox::class) {
                 $query->where('state', \App\ReturnPlanEntryBox::STATE_CHECKED);
             } elseif ($class == \App\BulkWarehouseEntry::class) {
+                /**  @pass */
             } elseif ($class == \App\ReturnPlanEntry::class) {
                 $query->where('state', \App\ReturnPlanEntry::STATE_CHECKED);
             } elseif ($class == \App\BulkStorageHistory::class) {
+                /** @pass */
             }
 
             $index = 1;
             $rs = $query->chunk(5000, function ($items) use ($class, &$index) {
-                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
+//                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
                 foreach ($items as $item) {
-                    $query = ChargeDetail::where('chargeable_type', $class)
+                    $query = ChargeDetail::query()->where('chargeable_type', $class)
                         ->where('chargeable_id', $item->id);
                     if (isset($item->user_id)) {
                         $query->where('user_id', $item->user_id);
@@ -138,8 +113,56 @@ class SystemReconcile extends Command
                     $count = $query->count();
 
                     if ($count == 0) {
-                        ReconcileLog::record($item, 'chargeable 记录不存在');
-                        // $this->error('记录不存在 ' . $class . ':' . $item->id);
+                        /**
+                         * 如果记录不存在这里要拿出来为什么记录不存在, 由于price_table 里面是个数组，所有暂时有不合理的地方都给出提示
+                         * 暂时有两种可能不存在，
+                         * 1，base金额为0，那么订单总体金额为0所以没流水
+                         * 2. base 不为 0， price 最终计算结果为 0，那么可能是折扣的问题 折扣为0 的话，不管怎么计算都是0
+                         * 如果是这两种之外的话，就比较危险需要手动排查下，进到这里面来，总要抛出去一个问题，不可能没问题
+                         */
+                        if(empty($item->price_table)) {
+                            ReconcileLog::record($item, '原始订单price_table 记录不存在');
+                            continue;
+                        }
+                        if (empty($item->price_table['items'])) {
+                            ReconcileLog::record($item, '原始订单price_table.items 记录不存在');
+                            continue;
+                        }
+                        $errMsg = [];
+                        foreach ($item->price_table['items'] as $priceItem) {
+                            // 查看price 是否存在
+                            if (empty($priceItem['price'])) {
+                                $errMsg[] = '原始订单price_table.items.price 记录不存在';
+                                continue;
+                            }
+                            $price = floatval($priceItem['price']);
+                            if ($price > 0) {  // 严重错误，price_table 里面计的有费用 流水表里面却没有。
+                                $errMsg[] = '费用：' . $priceItem['name'] . ' 存在，却没有流水记录，严重！！！';
+                            } else {
+                                // 查看基础费用是否存在
+                                if (empty($priceItem['base'])) {
+                                    $errMsg[] = '原始订单price_table基础费用 记录为0或不存在';
+                                    continue;
+                                }
+                                // 查看基础费用是否未0
+                                if (floatval($priceItem['base']) == 0) {
+                                    $errMsg[] = '费用：' . $priceItem['name'] . ' 基础金额为0';
+                                    continue;
+                                }
+                                if (!empty($priceItem['operation']['discount']['value'])) {
+                                    $errMsg[] = '原始订单折扣 记录为0或不存在';
+                                    continue;
+                                }
+                                // 如果不是基础费用问题的话，查看折扣是否未0
+                                if (floatval($priceItem['operation']['discount']['value']) == 0) {
+                                    $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为0';
+                                }
+                            }
+                        }
+                        if (0 === count($errMsg)) {
+                            $errMsg[] = '未知错误';
+                        }
+                        ReconcileLog::record($item, implode(' | ', $errMsg));
                     }
                 }
                 $index++;
@@ -152,7 +175,7 @@ class SystemReconcile extends Command
 
     public function sendNotification()
     {
-        $logs = \App\ReconcileLog::where('created_at', '>=', now()->startOfDay())->get();
+        $logs = \App\ReconcileLog::query()->where('created_at', '>=', now()->startOfDay())->get();
         if ($logs->count() > 0) {
             $message = '对账发现异常，请及时处理. ' . date('Y-m-d H:i:s') . "\n"
                 . $logs->map(function ($log) {

@@ -78,7 +78,7 @@ class SyncOrdersLogisticsStatus extends Command
     public function ups()
     {
         $channel = "ups";
-        $channelKey = "UPS_Grd";
+        $channelKey = "UPS_GRD";
 
         $orders = OutboundOrder::where('shipping_channel_key', $channelKey)
             ->where('delivered_time', null)
@@ -125,7 +125,7 @@ class SyncOrdersLogisticsStatus extends Command
     public function fedex()
     {
         $channel = "fedex";
-        $channelKey = "FedEx";
+        $channelKey = "FedEx_GRD";
 
         $orders = OutboundOrder::where('shipping_channel_key', $channelKey)
             ->where('delivered_time', null)
@@ -293,9 +293,9 @@ class SyncOrdersLogisticsStatus extends Command
     public function dhl()
     {
         $orders = OutboundOrder::whereIn('shipping_channel_key', [
-            'DHL_EC_Expedited',
-            'DHL_EC_Expedited_PLUS',
-            'DHL_EC_Expedited_Max',
+            'DHL_EC_EXP',
+            'DHL_EC_EXP_PLUS',
+            'DHL_EC_MAX',
             'DHL_GM_PACKET_PLUS',
             'DHL_GM_Parcel_Priority',
             'DHL_GM_Packet_Priority'

@@ -7,10 +7,10 @@ $watermarkParams = [
 ];
 
 return [
-    'FedEx' => [
-        'name' => 'FedEx',
+    'FedEx_GRD' => [
+        'name' => 'FedEx GROUND',
         'chinese_name' => 'FedEx 地面服务',
-        'english_name' => 'FedEx',
+        'english_name' => 'FedEx GROUND',
         'api' => 'fedex', // 默认使用官方接口
         'api_params' => [
             'Service' => [

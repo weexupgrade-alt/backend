@@ -3,12 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\Notify\Feishu;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
+use Zipto\AliyunLogSdk\Client;
 
 class Helper
 {
@@ -201,19 +202,6 @@ class Helper
     }
 
 
-    public static function qiniuToken()
-    {
-        $auth = new Auth(config('filesystems.disks.qiniu.access_key'), config('filesystems.disks.qiniu.secret_key'));
-
-        $policy = [
-            'returnBody' => '{"key": $(key), "hash": $(key), "link": "' . config('filesystems.disks.qiniu.domains.default') . '/${key}"}',
-        ];
-
-        $expire = 3600 * 24 * 1;
-
-        return $auth->uploadToken(config('filesystems.disks.qiniu.bucket'), null, $expire, $policy);
-    }
-
     public static function getIp()
     {
         foreach (['HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED', 'HTTP_X_CLUSTER_CLIENT_IP', 'HTTP_FORWARDED_FOR', 'HTTP_FORWARDED', 'REMOTE_ADDR'] as $key) {
@@ -288,15 +276,31 @@ class Helper
     }
 
 
-    public static function writeLog($fileName, $message, $level = 200)
+    public static function writeLog($fileName, $message, $topic = '', $level = 'info')
     {
+        if (!in_array($level, ['info', 'error', 'warning','debug'])){ //参数校验
+            $level = 'info';
+        }
+
         if (!is_string($message)) {
             $message = json_encode($message,JSON_UNESCAPED_UNICODE);
         }
 
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
-        $log->addRecord($level, $message);
+        $log->addRecord(200, $message);
+
+        // 把日志推送到阿里云一份
+        $config = config('aliyun_log');
+        if (App::environment("local") || App::environment("testing") || !$config['push']){ //local 和 testing 不推送、明确配置了不推送也不推送
+            return ;
+        }
+        $ali_sls_client = new Client($config['access_key_id'], $config['access_key_secret'], $config['endpoint'], $config['project'], $fileName);
+        try {
+            $ali_sls_client->log($message,$topic,$level);
+        } catch (Exception $e) {
+            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage());
+        }
     }
 
     public static function logTest($msg, array $context = [])
@@ -348,21 +352,6 @@ class Helper
         curl_close($ch);
 
         return $response;
-    }
-
-    public static function array2Xml($data, &$xml_data)
-    {
-        foreach ($data as $key => $value) {
-            if (is_numeric($key)) {
-                $key = 'item' . $key; //dealing with <0/>..<n/> issues
-            }
-            if (is_array($value)) {
-                $subnode = $xml_data->addChild($key);
-                array_to_xml($value, $subnode);
-            } else {
-                $xml_data->addChild("$key", htmlspecialchars("$value"));
-            }
-        }
     }
 
     public static function readCsv($fileName)
@@ -553,10 +542,10 @@ class Helper
     }
 
     /**
-     * 
+     *
      * 判断长宽高是否合法
      * @return bool
-     * 
+     *
      */
     public static function isDimensionsCorrect($length,$width,$height){
         return $length >= $width && $width >= $height;
@@ -564,7 +553,7 @@ class Helper
 
     public static function dimensionsCorrect($length,$width,$height){
         $dimensions = [$length,$width,$height];
-        rsort($dimensions); 
+        rsort($dimensions);
         [$length,$width,$height] = $dimensions;
         return [$length,$width,$height];
     }

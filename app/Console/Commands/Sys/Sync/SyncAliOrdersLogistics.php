@@ -132,7 +132,7 @@ class SyncAliOrdersLogistics extends Command
     {
         // 获取物流信息
         $channel = 'ups';
-        if ($order->shipping_channel_key == 'FedEx') {
+        if ($order->shipping_channel_key == 'FedEx_GRD') {
             $channel = 'fedex';
         }
 
@@ -162,12 +162,12 @@ class SyncAliOrdersLogistics extends Command
     {
         $aliStatus = '';
         switch ($channel) {
-            case "FedEx":
+            case "FedEx_GRD":
                 if (isset($this->FedexShippingStatus[$status])) {
                     $aliStatus = $this->FedexShippingStatus[$status];
                 }
                 break;
-            case "UPS_Grd":
+            case "UPS_GRD":
                 if (isset($this->UPSShippingStatus[$status])) {
                     $aliStatus = $this->UPSShippingStatus[$status];
                 }
