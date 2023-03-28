@@ -234,7 +234,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         $total  = bcadd($this->getUser()->getCreditAttribute(), $this->getUser()->getBalanceAttribute(), 2);
         if ($this->getPrice() > floatval($total)) {
             throw new LogicException("用户当前余额不足");
-        };
+        }
     }
     public function canRunDeliverEvent()
     {

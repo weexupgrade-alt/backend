@@ -373,10 +373,10 @@ class TruckOutboundOrder extends Model implements Auditable
         if ($this->inboundOrder->currentState() == TruckInboundOrder::STATE_SUBMITTED) {
             $this->inboundOrder->runEvent('process');
         }
-        if ($this->outbound_dest == self::DEST_AMAZON) {
-            if (empty($this->plan_fba_time) || empty($this->actual_fba_time)) {
-                throw new LogicException("请填写FBA时间");
-            }
+        if ($this->outbound_dest == self::DEST_AMAZON &&
+            (empty($this->plan_fba_time) || empty($this->actual_fba_time))
+        ) {
+            throw new LogicException("请填写FBA时间");
         }
         if ($this->outbound_type == self::TYPE_TRUCK) {
             $this->pickup_time = Carbon::now();
