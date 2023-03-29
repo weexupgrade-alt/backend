@@ -271,16 +271,16 @@ class TruckQueryControllerTest extends FeatureTestCase
      * 询价单提交成功 - 自动回复
      * @group TruckService
      */
-    public function testSubmitQuerySuccess()
+    public function testSubmitQueryAndAutoRespondSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create(
             [
                 'dock' => 'Los Angeles/Long Beach',
-                'zipcode' => $this->faker->randomElement(array_keys(config('truck_drayage_auto_respond')))
+                'zipcode' => $this->faker->randomElement(array_keys(config('truck_drayage_auto_respond'))),
+                'containerStandard' => $this->faker->randomElement(['20GP','40GP','40HQ','45HQ'])
             ]
         );
-        $user = User::find($query->userId);
-        $this->signIn($user)->patchJson(
+        $this->signIn($query->user)->patchJson(
             route("truck.queries.update", ['query' => $query->id]),
             [ 'event' => 'query']
         )->assertStatus(200);
@@ -403,5 +403,48 @@ class TruckQueryControllerTest extends FeatureTestCase
         )->assertStatus(200);
         // 成功导入5条数据
         $this->assertEquals(5, TruckQueryOrder::count());
+    }
+    /**
+     * 批量删除询价单成功
+     * @group TruckService
+     */
+    public function testBatchDeleteQuerySuccess()
+    {
+        $user = User::find(80000);
+        factory(TruckQueryOrder::class, 10)->create([
+            'userId' => $user->id,
+        ]);
+        $queryIds = TruckQueryOrder::where('userId', $user->id)->pluck('id')->toArray();
+        $this->signIn($user)->postJson(
+            route("truck.query-batch-delete"),
+            ['ids' => $queryIds]
+        )->assertStatus(200);
+        // 成功删除全部数据
+        $this->assertEquals(0, TruckQueryOrder::count());
+    }
+    /**
+     * 批量删除询价单 - 非草稿状态不删除
+     * @group TruckService
+     */
+    public function testBatchDeleteQueryNonDraftSuccess()
+    {
+        $nonDraft = [
+            TruckQueryOrder::STATE_ANSWERED,
+            TruckQueryOrder::STATE_AUTO_RESPONSED,
+            TruckQueryOrder::STATE_QUERING,
+            TruckQueryOrder::STATE_USED,
+            TruckQueryOrder::STATE_OUTDATED,
+        ];
+        foreach ($nonDraft as $status) {
+            $query = factory(TruckQueryOrder::class)->create();
+            $query->status = $status;
+            $query->save();
+            $this->signIn($query->user)->postJson(
+                route("truck.query-batch-delete"),
+                ['ids' => [$query->id]]
+            )->assertStatus(200);
+            // 未删除非草稿状态
+            $this->assertNotEmpty(TruckQueryOrder::find($query->id));
+        }
     }
 }

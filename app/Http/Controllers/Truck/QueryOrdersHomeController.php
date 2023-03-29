@@ -94,4 +94,22 @@ class QueryOrdersHomeController extends Controller
         $order->delete();
         return $this->response();
     }
+
+    public function batchDelete(Request $request)
+    {
+        $ids = array_get($request->validate(['ids.*' =>'numeric']), 'ids');
+        $count = 0;
+        if ($ids) {
+            TruckQueryOrder::whereIn('id', $ids)->chunkById(100, function ($orders) use (&$count) {
+                foreach ($orders as $queryOrder) {
+                    if ($queryOrder->currentState() != TruckQueryOrder::STATE_DRAFT) {
+                        continue;
+                    }
+                    $queryOrder->delete();
+                    $count++;
+                }
+            });
+        }
+        return $this->response([], "成功作废{$count}条记录");
+    }
 }

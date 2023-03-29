@@ -103,7 +103,7 @@ class TruckQueryOrder extends Model implements Auditable
                 },
                 'after' => function () {
                     $piers = config('truck_dock_pier');
-                    if (isset($piers[$this->dock]) && $piers[$this->dock]) {
+                    if ($this->containerStandard != 'Other' && isset($piers[$this->dock]) && $piers[$this->dock]) {
                         $autoRespond = config('truck_drayage_auto_respond');
                         if (isset($autoRespond[$this->zipcode])) {
                             $this->drayage = $autoRespond[$this->zipcode];

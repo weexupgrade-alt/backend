@@ -5,8 +5,8 @@
 
 return [
     [
-        'name' => 'TRUCK/MANIPULATE',
-        'chinese_name' => '仓库操作费',
+        'name' => 'UNLOADING',
+        'chinese_name' => '卸柜费',
         'price' => 0,
         'amount' => 1,
         'unit' => '次',
@@ -37,15 +37,6 @@ return [
         'price' => 0.7,
         'amount' => 0,
         'unit' => '卡板',
-        'final_price'=> 0,
-        'note'=> '',
-    ],
-    [
-        'name' => 'TAKE_PHOTO',
-        'chinese_name' => '拍照费',
-        'price' => 0,
-        'amount' => 0,
-        'unit' => '次',
         'final_price'=> 0,
         'note'=> '',
     ],

@@ -163,7 +163,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             'loaded_at' => null,
         ]);
         $query = TruckQueryOrder::find($delivery->queryId);
-        $query->drayage = $this->faker->randomFloat(2, 1, 2000);
+        $query->drayage = $this->faker->randomFloat(2, 1, 1999);
         $query->save();
         $delivery->state = TruckDeliveryOrder::STATE_APPOINTED;
         $delivery->save();

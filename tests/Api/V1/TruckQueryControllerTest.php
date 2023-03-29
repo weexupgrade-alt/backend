@@ -101,7 +101,8 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query = factory(TruckQueryOrder::class)->create(
             [
                 'dock' => 'Los Angeles/Long Beach',
-                'zipcode' => $this->faker->randomElement(array_keys(config('truck_drayage_auto_respond')))
+                'zipcode' => $this->faker->randomElement(array_keys(config('truck_drayage_auto_respond'))),
+                'containerStandard' => $this->faker->randomElement(['20GP','40GP','40HQ','45HQ'])
             ]
         );
         $user = User::find($query->userId);

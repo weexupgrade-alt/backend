@@ -18,7 +18,7 @@ class TruckServiceManager extends ChargeManager
     public const NAME_TRUCK_HAZMATSURCHARGE = 'TRUCK/HAZMATSURCHARGE';
     public const NAME_TRUCK_STORAGE = 'STORAGE';
     public const NAME_TRUCK_SHIPPING = 'SHIPPING';
-    public const NAME_TRUCK_MANIPULATE = 'TRUCK/MANIPULATE';
+    public const NAME_TRUCK_MANIPULATE = 'UNLOADING'; // 仓库操作费
 
     public function executeChargeAtOnce()
     {
