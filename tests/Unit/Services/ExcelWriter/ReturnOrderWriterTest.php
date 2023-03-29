@@ -3,6 +3,8 @@
 namespace Tests\Unit\Services\ExcelWriter;
 
 use App\AdminUser;
+use App\Commodity;
+use App\OrderItem;
 use App\ReturnOrder;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\User;
@@ -23,6 +25,7 @@ class ReturnOrderWriterTest extends TestCase
      */
     public function it_host_can_write_excel_for_return_order(): void
     {
+        // mock user_panel 的pushUser方法
         $this->mock('user_panel', function ($mock) {
             $mock->shouldReceive('pushUser')->andReturn([
                 'id' => 80000,
@@ -39,11 +42,25 @@ class ReturnOrderWriterTest extends TestCase
          */
         $token = auth('admin')->login($adminUser);
 
-        // 出入测试数据
+        // 创建测试数据
         /** @var ReturnOrder $returnOrder */
         $returnOrder = factory(ReturnOrder::class)->create([
             'orderId' => '123456789',
             'created_at' => Carbon::now()->subDays(),
+        ]);
+        // 创建退件订单对应的商品信息
+        $commodity = factory(Commodity::class)->create([
+            'SKU' => '7654321123',
+            'barCode' => '123312123',
+            'declareChineseName' => '测试商品',
+            'user_id' => $returnOrder['user_id'],
+        ]);
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder['id'],
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
         ]);
 
         // 默认导出
@@ -54,14 +71,26 @@ class ReturnOrderWriterTest extends TestCase
 
         // 判断导出的文件内容是否符合预期
         $response->assertSee('订单号,追踪号,参考号,客户ID,状态,物流渠道,产品编码,SKU,创建时间');
-        $response->assertSee(implode(',', [
+
+        $seeData = [
             $returnOrder['orderId'],
             $returnOrder['tracking_no'] ?: '',
             $returnOrder['ref_no'] ? : '',
             $returnOrder['user_id'],
             $returnOrder->humanState(),
             $returnOrder['shipping_channel_key'],
-        ]));
+        ];
+
+        $code = [];
+        $sku = [];
+        foreach ($returnOrder->items as $product) {
+            $code[] = $product->commodity->barCode . '*' . $product->count;
+            $sku[] = $product->commodity->SKU . '*' . $product->count;
+        }
+        $seeData[] = implode(';', $code);
+        $seeData[] = implode(';', $sku);
+        $seeString = implode(',', $seeData);
+        $response->assertSee($seeString);
 
         // 附带条件导出
         $response = $this->get('/admin/return-orders?exportExcel=true&token=' . $token . '&queryUserId='.$returnOrder['user_id']);

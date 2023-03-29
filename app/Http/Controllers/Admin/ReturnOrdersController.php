@@ -47,7 +47,8 @@ class ReturnOrdersController extends BaseController
         $queryState = $request->input('queryState');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
-        $ids = $request->input('ids', null);// 精准查询移除时间限制
+        $ids = $request->input('ids', null);
+        // 精准查询移除时间限制
         $removeTime = false;
 
         $orders_query = ReturnOrder::query()->withTrashed()
