@@ -21,7 +21,8 @@ use Illuminate\Http\Request;
 
 class UserPanelController extends BaseController
 {
-    private UserPanelService $userPanel;
+    /** @var UserPanelService $userPanel  */
+    private $userPanel;
 
     public function __construct()
     {
@@ -998,6 +999,6 @@ class UserPanelController extends BaseController
     public function exportStatementsTransfer(ExportStatementsTransferRequest $request)
     {
         $retData = $this->userPanel->postExportStatementsForTransfer($request->validated());
-        return $this->response($retData['data'], $retData['message'], $retData['code']);
+        return $this->response($retData);
     }
 }

@@ -272,7 +272,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 用户面板-账期相关
     Route::get('user-panel/users/{id}', 'UserPanelController@getUsersTransfer')->name('admin.user-panel.get-users-transfer');
-    Route::post('user-panel/users/{id}/save', 'UserPanelController@saveUsersTransfer')->name('admin.user-panel.get-users-transfer');
+    Route::post('user-panel/users/{id}/save', 'UserPanelController@saveUsersTransfer')->name('admin.user-panel.save-users-transfer');
 
     // 用户面板-账单相关
     Route::post('user-panel/invoices/{bill_uuid}/export', 'UserPanelController@exportInvoicesTransfer')->name('admin.user-panel.export-invoices-transfer');

@@ -1,0 +1,527 @@
+<?php
+
+namespace Tests\Unit\Controllers\Admin;
+
+use App\Helper;
+use App\Services\UserPanel\UserPanelService;
+use Database\Seeders\AdminUserSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
+use Tests\Traits\SignIn;
+
+class UserPanelControllerTest extends TestCase
+{
+    // 回滚测试数据
+    use DatabaseTransactions,
+    // 方便生成fake数据
+    WithFaker,
+    // 方便登录
+    SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(AdminUserSeeder::class);
+
+        // mock 用户面板各种服务
+        $returnData = [
+            'code' => '200',
+            'data' => [],
+            'message' => '请求成功',
+        ];
+
+        $this->mock('user_panel', function ($mock) use ($returnData) {
+            $mock->shouldReceive('getOneDiscountForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postDiscountSaveForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postDiscountConfirmForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getVendorsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postVendorsSaveForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getProductsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postProductsSaveForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postConfirmDiscountTestsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('saveUsersForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getInvoicesToBillsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getStatementsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postExportStatementsForTransfer')->withAnyArgs()->andReturn($returnData);
+        });
+    }
+
+    /**
+     * 测试拿取用户折扣
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_discounts_transfer_ok(): void
+    {
+        $data = [
+            'name' => 'handle',
+            'warehouse_id' => 0,
+            'mode' => 'default',
+            'product_type' => 'bulk_commodity',
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/discounts/u/80000?' . http_build_query($data));
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 测试拿取用户折扣参数验证不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_discounts_transfer_not_ok(): void
+    {
+        $data = [
+            'name' => 'zxc',
+            'warehouse_id' => -1,
+            'mode' => 'zxc',
+            'product_type' => 'zxc',
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/discounts/u/80000?' . http_build_query($data));
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 确认审核用户折扣-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_save_discount_transfer_ok() :void
+    {
+        $data = [
+            'config_draft' => [
+                'mode' => 'all',
+                'name' => 'all',
+                'product_type' => 'all',
+                'warehouse_id' => 0,
+            ],
+            'mode' => 'default',
+            'name' => 'packing',
+            'product_type' => 'virtual_commodity',
+            'warehouse_id' => 0,
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-discounts-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 确认审核用户折扣-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_save_discount_transfer_not_ok() :void
+    {
+        $data = [
+            'config_draft' => [
+                'mode' => 'zxc',
+                'name' => 'zxc',
+                'product_type' => 'zxc',
+                'warehouse_id' => -1,
+            ],
+            'mode' => 'zxc',
+            'name' => 'zxc',
+            'product_type' => 'zxc',
+            'warehouse_id' => -1,
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-discounts-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 确认审核用户折扣-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_confirm_discounts_transfer_ok() :void
+    {
+        $data = [
+            'discount_id' => $this->faker->randomNumber(2),
+            'remark' => $this->faker->text(10),
+            'verify_status' => 'confirm',
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discounts-transfer'), $data);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 确认审核用户折扣-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_confirm_discounts_transfer_not_ok() :void
+    {
+        $data = [
+            'discount_id' => $this->faker->randomNumber(2),
+            'remark' => $this->faker->text(10),
+            'verify_status' => 'zxc',
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discounts-transfer'), $data);
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 测试获取用户渠道配置数据
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_vendors_transfer_ok() :void
+    {
+        $data = [
+            'name' => 'zxc',
+            'warehouse_id' => 80000,
+            'mode' => 'bulk_commodity',
+            'key' => 'zxc',
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/vendors/u/80000?' . http_build_query($data));
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 测试获取用户渠道配置数据参数验证不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_vendors_transfer_not_ok() :void
+    {
+        $data = [
+            'name' => 'zxc',
+            'warehouse_id' => -1,
+            'mode' => 'zxc',
+            'key' => 'zxc',
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/vendors/u/80000?' . http_build_query($data));
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 保存审核用户渠道配置-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_save_vendors_transfer() :void
+    {
+        $data = [
+            'name' => 'test',
+            'config' => [
+                'test' => 'test',
+            ],
+            'warehouse_id' => 0,
+            'mode' => 'shipping',
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 保存审核用户渠道配置-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_save_vendors_transfer_not_ok() :void
+    {
+        $data = [
+            'name' => 'test',
+            'config' => [
+                'test' => 'test',
+            ],
+            'warehouse_id' => -1,
+            'mode' => 'zxc',
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 获取用户产品配置数据-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_products_transfer_ok() :void
+    {
+        $data = [
+            'name' => 'zxc',
+            'warehouse_id' => 80000,
+            'mode' => 'bulk_commodity',
+            'key' => 'zxc',
+        ];
+
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/products/u/80000?' . http_build_query($data));
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 获取用户产品配置数据-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_products_transfer_not_ok() :void
+    {
+        $data = [
+            'name' => 'zxc',
+            'warehouse_id' => -1,
+            'mode' => 'zxc',
+            'key' => 'zxc',
+        ];
+
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/products/u/80000?' . http_build_query($data));
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 保存审核用户产品配置-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_save_products_transfer_ok() :void
+    {
+        $data = [
+            'config' => [
+                'has_battery' => false,
+                'tranform_to_bulk_commodity' => false
+            ],
+            'mode' => 'bulk_commodity',
+            'name' => 'packing',
+            'warehouse_id' => 1,
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-products-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 保存审核用户产品配置-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_save_products_transfer_not_ok() :void
+    {
+        $data = [
+            'mode' => 'bulk_commodity',
+            'name' => 'packing',
+            'warehouse_id' => 0,
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-products-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 确认考核参数-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_confirm_discount_tests_transfer() :void
+    {
+        $data = [
+            'discount_test_id' => 1,
+            'remark' => '123',
+            'verify_status' => 'confirm',
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discount-tests-transfer'), $data);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 确认考核参数-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_confirm_discount_tests_transfer_not_ok() :void
+    {
+        $data = [
+            'discount_test_id' => -1,
+            'remark' => '123',
+            'verify_status' => 'zxc',
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discount-tests-transfer'), $data);
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 保存用户账期设置-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_save_users_transfer() :void
+    {
+        $data = [
+            'bill_term' => 0,
+            'bill_term_type' => 'cycled',
+            'dead_term' => 0,
+            'credit' => 0,
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-users-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 保存用户账期设置-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_save_users_transfer_not_ok() :void
+    {
+        $data = [
+            'bill_term' => -1,
+            'bill_term_type' => 'zxc',
+            'dead_term' => -1,
+            'credit' => -1,
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-users-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 获取账单列表-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_invoices_to_bills_transfer_ok() :void
+    {
+        $data = [
+            'user_id' => 80000,
+            'has_paid' => true,
+            'period_started_at' => '2019-01-01',
+            'period_ended_at' => '2019-01-01',
+            'billed_started_at' => '2019-01-01',
+            'billed_ended_at' => '2019-01-01',
+            'page' => 1,
+            'per_page' => 10,
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/invoices/to_bills?' . http_build_query($data));
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 获取账单列表-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_invoices_to_bills_transfer_not_ok() :void
+    {
+        $data = [
+            'user_id' => -1,
+            'has_paid' => 'zxc',
+            'period_started_at' => 'zxc',
+            'period_ended_at' => 'zxc',
+            'billed_started_at' => 'zxc',
+            'billed_ended_at' => 'zxc',
+            'page' => -1,
+            'per_page' => -1,
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/invoices/to_bills?' . http_build_query($data));
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 获取用户流水-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_statements_transfer_ok() :void
+    {
+        $data = [
+            'user_id' => 80000,
+            'warehouse_id' => 0,
+            'statement_id' => 'zxc',
+            'order_id' => 'zxc',
+            'created_from' => '2019-01-01',
+            'created_to' => '2019-01-01',
+            'direction' => 'in',
+            'page' => 1,
+            'per_page' => 10,
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/statements?' . http_build_query($data));
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 获取用户流水-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_take_statements_transfer_not_ok() :void
+    {
+        $data = [
+            'user_id' => -1,
+            'warehouse_id' => -1,
+            'statement_id' => -1,
+            'order_id' => -1,
+            'created_from' => 'zxc',
+            'created_to' => 'zxc',
+            'direction' => 'zxc',
+            'page' => -1,
+            'per_page' => -1,
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/statements?' . http_build_query($data));
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 导出用户流水-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_export_statements_transfer_ok() :void
+    {
+        $data = [
+            'user_id' => 80000,
+            'warehouse_id' => 0,
+            'statement_id' => '123',
+            'order_id' => '123',
+            'created_from' => '2020-01-01',
+            'created_to' => '2020-01-01',
+            'direction' => 'in',
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 导出用户流水-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function it_test_export_statements_transfer_not_ok() :void
+    {
+        $data = [
+            'user_id' => -1,
+            'warehouse_id' => -1,
+            'statement_id' => -1,
+            'order_id' => -1,
+            'created_from' => 'zxc',
+            'created_to' => 'zxc',
+            'direction' => 'zxc',
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
+        $response->assertStatus(400);
+    }
+}

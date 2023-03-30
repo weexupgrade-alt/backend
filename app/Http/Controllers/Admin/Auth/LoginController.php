@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Auth;
 
+use App\Helper;
 use Auth;
 use JWTAuth;
 use App\User;
@@ -19,6 +20,7 @@ class LoginController extends Controller
             return response()->json(['errors' => 'Unauthorized'], 401);
         }
 
+        Helper::writeLog('zpc-login-log', $token);
         return $this->respondWithToken($token);
     }
 

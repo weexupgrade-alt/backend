@@ -130,7 +130,8 @@ class UserPanelService
 
             $body = (string)$response->getBody();
             Helper::WriteLog("user-service-api", "Response Authentic-{$name}: " . $body);
-            // 不做数据解析直接返回
+            // 不做数据解析直接返回, 如果是导出的话，直接返回body
+            if($default === 'export') return $body;
             return json_decode($body, true);
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
@@ -249,7 +250,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Discounts", "GET", "/discounts/u/{$userId}", [
             'query' => $queryData,
-        ], "data", 'authentic');
+        ]);
     }
 
     /**
@@ -381,7 +382,7 @@ class UserPanelService
      */
     public function postExportInvoicesForTransfer(mixed $uuid) : mixed
     {
-        return $this->requestAuthentic("Invoices", "POST", "/invoices/'{$uuid}'/export", []);
+        return $this->requestAuthentic("Invoices", "POST", "/invoices/{$uuid}/export", [], 'data', null);
     }
 
     /**
@@ -420,7 +421,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Statements", "POST", "/statements/export", [
            'json' => $postData
-        ]);
+        ], 'data', 'export');
     }
 
     public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
