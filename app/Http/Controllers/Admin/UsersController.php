@@ -89,7 +89,7 @@ class UsersController extends BaseController
 
     public function changeState(Request $request, $id)
     {
-        $user = User::query()->find($id);
+        $user = User::find($id);
         $stateComment = $request->input('state_comment');
         $state = $request->input('state');
 
@@ -119,7 +119,7 @@ class UsersController extends BaseController
 
     public function reviewDiscounts($id)
     {
-        $user = User::query()->find($id);
+        $user = User::find($id);
         $discount = $user->in_review_discounts;
         $weightZone = Helper::readCsv(config_path('shipping/zipto_weight.csv'));
 
@@ -128,7 +128,7 @@ class UsersController extends BaseController
 
     public function submitReviewDiscounts(Request $request, $id)
     {
-        $user = User::query()->find($id);
+        $user = User::find($id);
         $user->reviewDiscount(Auth::guard('admin')->user()->id);
 
         return $this->response();
@@ -136,7 +136,7 @@ class UsersController extends BaseController
 
     public function saveDiscounts($id, Request $request)
     {
-        $user = User::query()->find($id);
+        $user = User::find($id);
         $discounts = $request->input('discounts');
 
         $user->updateDiscount($discounts, Auth::guard('admin')->user()->id);
