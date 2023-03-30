@@ -2,15 +2,13 @@
 
 namespace Tests\Unit\Controllers\Admin;
 
-use App\Helper;
-use App\Services\UserPanel\UserPanelService;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\TestCase;
+use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
-class UserPanelControllerTest extends TestCase
+class UserPanelControllerTest extends FeatureTestCase
 {
     // 回滚测试数据
     use DatabaseTransactions,
