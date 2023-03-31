@@ -34,6 +34,11 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
+    public static function isSiShunUser($erpName)
+    {
+        return Helper::isAPIV2ConvertImageToPDFERP($erpName);
+    }
+
     // 指定客户不验证出库订单参数，跳过tracking_no和label校验
     public static function isAPIV2PassValidateTrackingAndLabelUser()
     {

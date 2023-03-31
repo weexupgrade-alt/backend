@@ -1049,7 +1049,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if (!Helper::isAPIV2PassValidateTrackingAndLabelUser()) { // 指定客户不验重
+            if (!Helper::isSiShunUser($this->erp_name) && !Helper::isAPIV2PassValidateTrackingAndLabelUser()) { // 指定客户不验重
                 if (!isset($boxData['tracking_no'])) {
                     throw new LogicException(__("exceptions.tracking-required-for", [
                         'key' => 'Box' . ($index + 1)
