@@ -1049,13 +1049,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if (!isset($boxData['tracking_no'])) {
-                throw new LogicException(__("exceptions.tracking-required-for", [
-                    'key' => 'Box' . ($index + 1)
-                ]));
-            }
+//            if (!Helper::isAPIV2PassValidateTrackingAndLabelUser()) { // 指定客户不验重
+                if (!isset($boxData['tracking_no'])) {
+                    throw new LogicException(__("exceptions.tracking-required-for", [
+                        'key' => 'Box' . ($index + 1)
+                    ]));
+                }
 
-            // TODO::下边注释的代码在合并相关功能上线的时候注意打开（2022.11.11 v2分支上线注释）
+                // TODO::下边注释的代码在合并相关功能上线的时候注意打开（2022.11.11 v2分支上线注释）
 //                创建时跟踪号重复则弹框提醒
 //                 $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no', $boxData['tracking_no'])->first();
 //                 if ($info) {
@@ -1064,11 +1065,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 //                     ]));
 //                 }
 
-            if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
-                throw new LogicException(__("exceptions.label-required", [
-                    'key' => 'Box' . ($index + 1)
-                ]));
-            }
+                if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
+                    throw new LogicException(__("exceptions.label-required", [
+                        'key' => 'Box' . ($index + 1)
+                    ]));
+                }
+//            }
 
 
             // 发货信息中包含的货物
