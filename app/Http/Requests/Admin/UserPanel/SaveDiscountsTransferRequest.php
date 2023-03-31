@@ -17,15 +17,15 @@ class SaveDiscountsTransferRequest extends FormRequest
             ],
             'mode' => [
                 'string',
-                Rule::in(UserPanelService::GetUserPanelModeList()),
+                Rule::in(UserPanelService::getUserPanelModeList()),
             ],
             'name' => [
                 'string',
-                Rule::in(UserPanelService::GetUserPanelNameList()),
+                Rule::in(UserPanelService::getUserPanelNameList()),
             ],
             'product_type' => [
                 'string',
-                Rule::in(UserPanelService::GetUserPanelProductTypeList()),
+                Rule::in(UserPanelService::getUserPanelProductTypeList()),
             ],
             'warehouse_id' => [
                 'numeric',

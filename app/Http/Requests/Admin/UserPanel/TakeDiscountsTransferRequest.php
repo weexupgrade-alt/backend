@@ -13,7 +13,7 @@ class TakeDiscountsTransferRequest extends FormRequest
         return [
             'name' => [
                 'required',
-                Rule::in(UserPanelService::GetUserPanelNameList()),
+                Rule::in(UserPanelService::getUserPanelNameList()),
             ],
             'warehouse_id' => [
                 'numeric',
@@ -21,11 +21,11 @@ class TakeDiscountsTransferRequest extends FormRequest
             ],
             'mode' => [
                 'string',
-                Rule::in(UserPanelService::GetUserPanelModeList()),
+                Rule::in(UserPanelService::getUserPanelModeList()),
             ],
             'product_type' => [
                 'string',
-                Rule::in(UserPanelService::GetUserPanelProductTypeList()),
+                Rule::in(UserPanelService::getUserPanelProductTypeList()),
             ],
         ];
     }

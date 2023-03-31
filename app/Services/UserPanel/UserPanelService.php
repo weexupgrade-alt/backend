@@ -69,7 +69,7 @@ class UserPanelService
      * 整理返回用户面板中定义的product_type常量，暂时用途主要用于数据验证
      * @return string[]
      */
-    public static function GetUserPanelProductTypeList(): array
+    public static function getUserPanelProductTypeList(): array
     {
         return [
             self::TYPE_COMMODITY,
@@ -82,7 +82,7 @@ class UserPanelService
      * 整理返回用户面板中定义的mode常量，暂时用途主要用于数据验证
      * @return string[]
      */
-    public static function GetUserPanelModeList(): array
+    public static function getUserPanelModeList(): array
     {
         return [
             self::MODE_DEFAULT,
@@ -96,7 +96,7 @@ class UserPanelService
      * 整理返回用户面板中定义的name常量，暂时用途主要用于数据验证
      * @return string[]
      */
-    public static function GetUserPanelNameList(): array
+    public static function getUserPanelNameList(): array
     {
         return [
             self::NAME_SHIPPING,
@@ -131,7 +131,9 @@ class UserPanelService
             $body = (string)$response->getBody();
             Helper::WriteLog("user-service-api", "Response Authentic-{$name}: " . $body);
             // 不做数据解析直接返回, 如果是导出的话，直接返回body
-            if ($default === 'export') return $body;
+            if ($default === 'export') {
+                return $body;
+            }
             return json_decode($body, true);
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
@@ -208,8 +210,12 @@ class UserPanelService
     {
         $json = [];
 
-        if ($userIds) $json["user_id"] = $userIds;
-        if ($status) $json["status"] = $status;
+        if ($userIds) {
+            $json["user_id"] = $userIds;
+        }
+        if ($status) {
+            $json["status"] = $status;
+        }
 
         return $this->request("Users", "POST", "/users/list", [
             "json" => $json,
@@ -448,7 +454,9 @@ class UserPanelService
             // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
             // cargo: {"T25": {"0_30": 0.8}}
             if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
-                if (!$path) return null;
+                if (!$path) {
+                    return null;
+                }
                 return Arr::get($discount, $path, null);
             }
         }
