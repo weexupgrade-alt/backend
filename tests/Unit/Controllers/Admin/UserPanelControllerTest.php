@@ -2,7 +2,14 @@
 
 namespace Tests\Unit\Controllers\Admin;
 
+use App\Services\UserPanel\UserPanelService;
 use Database\Seeders\AdminUserSeeder;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -22,13 +29,12 @@ class UserPanelControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(AdminUserSeeder::class);
 
-        // mock 用户面板各种服务
         $returnData = [
-            'code' => '200',
-            'data' => [],
+            'code' => 200,
             'message' => '请求成功',
+            'data' => [],
         ];
-
+        // mock 用户面板各种服务
         $this->mock('user_panel', function ($mock) use ($returnData) {
             $mock->shouldReceive('getOneDiscountForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postDiscountSaveForTransfer')->withAnyArgs()->andReturn($returnData);
@@ -43,6 +49,40 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('getStatementsForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postExportStatementsForTransfer')->withAnyArgs()->andReturn($returnData);
         });
+    }
+
+    /**
+     * 测试用户面板请求是否通过验证
+     * @group user-panel2
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function it_test_user_panel_request_authentic() :void
+    {
+        // 生成一个闭包，用于生成一个mock的http响应
+        $funcGetHttpMock = function ($response) {
+
+            $mock = new MockHandler([$response]);
+            $handlerStack = HandlerStack::create($mock);
+            $userService = new UserPanelService();
+            $this->setPrivateValue($userService, 'client', new Client(['handler' => $handlerStack]));
+            return $userService;
+        };
+
+        $userService = $funcGetHttpMock(new Response(200, [], json_encode([
+            'code' => 200,
+            'message' => '请求成功',
+            'data' => [],
+        ])));
+        $result = $userService->requestAuthentic('name', 'get', 'test', []);
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('code', $result);
+
+        $userService = $funcGetHttpMock(new Response(200, [], 'some file binary data'));
+        $result = $userService->requestAuthentic('name', 'get', 'test', [], 'data', 'export');
+
+        $this->assertIsNotArray($result);
     }
 
     /**
@@ -171,13 +211,7 @@ class UserPanelControllerTest extends FeatureTestCase
      */
     public function it_test_take_vendors_transfer_ok() :void
     {
-        $data = [
-            'name' => 'zxc',
-            'warehouse_id' => 80000,
-            'mode' => 'bulk_commodity',
-            'key' => 'zxc',
-        ];
-        $response = $this->adminSignIn()->getJson('/admin/user-panel/vendors/u/80000?' . http_build_query($data));
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/vendors/u/80000');
         $response->assertStatus(200);
     }
 
