@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 class UserPanelController extends BaseController
 {
-    /** @var UserPanelService $userPanel  */
+    /** @var UserPanelService $userPanel */
     private $userPanel;
 
     public function __construct()
@@ -638,7 +638,6 @@ class UserPanelController extends BaseController
      */
     /**
      * 获取用户账期设置-转发前端请求
-     * @param Request $request
      * @param int $id
      * @return JsonResponse
      * @throws GuzzleException
