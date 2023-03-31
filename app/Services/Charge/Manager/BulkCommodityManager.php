@@ -47,7 +47,7 @@ class BulkCommodityManager extends ChargeManager
     public function getChangeBarcodeCharge()
     {
         $charge = 0.3 * $this->chargeable->transferCount;
-        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge);
     }
 
     public function getDiscardCharge()
@@ -98,6 +98,6 @@ class BulkCommodityManager extends ChargeManager
 
         $charge = ($sizePrice + $weightPrice) * $this->chargeable->transferCount;
 
-        return new ChargeItem(static::CHARGE_NAME_DISCARD, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_DISCARD'), $charge);
     }
 }

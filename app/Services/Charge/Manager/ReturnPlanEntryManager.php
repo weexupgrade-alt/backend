@@ -46,7 +46,7 @@ class ReturnPlanEntryManager extends ChargeManager
             $charge += $pricePerItem * $item->count;
         }
 
-        return new ChargeItem(static::CHARGE_NAME_INBOUND_FIRST, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_INBOUND_FIRST'), $charge);
     }
 
     public function getCheckCharge()
@@ -60,7 +60,7 @@ class ReturnPlanEntryManager extends ChargeManager
             $charge += $pricePerItem * $item->count;
         }
 
-        return new ChargeItem(static::CHARGE_NAME_CHECK, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_CHECK'), $charge);
     }
 
     public function getCategoryCharge()
@@ -88,6 +88,6 @@ class ReturnPlanEntryManager extends ChargeManager
             }
         }
 
-        return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_CATEGORY'), $charge);
     }
 }

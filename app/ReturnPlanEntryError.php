@@ -145,7 +145,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 $this->save();
 
                 // 计费以及扣费
-                $this->doCharge([ChargeManager::CHARGE_NAME_CHANGE_BARCODE]);
+                $this->doCharge([ChargeManager::getChargeName('CHARGE_NAME_CHANGE_BARCODE')]);
             } catch (LogicException | UserStatementException | ChargeException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -167,7 +167,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 $this->save();
 
                 // 计费以及扣费
-                $this->doCharge([ChargeManager::CHARGE_NAME_DISCARD]);
+                $this->doCharge([ChargeManager::getChargeName('CHARGE_NAME_DISCARD')]);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -184,7 +184,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 $this->save();
 
                 // 计费以及扣费
-                $this->doCharge([ChargeManager::CHARGE_NAME_TAKE_PHOTO]);
+                $this->doCharge([ChargeManager::getChargeName('CHARGE_NAME_TAKE_PHOTO')]);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }

@@ -49,7 +49,7 @@ class DirectOrderManager extends ChargeManager
 
         $this->meta['charged_meta'] = ['direct_order'];
 
-        return new ChargeItem(static::CHARGE_NAME_SHIPPING, $shippingCharge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_SHIPPING'), $shippingCharge, [
             'discount' => [
                 'value' => $this->chargeable->getDirectOrderShippingChargeDiscount(),
                 'operator' => '*'
@@ -59,7 +59,7 @@ class DirectOrderManager extends ChargeManager
 
     public function getSigconCharge()
     {
-        $chargeName = static::CHARGE_NAME_SIGCON;
+        $chargeName = static::getChargeName('CHARGE_NAME_SIGCON');
 
         $sigconPrice = $this->chargeable->getShippingChannel()->getSigconPrice();
 
@@ -77,7 +77,7 @@ class DirectOrderManager extends ChargeManager
         $discount = $this->chargeable->getDirectOrderProcessingChargeDiscount();
         $fee = 0.4;
 
-        return new ChargeItem(static::CHARGE_NAME_HANDLE, $fee, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $fee, [
             'discount' => [
                 'value' => $discount,
                 'operator' => "*"
@@ -96,7 +96,7 @@ class DirectOrderManager extends ChargeManager
             $discount = '';
         }
 
-        return new ChargeItem(static::CHARGE_NAME_PACKING, $this->chargeable->packing_charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_PACKING'), $this->chargeable->packing_charge, [
             'discount' => [
                 'value' => $discount,
                 'operator' => $operator
@@ -114,7 +114,7 @@ class DirectOrderManager extends ChargeManager
 
         $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
 
-        return new ChargeItem(static::CHARGE_NAME_SERVICE, $shippingChargeBaseOnChannel, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_SERVICE'), $shippingChargeBaseOnChannel, [
             'rate' => [
                 'value' => $this->chargeable->getServiceChargeRate(),
                 'operator' => '*'
@@ -132,7 +132,7 @@ class DirectOrderManager extends ChargeManager
 
         $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
 
-        return new ChargeItem(static::CHARGE_NAME_FUEL, $shippingChargeBaseOnChannel, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_FUEL'), $shippingChargeBaseOnChannel, [
             'rate' => [
                 'value' => $fuelRate,
                 'operator' => '*'
@@ -152,7 +152,7 @@ class DirectOrderManager extends ChargeManager
         $customPostalCode = $address->postal_code;
         $channel = $this->chargeable->getShippingChannel();
         $charge = $channel->getRemoteExtraPrice($customPostalCode);
-        return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'), $charge);
     }
 
     /**
@@ -162,7 +162,7 @@ class DirectOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_LONG, $data['over_long_price']);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LONG'), $data['over_long_price']);
     }
 
     /**
@@ -172,7 +172,7 @@ class DirectOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $data['over_weight_price']);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_WEIGHT'), $data['over_weight_price']);
     }
 
     /**
@@ -182,7 +182,7 @@ class DirectOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $data['over_large_price']);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
     }
 
     /**
@@ -197,9 +197,9 @@ class DirectOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0){
-            return new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, static::$busySeasonPrice['long_weight']);
+            return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['long_weight']);
         }else if ($overLargePrice->price() > 0){
-            return new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, static::$busySeasonPrice['large']);
+            return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['large']);
         }else{
             return null;
         }

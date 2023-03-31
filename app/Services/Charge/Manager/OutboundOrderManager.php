@@ -113,7 +113,7 @@ class OutboundOrderManager extends ChargeManager
 
     public function getShippingCharge()
     {
-        $chargeName = static::CHARGE_NAME_SHIPPING;
+        $chargeName = static::getChargeName('CHARGE_NAME_SHIPPING');
         $shippingCharge = null;
         $options = [];
 
@@ -134,7 +134,7 @@ class OutboundOrderManager extends ChargeManager
 
     public function getSigconCharge()
     {
-        $chargeName = static::CHARGE_NAME_SIGCON;
+        $chargeName = static::getChargeName('CHARGE_NAME_SIGCON');
 
         $sigconPrice = $this->chargeable->getShippingChannel()->getSigconPrice();
 
@@ -149,7 +149,7 @@ class OutboundOrderManager extends ChargeManager
 
     public function getHandleCharge()
     {
-        $chargeName = static::CHARGE_NAME_HANDLE;
+        $chargeName = static::getChargeName('CHARGE_NAME_HANDLE');
         $handleCharge = null;
         $options = [];
 
@@ -170,7 +170,7 @@ class OutboundOrderManager extends ChargeManager
 
     public function getPackingCharge()
     {
-        $chargeName = static::CHARGE_NAME_PACKING;
+        $chargeName = static::getChargeName('CHARGE_NAME_PACKING');
         $packingCharge = null;
         $options = [];
 
@@ -203,7 +203,7 @@ class OutboundOrderManager extends ChargeManager
 
     public function getServiceCharge()
     {
-        $chargeName = static::CHARGE_NAME_SERVICE;
+        $chargeName = static::getChargeName('CHARGE_NAME_SERVICE');
         $serviceCharge = null;
         $options = [];
 
@@ -258,7 +258,7 @@ class OutboundOrderManager extends ChargeManager
 
     public function getFuelCharge()
     {
-        $chargeName = static::CHARGE_NAME_FUEL;
+        $chargeName = static::getChargeName('CHARGE_NAME_FUEL');
         $fuelCharge = null;
         $options = [];
 
@@ -314,7 +314,7 @@ class OutboundOrderManager extends ChargeManager
             throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
         }
 
-        return new ChargeItem(static::CHARGE_NAME_RESIDENCE, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_RESIDENCE'), $charge);
     }
 
 
@@ -329,7 +329,7 @@ class OutboundOrderManager extends ChargeManager
         $customPostalCode = $address->postal_code;
         $channel = $this->chargeable->getShippingChannel();
         $charge = $channel->getRemoteExtraPrice($customPostalCode);
-        return new ChargeItem(static::CHARGE_NAME_ADDRESS_REMOTE, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'), $charge);
     }
 
     /**
@@ -339,7 +339,7 @@ class OutboundOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_LONG, $data['over_long_price']);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LONG'), $data['over_long_price']);
     }
 
     /**
@@ -349,7 +349,7 @@ class OutboundOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_WEIGHT, $data['over_weight_price']);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_WEIGHT'), $data['over_weight_price']);
     }
 
     /**
@@ -359,7 +359,7 @@ class OutboundOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable,true);
-        return new ChargeItem(static::CHARGE_NAME_OVER_LARGE, $data['over_large_price']);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
     }
 
 
@@ -375,9 +375,9 @@ class OutboundOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0){
-            return new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, static::$busySeasonPrice['long_weight']);
+            return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['long_weight']);
         }else if ($overLargePrice->price() > 0){
-            return new ChargeItem(static::CHARGE_NAME_BUSY_SEASON, static::$busySeasonPrice['large']);
+            return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['large']);
         }else{
             return null;
         }

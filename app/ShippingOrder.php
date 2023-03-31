@@ -277,9 +277,9 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
         // TODO 费用名称不标准，执行转换，如已存在订单全部统一费用名称，可删除本段代码
         $name1 = $name;
-        if ($name == ChargeManager::CHARGE_NAME_SHIPPING) {
+        if ($name == ChargeManager::getChargeName('CHARGE_NAME_SHIPPING')) {
             $name1 = '基础运费';
-        } elseif ($name == ChargeManager::CHARGE_NAME_PACKING) {
+        } elseif ($name == ChargeManager::getChargeName('CHARGE_NAME_PACKING')) {
             $name1 = '包装费';
         }
 
@@ -413,18 +413,18 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     static function getDimensions($items){
         //初始化最大长宽高
         $maxLength = $maxWidth = $maxHeight = 0;
-       
+
         //初始化长宽高
         $length = $width =  $height = 0;
-        
+
         $totalVolume = 0;  //总体积
-        
+
         foreach ($items as $item) {
 
             $length = $item->commodity ? $item->commodity->length : 0;
             $width = $item->commodity ? $item->commodity->width : 0;
             $height = $item->commodity ? $item->commodity->height : 0;
-            
+
             //校正长宽高
             [$length, $width, $height] = \App\Helper::dimensionsCorrect($length, $width, $height);
             //高度叠加
@@ -436,7 +436,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             //总体积计算
             $totalVolume += ($length * $width * $height);
         }
-        
+
         if (count($items) == 1) {
             //只有一个产品，返回校正后的宽和高
             $maxWidth = $width;
@@ -448,7 +448,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         }
 
         [$maxLength, $maxWidth, $maxHeight] = \App\Helper::dimensionsCorrect($maxLength, $maxWidth, $maxHeight);
-        
+
         return [
             'length' => $maxLength,
             'width' => $maxWidth,

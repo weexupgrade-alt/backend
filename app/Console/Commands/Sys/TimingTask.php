@@ -54,7 +54,7 @@ class TimingTask extends Command
 
         foreach ($entryErrors as $entryError) {
             try {
-                $entryError->doCharge([ChargeManager::CHARGE_NAME_HANDLE_TIMEOUT], ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+                $entryError->doCharge([ChargeManager::getChargeName('CHARGE_NAME_HANDLE_TIMEOUT')], ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             } catch (\Exception $ex) {
                 if (!$ex instanceof LogicException && !$ex instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($ex));
                 \Log::error($ex->getMessage());

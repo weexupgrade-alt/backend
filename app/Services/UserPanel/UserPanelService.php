@@ -2,17 +2,16 @@
 
 namespace App\Services\UserPanel;
 
-use DB;
 use Helper;
 use Carbon\Carbon;
 use App\BulkCommodity;
-use App\ChargeDetail;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 
 class UserPanelService
 {
@@ -345,69 +344,26 @@ class UserPanelService
         return $invoices;
     }
 
-    private function toName($name)
+    public function toName($name)
     {
-        switch ($name) {
-            case "运费":
-                return "SHIPPING";
-            case "运费附加费":
-                return "SHIPPING_ADDITIONAL";
-            case "签收费":
-                return "SIGCON";
-            case "处理费":
-                return "HANDLE";
-            case "包材费":
-                return "PACKING";
-            case "服务费":
-                return "SERVICE";
-            case "燃油费":
-                return "FUEL";
-            case "换标费":
-                return "CHANGE_BARCODE";
-            case "滞纳金":
-                return "LATE_PAYMENT";
-            case "品类费":
-                return "CATEGORY";
-            case "仓储费":
-                return "STORAGE";
-            case "仓储旺季附加费":
-                return "STORAGE_BUSY_SEASON_ADDITIONAL";
-            case "弃置费":
-                return "DISCARD";
-            case "拍照费":
-                return "TAKE_PHOTO";
-            case "自提费":
-                return "PICKUP_SELF";
-            case "清点费":
-                return "CHECK";
-            case "优先入库费":
-                return "INBOUND_FIRST";
-            case "优先出库费":
-                return "OUTBOUND_FIRST";
-            case "延迟处理费":
-                return "HANDLE_TIMEOUT";
-            case "卸柜费":
-                return "UNLOADING";
-            case "当场卸柜费":
-                return "LIVE_UNLOADING";
-            case "卸柜箱数附加费":
-                return "UNLOADING_BOXES";
-            case "卸柜SKU附加费":
-                return "UNLOADING_SKUS";
-            case "住宅地址附加费":
-                return "RESIDENCE";
-            case "超长附加费":
-                return "OVER_LONG";
-            case "超重附加费":
-                return "OVER_WEIGHT";
-            case "超大件附加费":
-                return "OVER_LARGE";
-            case "旺季附加费":
-                return "BUSY_SEASON";
-            case "偏远地址附加费":
-                return "ADDRESS_REMOTE";
-            default:
-                return null;
+        $chargeNames = self::getChargeNames();
+        $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name)
+        {
+            return $name == $value['chinese_name'] ?? null;
+        });
+
+        return $chargeName['name'] ?? null;
+    }
+
+    public function getChargeNames()
+    {
+        $chargeNames = Cache::get('charge_names');
+
+        if (!$chargeNames) {
+            $chargeNames = $this->request("ChargeNames", "get", "/chargeNames", [], 'data', 'throw');
+            Cache::put('charge_names', $chargeNames);
         }
+
+        return $chargeNames;
     }
 }

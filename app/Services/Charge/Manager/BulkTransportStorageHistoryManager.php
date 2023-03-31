@@ -184,7 +184,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
         $this->newMessage[] = "储位:{$this->chargeable->container->container_id}, 在{$this->getWarehouseCode()}, {$warehouseEntryId}数量:" . count($this->boxIds) . ", 仓租:{$charge}";
 
-        return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
                 'operator' => "*"
@@ -206,7 +206,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
 
         $this->newMessage[] =  "旺季附加费:{$charge}";
-        return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
                 'operator' => "*"

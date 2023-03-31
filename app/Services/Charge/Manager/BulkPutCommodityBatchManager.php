@@ -226,7 +226,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         $batchStartPaidAtText = $batchStartPaidAt ? $batchStartPaidAt->format('Y-m-d') : '?';
         $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$batchStartPaidAtText}~{$this->today->toDateString()}, 数量:{$totalCommodityCount}, 仓租:{$totalChargeMoney}";
 
-        return new ChargeItem(static::CHARGE_NAME_STORAGE, $totalChargeMoney, [], [], $logMetaList);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $totalChargeMoney, [], [], $logMetaList);
     }
 
     /**
@@ -328,7 +328,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         $totalChargeMoney = round($totalChargeMoney, 2);
         //$this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量:{$totalCommodityCount}, 旺季附加费:{$totalChargeMoney}";
         $this->newMessage[] = "旺季附加费:{$totalChargeMoney}";
-        return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $totalChargeMoney);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $totalChargeMoney);
     }
 
     /**

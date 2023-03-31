@@ -195,7 +195,7 @@ class BulkStorageBoxItemManager extends ChargeManager
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
         $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$this->startPaidAt->format('Y-m-d')}~{$this->today->toDateString()}, 数量{$this->chargeable->mounted_count}, 仓租{$charge}";
 
-        return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount("{$commodityType}.{$putOnDayRange}"),
                 'operator' => "*"
@@ -224,7 +224,7 @@ class BulkStorageBoxItemManager extends ChargeManager
         $this->newMessage[] = "旺季附加费{$charge}";
         Helper::writeLog("bulk-storage-charge", "大宗：{$this->bulkCommodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 旺季附加费: {$charge}");
 
-        return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
                 'operator' => "*"
