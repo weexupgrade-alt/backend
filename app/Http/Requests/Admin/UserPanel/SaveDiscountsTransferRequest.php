@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 class SaveDiscountsTransferRequest extends FormRequest
 {
-    public function rules() :array
+    public function rules(): array
     {
         return [
             'config_draft' => [

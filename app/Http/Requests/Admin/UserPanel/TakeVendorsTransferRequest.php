@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 class TakeVendorsTransferRequest extends FormRequest
 {
-    public function rules() : array
+    public function rules(): array
     {
         return [
             'name' => [

@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 class SaveUsersTransferRequest extends FormRequest
 {
-    public function rules() : array
+    public function rules(): array
     {
         return [
             'bill_term' => [

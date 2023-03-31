@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 class ConfirmDiscountTestsTransferRequest extends FormRequest
 {
-    public function rules() :array
+    public function rules(): array
     {
         return [
             'verify_status' => [

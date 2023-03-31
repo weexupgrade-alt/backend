@@ -69,7 +69,7 @@ class UserPanelService
      * 整理返回用户面板中定义的product_type常量，暂时用途主要用于数据验证
      * @return string[]
      */
-    public static function GetUserPanelProductTypeList() : array
+    public static function GetUserPanelProductTypeList(): array
     {
         return [
             self::TYPE_COMMODITY,
@@ -82,7 +82,7 @@ class UserPanelService
      * 整理返回用户面板中定义的mode常量，暂时用途主要用于数据验证
      * @return string[]
      */
-    public static function GetUserPanelModeList() : array
+    public static function GetUserPanelModeList(): array
     {
         return [
             self::MODE_DEFAULT,
@@ -96,7 +96,7 @@ class UserPanelService
      * 整理返回用户面板中定义的name常量，暂时用途主要用于数据验证
      * @return string[]
      */
-    public static function GetUserPanelNameList() :array
+    public static function GetUserPanelNameList(): array
     {
         return [
             self::NAME_SHIPPING,
@@ -122,7 +122,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function requestAuthentic(string $name, string $method, string $url, mixed $data, string $key="data", mixed $default = null) : mixed
+    public function requestAuthentic(string $name, string $method, string $url, mixed $data, string $key = "data", mixed $default = null): mixed
     {
         try {
             Helper::WriteLog("user-service-api", "Request Authentic-{$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
@@ -131,7 +131,7 @@ class UserPanelService
             $body = (string)$response->getBody();
             Helper::WriteLog("user-service-api", "Response Authentic-{$name}: " . $body);
             // 不做数据解析直接返回, 如果是导出的话，直接返回body
-            if($default === 'export') return $body;
+            if ($default === 'export') return $body;
             return json_decode($body, true);
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
@@ -140,7 +140,7 @@ class UserPanelService
             Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             // 保持原汁原味的错误返回
             $responseBody = json_decode($responseBody, true);
-            if (empty($responseBody['data'])){
+            if (empty($responseBody['data'])) {
                 $responseBody['data'] = [];
             }
             return $responseBody;
@@ -246,7 +246,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function getOneDiscountForTransfer(int $userId, array $queryData) : mixed
+    public function getOneDiscountForTransfer(int $userId, array $queryData): mixed
     {
         return $this->requestAuthentic("Discounts", "GET", "/discounts/u/{$userId}", [
             'query' => $queryData,
@@ -260,7 +260,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function postDiscountSaveForTransfer(int $userId, array $postData) : mixed
+    public function postDiscountSaveForTransfer(int $userId, array $postData): mixed
     {
         return $this->requestAuthentic("Discounts", "POST", "/discounts/u/{$userId}/save", [
             'json' => $postData,
@@ -273,7 +273,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function postDiscountConfirmForTransfer(array $postData) : mixed
+    public function postDiscountConfirmForTransfer(array $postData): mixed
     {
         return $this->requestAuthentic("Discounts", "POST", "/discounts/confirm", [
             'json' => $postData,
@@ -287,7 +287,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function getVendorsForTransfer(int $userId, array $queryData) : mixed
+    public function getVendorsForTransfer(int $userId, array $queryData): mixed
     {
         return $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
             'query' => $queryData,
@@ -301,7 +301,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function postVendorsSaveForTransfer(int $userId, array $postData) : mixed
+    public function postVendorsSaveForTransfer(int $userId, array $postData): mixed
     {
         return $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
             'json' => $postData,
@@ -315,7 +315,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function getProductsForTransfer(int $userId, array $queryData) : mixed
+    public function getProductsForTransfer(int $userId, array $queryData): mixed
     {
         return $this->requestAuthentic("Products", "GET", "/products/u/{$userId}", [
             'query' => $queryData,
@@ -329,7 +329,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function postProductsSaveForTransfer(int $userId, array $postData) : mixed
+    public function postProductsSaveForTransfer(int $userId, array $postData): mixed
     {
         return $this->requestAuthentic("Products", "POST", "/products/u/{$userId}/save", [
             'json' => $postData,
@@ -342,7 +342,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function postConfirmDiscountTestsForTransfer(array $postData) : mixed
+    public function postConfirmDiscountTestsForTransfer(array $postData): mixed
     {
         return $this->requestAuthentic("DiscountTests", "POST", "/discount_tests/confirm", [
             'json' => $postData,
@@ -355,7 +355,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function getUsersForTransfer(int $userId) : mixed
+    public function getUsersForTransfer(int $userId): mixed
     {
         return $this->requestAuthentic("Users", "GET", "/users/{$userId}", [], 'data', 'authentic');
     }
@@ -367,10 +367,10 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function saveUsersForTransfer(int $userId, array $postData) : mixed
+    public function saveUsersForTransfer(int $userId, array $postData): mixed
     {
         return $this->requestAuthentic("Users", "POST", "/users/{$userId}/save", [
-           'json' => $postData
+            'json' => $postData
         ], 'data', 'authentic');
     }
 
@@ -380,7 +380,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function postExportInvoicesForTransfer(mixed $uuid) : mixed
+    public function postExportInvoicesForTransfer(mixed $uuid): mixed
     {
         return $this->requestAuthentic("Invoices", "POST", "/invoices/{$uuid}/export", [], 'data', null);
     }
@@ -391,7 +391,7 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function getInvoicesToBillsForTransfer(array $queryData) : mixed
+    public function getInvoicesToBillsForTransfer(array $queryData): mixed
     {
         return $this->requestAuthentic("Invoices", "GET", "/invoices/to_bills", [
             'query' => $queryData
@@ -404,10 +404,10 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function getStatementsForTransfer(array $queryData) : mixed
+    public function getStatementsForTransfer(array $queryData): mixed
     {
         return $this->requestAuthentic("Statements", "GET", "/statements", [
-           'query' => $queryData
+            'query' => $queryData
         ]);
     }
 
@@ -417,10 +417,10 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      */
-    public function postExportStatementsForTransfer(array $postData) : mixed
+    public function postExportStatementsForTransfer(array $postData): mixed
     {
         return $this->requestAuthentic("Statements", "POST", "/statements/export", [
-           'json' => $postData
+            'json' => $postData
         ], 'data', 'export');
     }
 

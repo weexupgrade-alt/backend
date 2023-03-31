@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 class TakeStatementsTransferRequest extends FormRequest
 {
-    public function rules()
+    public function rules(): array
     {
         return [
             'user_id' => [

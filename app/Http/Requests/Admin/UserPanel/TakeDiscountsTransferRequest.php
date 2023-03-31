@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Requests\Admin\UserPanel;
 
 use App\Services\UserPanel\UserPanelService;
@@ -7,7 +8,7 @@ use Illuminate\Validation\Rule;
 
 class TakeDiscountsTransferRequest extends FormRequest
 {
-    public function rules() :array
+    public function rules(): array
     {
         return [
             'name' => [

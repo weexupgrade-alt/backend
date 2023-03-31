@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 class ConfirmDiscountsTransferRequest extends FormRequest
 {
-    public function rules() : array
+    public function rules(): array
     {
         return [
             'discount_id' => [

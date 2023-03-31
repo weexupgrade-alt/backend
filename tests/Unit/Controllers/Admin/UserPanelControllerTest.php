@@ -19,10 +19,10 @@ class UserPanelControllerTest extends FeatureTestCase
 {
     // 回滚测试数据
     use DatabaseTransactions,
-    // 方便生成fake数据
-    WithFaker,
-    // 方便登录
-    SignIn;
+        // 方便生成fake数据
+        WithFaker,
+        // 方便登录
+        SignIn;
 
     public function setUp(): void
     {
@@ -58,7 +58,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function it_test_user_panel_request_authentic() :void
+    public function it_test_user_panel_request_authentic(): void
     {
         // 生成一个闭包，用于生成一个mock的http响应
         $funcGetHttpMock = function ($response) {
@@ -127,7 +127,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_save_discount_transfer_ok() :void
+    public function it_test_save_discount_transfer_ok(): void
     {
         $data = [
             'config_draft' => [
@@ -151,7 +151,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_save_discount_transfer_not_ok() :void
+    public function it_test_save_discount_transfer_not_ok(): void
     {
         $data = [
             'config_draft' => [
@@ -175,7 +175,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_confirm_discounts_transfer_ok() :void
+    public function it_test_confirm_discounts_transfer_ok(): void
     {
         $data = [
             'discount_id' => $this->faker->randomNumber(2),
@@ -192,7 +192,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_confirm_discounts_transfer_not_ok() :void
+    public function it_test_confirm_discounts_transfer_not_ok(): void
     {
         $data = [
             'discount_id' => $this->faker->randomNumber(2),
@@ -209,7 +209,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_take_vendors_transfer_ok() :void
+    public function it_test_take_vendors_transfer_ok(): void
     {
         $response = $this->adminSignIn()->getJson('/admin/user-panel/vendors/u/80000');
         $response->assertStatus(200);
@@ -221,7 +221,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_take_vendors_transfer_not_ok() :void
+    public function it_test_take_vendors_transfer_not_ok(): void
     {
         $data = [
             'name' => 'zxc',
@@ -239,7 +239,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_save_vendors_transfer() :void
+    public function it_test_save_vendors_transfer(): void
     {
         $data = [
             'name' => 'test',
@@ -260,7 +260,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_save_vendors_transfer_not_ok() :void
+    public function it_test_save_vendors_transfer_not_ok(): void
     {
         $data = [
             'name' => 'test',
@@ -281,7 +281,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_take_products_transfer_ok() :void
+    public function it_test_take_products_transfer_ok(): void
     {
         $data = [
             'name' => 'zxc',
@@ -300,7 +300,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_take_products_transfer_not_ok() :void
+    public function it_test_take_products_transfer_not_ok(): void
     {
         $data = [
             'name' => 'zxc',
@@ -319,7 +319,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_save_products_transfer_ok() :void
+    public function it_test_save_products_transfer_ok(): void
     {
         $data = [
             'config' => [
@@ -340,7 +340,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_save_products_transfer_not_ok() :void
+    public function it_test_save_products_transfer_not_ok(): void
     {
         $data = [
             'mode' => 'bulk_commodity',
@@ -357,7 +357,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_confirm_discount_tests_transfer() :void
+    public function it_test_confirm_discount_tests_transfer(): void
     {
         $data = [
             'discount_test_id' => 1,
@@ -375,7 +375,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_confirm_discount_tests_transfer_not_ok() :void
+    public function it_test_confirm_discount_tests_transfer_not_ok(): void
     {
         $data = [
             'discount_test_id' => -1,
@@ -393,7 +393,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_save_users_transfer() :void
+    public function it_test_save_users_transfer(): void
     {
         $data = [
             'bill_term' => 0,
@@ -412,7 +412,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_save_users_transfer_not_ok() :void
+    public function it_test_save_users_transfer_not_ok(): void
     {
         $data = [
             'bill_term' => -1,
@@ -431,7 +431,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_take_invoices_to_bills_transfer_ok() :void
+    public function it_test_take_invoices_to_bills_transfer_ok(): void
     {
         $data = [
             'user_id' => 80000,
@@ -453,7 +453,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_take_invoices_to_bills_transfer_not_ok() :void
+    public function it_test_take_invoices_to_bills_transfer_not_ok(): void
     {
         $data = [
             'user_id' => -1,
@@ -475,7 +475,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_take_statements_transfer_ok() :void
+    public function it_test_take_statements_transfer_ok(): void
     {
         $data = [
             'user_id' => 80000,
@@ -498,7 +498,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_take_statements_transfer_not_ok() :void
+    public function it_test_take_statements_transfer_not_ok(): void
     {
         $data = [
             'user_id' => -1,
@@ -521,7 +521,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_export_statements_transfer_ok() :void
+    public function it_test_export_statements_transfer_ok(): void
     {
         $data = [
             'user_id' => 80000,
@@ -542,7 +542,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function it_test_export_statements_transfer_not_ok() :void
+    public function it_test_export_statements_transfer_not_ok(): void
     {
         $data = [
             'user_id' => -1,

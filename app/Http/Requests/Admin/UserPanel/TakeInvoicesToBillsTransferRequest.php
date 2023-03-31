@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class TakeInvoicesToBillsTransferRequest extends FormRequest
 {
-    public function rules() :array
+    public function rules(): array
     {
         return [
             'user_id' => [
