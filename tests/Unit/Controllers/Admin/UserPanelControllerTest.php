@@ -18,11 +18,11 @@ use Tests\Traits\SignIn;
 class UserPanelControllerTest extends FeatureTestCase
 {
     // 回滚测试数据
-    use DatabaseTransactions,
-        // 方便生成fake数据
-        WithFaker,
-        // 方便登录
-        SignIn;
+    use DatabaseTransactions;
+    // 方便生成fake数据
+    use WithFaker;
+    // 方便登录
+    use SignIn;
 
     public function setUp(): void
     {
