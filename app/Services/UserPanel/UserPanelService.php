@@ -360,7 +360,7 @@ class UserPanelService
         $chargeNames = Cache::get('charge_names');
 
         if (!$chargeNames) {
-            $chargeNames = $this->request("ChargeNames", "get", "/chargeNames", [], 'data', 'throw');
+            $chargeNames = $this->request("charge_names", "get", "/charge_names", [], 'data', 'throw');
             Cache::put('charge_names', $chargeNames);
         }
 
