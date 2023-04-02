@@ -5,7 +5,6 @@ namespace Tests\Unit\Controllers\Admin;
 use App\Services\UserPanel\UserPanelService;
 use Database\Seeders\AdminUserSeeder;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -24,6 +23,8 @@ class UserPanelControllerTest extends FeatureTestCase
     // 方便登录
     use SignIn;
 
+    private $mockUserServiceWithResponseClass;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -34,6 +35,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'message' => '请求成功',
             'data' => [],
         ];
+
         // mock 用户面板各种服务
         $this->mock('user_panel', function ($mock) use ($returnData) {
             $mock->shouldReceive('getOneDiscountForTransfer')->withAnyArgs()->andReturn($returnData);
@@ -52,6 +54,37 @@ class UserPanelControllerTest extends FeatureTestCase
     }
 
     /**
+     * @param $response
+     * @return UserPanelService
+     */
+    public function mockUserServiceWithResponse($response = null): UserPanelService
+    {
+        if (is_null($response)) {
+            $response = [new Response()];
+        }
+        $mock = new MockHandler($response);
+        $handlerStack = HandlerStack::create($mock);
+        $userService = new UserPanelService();
+        $this->setPrivateValue($userService, 'client', new Client(['handler' => $handlerStack]));
+        return $userService;
+    }
+
+    /**
+     * 返回一个拼装好的mock UserPanelService对象
+     * @return UserPanelService
+     */
+    public function takeMockObject(): UserPanelService
+    {
+        return $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                'code' => 200,
+                'message' => '请求成功',
+                'data' => [],
+            ]))
+        ]);
+    }
+
+    /**
      * 测试用户面板请求是否通过验证
      * @group user-panel
      * @test
@@ -60,26 +93,15 @@ class UserPanelControllerTest extends FeatureTestCase
      */
     public function testItTestUserPanelRequestAuthentic(): void
     {
-        // 生成一个闭包，用于生成一个mock的http响应
-        $funcGetHttpMock = function ($response) {
+        $userService = $this->takeMockObject();
 
-            $mock = new MockHandler([$response]);
-            $handlerStack = HandlerStack::create($mock);
-            $userService = new UserPanelService();
-            $this->setPrivateValue($userService, 'client', new Client(['handler' => $handlerStack]));
-            return $userService;
-        };
-
-        $userService = $funcGetHttpMock(new Response(200, [], json_encode([
-            'code' => 200,
-            'message' => '请求成功',
-            'data' => [],
-        ])));
         $result = $userService->requestAuthentic('name', 'get', 'test', []);
         $this->assertIsArray($result);
         $this->assertArrayHasKey('code', $result);
 
-        $userService = $funcGetHttpMock(new Response(200, [], 'some file binary data'));
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], 'some file binary data')
+        ]);
         $result = $userService->requestAuthentic('name', 'get', 'test', [], 'data', 'export');
 
         $this->assertIsNotArray($result);
@@ -90,6 +112,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestTakeDiscountsTransferOk(): void
     {
@@ -101,6 +124,10 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->getJson('/admin/user-panel/discounts/u/80000?' . http_build_query($data));
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->getOneDiscountForTransfer(80000, []);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -126,6 +153,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestSaveDiscountTransferOk(): void
     {
@@ -143,6 +171,10 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-discounts-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->postDiscountSaveForTransfer(80000, []);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -174,6 +206,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestConfirmDiscountsTransferOk(): void
     {
@@ -184,6 +217,10 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discounts-transfer'), $data);
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->postDiscountConfirmForTransfer([]);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -208,11 +245,16 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestTakeVendorsTransferOk(): void
     {
         $response = $this->adminSignIn()->getJson('/admin/user-panel/vendors/u/80000');
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->getVendorsForTransfer(80000, []);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -238,6 +280,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestSaveVendorsTransferOk(): void
     {
@@ -252,6 +295,10 @@ class UserPanelControllerTest extends FeatureTestCase
 
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->postVendorsSaveForTransfer(80000, []);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -280,6 +327,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestTakeProductsTransferOk(): void
     {
@@ -292,6 +340,10 @@ class UserPanelControllerTest extends FeatureTestCase
 
         $response = $this->adminSignIn()->getJson('/admin/user-panel/products/u/80000?' . http_build_query($data));
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->getProductsForTransfer(80000, []);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -318,6 +370,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestSaveProductsTransferOk(): void
     {
@@ -332,6 +385,10 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-products-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->postProductsSaveForTransfer(80000, []);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -356,6 +413,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestConfirmDiscountTestsTransferOk(): void
     {
@@ -367,6 +425,10 @@ class UserPanelControllerTest extends FeatureTestCase
 
         $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discount-tests-transfer'), $data);
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->postConfirmDiscountTestsForTransfer([]);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -392,6 +454,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestSaveUsersTransferOk(): void
     {
@@ -404,6 +467,10 @@ class UserPanelControllerTest extends FeatureTestCase
 
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-users-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->saveUsersForTransfer(80000, []);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -430,6 +497,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestTakeInvoicesToBillsTransferOk(): void
     {
@@ -445,6 +513,10 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->getJson('/admin/user-panel/invoices/to_bills?' . http_build_query($data));
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->getInvoicesToBillsForTransfer([]);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -474,6 +546,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestTakeStatementsTransferOk(): void
     {
@@ -490,6 +563,10 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->getJson('/admin/user-panel/statements?' . http_build_query($data));
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->getStatementsForTransfer([]);
+        $this->assertIsArray($response);
     }
 
     /**
@@ -520,6 +597,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @group user-panel
      * @test
      * @return void
+     * @throws GuzzleException
      */
     public function testItTestExportStatementsTransferOk(): void
     {
@@ -534,6 +612,10 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
         $response->assertStatus(200);
+
+        $userService = $this->takeMockObject();
+        $response = $userService->postExportStatementsForTransfer([]);
+        $this->assertArrayHasKey('code', json_decode($response, true));
     }
 
     /**
