@@ -8,9 +8,11 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Psr\Http\Message\RequestInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -18,8 +20,10 @@ class UserPanelControllerTest extends FeatureTestCase
 {
     // 回滚测试数据
     use DatabaseTransactions;
+
     // 方便生成fake数据
     use WithFaker;
+
     // 方便登录
     use SignIn;
 
@@ -50,6 +54,8 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('getInvoicesToBillsForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getStatementsForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postExportStatementsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getUsersForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postExportInvoicesForTransfer')->withAnyArgs()->andReturn($returnData);
         });
     }
 
@@ -57,13 +63,16 @@ class UserPanelControllerTest extends FeatureTestCase
      * @param $response
      * @return UserPanelService
      */
-    public function mockUserServiceWithResponse($response = null): UserPanelService
+    public function mockUserServiceWithResponse($response = null, $requestHandler = null): UserPanelService
     {
         if (is_null($response)) {
             $response = [new Response()];
         }
         $mock = new MockHandler($response);
         $handlerStack = HandlerStack::create($mock);
+        if (!empty($requestHandler)) {
+            $handlerStack->push($requestHandler);
+        }
         $userService = new UserPanelService();
         $this->setPrivateValue($userService, 'client', new Client(['handler' => $handlerStack]));
         return $userService;
@@ -73,7 +82,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * 返回一个拼装好的mock UserPanelService对象
      * @return UserPanelService
      */
-    public function takeMockObject(): UserPanelService
+    public function takeMockObject($requestHandler = null): UserPanelService
     {
         return $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode([
@@ -81,7 +90,7 @@ class UserPanelControllerTest extends FeatureTestCase
                 'message' => '请求成功',
                 'data' => [],
             ]))
-        ]);
+        ], $requestHandler);
     }
 
     /**
@@ -103,7 +112,6 @@ class UserPanelControllerTest extends FeatureTestCase
             new Response(200, [], 'some file binary data')
         ]);
         $result = $userService->requestAuthentic('name', 'get', 'test', [], 'data', 'export');
-
         $this->assertIsNotArray($result);
     }
 
@@ -125,8 +133,16 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->getJson('/admin/user-panel/discounts/u/80000?' . http_build_query($data));
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->getOneDiscountForTransfer(80000, []);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/discounts/u/80000', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getOneDiscountForTransfer(80000, $data);
         $this->assertIsArray($response);
     }
 
@@ -172,8 +188,17 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-discounts-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->postDiscountSaveForTransfer(80000, []);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/discounts/u/80000/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postDiscountSaveForTransfer(80000, $data);
         $this->assertIsArray($response);
     }
 
@@ -218,8 +243,17 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discounts-transfer'), $data);
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->postDiscountConfirmForTransfer([]);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/discounts/confirm', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postDiscountConfirmForTransfer($data);
         $this->assertIsArray($response);
     }
 
@@ -252,7 +286,14 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->getJson('/admin/user-panel/vendors/u/80000');
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/vendors/u/80000', $request->getUri()->getPath());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
         $response = $userService->getVendorsForTransfer(80000, []);
         $this->assertIsArray($response);
     }
@@ -296,8 +337,16 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-vendors-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->postVendorsSaveForTransfer(80000, []);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/vendors/u/80000/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postVendorsSaveForTransfer(80000, $data);
         $this->assertIsArray($response);
     }
 
@@ -341,8 +390,17 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->getJson('/admin/user-panel/products/u/80000?' . http_build_query($data));
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->getProductsForTransfer(80000, []);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/products/u/80000', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
+            return $request;
+        });
+
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getProductsForTransfer(80000, $data);
         $this->assertIsArray($response);
     }
 
@@ -386,8 +444,16 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-products-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->postProductsSaveForTransfer(80000, []);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/products/u/80000/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postProductsSaveForTransfer(80000, $data);
         $this->assertIsArray($response);
     }
 
@@ -426,8 +492,16 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.user-panel.confirm-discount-tests-transfer'), $data);
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->postConfirmDiscountTestsForTransfer([]);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/discount_tests/confirm', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postConfirmDiscountTestsForTransfer($data);
         $this->assertIsArray($response);
     }
 
@@ -468,8 +542,16 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-users-transfer', ['id' => 80000]), $data);
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->saveUsersForTransfer(80000, []);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/users/80000/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->saveUsersForTransfer(80000, $data);
         $this->assertIsArray($response);
     }
 
@@ -514,8 +596,16 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->getJson('/admin/user-panel/invoices/to_bills?' . http_build_query($data));
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->getInvoicesToBillsForTransfer([]);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/invoices/to_bills', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getInvoicesToBillsForTransfer($data);
         $this->assertIsArray($response);
     }
 
@@ -564,8 +654,16 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->getJson('/admin/user-panel/statements?' . http_build_query($data));
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->getStatementsForTransfer([]);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/statements', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getStatementsForTransfer($data);
         $this->assertIsArray($response);
     }
 
@@ -613,8 +711,16 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
         $response->assertStatus(200);
 
-        $userService = $this->takeMockObject();
-        $response = $userService->postExportStatementsForTransfer([]);
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/statements/export', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postExportStatementsForTransfer($data);
         $this->assertArrayHasKey('code', json_decode($response, true));
     }
 
@@ -637,5 +743,53 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
         $response->assertStatus(400);
+    }
+
+    /**
+     * 获取用户信息-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testItGetUserTransfer(): void
+    {
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/users/8000');
+        $response->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/users/8000', $request->getUri()->getPath());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getUsersForTransfer(8000);
+        $this->assertIsArray($response);
+    }
+
+    /**
+     * 获取用户信息-请求参数不通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testItExportInvoicesTransfer(): void
+    {
+        $response = $this->adminSignIn()->post(route('admin.user-panel.export-invoices-transfer', ['bill_uuid' => 80000]), []);
+        $response->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/invoices/80000/export', $request->getUri()->getPath());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postExportInvoicesForTransfer('80000');
+        $this->assertIsArray($response);
     }
 }
