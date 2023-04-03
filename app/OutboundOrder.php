@@ -885,11 +885,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function charge()
     {
-        if (!isset($this->priceTable['sum'])) {
+        $priceTable = $this->priceTable;
+
+        if (!isset($priceTable['sum'])) {
             throw new LogicException('订单无法计算价格');
         }
 
-        if (!isset($this->priceTable['items']) or count($this->priceTable['items']) <= 0) {
+        if (!isset($priceTable['items']) || count($priceTable['items']) <= 0) {
             throw new LogicException('费用信息不能为空');
         }
 

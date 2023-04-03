@@ -16,7 +16,10 @@ $factory->define(OutboundOrder::class, function (Faker $faker) {
         'state' => $faker->randomElement(['draft','waiting_for_sort','sorting','sorted','uncharged','charging', 'finished']),
         'order_type' => 'outbound_order',
         'user_id' => function () {
-            return factory(User::class)->create()->id;
+            return factory(User::class)->create([
+                'confirmed_clause' => true,
+                'email_verify' => true,
+            ])->id;
         },
         'label_fetched' => false,
         'warehouse_id' => function () {
