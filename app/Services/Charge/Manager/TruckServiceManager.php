@@ -11,14 +11,15 @@ class TruckServiceManager extends ChargeManager
     protected $messageHead = '卡车服务扣费';
     protected $invoice = [];
 
-    public const NAME_TRUCK_DRAYAGE = 'TRUCK/DRAYAGE';
-    public const NAME_TRUCK_CHASSIS = 'TRUCK/CHASSIS';
-    public const NAME_TRUCK_TRI_AXLE = 'TRUCK/TRI_AXLE';
-    public const NAME_TRUCK_OVERWEIGHT = 'TRUCK/OVERWEIGHT';
-    public const NAME_TRUCK_HAZMATSURCHARGE = 'TRUCK/HAZMATSURCHARGE';
-    public const NAME_TRUCK_STORAGE = 'STORAGE';
-    public const NAME_TRUCK_SHIPPING = 'SHIPPING';
-    public const NAME_TRUCK_MANIPULATE = 'UNLOADING'; // 仓库操作费
+    public const CHRAGE_NAME_TRUCK_DRAYAGE = 'TRUCK/DRAYAGE';
+    public const CHRAGE_NAME_TRUCK_CHASSIS = 'TRUCK/CHASSIS';
+    public const CHRAGE_NAME_TRUCK_TRI_AXLE = 'TRUCK/TRI_AXLE';
+    public const CHRAGE_NAME_TRUCK_OVERWEIGHT = 'TRUCK/OVERWEIGHT';
+    public const CHRAGE_NAME_TRUCK_HAZMATSURCHARGE = 'TRUCK/HAZMATSURCHARGE';
+    public const CHRAGE_NAME_TRUCK_STORAGE = 'STORAGE';
+    public const CHRAGE_NAME_TRUCK_SHIPPING = 'SHIPPING';
+    public const CHRAGE_NAME_TRUCK_PICK_SELF = 'PICKUP_SELF'; // 自提费
+    public const CHRAGE_NAME_TRUCK_MANIPULATE = 'UNLOADING'; // 仓库操作费
 
     public function executeChargeAtOnce()
     {
@@ -88,28 +89,31 @@ class TruckServiceManager extends ChargeManager
     {
         $itemName = null;
         if ($name == 'drayage') {
-            $itemName = self::NAME_TRUCK_DRAYAGE;
+            $itemName = self::CHRAGE_NAME_TRUCK_DRAYAGE;
         }
         if ($name == 'chassis') {
-            $itemName = self::NAME_TRUCK_CHASSIS;
+            $itemName = self::CHRAGE_NAME_TRUCK_CHASSIS;
         }
         if ($name == 'tri-axle') {
-            $itemName = self::NAME_TRUCK_TRI_AXLE;
+            $itemName = self::CHRAGE_NAME_TRUCK_TRI_AXLE;
         }
         if ($name == 'hazamat') {
-            $itemName = self::NAME_TRUCK_HAZMATSURCHARGE;
+            $itemName = self::CHRAGE_NAME_TRUCK_HAZMATSURCHARGE;
         }
         if ($name == 'overweight') {
-            $itemName = self::NAME_TRUCK_OVERWEIGHT;
+            $itemName = self::CHRAGE_NAME_TRUCK_OVERWEIGHT;
         }
         if ($name == 'shipping') {
-            $itemName = self::NAME_TRUCK_SHIPPING;
+            $itemName = self::CHRAGE_NAME_TRUCK_SHIPPING;
         }
         if ($name == 'storage') {
-            $itemName = self::NAME_TRUCK_STORAGE;
+            $itemName = self::CHRAGE_NAME_TRUCK_STORAGE;
         }
         if ($name == 'manipulate') {
-            $itemName = self::NAME_TRUCK_MANIPULATE;
+            $itemName = self::CHRAGE_NAME_TRUCK_MANIPULATE;
+        }
+        if ($name == 'custom') {
+            $itemName = self::CHRAGE_NAME_TRUCK_PICK_SELF;
         }
         if (is_null($itemName)) {
             throw new LogicException("未找到扣费项目");

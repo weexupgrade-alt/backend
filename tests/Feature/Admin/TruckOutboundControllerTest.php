@@ -264,12 +264,36 @@ class TruckOutboundControllerTest extends FeatureTestCase
         ->assertSeeText('\u4ed3\u5e93\u64cd\u4f5c\u8d39\u5c1a\u672a\u586b\u5199'); //仓库操作费尚未填写
     }
     /**
+     * 出单清点失败 - 未填写实际数量
+     * @group TruckService
+     */
+    public function testOutboundSortWithNullActualCountFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create();
+        $inbound = TruckInboundOrder::find($outbound->inbound_id);
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
+        $inbound->runEvent('submit');
+        $outbound->actual_count = 0;
+        $outbound->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            ['event' => 'sort']
+        )->assertStatus(422)
+        ->assertSeeText('\u5b9e\u9645\u6570\u91cf\u586b\u5199\u9519\u8bef'); //实际数量填写错误
+    }
+    /**
      * 出单清点失败 - 运费填写错误
      * @group TruckService
      */
-    public function testOutboundSortWithWrongManipulateFeeFail()
+    public function testOutboundSortWithWrongShippingFeeFail()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'is_custom' => false
+        ]);
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
         factory(OrderAddress::class)->create([
             'orderable_type' => TruckOutboundOrder::class,
@@ -284,6 +308,30 @@ class TruckOutboundControllerTest extends FeatureTestCase
             ['event' => 'sort']
         )->assertStatus(422)
         ->assertSeeText('\u8fd0\u8d39\u586b\u5199\u9519\u8bef'); //运费填写错误
+    }
+    /**
+     * 出单清点失败 - 自提费填写错误
+     * @group TruckService
+     */
+    public function testOutboundSortWithWrongCustomFeeFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'is_custom' => true
+        ]);
+        $inbound = TruckInboundOrder::find($outbound->inbound_id);
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
+        $inbound->runEvent('submit');
+        $outbound->custom_fee = -1;
+        $outbound->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            ['event' => 'sort']
+        )->assertStatus(422)
+        ->assertSeeText('\u81ea\u63d0\u8d39\u586b\u5199\u9519\u8bef'); //自提费填写错误
     }
     /**
      * 出单清点失败 - 仓库入库时间未填写
@@ -644,7 +692,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
      */
     public function testOutboundFinishWithNullShippingFeeFail()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'is_custom' => false
+        ]);
         factory(OrderAddress::class)->create([
             'orderable_type' => TruckOutboundOrder::class,
             'orderable_id' => $outbound->id,
@@ -657,6 +707,28 @@ class TruckOutboundControllerTest extends FeatureTestCase
             route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
             ['event' => 'finish']
         )->assertStatus(422)->assertSeeText("\u8bf7\u586b\u5199\u8fd0\u8d39"); //请填写运费
+    }
+    /**
+     * 出单完成失败 - 未填写自提费
+     * @group TruckService
+     */
+    public function testOutboundFinishWithNullCustomFeeFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'is_custom' => true
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'email' => $this->faker->lexify('??????@example.com'),
+        ]);
+        $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $outbound->custom_fee = 0;
+        $outbound->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            ['event' => 'finish']
+        )->assertStatus(422)->assertSeeText("\u8bf7\u586b\u5199\u81ea\u63d0\u8d39"); //请填写自提费
     }
     /**
      * 出单获取仓储费失败 - 仓库入库时间未填写

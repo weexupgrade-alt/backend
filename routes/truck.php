@@ -4,7 +4,7 @@ Route::group(['namespace' => 'Truck', 'prefix' => 'truck-service', 'as' => 'truc
     Route::get('/', 'HomeController@index')->name('index');
     Route::resource('queries', 'QueryOrdersHomeController');
     Route::post('queries/batch-store', 'QueryOrdersHomeController@batchStore')->name('query-batch-store');
-    Route::delete('queries/batch-delete', 'QueryOrdersHomeController@batchDelete')->name('query-batch-delete');
+    Route::delete('queries-batch-delete', 'QueryOrdersHomeController@batchDelete')->name('query-batch-delete');
     Route::resource('deliveries', 'DeliveryOrdersHomeController');
     Route::resource('inbound-orders', 'InboundOrdersHomeController');
     Route::post('inbound-orders/batch-store', 'InboundOrdersHomeController@batchStore')->name('inbound-orders.batch-store');

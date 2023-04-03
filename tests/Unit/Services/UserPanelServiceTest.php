@@ -452,21 +452,40 @@ class UserPanelServiceTest extends TestCase
         $this->assertEmpty($result);
     }
     /**
-     * 用户面板用户支付
+     * 用户面板用户支付 - 构造 details
      */
     public function testUserPanelPaySuccess()
     {
         $charges = [
-            UserPanelService::NAME_CHANGE_BARCODE,
-            UserPanelService::NAME_HANDLE,
-            UserPanelService::NAME_LIVE_UNLOADING,
-            UserPanelService::NAME_PACKING,
-            UserPanelService::NAME_PICKUP_SELF,
-            UserPanelService::NAME_SHIPPING,
-            UserPanelService::NAME_STORAGE,
-            UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
-            UserPanelService::NAME_TRANSPORT_STORAGE,
-            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            "SHIPPING",
+            "SHIPPING_ADDITIONAL",
+            "SIGCON",
+            "HANDLE",
+            "PACKING",
+            "SERVICE",
+            "FUEL",
+            "CHANGE_BARCODE",
+            "LATE_PAYMENT",
+            "CATEGORY",
+            "STORAGE",
+            "STORAGE_BUSY_SEASON_ADDITIONAL",
+            "DISCARD",
+            "TAKE_PHOTO",
+            "PICKUP_SELF",
+            "CHECK",
+            "INBOUND_FIRST",
+            "OUTBOUND_FIRST",
+            "HANDLE_TIMEOUT",
+            "UNLOADING",
+            "LIVE_UNLOADING",
+            "UNLOADING_BOXES",
+            "UNLOADING_SKUS",
+            "RESIDENCE",
+            "OVER_LONG",
+            "OVER_WEIGHT",
+            "OVER_LARGE",
+            "BUSY_SEASON",
+            "ADDRESS_REMOTE",
         ];
         $details = [];
         $amount = 0;
@@ -487,7 +506,7 @@ class UserPanelServiceTest extends TestCase
             'chargeable_id' => $this->faker->numerify('#################')
         ];
         $user = [
-            'id' => $this->faker->numberBetween(80000, 100000),
+            'id' => $this->faker->numberBetween(80000, 99999),
             'username' => $this->faker->word(),
             'email' => $this->faker->email(),
             'state' => 'active'

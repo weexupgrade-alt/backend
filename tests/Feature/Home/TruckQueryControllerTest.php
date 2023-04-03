@@ -415,7 +415,7 @@ class TruckQueryControllerTest extends FeatureTestCase
             'userId' => $user->id,
         ]);
         $queryIds = TruckQueryOrder::where('userId', $user->id)->pluck('id')->toArray();
-        $this->signIn($user)->postJson(
+        $this->signIn($user)->deleteJson(
             route("truck.query-batch-delete"),
             ['ids' => $queryIds]
         )->assertStatus(200);
@@ -439,7 +439,7 @@ class TruckQueryControllerTest extends FeatureTestCase
             $query = factory(TruckQueryOrder::class)->create();
             $query->status = $status;
             $query->save();
-            $this->signIn($query->user)->postJson(
+            $this->signIn($query->user)->deleteJson(
                 route("truck.query-batch-delete"),
                 ['ids' => [$query->id]]
             )->assertStatus(200);

@@ -89,6 +89,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'count',
         'volume',
         'actual_weight',
+        'actual_count',
         'remark',
         'charge_table',
         'user_id',
@@ -118,6 +119,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'count' => 'required|integer|between:1,10000',
         'volume' => 'required|numeric|between:0.01,10000',
         'actual_weight' => 'required|numeric|between:0.01,10000',
+        'actual_count' => 'nullable|integer|lte:count',
         'shipping_fee' => 'nullable|numeric',
         'remark' => 'nullable|string|max:255',
         'charge_table' => 'nullable|array',
@@ -151,26 +153,27 @@ class TruckOutboundOrder extends Model implements Auditable
         ];
         $events = [
             [
-                'name'=>'submit' ,
+                'name' => 'submit' ,
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_WAITING,
             ],
             [
-                'name'=>'sort' ,
+                'name' => 'sort' ,
                 'from' => self::STATE_WAITING,
                 'to' => self::STATE_SORTED,
                 'before' => function () {
                     $this->checkShippingTime();
                     $this->checkManipulateFee();
+                    $this->checkActualCount();
                 }
             ],
             [
-                'name'=>'request_pause' ,
+                'name' => 'request_pause' ,
                 'from' => [self::STATE_WAITING,self::STATE_SORTED],
                 'to' => self::STATE_REQUEST_PAUSE,
             ],
             [
-                'name'=>'confirm_pause' ,
+                'name' => 'confirm_pause' ,
                 'from' => self::STATE_REQUEST_PAUSE,
                 'to' => self::STATE_PAUSED,
                 'before' => function () {
@@ -183,12 +186,12 @@ class TruckOutboundOrder extends Model implements Auditable
                 }
             ],
             [
-                'name'=>'continue' ,
+                'name' => 'continue' ,
                 'from' => self::STATE_PAUSED,
                 'to' => self::STATE_WAITING,
             ],
             [
-                'name'=>'ready' ,
+                'name' => 'ready' ,
                 'from' => self::STATE_SORTED,
                 'to' => self::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
@@ -198,7 +201,7 @@ class TruckOutboundOrder extends Model implements Auditable
             ],
             [
                 'name' => 'uncharge',
-                'from'=> self::STATE_WAITING_FOR_SHIP,
+                'from' => self::STATE_WAITING_FOR_SHIP,
                 'to' => self::STATE_UNCHARGED,
             ],
             [
@@ -231,7 +234,7 @@ class TruckOutboundOrder extends Model implements Auditable
             $model->outbound_sn = self::generateSN($model->user_id);
 
             // 确定配送目的地
-            if (!empty($model->amazon_ref)|| !empty($model->shipment_id) || !empty($model->warehouse_code)) {
+            if (!empty($model->amazon_ref) || !empty($model->shipment_id) || !empty($model->warehouse_code)) {
                 $model->outbound_dest = TruckOutboundOrder::DEST_AMAZON;
             } elseif (!empty($model->zipto_ref)) {
                 $model->outbound_dest = TruckOutboundOrder::DEST_ZIPTO;
@@ -338,7 +341,12 @@ class TruckOutboundOrder extends Model implements Auditable
 
         return self::OUTBOUND_ORDER_PREFIX . $userId . $today . $id;
     }
-
+    public function checkActualCount()
+    {
+        if ($this->actual_count <= 0 || $this->actual_count > $this->count) {
+            throw new LogicException("实际数量填写错误");
+        }
+    }
     public function checkShippingTime()
     {
         if (!$this->inboundOrder->actual_shipping_time) {
@@ -367,15 +375,16 @@ class TruckOutboundOrder extends Model implements Auditable
     }
     public function canRunFinishEvent()
     {
-        if (round($this->shipping_fee) <= 0) {
+        if ($this->is_custom && round($this->custom_fee) <= 0) {
+            throw new LogicException("请填写自提费");
+        }
+        if (!$this->is_custom && round($this->shipping_fee) <= 0) {
             throw new LogicException("请填写运费");
         }
         if ($this->inboundOrder->currentState() == TruckInboundOrder::STATE_SUBMITTED) {
             $this->inboundOrder->runEvent('process');
         }
-        if ($this->outbound_dest == self::DEST_AMAZON &&
-            (empty($this->plan_fba_time) || empty($this->actual_fba_time))
-        ) {
+        if ($this->outbound_dest == self::DEST_AMAZON && (empty($this->plan_fba_time) || empty($this->actual_fba_time))) {
             throw new LogicException("请填写FBA时间");
         }
         if ($this->outbound_type == self::TYPE_TRUCK) {
@@ -421,11 +430,17 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         return TruckOutboundOrderManager::getChargeItemName('manipulate');
     }
+
+    public function getCustomChargeName()
+    {
+        return TruckOutboundOrderManager::getChargeItemName('custom');
+    }
     public function getSkipChargeArray()
     {
         return [
             $this->getShippingChargeName(),
             $this->getStorageChargeName(),
+            $this->getCustomChargeName(),
             $this->getManipulateChargeName(),
         ];
     }
@@ -440,7 +455,11 @@ class TruckOutboundOrder extends Model implements Auditable
     public function checkChargeTable()
     {
         $chargeTable = [];
-        $chargeTable[] = $this->getShipping();
+        if ($this->is_custom) {
+            $chargeTable[] = $this->getCustomFee();
+        } else {
+            $chargeTable[] = $this->getShippingFee();
+        }
         if (!is_null($this->paused_time)) {
             $chargeTable[] = $this->getStorage();
         }
@@ -478,19 +497,32 @@ class TruckOutboundOrder extends Model implements Auditable
         $item['price'] = $storageFee;
         $item['amount'] = $storageAmount;
         $item['final_price'] = $finalPrice;
-        $item['note'] = "暂存{$diffDays}天,前".self::STORAGE_FREE_DAYS."天免费";
+        $item['note'] = "暂存{$diffDays}天,前" . self::STORAGE_FREE_DAYS . "天免费";
         return $item;
     }
 
-    public function getShipping()
+    public function getShippingFee()
     {
         $shipping = round($this->shipping_fee, 2);
         if ($shipping < 0) {
             throw new LogicException("运费填写错误");
         }
         $item = $this->getChargeItem($this->getShippingChargeName());
+        $item['amount'] = 1;
         $item['price'] = $shipping;
         $item['final_price'] = $shipping;
+        return $item;
+    }
+    public function getCustomFee()
+    {
+        $customFee = round($this->custom_fee, 2);
+        if ($customFee < 0) {
+            throw new LogicException("自提费填写错误");
+        }
+        $item = $this->getChargeItem($this->getCustomChargeName());
+        $item['amount'] = 1;
+        $item['price'] = $customFee;
+        $item['final_price'] = $customFee;
         return $item;
     }
     public function getStorageOriginCharge()
