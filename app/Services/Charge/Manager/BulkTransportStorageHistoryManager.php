@@ -28,7 +28,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     private $containerId = null;
     private $boxIds = [];
-    public  $newMessage = [];
+    public $newMessage = [];
 
     public static function getAllChargeables()
     {
@@ -52,7 +52,9 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
 
-        if ($this->isBoundSchedule()) return;
+        if ($this->isBoundSchedule()) {
+            return;
+        }
 
         $this->busyTime = [
             Carbon::parse($this->busyTime[0]),
@@ -115,7 +117,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
-    protected function _doChargeBefore()
+    protected function subDoChargeBefore()
     {
         $this->refreshPaidAt();
     }
@@ -175,7 +177,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             'originPrice' => $this->chargePerBox,
             'charge' => $charge,
         ];
-        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
+        Helper::WriteLog('bulk-storage-charge', "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
         if ($warehouseEntryId) {
             $warehouseEntryId = $warehouseEntryId . ', ';
@@ -203,7 +205,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
 
         $charge = $this->chargeBusyPerBox * count($this->boxIds);
-        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
+        Helper::WriteLog('bulk-storage-charge', "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
 
         $this->newMessage[] =  "旺季附加费:{$charge}";
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $charge, [

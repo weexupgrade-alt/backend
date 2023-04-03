@@ -8,10 +8,10 @@ use App\Exceptions\UserStatementException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
-use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntryError extends Model implements Auditable
@@ -155,7 +155,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     // 弃置
     public function discard()
     {
-        \DB::transaction(function () {
+        DB::transaction(function () {
             try {
                 $commodity = BulkCommodity::where('barCode', $this->barcode)->where('user_id', $this->user_id)->first();
 
@@ -177,7 +177,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     // 确认拍照
     public function photoTaken($images)
     {
-        \DB::transaction(function () use ($images) {
+        DB::transaction(function () use ($images) {
             try {
                 $this->images = $images;
                 $this->state = static::STATE_PHOTO_TAKEN;

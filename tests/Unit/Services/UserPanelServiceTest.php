@@ -15,6 +15,7 @@ class UserPanelServiceTest extends TestCase
 {
     use WithFaker;
     use RefreshDatabase;
+
     public function mockUserServiceWithResponse($response = null)
     {
         if (is_null($response)) {

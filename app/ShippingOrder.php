@@ -385,7 +385,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function getLengthAttribute()
     {
-        if($this->dimensions == null){
+        if ($this->dimensions == null) {
             $this->dimensions = ShippingOrder::getDimensions($this->items);
         }
         return $this->dimensions['length'];
@@ -393,7 +393,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function getWidthAttribute()
     {
-        if($this->dimensions == null){
+        if ($this->dimensions == null) {
             $this->dimensions = ShippingOrder::getDimensions($this->items);
         }
         return $this->dimensions['width'];
@@ -401,7 +401,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
     public function getHeightAttribute()
     {
-        if($this->dimensions == null){
+        if ($this->dimensions == null) {
             $this->dimensions = ShippingOrder::getDimensions($this->items);
         }
         return $this->dimensions['height'];
@@ -410,7 +410,8 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
     /**
      * 新的长宽高算法
      */
-    static function getDimensions($items){
+    public static function getDimensions($items)
+    {
         //初始化最大长宽高
         $maxLength = $maxWidth = $maxHeight = 0;
 
@@ -420,7 +421,6 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         $totalVolume = 0;  //总体积
 
         foreach ($items as $item) {
-
             $length = $item->commodity ? $item->commodity->length : 0;
             $width = $item->commodity ? $item->commodity->width : 0;
             $height = $item->commodity ? $item->commodity->height : 0;
@@ -443,8 +443,9 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
             $maxHeight = $height;
         } else {
             //宽与高按照 总体积/最长边 的平方根 向上取整
-            if ($maxLength != 0)
+            if ($maxLength != 0) {
                 $maxHeight = $maxWidth = ceil(sqrt($totalVolume / $maxLength));
+            }
         }
 
         [$maxLength, $maxWidth, $maxHeight] = \App\Helper::dimensionsCorrect($maxLength, $maxWidth, $maxHeight);
@@ -543,7 +544,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
 
         // 更新地址是否为住宅
         $address = $this->shipToAddress();
-        if ($address && isset($address->is_residence)){ //像return_order 的 address ，因为是发往仓库，并没有 is_residence 字段，所以用 isset 判断下
+        if ($address && isset($address->is_residence)) { //像return_order 的 address ，因为是发往仓库，并没有 is_residence 字段，所以用 isset 判断下
             $address->is_residence = $is_residence ? 1 : 0;
             $address->save();
         }
@@ -583,7 +584,7 @@ abstract class ShippingOrder extends AppModel implements ShippingOrderInterface,
         Log::info("获取Label 结果: {$result_json}");
 
         if ($result) {
-            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null , $result['isResidential'] ?? 0);
+            $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null, $result['isResidential'] ?? 0);
         }
 
         return $this;

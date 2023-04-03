@@ -99,7 +99,7 @@ class ReturnOrderManager extends ChargeManager
     public function getOverLongPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $data = $channel->getExtraPrice($this->chargeable,true);
+        $data = $channel->getExtraPrice($this->chargeable, true);
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LONG'), $data['over_long_price']);
     }
 
@@ -109,7 +109,7 @@ class ReturnOrderManager extends ChargeManager
     public function getOverWeightPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $data = $channel->getExtraPrice($this->chargeable,true);
+        $data = $channel->getExtraPrice($this->chargeable, true);
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_WEIGHT'), $data['over_weight_price']);
     }
 
@@ -119,7 +119,7 @@ class ReturnOrderManager extends ChargeManager
     public function getOverLargePrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $data = $channel->getExtraPrice($this->chargeable,true);
+        $data = $channel->getExtraPrice($this->chargeable, true);
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
     }
 
@@ -128,18 +128,19 @@ class ReturnOrderManager extends ChargeManager
      * 旺季附加费
      * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
      */
-    public function getBusySeasonCharge(){
-        if (!$this->isBusySeason()){
+    public function getBusySeasonCharge()
+    {
+        if (!$this->isBusySeason()) {
             return null;
         }
         $overLongPrice = $this->getOverLongPrice();
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
-        if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0){
+        if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
             return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['long_weight']);
-        }else if ($overLargePrice->price() > 0){
+        } elseif ($overLargePrice->price() > 0) {
             return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['large']);
-        }else{
+        } else {
             return null;
         }
     }

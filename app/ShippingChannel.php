@@ -589,7 +589,9 @@ class ShippingChannel
     {
         $zoneTable = $this->getZoneTable($warehouseId);
         foreach ($zoneTable as $record) {
-            if (!$record) continue;
+            if (!$record) {
+                continue;
+            }
             $zipCodeRange = $record['zipcode'];
             $zone = $record['zone'];
 
@@ -721,11 +723,13 @@ class ShippingChannel
                 if ($every['rule'] == 'absolute') {
                     $apiName = $every['api'];
                     break;
-                } else if ($every['rule'] == 'random') {
-                    if (!is_array($every['api'])) $every['api'] = [$every['api']];
+                } elseif ($every['rule'] == 'random') {
+                    if (!is_array($every['api'])) {
+                        $every['api'] = [$every['api']];
+                    }
                     $apiName = $every['api'][rand(0, count($every['api']) - 1)];
                     break;
-                } else if ($every['rule'] == 'percent') {
+                } elseif ($every['rule'] == 'percent') {
                     $apis = [];
                     foreach ($every['api'] as $percent => $name) {
                         for ($i = 0; $i < $percent; $i++) {
@@ -1021,10 +1025,10 @@ class ShippingChannel
         if ($position === 0) {
             // 最长边
             return $this->availableFinder($length, 'longest_side', $limitUnit);
-        } else if ($position === 1) {
+        } elseif ($position === 1) {
             // 第二长边
             return $this->availableFinder($width, 'second_long_side', $limitUnit);
-        } else if ($position === 2) {
+        } elseif ($position === 2) {
             // 第三长边
             return $this->availableFinder($height, 'third_long_side', $limitUnit);
         }

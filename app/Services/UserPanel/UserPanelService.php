@@ -2,7 +2,7 @@
 
 namespace App\Services\UserPanel;
 
-use Helper;
+use App\Helper;
 use Carbon\Carbon;
 use App\BulkCommodity;
 use App\Commodity;
@@ -87,7 +87,7 @@ class UserPanelService
     {
         if ($productType == Commodity::class) {
             $productType = 'commodity';
-        } else if ($productType == BulkCommodity::class) {
+        } elseif ($productType == BulkCommodity::class) {
             $productType = 'bulk_commodity';
         }
 
@@ -115,8 +115,12 @@ class UserPanelService
     {
         $json = [];
 
-        if ($userIds) $json["user_id"] = $userIds;
-        if ($status) $json["status"] = $status;
+        if ($userIds) {
+            $json["user_id"] = $userIds;
+        }
+        if ($status) {
+            $json["status"] = $status;
+        }
 
         return $this->request("Users", "POST", "/users/list", [
             "json" => $json,
@@ -169,7 +173,9 @@ class UserPanelService
             // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
             // cargo: {"T25": {"0_30": 0.8}}
             if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
-                if (!$path) return null;
+                if (!$path) {
+                    return null;
+                }
                 return Arr::get($discount, $path, null);
             }
         }
@@ -347,8 +353,7 @@ class UserPanelService
     public function toName($name)
     {
         $chargeNames = self::getChargeNames();
-        $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name)
-        {
+        $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name) {
             return $name == $value['chinese_name'] ?? null;
         });
 

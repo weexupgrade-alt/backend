@@ -13,6 +13,8 @@ use App\Exceptions\ChargeException;
 use Carbon\Carbon;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ChargeManager
 {
@@ -55,7 +57,9 @@ class ChargeManager
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
-        if (!is_numeric($money)) throw new \Exception('money must be numeric. |' . $money);
+        if (!is_numeric($money)) {
+            throw new \Exception('money must be numeric. |' . $money);
+        }
         $finalMoney = $money;
         if (!is_null($discount) && is_numeric($discount)) {
             $finalMoney = $money * $discount;
@@ -83,14 +87,13 @@ class ChargeManager
         // 从 user_panel 获取费用名目
         $chargeNames = (array)app('user_panel')->getChargeNames();
 
-        $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name)
-        {
+        $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name) {
             return $name == $value['key'] ?? null;
         });
 
         if (!isset($chargeName['chinese_name'])) {
-            Helper::writeLog('charge_manager', '费用:'.$name.'-未定义');
-            throw new ChargeException('费用:'.$name.'-未定义');
+            Helper::writeLog('charge_manager', '费用:' . $name . '-未定义');
+            throw new ChargeException('费用:' . $name . '-未定义');
         }
 
         return $chargeName['chinese_name'];
@@ -264,10 +267,10 @@ class ChargeManager
         if ($this->isBoundSchedule()) {
             $this->scheduleService->doChargeBefore();
         }
-        $this->_doChargeBefore();
+        $this->subDoChargeBefore();
     }
 
-    protected function _doChargeBefore()
+    protected function subDoChargeBefore()
     {
     }
 
@@ -295,7 +298,7 @@ class ChargeManager
 
         $this->validate();
 
-        \DB::transaction(function () use ($chargeType) {
+        DB::transaction(function () use ($chargeType) {
             // 设置计费类型
             $this->setChargeTerm($chargeType);
 
@@ -572,9 +575,9 @@ class ChargeManager
             echo '多次扣费:' . json_encode($arrayMutiple, JSON_UNESCAPED_UNICODE) . PHP_EOL;
             echo '扣费Meta:' . json_encode($this->meta(), JSON_UNESCAPED_UNICODE) . PHP_EOL;
         } else {
-            \Log::info('单次扣费:' . json_encode($arrayAtOnce));
-            \Log::info('周期扣费:' . json_encode($arrayPeriodically));
-            \Log::info('多次扣费:' . json_encode($arrayMutiple));
+            Log::info('单次扣费:' . json_encode($arrayAtOnce));
+            Log::info('周期扣费:' . json_encode($arrayPeriodically));
+            Log::info('多次扣费:' . json_encode($arrayMutiple));
         }
     }
 
@@ -704,17 +707,20 @@ class ChargeManager
     }
 
     // 超渠道附加费
-    public function getOverChannelCharge(){
+    public function getOverChannelCharge()
+    {
         return null;
     }
 
     //异形附加费
-    public function getAbnormityCharge(){
+    public function getAbnormityCharge()
+    {
         return null;
     }
 
     // 危险品附加费
-    public function getDangerCharge(){
+    public function getDangerCharge()
+    {
         return null;
     }
 
@@ -723,7 +729,8 @@ class ChargeManager
      * 判断当前是否应收旺季附加费，
      * 暂定是在 1月1日到12月31日
      */
-    public function isBusySeason(){
+    public function isBusySeason()
+    {
         $start = Carbon::create(date('Y'), 1, 1);
         $end = Carbon::create(date('Y'), 12, 31);
         if (!Carbon::now()->isBetween($start, $end)) {
@@ -733,7 +740,8 @@ class ChargeManager
     }
 
     // 旺季附加费
-    public function getBusySeasonCharge(){
+    public function getBusySeasonCharge()
+    {
         return null;
     }
 
@@ -770,14 +778,15 @@ class ChargeManager
             && isset($obj->width)
             && isset($obj->height)
         ) {
-            if (!Helper::isDimensionsCorrect(
-                $obj->length,
-                $obj->width,
-                $obj->height
-            )) {
+            if (
+                !Helper::isDimensionsCorrect(
+                    $obj->length,
+                    $obj->width,
+                    $obj->height
+                )
+            ) {
                 throw new ChargeException("类名:{$className},ID:{$id},计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
             }
         }
-
     }
 }

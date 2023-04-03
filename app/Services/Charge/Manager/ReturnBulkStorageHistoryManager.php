@@ -13,6 +13,7 @@ use App\Services\Charge\ChargeItem;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class ReturnBulkStorageHistoryManager extends ChargeManager
 {
@@ -28,7 +29,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
             ->where('next_paid_at', '<=', Carbon::now())
             ->where(function ($query) {
                 return $query->whereNull('released_at')
-                    ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
+                    ->orWhere('released_at', '>', DB::raw("last_paid_at + interval '15' day"));
             })
             ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
 
@@ -93,7 +94,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
-    protected function _doChargeBefore()
+    protected function subDoChargeBefore()
     {
         $this->refreshPaidAt();
     }

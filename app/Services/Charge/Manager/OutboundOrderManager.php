@@ -11,7 +11,6 @@ use Carbon\Carbon;
 
 class OutboundOrderManager extends ChargeManager
 {
-
     //住宅地址附加费 收费时段
     private $residentialPriceTime = ['2022-10-31 00:00:00', '2023-01-15 23:59:59'];
 
@@ -288,7 +287,8 @@ class OutboundOrderManager extends ChargeManager
      * ④UPS住宅地址旺季附加费$2.00，收费时间段2022.10.31-2023.1.15；一件代发订单需加收。
      * ⑤FedEx住宅地址旺季附加费$2.40，收费时间段2022.10.31-2023.1.15；一件代发订单需加收。
      */
-    public function getResidentialExtraPrice(){
+    public function getResidentialExtraPrice()
+    {
 
         // 非收费时段，无住宅地址附加费
         if (!Carbon::now()->isBetween($this->residentialPriceTime[0], $this->residentialPriceTime[1])) {
@@ -296,21 +296,21 @@ class OutboundOrderManager extends ChargeManager
         }
 
         // 如果不是住宅地址，不收费
-        if($this->chargeable->shipToAddress()->is_residence != 1){
+        if ($this->chargeable->shipToAddress()->is_residence != 1) {
             return null;
         }
 
         // 判断是 ups 还是 fedex
         $shippingChannel = $this->chargeable->getShippingChannel();
-        if (empty($shippingChannel)){
+        if (empty($shippingChannel)) {
             throw new LogicException("住宅地址附加费：找不到物流渠道");
         }
 
-        if ($shippingChannel->isUPS()){
+        if ($shippingChannel->isUPS()) {
             $charge = 2;
-        }elseif ($shippingChannel->isFEDEX()){
+        } elseif ($shippingChannel->isFEDEX()) {
             $charge = 2.4;
-        }else{
+        } else {
             throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
         }
 
@@ -321,7 +321,8 @@ class OutboundOrderManager extends ChargeManager
     /**
      * 偏远附加费
      */
-    public function getRemotePrice(){
+    public function getRemotePrice()
+    {
         $address = $this->chargeable->shipToAddress();
         if (!$address) {
             throw new LogicException('Cant find order address...', 100);
@@ -338,7 +339,7 @@ class OutboundOrderManager extends ChargeManager
     public function getOverLongPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $data = $channel->getExtraPrice($this->chargeable,true);
+        $data = $channel->getExtraPrice($this->chargeable, true);
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LONG'), $data['over_long_price']);
     }
 
@@ -348,7 +349,7 @@ class OutboundOrderManager extends ChargeManager
     public function getOverWeightPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $data = $channel->getExtraPrice($this->chargeable,true);
+        $data = $channel->getExtraPrice($this->chargeable, true);
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_WEIGHT'), $data['over_weight_price']);
     }
 
@@ -358,7 +359,7 @@ class OutboundOrderManager extends ChargeManager
     public function getOverLargePrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $data = $channel->getExtraPrice($this->chargeable,true);
+        $data = $channel->getExtraPrice($this->chargeable, true);
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
     }
 
@@ -367,18 +368,19 @@ class OutboundOrderManager extends ChargeManager
      * 旺季附加费
      * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
      */
-    public function getBusySeasonCharge(){
-        if (!$this->isBusySeason()){
+    public function getBusySeasonCharge()
+    {
+        if (!$this->isBusySeason()) {
             return null;
         }
         $overLongPrice = $this->getOverLongPrice();
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
-        if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0){
+        if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
             return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['long_weight']);
-        }else if ($overLargePrice->price() > 0){
+        } elseif ($overLargePrice->price() > 0) {
             return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['large']);
-        }else{
+        } else {
             return null;
         }
     }

@@ -117,7 +117,7 @@ class CommodityStorageManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
-    protected function _doChargeBefore()
+    protected function subDoChargeBefore()
     {
         $this->refreshPaidAt();
     }

@@ -51,7 +51,9 @@ class BulkStorageBoxItemManager extends ChargeManager
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
 
-        if ($this->isBoundSchedule()) return;
+        if ($this->isBoundSchedule()) {
+            return;
+        }
 
         // 开始计仓储费的时间 = 开始占用储位的时间；免租期通过 price_table 控制
         $this->startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
@@ -94,7 +96,7 @@ class BulkStorageBoxItemManager extends ChargeManager
     private function calcVolume($volumeOfMeter, $count)
     {
         // 体积换算 cm转换成m. 精度取小数4位
-        $originVolume = sprintf("%f",  $volumeOfMeter);
+        $originVolume = sprintf("%f", $volumeOfMeter);
         //体积计算，不足0.001立方米按0.001立方米计算
         $volume = ceil($originVolume * 1000)  / 1000;
         // 计算总体积 ，精度也是按照 0.001 立方米计算
@@ -129,7 +131,7 @@ class BulkStorageBoxItemManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
-    protected function _doChargeBefore()
+    protected function subDoChargeBefore()
     {
         $this->refreshPaidAt();
     }
