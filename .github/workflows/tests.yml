@@ -47,7 +47,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: redis, pgsql, mbstring, fileinfo
+          extensions: redis, pgsql, mbstring, fileinfo, rdkafka
           coverage: xdebug
       - name: Check PHP Version
         run: php -v

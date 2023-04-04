@@ -1,0 +1,159 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use AdminBulkOutboundOrderGetLabelsTest;
+use Database\Seeders\AdminUserSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\FeatureTestCase;
+use App\OutboundOrder;
+use App\BatchOutboundOrder;
+use App\OrderItem;
+use Illuminate\Support\Facades\Queue;
+use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
+use App\BackendTask;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
+use App\User;
+use App\Warehouse;
+
+class BulkOutboundOrdersControllerTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+    /**
+     * @test
+     * @group feature/unit-demo
+     * 测试没有批次ID传入的情况
+     */
+    public function testPrintLabelsNoIdFound()
+    {
+        $this->seed(AdminUserSeeder::class);
+        putenv("KAFKA_ENABLE=true");
+
+        $this->adminSignIn()->get(
+            route("admin.bulk-outbound-orders.print-labels", ['ids' => []])
+        )->assertStatus(422)->assertSeeText('no ids found');
+    }
+
+    /**
+     * @test
+     * @group feature/unit-demo
+     * 测试没有批次ID传入的情况
+     */
+    public function testPrintLabelsNoOrderFound()
+    {
+        $this->seed(AdminUserSeeder::class);
+        putenv("KAFKA_ENABLE=true");
+
+        $this->adminSignIn()->get(
+            route("admin.bulk-outbound-orders.print-labels", ['ids' => [123]])
+        )->assertStatus(422)->assertSeeText('no orders found');
+    }
+
+    /**
+     * @test
+     * @group feature/unit-demo
+     * 测试没有批次ID传入的情况
+     */
+    public function testPrintLabelsQueue()
+    {
+        Queue::fake();
+
+        $this->seed(AdminUserSeeder::class);
+        
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+
+        
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+            'meta' => ['ups_label' => true]
+        ]);
+
+        $this->adminSignIn()->get(
+            route("admin.bulk-outbound-orders.print-labels", ['ids' => [$bulkOutboundOrder->id]])
+        )->assertStatus(200);
+        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderPrintLabels::class);
+    }
+
+    /**
+     * 测试找不到订单
+     * @test
+     * @group feature/admin
+     */
+    public function testGetLabelsNoOrderFound()
+    {
+        $this->seed(AdminUserSeeder::class);
+        putenv("KAFKA_ENABLE=true");
+
+        $this->adminSignIn()->get(
+            route("admin.bulk-outbound-orders.get-labels", ['id' => 1])
+        )->assertStatus(400)->assertSeeText('no order found');
+    }
+
+    /**
+     * 测试找不到Label
+     * @test
+     * @group feature/admin
+     */
+    public function testGetLabelsNoLabelsFound()
+    {
+        $this->seed(AdminUserSeeder::class);
+
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+
+        $this->adminSignIn()->get(
+            route("admin.bulk-outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
+        )->assertStatus(400)->assertSeeText('no labels found');
+    }
+
+    /**
+     * 测试找不到Label
+     * @test
+     * @group feature/admin
+     */
+    public function testGetLabelsQueue()
+    {
+        Queue::fake();
+
+        $this->seed(AdminUserSeeder::class);
+        
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+
+        
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+            'meta' => ['ups_label' => true]
+        ]);
+
+        $this->adminSignIn()->get(
+            route("admin.bulk-outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
+        )->assertStatus(200);
+        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderGetLabels::class);
+
+    }
+
+
+}

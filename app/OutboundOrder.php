@@ -1109,6 +1109,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return null;
         }
 
+        //TODO Kafka异步处理
         $labelImage = $imageUrl . $this->labelParams();
         $labelImage = Helper::ossWaterMark($labelImage);
 

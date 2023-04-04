@@ -8,6 +8,24 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * Class BulkOutboundOrderDeliveryBox
+ * @package App
+ * @property int $id
+ * @property int $delivery_id
+ * @property string $state
+ * @property array $meta
+ * @property int $packing_material_id
+ * @property float $weight
+ * @property string $weight_unit
+ * @property string $type
+ * @property float|null $base_shipping_charge
+ * @property string|null $tracking_no
+ * @property string $label_image_url
+ * @property \Carbon\Carbon $created_at
+ * @property \Carbon\Carbon $updated_at
+ *
+ */
 class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

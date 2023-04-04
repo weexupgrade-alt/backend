@@ -15,6 +15,11 @@ use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskCreateManifests;
+//文件服务新增
+use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+
 
 return [
     'types' => [
@@ -83,8 +88,19 @@ return [
         BTaskCreateManifests::TYPE => [
             'class' => BTaskCreateManifests::class,
             'name'  => '生成当前 Manifests',
-        ]
-
+        ],
+        BTaskAdminBatchOutboundOrderPrintLabels::TYPE => [
+            'class' => BTaskAdminBatchOutboundOrderPrintLabels::class,
+            'name'  => '小包出库批量打印标签',
+        ],
+        BTaskAdminBulkOutboundOrderPrintLabels::TYPE => [
+            'class' => BTaskAdminBulkOutboundOrderPrintLabels::class,
+            'name'  => '大宗出库批量打印标签',
+        ],
+        BTaskAdminBulkOutboundOrderGetLabels::TYPE => [
+            'class' => BTaskAdminBulkOutboundOrderGetLabels::class,
+            'name'  => '大宗出库打印运单',
+        ],
     ],
 
     //类型间的排他配置
