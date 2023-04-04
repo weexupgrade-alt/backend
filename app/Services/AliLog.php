@@ -26,6 +26,18 @@ class AliLog{
     }
 
     /**
+     * @return int
+     * 获得当前 cache 里有多少条日志
+     */
+    protected function count(){
+        $count = 0;
+        foreach ($this->cache as $logstore => $logs){
+            $count += count($logs);
+        }
+        return $count;
+    }
+
+    /**
      * @return Client
      */
     protected function getAliClient(){
@@ -48,7 +60,10 @@ class AliLog{
         }else{
             $this->cache[$logstore] = [$item];
         }
-        var_dump($this->cache);
+
+        if ($this->count() > config('aliyun_log.async_max_cache')){
+            $this->sendBatch();
+        }
     }
 
     /**
