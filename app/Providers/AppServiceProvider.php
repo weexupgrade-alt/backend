@@ -6,6 +6,7 @@ use App;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
+use App\Services\AliLog;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\DispatchService;
 use App\Services\SingletonPool\SingletonPoolService;
@@ -69,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
         \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
             //Helper::logTest('App terminating');
             AppServiceProvider::appBusinessEnd();
+            app('AliLog')->sendBatch();
         });
         \Queue::before(function () {
             //Helper::logTest('Queue before');
@@ -77,10 +79,12 @@ class AppServiceProvider extends ServiceProvider
         \Queue::failing(function (JobFailed $event) {
             //Helper::logTest('Queue failing');
             AppServiceProvider::appBusinessEnd();
+            app('AliLog')->sendBatch();
         });
         \Queue::after(function () {
             //Helper::logTest('Queue after');
             AppServiceProvider::appBusinessEnd();
+            app('AliLog')->sendBatch();
         });
     }
 
@@ -141,5 +145,19 @@ class AppServiceProvider extends ServiceProvider
         \Horizon::auth(function ($request) {
             return true;
         });
+
+        $this->app->singleton('AliLog', function (){
+            return new AliLog();
+        });
+
+        register_shutdown_function([$this, 'handleShutdown']);
+    }
+
+    /**
+     * @return void
+     * 应用结束后，需要做的操作，都可以在这里注册
+     */
+    public function handleShutdown(){
+        app('AliLog')->sendBatch();
     }
 }
