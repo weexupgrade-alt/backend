@@ -17,9 +17,10 @@ class AliLog{
      * @return bool
      * 判断能否推送
      */
-    protected function canPush(){
+    public function canPush(){
         $config = config('aliyun_log');
-        if (App::environment("local") || App::environment("testing") || !$config['push']){ //local 和 testing 不推送、明确配置了不推送也不推送
+        if (App::environment("local") ||
+            App::environment("testing") || !$config['push']){ //local 和 testing 不推送、明确配置了不推送也不推送
             return false;
         }
         return true;
@@ -29,7 +30,7 @@ class AliLog{
      * @return int
      * 获得当前 cache 里有多少条日志
      */
-    protected function count(){
+    public function count(){
         $count = 0;
         foreach ($this->cache as $logstore => $logs){
             $count += count($logs);
