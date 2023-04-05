@@ -158,6 +158,10 @@ class AppServiceProvider extends ServiceProvider
      * 应用结束后，需要做的操作，都可以在这里注册
      */
     public function handleShutdown(){
+        // note: 测试下，如果读取 AliLog 会报错，这是先跳过
+        if (env('APP_ENV') == 'testing') {
+            return;
+        }
         app('AliLog')->sendBatch();
     }
 }
