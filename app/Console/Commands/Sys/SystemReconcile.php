@@ -121,11 +121,11 @@ class SystemReconcile extends Command
                          * 2. base 不为 0， price 最终计算结果为 0，那么可能是折扣的问题 折扣为0 的话，不管怎么计算都是0
                          * 如果是这两种之外的话，就比较危险需要手动排查下，进到这里面来，总要抛出去一个问题，不可能没问题
                          */
-                        if(empty($item->price_table)) {
+                        if (empty($item->price_table)) {
                             ReconcileLog::record($item, '原始订单price_table 记录不存在');
                             continue;
                         }
-                        if (!Arr::has($item->price_table, 'items')){
+                        if (!Arr::has($item->price_table, 'items')) {
                             ReconcileLog::record($item, '原始订单price_table.items 字段不存在');
                             continue;
                         }
