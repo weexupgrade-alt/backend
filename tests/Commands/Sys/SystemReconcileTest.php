@@ -3,30 +3,23 @@
 namespace Tests\Commands\Sys;
 
 use App\BulkOutboundOrder;
-use App\ChargeDetail;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\OutboundOrder;
 use App\ReconcileLog;
 use App\ReturnOrder;
-use Illuminate\Console\Command;
-use Illuminate\Console\Concerns\InteractsWithIO;
-use Illuminate\Console\OutputStyle;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Artisan;
-use Mockery;
 use Tests\TestCase;
-use function Clue\StreamFilter\fun;
 
 class SystemReconcileTest extends TestCase
 {
     use DatabaseTransactions;
+
     /**
      * 测试检查原始订单流水是否有问题
      * @test
      * @return void
      */
-    public function it_check_charge_detail()
+    public function testItCheckChargeDetail(): void
     {
         // mock user_panel service 数据
         $this->mock("user_panel", function ($mock) {
