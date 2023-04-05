@@ -8,6 +8,7 @@ use App\UserStatement;
 use App\ReconcileLog;
 use App\ChargeDetail;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
 
 class SystemReconcile extends Command
 {
@@ -124,15 +125,15 @@ class SystemReconcile extends Command
                             ReconcileLog::record($item, '原始订单price_table 记录不存在');
                             continue;
                         }
-                        if (empty($item->price_table['items'])) {
-                            ReconcileLog::record($item, '原始订单price_table.items 记录不存在');
+                        if (!Arr::has($item->price_table, 'items')){
+                            ReconcileLog::record($item, '原始订单price_table.items 字段不存在');
                             continue;
                         }
                         $errMsg = [];
                         foreach ($item->price_table['items'] as $priceItem) {
-                            // 查看price 是否存在
-                            if (empty($priceItem['price'])) {
-                                $errMsg[] = '原始订单price_table.items.price 记录不存在';
+                            // 查看price 字段是否存在
+                            if (!Arr::has($priceItem, 'price')) {
+                                $errMsg[] = '原始订单price_table.items.price 字段不存在';
                                 continue;
                             }
                             $price = floatval($priceItem['price']);
@@ -140,8 +141,8 @@ class SystemReconcile extends Command
                                 $errMsg[] = '费用：' . $priceItem['name'] . ' 存在，却没有流水记录，严重！！！';
                             } else {
                                 // 查看基础费用是否存在
-                                if (empty($priceItem['base'])) {
-                                    $errMsg[] = '原始订单price_table基础费用 记录为0或不存在';
+                                if (!Arr::has($priceItem, 'base')) {
+                                    $errMsg[] = '原始订单price_table基础费用 base字段不存在';
                                     continue;
                                 }
                                 // 查看基础费用是否未0
@@ -149,12 +150,17 @@ class SystemReconcile extends Command
                                     $errMsg[] = '费用：' . $priceItem['name'] . ' 基础金额为0';
                                     continue;
                                 }
-                                if (!empty($priceItem['operation']['discount']['value'])) {
-                                    $errMsg[] = '原始订单折扣 记录为0或不存在';
+                                if (!Arr::has($priceItem, 'operation.discount.value')) {
+                                    $errMsg[] = '原始订单price_table 折扣字段不存在';
+                                    continue;
+                                }
+                                $discountValue = $priceItem['operation']['discount']['value'];
+                                if (is_null($discountValue)) {
+                                    $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为null';
                                     continue;
                                 }
                                 // 如果不是基础费用问题的话，查看折扣是否未0
-                                if (floatval($priceItem['operation']['discount']['value']) == 0) {
+                                if (floatval($discountValue) == 0) {
                                     $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为0';
                                 }
                             }
