@@ -70,7 +70,7 @@ class AppServiceProvider extends ServiceProvider
         \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
             //Helper::logTest('App terminating');
             AppServiceProvider::appBusinessEnd();
-            app('AliLog')->sendBatch();
+//            app('AliLog')->sendBatch();
         });
         \Queue::before(function () {
             //Helper::logTest('Queue before');
@@ -79,13 +79,15 @@ class AppServiceProvider extends ServiceProvider
         \Queue::failing(function (JobFailed $event) {
             //Helper::logTest('Queue failing');
             AppServiceProvider::appBusinessEnd();
-            app('AliLog')->sendBatch();
+//            app('AliLog')->sendBatch();
         });
         \Queue::after(function () {
             //Helper::logTest('Queue after');
             AppServiceProvider::appBusinessEnd();
-            app('AliLog')->sendBatch();
+//            app('AliLog')->sendBatch();
         });
+
+        register_shutdown_function([app('AliLog'),'shutdown']);
     }
 
     /**
@@ -147,21 +149,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton('AliLog', function (){
-            return new AliLog();
+            return new App\Services\AliLog();
         });
-
-        register_shutdown_function([$this, 'handleShutdown']);
     }
 
-    /**
-     * @return void
-     * 应用结束后，需要做的操作，都可以在这里注册
-     */
-    public function handleShutdown(){
-        // note: 测试下，如果读取 AliLog 会报错，这是先跳过
-        if (env('APP_ENV') == 'testing') {
-            return;
-        }
-        app('AliLog')->sendBatch();
-    }
+
 }

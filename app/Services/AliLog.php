@@ -133,4 +133,11 @@ class AliLog{
             Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage());
         }
     }
+
+    public function shutdown(){
+        var_dump(get_called_class()."===>env=>" . env('FEISHU_GROUP_ID'));
+        var_dump(get_called_class()."===>canPush=>" . app("AliLog")->canPush());
+        var_dump(get_called_class()."==>shutdown");
+    }
+
 }
