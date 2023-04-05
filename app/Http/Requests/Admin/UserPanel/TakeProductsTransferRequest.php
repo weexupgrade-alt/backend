@@ -11,7 +11,6 @@ class TakeProductsTransferRequest extends FormRequest
     {
         return [
             'name' => [
-                'required',
                 'string',
             ],
             'warehouse_id' => [
