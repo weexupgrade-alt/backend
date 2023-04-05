@@ -133,6 +133,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(SingletonPoolService::class, function () {
             $s = new SingletonPoolService();
+            /*** @psalm-suppress UndefinedPropertyAssignment */
             $s->isConstructedAsSingleton = true;
             return $s;
         });

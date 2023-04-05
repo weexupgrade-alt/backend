@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
+use App\User;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class ValidateSourceMiddleware
 
     public function handle(Request $request, Closure $next)
     {
+        /*** @var User $user */
         $user = Auth::guard('web')->user();
         if (!$user) {
             return $next($request);
