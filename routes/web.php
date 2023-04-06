@@ -258,6 +258,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('user-panel/discounts/u/{id}', 'UserPanelController@takeDiscountsTransfer')->name('admin.user-panel.take-discounts-transfer');
     Route::post('user-panel/discounts/u/{id}/save', 'UserPanelController@saveDiscountsTransfer')->name('admin.user-panel.save-discounts-transfer');
     Route::post('user-panel/discounts/confirm', 'UserPanelController@confirmDiscountsTransfer')->name('admin.user-panel.confirm-discounts-transfer');
+    Route::delete('user-panel/discounts/reset', 'UserPanelController@resetDiscountsTransfer')->name('admin.user-panel.reset-discounts-transfer');
 
     // 用户面板-获取渠道配置相关
     Route::get('user-panel/vendors/u/{id}', 'UserPanelController@takeVendorsTransfer')->name('admin.user-panel.take-vendors-transfer');
@@ -268,6 +269,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('user-panel/products/u/{id}/save', 'UserPanelController@saveProductsTransfer')->name('admin.user-panel.save-products-transfer');
 
     // 用户面板-考核参数相关
+    Route::get('user-panel/discount_tests/u/{id}', 'UserPanelController@takeDiscountTestsTransfer')->name('admin.user-panel.take-discount-tests-transfer');
     Route::post('user-panel/discount_tests/confirm', 'UserPanelController@confirmDiscountTestsTransfer')->name('admin.user-panel.confirm-discount-tests-transfer');
 
     // 用户面板-账期相关

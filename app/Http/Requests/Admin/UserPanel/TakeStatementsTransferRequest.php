@@ -11,7 +11,6 @@ class TakeStatementsTransferRequest extends FormRequest
     {
         return [
             'user_id' => [
-                'required',
                 'numeric',
                 'min:80000',
             ],

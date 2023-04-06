@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\RestDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveProductsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveUsersTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveVendorsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeDiscountsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\TakeDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeInvoicesToBillsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeProductsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
@@ -254,6 +256,71 @@ class UserPanelController extends BaseController
     {
         $retData = $this->userPanel->postDiscountConfirmForTransfer($request->validated());
 
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
+     * @apiGroup UserPanel
+     * @api {post} /admin/user-panel/discounts/reset 重置删除用户折扣
+     * @apidescription 重置删除用户折扣-转发前端请求
+     *
+     * @apiHeader {string} Authorization Bearer token
+     *
+     * @apiBody {number} discount_id 折扣id
+     * @apiBody {string} [key] 配置key
+     *
+     * @apiSuccessExample {json} Success-Response:
+     * http/1.1 200 ok
+     *   {
+     *       "data": {
+     *           "id": 5,
+     *           "name": "packing",
+     *           "warehouse_id": "0",
+     *           "product_type": "virtual_commodity",
+     *           "mode": "default",
+     *           "config": {
+     *               "mode": "all",
+     *               "name": "all",
+     *               "product_type": "all"
+     *           },
+     *           "config_draft": [],
+     *           "verify_status": "confirm",
+     *           "remark": null,
+     *           "createdAt": "2023-03-31T03:12:51.492Z",
+     *           "updatedAt": "2023-04-06T15:40:58.742Z",
+     *           "deletedAt": null,
+     *           "user_id": 80000,
+     *           "discount_test_id": null,
+     *           "DiscountTestId": null
+     *       },
+     *       "meta": [],
+     *       "message": "OK",
+     *       "code": 200
+     *   }
+     *
+     * @apiErrorExample {json} Error-Response:
+     * HTTP/1.1 400 Bad Request
+     * {
+     *    "message": "折扣id不能为空",
+     *    "code": 400
+     * }
+     * @apiErrorExample {json} Error-Response:
+     * HTTP/1.1 422 Bad Request
+     * {
+     *   "message": "折扣id必须是数字",
+     *   "code": 422
+     * }
+     */
+
+    /**
+     * 重置删除用户折扣-转发前端请求
+     * @param RestDiscountsTransferRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function resetDiscountsTransfer(RestDiscountsTransferRequest $request)
+    {
+        $retData = $this->userPanel->deleteRestDiscountForTransfer($request->validated());
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -515,6 +582,77 @@ class UserPanelController extends BaseController
     public function saveProductsTransfer(SaveProductsTransferRequest $request, int $id)
     {
         $retData = $this->userPanel->postProductsSaveForTransfer($id, $request->validated());
+
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
+     * @apiGroup UserPanel
+     * @api {get} /admin/user-panel/discount_tests/u/{id} 获取用户考核参数
+     * @apidescription 获取用户考核参数-转发前端请求
+     *
+     * @apiHeader {string} Authorization Bearer token
+     *
+     * @apiParam {integer} id 用户id
+     * @apiParam {string="shipping", "storage", "transport_storage", "storage_busy_season_addtion", "handle", "change_barcode", "packing", "tray", "pickup_self"} [name] 考核参数名称
+     * @apiParam {string="commodity", "bulk_commodity", "virtual_commodity"} [product_type] 产品类型
+     *
+     * @apiSuccessExample {json} Success-Response:
+     * http/1.1 200 ok
+     *   {
+     *       "data": [
+     *           {
+     *               "id": 4,
+     *               "name": "storage",
+     *               "product_type": "commodity",
+     *               "user_id": 80000,
+     *               "discount_test_id": 1,
+     *               "discount_test": {
+     *                   "next_tested_at": "2023-03-27T08:20:32+00:00",
+     *                   "id": 1,
+     *                   "last_updated_at": "2023-03-25T08:20:32.487Z",
+     *                   "protected_term": 1,
+     *                   "last_tested_at": "2023-03-26T08:20:32.487Z",
+     *                   "test_term": 1,
+     *                   "test_amount": "1.00",
+     *                   "config_draft": null,
+     *                   "verify_status": "confirm",
+     *                   "remark": "123",
+     *                   "meta": null,
+     *                   "createdAt": "2023-03-10T07:52:45.936Z",
+     *                   "updatedAt": "2023-03-31T03:12:59.965Z",
+     *                   "deletedAt": null
+     *               }
+     *           }
+     *       ],
+     *       "meta": [],
+     *       "message": "OK",
+     *       "code": 200
+     *   }
+     *
+     * @apiErrorExample {json} Error-Response:
+     * HTTP/1.1 400 Bad Request
+     * {
+     * "message": "用户id不能为空",
+     * "code": 400
+     * }
+     * @apiErrorExample {json} Error-Response:
+     * HTTP/1.1 422 Bad Request
+     * {
+     * "message": "用户id必须是数字",
+     * "code": 422
+     * }
+     */
+    /**
+     * 获取用户考核参数-转发前端请求
+     * @param TakeDiscountTestsTransferRequest $request
+     * @param int $id
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function takeDiscountTestsTransfer(TakeDiscountTestsTransferRequest $request, int $id)
+    {
+        $retData = $this->userPanel->getDiscountTestsForTransfer($id, $request->validated());
 
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }

@@ -287,6 +287,18 @@ class UserPanelService
     }
 
     /**
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function deleteRestDiscountForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("Discounts", "DELETE", "/discounts/reset", [
+            'json' => $postData,
+        ], 'data', 'authentic');
+    }
+
+    /**
      * 去用户面板里面拿取渠道配置数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
      * @param int $userId
      * @param array $queryData
@@ -343,6 +355,20 @@ class UserPanelService
     }
 
     /**
+     * 获取用户的考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getDiscountTestsForTransfer(int $userId, array $queryData): mixed
+    {
+        return $this->requestAuthentic("DiscountTests", "GET", "/discount_tests/u/{$userId}", [
+            'query' => $queryData,
+        ], 'data', 'authentic');
+    }
+
+    /**
      * 去用户面板里确认考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
      * @param array $postData
      * @return mixed
@@ -388,7 +414,7 @@ class UserPanelService
      */
     public function postExportInvoicesForTransfer(mixed $uuid): mixed
     {
-        return $this->requestAuthentic("Invoices", "POST", "/invoices/{$uuid}/export", [], 'data', null);
+        return $this->requestAuthentic("Invoices", "POST", "/invoices/{$uuid}/export", []);
     }
 
     /**

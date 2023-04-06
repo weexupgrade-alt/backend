@@ -56,6 +56,8 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('postExportStatementsForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getUsersForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postExportInvoicesForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getDiscountTestsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('deleteRestDiscountForTransfer')->withAnyArgs()->andReturn($returnData);
         });
     }
 
@@ -113,6 +115,64 @@ class UserPanelControllerTest extends FeatureTestCase
         ]);
         $result = $userService->requestAuthentic('name', 'get', 'test', [], 'data', 'export');
         $this->assertIsNotArray($result);
+    }
+
+    /**
+     * 测试删除/重置用户折扣
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testItTestResetDiscountsTransferOk(): void
+    {
+        $data = [
+            'discount_id' => 5,
+            'key' => 'warehouse_id',
+        ];
+        $response = $this->adminSignIn()->delete(route('admin.user-panel.reset-discounts-transfer'), $data);
+        $response->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('DELETE', $request->getMethod());
+            $testCaseObj->assertEquals('/discounts/reset', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->deleteRestDiscountForTransfer($data);
+        $this->assertIsArray($response);
+    }
+
+    /**
+     * 测试获取用户考核参数
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testItTestTakeDiscountTestsTransferOk(): void
+    {
+        $data = [
+            'name' => 'shipping',
+            'product_type' => 'commodity',
+        ];
+        $response = $this->adminSignIn()->getJson('/admin/user-panel/discount_tests/u/80000?' . http_build_query($data));
+        $response->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/discount_tests/u/80000', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getDiscountTestsForTransfer(80000, $data);
+        $this->assertIsArray($response);
     }
 
     /**

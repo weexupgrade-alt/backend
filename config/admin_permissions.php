@@ -913,6 +913,12 @@ return [
                 ],
             ],
             [
+                'name' => '删除/重置用户折扣数据',
+                'values' => [
+                    'admin.user-panel.reset-discounts-transfer',
+                ],
+            ],
+            [
                 'name' => '获取用户折扣数据',
                 'values' => [
                     'admin.user-panel.take-discounts-transfer',
@@ -940,6 +946,12 @@ return [
                 'name' => '保存用户渠道配置',
                 'values' => [
                     'admin.user-panel.save-vendors-transfer',
+                ],
+            ],
+            [
+                'name' => '获取用户考核参数',
+                'values' => [
+                    'admin.user-panel.take-discount-tests-transfer',
                 ],
             ],
             [
