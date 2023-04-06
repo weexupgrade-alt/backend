@@ -109,8 +109,7 @@ class SystemReconcile extends Command
 //                case ReturnPlanEntryError::class:
 //                case BulkWarehouseEntry::class:
 //                case BulkStorageHistory::class:
-                default:
-                    break;
+//                    break;
             }
 
             $index = 1;
