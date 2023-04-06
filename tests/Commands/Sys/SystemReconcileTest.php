@@ -7,6 +7,7 @@ use App\Console\Commands\Sys\SystemReconcile;
 use App\OutboundOrder;
 use App\ReconcileLog;
 use App\ReturnOrder;
+use App\Services\Notify\Feishu;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
@@ -16,6 +17,7 @@ class SystemReconcileTest extends TestCase
 
     /**
      * 测试检查原始订单流水是否有问题
+     * @group zpc-test
      * @test
      * @return void
      */
@@ -26,6 +28,11 @@ class SystemReconcileTest extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
+        // mock Fei Shu 通知
+        $this->mock(Feishu::class, function ($mock) {
+            $mock->shouldReceive('sendNotifyText')->withAnyArgs();
+        });
+
         $arrFactory = [
             factory(ReturnOrder::class)->create([
                 'state' => 'confirmed',
@@ -43,6 +50,12 @@ class SystemReconcileTest extends TestCase
                 'state' => ReturnOrder::STATE_FINISHED,
                 'warehouse_id' => 1,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":0,"operation":{"discount":{"value":null,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00}],"sum":15.61}')
+            ]),
+            // base 为 0
+            factory(ReturnOrder::class)->create([
+                'state' => ReturnOrder::STATE_FINISHED,
+                'warehouse_id' => 1,
+                'price_table' => json_decode('{"items":0,"sum":15.61}')
             ]),
             // 去完
             factory(ReturnOrder::class)->create([
@@ -86,9 +99,10 @@ class SystemReconcileTest extends TestCase
         }
 
         $obj = new SystemReconcile();
-        $obj->checkChargeDetail();
+        $obj->handle();
 
         $logs = ReconcileLog::query()->where('created_at', '>=', now()->startOfDay())->get();
-        $this->assertEquals(9, $logs->count());
+        dd($logs->toArray());
+        $this->assertEquals(10, $logs->count());
     }
 }

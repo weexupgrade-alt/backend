@@ -100,15 +100,16 @@ class SystemReconcile extends Command
                 case BulkOutboundOrder::class:
                     $query->where('state', BulkOutboundOrder::STATE_FINISHED);
                     break;
-                case ReturnPlanEntryBox::class:
-                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
-                    break;
-                case ReturnPlanEntry::class:
-                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
-                    break;
-                case ReturnPlanEntryError::class:
-                case BulkWarehouseEntry::class:
-                case BulkStorageHistory::class:
+//                case ReturnPlanEntryBox::class:
+//                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
+//                    break;
+//                case ReturnPlanEntry::class:
+//                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
+//                    break;
+//                case ReturnPlanEntryError::class:
+//                case BulkWarehouseEntry::class:
+//                case BulkStorageHistory::class:
+                default:
                     break;
             }
 
@@ -167,6 +168,9 @@ class SystemReconcile extends Command
      */
     public function sortingError($items): array
     {
+        if (empty($items)) {
+            return [];
+        }
         $errMsg = [];
         foreach ($items as $priceItem) {
             // 查看price 字段是否存在
