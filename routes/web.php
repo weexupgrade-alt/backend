@@ -16,10 +16,12 @@ Route::post('sms/send-sms', 'SmsController@sendSms');
 
 Auth::routes();
 //用手机重置密码
-Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
+Route::middleware('source')->group(function () {
+    Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
+    Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
+    Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
+});
 
-Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
-Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 
 // TODO 2020-03-30 关闭客户账号权限与子账号功能
 // Route::get('ram/{account_id}/login', 'Home\EmployeeLoginController@loginForm')->name('ram-login');
@@ -85,7 +87,7 @@ Route::namespace('WeChat')->group(function () {
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
-Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
+Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home','source']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
     Route::get('bar', 'HomeController@bar')->name('home.bar');
 
@@ -213,7 +215,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
 Route::post('admin/login', 'Admin\Auth\LoginController@login')->name('admin.login');
 
-Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin']], function () {
+Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin','source']], function () {
     Route::resource('import-tasks', 'ImportTasksController', ['only' => ['store', 'show']]);
     Route::post('/import-osm-tracking', 'HomeController@importOsmTracking')->name('admin.import-osm-tracking');
     Route::post('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');

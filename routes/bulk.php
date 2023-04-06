@@ -1,6 +1,6 @@
 <?php
 
-Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.', 'middleware' => ['auth.guard:web', 'home']], function () {
+Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.', 'middleware' => ['auth.guard:web', 'home','source']], function () {
     Route::get('/', 'IndexController@index')->name('index');
     Route::get('/amazon-warehouses', 'IndexController@amazonWarehouses')->name('amazon-warehouses');
 
