@@ -219,7 +219,6 @@ class SystemReconcile extends Command
                 "---------------------\n"
                 . '对账未发现异常. ' . date('Y-m-d H:i:s') . "\n"
                 . "---------------------\n";
-
         }
         Feishu::sendNotifyText($message);
     }
