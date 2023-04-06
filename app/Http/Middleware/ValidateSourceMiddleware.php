@@ -37,12 +37,14 @@ class ValidateSourceMiddleware
 
     public function handle(Request $request, Closure $next)
     {
-        /*** @var User $user */
+        /** @var User|null $user */
         $user = Auth::guard('web')->user();
         if (!$user) {
             return $next($request);
         }
-        /*** @psalm-suppress NoInterfaceProperties */
+        /**
+         * @psalm-suppress NoInterfaceProperties
+         */
         $userId = $user->id;
         if (in_array($userId, $this->whiteList)) {
             return $next($request);
