@@ -42,6 +42,7 @@ class ValidateSourceMiddleware
         if (!$user) {
             return $next($request);
         }
+        /*** @psalm-suppress NoInterfaceProperties */
         $userId = $user->id;
         if (in_array($userId, $this->whiteList)) {
             return $next($request);
