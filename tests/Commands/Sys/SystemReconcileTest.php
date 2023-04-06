@@ -102,7 +102,6 @@ class SystemReconcileTest extends TestCase
         $obj->handle();
 
         $logs = ReconcileLog::query()->where('created_at', '>=', now()->startOfDay())->get();
-        dd($logs->toArray());
         $this->assertEquals(10, $logs->count());
     }
 }
