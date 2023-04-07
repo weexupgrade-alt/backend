@@ -3,6 +3,7 @@
 namespace Tests\Commands\Sys;
 
 use App\BulkOutboundOrder;
+use App\ChargeDetail;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\OutboundOrder;
 use App\ReconcileLog;
@@ -36,15 +37,24 @@ class SystemReconcileTest extends TestCase
      */
     public function testItCheckChargeDetailOk(): void
     {
+        $order = factory(ReturnOrder::class)->create([
+            'state' => 'confirmed',
+            'warehouse_id' => 2,
+            'price_table' => json_decode('{"items":[],"sum":15.61}')
+        ]);
+        $order->state = ReturnOrder::STATE_FINISHED;
+        $order->save();
+
         $obj = new SystemReconcile();
         $obj->handle();
 
         $logs = ReconcileLog::query()->where('created_at', '>=', now()->startOfDay())->get();
-        $this->assertEquals(0, $logs->count());
+        $this->assertEquals(1, $logs->count());
     }
 
     /**
      * 测试检查原始订单流水是否有问题
+     * @group zpc-test
      * @test
      * @return void
      */
@@ -115,10 +125,21 @@ class SystemReconcileTest extends TestCase
             $order->save();
         }
 
+        $order = $arrFactory[count($arrFactory) - 1];
+        // 去 ChargeDetail 里面插入数据
+        $chargeDetail = new ChargeDetail();
+        $chargeDetail->chargeable_type = get_class($order);
+        $chargeDetail->chargeable_id = $order->id;
+        $chargeDetail->name = '费用';
+        $chargeDetail->plan_amount = '0.01';
+        $chargeDetail->plan_paid_at = now();
+        $chargeDetail->user_id = $order->user_id;
+        $chargeDetail->save();
+
         $obj = new SystemReconcile();
         $obj->handle();
 
         $logs = ReconcileLog::query()->where('created_at', '>=', now()->startOfDay())->get();
-        $this->assertEquals(10, $logs->count());
+        $this->assertEquals(9, $logs->count());
     }
 }
