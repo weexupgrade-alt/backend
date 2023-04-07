@@ -996,6 +996,12 @@ return [
                     'admin.user-panel.export-statements-transfer',
                 ],
             ],
+            [
+                'name' => '动态获取设置显示模板',
+                'values' => [
+                    'admin.user-panel.take-vendors-template-transfer',
+                ],
+            ],
         ],
     ],
     [

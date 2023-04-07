@@ -1138,4 +1138,36 @@ class UserPanelController extends BaseController
         $retData = $this->userPanel->postExportStatementsForTransfer($request->validated());
         return $this->response($retData);
     }
+
+    /**
+     * @apiGroup UserPanel
+     * @api {get} /admin/user-panel/vendors/{vendor_type}/{name} 动态显示模板
+     * @apidescription 动态显示模板-转发前端请求
+     *
+     * @apiHeader {String} Authorization token
+     *
+     * @apiParam {string} vendor_type 类型
+     * @apiParam {string} name 名称
+     *
+     * @apiSuccessExample {json} Success-Response:
+     * HTTP/1.1 200 OK
+     *   {
+     *       "data": "ZipCode, Zone\n",
+     *       "meta": [],
+     *       "message": "操作成功",
+     *       "code": 200
+     *   }
+     */
+    /**
+     * 动态显示模板-转发前端请求
+     * @param $vendor_type
+     * @param $name
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function takeVendorsTemplateTransfer($vendor_type, $name)
+    {
+        $retData = $this->userPanel->getVendorsTemplateForTransfer($vendor_type, $name);
+        return $this->response($retData);
+    }
 }

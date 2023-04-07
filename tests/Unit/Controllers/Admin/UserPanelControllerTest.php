@@ -58,11 +58,13 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('postExportInvoicesForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getDiscountTestsForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('deleteRestDiscountForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getVendorsTemplateForTransfer')->withAnyArgs()->andReturn($returnData);
         });
     }
 
     /**
-     * @param $response
+     * @param null $response
+     * @param null $requestHandler
      * @return UserPanelService
      */
     public function mockUserServiceWithResponse($response = null, $requestHandler = null): UserPanelService
@@ -82,6 +84,7 @@ class UserPanelControllerTest extends FeatureTestCase
 
     /**
      * 返回一个拼装好的mock UserPanelService对象
+     * @param null $requestHandler
      * @return UserPanelService
      */
     public function takeMockObject($requestHandler = null): UserPanelService
@@ -115,6 +118,33 @@ class UserPanelControllerTest extends FeatureTestCase
         ]);
         $result = $userService->requestAuthentic('name', 'get', 'test', [], 'data', 'export');
         $this->assertIsNotArray($result);
+    }
+
+    /**
+     * 测试获取高级设置动态模板
+     * @group user-panel1
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testItTestTakeVendorsTemplateTransferOk(): void
+    {
+        $response = $this->adminSignIn()->get(route('admin.user-panel.take-vendors-template-transfer', [
+            'vendor_type' => 'zone',
+            'name' => 'UPS_Grd',
+        ]));
+        $response->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($testCaseObj) {
+            $testCaseObj->assertEquals('GET', $request->getMethod());
+            $testCaseObj->assertEquals('/vendors/zone/UPS_Grd', $request->getUri()->getPath());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->getVendorsTemplateForTransfer('zone', 'UPS_Grd');
+        $this->assertIsArray(json_decode($response, true));
     }
 
     /**
