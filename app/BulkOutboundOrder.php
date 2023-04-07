@@ -1049,7 +1049,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 ]));
             }
 
-            if (!Helper::isAPIV2PassValidateTrackingAndLabelUser()) { // 指定客户不验重 & 不进行 label校验
+//            if (!Helper::isAPIV2PassValidateTrackingAndLabelUser()) { // 指定客户不验重
                 if (!isset($boxData['tracking_no'])) {
                     throw new LogicException(__("exceptions.tracking-required-for", [
                         'key' => 'Box' . ($index + 1)
@@ -1073,7 +1073,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                         'key' => 'Box' . ($index + 1)
                     ]));
                 }
-            }
+//            }
+
 
             // 发货信息中包含的货物
             foreach ($items as $item) {
@@ -2178,7 +2179,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         if (!$this->canGetLabel()) {
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
-                    if (!Helper::isAPIV2PassValidateTrackingAndLabelUser() && strlen($box->label_image_url) < 1) {
+//                    if (!Helper::isAPIV2PassValidateTrackingAndLabelUser() && strlen($box->label_image_url) < 1) {
+                    if (strlen($box->label_image_url) < 1) {
                         throw new LogicException('请上传Tracking为 ' . $box->tracking_no . ' 的箱子的Label');
                     }
                 }

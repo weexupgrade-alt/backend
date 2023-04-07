@@ -84,7 +84,7 @@ class RangeMatcher
                 return ($left_result && $right_result);
             },
             '=' => function ($score) {
-                return $score == $this->score;
+                return $score === $this->score;
             }
         ];
 
