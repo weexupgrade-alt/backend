@@ -285,7 +285,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('user-panel/statements/export', 'UserPanelController@exportStatementsTransfer')->name('admin.user-panel.export-statements-transfer');
 
     // 用户面板-动态显示模板
-    Route::get('user-panel/vendors/{vendor_type}/{name}', 'UserPanelController@takeVendorsTemplateTransfer')->name('admin.user-panel.take-vendors-template-transfer');
+    Route::get('user-panel/vendors/{vendorType}/{name}', 'UserPanelController@takeVendorsTemplateTransfer')->name('admin.user-panel.take-vendors-template-transfer');
     /**
      * 转发前端请求调用用户面板数据
      * --End

@@ -130,7 +130,7 @@ class UserPanelControllerTest extends FeatureTestCase
     public function testItTestTakeVendorsTemplateTransferOk(): void
     {
         $response = $this->adminSignIn()->get(route('admin.user-panel.take-vendors-template-transfer', [
-            'vendor_type' => 'zone',
+            'vendorType' => 'zone',
             'name' => 'UPS_Grd',
         ]));
         $response->assertStatus(200);

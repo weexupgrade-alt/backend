@@ -1160,14 +1160,14 @@ class UserPanelController extends BaseController
      */
     /**
      * 动态显示模板-转发前端请求
-     * @param $vendor_type
+     * @param $vendorType
      * @param $name
      * @return JsonResponse
      * @throws GuzzleException
      */
-    public function takeVendorsTemplateTransfer($vendor_type, $name)
+    public function takeVendorsTemplateTransfer($vendorType, $name)
     {
-        $retData = $this->userPanel->getVendorsTemplateForTransfer($vendor_type, $name);
+        $retData = $this->userPanel->getVendorsTemplateForTransfer($vendorType, $name);
         return $this->response($retData);
     }
 }

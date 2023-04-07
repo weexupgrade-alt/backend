@@ -458,14 +458,14 @@ class UserPanelService
 
     /**
      * 去用户面板里获取动态的模板，作为前端中转接口，直接将数据进行返回，不进行额外加工
-     * @param $vendor_type
+     * @param $vendorType
      * @param $name
      * @return mixed
      * @throws GuzzleException
      */
-    public function getVendorsTemplateForTransfer($vendor_type, $name): mixed
+    public function getVendorsTemplateForTransfer($vendorType, $name): mixed
     {
-        return $this->requestAuthentic("Vendors", "GET", "/vendors/{$vendor_type}/{$name}", [], 'data', 'export');
+        return $this->requestAuthentic("Vendors", "GET", "/vendors/{$vendorType}/{$name}", [], 'data', 'export');
     }
 
     public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
