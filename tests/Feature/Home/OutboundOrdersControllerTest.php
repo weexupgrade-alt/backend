@@ -121,7 +121,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $user = $order->user;
         $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
         $this->signIn($user)->patchJson(
-            route('home.outbound-orders.update', ['outbound_order'=> $order->id]),
+            route('home.outbound-orders.update', ['outbound_order' => $order->id]),
             [
                 'ref_no' => $this->faker->word(),
                 'shop_name' => $this->faker->word(),

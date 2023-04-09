@@ -26,19 +26,19 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use SoftDeletes;
+    use StateMachine;
+    use AssignWarehouse;
     use HasSnowflakePrimary;
+    use \OwenIt\Auditing\Auditable;
+    use \Rennokki\QueryCache\Traits\QueryCacheable;
 
     public $cacheFor = 3600;
     protected static $flushCacheOnUpdate = true;
 
-    use \OwenIt\Auditing\Auditable;
-    use AssignWarehouse;
-
     private $chargeManager = null;
     public $chargeOrderType = null;
     public $transferCount = 0;
-
     private $backendTaskMark = null;
     private $backendTaskMarkLoaded = null;
 
@@ -54,9 +54,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     const TYPE_DIRECT_ORDER = 'direct_order';
     const TYPE_OUTBOUND_ORDER = 'outbound_order';
     const TYPE_RETURN_ORDER = 'return_order';
-
-    use StateMachine;
-    use SoftDeletes;
 
     protected $with = [
         'items.commodity',
@@ -853,7 +850,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 是否验证渠道，默认验证
         if ($isValidateShippingChannel) {
-
             // 如果当前渠道是大包，则转小包
             if ($channel->isPlusPackage()) {
                 $this->shipping_channel_key = $channel->transform2NormalPackage();
@@ -1080,7 +1076,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $api->voidShipping();
         $this->tracking_no = null;
         $this->label_image_url = null;
-        if ($this->shipTo){
+        if ($this->shipTo) {
             $this->shipTo->is_residence = 0;
             $this->shipTo->save();
         }
@@ -1138,7 +1134,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             return str_replace('|', '?', $url);
         } else {
-
             return $this->label_image_url;
         }
     }
@@ -1353,7 +1348,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 除去草稿状态之外的订单 变更时要获取新渠道的Label
             if (!$this->isState(static::STATE_DRAFT)) {
                 // 把住宅地址标记置为0
-                if ($this->shipTo){
+                if ($this->shipTo) {
                     $this->shipTo->is_residence = 0;
                     $this->shipTo->save();
                 }
