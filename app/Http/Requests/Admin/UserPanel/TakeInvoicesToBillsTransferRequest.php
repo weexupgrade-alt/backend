@@ -10,12 +10,11 @@ class TakeInvoicesToBillsTransferRequest extends FormRequest
     {
         return [
             'user_id' => [
-                'required',
                 'numeric',
                 'min:80000',
             ],
             'has_paid' => [
-                'required',
+                'string',
             ],
             'period_started_at' => [
                 'date',
