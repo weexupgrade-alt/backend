@@ -12,7 +12,6 @@ class TakeDiscountsTransferRequest extends FormRequest
     {
         return [
             'name' => [
-                'required',
                 Rule::in(UserPanelService::getUserPanelNameList()),
             ],
             'warehouse_id' => [
