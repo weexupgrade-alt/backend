@@ -556,7 +556,7 @@ class UserPanelControllerTest extends FeatureTestCase
     public function testItTestSaveProductsTransferNotOk(): void
     {
         $data = [
-            'mode' => 'bulk_commodity',
+            'mode' => 'zpc',
             'name' => 'packing',
             'warehouse_id' => 0,
         ];
