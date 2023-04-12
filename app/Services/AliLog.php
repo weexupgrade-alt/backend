@@ -13,6 +13,13 @@ class AliLog{
 
     protected array $cache = [];
 
+    protected int $timestamp = 0;
+
+    public function __construct()
+    {
+        $this->timestamp = time();
+    }
+
     /**
      * @return bool
      * 判断能否推送
@@ -47,7 +54,7 @@ class AliLog{
     }
 
     public function appendLog(string $logstore, string $message, string $level){
-        if (!$this->canPush()){ // 如果无需推送，就返回，避免写如数组，浪费甚至耗尽内存
+        if (!$this->canPush()){  //如果无需推送，就返回，避免写如数组，浪费甚至耗尽内存
             return ;
         }
         $item = [
@@ -63,6 +70,11 @@ class AliLog{
         }
 
         if ($this->count() > config('aliyun_log.async_max_cache')){
+            $this->sendBatch();
+        }
+
+        // 如果超过了最大缓存时间，也推送一次，避免有些日志长时间积压在 cache 里
+        if (time() - $this->timestamp > config('aliyun_log.async_max_second')){
             $this->sendBatch();
         }
     }
@@ -94,6 +106,7 @@ class AliLog{
                     $logs[] = $log;
                 }
                 unset($this->cache[$logstore]);
+
                 $client->log($logs);
             }
         } catch (Exception $e) {

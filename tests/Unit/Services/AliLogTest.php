@@ -55,6 +55,13 @@ class AliLogTest extends TestCase
         $AliLog->appendLog('hello','world3','info');
         $cache = $this->getPrivateValue($AliLog, 'cache');
         $this->assertCount(0, $cache);
+
+        config(['aliyun_log.async_max_cache' => 100]);
+        config(['aliyun_log.async_max_second' => 1]);
+        sleep(2); // 假设推送间隔为1s, 那么sleep 2s后，再append一条日志，应该会触发推送
+        $AliLog->appendLog('hello','world3','info');
+        $cache = $this->getPrivateValue($AliLog, 'cache');
+        $this->assertCount(0, $cache);
     }
 
     public function testGetAliClient(){

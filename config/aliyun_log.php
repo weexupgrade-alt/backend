@@ -7,4 +7,5 @@ return [
     'endpoint' => env('ALIYUN_LOG_ENDPOINT', null),
     'project' => env('ALIYUN_LOG_PROJECT', null),
     'async_max_cache' => 1000 ,  // 最多缓存多少条即推送一次
+    'async_max_second' => 60 ,  // 最多缓存多少秒即推送一次
 ];
