@@ -274,9 +274,6 @@ class BulkScatteredPutAwayController extends BaseController
             'container_id' => $container->id,
             'container' => $container->container_id,
         ];
-        $bulk_commodity->logs()->save(
-            ModelLog::build($params)
-        );
 
         $logger = new BulkWarehouseInventoryLogger();
         $logger->setMeta([]);
@@ -289,6 +286,7 @@ class BulkScatteredPutAwayController extends BaseController
         $logger->setWarehouseId($container->warehouse_id);
         $builder = new BulkScatteredPutAwayLogBuilder();
         $builder->setChangedLog($logger);
+        $builder->setOldLog($params);
         $builder->saveLog();
     }
 

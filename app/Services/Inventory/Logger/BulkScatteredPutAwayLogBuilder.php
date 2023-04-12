@@ -25,7 +25,7 @@ class BulkScatteredPutAwayLogBuilder extends BulkWarehouseInventoryBuilder
     public function saveLog()
     {
         /** @var BulkWarehouseInventoryLogger $logger */
-        foreach ($this->getChangedLog() as $logger) {
+        foreach ($this->getChangedLog() as $key => $logger) {
             $commodity = $logger->getBulkCommodity();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
@@ -33,6 +33,8 @@ class BulkScatteredPutAwayLogBuilder extends BulkWarehouseInventoryBuilder
 
             $log = BulkWarehouseInventoryLog::build($params);
             $commodity->warehouseLogs()->save($log);
+
+            $this->checkAndSaveOld($log, $this->oldLog[$key], $commodity);
         }
     }
 }
