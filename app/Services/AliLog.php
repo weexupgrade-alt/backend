@@ -9,8 +9,8 @@ use Zipto\AliyunLogSdk\Client;
 use Zipto\AliyunLogSdk\ProtoBuf\Log\Content;
 use Zipto\AliyunLogSdk\ProtoBuf\Log as LogItem;
 
-class AliLog{
-
+class AliLog
+{
     protected array $cache = [];
 
     protected int $timestamp = 0;
@@ -24,10 +24,13 @@ class AliLog{
      * @return bool
      * 判断能否推送
      */
-    public function canPush(){
+    public function canPush()
+    {
         $config = config('aliyun_log');
-        if (App::environment("local") ||
-            App::environment("testing") || !$config['push']){ //local 和 testing 不推送、明确配置了不推送也不推送
+        if (
+            App::environment("local") ||
+            App::environment("testing") || !$config['push']
+        ) { //local 和 testing 不推送、明确配置了不推送也不推送
             return false;
         }
         return true;
@@ -37,9 +40,10 @@ class AliLog{
      * @return int
      * 获得当前 cache 里有多少条日志
      */
-    public function count(){
+    public function count()
+    {
         $count = 0;
-        foreach ($this->cache as $logstore => $logs){
+        foreach ($this->cache as $logstore => $logs) {
             $count += count($logs);
         }
         return $count;
@@ -48,13 +52,15 @@ class AliLog{
     /**
      * @return Client
      */
-    protected function getAliClient(){
+    protected function getAliClient()
+    {
         $config = config('aliyun_log');
         return new Client($config['access_key_id'], $config['access_key_secret'], $config['endpoint'], $config['project']);
     }
 
-    public function appendLog(string $logstore, string $message, string $level){
-        if (!$this->canPush()){  //如果无需推送，就返回，避免写如数组，浪费甚至耗尽内存
+    public function appendLog(string $logstore, string $message, string $level)
+    {
+        if (!$this->canPush()) {  //如果无需推送，就返回，避免写如数组，浪费甚至耗尽内存
             return ;
         }
         $item = [
@@ -63,18 +69,18 @@ class AliLog{
             'created_at' => date("Y-m-d H:i:s"),
             'timestamp' => microtime(true),
         ];
-        if (isset($this->cache[$logstore])){
+        if (isset($this->cache[$logstore])) {
             $this->cache[$logstore][] = $item;
-        }else{
+        } else {
             $this->cache[$logstore] = [$item];
         }
 
-        if ($this->count() > config('aliyun_log.async_max_cache')){
+        if ($this->count() > config('aliyun_log.async_max_cache')) {
             $this->sendBatch();
         }
 
         // 如果超过了最大缓存时间，也推送一次，避免有些日志长时间积压在 cache 里
-        if (time() - $this->timestamp > config('aliyun_log.async_max_second')){
+        if (time() - $this->timestamp > config('aliyun_log.async_max_second')) {
             $this->sendBatch();
         }
     }
@@ -83,20 +89,21 @@ class AliLog{
      * @return void
      * 把当前积压在 cache 里的日志，推送一次
      */
-    public function sendBatch(){
-        if (!$this->canPush()){
+    public function sendBatch()
+    {
+        if (!$this->canPush()) {
             return;
         }
         $client = $this->getAliClient();
         try {
-            foreach ($this->cache as $logstore => $items){
+            foreach ($this->cache as $logstore => $items) {
                 $client->setLogStore($logstore);
                 $logs = [];
-                foreach ($items as $item){
+                foreach ($items as $item) {
                     $log = new LogItem();
                     $log->setTime(time());
                     $contents = [];
-                    foreach ($item as $key => $value){
+                    foreach ($item as $key => $value) {
                         $content = new Content();
                         $content->setKey($key);
                         $content->setValue($value);
@@ -119,8 +126,9 @@ class AliLog{
      * 实时推送一次
      * @return void
      */
-    public function sendOnce(string $logstore, string $message, string $level){
-        if (!$this->canPush()){
+    public function sendOnce(string $logstore, string $message, string $level)
+    {
+        if (!$this->canPush()) {
             return ;
         }
         $client = $this->getAliClient();
@@ -135,7 +143,7 @@ class AliLog{
             $log = new LogItem();
             $log->setTime(time());
             $contents = [];
-            foreach ($item as $key => $value){
+            foreach ($item as $key => $value) {
                 $content = new Content();
                 $content->setKey($key);
                 $content->setValue($value);
@@ -147,5 +155,4 @@ class AliLog{
             Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage());
         }
     }
-
 }
