@@ -33,6 +33,7 @@ class AdminBulkOutboundOrderPrintLabelsTest extends TestCase
 
     public function testHandle()
     {
+        Queue::fake();
         $taskHash = hash('sha256', 'AdminBulkOutboundOrderGetLabels');
 
         $data = [
@@ -41,6 +42,9 @@ class AdminBulkOutboundOrderPrintLabelsTest extends TestCase
                 'http://www.baidu.com',
                 'http://www.google.com',
             ],
+            'progress' => [
+                'result' => 100
+            ]
         ];
 
 

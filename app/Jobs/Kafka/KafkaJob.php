@@ -26,9 +26,18 @@ abstract class KafkaJob
         }
 
         $task->params = $this->data;
-        $task->progress_current = $task->succeed_num = count($this->data->fileUrls);
-        $task->status = BackendTask::STATUS_ENDED;
-        $task->ended_at = (string) Carbon::now();
+        if (isset($this->data->progress->result) && $this->data->progress->result == 100) {
+            $task->status = BackendTask::STATUS_ENDED;
+            $task->ended_at = (string) Carbon::now();
+            if (isset($this->data->fileUrls)) {
+                $task->progress_current = $task->succeed_num = count($this->data->fileUrls);
+            }
+        } else {
+            if (isset($this->data->error)) {
+                $task->status = BackendTask::STATUS_ENDED;
+            }
+        }
+
         $task->save();
 
         $log .= 'task handled , data :' . json_encode($this->data);

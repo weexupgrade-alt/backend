@@ -35,9 +35,12 @@ class BatchOutboundOrdersController extends BaseController
         
         $ids = $request->input('ids');
 
-        Helper::writeLog('BatchPrintLabelByKafka', 'ids=' . json_encode($ids) . ',time=' . date('Y-m-d H:i:s'));
+        $logIDs = json_encode($ids);
+
+        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | start');
 
         if (empty($ids)) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no ids found');
             throw new LogicException('no ids found');
         }
 
@@ -50,16 +53,16 @@ class BatchOutboundOrdersController extends BaseController
         ])->whereIn('batch_id', $ids)->get();
 
         if ($orders->count() == 0) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no orders found');
             throw new LogicException('no orders found');
         }
 
         $orders = $orders->sortBy('sortIndex');
 
-
-        Helper::writeLog('BatchPrintLabelByKafka', 'orders_count=' . $orders->count() . ',time=' . date('Y-m-d H:i:s'));
-
         //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
-        $taskHash = hash('sha256', join('|', $ids));
+        //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
+        $taskHash = hash('sha256', BTaskAdminBatchOutboundOrderPrintLabels::TYPE . join('|', $ids));
+        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | task hash ' . $taskHash);
 
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
@@ -67,8 +70,16 @@ class BatchOutboundOrdersController extends BaseController
 
         $task = $baskendTaskQuery->first();
 
+        //由host选择强制重试
+        if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | force retried by host , task id : ' . $task->id);
+            $task->delete();
+            $task = null;
+        }
+
         if ($task) {
             //任务已经存在，显示任务进度和结果
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | data : ' . $task);
             $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => $task])->render();
             return response($html)->send();
         }
@@ -78,13 +89,14 @@ class BatchOutboundOrdersController extends BaseController
         })->flatten()->all();
 
         if (empty($imageUrls)) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no image urls found');
             throw new LogicException('no image urls found');
         }
 
-        Helper::writeLog('BatchPrintLabelByKafka', 'imageUrls=' . json_encode($imageUrls) . ',time=' . date('Y-m-d H:i:s'));
-
+        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | image urls: '.json_encode($imageUrls));
         //创建右上角任务
-        BTaskAdminBatchOutboundOrderPrintLabels::makeNew($ids, \Auth::guard('admin')->user(), ['taskHash' => $taskHash]);
+        $user = \Auth::guard('admin')->user();
+        BTaskAdminBatchOutboundOrderPrintLabels::makeNew($ids, $user, ['taskHash' => $taskHash]);
         //生产消息提交给Kafka
         $message = array();
         $message['taskHash'] = $taskHash;
@@ -94,6 +106,7 @@ class BatchOutboundOrdersController extends BaseController
         $message['fileUrls'] = $imageUrls;
 
         AdminBatchOutboundOrderPrintLabels::dispatch($message);
+        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | disptached with message : '.json_encode($message));
 
         $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null])->render();
 
@@ -110,12 +123,16 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function printLabels(Request $request)
     {
-        if(env('KAFKA_ENABLE', false) == true){
+        if(env('KAFKA_ENABLE', false) == true && $request->input('version') != 'old'){
             $this->printLabelsByKafka($request);
             return;
         }
+
         Helper::writeLog('BatchPrintLabel', '进入到控制器-'.date('Y-m-d H:i:s'));
         $ids = $request->input('ids');
+
+        Helper::writeLog('kafka_batch_print_labels', json_encode($ids) . ' | the host changed to old version ');
+
         $orders = OutboundOrder::with([
                 'items',
                 'items.commodity',

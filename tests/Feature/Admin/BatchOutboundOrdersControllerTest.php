@@ -11,6 +11,7 @@ use App\OrderItem;
 use Illuminate\Support\Facades\Queue;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\BackendTask;
+use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 
 class BatchOutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -102,14 +103,29 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         Queue::assertPushedOn('file-service', AdminBatchOutboundOrderPrintLabels::class);
 
-        $taskHash = hash('sha256', join('|', [$batchOutboundOrder->id]));
+        $taskHash = hash('sha256', BTaskAdminBatchOutboundOrderPrintLabels::TYPE . join('|', [$batchOutboundOrder->id]));
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
         $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+        
+        $taskCount = $baskendTaskQuery->count();
+        $task = $baskendTaskQuery->first();
 
-        $task = $baskendTaskQuery->count();
+        $this->assertEquals(1, $taskCount);
 
-        $this->assertEquals(1, $task);
+        //测试强制重试
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+        
+        $this->adminSignIn()->get(
+            route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id], 'retry' => $task->id])
+        )->assertStatus(200);
+
+        $baskendTaskQuery = BackendTask::query();
+        $oldTask = $baskendTaskQuery->find($task->id);
+
+        $this->assertNull($oldTask);
+
     }
 
     

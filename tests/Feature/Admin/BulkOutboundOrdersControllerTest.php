@@ -18,6 +18,9 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\User;
 use App\Warehouse;
+use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+
 
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -34,7 +37,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         putenv("KAFKA_ENABLE=true");
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.print-labels", ['ids' => []])
+            route("admin.bulk-outbound-orders.print-labels", ['ids' => ''])
         )->assertStatus(422)->assertSeeText('no ids found');
     }
 
@@ -49,7 +52,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         putenv("KAFKA_ENABLE=true");
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.print-labels", ['ids' => [123]])
+            route("admin.bulk-outbound-orders.print-labels", ['ids' => '123'])
         )->assertStatus(422)->assertSeeText('no orders found');
     }
 
@@ -82,9 +85,33 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.print-labels", ['ids' => [$bulkOutboundOrder->id]])
+            route("admin.bulk-outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
         )->assertStatus(200);
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderPrintLabels::class);
+
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderPrintLabels::TYPE . $bulkOutboundOrder->id);
+        //检查是否存在同批次的后台任务
+        $baskendTaskQuery = BackendTask::query();
+        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+        
+        $taskCount = $baskendTaskQuery->count();
+        $task = $baskendTaskQuery->first();
+
+        $this->assertEquals(1, $taskCount);
+
+        //测试强制重试
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+        
+        $this->adminSignIn()->get(
+            route("admin.bulk-outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id, 'retry' => $task->id])
+        )->assertStatus(200);
+
+        $baskendTaskQuery = BackendTask::query();
+        $oldTask = $baskendTaskQuery->find($task->id);
+
+        $this->assertNull($oldTask);
+
     }
 
     /**
@@ -153,6 +180,28 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         )->assertStatus(200);
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderGetLabels::class);
 
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $bulkOutboundOrder->id);
+        //检查是否存在同批次的后台任务
+        $baskendTaskQuery = BackendTask::query();
+        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+        
+        $taskCount = $baskendTaskQuery->count();
+        $task = $baskendTaskQuery->first();
+
+        $this->assertEquals(1, $taskCount);
+
+        //测试强制重试
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+        
+        $this->adminSignIn()->get(
+            route("admin.bulk-outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id, 'retry' => $task->id])
+        )->assertStatus(200);
+
+        $baskendTaskQuery = BackendTask::query();
+        $oldTask = $baskendTaskQuery->find($task->id);
+
+        $this->assertNull($oldTask);
     }
 
 
