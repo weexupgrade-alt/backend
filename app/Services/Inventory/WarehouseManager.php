@@ -33,9 +33,7 @@ class WarehouseManager
             $log->setBeforeQuantity($beforeQuantity);
             $log->setAddQuantity($count);
             $log->setRemark($remark);
-            $log->saveLog();
-
-            $log = new InventoryLog([
+            $log->setOldLogData([
                 'storage_area' => $storageCommodity->id,
                 'changeMethod' => $changeMethod,
                 'beforeQuantity' => $beforeQuantity,
@@ -49,8 +47,7 @@ class WarehouseManager
                 'remark' => $remark,
                 'total_quantity' => $afterQuantity
             ]);
-
-            $log->save();
+            $log->saveLog();
 
             $storageCommodity->remark = $remark;
             $storageCommodity->source_id = $sourceId;
@@ -133,8 +130,7 @@ class WarehouseManager
                 $log->setBeforeQuantity($beforeQuantity);
                 $log->setDeduceQuantity($currentDeduceCount);
                 $log->setRemark($remark);
-                $log->saveLog();
-                $log = new InventoryLog([
+                $log->setOldLogData([
                     'storage_area' => $storageCommodity->id,
                     'changeMethod' => $changeMethod,
                     'beforeQuantity' => $beforeQuantity,
@@ -148,7 +144,7 @@ class WarehouseManager
                     'remark' => $remark,
                     'total_quantity' => $afterQuantity
                 ]);
-                $log->save();
+                $log->saveLog();
 
                 $storageCommodity->mounted_count = $storageCommodityCount - $currentDeduceCount;
                 $storageCommodity->save();
