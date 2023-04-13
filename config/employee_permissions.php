@@ -1,4 +1,5 @@
 <?php
+
 return [
     [
         'key' => 'accounts',
@@ -882,6 +883,37 @@ return [
                     'bulk.outbound-order-deliveries.batch-upload-tracking',
                 ],
             ],
+        ]
+    ],
+    [
+        'key' => 'bulk-commodity-discard',
+        'name' => '大宗弃置订单管理',
+        'children' => [
+            [
+                'name' => '创建',
+                'values' => [
+                    'bulk.commodities.index',
+                    'bulk.commodity-discard.create'
+                ],
+            ],
+            [
+                'name' => '列表',
+                'values' => [
+                    'bulk.commodity-discard.index'
+                ],
+            ],
+            [
+                'name' => '修改',
+                'values' => [
+                    'bulk.commodity-discard.update'
+                ],
+            ],
+            [
+                'name' => '确认订单',
+                'values' => [
+                    'bulk.commodity-discard.confirm'
+                ],
+            ]
         ]
     ],
     [
