@@ -81,6 +81,7 @@ class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
         ];
         if ($item->mounted_count < $this->getRemainNeedCount()) {
             $this->setRemainNeedCount($item->mounted_count);
+            $logger->setDeduceQuantity($this->getRemainNeedCount());
             $meta['count'] = $item->mounted_count;
         }
 

@@ -95,7 +95,7 @@ class SendShippingRequest extends Command
         $orders = \App\OutboundOrder::where('state', \App\OutboundOrder::STATE_FINISHED)
             ->where('created_at', '>=', '2022-10-03 00:00:00')
             ->where('created_at', '<', '2022-11-17 00:00:00')
-            ->whereIn('shipping_channel_key', ['FedEx', 'UPS_Grd'])
+            ->whereIn('shipping_channel_key', ['FedEx_GRD', 'UPS_GRD'])
             ->get();
         foreach($orders as $f => $o) {
             if ($f == 0) {
@@ -144,10 +144,10 @@ class SendShippingRequest extends Command
             }
 
             $extras = [];
-            if ($o->shipping_channel_key == 'FedEx') {
+            if ($o->shipping_channel_key == 'FedEx_GRD') {
                 $extras = $fedexextra;
             }
-            if ($o->shipping_channel_key == 'UPS_Grd') {
+            if ($o->shipping_channel_key == 'UPS_GRD') {
                 $extras = $upsextra;
             }
 

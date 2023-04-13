@@ -18,7 +18,7 @@ class EBayService
     const CARRIER_MAP = [
         'ZIPTO_EXP' => 'ZIPTO',
         'ZIPTO_EXP_PLUS' => 'ZIPTO',
-        'DHL_EC_Expedited_PLUS' => 'DHL'
+        'DHL_EC_EXP_PLUS' => 'DHL'
     ];
 
     protected $clinet;

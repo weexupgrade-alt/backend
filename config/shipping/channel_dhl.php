@@ -14,10 +14,10 @@ $globalWatermarkParams = [
 $trackingUrl = 'https://webtrack.dhlglobalmail.com/?trackingnumber=';
 
 return [
-    'DHL_EC_Expedited' => [
-        'name' => 'DHL eCommerce Expedited',
-        'chinese_name' => 'DHL快速小包',
-        'english_name' => 'DHL eCommerce Expedited',
+    'DHL_EC_EXP' => [
+        'name' => 'DHL EC EXP',
+        'chinese_name' => 'DHL快速小包（EXP)',
+        'english_name' => 'DHL EC EXP',
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
@@ -41,10 +41,10 @@ return [
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
     ],
-    'DHL_EC_Expedited_PLUS' => [
-        'name' => 'DHL eCommerce Expedited Plus',
-        'chinese_name' => 'DHL快速大包',
-        'english_name' => 'DHL eCommerce Expedited Plus',
+    'DHL_EC_EXP_PLUS' => [
+        'name' => 'DHL EC EXP PLUS',
+        'chinese_name' => 'DHL快速大包（EXP)',
+        'english_name' => 'DHL EC EXP PLUS',
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'EXP',
@@ -68,10 +68,10 @@ return [
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
     ],
-    'DHL_EC_Expedited_Max' => [
-        'name' => 'DHL eCommerce Expedited Max',
-        'chinese_name' => 'DHL急速快递',
-        'english_name' => 'DHL eCommerce Expedited Max',
+    'DHL_EC_MAX' => [
+        'name' => 'DHL EC MAX',
+        'chinese_name' => 'DHL急速大/小包（MAX)',
+        'english_name' => 'DHL EC MAX',
         'api' => 'dhl',
         'api_params' => [
             'orderedProduct' => 'MAX',

@@ -30,11 +30,11 @@
    3. 如果客户确认分箱；订单状态变为`waiting_for_packing_slip`；
    4. 如果客户请求重新分箱；订单状态变为`waiting_for_sub_box`；HOST重复手动分箱的过程，直到客户确认分箱结果；
 4. CLIENT端；如果大宗订单处于`waiting_for_packing_slip`状态；显示上传箱唛按钮；打开（`GET` /bulk-service/outbound-orders/{bulk-outbound-order-id}/upload-packing-slip）
-5. CLIENT端：在上传箱唛页面，点击上传箱唛；选择使用的发货渠道（UPS、FedEx、卡车、自提）；选择卡车需要多上传一个提货单；选择所有渠道都必须上传箱唛；
+5. CLIENT端：在上传箱唛页面，点击上传箱唛；选择使用的发货渠道（UPS_GRD、FedEx_GRD、卡车、自提）；选择卡车需要多上传一个提货单；选择所有渠道都必须上传箱唛；
    1. 保存箱唛（`PATCH` /bulk-service/outbound-order-deliveries/{bulk-outbound-order-delivery-id}/updateSlip）
    2. 确认上传完成（`PATCH` /bulk-service/outbound-orders/{bulk-outbound-order-id}/change-state?event=confirm-packing-slip）；订单状态改为`waiting_for_tracking`
-   3. 如果该订单每一个发货信息，其渠道要么是UPS或FedEx，要么是自提且每一个箱子都填了Tracking；
-      1. UPS或FedEx渠道调用接口，自动获取Tracking，
+   3. 如果该订单每一个发货信息，其渠道要么是UPS_GRD或FedEx_GRD，要么是自提且每一个箱子都填了Tracking；
+      1. UPS_GRD或FedEx_GRD渠道调用接口，自动获取Tracking，
       2. 订单状态改为`waiting_for_ship`；
    4. 如果`上述第3条`不满足；订单保持在`waiting_for_tracking`；等待HOST补充Tracking；
 6. HOST端；如果大宗订单处于`waiting_for_tracking`状态；HOST可以选择获取Tracking的方式；
