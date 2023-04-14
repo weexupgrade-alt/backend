@@ -633,9 +633,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'container_id' => $container->id,
                     'container' => $container->container_id,
                 ];
-                $modelLog = $commodity->logs()->save(
-                    ModelLog::build($params)
-                );
 
                 $logger = new BulkWarehouseInventoryLogger();
                 $logger->setMeta($logMeta);
@@ -647,6 +644,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $logger->setWarehouseId($warehouse->id);
                 $builder = new BulkScatteredPutAwayLogBuilder();
                 $builder->setChangedLog($logger);
+                $builder->setOldLog($params);
                 $builder->saveLog();
 
                 // 增加仓库统计总数

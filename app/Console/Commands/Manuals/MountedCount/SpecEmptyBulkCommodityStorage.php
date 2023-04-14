@@ -116,7 +116,7 @@ class SpecEmptyBulkCommodityStorage extends Command
                         'after_quantity' => $beforeCount - $deduceCount,
                         'user_id' =>  $commodity->user_id,
                     ];
-                    $commodity->logs()->save(ModelLog::build($params));
+//                    $commodity->logs()->save(ModelLog::build($params));
                     static::log('SpecEmptyBulkCommodityStorage EmptyBoxItem | '.json_encode($params));
                     // }}}
 
@@ -129,6 +129,7 @@ class SpecEmptyBulkCommodityStorage extends Command
                     $logger->setContainers($container->container_id);
                     $logger->setWarehouseId($warehouseId);
                     $builder->setChangedLog($logger);
+                    $builder->setOldLog($params);
                 }
                 $builder->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
                 $builder->saveLog();
