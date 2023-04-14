@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
+use App\BulkWarehouseStorage;
 use App\Helper;
 use App\ModelLog;
 use App\Services\SnowflakeService;
@@ -100,19 +101,17 @@ class BulkWarehouseInventoryBuilder
         $this->changedStorages = $changedStorages;
     }
 
-    public function checkAndSaveOld(BulkWarehouseInventoryLog $new, array $old, BulkCommodity $bulkCommodity)
+    public function checkAndSaveOld(BulkWarehouseInventoryLog $new, array $old, BulkCommodity|BulkWarehouseStorage $logable)
     {
         if (!$this->saveToOld) {
             return;
         }
-
         foreach ($this->checkColumnNewVsOld as $column){
-            if ($new->{$column} != $old[$column]){
-                Helper::writeLog('bulk-new-old-log-check', 'new:' . json_encode($new->toArray()) . 'old:' . json_encode($old));
+            if (isset($new->{$column}) && $new->{$column} != $old[$column]){
                 throw new \Exception('旧表和新表的数据不一致');
             }
         }
-        $bulkCommodity->logs()->save(
+        $logable->logs()->save(
             ModelLog::build($old)
         );
     }

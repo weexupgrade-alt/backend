@@ -432,6 +432,7 @@ class BulkCommodity extends Commodity implements Auditable
                     $log->commodity_name = $commodity->declareChineseName;
                     $log->commodity_barcode = $commodity->barCode;
                     $log->user_id = $commodity->user_id;
+                    $log->add_quantity = 0;
 
                     $log->container_id = $box->container_id;
                     $log->container = $container->container_id;
@@ -457,13 +458,14 @@ class BulkCommodity extends Commodity implements Auditable
                         $log->before_quantity = $logMeta['before_count'];
                         $log->after_quantity  = $logMeta['after_count'];
 
-                        $container->logs()->save($log);
+//                        $container->logs()->save($log);
 
                         $logger->setDeduceQuantity($remainNeedCount);
                         $logger->setBeforeQuantity($item->mounted_count);
                         $logger->setMeta($logMeta);
                         $logBuilder = new BulkCommodityDiscardLogBuilder();
                         $logBuilder->setChangedLog($logger);
+                        $logBuilder->setOldLog($log->attributes);
                         $logBuilder->saveLog();
 
 
@@ -501,13 +503,13 @@ class BulkCommodity extends Commodity implements Auditable
                         $log->after_quantity  = $logMeta['after_count'];
 
                         $log->meta = $logMeta;
-                        $container->logs()->save($log);
 
                         $logger->setDeduceQuantity($item->mounted_count);
                         $logger->setBeforeQuantity($item->mounted_count);
                         $logger->setMeta($logMeta);
                         $logBuilder = new BulkCommodityDiscardLogBuilder();
                         $logBuilder->setChangedLog($logger);
+                        $logBuilder->setOldLog($log->attributes);
                         $logBuilder->saveLog();
 
                         $item->mounted_count = 0;
