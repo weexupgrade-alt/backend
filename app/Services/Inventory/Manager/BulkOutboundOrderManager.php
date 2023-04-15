@@ -10,7 +10,6 @@ use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkOutboundOrderLogBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseLogBuilder;
 
 class BulkOutboundOrderManager extends InventoryManager
 {
@@ -29,7 +28,6 @@ class BulkOutboundOrderManager extends InventoryManager
     public function saveInventoryLog()
     {
         $this->loggerBuilder->setItem($this->inventoryable);
-        $this->loggerBuilder->saveLog();
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
@@ -67,10 +65,9 @@ class BulkOutboundOrderManager extends InventoryManager
                 'container_id' => implode(',', $containerIds),
                 'container' => implode(',', $containers),
             ];
-
-            $log = ModelLog::build($params);
-            $this->inventoryable->commodity->logs()->save($log);
+            $this->loggerBuilder->setOldLog($params);
         }
+        $this->loggerBuilder->saveLog();
     }
 
     public function saveInventories()
