@@ -142,6 +142,18 @@ return [
         ]
     ],
     [
+        'key' => 'warehouses',
+        'name' => '仓库管理',
+        'children' => [
+            [
+                'name' => '切换默认仓库',
+                'values' => [
+                    'home.warehouse-address.set-default'
+                ],
+            ]
+        ]
+    ],
+    [
         'key' => 'support-tickets',
         'name' => '工单',
         'children' => [
