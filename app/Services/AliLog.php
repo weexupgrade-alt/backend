@@ -82,6 +82,7 @@ class AliLog
         // 如果超过了最大缓存时间，也推送一次，避免有些日志长时间积压在 cache 里
         if (time() - $this->timestamp > config('aliyun_log.async_max_second')) {
             $this->sendBatch();
+            $this->timestamp = time();
         }
     }
 
