@@ -31,6 +31,6 @@ class CommodityManager extends ChargeManager
     public function getChangeBarcodeCharge()
     {
         $charge = 0.3 * $this->chargeable->transferCount;
-        return new ChargeItem(static::CHARGE_NAME_CHANGE_BARCODE, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge);
     }
 }

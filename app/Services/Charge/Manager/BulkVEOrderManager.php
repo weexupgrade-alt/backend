@@ -28,7 +28,7 @@ class BulkVEOrderManager extends BulkOutboundOrderManager
         $perTrayCharge = 5;
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getProcessingChargeDiscount(),
                 'operator' => "*"
@@ -50,7 +50,7 @@ class BulkVEOrderManager extends BulkOutboundOrderManager
         $perTrayCharge = 15;
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        return new ChargeItem(static::CHARGE_NAME_PACKING, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_PACKING'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getPackageChargeDiscount(),
                 'operator' => "*"
