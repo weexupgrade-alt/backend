@@ -56,6 +56,6 @@ class CountingManager extends ChargeManager
             $charge += $chargePerItem * $item->count;
         }
 
-        return new ChargeItem(static::CHARGE_NAME_CHECK, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_CHECK'), $charge);
     }
 }
