@@ -203,6 +203,7 @@ class DirectOrderManager extends ChargeManager
      * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
      */
     public function getBusySeasonCharge()
+    {
 
         if (!$this->isBusySeason()) {
             return null;
