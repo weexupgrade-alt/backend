@@ -116,7 +116,7 @@ class OutboundOrderManager extends ChargeManager
      */
     public function getCalsurCharge()
     {
-        $chargeName = static::CHARGE_NAME_CALSUR;
+        $chargeName = static::getChargeName('CHARGE_NAME_CALSUR');
         $calsurCharge = null;
         $options = [];
 
