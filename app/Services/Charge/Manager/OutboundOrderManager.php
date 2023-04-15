@@ -37,7 +37,8 @@ class OutboundOrderManager extends ChargeManager
             $this->getOverLongPrice(),
             $this->getOverWeightPrice(),
             $this->getOverLargePrice(),
-            $this->getBusySeasonCharge()
+            $this->getBusySeasonCharge(),
+            $this->getCalsurCharge()
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -110,6 +111,21 @@ class OutboundOrderManager extends ChargeManager
         return $shippingCharge;
     }
 
+    /**
+     * 加州地区附加费
+     */
+    public function getCalsurCharge()
+    {
+        $chargeName = static::getChargeName('CHARGE_NAME_CALSUR');
+        $calsurCharge = null;
+        $options = [];
+
+        $channel = $this->chargeable->getShippingChannel();
+        $calsurCharge = $channel->getProvinceExtraPrice($this->chargeable);
+
+        return new ChargeItem($chargeName, $calsurCharge, $options);
+    }
+
     public function getShippingCharge()
     {
         $chargeName = static::getChargeName('CHARGE_NAME_SHIPPING');
@@ -120,6 +136,7 @@ class OutboundOrderManager extends ChargeManager
             $shippingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
             $shippingCharge = $this->rawShippingCharge();
+
             $options = [
                 'discount' => [
                     'value' => $this->chargeable->getShippingChargeDiscount(),
@@ -321,15 +338,11 @@ class OutboundOrderManager extends ChargeManager
     /**
      * 偏远附加费
      */
-    public function getRemotePrice()
-    {
-        $address = $this->chargeable->shipToAddress();
-        if (!$address) {
-            throw new LogicException('Cant find order address...', 100);
-        }
-        $customPostalCode = $address->postal_code;
+    public function getRemotePrice(){
+        
         $channel = $this->chargeable->getShippingChannel();
-        $charge = $channel->getRemoteExtraPrice($customPostalCode);
+        $charge = $channel->getRemoteExtraPrice($this->chargeable);
+        
         return new ChargeItem(static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'), $charge);
     }
 
