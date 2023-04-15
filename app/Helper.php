@@ -276,7 +276,7 @@ class Helper
     }
 
 
-    public static function writeLog($fileName, $message, $topic = '', $level = 'info')
+    public static function writeLog($fileName, $message, $level = 'info', bool $async = true)
     {
         if (!in_array($level, ['info', 'error', 'warning','debug'])){ //参数校验
             $level = 'info';
@@ -290,16 +290,10 @@ class Helper
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
         $log->addRecord(200, $message);
 
-        // 把日志推送到阿里云一份
-        $config = config('aliyun_log');
-        if (App::environment("local") || App::environment("testing") || !$config['push']){ //local 和 testing 不推送、明确配置了不推送也不推送
-            return ;
-        }
-        $ali_sls_client = new Client($config['access_key_id'], $config['access_key_secret'], $config['endpoint'], $config['project'], $fileName);
-        try {
-            $ali_sls_client->log($message,$topic,$level);
-        } catch (Exception $e) {
-            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage());
+        if ($async === false){ // 如果是实时推送
+            app('AliLog')->sendOnce($fileName, $message, $level);
+        }else{ // 异步推送
+            app('AliLog')->appendLog($fileName, $message, $level);
         }
     }
 

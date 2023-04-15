@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4c0a8d79f49a465c3edc19d6c2467851",
+    "content-hash": "ec298e609821d8614d0e2a9a850a8b4e",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -11591,16 +11591,16 @@
         },
         {
             "name": "zipto/aliyun-log-php-sdk",
-            "version": "0.0.3",
+            "version": "0.0.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/zipto/aliyun-log-php-sdk.git",
-                "reference": "20f7dc7d49c3f23732b1ce343d9817f77fb97b39"
+                "reference": "37c4640c95c7306e73e287f96b3b0d7faf991ecb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/zipto/aliyun-log-php-sdk/zipball/20f7dc7d49c3f23732b1ce343d9817f77fb97b39",
-                "reference": "20f7dc7d49c3f23732b1ce343d9817f77fb97b39",
+                "url": "https://api.github.com/repos/zipto/aliyun-log-php-sdk/zipball/37c4640c95c7306e73e287f96b3b0d7faf991ecb",
+                "reference": "37c4640c95c7306e73e287f96b3b0d7faf991ecb",
                 "shasum": "",
                 "mirrors": [
                     {
@@ -11632,9 +11632,9 @@
             ],
             "support": {
                 "issues": "https://github.com/zipto/aliyun-log-php-sdk/issues",
-                "source": "https://github.com/zipto/aliyun-log-php-sdk/tree/0.0.3"
+                "source": "https://github.com/zipto/aliyun-log-php-sdk/tree/0.0.4"
             },
-            "time": "2023-03-27T03:27:58+00:00"
+            "time": "2023-04-04T08:07:04+00:00"
         }
     ],
     "packages-dev": [

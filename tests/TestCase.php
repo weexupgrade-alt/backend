@@ -13,6 +13,17 @@ abstract class TestCase extends BaseTestCase
 {
     use CreatesApplication;
 
+    protected function tearDown(): void
+    {
+        $config = app('config');
+        $AliLog = app('AliLog');
+        $env = app('env');
+        parent::tearDown();
+        app()->instance('config', $config);
+        app()->instance('AliLog', $AliLog);
+        app()->instance('env', $env);
+    }
+
     protected function setUpTraits()
     {
         $uses = parent::setUpTraits();
