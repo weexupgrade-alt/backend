@@ -3,6 +3,10 @@
 namespace App;
 
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
+use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -15,13 +19,13 @@ class BackendTask extends Model implements Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    CONST STATUS_INIT = 200;
-    CONST STATUS_PROCESSING = 300;
-    CONST STATUS_ENDED = 500;
+    public const STATUS_INIT = 200;
+    public const STATUS_PROCESSING = 300;
+    public const STATUS_ENDED = 500;
 
-    CONST TARGET_STATUS_FAILED = 100;
-    CONST TARGET_STATUS_INIT = 200;
-    CONST TARGET_STATUS_ENDED = 500;
+    public const TARGET_STATUS_FAILED = 100;
+    public const TARGET_STATUS_INIT = 200;
+    public const TARGET_STATUS_ENDED = 500;
 
     protected static $statuses = [
         self::STATUS_INIT => ['name' => '等待中'],
@@ -41,7 +45,7 @@ class BackendTask extends Model implements Auditable
     {
         return [
             BackendTask::STATUS_INIT,
-            BackendTask::STATUS_PROCESSING,
+            BackendTask::STATUS_PROCESSING
         ];
     }
 
@@ -52,10 +56,22 @@ class BackendTask extends Model implements Auditable
                     ->whereIn('status', $activeStatusList);
         if ($showAllUsers) {
             $d = $query->get();
-        }else {
+        } else {
+            $unionQuery = clone $query;
             $d = $query->where('user_id', $user->id)
-                ->where('user_type', $user->getMorphClass())
-                ->get();
+                ->where('user_type', $user->getMorphClass());
+            if ($user->getMorphClass() == AdminUser::class) {
+                $adminType = [
+                    BTaskAdminBulkPutCommodityBatchCharge::TYPE,
+                    BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
+                    BTaskAdminCommodityStorageCharge::TYPE,
+                    BTaskAdminReturnBulkStorageHistoryCharge::TYPE,
+                ];
+                $unionQuery->where('created_at', '>', Carbon::today())
+                    ->whereIn('type', $adminType);
+                $d->union($unionQuery);
+            }
+            $d->get();
         }
         $activeNum = 0;
         $failedNum = 0;
@@ -73,11 +89,25 @@ class BackendTask extends Model implements Auditable
         $selects = static::decoratedSelects();
 
         $query = BackendTask::query()->select($selects);
+        if ($user->getMorphClass() == AdminUser::class) {
+            // host用户可以在异步任务面板看到所有在执行的扣费计划任务
+            $unionQuery = clone $query;
+            $adminType = [
+                BTaskAdminBulkPutCommodityBatchCharge::TYPE,
+                BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
+                BTaskAdminCommodityStorageCharge::TYPE,
+                BTaskAdminReturnBulkStorageHistoryCharge::TYPE,
+            ];
+            $unionQuery->where('created_at', '>', Carbon::today())
+                ->whereIn('status', $activeStatusList)
+                ->whereIn('type', $adminType);
+            $query->union($unionQuery);
+        }
         $query->where('user_id', $user->id)
             ->where('user_type', $user->getMorphClass());
         $query->where(function ($_query) use ($activeStatusList, $now) {
             $_query->whereIn('status', $activeStatusList)
-                ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600*1)); // 已结束的保留显示1小时
+                ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600 * 1)); // 已结束的保留显示1小时
         });
 
         $tasksQuery = $query->orderBy('status', 'asc')

@@ -165,7 +165,6 @@ return [
          * Package Service Providers...
          */
         Laravel\Tinker\TinkerServiceProvider::class,
-        zgldh\QiniuStorage\QiniuFilesystemServiceProvider::class,
         Collective\Html\HtmlServiceProvider::class,
         Maatwebsite\Excel\ExcelServiceProvider::class,
         Milon\Barcode\BarcodeServiceProvider::class,
@@ -182,6 +181,8 @@ return [
         App\Providers\RouteServiceProvider::class,
         \App\Providers\PermissionGuardServiceProvider::class,
         OwenIt\Auditing\AuditingServiceProvider::class,
+        // 引入Kafka Service Provider
+        App\Providers\KafkaServiceProvider::class,
     ],
 
     /*

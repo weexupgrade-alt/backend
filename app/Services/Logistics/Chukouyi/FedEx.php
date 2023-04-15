@@ -11,7 +11,7 @@ class FedEx extends DirectOrder
     protected static $accessTokenKey = 'fedex_access_token';
     protected static $refreshTokenKey = 'fedex_refresh_token';
 
-    protected static $shippingChannelKey = 'FedEx';
+    protected static $shippingChannelKey = 'FedEx_GRD';
     protected static $shippingChannelName = 'fedex';
 
     protected function getLocation()

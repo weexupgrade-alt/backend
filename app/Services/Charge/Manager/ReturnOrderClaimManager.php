@@ -35,6 +35,6 @@ class ReturnOrderClaimManager extends ChargeManager
     public function getHandleCharge()
     {
         $charge = 0.5 * $this->chargeable->transferCount;
-        return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $charge);
     }
 }

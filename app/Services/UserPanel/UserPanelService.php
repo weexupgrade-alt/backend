@@ -2,17 +2,16 @@
 
 namespace App\Services\UserPanel;
 
-use DB;
-use Helper;
+use App\Helper;
 use Carbon\Carbon;
 use App\BulkCommodity;
-use App\ChargeDetail;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 
 class UserPanelService
 {
@@ -30,6 +29,7 @@ class UserPanelService
     const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
     const NAME_CHANGE_BARCODE = "change_barcode";
     const NAME_PICKUP_SELF = "pickup_self";
+    const NAME_LIVE_UNLOADING = "live_unloading";
 
     const MODE_DEFAULT = "default";
     const MODE_BY_MONTH = "by_month";
@@ -62,6 +62,10 @@ class UserPanelService
             $body = (string)$response->getBody();
             Helper::WriteLog("user-service-api", "Response {$name}: " . $body);
 
+            if ('file' == $key) {
+                return $body;
+            }
+
             $res = json_decode($body, true);
 
             return Arr::get($res, $key, $default);
@@ -87,7 +91,7 @@ class UserPanelService
     {
         if ($productType == Commodity::class) {
             $productType = 'commodity';
-        } else if ($productType == BulkCommodity::class) {
+        } elseif ($productType == BulkCommodity::class) {
             $productType = 'bulk_commodity';
         }
 
@@ -115,8 +119,12 @@ class UserPanelService
     {
         $json = [];
 
-        if ($userIds) $json["user_id"] = $userIds;
-        if ($status) $json["status"] = $status;
+        if ($userIds) {
+            $json["user_id"] = $userIds;
+        }
+        if ($status) {
+            $json["status"] = $status;
+        }
 
         return $this->request("Users", "POST", "/users/list", [
             "json" => $json,
@@ -169,7 +177,9 @@ class UserPanelService
             // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
             // cargo: {"T25": {"0_30": 0.8}}
             if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
-                if (!$path) return null;
+                if (!$path) {
+                    return null;
+                }
                 return Arr::get($discount, $path, null);
             }
         }
@@ -179,8 +189,8 @@ class UserPanelService
 
     public function pushCommodityHandleDiscounts08($userId)
     {
-        // 创建用户时触发，除CA1仓外，所有仓库直接保存小包处理费折扣0.8
-        $warehouseIds = Warehouse::where("code", "!=", "CA1")->pluck("id");
+        // 创建用户时触发，IL1仓库小包处理费折扣0.8
+        $warehouseIds = Warehouse::where("code", "IL1")->pluck("id");
 
         foreach ($warehouseIds as $warehouseId) {
             $discount = $this->request("Discount", "POST", "/discounts/u/{$userId}/save", [
@@ -333,7 +343,7 @@ class UserPanelService
 
             $invoices[] = [
                 "name" => $this->toName($detail->name),
-                "plan_amount" => $detail->plan_amount,
+                "plan_amount" => round($detail->plan_amount, 2),
                 "charged_at" => Carbon::now("UTC"),
                 "identifier_type" => $detail->chargeable_type,
                 "identifier" => (string)$detail->chargeable_id,
@@ -344,57 +354,45 @@ class UserPanelService
         return $invoices;
     }
 
-    private function toName($name)
+    public function getStatements($query)
     {
-        switch ($name) {
-            case "运费":
-                return "SHIPPING";
-            case "运费附加费":
-                return "SHIPPING_ADDITIONAL";
-            case "签收费":
-                return "SIGCON";
-            case "处理费":
-                return "HANDLE";
-            case "包材费":
-                return "PACKING";
-            case "服务费":
-                return "SERVICE";
-            case "燃油费":
-                return "FUEL";
-            case "换标费":
-                return "CHANGE_BARCODE";
-            case "滞纳金":
-                return "LATE_PAYMENT";
-            case "品类费":
-                return "CATEGORY";
-            case "仓储费":
-                return "STORAGE";
-            case "仓储旺季附加费":
-                return "STORAGE_BUSY_SEASON_ADDITIONAL";
-            case "弃置费":
-                return "DISCARD";
-            case "拍照费":
-                return "TAKE_PHOTO";
-            case "自提费":
-                return "PICKUP_SELF";
-            case "清点费":
-                return "CHECK";
-            case "优先入库费":
-                return "INBOUND_FIRST";
-            case "优先出库费":
-                return "OUTBOUND_FIRST";
-            case "延迟处理费":
-                return "HANDLE_TIMEOUT";
-            case "卸柜费":
-                return "UNLOADING";
-            case "当场卸柜费":
-                return "LIVE_UNLOADING";
-            case "卸柜箱数附加费":
-                return "UNLOADING_BOXES";
-            case "卸柜SKU附加费":
-                return "UNLOADING_SKUS";
-            default:
-                return null;
+        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'file');
+    }
+
+    public function statementsExport($query)
+    {
+        return $this->request('statements', 'POST', '/statements/export', ['query' => $query], 'file');
+    }
+
+    public function getBills($query)
+    {
+        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'file');
+    }
+
+    public function invoicesExportByUuid($bill_uuid)
+    {
+        return $this->request('invoices-bills', 'POST', '/invoices/'.$bill_uuid.'/export', [], 'file');
+    }
+
+    public function toName($name)
+    {
+        $chargeNames = self::getChargeNames();
+        $chargeName = Arr::first($chargeNames, function ($value) use ($name) {
+            return $name == ($value['chinese_name'] ?? null);
+        });
+
+        return $chargeName['name'] ?? null;
+    }
+
+    public function getChargeNames()
+    {
+        $chargeNames = Cache::get('charge_names');
+
+        if (!$chargeNames) {
+            $chargeNames = $this->request("charge_names", "get", "/charge_names", [], 'data', 'throw');
+            Cache::put('charge_names', $chargeNames);
         }
+
+        return $chargeNames;
     }
 }

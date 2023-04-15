@@ -2,31 +2,156 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BackendTask;
 use App\BatchOutboundOrder;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
+use App\Helper;
 use App\WarehousesStorageCommodity;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Services\ZFilesService;
 use DB;
 use App\Traits\ImagesToPdf;
+use Illuminate\Database\Eloquent\Builder;
+use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
+use Illuminate\Support\Facades\Cache;
 
 class BatchOutboundOrdersController extends BaseController
 {
     use ImagesToPdf;
 
-    public function printLabels(Request $request)
+
+    /**
+     * @param Request $request
+     * 通过Kafka连接文件服务进行批量打印Labels
+     */
+    private function printLabelsByKafka(Request $request)
     {
+        
         $ids = $request->input('ids');
-        $orders = OutboundOrder::whereIn('batch_id', $ids)->get()->sortBy('sortIndex');
+
+        $logIDs = json_encode($ids);
+
+        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | start');
+
+        if (empty($ids)) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no ids found');
+            throw new LogicException('no ids found');
+        }
+
+        $orders = OutboundOrder::with([
+            'items',
+            'items.commodity',
+            'items.commodity.warehouseStorage' => function ($query) {
+                $query->orderBy('warehouse_id', 'desc');
+            }
+        ])->whereIn('batch_id', $ids)->get();
+
+        if ($orders->count() == 0) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no orders found');
+            throw new LogicException('no orders found');
+        }
+
+        $orders = $orders->sortBy('sortIndex');
+
+        //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
+        //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
+        $taskHash = hash('sha256', BTaskAdminBatchOutboundOrderPrintLabels::TYPE . join('|', $ids));
+        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | task hash ' . $taskHash);
+
+        //检查是否存在同批次的后台任务
+        $baskendTaskQuery = BackendTask::query();
+        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+
+        $task = $baskendTaskQuery->first();
+
+        //由host选择强制重试
+        if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | force retried by host , task id : ' . $task->id);
+            $task->delete();
+            $task = null;
+        }
+
+        if ($task) {
+            //任务已经存在，显示任务进度和结果
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | data : ' . $task);
+            $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => $task])->render();
+            return response($html)->send();
+        }
 
         $imageUrls = $orders->map(function ($order) {
             return $order->sort_image_urls;
         })->flatten()->all();
+
+        if (empty($imageUrls)) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no image urls found');
+            throw new LogicException('no image urls found');
+        }
+
+        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | image urls: '.json_encode($imageUrls));
+        //创建右上角任务
+        $user = \Auth::guard('admin')->user();
+        BTaskAdminBatchOutboundOrderPrintLabels::makeNew($ids, $user, ['taskHash' => $taskHash]);
+        //生产消息提交给Kafka
+        $message = array();
+        $message['taskHash'] = $taskHash;
+        $message['taskType'] = BTaskAdminBatchOutboundOrderPrintLabels::TYPE;
+        $message['apiType'] = 'pdf-merge';
+        $message['ids'] = $ids;
+        $message['fileUrls'] = $imageUrls;
+
+        AdminBatchOutboundOrderPrintLabels::dispatch($message);
+        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | disptached with message : '.json_encode($message));
+
+        $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null])->render();
+
+        return response($html)->send();
+    }
+
+   
+
+    /**
+     * @param Request $request
+     * @return void|\Illuminate\Contracts\Foundation\Application|\Illuminate\Http\RedirectResponse|\Illuminate\Routing\Redirector
+     * @throws LogicException
+     * 打印标签
+     */
+    public function printLabels(Request $request)
+    {
+        if(env('KAFKA_ENABLE', false) == true && $request->input('version') != 'old'){
+            $this->printLabelsByKafka($request);
+            return;
+        }
+
+        Helper::writeLog('BatchPrintLabel', '进入到控制器-'.date('Y-m-d H:i:s'));
+        $ids = $request->input('ids');
+
+        Helper::writeLog('kafka_batch_print_labels', json_encode($ids) . ' | the host changed to old version ');
+
+        $orders = OutboundOrder::with([
+                'items',
+                'items.commodity',
+                'items.commodity.warehouseStorage' => function($query) {
+                    $query->orderBy('warehouse_id', 'desc');
+                }
+            ])
+            ->whereIn('batch_id', $ids)
+            ->get();
+
+        Helper::writeLog('BatchPrintLabel', '订单查询完成-'.date('Y-m-d H:i:s'));
+        $orders = $orders->sortBy('sortIndex');
+        Helper::writeLog('BatchPrintLabel', '订单排序完成-'.date('Y-m-d H:i:s'));
+
+        $imageUrls = $orders->map(function ($order) {
+            return $order->sort_image_urls;
+        })->flatten()->all();
+
+        Helper::writeLog('BatchPrintLabel', '图片地址处理完成-'.date('Y-m-d H:i:s'));
 
         if (empty($imageUrls)) {
             throw new LogicException('no labels found.');
@@ -34,6 +159,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $fileService = new ZFilesService();
         $labelLink = $fileService->batchPrintLabels($imageUrls);
+        Helper::writeLog('BatchPrintLabel', '文件服务请求完成-'.date('Y-m-d H:i:s'));
         return redirect($labelLink);
 
         // $file = $this->imagesToPdf($imageUrls);
@@ -194,5 +320,48 @@ where id in
         });
 
         return $this->response();
+    }
+
+    public function printPickList($id)
+    {
+        $batchOutboundOrder = BatchOutboundOrder::query()->findOrFail($id);
+
+        if (!\in_array($batchOutboundOrder->state, [BatchOutboundOrder::STATE_SORTED, BatchOutboundOrder::STATE_SORTING])) {
+            throw new LogicException('状态为：'.$batchOutboundOrder->state.'，不能查看拣货单');
+        }
+
+        $orderItems = OrderItem::query()
+            ->with([
+                'orderable',
+                'commodity'
+            ])
+            ->whereHasMorph('orderable', [OutboundOrder::class], function (Builder $query) use ($id)
+            {
+                $query->where('batch_id', $id);
+            })
+            ->orderBy('commodity_id', 'desc')
+            ->get();
+
+
+        $pickLists = [];
+        foreach ($orderItems as $orderItem) {
+            if (isset($pickLists[$orderItem->commodity_id]['count'])) {
+                $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
+            } else {;
+                $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
+                $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
+                $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;
+                $pickLists[$orderItem->commodity_id]['totalCount'] = $orderItem->commodity->totalCountByWarehouse($orderItem->orderable->warehouse_id);
+            }
+        }
+
+        $html = view(
+            'admin.batch-outbound-orders.pick-list',
+            [
+                'pickLists' => $pickLists,
+                'id' => $id
+            ]
+        )->render();
+        return response($html);
     }
 }

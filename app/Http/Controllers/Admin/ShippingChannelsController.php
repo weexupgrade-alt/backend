@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Setting;
 use App\ShippingChannel;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -29,35 +30,19 @@ class ShippingChannelsController extends Controller
 
     public function edit($key)
     {
-        $channel = ShippingChannel::get($key)->toArray();
-        return $this->response(compact('channel', 'key'));
+        $channel_file = ShippingChannel::get($key)->toArray(); #文件里的配置
+        $db_config = Setting::get( Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        $db_config = $db_config ?: [];
+        $channel_current = collect($channel_file)->replaceRecursive($db_config)->toArray();
+        unset($channel_current['api_params']['extra_price_func']);
+        return $this->response(compact('channel_file','channel_current','key'));
     }
 
     public function update($key, Request $request)
     {
-        // $channel = ShippingChannel::get($key);
-
-        // $attributes = $request->only([
-        //     'price', 'service_charge_rate',
-        //     'fule_rate', 'vol_weight_parameter', 'weight_limit',
-        //     'weight_limit_unit', 'height_limit', 'width_limit', 'length_limit',
-        //     'dimension_equation', 'dimension_limit', 'dimension_limit_unit', 'disabled'
-        // ]);
-
-        // if ($request->hasFile('price_table')) {
-        //     $path = $request->file('price_table')->path();
-        //     $priceTable = ShippingChannel::readCsv($path);
-        //     $attributes['price_table'] = $priceTable;
-        // }
-
-        // if ($request->hasFile('zone_table')) {
-        //     $path = $request->file('zone_table')->path();
-        //     $zoneTable = ShippingChannel::readCsv($path);
-        //     $attributes['zone_table'] = $zoneTable;
-        // }
-
-        // $channel->updateAttributes($attributes);
-
-        // return $this->response();
+        $data = $request->all();
+        $prefix = "shipping-channel-config-";
+        Setting::set($prefix. $key, $data);
+        return $this->response();
     }
 }

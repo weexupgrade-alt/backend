@@ -59,11 +59,14 @@ services:
 
   # backend 项目
   backend:
-    image: registry.cn-shanghai.aliyuncs.com/iannil/php80:base_with_xdebug
+    image: registry.cn-shanghai.aliyuncs.com/iannil/php80-node14:base_with_kafka
     depends_on:
       - db
       - redis
       - user
+      - zookeeper
+      - kafka1
+      - kafka2
     container_name: zipto_php
     links:
       - "db:db"
@@ -76,10 +79,10 @@ services:
     volumes:
       - ../:/www/zipto:cached
       - ./php.ini:/usr/local/etc/php/php.ini  # php.ini 文件，根据需要自行调试
-#      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
-#      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
+    #      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
+    #      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
     working_dir: /www/zipto
-
+   
   # user_panel 项目
   user:
     image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:dev
@@ -101,9 +104,9 @@ services:
   # db 包含了 backend 的数据库，及 user_panel 的数据库
   db:
     container_name: zipto-db
-    image: arm64v8/postgres:9.6.24
+    #image: arm64v8/postgres:9.6.24
     # readme: 如果上面的容器启动有问题，换成下面这个：
-#    image: postgres:9.6.3
+    image: postgres:9.6.3
     ports:
       - "5432:5432"
     volumes:
@@ -164,9 +167,13 @@ services:
 
   file-service-api:
     container_name: zipto-file-service-api
-    image: registry.cn-shanghai.aliyuncs.com/iannil/file-service-api:latest
-    expose:
-      - "4000"
+    image: registry.cn-shanghai.aliyuncs.com/iannil/file-service-api:dev
+    ports:
+      - "4000:4000"
+    depends_on:
+      - zookeeper
+      - kafka1
+      - kafka2
     volumes:
       #- labels-data:/var/www/webapp/static
       - ../storage/labels:/var/www/webapp/static
@@ -182,6 +189,41 @@ services:
       ZFILES_PORT: :80
       ZFILES_ENV: staging
 
+  zookeeper:
+    image: 'bitnami/zookeeper:latest'
+    container_name: zookeeper
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+    ports:
+      - '2181:2181'
+  kafka1:
+    image: 'bitnami/kafka:latest'
+    container_name: kafka1
+    depends_on:
+      - zookeeper
+    environment:
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka1:9092
+      - KAFKA_LISTENERS=PLAINTEXT://0.0.0.0:9092
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=2
+    ports:
+      - '9092:9092'
+  kafka2:
+    image: 'bitnami/kafka:latest'
+    container_name: kafka2
+    depends_on:
+      - zookeeper
+    environment:
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka2:9092
+      - KAFKA_LISTENERS=PLAINTEXT://0.0.0.0:9092
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=2
+    ports:
+      - '9093:9092'
+      
+      
 volumes:
   dispatch_public:
   frontend_public:

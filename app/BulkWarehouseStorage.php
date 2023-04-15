@@ -5,6 +5,9 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsContainer;
+use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
+use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +53,11 @@ class BulkWarehouseStorage extends Model implements Auditable
     public function logs()
     {
         return $this->morphMany(ModelLog::class, 'logable');
+    }
+
+    public function bulkWarehouseLogs()
+    {
+        return $this->morphMany(BulkWarehouseInventoryLog::class, 'logable');
     }
 
     public function boxes()
@@ -152,7 +160,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         if ($source === static::SOURCE_RETURN_PLAN_ENTRY
             || ($source === static::SOURCE_WAREHOUSE_ENTRY && in_array($this->type, $transportTypes))) {
             $nextPaidAt = Carbon::now()->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
-        }else {
+        } else {
             $nextPaidAt = Carbon::now();
         }
 
@@ -318,10 +326,10 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->get()
                     ->filter(function ($container) {
                         return $container->storageBoxes->reduce(function ($carry, $box) {
-                            return $carry + $box->items->sum(function ($item) {
-                                return $item->mounted_count * $item->commodity->volume('m');
-                            });
-                        }, 0) < 2;
+                                return $carry + $box->items->sum(function ($item) {
+                                        return $item->mounted_count * $item->commodity->volume('m');
+                                    });
+                            }, 0) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
@@ -472,6 +480,10 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount) {
             foreach ($items as $item) {
+                $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
+                $logBuilder->setWarehouseId($warehouseId);
+                $logBuilder->setRemainNeedCount($remainNeedCount);
+                $logBuilder->saveLog($item);
                 // 该位置扣完之后还缺多少
                 $itemRemainCount = $item->mounted_count - $remainNeedCount;
 
@@ -531,7 +543,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
                     $log->deduce_quantity = $logMeta['count'];
                     $log->before_quantity = $item->mounted_count;
-                    $log->after_quantity  = 0;
+                    $log->after_quantity = 0;
 
                     $log->meta = $logMeta;
                     $container->logs()->save($log);
@@ -562,7 +574,8 @@ class BulkWarehouseStorage extends Model implements Auditable
         return $cache->result();
     }
 
-    public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta){
+    public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta)
+    {
         try {
             $commodity = BulkCommodity::findOrFail($commodityId);
             $warehouse = Warehouse::findOrFail($warehouseId);
@@ -623,10 +636,23 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $modelLog = $commodity->logs()->save(
                     ModelLog::build($params)
                 );
+
+                $logger = new BulkWarehouseInventoryLogger();
+                $logger->setMeta($logMeta);
+                $logger->setBulkCommodity($commodity);
+                $logger->setBeforeQuantity($before_count);
+                $logger->setAddQuantity($addCount);
+                $logger->setContainerId($container->id);
+                $logger->setContainers($container->container_id);
+                $logger->setWarehouseId($warehouse->id);
+                $builder = new BulkScatteredPutAwayLogBuilder();
+                $builder->setChangedLog($logger);
+                $builder->saveLog();
+
                 // 增加仓库统计总数
                 $commodity->addWarehouseMountedCount($addCount, $warehouse->id);
             });
-        }catch (\Exception $e) {
+        } catch (\Exception $e) {
             throw $e;
         }
     }

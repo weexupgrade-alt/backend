@@ -3,6 +3,9 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\Charge\ChargeItem;
+use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Logistics\Carrier;
 use App\Services\SingletonPool\PoolShippingChannel;
 use App\Services\SingletonPool\SingletonPoolService;
 use Webit\Util\EvalMath\EvalMath;
@@ -122,6 +125,12 @@ class ShippingChannel
         return null;
     }
 
+    /**
+     * @param $order
+     * @return array|int|mixed|null
+     * @throws LogicException
+     * 得到超长超重附加费 和 偏远地址附加费组成的数组
+     */
     public function getExtraPriceWithRemote($order)
     {
         $class = get_class($order);
@@ -132,12 +141,20 @@ class ShippingChannel
             throw new LogicException('Cant find order address...', 100);
         }
 
-        $customPostalCode = $address->postal_code;
-
+        $priceTable = [];
         $extraCharge = $this->getExtraPrice($order);
-        $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
+        $priceTable[] = $extraCharge ? $extraCharge->toArray() : [];
 
-        return $extraCharge + $remoteExtraCharge;
+        if ($isReturnOrder) {
+            return $priceTable;
+        }
+
+        $remoteExtraCharge = $this->getRemoteExtraPrice($order);
+        $remoteChargeItem = new ChargeItem(
+            ChargeManager::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'),
+            $remoteExtraCharge);
+        $priceTable[] = $remoteChargeItem->toArray();
+        return $priceTable;
     }
 
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
@@ -147,21 +164,124 @@ class ShippingChannel
         return $api->extraPrice($apiParams, $withOverResults);
     }
 
-    // 带有附加费逻辑的偏远地区邮编检查，命中后返回偏远地区附加费；
-    public function getRemoteExtraPrice($customPostalCode)
+    /**
+     * 
+     * 针对特定发货或收获省份/州的额外运费
+     * issue #1178 
+     * 
+     * @param ShippingOrderInterface $order
+     * @return float
+     * @throws LogicException
+     */
+    public function getProvinceExtraPrice(ShippingOrderInterface $order)
     {
+        
+        //初始化省份/州附加费
+        $extraPrice = 0;
+
+        //特定省份附加费, 针对CA省份额外收取17美金 , 无论发件还是收件
+        $provinceExtraPrice = $this->getAttribute('province_extra_price');
+
+        if(!$provinceExtraPrice){
+            return $extraPrice;
+        }
+
+        //获取发发件省/州与收件省/州的地址
+        $shipFromAddress = $order->shipFromAddress();
+        $shipToAddress = $order->shipToAddress();
+
+        //检查地址是否存在
+        if(!$shipFromAddress || !$shipToAddress){
+            throw new LogicException('Cant find order address...', 100);
+        }
+
+        $fromProvince = $order->shipFromAddress()->state;
+        $toProvince = $order->shipToAddress()->state;
+
+        //无论发件省还是收件省，任意一个符合配置，则收取额外附加费17美金
+        if(isset($provinceExtraPrice['shipFrom'][$fromProvince])){
+            $extraPrice = $provinceExtraPrice['shipTo'][$fromProvince];
+        }
+
+        if(isset($provinceExtraPrice['shipTo'][$toProvince])){
+            $extraPrice = $provinceExtraPrice['shipTo'][$toProvince];
+        }
+
+        //日志记录
+        $orderClass = get_class($order);
+        \App\Helper::writeLog("province_extra_price","class:{$orderClass},id:{$order->id},fromProvince:{$fromProvince},toProvince:{$toProvince},extraPrice:{$extraPrice}");
+
+        return $extraPrice;
+    }
+
+    /**
+     * 
+     * 偏远地区附加费
+     * issue #1178 2023/03/09重构，增加重量逻辑
+     * 
+     * @param ShippingOrderInterface $order 
+     * @return float
+     * @throws LogicException
+     */
+    public function getRemoteExtraPrice(ShippingOrderInterface $order)
+    {
+        //检查收货地址是否存在
+        $address = $order->shipToAddress();
+        if (!$address) {
+            throw new LogicException('Cant find order address...', 100);
+        }
+
+        //收件邮编
+        $toPostalCode = $address->postal_code;
+        
+        //偏远地区附加费表格
         $remoteExtraTable = $this->getAttribute('remote_extra_table');
+        //偏远读附加费价格
         $remoteExtraPrice = $this->getAttribute('remote_extra_price');
+        //偏远地区附加费类型，fixed 按固定，weight 按重量
+        $remoteExtraPriceType = $this->getAttribute('remote_extra_price_type');
+        
+        //初始化偏远地区附加费
+        $extraPrice = 0;
+
+        //没有设置偏远地区附加费，直接返回
         if (!$remoteExtraTable || !$remoteExtraPrice) {
-            return 0;
+            return $extraPrice;
         }
 
-        $zone = $this->getRemoteExtraZoneOfPostalCode($customPostalCode);
+        //根据邮编检查是否属于偏远地区
+        $zone = $this->getRemoteExtraZoneOfPostalCode($toPostalCode);
+
         if (!$zone || !isset($remoteExtraPrice[$zone])) {
-            return 0;
+            return $extraPrice;
         }
 
-        return $remoteExtraPrice[$zone];
+        // 判断偏远附加费类型是否为按重量
+        if($remoteExtraPriceType == 'weight'){
+
+            //取体积重、产品重、超长重中的最大值，单位磅
+            $weight = $this->shippingWeight($order,'lb');
+            
+            //按照每磅价格计算偏远附加费
+            $extraPriceByWeight = $remoteExtraPrice[$zone]['per_pound'] * $weight;
+            $extraPriceByWeight = round($extraPriceByWeight,2);
+
+            //最小附加费金额
+            $minPrice = $remoteExtraPrice[$zone]['min_price'];
+            
+            //如果附加费大于最小金额，按附加费收取，否则按最小金额收取
+            $extraPrice += ($extraPriceByWeight > $minPrice) ? $extraPriceByWeight : $minPrice;
+
+            //日志记录
+            $class = get_class($order);
+            \App\Helper::writeLog("remote_extra_price","class:{$class},id:{$order->id},postcode:{$toPostalCode},zone:{$zone},weight:{$weight},extraPriceByWeight:{$extraPriceByWeight},min_price:{$minPrice}\n");
+
+        }else{
+            //按固定金额计算偏远附加费
+            $extraPrice += $remoteExtraPrice[$zone];
+        }
+
+        return $extraPrice;
     }
 
     // 无后续计费逻辑的偏远地区邮编检查，返回是否为偏远地区；
@@ -239,12 +359,7 @@ class ShippingChannel
         }
 
         $baseCharge = 0;
-        $extraCharge = [
-            "extra_price" => 0,
-            "over_long" => false,
-            "over_long_weight" => 0,
-            "over_weight" => false,
-        ];
+        $extraCharge = Carrier::getDefaultExtraPrice();
         $remoteExtraCharge = 0;
 
         if (!$shippingCharge) {
@@ -258,7 +373,8 @@ class ShippingChannel
 
             $extraCharge = $this->getExtraPrice($order, true);
             // 退件订单不收取zonea/zoneb附加费
-            $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($customPostalCode);
+
+            $remoteExtraCharge = $isReturnOrder ? 0 : $this->getRemoteExtraPrice($order);
         }
 
         $this->setChargeable(array_merge($this->getChargeable(), [
@@ -291,6 +407,14 @@ class ShippingChannel
             "shipping_charge" => $shippingCharge,
             "cal_price_without_zone" => $calPriceWithoutZone,
         ]));
+
+        // TODO 2023-01-19 渠道ZIPTO_EXP的订单，体积大于6500时，强制多收1美金
+        if ($this->getAttribute('key') === 'ZIPTO_EXP') {
+            $volume = $order->calcVolume();
+            if ($volume > 6500) {
+                $shippingCharge += 1;
+            }
+        }
 
         return $shippingCharge;
     }
@@ -438,8 +562,14 @@ class ShippingChannel
         }
 
         $volume = $order->calcVolume();
+
         // 默认单位为克（g）
         $volumeWeight = round($volume / $volumeWeightParameter, 2) * 1000;
+
+        // 大宗订单，非转运、未选择包材,体积重 = 原体积重 * 1.3
+        if ($order->getOrderType() == \App\BulkOutboundOrder::class && !$order->is_transport && !$order->box->packingMaterial) {
+            $volumeWeight = \bcmul($volumeWeight, 1.3, 2);
+        }
 
         if ($unit == 'lb') {
             $volumeWeight = $this->gToLb($volumeWeight);
@@ -489,7 +619,7 @@ class ShippingChannel
      * 获取不分区的运费
      *
      * @param $weight
-     * @return float |null
+     * @return float|null
      */
     public function getNoZoneShippingPrice($weight, $tableType = 'price_table')
     {
@@ -570,7 +700,9 @@ class ShippingChannel
     {
         $zoneTable = $this->getZoneTable($warehouseId);
         foreach ($zoneTable as $record) {
-            if (!$record) continue;
+            if (!$record) {
+                continue;
+            }
             $zipCodeRange = $record['zipcode'];
             $zone = $record['zone'];
 
@@ -612,7 +744,7 @@ class ShippingChannel
     /**
      * read channel zone table
      *
-     * @return array
+     * @return array|null
      */
     public function getZoneTable($warehouseId = null)
     {
@@ -702,11 +834,13 @@ class ShippingChannel
                 if ($every['rule'] == 'absolute') {
                     $apiName = $every['api'];
                     break;
-                } else if ($every['rule'] == 'random') {
-                    if (!is_array($every['api'])) $every['api'] = [$every['api']];
+                } elseif ($every['rule'] == 'random') {
+                    if (!is_array($every['api'])) {
+                        $every['api'] = [$every['api']];
+                    }
                     $apiName = $every['api'][rand(0, count($every['api']) - 1)];
                     break;
-                } else if ($every['rule'] == 'percent') {
+                } elseif ($every['rule'] == 'percent') {
                     $apis = [];
                     foreach ($every['api'] as $percent => $name) {
                         for ($i = 0; $i < $percent; $i++) {
@@ -802,7 +936,7 @@ class ShippingChannel
     public function transform2NormalPackage()
     {
         $packages = [
-            'DHL_EC_Expedited_PLUS' => 'DHL_EC_Expedited',
+            'DHL_EC_EXP_PLUS' => 'DHL_EC_EXP',
             'ZIPTO_PS' => 'ZIPTO_LTWT',
             'ZIPTO_EXP_PLUS' => 'ZIPTO_EXP',
         ];
@@ -818,7 +952,7 @@ class ShippingChannel
     public function transform2PlusPackage()
     {
         $packages = [
-            'DHL_EC_Expedited' => 'DHL_EC_Expedited_PLUS',
+            'DHL_EC_EXP' => 'DHL_EC_EXP_PLUS',
             'ZIPTO_LTWT' => 'ZIPTO_PS',
             'ZIPTO_EXP' => 'ZIPTO_EXP_PLUS',
         ];
@@ -838,8 +972,8 @@ class ShippingChannel
     public static function packageChannelKeys()
     {
         return [
-            'DHL_EC_Expedited',
-            'DHL_EC_Expedited_PLUS',
+            'DHL_EC_EXP',
+            'DHL_EC_EXP_PLUS',
             'ZIPTO_LTWT',
             'ZIPTO_PS',
             'ZIPTO_EXP',
@@ -877,7 +1011,7 @@ class ShippingChannel
 
     public function isUPS()
     {
-        return 0 === strpos($this->getAttribute('key'), 'UPS');
+        return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
     }
 
     public function isUSPS()
@@ -892,7 +1026,7 @@ class ShippingChannel
 
     public function isFEDEX()
     {
-        return 0 === strpos($this->getAttribute('key'), 'FedEx');
+        return 0 === strpos($this->getAttribute('key'), 'FedEx_GRD');
     }
 
     public function isOSM()
@@ -923,37 +1057,46 @@ class ShippingChannel
 
         // 重量从默认单位转换为渠道单位
         $weightResult = $this->weightAvailable($this->weightConvert($weight));
-
         if (isset($weightResult['error'])) {
             $errors[] = $weightResult['error'];
         }
 
         // 长度验证
         $lengthResult = $this->lengthAvailable($length);
-
         if (isset($lengthResult['error'])) {
             $errors[] = $lengthResult['error'];
         }
 
         // 宽度验证
         $widthResult = $this->widthAvailable($width);
-
         if (isset($widthResult['error'])) {
             $errors[] = $widthResult['error'];
         }
 
         // 高度验证
         $heightResult = $this->heightAvailable($height);
-
         if (isset($heightResult['error'])) {
             $errors[] = $heightResult['error'];
         }
 
+        // 最长边、第二长边、第三长边验证
+        for ($i = 0; $i < 3; $i++) {
+            $side = $this->longestSideAvailable($length, $width, $height, $i);
+            if (isset($side['error'])) {
+                $errors[] = $side['error'];
+            }
+        }
+
         // 尺寸验证
         $dimensionResult = $this->dimensionAvailable($length, $width, $height);
-
         if (isset($dimensionResult['error'])) {
             $errors[] = $dimensionResult['error'];
+        }
+
+        // 体积验证
+        $volumeResult = $this->volumeAvailable($length, $width, $height);
+        if (isset($volumeResult['error'])) {
+            $errors[] = $volumeResult['error'];
         }
 
         return $errors;
@@ -981,6 +1124,53 @@ class ShippingChannel
     {
         $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
         return $this->availableFinder($height, 'height_limit', $limitUnit);
+    }
+
+    public function longestSideAvailable($length, $width, $height, $position = 0)
+    {
+        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
+        $sides = [$length, $width, $height];
+        rsort($sides);
+        list($length, $width, $height) = $sides;
+
+        if ($position === 0) {
+            // 最长边
+            return $this->availableFinder($length, 'longest_side', $limitUnit);
+        } elseif ($position === 1) {
+            // 第二长边
+            return $this->availableFinder($width, 'second_long_side', $limitUnit);
+        } elseif ($position === 2) {
+            // 第三长边
+            return $this->availableFinder($height, 'third_long_side', $limitUnit);
+        }
+
+        throw new LogicException('Cant find position ' . $position);
+    }
+
+    public function volumeAvailable($length, $width, $height)
+    {
+        $volumeEquation = $this->getAttribute('volume_equation');
+        $volumeLimit = $this->getAttribute('volume_limit');
+
+        if (is_null($volumeEquation) || is_null($volumeLimit)) {
+            return $this->matchSuccess();
+        }
+
+        $m = new EvalMath();
+        $equation = 'f(L,W,H) = ' . $volumeEquation;
+
+        $equation = str_replace('L', 'x', $equation);
+        $equation = str_replace('W', 'y', $equation);
+        $equation = str_replace('H', 'z', $equation);
+
+        $m->evaluate($equation);
+        $result = $m->evaluate("f({$length}, {$width}, {$height})");
+
+        if ($this->matchRange($result, $volumeLimit)) {
+            return $this->matchSuccess();
+        } else {
+            return $this->matchError($result, $volumeEquation . $volumeLimit, 'volume_limit');
+        }
     }
 
     public function dimensionAvailable($length, $width, $height)
@@ -1037,16 +1227,24 @@ class ShippingChannel
             'error' => [
                 'tester' => $tester . $unit,
                 'limit' => $limit . $unit,
-                'attribute' => $this->AttributeHuman($attribute),
+                'attribute' => $this->attributeHuman($attribute),
             ]
         ];
     }
 
-    protected function AttributeHuman($attribute)
+    protected function attributeHuman($attribute)
     {
         switch ($attribute) {
             case 'weight_limit':
                 return '重量限制';
+            case 'volume_limit':
+                return '体积限制';
+            case 'longest_side':
+                return '最长边限制';
+            case 'second_long_side':
+                return '第二长边限制';
+            case 'third_long_side':
+                return '第三长边限制';
             case 'length_limit':
                 return '长度限制';
             case 'width_limit':
@@ -1120,95 +1318,6 @@ class ShippingChannel
     }
 
     /**
-     * merge channels in user_shipping config
-     * @param $orderType
-     * @param $userId
-     * @param $key
-     * @return void
-     */
-    public function mergeUserConfigChannels($orderType, $userId)
-    {
-        if (!$orderType) {
-            return;
-        }
-
-        $channels = config("user_shipping." . $orderType);
-        if (!$channels || !array_key_exists($userId, $channels)) {
-            return;
-        }
-
-        $userChannels = $channels[$userId];
-        if (!array_key_exists('settings', $userChannels)) {
-            return;
-        }
-
-        $channelKey = $this->getAttribute("key");
-        $channelSettings = $userChannels['settings'];
-        if (!array_key_exists($channelKey, $channelSettings)) {
-            return;
-        }
-
-        $this->attributes = array_merge($this->attributes, $channelSettings[$channelKey]);
-    }
-
-    /**
-     * confirm user has permission to use channel
-     * @param $orderType
-     * @param $userId
-     * @param $permissions
-     * @return bool
-     */
-    public function canUseChannel($orderType, $userId, $permissionConfig = null)
-    {
-        if (!$orderType) {
-            return true;
-        }
-
-        $permissionConfig = $permissionConfig ?? config("user_shipping." . $orderType);
-        $channelKey = $this->getAttribute("key");
-
-        // 合并用户自定义的渠道配置
-        $this->mergeUserConfigChannels($orderType, $userId);
-
-        // 没有针对user做过滤则使用默认配置
-        if (!array_key_exists($userId, $permissionConfig)) {
-            $userId = "default";
-        }
-
-        $userPermissions = $permissionConfig[$userId];
-
-        if (in_array($channelKey, $userPermissions["allow"])) {
-            $canUseAllow = true;
-        } elseif ($userPermissions["allow"][0] === "-") {
-            $canUseAllow = false;
-        } elseif ($userPermissions["allow"][0] === "*") {
-            $canUseAllow = true;
-        } else {
-            $canUseAllow = false;
-        }
-
-        if (in_array($channelKey, $userPermissions["deny"])) {
-            $canUseDeny = false;
-        } elseif ($userPermissions["deny"][0] === "-") {
-            $canUseDeny = true;
-        } elseif ($userPermissions["deny"][0] === "*") {
-            $canUseDeny = false;
-        } else {
-            $canUseDeny = true;
-        }
-
-        if ($userPermissions["operate"] === "and") {
-            return $canUseAllow && $canUseDeny;
-        }
-
-        if ($userPermissions["operate"] === "or") {
-            return $canUseAllow || $canUseDeny;
-        }
-
-        return true;
-    }
-
-    /**
      * get shipping channel object from key
      *
      * @param $key
@@ -1233,14 +1342,18 @@ class ShippingChannel
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
+        $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        $dbConfig = $dbConfig ?: [];
+
         $panelConfig = [];
         if ($userId && $warehouseId) {
             $service = app('user_panel');
             $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
             $panelConfig = collect($panelConfig)->filter()->all();
         }
-
-        return new ShippingChannel(array_merge($channelConfig, $panelConfig));
+        $finalConfig = collect($channelConfig);
+        $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+        return new ShippingChannel($attributes);
     }
 
     public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
@@ -1264,13 +1377,18 @@ class ShippingChannel
             $channelConfig = $rawConfig[$channelName];
             $channelConfig['key'] = $channelName;
 
+            $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $channelName); #数据库里的配置
+            $dbConfig = $dbConfig ?: [];
+
             $panelConfig = [];
             if ($userId && $warehouseId) {
                 $panelConfig = $service->getVendorConfig($userId, $warehouseId, $channelName);
                 $panelConfig = collect($panelConfig)->filter()->all();
             }
 
-            $attributes = array_merge($channelConfig, $panelConfig);
+            $finalConfig = collect($channelConfig);
+            $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
+
             $channels[] = new static($attributes);
         }
 

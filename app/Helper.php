@@ -3,14 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\Notify\Feishu;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Qiniu\Auth;
-use zgldh\QiniuStorage\QiniuStorage;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
+use Zipto\AliyunLogSdk\Client;
 
 class Helper
 {
@@ -35,6 +34,28 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
+    // 指定客户不验证出库订单参数，跳过tracking_no和label校验
+    public static function isAPIV2PassValidateTrackingAndLabelUser()
+    {
+        $userId = 0;
+        if (!app()->runningInConsole()) {
+            $userId = \Auth::user()->id;
+        }
+
+        $shouldUserIds =  [82837];
+        if (Helper::isStaging()) {
+            $shouldUserIds = [81149, 81121];
+        }
+        return in_array($userId,$shouldUserIds);
+    }
+
+    // 指定ERP上传图片转PDF
+    public static function isAPIV2ConvertImageToPDFERP($erpName)
+    {
+        $shouldUsers = [User::ERP_SISHUN];
+        return in_array($erpName, $shouldUsers);
+    }
+
     public static function convertProductTypeRangeFormat($path)
     {
         if (strpos($path, '-') !== false) {
@@ -54,23 +75,7 @@ class Helper
         return '(' . $pathl[0] . '-' . $pathl[1];
     }
 
-    public static function qiniuUrl($originUrl)
-    {
-        $qiniuDomains = [
-            config('filesystems.disks.qiniu.domains.default'),
-            'cdn-assets.iannil.net'
-        ];
 
-        $url = str_replace(['https://', 'http://'], ['', ''], $originUrl);
-
-        if (!starts_with($url, $qiniuDomains)) {
-            $originUrl = QiniuStorage::disk('qiniu')->downloadUrl($originUrl);
-        }
-
-        $originUrl = str_replace("iannil.net", "zipto.cn", $originUrl);
-
-        return $originUrl;
-    }
 
 
     public static function ossUrl($originUrl)
@@ -197,19 +202,6 @@ class Helper
     }
 
 
-    public static function qiniuToken()
-    {
-        $auth = new Auth(config('filesystems.disks.qiniu.access_key'), config('filesystems.disks.qiniu.secret_key'));
-
-        $policy = [
-            'returnBody' => '{"key": $(key), "hash": $(key), "link": "' . config('filesystems.disks.qiniu.domains.default') . '/${key}"}',
-        ];
-
-        $expire = 3600 * 24 * 1;
-
-        return $auth->uploadToken(config('filesystems.disks.qiniu.bucket'), null, $expire, $policy);
-    }
-
     public static function getIp()
     {
         foreach (['HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED', 'HTTP_X_CLUSTER_CLIENT_IP', 'HTTP_FORWARDED_FOR', 'HTTP_FORWARDED', 'REMOTE_ADDR'] as $key) {
@@ -284,15 +276,25 @@ class Helper
     }
 
 
-    public static function writeLog($fileName, $message, $level = 200)
+    public static function writeLog($fileName, $message, $level = 'info', bool $async = true)
     {
+        if (!in_array($level, ['info', 'error', 'warning','debug'])){ //参数校验
+            $level = 'info';
+        }
+
         if (!is_string($message)) {
-            $message = json_encode($message);
+            $message = json_encode($message,JSON_UNESCAPED_UNICODE);
         }
 
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
-        $log->addRecord($level, $message);
+        $log->addRecord(200, $message);
+
+        if ($async === false){ // 如果是实时推送
+            app('AliLog')->sendOnce($fileName, $message, $level);
+        }else{ // 异步推送
+            app('AliLog')->appendLog($fileName, $message, $level);
+        }
     }
 
     public static function logTest($msg, array $context = [])
@@ -344,21 +346,6 @@ class Helper
         curl_close($ch);
 
         return $response;
-    }
-
-    public static function array2Xml($data, &$xml_data)
-    {
-        foreach ($data as $key => $value) {
-            if (is_numeric($key)) {
-                $key = 'item' . $key; //dealing with <0/>..<n/> issues
-            }
-            if (is_array($value)) {
-                $subnode = $xml_data->addChild($key);
-                array_to_xml($value, $subnode);
-            } else {
-                $xml_data->addChild("$key", htmlspecialchars("$value"));
-            }
-        }
     }
 
     public static function readCsv($fileName)
@@ -457,16 +444,6 @@ class Helper
     }
 
     /**
-     * @param $str
-     * @return bool
-     * @author wuhuaji
-     * @description 判断字符串是否为json格式
-     */
-    public static function is_json($str){
-        return !is_null(json_decode($str));
-    }
-
-    /**
      * 移除字符串中的空格
      * @param $str
      * @return string
@@ -480,11 +457,11 @@ class Helper
     }
 
     /*
- * 校验tracking格式是否正确
- * 参考这里： https://github.com/zipto/frontend-app/blob/master/FORMAT.md#%E6%89%AB%E6%8F%8F%E5%87%BA%E5%BA%93
- * @param str $tracking
- * @return bool
- */
+     * 校验tracking格式是否正确
+     * 参考这里： https://github.com/zipto/frontend-app/blob/master/FORMAT.md#%E6%89%AB%E6%8F%8F%E5%87%BA%E5%BA%93
+     * @param str $tracking
+     * @return bool
+     */
     public static function checkTrackingFormat($string){
         // 如果有空格，一定是错误的
         if (strpos($string, ' ') !== false) {
@@ -515,6 +492,64 @@ class Helper
 
         // 不满足以上情况，视为正确
         return true;
+    }
+
+
+    /* @param $str
+     * @return bool
+     * @author wuhuaji
+     * @description 判断字符串是否为json格式
+     */
+    public static function is_json($str){
+        return !is_null(json_decode($str));
+    }
+
+    public static function getBase64Extension($base64)
+    {
+        $prefix = strtoupper(substr($base64, 0, 5));
+        switch ($prefix)
+        {
+            case "IVBOR":
+                return "png";
+            case "/9J/4":
+                return "jpg";
+            case "R0LGO":
+                return "gif";
+            case "AAAAF":
+                return "mp4";
+            case "JVBER":
+                return "pdf";
+            case "AAABA":
+                return "ico";
+            case "UMFYI":
+                return "rar";
+            case "E1XYD":
+                return "rtf";
+            case "U1PKC":
+                return "txt";
+            case "MQOWM":
+            case "77U/M":
+                return "srt";
+            default:
+                return '';
+        }
+    }
+
+    /**
+     *
+     * 判断长宽高是否合法
+     * @return bool
+     *
+     */
+    public static function isDimensionsCorrect($length,$width,$height){
+        return $length >= $width && $width >= $height;
+    }
+
+    public static function dimensionsCorrect($length,$width,$height){
+        $dimensions = [$length,$width,$height];
+        rsort($dimensions);
+        [$length,$width,$height] = $dimensions;
+        return [$length,$width,$height];
     }
 
 }

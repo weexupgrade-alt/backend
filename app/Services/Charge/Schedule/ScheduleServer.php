@@ -80,6 +80,7 @@ abstract class ScheduleServer
     }
 
     /**
+     * 验证时间
      * @return string
      * @throws \Exception
      */

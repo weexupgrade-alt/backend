@@ -1,0 +1,343 @@
+<?php
+
+namespace Tests\Feature\Home;
+
+use Mockery;
+use App\User;
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\OrderAddress;
+use App\OutboundOrder;
+use App\ShippingChannel;
+use Tests\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Mockery\MockInterface;
+use Database\Seeders\TestingSeeder;
+use App\Jobs\BackendTaskProcessJob;
+use App\OrderItem;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Illuminate\Foundation\Testing\WithFaker;
+
+class OutboundOrdersControllerTest extends FeatureTestCase
+{
+    use SignIn;
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+    }
+    /**
+     * 小包出库查看订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersShowSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $states = [
+            OutboundOrder::STATE_DRAFT,
+            OutboundOrder::STATE_ACCOUNTING_INVENTORY,
+            OutboundOrder::STATE_WAITING_FOR_SORT,
+            OutboundOrder::STATE_SORTING,
+            OutboundOrder::STATE_SORTED,
+            OutboundOrder::STATE_UNCHARGED,
+            OutboundOrder::STATE_CHARGING,
+            OutboundOrder::STATE_FINISHED,
+        ];
+        foreach ($states as $state) {
+            $order->changeState($state);
+            $this->signIn($order->user)->get(
+                route('home.outbound-orders.show', ['outbound_order' => $order->id])
+            )->assertStatus(200);
+        }
+    }
+    /**
+     * 小包出库查看列表 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersListSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->get(
+            route('home.outbound-orders.index')
+        )->assertStatus(200);
+    }
+    /**
+     * 小包创建出库单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersStoreSuccess()
+    {
+        $user = User::find(80000);
+        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $this->signIn($user)->postJson(
+            route('home.outbound-orders.store'),
+            [
+                'ref_no' => $this->faker->word(),
+                'shop_name' => $this->faker->word(),
+                'shipping_channel_key' => 'FedEx_GRD',
+                'package_type' => 'package',
+                'is_sigcon' => false,
+                'sku_info' => $this->faker->word(),
+                'remark' => $this->faker->sentence(),
+                'is_package' => false,
+                'orderType' => 'outbound_order',
+                'consigneeAddress' => [
+                    'country' => 'US',
+                    'contact_name' => 'TEST NAME',
+                    'street1' => '4101 W 42nd Pl, Chicago',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'postal_code' => '60632',
+                ],
+                'items' => [
+                    [
+                        'key' => $commodity->id ,
+                        'count' => $this->faker->numberBetween(1, 100)
+                    ],
+                ],
+            ]
+        )->assertStatus(200);
+    }
+    /**
+     * 小包更新出库单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersUpdateSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $user = $order->user;
+        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $this->signIn($user)->patchJson(
+            route('home.outbound-orders.update', ['outbound_order' => $order->id]),
+            [
+                'ref_no' => $this->faker->word(),
+                'shop_name' => $this->faker->word(),
+                'shipping_channel_key' => 'FedEx_GRD',
+                'package_type' => 'package',
+                'is_sigcon' => false,
+                'sku_info' => $this->faker->word(),
+                'remark' => $this->faker->sentence(),
+                'is_package' => false,
+                'orderType' => 'outbound_order',
+                'consigneeAddress' => [
+                    'country' => 'US',
+                    'contact_name' => 'TEST NAME',
+                    'street1' => '4101 W 42nd Pl, Chicago',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'postal_code' => '60632',
+                ],
+                'items' => [
+                    [
+                        'key' => $commodity->id ,
+                        'count' => $this->faker->numberBetween(1, 100)
+                    ],
+                ],
+            ]
+        )->assertStatus(200);
+    }
+    /**
+     * 小包出库复制订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersDulicateSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertStatus(200);
+    }
+    /**
+     * 小包出库批量作废订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersBatchDeleteSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $this->signIn($order->user)->deleteJson(
+            route('home.outbound-orders.batch-delete'),
+            ['ids' => [$order->id]]
+        )->assertStatus(200);
+    }
+    /**
+     * 小包出库确认订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersConfirmSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->expectsJobs(BackendTaskProcessJob::class);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.confirm', ['id' => $order->id])
+        )->assertStatus(200);
+    }
+    /**
+     * 小包出库确认订单后台执行 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersBackendConfirmSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+                'shipping_channel_key' => 'PAC_SS',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+        $order->runEvent('confirm');
+        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+    }
+    /**
+     * 小包出库确认后核算库存 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersAccountAfterConfirmSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'count' => 1,
+            'commodity_id' => $commodity->id
+        ]);
+        // 构造需要核算的仓储货物
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'mounted_count' => 1,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null
+        ]);
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'sorting_count' => 0
+        ]);
+        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+        $order->runEvent('accounting_inventory');
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+    }
+    /**
+     * 小包出库确认后核算库存 - 已满足不继续核算
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersAccountAfterConfirmWithSufficiencySuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $order->state = OutboundOrder::STATE_ACCOUNTING_INVENTORY;
+        $order->stock_sufficiency = true;
+        $order->save();
+        $order->runEvent('accounting_inventory');
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+    }
+    /**
+     * 小包出库确认后核算库存 - 库存不足
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersAccountAfterConfirmFail()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'count' => 1,
+            'commodity_id' => $commodity->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+        $order->runEvent('accounting_inventory');
+        $this->assertFalse($order->stock_sufficiency);
+    }
+    /**
+     * 小包出库批量取消确认订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersBatchRevertSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.batch-revert'),
+            ['ids' => [$order->id]]
+        )->assertStatus(200);
+    }
+    /**
+     * 小包出库分批确认订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersSpreadBatchConfirmSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.spread-batch-confirm'),
+            [
+                'ids' => [$order->id],
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]
+        )->assertStatus(200);
+    }
+    /**
+     * 小包出库分批作废订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersSpreadBatchDeleteSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->deleteJson(
+            route('home.outbound-orders.spread-batch-delete'),
+            [
+                'ids' => [$order->id],
+                'currentState' => OutboundOrder::STATE_DRAFT
+            ]
+        )->assertStatus(200);
+    }
+}

@@ -147,8 +147,8 @@
                             <div class="ant-form-item-control">
                                 <span class="ant-form-item-children">
                                     @if($user->certificate_image) {
-                                        <a target="_blank" href="{{ Storage::disk('qiniu')->getDriver()->downloadUrl($user->certificate_image) }}">
-                                            <img src="{{ Storage::disk('qiniu')->getDriver()->downloadUrl($user->certificate_image) . '?imageView2/2/w/200/h/200' }}" />
+                                        <a target="_blank" href="{{ Storage::disk('oss')->getDriver()->downloadUrl($user->certificate_image) }}">
+                                            <img src="{{ Storage::disk('oss')->getDriver()->downloadUrl($user->certificate_image) . '?imageView2/2/w/200/h/200' }}" />
                                         </a>
                                     @else
                                         <p style="padding: 6px 12px; padding-left: 0;">未上传</p>

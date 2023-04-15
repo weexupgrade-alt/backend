@@ -93,7 +93,10 @@ trait AdminCommoditiesController
         }
 
         if ($name) {
-            $commoditiesQuery = $commoditiesQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            });
         }
 
         if ($exportExcel) {
@@ -134,7 +137,11 @@ trait AdminCommoditiesController
         }
         if ($modelName == BulkCommodity::class) {
             $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
-            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+
+            // 如果是特殊管理员，且修改了SKU
+            if (RoleUser::isSpecialAdmin() && $request->input('SKU') && $request->input('SKU') != $commodity->SKU) {
+                $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            }
         }
 
         $this->validate($request, $rules);
@@ -155,11 +162,6 @@ trait AdminCommoditiesController
                 }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
-        }
-
-        // 只有特殊管理员才能修改 SKU
-        if (!RoleUser::isSpecialAdmin()){
-            unset($data['SKU']);
         }
 
         try {

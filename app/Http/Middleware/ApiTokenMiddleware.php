@@ -8,6 +8,8 @@ use Closure;
 
 class ApiTokenMiddleware
 {
+    protected $keepAliveUser = [];
+
     public function handle($request, Closure $next)
     {
         $authHeader = $request->header('authorization');
@@ -33,7 +35,11 @@ class ApiTokenMiddleware
             throw new LogicException('Token 无效');
         }
 
-        if ($user->isLimited()) {
+        if ($user->isDisabled()) {
+            throw new LogicException('账户已禁用');
+        }
+
+        if (!in_array($user->id, $this->keepAliveUser) && $user->isLimited()) {
             throw new LogicException('您有未付账单，请及时续费');
         }
 

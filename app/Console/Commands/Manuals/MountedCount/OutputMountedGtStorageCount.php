@@ -2,11 +2,6 @@
 
 namespace App\Console\Commands\Manuals\MountedCount;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
-use App\Helper;
 use App\Services\ExcelWriter\ScanStorageCountDiffWriter;
 use App\Warehouse;
 use Illuminate\Console\Command;
@@ -20,7 +15,7 @@ class OutputMountedGtStorageCount extends Command
      *
      * @var string
      */
-    protected $signature = 'mountedCount:OutputMountedGtStorageCount';
+    protected $signature = 'manuals:mounted-count:output-mounted-gt-storage-count';
 
     /**
      * The console command description.

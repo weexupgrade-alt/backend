@@ -1,5 +1,9 @@
 <?php
 
+use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
+use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
@@ -11,6 +15,11 @@ use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskCreateManifests;
+//文件服务新增
+use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+
 
 return [
     'types' => [
@@ -60,11 +69,38 @@ return [
             'class' => BTaskAdminBulkWarehouseEntriesDelete::class,
             'name' => '跨页批量作废大宗入库单',
         ],
+        BTaskAdminCommodityStorageCharge::TYPE => [
+            'class' => BTaskAdminCommodityStorageCharge::class,
+            'name' => '扣费计划-小包',
+        ],
+        BTaskAdminReturnBulkStorageHistoryCharge::TYPE => [
+            'class' => BTaskAdminReturnBulkStorageHistoryCharge::class,
+            'name' => '扣费计划-退仓',
+        ],
+        BTaskAdminBulkTransportStorageHistoryCharge::TYPE => [
+            'class' => BTaskAdminBulkTransportStorageHistoryCharge::class,
+            'name' => '扣费计划-大宗转运',
+        ],
+        BTaskAdminBulkPutCommodityBatchCharge::TYPE => [
+            'class' => BTaskAdminBulkPutCommodityBatchCharge::class,
+            'name' => '扣费计划-大宗',
+        ],
         BTaskCreateManifests::TYPE => [
             'class' => BTaskCreateManifests::class,
             'name'  => '生成当前 Manifests',
-        ]
-
+        ],
+        BTaskAdminBatchOutboundOrderPrintLabels::TYPE => [
+            'class' => BTaskAdminBatchOutboundOrderPrintLabels::class,
+            'name'  => '小包出库批量打印标签',
+        ],
+        BTaskAdminBulkOutboundOrderPrintLabels::TYPE => [
+            'class' => BTaskAdminBulkOutboundOrderPrintLabels::class,
+            'name'  => '大宗出库批量打印标签',
+        ],
+        BTaskAdminBulkOutboundOrderGetLabels::TYPE => [
+            'class' => BTaskAdminBulkOutboundOrderGetLabels::class,
+            'name'  => '大宗出库打印运单',
+        ],
     ],
 
     //类型间的排他配置

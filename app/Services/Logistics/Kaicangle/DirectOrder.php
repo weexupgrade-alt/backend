@@ -296,12 +296,7 @@ abstract class DirectOrder extends Carrier
     public function extraPrice($params, $withOverResults = false)
     {
         if ($withOverResults) {
-            return [
-                "extra_price" => 0,
-                "over_long_weight" => 0,
-                "over_long" => false,
-                "over_weight" => false,
-            ];
+            return Carrier::getDefaultExtraPrice();
         }
 
         return 0;

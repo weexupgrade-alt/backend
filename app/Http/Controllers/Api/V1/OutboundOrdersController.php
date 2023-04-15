@@ -79,7 +79,7 @@ class OutboundOrdersController extends ApiController
             $this->baseQuery->whereIn('orderId', collect($orderIds)->filter());
         }
 
-        $data = $this->baseQuery->paginate($request->get('limit', 15));
+        $data = $this->baseQuery->simplePaginate($request->get('limit', 15));
 
         return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
     }
@@ -176,14 +176,9 @@ class OutboundOrdersController extends ApiController
             Auth::user()->id,
             $warehouseId
         );
-        $shippingChannel->mergeUserConfigChannels('outbound_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
-        }
-
-        if (!$shippingChannel->canUseChannel("outbound_order", Auth::user()->id)) {
-            throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
         }
 
         if (!isset($orderData['erp_name']) || !isset($orderData['erp_order_id'])) {
@@ -342,15 +337,11 @@ class OutboundOrdersController extends ApiController
             Auth::user()->id,
             $warehouseId
         );
-        $shippingChannel->mergeUserConfigChannels('direct_order', Auth::user()->id);
 
         if ($shippingChannel->getAttribute('disabled') == 'true' || $status == 0) {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }
 
-        if (!$shippingChannel->canUseChannel("direct_order", Auth::user()->id)) {
-            throw new LogicException($request->json('shipping_channel_key') . '渠道不可用 请选择其他渠道');
-        }
 
         $skuInfo = $request->json('sku_info');
         if (strlen($skuInfo) > 30) {
@@ -445,7 +436,7 @@ class OutboundOrdersController extends ApiController
         }
 
         $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'ZIPTO_EXP_PLUS', 'ZIPTO_EXP', 'USPS_PM'];
-        $dhlChannelKeys = ['DHL_EC_Expedited', 'DHL_EC_Expedited_Max'];
+        $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
             $trackId = $order->tracking_no;
             $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';

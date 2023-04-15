@@ -29,7 +29,7 @@ trait StateMachine
         $this->defaultState = $defaultState;
 
         Event::listen('eloquent.creating: '.static::class, function ($model) {
-            $model->state = $this->defaultState;
+            $model->setAttribute($model->stateColumn(), $this->defaultState);
         });
     }
 

@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 
 class BulkTransportStorageHistoryManager extends ChargeManager
 {
-    private $busyTime = ['2022-12-30 00:00:00', '2023-03-31 23:59:59'];
+    private $busyTime = ['2023-12-30 00:00:00', '2024-03-31 23:59:59'];
     private $chargeBusyPerBox = 0.1;
 
     private $today;
@@ -28,7 +28,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     private $containerId = null;
     private $boxIds = [];
-    public  $newMessage = [];
+    public $newMessage = [];
 
     public static function getAllChargeables()
     {
@@ -52,7 +52,9 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
 
-        if ($this->isBoundSchedule()) return;
+        if ($this->isBoundSchedule()) {
+            return;
+        }
 
         $this->busyTime = [
             Carbon::parse($this->busyTime[0]),
@@ -115,7 +117,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
-    protected function _doChargeBefore()
+    protected function subDoChargeBefore()
     {
         $this->refreshPaidAt();
     }
@@ -149,7 +151,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
         // 查询当前在占据的储位下依然存放的箱子tracking；因为是转运储位，其tracking应必然包含头程号；
         $warehouseEntryId = null;
-        $currentBoxesCollect = BulkStorageBox::where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
+        $currentBoxesCollect = BulkStorageBox::query()->where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
         if ($currentBoxesCollect->count() == 1) {
             $first = $currentBoxesCollect->first();
             if (starts_with($first, 'bulk_warehouse_entry-BA')) {
@@ -157,9 +159,11 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             }
         }
 
-        // 转运大宗储位，仓租按箱收取，即每箱固定N美金
-        // 暂定为一箱 0.1 美金
-        $charge = $this->chargePerBox * count($this->boxIds);
+        // 转运大宗储位，仓租按箱收取
+        // 之前暂定为一箱 0.1 美金 现在改为根据库龄来收取租金
+        // 获取当前库龄所处的价格区间
+        $chargePrBoxPrice = $this->chargeable->getCurrentPrice();
+        $charge = $chargePrBoxPrice * count($this->boxIds);
 
         $logMeta = [
             'last_executed_at' => $this->today,
@@ -173,7 +177,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             'originPrice' => $this->chargePerBox,
             'charge' => $charge,
         ];
-        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
+        Helper::WriteLog('bulk-storage-charge', "大宗储位: {$this->containerId}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
         if ($warehouseEntryId) {
             $warehouseEntryId = $warehouseEntryId . ', ';
@@ -182,7 +186,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
         $this->newMessage[] = "储位:{$this->chargeable->container->container_id}, 在{$this->getWarehouseCode()}, {$warehouseEntryId}数量:" . count($this->boxIds) . ", 仓租:{$charge}";
 
-        return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageChargeDiscount(),
                 'operator' => "*"
@@ -192,8 +196,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     /**
      * 旺季附加费
-     *
-     * @return void
+     * @return ChargeItem|null
      */
     public function extraCharge()
     {
@@ -202,10 +205,10 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
 
         $charge = $this->chargeBusyPerBox * count($this->boxIds);
-        Helper::WriteLog('bulk-storage-charge',  "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
+        Helper::WriteLog('bulk-storage-charge', "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
 
         $this->newMessage[] =  "旺季附加费:{$charge}";
-        return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),
                 'operator' => "*"

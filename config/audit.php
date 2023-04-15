@@ -11,7 +11,7 @@ return [
     |
     */
 
-    'implementation' => OwenIt\Auditing\Models\Audit::class,
+    'implementation' => \App\Audit::class,
 
     /*
     |--------------------------------------------------------------------------
@@ -28,6 +28,7 @@ return [
             'admin',
             'web',
             'api',
+            'user_employee',
         ],
     ],
 
@@ -132,5 +133,5 @@ return [
     |
     */
 
-    'console' => true,
+    'console' => env("AUDIT_CONSOLE")??true,
 ];

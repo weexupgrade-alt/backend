@@ -14,6 +14,8 @@ use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\InventoryLog;
 use App\ModelLog;
+use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -32,7 +34,7 @@ class SpecEmptyBulkCommodityStorage extends Command
      *
      * @var string
      */
-    protected $signature = 'mounted:SpecEmptyBulkCommodityStorage';
+    protected $signature = 'manuals:mounted-count:spec-empty-bulk-commodity-storage';
 
     /**
      * The console command description.
@@ -81,6 +83,7 @@ class SpecEmptyBulkCommodityStorage extends Command
                 $container = $box->container;
                 $warehouseId = $container->warehouse_id;
 
+                $builder = new BulkScatteredPutAwayLogBuilder();
                 foreach ($box->items as $item) {
                     $commodity = BulkCommodity::findOrFail($item->commodity_id);
                     $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
@@ -116,8 +119,19 @@ class SpecEmptyBulkCommodityStorage extends Command
                     $commodity->logs()->save(ModelLog::build($params));
                     static::log('SpecEmptyBulkCommodityStorage EmptyBoxItem | '.json_encode($params));
                     // }}}
-                }
 
+                    $logger = new BulkWarehouseInventoryLogger();
+                    $logger->setMeta($logMeta);
+                    $logger->setBulkCommodity($commodity);
+                    $logger->setBeforeQuantity($beforeCount);
+                    $logger->setDeduceQuantity($deduceCount);
+                    $logger->setContainerId($container->id);
+                    $logger->setContainers($container->container_id);
+                    $logger->setWarehouseId($warehouseId);
+                    $builder->setChangedLog($logger);
+                }
+                $builder->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+                $builder->saveLog();
                 //#209 退仓计划删除的储位如果来源于大宗转运头程，在删除时要同时标记对应头程内的箱子为弃用
                 $box->disableChainedEntryBoxes();
 

@@ -1,4 +1,4 @@
-FROM registry.cn-shanghai.aliyuncs.com/iannil/php80:base
+FROM registry.cn-shanghai.aliyuncs.com/iannil/php80-node14:base_with_kafka
 
 ADD ./package.json ./yarn.lock /tmp/yarn-install/
 RUN cd /tmp/yarn-install && yarn
