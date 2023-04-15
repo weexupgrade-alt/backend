@@ -22,8 +22,7 @@ Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 
 // TODO 2020-03-30 关闭客户账号权限与子账号功能
-// Route::get('ram/{account_id}/login', 'Home\EmployeeLoginController@loginForm')->name('ram-login');
-// Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
+Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
 
 Route::get('/home/online-charge/paypal', 'Home\OnlineChargeController@paypalCallback')->name('home.online-charge.paypal-callback');
 Route::get('/home/online-charge/join-pay', 'Home\OnlineChargeController@joinpayCallback')->name('home.online-charge.joinpay-callback');
@@ -87,6 +86,9 @@ Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
+    Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
+    Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');
+    Route::post('ram/refresh', 'Home\EmployeeLoginController@refresh')->name('home.ram.refresh');
     Route::get('bar', 'HomeController@bar')->name('home.bar');
 
     Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
@@ -96,7 +98,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
     Route::namespace('Home')->group(function () {
         Route::get('/shipping-charge-calculator', 'ShippingChargeCalculateController@index')->name('user.shipping-charge-calculator.index');
-        Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.index');
+        Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.store');
 
         Route::get('/online-charge', 'OnlineChargeController@index')->name('home.online-charge.index');
         Route::get('/online-charge/search', 'OnlineChargeController@search')->name('home.online-charge.search');
@@ -151,7 +153,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 认证信息
         Route::get('certificate', 'CertificateController@index')->name('home.certificate.index');
-        Route::patch('certificate', 'CertificateController@update');
+        Route::patch('certificate', 'CertificateController@update')->name('home.certificate.update');
 
         // 渠道列表
         Route::get('shipping-channels', 'ShippingChannelsController@all')->name('home.shipping-channels.all');
@@ -159,7 +161,11 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 流水
         Route::resource('user-statements', 'UserStatementsController', ['as' => 'home']);
+        Route::post('user-statements/export', 'UserStatementsController@export')->name('home.user-statements.export');
+
+        // 已出账单
         Route::get('user-statements/bills/list', 'UserStatementsController@bill')->name('home.user-statements.bill');
+        Route::post('invoices/{bill_uuid}/export', 'UserStatementsController@invoicesExportByUuid')->name('home.user-statements.bill.export');
 
         // 修改密码
         Route::patch('change-password', 'AccountController@changePassword')->name('home.account.change-password');

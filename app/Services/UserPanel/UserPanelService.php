@@ -62,6 +62,10 @@ class UserPanelService
             $body = (string)$response->getBody();
             Helper::WriteLog("user-service-api", "Response {$name}: " . $body);
 
+            if ('file' == $key) {
+                return $body;
+            }
+
             $res = json_decode($body, true);
 
             return Arr::get($res, $key, $default);
@@ -348,6 +352,26 @@ class UserPanelService
         }
 
         return $invoices;
+    }
+
+    public function getStatements($query)
+    {
+        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'file');
+    }
+
+    public function statementsExport($query)
+    {
+        return $this->request('statements', 'POST', '/statements/export', ['query' => $query], 'file');
+    }
+
+    public function getBills($query)
+    {
+        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'file');
+    }
+
+    public function invoicesExportByUuid($bill_uuid)
+    {
+        return $this->request('invoices-bills', 'POST', '/invoices/'.$bill_uuid.'/export', [], 'file');
     }
 
     public function toName($name)
