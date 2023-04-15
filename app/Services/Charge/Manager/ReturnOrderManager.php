@@ -137,9 +137,15 @@ class ReturnOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
-            return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['long_weight']);
+            return new ChargeItem(
+                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                static::$busySeasonPrice['long_weight']
+            );
         } elseif ($overLargePrice->price() > 0) {
-            return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['large']);
+            return new ChargeItem(
+                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                static::$busySeasonPrice['large']
+            );
         } else {
             return null;
         }

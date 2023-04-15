@@ -168,7 +168,10 @@ class BulkOutboundOrderManager extends ChargeManager
             }
             foreach ($delivery->boxes as $box) {
                 $extraData = $this->getExtraPriceByBox($box, $channel);
-                $boxChargeItem = new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LONG'), $extraData['over_long_price']);
+                $boxChargeItem = new ChargeItem(
+                    static::getChargeName('CHARGE_NAME_OVER_LONG'),
+                    $extraData['over_long_price']
+                );
                 $chargeItem->appendSub($boxChargeItem);
             }
         }
@@ -192,7 +195,10 @@ class BulkOutboundOrderManager extends ChargeManager
             }
             foreach ($delivery->boxes as $box) {
                 $extraData = $this->getExtraPriceByBox($box, $channel);
-                $boxChargeItem = new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_WEIGHT'), $extraData['over_weight_price']);
+                $boxChargeItem = new ChargeItem(
+                    static::getChargeName('CHARGE_NAME_OVER_WEIGHT'),
+                    $extraData['over_weight_price']
+                );
                 $chargeItem->appendSub($boxChargeItem);
             }
         }
@@ -216,7 +222,10 @@ class BulkOutboundOrderManager extends ChargeManager
             }
             foreach ($delivery->boxes as $box) {
                 $extraData = $this->getExtraPriceByBox($box, $channel);
-                $boxChargeItem = new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $extraData['over_large_price']);
+                $boxChargeItem = new ChargeItem(
+                    static::getChargeName('CHARGE_NAME_OVER_LARGE'),
+                    $extraData['over_large_price']
+                );
                 $chargeItem->appendSub($boxChargeItem);
             }
         }
@@ -247,7 +256,10 @@ class BulkOutboundOrderManager extends ChargeManager
                 }
                 // 获得该 box 的偏远地址附加费
                 $charge = $channel->getRemoteExtraPrice($address->postal_code);
-                $boxChargeItem = new ChargeItem(static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'), $charge);
+                $boxChargeItem = new ChargeItem(
+                    static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'),
+                    $charge
+                );
                 $chargeItem->appendSub($boxChargeItem);
             }
         }
@@ -278,7 +290,10 @@ class BulkOutboundOrderManager extends ChargeManager
         $longWeightBox = array_merge($overLongPrice->getSubItem(), $overWeightPrice->getSubItem());
         foreach ($longWeightBox as $sub) {
             if ($sub->price() > 0) {
-                $boxChargeItem = new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['long_weight']);
+                $boxChargeItem = new ChargeItem(
+                    static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                    static::$busySeasonPrice['long_weight']
+                );
                 $busyChargeItem->appendSub($boxChargeItem);
             }
         }
@@ -286,7 +301,10 @@ class BulkOutboundOrderManager extends ChargeManager
         // 判断每个箱子是否超大件
         foreach ($overLargePrice->getSubItem() as $sub) {
             if ($sub->price() > 0) {
-                $boxChargeItem = new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['large']);
+                $boxChargeItem = new ChargeItem(
+                    static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                    static::$busySeasonPrice['large']
+                );
                 $busyChargeItem->appendSub($boxChargeItem);
             }
         }

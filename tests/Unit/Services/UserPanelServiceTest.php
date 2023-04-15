@@ -212,6 +212,11 @@ class UserPanelServiceTest extends TestCase
                 'chinese_name' => '地址校验更改费',
                 'name'         => 'ADDRESS_CHARGE'
             ],
+            [
+                'key'          => 'CHARGE_NAME_CALSUR',
+                'chinese_name' => '加州地区附加费',
+                'name'         => 'CALSUR'
+            ],
         ];
 
         $userService = $this->mockUserServiceWithResponse([

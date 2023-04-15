@@ -353,8 +353,8 @@ class UserPanelService
     public function toName($name)
     {
         $chargeNames = self::getChargeNames();
-        $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name) {
-            return $name == $value['chinese_name'] ?? null;
+        $chargeName = Arr::first($chargeNames, function ($value) use ($name) {
+            return $name == ($value['chinese_name'] ?? null);
         });
 
         return $chargeName['name'] ?? null;

@@ -84,7 +84,7 @@ class ReturnPlanEntryManager extends ChargeManager
             $items = $box->items()->orderBy('count', 'asc')->get();
             $overSKUCount = $skuCount - $gateCount;
             for ($i = 0; $i < $overSKUCount; $i++) {
-                $charge += $perSKUCharge * ($i + 1) * $items[$gateCount+$i]->count;
+                $charge += $perSKUCharge * ($i + 1) * $items[$gateCount + $i]->count;
             }
         }
 

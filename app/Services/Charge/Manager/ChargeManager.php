@@ -88,7 +88,7 @@ class ChargeManager
         $chargeNames = (array)app('user_panel')->getChargeNames();
 
         $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name) {
-            return $name == $value['key'] ?? null;
+            return $name == ($value['key'] ?? null);
         });
 
         if (!isset($chargeName['chinese_name'])) {
@@ -272,10 +272,12 @@ class ChargeManager
 
     protected function subDoChargeBefore()
     {
+        // 子类中实现
     }
 
     public function doChargeSuccess()
     {
+        // 子类中实现
     }
 
     /**

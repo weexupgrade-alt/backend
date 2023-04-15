@@ -153,7 +153,10 @@ class DirectOrderManager extends ChargeManager
         $customPostalCode = $address->postal_code;
         $channel = $this->chargeable->getShippingChannel();
         $charge = $channel->getRemoteExtraPrice($customPostalCode);
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'), $charge);
+        return new ChargeItem(
+            static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'),
+            $charge
+        );
     }
 
     /**
@@ -163,7 +166,10 @@ class DirectOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable, true);
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LONG'), $data['over_long_price']);
+        return new ChargeItem(
+            static::getChargeName('CHARGE_NAME_OVER_LONG'),
+            $data['over_long_price']
+        );
     }
 
     /**
@@ -173,7 +179,10 @@ class DirectOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable, true);
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_WEIGHT'), $data['over_weight_price']);
+        return new ChargeItem(
+            static::getChargeName('CHARGE_NAME_OVER_WEIGHT'),
+            $data['over_weight_price']
+        );
     }
 
     /**
@@ -183,7 +192,10 @@ class DirectOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $data = $channel->getExtraPrice($this->chargeable, true);
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
+        return new ChargeItem(
+            static::getChargeName('CHARGE_NAME_OVER_LARGE'),
+            $data['over_large_price']
+        );
     }
 
     /**
@@ -191,7 +203,7 @@ class DirectOrderManager extends ChargeManager
      * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
      */
     public function getBusySeasonCharge()
-    {
+
         if (!$this->isBusySeason()) {
             return null;
         }
@@ -199,9 +211,15 @@ class DirectOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
-            return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['long_weight']);
+            return new ChargeItem(
+                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                static::$busySeasonPrice['long_weight']
+            );
         } elseif ($overLargePrice->price() > 0) {
-            return new ChargeItem(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), static::$busySeasonPrice['large']);
+            return new ChargeItem(
+                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                static::$busySeasonPrice['large']
+            );
         } else {
             return null;
         }

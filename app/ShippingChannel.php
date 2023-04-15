@@ -1116,12 +1116,12 @@ class ShippingChannel
             'error' => [
                 'tester' => $tester . $unit,
                 'limit' => $limit . $unit,
-                'attribute' => $this->AttributeHuman($attribute),
+                'attribute' => $this->attributeHuman($attribute),
             ]
         ];
     }
 
-    protected function AttributeHuman($attribute)
+    protected function attributeHuman($attribute)
     {
         switch ($attribute) {
             case 'weight_limit':

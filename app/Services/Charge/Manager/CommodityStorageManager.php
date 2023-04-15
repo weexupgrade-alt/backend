@@ -42,7 +42,9 @@ class CommodityStorageManager extends ChargeManager
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
 
-        if ($this->isBoundSchedule()) return;
+        if ($this->isBoundSchedule()) {
+            return;
+        }
 
         // 开始计仓储费的时间
         $this->startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
