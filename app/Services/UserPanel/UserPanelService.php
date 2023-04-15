@@ -374,7 +374,7 @@ class UserPanelService
         return $this->request('invoices-bills', 'POST', '/invoices/'.$bill_uuid.'/export', [], 'file');
     }
 
-    private function toName($name)
+    public function toName($name)
     {
         $chargeNames = self::getChargeNames();
         $chargeName = Arr::first($chargeNames, function ($value) use ($name) {
