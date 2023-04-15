@@ -21,13 +21,15 @@ class BulkReturnPlanDeleteBuilder extends BulkWarehouseInventoryBuilder
     public function saveLog()
     {
         /** @var BulkWarehouseInventoryLogger $logger */
-        foreach ($this->getChangedLog() as $logger) {
+        foreach ($this->getChangedLog() as $key => $logger) {
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
 
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
             $container = BulkWarehouseStorage::find($logger->getContainerId());
             $container->bulkWarehouseLogs()->save($log);
+
+            $this->checkAndSaveOld($log, $this->oldLog[$key], $container);
         }
     }
 }
