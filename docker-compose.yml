@@ -12,6 +12,9 @@ services:
       - db
       - redis
       - zfiles
+      - zookeeper
+      - kafka1
+      - kafka2
     env_file:
       - ./app.env
     volumes:
