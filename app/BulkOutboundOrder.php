@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
@@ -1867,8 +1868,62 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         return null;
     }
 
+
+    public function markBarcodesToPDFByKafka(){
+
+        if (!$this->canMarkBarcodes()) {
+            return 0;
+        }
+
+        foreach ($this->deliveryBoxes() as $box) {
+            $pdfUrl = $box->getLabelImageUrl('pdf');
+
+            //$pdfUrl = 'https://zipto-stage.oss-cn-hongkong.aliyuncs.com/label-of-pdfs/2023/02/label-of-pdfs-3195-B811492302150001.pdf';
+            if ($pdfUrl == null) {
+                continue;
+            }
+
+            $text = [];
+            foreach ($box->items as $item) {
+                $text[] = $item->commodity->barCode . " * " . $item->count;
+            }
+            $watermarkText = trim(implode("\n", $text), "\n");
+            
+            $taskHash = hash('sha256',$pdfUrl);
+            
+            //生产消息提交给Kafka
+            $message = array();
+            $message['taskHash'] = $taskHash;
+            $message['taskType'] = 'BulkOutboundOrderMarkBarcodes';
+            $message['apiType'] = 'pdf-watermark';
+            $message['ids'] = $box->id;
+            $message['fileUrls'] = [$pdfUrl];
+            $message['watermark'] = [
+                'type' => 'text',
+                'text' => $watermarkText,
+                'x' => 0,
+                'y' => 10,
+                "size"=>10,
+                "color"=>"red",
+                "lineHeight"=>10,
+                "opacity"=>1 //透明度
+            ];
+            
+            AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
+            return 2;
+        }
+
+        return 1;
+    }
+
+
     public function markBarcodesToPDF()
     {
+        if(env('KAFKA_ENABLE', false)){
+            $this->markBarcodesToPDFByKafka();
+            return;
+        }
+
         if (!$this->canMarkBarcodes()) {
             return;
         }
