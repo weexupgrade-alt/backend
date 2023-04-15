@@ -482,6 +482,13 @@ return [
                 'values' => [
                     'admin.bulk-commodities.discard-records'
                 ],
+            ],[
+                'name' => '大宗弃置订单',
+                'values' => [
+                    'admin.bulk-commodity-discard.index',
+                    'admin.bulk-commodity-discard.finish',
+                    'admin.bulk-commodity-discard.cancel',
+                ],
             ],
             [
                 'name' => '大宗产品出入库记录',
