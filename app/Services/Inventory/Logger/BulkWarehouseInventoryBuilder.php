@@ -2,17 +2,16 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\ModelLog;
 use App\Services\SnowflakeService;
 
 class BulkWarehouseInventoryBuilder
 {
-
     protected string $requestId;
 
     public $changedLog = [];
@@ -77,7 +76,7 @@ class BulkWarehouseInventoryBuilder
     }
 
     /**
-     * @param array $oldLog
+     * @param  array $oldLog
      * @return void
      */
     public function setOldLog(array $oldLog): void
@@ -106,9 +105,9 @@ class BulkWarehouseInventoryBuilder
         if (!$this->saveToOld) {
             return;
         }
-        foreach ($this->checkColumnNewVsOld as $column){
-            if (isset($new->{$column}) && $new->{$column} != $old[$column]){
-                throw new \Exception('旧表和新表的数据不一致');
+        foreach ($this->checkColumnNewVsOld as $column) {
+            if (isset($new->{$column}) && $new->{$column} != $old[$column]) {
+                throw new LogicException('旧表和新表的数据不一致');
             }
         }
         $logable->logs()->save(

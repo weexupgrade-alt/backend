@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory\Logger;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\Services\SnowflakeService;
@@ -48,7 +49,7 @@ abstract class Logger
     /** @var Redis $cache */
     protected $cache;
 
-    protected function __construct()
+    public function __construct()
     {
         $this->init();
     }
@@ -130,7 +131,7 @@ abstract class Logger
             foreach ($this->checkColumnNewVsOld as $newColumn => $oldColumn){
                 if ($newData[$newColumn] != $oldData[$oldColumn]){
                     Helper::writeLog('warehouses-new-old-log-check', 'new:' . json_encode($newData) . 'old:' . json_encode($oldData));
-                    throw new LogicException("新旧表数据不一致，{$newColumn}字段不一致，新表：{$newData[$newColumn]}，旧表：{$oldColumn[$oldColumn]}");
+                    throw new LogicException("新旧表数据不一致，{$newColumn}字段不一致，新表：{$newData[$newColumn]}，旧表：{$oldData[$oldColumn]}");
                 }
             }
             // 先检查 新旧表数据是否都一样
