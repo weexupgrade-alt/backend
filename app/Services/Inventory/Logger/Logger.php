@@ -88,6 +88,9 @@ abstract class Logger
     {
         $this->logData = $this->getLogData();
         $this->logData = array_merge($this->logData, $logData);
+        /**
+         * @psalm-suppress UndefinedMethod
+         */
         $this->cache->setex($this->logCacheKey, 86400, json_encode($this->logData));
     }
 
@@ -98,6 +101,9 @@ abstract class Logger
 
     public function getLogData()
     {
+        /**
+         * @psalm-suppress UndefinedMethod
+         */
         if ($data = $this->cache->get($this->logCacheKey)) {
             return json_decode($data, true);
         }
@@ -111,6 +117,9 @@ abstract class Logger
 
     public function clearLogData()
     {
+        /**
+         * @psalm-suppress UndefinedMethod
+         */
         $this->cache->del($this->logCacheKey);
         $this->logData = [];
     }
