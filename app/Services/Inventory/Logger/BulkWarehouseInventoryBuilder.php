@@ -106,6 +106,7 @@ class BulkWarehouseInventoryBuilder
             return;
         }
         foreach ($this->checkColumnNewVsOld as $column) {
+            Helper::writeLog('warehouses-new-old-log-check', 'new:' . json_encode($new->toArray()) . 'old:' . json_encode($old));
             if (isset($new->{$column}) && $new->{$column} != $old[$column]) {
                 throw new LogicException('旧表和新表的数据不一致');
             }

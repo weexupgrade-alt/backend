@@ -2,8 +2,6 @@
 
 namespace Tests\Unit\Services\Inventory\Logger;
 
-use App\Helper;
-use App\InventoryLog;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use Tests\TestCase;
 
