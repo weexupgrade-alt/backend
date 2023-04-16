@@ -48,7 +48,7 @@ class LoggerTest extends TestCase
         $logger->expects($this->once())->method('getOldLogData')->willReturn($fakeOld);
 
 
-        $logger->saveToOld(); // 不会抛出异常
+        $logger->checkAndSaveOld(); // 不会抛出异常
         $this->expectOutputString('');
 
         $logger = $this->getMockBuilder(WarehouseOutboundLogBuilder::class)
@@ -59,6 +59,6 @@ class LoggerTest extends TestCase
         $logger->expects($this->once())->method('getOldLogData')->willReturn($fakeOld);
 
         $this->expectException(\App\Exceptions\LogicException::class);
-        $logger->saveToOld();
+        $logger->checkAndSaveOld();
     }
 }

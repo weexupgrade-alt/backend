@@ -11,7 +11,7 @@ class WarehouseOutboundLogBuilder extends WarehouseInventoryLogger
     {
         $this->setLogData($this->buildLog());
         $this->logModel->create($this->getLogData());
-        $this->saveToOld();
+        $this->checkAndSaveOld();
         $this->clearLogData();
     }
 

@@ -6,12 +6,14 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\Services\SnowflakeService;
-use Redis;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Redis;
 
 abstract class Logger
 {
+    public Model $logModel;
 
-    protected static self $instance;
+    public static self $instance;
 
     protected string $table;
 
@@ -46,7 +48,9 @@ abstract class Logger
         'user_id' => 'user_id',
     ];
 
-    /** @var Redis $cache */
+    /**
+     * @var Redis $cache
+     */
     protected $cache;
 
     public function __construct()
@@ -80,7 +84,7 @@ abstract class Logger
 
     /**
      * 跨服务数据传递
-     * @param array $logData
+     * @param  array $logData
      * @return void
      * @throws \RedisException
      */
@@ -131,14 +135,14 @@ abstract class Logger
         $this->clearLogData();
     }
 
-    public function saveToOld()
+    public function checkAndSaveOld()
     {
         if ($this->saveToOld) {
             $newData = $this->getLogData();
             $oldData = $this->getOldLogData();
             Helper::writeLog('warehouses-new-old-log-check', 'new:' . json_encode($newData) . 'old:' . json_encode($oldData));
-            foreach ($this->checkColumnNewVsOld as $newColumn => $oldColumn){
-                if ($newData[$newColumn] != $oldData[$oldColumn]){
+            foreach ($this->checkColumnNewVsOld as $newColumn => $oldColumn) {
+                if ($newData[$newColumn] != $oldData[$oldColumn]) {
                     Helper::writeLog('warehouses-new-old-log-check', 'new:' . json_encode($newData) . 'old:' . json_encode($oldData));
                     throw new LogicException("新旧表数据不一致，{$newColumn}字段不一致，新表：{$newData[$newColumn]}，旧表：{$oldData[$oldColumn]}");
                 }

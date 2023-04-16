@@ -11,7 +11,6 @@ class WarehouseInventoryLogger extends Logger
 {
 
     public Model $logModel;
-
     protected string $table = WarehouseInventoryLog::class;
 
     protected string $changeMethod;

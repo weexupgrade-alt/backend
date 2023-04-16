@@ -68,8 +68,10 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     /**
-     * @param bool $lockForUpdate 是否上锁。注意仅查询的话就不要用！
-     * @throws
+     * @param $warehouseId
+     * @param $lockForUpdate
+     * @return CommodityWarehouse|\Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Relations\HasMany|\LaravelIdea\Helper\App\_IH_CommodityWarehouse_QB|object
+     * @throws InventoryException
      */
     public function commodityWarehouse($warehouseId, $lockForUpdate = false)
     {
