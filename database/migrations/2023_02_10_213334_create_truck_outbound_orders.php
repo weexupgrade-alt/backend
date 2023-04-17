@@ -17,7 +17,7 @@ class CreateTruckOutboundOrders extends Migration
             $table->id();
             $table->string('outbound_sn')->index();
             $table->bigInteger('inbound_id')->unsigned();
-            $table->enum('state', ['draft','waiting','sorted','request_pause','paused','waiting_for_ship','finished','uncharged'])->default('draft');
+            $table->enum('state', ['draft','waiting','sorted','request_pause','paused','waiting_for_ship','waiting_confirm_custom_pick','rejected_custom_pick','confirmed_custom_pick','finished','uncharged'])->default('draft');
             $table->enum('outbound_type', ['express','truck','hold','other'])->nullable()->comment('快递/卡派/暂存/其他');
             $table->enum('outbound_dest', ['amazon','zipto','private'])->nullable()->comment('配送至 亚马逊/至美通/私人地址');
             $table->string('container_number')->comment('柜号');

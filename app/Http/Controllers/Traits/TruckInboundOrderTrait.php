@@ -104,7 +104,7 @@ trait TruckInboundOrderTrait
                     throw new LogicException($vali->errors()->first());
                 }
                 $created = TruckOutboundOrder::create($outboundOrder);
-                if (empty($outboundOrder['zipto_ref'])) {
+                if ($created->requireAddress()) {
                     $created->storeAddress($outboundOrder);
                 }
             }
@@ -143,24 +143,28 @@ trait TruckInboundOrderTrait
             throw new LogicException($vali->errors()->first());
         }
         if ($order->isDirty()) {
-            if ($order->currentState() == TruckInboundOrder::STATE_FINISHED ||
+            if (
+                $order->currentState() == TruckInboundOrder::STATE_FINISHED ||
                 $order->currentState() == TruckInboundOrder::STATE_UNCHARGED
             ) {
                 throw new LogicException("您不能编辑这个库内操作单");
             }
-            if (($order->isDirty('container_number') || $order->isDirty('warehouse_id')) &&
+            if (
+                ($order->isDirty('container_number') || $order->isDirty('warehouse_id')) &&
                 $order->currentState() !== TruckInboundOrder::STATE_DRAFT
             ) {
                 throw new LogicException("已提交的库内操作单不能编辑");
             }
             DB::transaction(function () use ($order) {
                 if ($order->isDirty('container_number')) {
-                    if ($order->inbound_type === TruckInboundOrder::TYPE_FULL &&
+                    if (
+                        $order->inbound_type === TruckInboundOrder::TYPE_FULL &&
                         !preg_match("/^[a-zA-Z]{4}\d{7}$/", $order->container_number)
                     ) {
                         throw new LogicException("填写的柜号不正确");
                     }
-                    if (!empty($order->container_number) &&
+                    if (
+                        !empty($order->container_number) &&
                         TruckInboundOrder::where('container_number', $order->container_number)->count() > 0
                     ) {
                         throw new LogicException("填写的柜号/运单号在系统中重复");
@@ -188,8 +192,10 @@ trait TruckInboundOrderTrait
         if ($this->isUser && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
             throw new LogicException("您不能作废这个库内操作单");
         }
-        if ($order->currentState() == TruckInboundOrder::STATE_UNCHARGED ||
-         $order->currentState() == TruckInboundOrder::STATE_FINISHED) {
+        if (
+            $order->currentState() == TruckInboundOrder::STATE_UNCHARGED ||
+            $order->currentState() == TruckInboundOrder::STATE_FINISHED
+        ) {
             throw new LogicException("库内操作单已完成或未扣费不能作废");
         }
         DB::transaction(function () use ($order) {
@@ -229,7 +235,7 @@ trait TruckInboundOrderTrait
                     throw new LogicException('当前导入至少需要包含1个操作条目');
                 }
                 foreach ($data->getSheetData() as $outboundOrder) {
-                    $count ++;
+                    $count++;
                     $outboundOrder['inbound_id'] = $order->id;
                     $outboundOrder['user_id'] = $order->user_id;
                     $outboundOrder['container_number'] = $order->container_number;

@@ -14,13 +14,14 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckDeliveryControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([
-            'credit' => 1000,
-            'balance' => 1000,
+            'credit' => 2000,
+            'balance' => 2000,
         ]);
         // mock message service
         $this->mock('message_server', function (MockInterface $mock) {
@@ -129,7 +130,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_SUBMITTED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'appoint','appointed_at' => Carbon::now()]
         )->assertStatus(200);
     }
@@ -146,7 +147,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_SUBMITTED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'appoint']
         )->assertStatus(422)
         ->assertSeeText("\u9884\u7ea6\u65f6\u95f4\u5fc5\u586b"); // 预约时间必填
@@ -168,7 +169,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_APPOINTED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'load','loaded_at' => Carbon::now()]
         )->assertStatus(200);
     }
@@ -184,12 +185,12 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             'loaded_at' => null,
         ]);
         $query = TruckQueryOrder::find($delivery->queryId);
-        $query->drayage = $this->faker->randomFloat(2, 2000, 4000);
+        $query->drayage = $this->faker->randomFloat(2, 4001, 5000);
         $query->save();
         $delivery->state = TruckDeliveryOrder::STATE_APPOINTED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'load','loaded_at' => Carbon::now()]
         )->assertStatus(422)
         ->assertSeeText("\u7528\u6237\u5f53\u524d\u4f59\u989d\u4e0d\u8db3"); // 用户当前余额不足
@@ -211,7 +212,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_APPOINTED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'load']
         )->assertStatus(422)
         ->assertSeeText("\u63d0\u67dc\u65f6\u95f4\u5fc5\u586b"); // 提柜时间必填
@@ -229,7 +230,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_LOADED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'deliver','delivered_at' => Carbon::now()]
         )->assertStatus(200);
     }
@@ -245,7 +246,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_LOADED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'deliver','delivered_at' => Carbon::now()]
         )->assertStatus(422)
         ->assertSeeText("\u4e4b\u540e\u7684\u4e00\u4e2a\u65e5\u671f"); // 之后的一个日期
@@ -262,7 +263,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_LOADED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'deliver']
         )->assertStatus(422)
         ->assertSeeText("\u8bf7\u8f93\u5165\u9001\u8fbe\u65f6\u95f4"); // 请输入送达时间
@@ -279,7 +280,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_DELIVERED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'unload']
         )->assertStatus(200);
     }
@@ -295,7 +296,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_UNLOADED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'return', 'returned_at' => Carbon::now()]
         )->assertStatus(200);
     }
@@ -311,7 +312,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_UNLOADED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'return', 'returned_at' => Carbon::now()]
         )->assertStatus(422)
         ->assertSeeText("\u4e4b\u540e\u7684\u4e00\u4e2a\u65e5\u671f"); // 之后的一个日期
@@ -328,7 +329,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_UNLOADED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'return']
         )->assertStatus(422)
         ->assertSeeText("\u8bf7\u8f93\u5165\u8fd8\u67dc\u65f6\u95f4"); // 请输入还柜时间
@@ -343,7 +344,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_RETURNED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['email' => $this->faker->email()]
         )->assertStatus(422);
     }
@@ -360,7 +361,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ]);
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             [
                 'email' => $this->faker->email(),
                 'shipUnloadAt' => Carbon::now(),
@@ -380,7 +381,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ]);
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'finish']
         )->assertStatus(200);
         // 检查ChargeManager 生成的 ChargeDetail
@@ -405,7 +406,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ]);
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'finish']
         )->assertStatus(422)
         ->assertSeeText("Cant run event finish");
@@ -422,7 +423,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_RETURNED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'finish']
         )->assertStatus(422)
         ->assertSeeText("\u8bf7\u4e0a\u4f20POD"); // 请上传POD
@@ -439,7 +440,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_RETURNED;
         $delivery->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'finish']
         )->assertStatus(422)
         ->assertSeeText("\u8bf7\u4e0a\u4f20EIR"); // 请上传POD
@@ -476,7 +477,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             }
         }
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' => $submit]
         )->assertStatus(200);
         // 总价相等
@@ -516,7 +517,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             }
         }
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' => $submit]
         )->assertStatus(200);
         // 总价相等
@@ -548,7 +549,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             }
         }
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' => $mutex]
         )->assertStatus(422)
         ->assertSeeText('\u4e0e\u5df2\u6709\u9879\u76ee\u51b2\u7a81'); // 与已有项目冲突
@@ -574,7 +575,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $item['amount'] = 0;
         $item['final_price'] = 0;
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' => [$item]]
         )->assertStatus(422)
         ->assertSeeText('\u8f66\u67b6\u8d39\u4e0d\u80fd\u5220\u9664'); // 车架费不能删除
@@ -599,15 +600,17 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $query->save();
         $mutex = [];
         foreach (config('truck_charge_details') as $item) {
-            if (starts_with($item['name'], $delivery->getHazamatChargeName()) &&
-                substr($item['name'], -2) != $query->getContainerStd()) {
+            if (
+                starts_with($item['name'], $delivery->getHazamatChargeName()) &&
+                substr($item['name'], -2) != $query->getContainerStd()
+            ) {
                 $item['amount'] = 1;
                 $item['final_price'] = $item['price'];
                 $mutex[] = $item;
             }
         }
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' => $mutex]
         )->assertStatus(422)
         ->assertSeeText('\u4e0e\u67dc\u578b\u4e0d\u7b26'); // 与柜型不符
@@ -632,8 +635,10 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $query->save();
         $mutex = [];
         foreach (config('truck_charge_details') as $item) {
-            if (starts_with($item['name'], $delivery->getOverweightChargeName()) &&
-                substr($item['name'], 17, 2) != $query->getContainerStd()) {
+            if (
+                starts_with($item['name'], $delivery->getOverweightChargeName()) &&
+                substr($item['name'], 17, 2) != $query->getContainerStd()
+            ) {
                 $item['amount'] = 1;
                 $item['final_price'] = $item['price'];
                 $mutex[] = $item;
@@ -641,7 +646,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             }
         }
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' => $mutex]
         )->assertStatus(422)
         ->assertSeeText('\u4e0e\u67dc\u578b\u4e0d\u7b26'); // 与柜型不符
@@ -669,12 +674,12 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             $item['amount'] = $this->faker->numberBetween(-100, 100);
             $item['final_price'] = $this->faker->numberBetween(-100, -1);
             $this->adminSignIn()->patchJson(
-                route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+                route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
                 ['chargeTable' => [$item]]
             )->assertStatus(422);
         }
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' => 'wrongformat']
         )->assertStatus(422);
     }
@@ -708,7 +713,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->chargeTable = $this->faker()->randomElements($submit, count($submit) - 2);
         $delivery->checkdetails()->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' =>  $submit]
         )->assertStatus(200);
     }
@@ -742,7 +747,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->chargeTable = $submit;
         $delivery->checkdetails()->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' =>  $this->faker()->randomElements($submit, count($submit) - 2)]
         )->assertStatus(200);
     }
@@ -783,12 +788,12 @@ class TruckDeliveryControllerTest extends FeatureTestCase
                 if ($price == 0) {
                     $price = $this->faker()->randomFloat(2, 100, 200);
                 }
-                $item['final_price'] =$price;
+                $item['final_price'] = $price;
                 $change[] = $item;
             }
         }
         $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery'=> $delivery->id]),
+            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['chargeTable' =>  $change]
         )->assertStatus(200);
     }
@@ -801,7 +806,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->checkdetails()->save();
         $this->adminSignIn()->get(
-            route("admin.truck.deliveries.show", ['delivery'=> $delivery->id])
+            route("admin.truck.deliveries.show", ['delivery' => $delivery->id])
         )->assertStatus(200);
     }
     /**

@@ -100,7 +100,7 @@ trait TruckOutboundOrderTrait
         $order = null;
         DB::transaction(function () use ($data, &$order) {
             $order = TruckOutboundOrder::create($data);
-            if (empty($data['zipto_ref'])) {
+            if ($order->requireAddress()) {
                 $order->storeAddress($data);
             }
         });
@@ -126,10 +126,21 @@ trait TruckOutboundOrderTrait
             }
         }
         if ($this->isUser) { // CLIENT
-            if ($order->isDirty() && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
-                throw new LogicException("您不能编辑这个操作条目");
+            if ($order->isDirty()) {
+                if (!$order->isState(TruckOutboundOrder::STATE_DRAFT) && !$order->isState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP)) {
+                    throw new LogicException("您不能编辑这个操作条目");
+                }
+                if ($order->isState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP)) {
+                    $changes = array_diff(array_keys($order->getDirty()), ['custom_pick_time','custom_contact','custom_mobile']);
+                    if (count($changes) > 0) {
+                        throw new LogicException("您不能编辑自提以外的字段");
+                    }
+                }
             }
         } else { // HOST
+            if ($order->isDirty('outbound_type')) {
+                $order->checkOutboundTypeChange();
+            }
             if ($request->has('shipping_fee')) {
                 $shippingFee = round($request->input('shipping_fee'), 2);
                 if ($shippingFee <= 0 || $shippingFee > 100000) {
@@ -164,8 +175,10 @@ trait TruckOutboundOrderTrait
             $order->storeAddress($request->toArray());
         }
         if ($request->has('event')) {
-            $event = $request->validate(['event' => 'string|in:submit,sort,request_pause,confirm_pause,continue,ready,finish'])['event'];
-            $forbidden = ['sort','confirm_pause','ready','finish'];
+            $event = $request->validate([
+                'event' => 'string|in:submit,sort,request_pause,confirm_pause,continue,ready,finish,request_custom_pick,reject_custom_pick,confirm_custom_pick'
+            ])['event'];
+            $forbidden = ['sort','confirm_pause','ready','finish','reject_custom_pick','confirm_custom_pick'];
             if ($this->isUser && in_array($event, $forbidden)) {
                 throw new LogicException("您不能触发该事件");
             }
@@ -177,8 +190,10 @@ trait TruckOutboundOrderTrait
         if ($this->isUser && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
             throw new LogicException("您不能作废这个操作条目");
         }
-        if ($order->currentState() == TruckOutboundOrder::STATE_UNCHARGED ||
-            $order->currentState() == TruckOutboundOrder::STATE_FINISHED) {
+        if (
+            $order->currentState() == TruckOutboundOrder::STATE_UNCHARGED ||
+            $order->currentState() == TruckOutboundOrder::STATE_FINISHED
+        ) {
             throw new LogicException("您不能作废这个操作条目");
         }
         DB::transaction(function () use ($order) {

@@ -35,6 +35,9 @@ class TruckOutboundOrder extends Model implements Auditable
     public const STATE_REQUEST_PAUSE = 'request_pause';
     public const STATE_PAUSED = 'paused';
     public const STATE_WAITING_FOR_SHIP = 'waiting_for_ship';
+    public const STATE_WAITING_CONFIRM_CUSTOM_PICK = 'waiting_confirm_custom_pick';
+    public const STATE_REJECTED_CUSTOM_PICK = 'rejected_custom_pick';
+    public const STATE_CONFIRMED_CUSTOM_PICK = 'confirmed_custom_pick';
     public const STATE_FINISHED = 'finished';
     public const STATE_UNCHARGED = 'uncharged';
 
@@ -74,6 +77,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'paused_time' => 'datetime',
         'cargo_receipt' => 'array',
         'proof_of_delivery' => 'array',
+        'bill_of_lading' => 'array',
     ];
     protected $fillable = [
         'inbound_id',
@@ -104,6 +108,10 @@ class TruckOutboundOrder extends Model implements Auditable
         'shipping_time',
         'pickup_time',
         'paused_time',
+        'bill_of_landing',
+        'custom_pick_time',
+        'custom_contact',
+        'custom_mobile',
     ];
     public static $rules = [
         'inbound_id' => 'required|numeric|gt:0',
@@ -136,6 +144,10 @@ class TruckOutboundOrder extends Model implements Auditable
         'shipping_time' => 'nullable|date|after_or_equal:ready_time',
         'pickup_time' => 'nullable|date|after_or_equal:shipping_time',
         'paused_time' => 'nullable|date',
+        'bill_of_landing' => 'nullable|array',
+        'custom_pick_time' => 'nullable|date|after:now',
+        'custom_contact' => 'nullable|string|max:30',
+        'custom_mobile' => 'nullable|regex:/.*/|max:15',
     ];
 
     public function __construct(array $attributes = [])
@@ -169,7 +181,7 @@ class TruckOutboundOrder extends Model implements Auditable
             ],
             [
                 'name' => 'request_pause' ,
-                'from' => [self::STATE_WAITING,self::STATE_SORTED],
+                'from' => [self::STATE_DRAFT,self::STATE_WAITING,self::STATE_SORTED],
                 'to' => self::STATE_REQUEST_PAUSE,
             ],
             [
@@ -200,13 +212,34 @@ class TruckOutboundOrder extends Model implements Auditable
                 }
             ],
             [
+                'name' => 'request_custom_pick' ,
+                'from' => [self::STATE_WAITING_FOR_SHIP,self::STATE_REJECTED_CUSTOM_PICK],
+                'to' => self::STATE_WAITING_CONFIRM_CUSTOM_PICK,
+                'before' => function () {
+                    $this->canRunRequestCustomPickEvent();
+                }
+            ],
+            [
+                'name' => 'reject_custom_pick' ,
+                'from' => self::STATE_WAITING_CONFIRM_CUSTOM_PICK,
+                'to' => self::STATE_REJECTED_CUSTOM_PICK,
+            ],
+            [
+                'name' => 'confirm_custom_pick' ,
+                'from' => self::STATE_WAITING_CONFIRM_CUSTOM_PICK,
+                'to' => self::STATE_CONFIRMED_CUSTOM_PICK,
+                'before' => function () {
+                    $this->canRunConfirmCustomPickEvent();
+                }
+            ],
+            [
                 'name' => 'uncharge',
-                'from' => self::STATE_WAITING_FOR_SHIP,
+                'from' => [self::STATE_CONFIRMED_CUSTOM_PICK,self::STATE_WAITING_FOR_SHIP],
                 'to' => self::STATE_UNCHARGED,
             ],
             [
                 'name' => 'finish' ,
-                'from' => [self::STATE_WAITING_FOR_SHIP,self::STATE_UNCHARGED],
+                'from' => [self::STATE_WAITING_FOR_SHIP,self::STATE_CONFIRMED_CUSTOM_PICK,self::STATE_UNCHARGED],
                 'to' => self::STATE_FINISHED,
                 'before' => function () {
                     $this->canRunFinishEvent();
@@ -250,6 +283,15 @@ class TruckOutboundOrder extends Model implements Auditable
         if (!$warehouse || $warehouse->has_truck_service === false) {
             throw new LogicException("选定的仓库不可用或没有卡车服务");
         }
+        // 非至美通头程、非暂存需包含地址
+        if ($this->requireAddress()) {
+            if (!$this->address) {
+                throw new LogicException("{$this->outbound_sn}:地址详情必填");
+            }
+            if (empty($this->address->phone) && empty($this->address->email)) {
+                throw new LogicException("{$this->outbound_sn}:电话或邮件至少填写一个");
+            }
+        }
         if ($this->outbound_dest == self::DEST_ZIPTO) {
             // 校验至美通 大宗\小包 头程订单
             if (empty($this->zipto_ref)) {
@@ -274,30 +316,26 @@ class TruckOutboundOrder extends Model implements Auditable
             if ($entryOrder->currentState() == $entryState) {
                 throw new LogicException("{$this->outbound_sn}:至美通头程单已上架");
             }
-        } else {
-            // 非至美通头程需包含地址
-            if (!$this->address) {
-                throw new LogicException("{$this->outbound_sn}:地址详情必填");
+        }
+        if ($this->outbound_dest == self::DEST_AMAZON) {
+            // 亚马逊关联检查
+            if (empty($this->warehouse_code)) {
+                throw new LogicException("{$this->outbound_sn}:仓库编码必填");
             }
-            if (empty($this->address->phone) && empty($this->address->email)) {
-                throw new LogicException("{$this->outbound_sn}:电话或邮件至少填写一个");
+            if (empty($this->shipment_id)) {
+                throw new LogicException("{$this->outbound_sn}:SHIPMENT ID必填");
             }
-            if ($this->outbound_dest == self::DEST_AMAZON) {
-                // 亚马逊关联检查
-                if (empty($this->warehouse_code)) {
-                    throw new LogicException("{$this->outbound_sn}:仓库编码必填");
-                }
-                if (empty($this->shipment_id)) {
-                    throw new LogicException("{$this->outbound_sn}:SHIPMENT ID必填");
-                }
-                if (empty($this->amazon_ref)) {
-                    throw new LogicException("{$this->outbound_sn}: REF ID 必填");
-                }
-                if (!preg_match("/^(FBA)[\w]{9}$/", $this->shipment_id)) {
-                    throw new LogicException("{$this->outbound_sn}:shipment_id格式不正确");
-                }
+            if (empty($this->amazon_ref)) {
+                throw new LogicException("{$this->outbound_sn}: REF ID 必填");
+            }
+            if (!preg_match("/^(FBA)[\w]{9}$/", $this->shipment_id)) {
+                throw new LogicException("{$this->outbound_sn}:shipment_id格式不正确");
             }
         }
+    }
+    public function requireAddress()
+    {
+        return (empty($this->zipto_ref) && $this->outbound_type != self::TYPE_HOLD);
     }
 
     public function storeAddress($data)
@@ -341,6 +379,23 @@ class TruckOutboundOrder extends Model implements Auditable
 
         return self::OUTBOUND_ORDER_PREFIX . $userId . $today . $id;
     }
+
+    public function checkOutboundTypeChange()
+    {
+        $availableState = [
+            self::STATE_PAUSED,
+            self::STATE_WAITING,
+            self::STATE_SORTED,
+            self::STATE_WAITING_FOR_SHIP,
+        ];
+        if (!in_array($this->currentState(), $availableState)) {
+            throw new LogicException("不能修改发货类型");
+        }
+        if ($this->isState(self::STATE_WAITING_FOR_SHIP)) {
+            $this->changeState(self::STATE_SORTED);
+        }
+    }
+
     public function checkActualCount()
     {
         if ($this->actual_count <= 0 || $this->actual_count > $this->count) {
@@ -361,6 +416,9 @@ class TruckOutboundOrder extends Model implements Auditable
     }
     public function canRunReadyEvent()
     {
+        if ($this->outbound_type == self::TYPE_HOLD) {
+            throw new LogicException("请选择发货类型");
+        }
         if ($this->outbound_type == self::TYPE_TRUCK) {
             if (empty($this->pallet_time)) {
                 throw new LogicException("请填写打托时间");
@@ -373,6 +431,36 @@ class TruckOutboundOrder extends Model implements Auditable
             }
         }
     }
+    public function canRunRequestCustomPickEvent()
+    {
+        if (!$this->is_custom) {
+            throw new LogicException("非自提不能执行此事件");
+        }
+        if (empty($this->custom_pick_time)) {
+            throw new LogicException("请填写提货时间");
+        }
+        if ($this->outbound_type == self::TYPE_TRUCK) {
+            if (empty($this->custom_contact)) {
+                throw new LogicException("请填写提货联系人");
+            }
+            if (empty($this->custom_mobile)) {
+                throw new LogicException("请填写提货联系电话");
+            }
+        }
+    }
+
+    public function canRunConfirmCustomPickEvent()
+    {
+        if (!$this->is_custom) {
+            throw new LogicException("非自提不能执行此事件");
+        }
+        if ($this->outbound_type == self::TYPE_TRUCK) {
+            if (empty($this->bill_of_landing)) {
+                throw new LogicException("请上传BOL");
+            }
+        }
+    }
+
     public function canRunFinishEvent()
     {
         if ($this->is_custom && round($this->custom_fee) <= 0) {
@@ -384,10 +472,13 @@ class TruckOutboundOrder extends Model implements Auditable
         if ($this->inboundOrder->currentState() == TruckInboundOrder::STATE_SUBMITTED) {
             $this->inboundOrder->runEvent('process');
         }
-        if ($this->outbound_dest == self::DEST_AMAZON && (empty($this->plan_fba_time) || empty($this->actual_fba_time))) {
-            throw new LogicException("请填写FBA时间");
-        }
         if ($this->outbound_type == self::TYPE_TRUCK) {
+            if (
+                $this->outbound_dest == self::DEST_AMAZON &&
+                (empty($this->plan_fba_time) || empty($this->actual_fba_time))
+            ) {
+                throw new LogicException("请填写FBA时间");
+            }
             $this->pickup_time = Carbon::now();
             if (empty($this->proof_of_delivery)) {
                 throw new LogicException("请上传货物收据");

@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckOutboundControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -28,7 +29,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $this->adminSignIn()->get(
-            route("admin.truck.outbound-orders.show", ['outbound_order'=> $outbound->id])
+            route("admin.truck.outbound-orders.show", ['outbound_order' => $outbound->id])
         )->assertStatus(200);
     }
     /**
@@ -58,7 +59,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         ]);
         $outbound->save();
         $this->adminSignIn()->deleteJson(
-            route("admin.truck.outbound-orders.destroy", ['outbound_order'=> $outbound->id])
+            route("admin.truck.outbound-orders.destroy", ['outbound_order' => $outbound->id])
         )->assertStatus(200);
     }
     /**
@@ -74,7 +75,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         ]);
         $outbound->save();
         $this->adminSignIn()->deleteJson(
-            route("admin.truck.outbound-orders.destroy", ['outbound_order'=> $outbound->id])
+            route("admin.truck.outbound-orders.destroy", ['outbound_order' => $outbound->id])
         )->assertStatus(422);
     }
     /**
@@ -92,7 +93,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_FINISHED;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['shipping_fee' => 1 ]
         )->assertStatus(422)
         ->assertSeeText('\u60a8\u4e0d\u80fd\u7f16\u8f91\u8fd9\u4e2a\u64cd\u4f5c\u6761\u76ee'); //您不能编辑这个操作条目
@@ -105,7 +106,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['shipping_fee' => $this->faker->numberBetween(-100, -1) ]
         )->assertStatus(422)
         ->assertSeeText('\u8fd0\u8d39\u8f93\u5165\u4e0d\u6b63\u786e'); //运费输入不正确
@@ -129,7 +130,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         ];
         foreach ($invalid as $key => $value) {
             $this->adminSignIn()->patchJson(
-                route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+                route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
                 [$key => $value]
             )->assertStatus(422);
         }
@@ -159,7 +160,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             $tmp = $address;
             $tmp[$key] = $value;
             $this->adminSignIn()->patchJson(
-                route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+                route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
                 $tmp
             )->assertStatus(422);
         }
@@ -172,7 +173,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             [
                 'country' => $this->faker->regexify('[A-Z]{2}'),
                 'state' => $this->faker->regexify('[A-Z]{2}'),
@@ -191,7 +192,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             [
                 'country' => $this->faker->regexify('[A-Z]{2}'),
                 'state' => $this->faker->regexify('[A-Z]{2}'),
@@ -208,7 +209,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
      */
     public function testOutboundSortSuccess()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK
+        ]);
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
         factory(OrderAddress::class)->create([
             'orderable_type' => TruckOutboundOrder::class,
@@ -217,7 +220,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         ]);
         $inbound->runEvent('submit');
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'sort']
         )->assertStatus(200);
     }
@@ -227,7 +230,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
      */
     public function testOutboundSortWithNullActualShippingTimeFail()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK
+        ]);
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
         factory(OrderAddress::class)->create([
             'orderable_type' => TruckOutboundOrder::class,
@@ -237,7 +242,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $inbound->actual_shipping_time = null;
         $inbound->runEvent('submit');
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'sort']
         )->assertStatus(422)
         ->assertSeeText('\u5b9e\u9645\u5165\u5e93\u65f6\u95f4\u5c1a\u672a\u586b\u5199'); //实际入库时间尚未填写
@@ -248,7 +253,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
      */
     public function testOutboundSortWithNullManipulateFeeFail()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK
+        ]);
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
         factory(OrderAddress::class)->create([
             'orderable_type' => TruckOutboundOrder::class,
@@ -258,7 +265,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $inbound->manipulate_fee = 0;
         $inbound->runEvent('submit');
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'sort']
         )->assertStatus(422)
         ->assertSeeText('\u4ed3\u5e93\u64cd\u4f5c\u8d39\u5c1a\u672a\u586b\u5199'); //仓库操作费尚未填写
@@ -269,7 +276,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
      */
     public function testOutboundSortWithNullActualCountFail()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK
+        ]);
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
         factory(OrderAddress::class)->create([
             'orderable_type' => TruckOutboundOrder::class,
@@ -280,7 +289,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->actual_count = 0;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'sort']
         )->assertStatus(422)
         ->assertSeeText('\u5b9e\u9645\u6570\u91cf\u586b\u5199\u9519\u8bef'); //实际数量填写错误
@@ -292,6 +301,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     public function testOutboundSortWithWrongShippingFeeFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
             'is_custom' => false
         ]);
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -304,7 +314,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->shipping_fee = -1;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'sort']
         )->assertStatus(422)
         ->assertSeeText('\u8fd0\u8d39\u586b\u5199\u9519\u8bef'); //运费填写错误
@@ -316,6 +326,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     public function testOutboundSortWithWrongCustomFeeFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
             'is_custom' => true
         ]);
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -328,7 +339,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->custom_fee = -1;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'sort']
         )->assertStatus(422)
         ->assertSeeText('\u81ea\u63d0\u8d39\u586b\u5199\u9519\u8bef'); //自提费填写错误
@@ -368,7 +379,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_REQUEST_PAUSE;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'confirm_pause']
         )->assertStatus(200);
     }
@@ -410,7 +421,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_REQUEST_PAUSE;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'confirm_pause']
         )->assertStatus(422)
         ->assertSeeText('\u5b9e\u9645\u5165\u5e93\u65f6\u95f4\u586b\u5199\u9519\u8bef'); //实际入库时间填写错误
@@ -430,7 +441,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_SORTED;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'ready']
         )->assertStatus(200);
     }
@@ -452,7 +463,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_SORTED;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'ready']
         )->assertStatus(422)
         ->assertSeeText('\u8bf7\u586b\u5199\u5361\u677f\u6570'); //请填写卡板数
@@ -475,7 +486,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_SORTED;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'ready']
         )->assertStatus(422)
         ->assertSeeText('\u8bf7\u586b\u5199\u6253\u6258\u65f6\u95f4'); //请填写打托时间
@@ -498,7 +509,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_SORTED;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             [
                 'event' => 'ready',
                 'pallet_time' => Carbon::now()->subHour()
@@ -524,7 +535,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_SORTED;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'ready']
         )->assertStatus(422)
         ->assertSeeText('\u8bf7\u586b\u5199\u5361\u677f\u5c3a\u5bf8'); //请填写卡板尺寸
@@ -550,7 +561,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             $submit[] = $item;
         }
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['charge_table' => $submit]
         )->assertStatus(200);
     }
@@ -572,7 +583,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'finish']
         )->assertStatus(200);
         // 检查ChargeManager 生成的 ChargeDetail
@@ -608,7 +619,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
             $outbound->save();
             $this->adminSignIn()->patchJson(
-                route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+                route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
                 ['event' => 'finish']
             )->assertStatus(200);
         }
@@ -632,7 +643,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->outbound_type = TruckOutboundOrder::TYPE_EXPRESS;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'finish']
         )->assertStatus(200);
         // 检查ChargeManager 生成的 ChargeDetail
@@ -664,7 +675,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->paused_time = Carbon::now()->subDays($storageDay);
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             [
                 'event' => 'finish',
                 'shipping_fee' => $shippingFee,
@@ -704,7 +715,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->shipping_fee = 0;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'finish']
         )->assertStatus(422)->assertSeeText("\u8bf7\u586b\u5199\u8fd0\u8d39"); //请填写运费
     }
@@ -722,11 +733,11 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'orderable_id' => $outbound->id,
             'email' => $this->faker->lexify('??????@example.com'),
         ]);
-        $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $outbound->state = TruckOutboundOrder::STATE_CONFIRMED_CUSTOM_PICK;
         $outbound->custom_fee = 0;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'finish']
         )->assertStatus(422)->assertSeeText("\u8bf7\u586b\u5199\u81ea\u63d0\u8d39"); //请填写自提费
     }
@@ -750,7 +761,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
     public function testOutboundFinishWithNullFbaTimeFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
             'outbound_dest' => TruckOutboundOrder::DEST_AMAZON,
+            'is_custom' => false,
             'plan_fba_time' => null,
             'actual_fba_time' => null
         ]);
@@ -759,10 +772,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'orderable_id' => $outbound->id,
             'phone' => $this->faker->numerify('###########'),
         ]);
-        $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
-        $outbound->save();
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'finish']
         )->assertStatus(422)
         ->assertSeeText('\u8bf7\u586b\u5199FBA\u65f6\u95f4'); //请填写FBA时间
@@ -785,9 +797,117 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
         $outbound->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order'=> $outbound->id]),
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'finish']
         )->assertStatus(422)
         ->assertSeeText('\u8bf7\u4e0a\u4f20\u8d27\u7269\u6536\u636e'); //请上传货物收据
+    }
+    /**
+     * 出单修改发货类型成功 - 等待发货退回已清点
+     * @group TruckService
+     */
+    public function testOutboundChangeTypeAndReturnToSortedSuccess()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+        ]);
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['outbound_type' => TruckOutboundOrder::TYPE_EXPRESS]
+        )->assertStatus(200);
+        $outbound->refresh();
+        $this->assertTrue($outbound->isState(TruckOutboundOrder::STATE_SORTED));
+    }
+    /**
+     * 出单操作等待发货失败 - 暂存类型不能发货
+     * @group TruckService
+     */
+    public function testOutboundTypeHoldReadyFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_HOLD,
+        ]);
+        $outbound->changeState(TruckOutboundOrder::STATE_SORTED);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['event' => 'ready']
+        )->assertStatus(422)
+        ->assertSeeText('\u8bf7\u9009\u62e9\u53d1\u8d27\u7c7b\u578b'); //请选择发货类型
+    }
+    /**
+     * 出单操作确认暂存失败 - 非暂存类型
+     * @group TruckService
+     */
+    public function testOutboundConfirmCustomPickFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'is_custom' => false,
+        ]);
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_CONFIRM_CUSTOM_PICK);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['event' => 'confirm_custom_pick']
+        )->assertStatus(422)
+        ->assertSeeText('\u975e\u81ea\u63d0\u4e0d\u80fd\u6267\u884c\u6b64\u4e8b\u4ef6'); //非自提不能执行此事件
+    }
+    /**
+     * 出单操作确认暂存失败 - 未上传BOL
+     * @group TruckService
+     */
+    public function testOutboundConfirmCustomPickWithNullBolFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
+            'is_custom' => true,
+        ]);
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_CONFIRM_CUSTOM_PICK);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['event' => 'confirm_custom_pick']
+        )->assertStatus(422)
+        ->assertSeeText('\u8bf7\u4e0a\u4f20BOL'); //请上传BOL
+    }
+    /**
+     * 出单操作确认暂存成功
+     * @group TruckService
+     */
+    public function testOutboundConfirmCustomPickSuccess()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'is_custom' => true,
+        ]);
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_CONFIRM_CUSTOM_PICK);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            [
+                'bill_of_landing' => [$this->faker->word()],
+                'event' => 'confirm_custom_pick'
+            ]
+        )->assertStatus(200);
+        $outbound->refresh();
+        $this->assertTrue($outbound->isState(TruckOutboundOrder::STATE_CONFIRMED_CUSTOM_PICK));
+    }
+    /**
+     * 出单操作驳回暂存成功
+     * @group TruckService
+     */
+    public function testOutboundRejectCustomPickSuccess()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create([
+            'is_custom' => true,
+        ]);
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_CONFIRM_CUSTOM_PICK);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['event' => 'reject_custom_pick']
+        )->assertStatus(200);
+        $outbound->refresh();
+        $this->assertTrue($outbound->isState(TruckOutboundOrder::STATE_REJECTED_CUSTOM_PICK));
     }
 }

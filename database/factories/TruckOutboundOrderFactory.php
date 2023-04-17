@@ -18,7 +18,7 @@ $factory->define(
             'container_number' => $inbound->container_number,
             'user_id' => $inbound->user_id,
             'outbound_sn' => $faker->numerify('TO8###########'),
-            'outbound_type' => $faker->randomElement(['express','truck','hold','other']),
+            'outbound_type' => $faker->randomElement(['express','truck']),
             'outbound_dest' => $faker->randomElement(['zipto','amazon','private']),
             'tracking_number' => $faker->regexify('[A-Z\d]{10}'),
             'shipping_mark' => $faker->regexify('[A-Z\d]{10}'),
