@@ -417,11 +417,15 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         $labelUrls = [];
+        $currentPrintOrderId = []; //本次打印的订单id
         
         foreach ($orders as $order) {
             foreach ($order->boxes as $box) {
                 if ($box->label_image_url) {
                     $labelUrls[] = $box->label_image_url;
+                    if (!in_array($order->id, $currentPrintOrderId)) {
+                        $currentPrintOrderId[] = $order->id;
+                    }
                 }
             }
         }
@@ -431,6 +435,10 @@ class BulkOutboundOrdersController extends BaseController
             throw new LogicException('no label urls found');
         }
         Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | label urls: '.json_encode($labelUrls));
+
+        // 更新 last_printed_at
+        BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
+            ->update(['last_printed_at' => Carbon::now()]);
 
         //创建右上角任务
         BTaskAdminBulkOutboundOrderPrintLabels::makeNew($ids,\Auth::guard('admin')->user(),['taskHash' => $taskHash]);
