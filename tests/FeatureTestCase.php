@@ -233,7 +233,7 @@ class FeatureTestCase extends TestCase
                 'username' => 'test_user',
                 'name' => 'test_user',
                 'email' => 'test_user@gmail.com',
-                'email_verify' => true,
+                'email_verify' => 1,
                 'confirmed_clause' => true,
                 'can_use_direct_order' => true,
                 'can_use_return_plan' => true,

@@ -296,6 +296,9 @@ class OutboundOrdersController extends BaseController
         $boxes = $request->json('boxes');
 
         $order = $this->orderQuery()->find($id);
+        if (count($deliveries) > $order->deliveries->count()){
+            throw new LogicException("禁止新增发货单");
+        }
 
         if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
             throw new LogicException("State draft required.");
@@ -342,6 +345,9 @@ class OutboundOrdersController extends BaseController
         $billThirdParty = $request->json('billThirdParty', []);
 
         $deliveries = $request->json('deliveries');
+        if (count($deliveries) > 1){
+            throw new LogicException('禁止创建多个发货单');
+        }
         $boxes = $request->json('boxes');
 
         if (is_null($type) || !in_array($type, BulkOutboundOrder::supportOrderTypes())) {

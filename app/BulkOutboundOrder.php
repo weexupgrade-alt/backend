@@ -1712,8 +1712,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function calculatecBoxSize($boxItem, $item)
     {
-        if ($boxItem->width >= $item['width'] 
-            && $boxItem->length >= $item['length'] 
+        if ($boxItem->width >= $item['width']
+            && $boxItem->length >= $item['length']
             && $boxItem->height >= $item['height']
         ) {
             return 1;
@@ -1950,9 +1950,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $text[] = $item->commodity->barCode . " * " . $item->count;
             }
             $watermarkText = trim(implode("\n", $text), "\n");
-            
+
             $taskHash = hash('sha256',$pdfUrl);
-            
+
             //生产消息提交给Kafka
             $message = array();
             $message['taskHash'] = $taskHash;
@@ -1970,7 +1970,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 "lineHeight"=>10,
                 "opacity"=>1 //透明度
             ];
-            
+
             AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
             return 2;
         }
@@ -2230,9 +2230,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     // 检查packing slip是否都上传了
     public function checkPackingSlip()
     {
+        $shipping_channel_keys = [];
         foreach ($this->deliveries as $index => $delivery) {
             try {
                 $delivery->checkPackingSlip();
+                $shipping_channel_keys[] = $delivery->getShippingChannelKey();
                 $delivery->checkShip();
                 if ($delivery->isCustomChannel()) {
                     $orderAmount = $this->price_table['sum'];
@@ -2241,6 +2243,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             } catch (LogicException $exception) {
                 throw new LogicException('发货信息' . ($index + 1) . $exception->getMessage());
             }
+        }
+        // 只能是一个发货渠道
+        if (count(array_unique($shipping_channel_keys)) > 1) {
+            throw new LogicException('所有发货单需要统一渠道');
         }
     }
 
