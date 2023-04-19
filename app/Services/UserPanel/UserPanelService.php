@@ -60,11 +60,12 @@ class UserPanelService
             Helper::WriteLog("user-service-api", "Request {$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
             $body = (string)$response->getBody();
-            Helper::WriteLog("user-service-api", "Response {$name}: " . $body);
 
             if ('file' == $key) {
+                Helper::WriteLog("user-service-api", "Response {$name}: " . "file");
                 return $body;
             }
+            Helper::WriteLog("user-service-api", "Response {$name}: " . $body);
 
             $res = json_decode($body, true);
 
