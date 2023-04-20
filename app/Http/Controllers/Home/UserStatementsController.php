@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Services\ExcelWriter\UserStatementFromUserServiceWriter;
 use Illuminate\Http\Request;
-use Auth;
+use Illuminate\Support\Facades\Auth;
 
 class UserStatementsController extends BaseController
 {
@@ -15,8 +16,8 @@ class UserStatementsController extends BaseController
         $statement_id   = $request->input('statement_id');
         $order_id       = $request->input('order_id');
         $direction      = $request->input('direction');
-        $created_from   = $request->input('created_from');
-        $created_to     = $request->input('created_to');
+        $queryDateRange = $request->input('queryDateRange');
+        $exportExcel    = $request->input('exportExcel', false);
         $page           = $request->input('page', 1);
         $per_page       = $request->input('per_page', 50);
 
@@ -29,59 +30,26 @@ class UserStatementsController extends BaseController
         $statement_id && $query['statement_id'] = $statement_id;
         $order_id && $query['order_id'] = $order_id;
         $direction && $query['direction'] = $direction;
-        if ($created_from && $created_to) {
+        if ($queryDateRange) {
+            [$created_from, $created_to] = explode(' - ', $queryDateRange);
+
             $query['created_from'] = $created_from;
             $query['created_to'] = $created_to;
         }
 
+        if ($exportExcel) {
+            $fileName = $query['user_id'];
+            foreach ($query as $k => $v) {
+                if (!in_array($k, ['page', 'per_page', 'user_id'])) {
+                    $fileName .= '-' . $v;
+                }
+            }
+            $fileName .= '-statements.csv';
+            return (new UserStatementFromUserServiceWriter($query, $fileName))->download();
+        }
+
         return $service->getStatements($query);
     }
-
-    public function export(Request $request)
-    {
-        $service = app('user_panel');
-
-        $warehouse_id   = $request->input('warehouse_id');
-        $statement_id   = $request->input('statement_id');
-        $order_id       = $request->input('order_id');
-        $direction      = $request->input('direction');
-        $created_from   = $request->input('created_from');
-        $created_to     = $request->input('created_to');
-        $page           = $request->input('page');
-        $per_page       = $request->input('per_page');
-
-        $query = [
-            'user_id'   => Auth::user()->id
-        ];
-
-        $warehouse_id   && $query['warehouse_id'] = $warehouse_id;
-        $statement_id   && $query['statement_id'] = $statement_id;
-        $order_id       && $query['order_id'] = $order_id;
-        $direction      && $query['direction'] = $direction;
-        $page           && $query['page'] = $page;
-        $per_page       && $query['per_page'] = $per_page;
-
-        if ($created_from && $created_to) {
-            $query['created_from']  = $created_from;
-            $query['created_to']    = $created_to;
-        }
-
-        $fileName = $query['user_id'];
-        foreach ($query as $k => $v) {
-            if (!in_array($k, ['page', 'per_page', 'user_id'])) {
-                $fileName .= '-'.$v;
-            }
-        }
-        $fileName .= '-statements.csv';
-        $res = $service->statementsExport($query);
-
-        return \response()->streamDownload(function () use ($res)
-        {
-            echo $res;
-        }, $fileName);
-    }
-
-
 
     public function bill(Request $request)
     {
