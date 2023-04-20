@@ -134,6 +134,8 @@ class ShippingChargeCalculateController extends BaseController
 
 class EmptyOrderAdapter implements ShippingOrderInterface
 {
+    public $id = null;
+    public $orderId = null;
     public $weight;
     public $width;
     public $height;
