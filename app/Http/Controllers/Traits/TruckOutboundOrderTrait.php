@@ -27,7 +27,8 @@ trait TruckOutboundOrderTrait
     }
     protected function buildQuery($query, Request $request)
     {
-        $valid = $request->validate([
+        $valid = $request->validate(
+            [
             'user_id' => 'numeric|gte:80000',
             'state' => 'string|in:draft,waiting,sorted,request_pause,paused,waiting_for_ship,finished,uncharged',
             'container_number' => 'alpha_num|max:11',
@@ -37,7 +38,8 @@ trait TruckOutboundOrderTrait
             'warehouse_id' => 'numeric|gt:0',
             'orderDir' => 'string|in:asc,desc',
             'orderBy' => 'string|in:state,created_at',
-        ]);
+            ]
+        );
         // 关联的 CLIENT_ID
         if (isset($this->userId) || isset($valid['user_id'])) {
             $userId =  isset($this->userId) ? $this->userId : $valid['user_id'] ;
@@ -98,12 +100,14 @@ trait TruckOutboundOrderTrait
             throw new LogicException($vali->errors()->first());
         }
         $order = null;
-        DB::transaction(function () use ($data, &$order) {
-            $order = TruckOutboundOrder::create($data);
-            if ($order->requireAddress()) {
-                $order->storeAddress($data);
+        DB::transaction(
+            function () use ($data, &$order) {
+                $order = TruckOutboundOrder::create($data);
+                if ($order->requireAddress()) {
+                    $order->storeAddress($data);
+                }
             }
-        });
+        );
         return $order;
     }
     protected function editOrder(TruckOutboundOrder $order, Request $request)
@@ -127,14 +131,26 @@ trait TruckOutboundOrderTrait
         }
         if ($this->isUser) { // CLIENT
             if ($order->isDirty()) {
-                if (!$order->isState(TruckOutboundOrder::STATE_DRAFT) && !$order->isState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP)) {
+                $allowState = [
+                    TruckOutboundOrder::STATE_DRAFT,
+                    TruckOutboundOrder::STATE_WAITING_FOR_SHIP,
+                    TruckOutboundOrder::STATE_REJECTED_CUSTOM_PICK,
+                    TruckOutboundOrder::STATE_PAUSED,
+                ];
+                if (!in_array($order->currentState(), $allowState)) {
                     throw new LogicException("您不能编辑这个操作条目");
                 }
-                if ($order->isState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP)) {
+                $changes = [];
+                if ($order->isState(TruckOutboundOrder::STATE_PAUSED)) {
+                    $changes = array_diff(array_keys($order->getDirty()), ['outbound_type']);
+                }
+                if ($order->isState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP)
+                    || $order->isState(TruckOutboundOrder::STATE_REJECTED_CUSTOM_PICK)
+                ) {
                     $changes = array_diff(array_keys($order->getDirty()), ['custom_pick_time','custom_contact','custom_mobile']);
-                    if (count($changes) > 0) {
-                        throw new LogicException("您不能编辑自提以外的字段");
-                    }
+                }
+                if (count($changes) > 0) {
+                    throw new LogicException("您不能编辑其它无关字段");
                 }
             }
         } else { // HOST
@@ -156,7 +172,9 @@ trait TruckOutboundOrderTrait
         $order->checkChargeTable()->save();
         if ($order->address) {
             $addressData = $request->only('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
-            $vali = validator($addressData, [
+            $vali = validator(
+                $addressData,
+                [
                 'country' => 'string|max:2',
                 'state' => 'string|max:2',
                 'city' => 'string|max:30',
@@ -165,7 +183,8 @@ trait TruckOutboundOrderTrait
                 'postal_code' => 'alpha_num|between:5,10',
                 'phone' => 'nullable|regex:/.*/|max:15',
                 'email' => 'nullable|email',
-            ]);
+                ]
+            );
             if ($vali->fails()) {
                 throw new LogicException($vali->errors()->first());
             }
@@ -175,14 +194,20 @@ trait TruckOutboundOrderTrait
             $order->storeAddress($request->toArray());
         }
         if ($request->has('event')) {
-            $event = $request->validate([
+            $event = $request->validate(
+                [
                 'event' => 'string|in:submit,sort,request_pause,confirm_pause,continue,ready,finish,request_custom_pick,reject_custom_pick,confirm_custom_pick'
-            ])['event'];
+                ]
+            )['event'];
             $forbidden = ['sort','confirm_pause','ready','finish','reject_custom_pick','confirm_custom_pick'];
             if ($this->isUser && in_array($event, $forbidden)) {
                 throw new LogicException("您不能触发该事件");
             }
-            $order->runEvent($event);
+            if ($event == 'sort') {
+                $order->sortEventOnType();
+            } else {
+                $order->runEvent($event);
+            }
         }
     }
     protected function deleteOrder(TruckOutboundOrder $order)
@@ -190,18 +215,19 @@ trait TruckOutboundOrderTrait
         if ($this->isUser && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
             throw new LogicException("您不能作废这个操作条目");
         }
-        if (
-            $order->currentState() == TruckOutboundOrder::STATE_UNCHARGED ||
-            $order->currentState() == TruckOutboundOrder::STATE_FINISHED
+        if ($order->currentState() == TruckOutboundOrder::STATE_UNCHARGED
+            || $order->currentState() == TruckOutboundOrder::STATE_FINISHED
         ) {
             throw new LogicException("您不能作废这个操作条目");
         }
-        DB::transaction(function () use ($order) {
-            if ($order->address) {
-                // TruckOutboundOrder address 属性中限制了不返回 id (前端需求)，故不能以传统方式删除
-                OrderAddress::where('orderable_id', $order->id)->where('orderable_type', TruckOutboundOrder::class)->delete();
+        DB::transaction(
+            function () use ($order) {
+                if ($order->address) {
+                    // TruckOutboundOrder address 属性中限制了不返回 id (前端需求)，故不能以传统方式删除
+                    OrderAddress::where('orderable_id', $order->id)->where('orderable_type', TruckOutboundOrder::class)->delete();
+                }
+                $order->delete();
             }
-            $order->delete();
-        });
+        );
     }
 }

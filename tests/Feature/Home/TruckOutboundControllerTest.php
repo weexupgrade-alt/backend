@@ -618,25 +618,22 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound = factory(TruckOutboundOrder::class)->create();
         $outbound->state = $this->faker->randomElement(
             [
-            TruckOutboundOrder::STATE_PAUSED,
-            TruckOutboundOrder::STATE_REQUEST_PAUSE,
             TruckOutboundOrder::STATE_SORTED,
             TruckOutboundOrder::STATE_WAITING,
-            TruckOutboundOrder::STATE_WAITING_FOR_SHIP,
             TruckOutboundOrder::STATE_UNCHARGED,
             TruckOutboundOrder::STATE_FINISHED,
             ]
         );
         $outbound->save();
-        $user = User::find($outbound->user_id);
-        $this->signIn($user)->patchJson(
+        $this->signIn($outbound->user)->patchJson(
             route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             [
                 'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{30}'),
                 'container_number' => $this->faker->regexify('[A-Z]{4}\d{7}'),
             ]
-        )->assertStatus(422);
+        )->assertStatus(422)
+            ->assertSeetext('\u60a8\u4e0d\u80fd\u7f16\u8f91\u8fd9\u4e2a\u64cd\u4f5c\u6761\u76ee');// 您不能编辑这个操作条目
     }
     /**
      * 出单更新失败 - 非法用户
@@ -746,7 +743,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
-            'is_custom' => true,
+                'is_custom' => true,
             ]
         );
         $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
@@ -757,11 +754,12 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'custom_contact' => $this->faker->word(),
                 'custom_mobile' => $this->faker->numerify('###########'),
                 'custom_pick_time' => Carbon::now()->addDay(),
-                'outbound_type' => TruckOutboundOrder::TYPE_EXPRESS,
+                'count' => $this->faker->numberBetween(1, 10000),
+                'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'event' => 'request_custom_pick',
             ]
         )->assertStatus(422)
-            ->assertSeeText('\u60a8\u4e0d\u80fd\u7f16\u8f91\u81ea\u63d0\u4ee5\u5916\u7684\u5b57\u6bb5'); //您不能编辑自提以外的字段
+            ->assertSeeText('\u60a8\u4e0d\u80fd\u7f16\u8f91\u5176\u5b83\u65e0\u5173\u5b57\u6bb5'); //您不能编辑其它无关字段
     }
     /**
      * 出单更新自提参数失败 - 缺少参数
@@ -783,16 +781,89 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'custom_mobile' => $this->faker->numerify('###########'),
             'custom_pick_time' => Carbon::now()->addDay(),
         ];
-        foreach ($data as $key => $val) {
-            unset($data[$key]);
-            $data['event'] = 'request_custom_pick';
+        foreach (array_keys($data) as $key) {
+            $outbound->refresh();
+            $outbound->custom_contact = null;
+            $outbound->custom_mobile = null;
+            $outbound->custom_pick_time = null;
+            $outbound->save();
+            $tmp = $data;
+            unset($tmp[$key]);
+            $tmp['event'] = 'request_custom_pick';
             $this->signIn($user)->patchJson(
                 route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
-                $data,
+                $tmp,
             )->assertStatus(422)
                 ->assertSeeText('\u8bf7\u586b\u5199'); //请填写 XXX
         }
-
-
+    }
+    /**
+     * 出单暂存恢复成功
+     *
+     * @group TruckService
+     */
+    public function testOutboundHoldContinueSuccess()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+                'outbound_type' => TruckOutboundOrder::TYPE_HOLD,
+            ]
+        );
+        $outbound->changeState(TruckOutboundOrder::STATE_PAUSED);
+        $user = $outbound->user;
+        $this->signIn($user)->patchJson(
+            route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            [
+                'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
+                'event' => 'continue',
+            ]
+        )->assertStatus(200);
+    }
+    /**
+     * 出单暂存恢复失败 - 未指定送货方式
+     *
+     * @group TruckService
+     */
+    public function testOutboundHoldContinueWithoutChangeTypeFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+                'outbound_type' => TruckOutboundOrder::TYPE_HOLD,
+            ]
+        );
+        $outbound->changeState(TruckOutboundOrder::STATE_PAUSED);
+        $user = $outbound->user;
+        $this->signIn($user)->patchJson(
+            route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            [
+                'event' => 'continue',
+            ]
+        )->assertStatus(422)
+            ->assertSeeText('\u8bf7\u4fee\u6539\u53d1\u8d27\u7c7b\u578b'); //请修改发货类型
+    }
+        /**
+     * 出单暂存恢复失败 - 未指定送货方式
+     *
+     * @group TruckService
+     */
+    public function testOutboundHoldContinueWithExtraInfoFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+                'outbound_type' => TruckOutboundOrder::TYPE_HOLD,
+            ]
+        );
+        $outbound->changeState(TruckOutboundOrder::STATE_PAUSED);
+        $user = $outbound->user;
+        $this->signIn($user)->patchJson(
+            route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            [
+                'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
+                'count' => $this->faker->numberBetween(1, 10000),
+                'volume' => $this->faker->randomFloat(2, 1, 10000),
+                'event' => 'continue',
+            ]
+        )->assertStatus(422)
+            ->assertSeeText('\u60a8\u4e0d\u80fd\u7f16\u8f91\u5176\u5b83\u65e0\u5173\u5b57\u6bb5'); //您不能编辑其它无关字段
     }
 }

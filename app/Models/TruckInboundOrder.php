@@ -110,25 +110,25 @@ class TruckInboundOrder extends Model implements Auditable
     }
     protected static function booted()
     {
-        static::creating(function ($model) {
-            $model->inbound_sn = self::generateSN($model->user_id);
-            $warehouse = Warehouse::find($model->warehouse_id);
-            if (!$warehouse || $warehouse->has_truck_service === false) {
-                throw new LogicException("选择的仓库不支持卡车业务");
+        static::creating(
+            function ($model) {
+                $model->inbound_sn = self::generateSN($model->user_id);
+                $warehouse = Warehouse::find($model->warehouse_id);
+                if (!$warehouse || $warehouse->has_truck_service === false) {
+                    throw new LogicException("选择的仓库不支持卡车业务");
+                }
+                if ($model->inbound_type === self::TYPE_FULL
+                    && !preg_match("/^[a-zA-Z]{4}\d{7}$/", $model->container_number)
+                ) {
+                    throw new LogicException("填写的柜号不正确");
+                }
+                if (!empty($model->container_number)
+                    && self::where('container_number', $model->container_number)->count() > 0
+                ) {
+                    throw new LogicException("填写的柜号/运单号在系统中重复");
+                }
             }
-            if (
-                $model->inbound_type === self::TYPE_FULL &&
-                !preg_match("/^[a-zA-Z]{4}\d{7}$/", $model->container_number)
-            ) {
-                throw new LogicException("填写的柜号不正确");
-            }
-            if (
-                !empty($model->container_number) &&
-                self::where('container_number', $model->container_number)->count() > 0
-            ) {
-                throw new LogicException("填写的柜号/运单号在系统中重复");
-            }
-        });
+        );
     }
 
     public function isFinished()
@@ -161,16 +161,14 @@ class TruckInboundOrder extends Model implements Auditable
     }
     public function canRunSubmitEvent()
     {
-        if (
-            !empty($this->container_number) &&
-            self::where('container_number', $this->container_number)->count() > 1
+        if (!empty($this->container_number)
+            && self::where('container_number', $this->container_number)->count() > 1
         ) {
             // 包含自己在内，如果重复应大于 1
             throw new LogicException("填写的柜号/运单号在系统中重复");
         }
-        if (
-            $this->inbound_type === self::TYPE_FULL &&
-            !preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)
+        if ($this->inbound_type === self::TYPE_FULL
+            && !preg_match("/^[a-zA-Z]{4}\d{7}$/", $this->container_number)
         ) {
             throw new LogicException("填写的柜号不正确");
         }
@@ -180,16 +178,14 @@ class TruckInboundOrder extends Model implements Auditable
     }
     public function submitSubOrders()
     {
-        DB::transaction(function () {
-            foreach ($this->outboundOrders as $order) {
-                $order->checkValid(); // 校验操作条目是否可以提交
-                if ($order->outbound_type == TruckOutboundOrder::TYPE_HOLD) {
-                    $order->runEvent('request_pause');
-                } else {
+        DB::transaction(
+            function () {
+                foreach ($this->outboundOrders as $order) {
+                    $order->checkValid(); // 校验操作条目是否可以提交
                     $order->runEvent('submit');
                 }
             }
-        });
+        );
     }
     public function getPrice()
     {
