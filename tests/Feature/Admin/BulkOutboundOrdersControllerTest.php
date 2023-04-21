@@ -21,7 +21,6 @@ use App\Warehouse;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 
-
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -66,12 +65,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         Queue::fake();
 
         $this->seed(AdminUserSeeder::class);
-        
+
         putenv("KAFKA_ENABLE=true");
 
         $this->mockUserPanel([]);
 
-        
+
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
@@ -93,7 +92,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
         $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-        
+
         $taskCount = $baskendTaskQuery->count();
         $task = $baskendTaskQuery->first();
 
@@ -102,7 +101,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         //测试强制重试
         $task->status = BackendTask::STATUS_ENDED;
         $task->save();
-        
+
         $this->adminSignIn()->get(
             route("admin.bulk-outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id, 'retry' => $task->id])
         )->assertStatus(200);
@@ -111,7 +110,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $oldTask = $baskendTaskQuery->find($task->id);
 
         $this->assertNull($oldTask);
-
     }
 
     /**
@@ -159,12 +157,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         Queue::fake();
 
         $this->seed(AdminUserSeeder::class);
-        
+
         putenv("KAFKA_ENABLE=true");
 
         $this->mockUserPanel([]);
 
-        
+
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
@@ -184,7 +182,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
         $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-        
+
         $taskCount = $baskendTaskQuery->count();
         $task = $baskendTaskQuery->first();
 
@@ -193,7 +191,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         //测试强制重试
         $task->status = BackendTask::STATUS_ENDED;
         $task->save();
-        
+
         $this->adminSignIn()->get(
             route("admin.bulk-outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id, 'retry' => $task->id])
         )->assertStatus(200);
@@ -203,6 +201,4 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->assertNull($oldTask);
     }
-
-
 }

@@ -22,7 +22,6 @@ use URL;
 
 class AppServiceProvider extends ServiceProvider
 {
-
     public static function appBusinessStart()
     {
         DataCaches::clear();
@@ -67,7 +66,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
 
-        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
+        \App::terminating(function () {
+ //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
             //Helper::logTest('App terminating');
             AppServiceProvider::appBusinessEnd();
             app('AliLog')->sendBatch();
@@ -142,17 +142,15 @@ class AppServiceProvider extends ServiceProvider
             Helper::WriteLog('artisan_command', json_encode($event));
         });
         \Event::listen('Illuminate\Console\Events\CommandFinished', function ($event) {
-            Helper::WriteLog('artisan_command', 'Finished: '.$event->command .' | ExitCode='.$event->exitCode);
+            Helper::WriteLog('artisan_command', 'Finished: ' . $event->command . ' | ExitCode=' . $event->exitCode);
         });
 
         \Horizon::auth(function ($request) {
             return true;
         });
 
-        $this->app->singleton('AliLog', function (){
+        $this->app->singleton('AliLog', function () {
             return new App\Services\AliLog();
         });
     }
-
-
 }

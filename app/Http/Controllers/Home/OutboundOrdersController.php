@@ -145,7 +145,7 @@ class OutboundOrdersController extends BaseController
         $isOutOfStock = $request->input('isOutOfStock', null);
         if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
             $isOutOfStock = true;
-        }else if (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
+        } elseif (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
             $isOutOfStock = false;
         }
         // 精准查询移除时间限制
@@ -162,9 +162,9 @@ class OutboundOrdersController extends BaseController
 
         if ($SKU) {
             $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
-            if($commodities->isNotEmpty()) {
+            if ($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
-                $ordersQuery->whereHas('items',function($query) use ($commodityIds){
+                $ordersQuery->whereHas('items', function ($query) use ($commodityIds) {
                     $query->whereIn('commodity_id', $commodityIds);
                 });
             }
@@ -190,8 +190,7 @@ class OutboundOrdersController extends BaseController
                 $ordersQuery->where(function ($_query) use ($queryOrderIds) {
                     $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds);
                 });
-
-            }else if (count($queryOrderIds) == 1) {
+            } elseif (count($queryOrderIds) == 1) {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($_query) use ($qOrderId) {
                     $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
@@ -219,7 +218,6 @@ class OutboundOrdersController extends BaseController
                 if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
                     throw new LogicException('查询时间范围不能超过三个月');
                 }
-
             }
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
@@ -240,7 +238,7 @@ class OutboundOrdersController extends BaseController
 
         if (true === $isOutOfStock) {
             $ordersQuery->where('stock_sufficiency', false);
-        }else if (false === $isOutOfStock) {
+        } elseif (false === $isOutOfStock) {
             $ordersQuery->where('stock_sufficiency', true);
         }
 
@@ -300,8 +298,12 @@ class OutboundOrdersController extends BaseController
         $specificIds = $request->input('specificIds', null);
         if ($specificIds && strlen($specificIds) > 1) {
             $specificIds = explode(',', $specificIds);
-            if (count($specificIds) < 2) throw new LogicException('当前页有错误发生，请刷新重试。');
-            if (count($specificIds) > 50) throw new LogicException('您选择的标的数已超过单页操作上限。');
+            if (count($specificIds) < 2) {
+                throw new LogicException('当前页有错误发生，请刷新重试。');
+            }
+            if (count($specificIds) > 50) {
+                throw new LogicException('您选择的标的数已超过单页操作上限。');
+            }
             return $this->_spreadBatchConfirm($request, $serviceClass, $specificIds);
         }
 
@@ -309,7 +311,7 @@ class OutboundOrdersController extends BaseController
         $currentState = $request->input('currentState');
         if (!$currentState || OutboundOrder::STATE_DRAFT !== $currentState) {
             throw new LogicException('请先选择合适的状态。');
-        }else {
+        } else {
             //只选择草稿状态的订单
             $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
             return $this->_spreadBatchConfirm($request, $serviceClass);
@@ -327,10 +329,10 @@ class OutboundOrdersController extends BaseController
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
 
         if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
-            $service = $serviceClass::makeNew($specificIds, \Auth::user(), ['search'=>$search]);
+            $service = $serviceClass::makeNew($specificIds, \Auth::user(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
-            return $this->response(['totalTargetNum'=>$totalTargetNum]);
+            return $this->response(['totalTargetNum' => $totalTargetNum]);
         }
 
         $preCheck = $request->input('preCheck', true);
@@ -343,21 +345,22 @@ class OutboundOrdersController extends BaseController
 
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
-                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
-        }else { //放入后台异步任务执行
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            }
+        } else { //放入后台异步任务执行
             $originTargetList = $query->select(['id', 'shipping_channel_key'])->get();
             $totalTargetNum = 0;
             $serviceList = [];
 
-            \DB::transaction(function () use($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList) {
+            \DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList) {
                 $targetOsm = [];
                 $targetNotOsm = [];
                 $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
                 foreach ($originTargetList as $_oriTarget) {
                     if (in_array($_oriTarget->shipping_channel_key, $osmChannels)) {
                         $targetOsm[] = $_oriTarget->id;
-                    }else {
+                    } else {
                         $targetNotOsm[] = $_oriTarget->id;
                     }
                 }
@@ -366,11 +369,11 @@ class OutboundOrdersController extends BaseController
                 if (count($targetOsm) > 0 && count($targetNotOsm) > 0) {
                     $specificMsg = '任务提交成功！系统已为您分配了两个后台任务以进行批量操作。';
                     $taskHasSplited = true;
-                    Helper::WriteLog(BackendTaskService::$logFile, 'outbound order split tasks for confirm:osmCount='.count($targetOsm).' | notCount='.count($targetNotOsm) );
+                    Helper::WriteLog(BackendTaskService::$logFile, 'outbound order split tasks for confirm:osmCount=' . count($targetOsm) . ' | notCount=' . count($targetNotOsm));
                 }
 
                 if (count($targetNotOsm) > 0) {
-                    $taskParams = ['search'=>$search];
+                    $taskParams = ['search' => $search];
                     $taskHasSplited && $taskParams['taskName'] = '跨页批量确认订单-1';
                     $notOsmService = $serviceClass::makeNew($targetNotOsm, $this->user, $taskParams);
                     $totalTargetNum += $notOsmService->getTotalTargetNum();
@@ -380,7 +383,7 @@ class OutboundOrdersController extends BaseController
                     ];
                 }
                 if (count($targetOsm) > 0) {
-                    $taskParams = ['search'=>$search];
+                    $taskParams = ['search' => $search];
                     if ($taskHasSplited) {
                         $taskParams['taskName'] = '跨页批量确认订单-2';
                         $taskParams['isSubsequenceTask'] = true; // 指定这是分割出来的跟随任务
@@ -397,13 +400,13 @@ class OutboundOrdersController extends BaseController
             foreach ($serviceList as $_v) {
                 if (!empty($_v['specQueue'])) {
                     $_v['srv']->dispatch($_v['specQueue']);
-                }else {
+                } else {
                     $_v['srv']->dispatch();
                 }
             }
         }
 
-        return $this->response(['totalTargetNum'=>$totalTargetNum, 'specificMsg'=>$specificMsg]);
+        return $this->response(['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg]);
     }
 
     public function spreadBatchDelete(Request $request)
@@ -413,7 +416,7 @@ class OutboundOrdersController extends BaseController
         $currentState = $request->input('currentState');
         if (!$currentState || !in_array($currentState, OutboundOrder::canDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
-        }else {
+        } else {
             return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersDelete::class);
         }
     }
@@ -436,16 +439,17 @@ class OutboundOrdersController extends BaseController
 
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
-                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
-        }else { //放入后台异步任务执行
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            }
+        } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
-            $service = $serviceClass::makeNew($originTargets, $this->user, ['search'=>$search]);
+            $service = $serviceClass::makeNew($originTargets, $this->user, ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
         }
 
-        return $this->response(['totalTargetNum'=>$totalTargetNum]);
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
     public function create()
@@ -754,7 +758,9 @@ class OutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = $this->baseQuery->canDeleted()->find($id);
-        if ($order) $order->delete();
+        if ($order) {
+            $order->delete();
+        }
 
         return $this->response();
     }

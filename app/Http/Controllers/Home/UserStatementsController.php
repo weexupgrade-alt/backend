@@ -69,14 +69,13 @@ class UserStatementsController extends BaseController
         $fileName = $query['user_id'];
         foreach ($query as $k => $v) {
             if (!in_array($k, ['page', 'per_page', 'user_id'])) {
-                $fileName .= '-'.$v;
+                $fileName .= '-' . $v;
             }
         }
         $fileName .= '-statements.csv';
         $res = $service->statementsExport($query);
 
-        return \response()->streamDownload(function () use ($res)
-        {
+        return \response()->streamDownload(function () use ($res) {
             echo $res;
         }, $fileName);
     }

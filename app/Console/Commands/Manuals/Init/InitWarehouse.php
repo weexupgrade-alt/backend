@@ -261,7 +261,8 @@ class InitWarehouse extends Command
     }
 
     # 通知 dispatch 同步储位
-    public function noticeDispatchSyncStorage(){
+    public function noticeDispatchSyncStorage()
+    {
         $dispatch = app('dispatch_service');
         $dispatch->syncStorage();
     }

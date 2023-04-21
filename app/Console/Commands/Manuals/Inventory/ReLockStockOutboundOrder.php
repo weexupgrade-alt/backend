@@ -54,20 +54,20 @@ class ReLockStockOutboundOrder extends Command
             $order = OutboundOrder::query()->find($orderid);
 
             if (!$order) {
-                $this->warn('订单：'.$orderid.'-不存在');
-                Helper::writeLog('relock_stock_outbound_order', '订单：'.$orderid.'-不存在');
+                $this->warn('订单：' . $orderid . '-不存在');
+                Helper::writeLog('relock_stock_outbound_order', '订单：' . $orderid . '-不存在');
                 return;
             }
 
             if (OutboundOrder::STATE_WAITING_FOR_SORT != $order->state) {
-                $this->warn('订单：'.$orderid.'-状态为-'.$order->state.'-不支持锁库');
-                Helper::writeLog('relock_stock_outbound_order', '订单：'.$orderid.'-状态为-'.$order->state.'-不支持锁库');
+                $this->warn('订单：' . $orderid . '-状态为-' . $order->state . '-不支持锁库');
+                Helper::writeLog('relock_stock_outbound_order', '订单：' . $orderid . '-状态为-' . $order->state . '-不支持锁库');
                 return;
             }
 
             if ($order->stock_sufficiency) {
-                $this->warn('订单：'.$orderid.'-不缺货-不支持锁库');
-                Helper::writeLog('relock_stock_outbound_order', '订单：'.$orderid.'-不缺货-不支持锁库');
+                $this->warn('订单：' . $orderid . '-不缺货-不支持锁库');
+                Helper::writeLog('relock_stock_outbound_order', '订单：' . $orderid . '-不缺货-不支持锁库');
                 return;
             }
 
@@ -75,17 +75,16 @@ class ReLockStockOutboundOrder extends Command
 
             if (true === $order->isStockSufficiency()) {
                 $this->info(\json_encode($lockedResult));
-                Helper::WriteLog('relock_stock_outbound_order', '订单：'.$orderid.'-锁库结果：'.\json_encode($lockedResult));
-                $this->info('订单：'.$orderid.'-锁库成功');
-                Helper::WriteLog('relock_stock_outbound_order', '订单：'.$orderid.'-锁库成功');
+                Helper::WriteLog('relock_stock_outbound_order', '订单：' . $orderid . '-锁库结果：' . \json_encode($lockedResult));
+                $this->info('订单：' . $orderid . '-锁库成功');
+                Helper::WriteLog('relock_stock_outbound_order', '订单：' . $orderid . '-锁库成功');
                 return;
             }
 
-            $this->warn('订单：'.$orderid.'-锁库失败，库存不足');
-            Helper::WriteLog('relock_stock_outbound_order', '订单：'.$orderid.'-锁库失败，库存不足');
-
+            $this->warn('订单：' . $orderid . '-锁库失败，库存不足');
+            Helper::WriteLog('relock_stock_outbound_order', '订单：' . $orderid . '-锁库失败，库存不足');
         } catch (\Throwable $th) {
-            Helper::WriteLog('relock_stock_outbound_order', '订单：'.$orderid.'重新锁库失败-'.$th->getMessage());
+            Helper::WriteLog('relock_stock_outbound_order', '订单：' . $orderid . '重新锁库失败-' . $th->getMessage());
             throw $th;
         }
     }

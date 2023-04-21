@@ -6,7 +6,6 @@ use App\Queues\Kafka\KafkaQueue;
 
 class KafkaConnectorTest extends TestCase
 {
-
     public function testConnect()
     {
         $config = [

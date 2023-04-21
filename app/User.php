@@ -22,32 +22,32 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     use Notifiable;
     use RoleUser;
 
-    const ERP_MABANG = 'Mabang';
-    const ERP_DIANXIAOMI = 'DXM';
-    const ERP_SHOPELF = 'ShopElf';
-    const ERP_SAIHE = 'IRBox';
-    const ERP_TONGTU = 'TTool';
-    const ERP_ECPP = 'ECPP';
-    const ERP_YICANG = 'ECang';
-    const ERP_SDGJ = 'SDGJ';
-    const ERP_IOTEASY = 'IOTEASY';
-    const ERP_NETSUITE = 'Netsuite';
-    const ERP_SELLERBOOT = 'SellerBoot';
-    const ERP_JSTERP = 'JSTERP';
-    const ERP_YAYI = 'YAYI';
-    const ERP_JH = 'JH';
-    const ERP_HLT = 'HLT';
-    const ERP_LINGXING = 'LINGXING';
-    const ERP_S2 = 'S2';
-    const ERP_IKAI = 'IKAI';
-    const ERP_JHERP = 'jherp';
-    const ERP_COFFEE = 'CoffeeErp';
-    const ERP_JUNGLE = 'JUNGLE';
-    const ERP_SOGOODSELLER = 'SOGOODSELLER';
-    const ERP_SISHUN = 'sishun';
+    public const ERP_MABANG = 'Mabang';
+    public const ERP_DIANXIAOMI = 'DXM';
+    public const ERP_SHOPELF = 'ShopElf';
+    public const ERP_SAIHE = 'IRBox';
+    public const ERP_TONGTU = 'TTool';
+    public const ERP_ECPP = 'ECPP';
+    public const ERP_YICANG = 'ECang';
+    public const ERP_SDGJ = 'SDGJ';
+    public const ERP_IOTEASY = 'IOTEASY';
+    public const ERP_NETSUITE = 'Netsuite';
+    public const ERP_SELLERBOOT = 'SellerBoot';
+    public const ERP_JSTERP = 'JSTERP';
+    public const ERP_YAYI = 'YAYI';
+    public const ERP_JH = 'JH';
+    public const ERP_HLT = 'HLT';
+    public const ERP_LINGXING = 'LINGXING';
+    public const ERP_S2 = 'S2';
+    public const ERP_IKAI = 'IKAI';
+    public const ERP_JHERP = 'jherp';
+    public const ERP_COFFEE = 'CoffeeErp';
+    public const ERP_JUNGLE = 'JUNGLE';
+    public const ERP_SOGOODSELLER = 'SOGOODSELLER';
+    public const ERP_SISHUN = 'sishun';
 
-    const SALES_WAYFAIR = 'wayfair';
-    const SALES_WALMART = 'walmart';
+    public const SALES_WAYFAIR = 'wayfair';
+    public const SALES_WALMART = 'walmart';
 
     /**
      * The attributes that are mass assignable.
@@ -522,7 +522,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      * read all the disabled user to cache
      * @return null
      */
-    public static function disableUsersToCache(){
+    public static function disableUsersToCache()
+    {
         $users_id = User::where('state', 'disabled')->get()->pluck('id');
         Helper::writeLog('disabled_users', $users_id);
         Cache::forever('disabled_users_id', $users_id);
@@ -531,9 +532,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     /**
      * check if a user is disabled
      */
-    public static function isDisabledUser($user_id){
+    public static function isDisabledUser($user_id)
+    {
         $users_id = Cache::get('disabled_users_id');
-        if(!$users_id){
+        if (!$users_id) {
             self::disableUsersToCache();
             $users_id = Cache::get('disabled_users_id');
         }

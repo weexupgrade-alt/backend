@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkCommodity;
 use App\InventoryLog;
 use App\BulkWarehouseInventoryLog;
@@ -14,7 +13,6 @@ use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
  */
 class BulkWarehouseEntryLogBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
@@ -55,7 +53,7 @@ class BulkWarehouseEntryLogBuilder extends BulkWarehouseInventoryBuilder
                 'before_count' => $logger->getBeforeQuantity(),
                 'after_count' => $logger->getAfterQuantity(),
                 'container_id' => $containerIds,
-                'container'=>$containers
+                'container' => $containers
             ], $meta);
             $logger->setMeta($meta);
             $logger->setContainerId(implode(',', $containerIds));

@@ -243,7 +243,9 @@ class ImportController extends BaseController
                 }
 
                 list($notfound, $errors) = $this->getUnavailableEntrySKU($boxes, $entry, $errors);
-                if ($notfound) continue;
+                if ($notfound) {
+                    continue;
+                }
 
                 \DB::transaction(function () use ($tracking, $boxes) {
                     $warehouseEntry = new \App\BulkWarehouseEntry([
@@ -313,7 +315,9 @@ class ImportController extends BaseController
 
                 $boxes = $order["boxes"];
                 list($notfound, $boxes, $errors) = $this->getUnavailableOrderSKU($boxes, $order, $errors);
-                if ($notfound) continue;
+                if ($notfound) {
+                    continue;
+                }
 
                 \DB::transaction(function () use ($order, $boxes) {
                     $tracking = $order["tracking"];

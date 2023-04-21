@@ -106,7 +106,9 @@ class OutboundOrderWriter extends DefaultWriter
         $barCodes = [];
         foreach ($item->items as $_orderItem) {
             $commodity = $_orderItem->commodity;
-            if (!$commodity) continue;
+            if (!$commodity) {
+                continue;
+            }
             $skus[] = $commodity->SKU . '*' . $_orderItem->count;
             $barCodes[] = $commodity->barCode . '*' . $_orderItem->count;
         }
@@ -120,7 +122,9 @@ class OutboundOrderWriter extends DefaultWriter
         $res = [];
 
         foreach ($this->data as $item) {
-            if ($item->deleted_at) continue;
+            if ($item->deleted_at) {
+                continue;
+            }
             $commodityProps = $this->getCommodityProps($item);
 
             $row = [

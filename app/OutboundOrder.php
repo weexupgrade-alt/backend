@@ -42,18 +42,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     private $backendTaskMark = null;
     private $backendTaskMarkLoaded = null;
 
-    const STATE_DRAFT = 'draft';
-    const STATE_ACCOUNTING_INVENTORY = 'accounting_inventory';
-    const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
-    const STATE_SORTING = 'sorting';
-    const STATE_SORTED = 'sorted';
-    const STATE_UNCHARGED = 'uncharged';
-    const STATE_CHARGING = 'charging';
-    const STATE_FINISHED = 'finished';
+    public const STATE_DRAFT = 'draft';
+    public const STATE_ACCOUNTING_INVENTORY = 'accounting_inventory';
+    public const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
+    public const STATE_SORTING = 'sorting';
+    public const STATE_SORTED = 'sorted';
+    public const STATE_UNCHARGED = 'uncharged';
+    public const STATE_CHARGING = 'charging';
+    public const STATE_FINISHED = 'finished';
 
-    const TYPE_DIRECT_ORDER = 'direct_order';
-    const TYPE_OUTBOUND_ORDER = 'outbound_order';
-    const TYPE_RETURN_ORDER = 'return_order';
+    public const TYPE_DIRECT_ORDER = 'direct_order';
+    public const TYPE_OUTBOUND_ORDER = 'outbound_order';
+    public const TYPE_RETURN_ORDER = 'return_order';
 
     protected $with = [
         'items.commodity',
@@ -492,7 +492,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->deleted_at) {
             return 'deleted';
-        } else if ($backendTaskMark['action'] === 'delete') {
+        } elseif ($backendTaskMark['action'] === 'delete') {
             return 'deleting';
         }
 
@@ -505,7 +505,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->isUserConfirmedState()) {
             return 'confirmed';
-        } else if ($backendTaskMark['action'] === 'confirm') {
+        } elseif ($backendTaskMark['action'] === 'confirm') {
             return 'confirming';
         }
 
@@ -640,9 +640,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         //进入等待分拣状态的订单，如果成功锁到库存（确认时当前实际库存-sorting_count>=当前订单需要的库存数）则标记有货，否则标记缺货；
         //如果一个订单包含多个SKU，如SKU1有10个，SKU2有5个；
         //假设SKU1剩余可用库存数为10个，而SKU2剩余可用库存数不足5个，则该订单一个库存都锁不了；
-        if (true === $this->stock_sufficiency && !$forceRecount) return false;
+        if (true === $this->stock_sufficiency && !$forceRecount) {
+            return false;
+        }
         $orderItems = $this->items()->get();
-        if (!$orderItems || $orderItems->count() < 1) return false;
+        if (!$orderItems || $orderItems->count() < 1) {
+            return false;
+        }
 
         $commodityNeeds = [];
         foreach ($orderItems as $item) {
@@ -712,7 +716,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // ***注意! 当订单处于未确认等情况下，只能返回null，无法返回true or false
         // ***所以，判断是否库存充足，必须用 是否 === bool
         $r = $this->stock_sufficiency;
-        if (is_null($r)) return null;
+        if (is_null($r)) {
+            return null;
+        }
         return $r;
     }
 
@@ -1407,7 +1413,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return parent::getWeightAttribute();
     }
 
-    
+
     public function getWidthAttribute()
     {
         if ($this->actual_width) {

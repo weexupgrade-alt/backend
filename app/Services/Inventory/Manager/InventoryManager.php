@@ -40,9 +40,9 @@ class InventoryManager
         $this->meta = $meta;
     }
 
-    public function getMeta($original=false)
+    public function getMeta($original = false)
     {
-        if ($original){
+        if ($original) {
             return $this->meta;
         }
         if (is_array($this->meta)) {
@@ -153,8 +153,4 @@ class InventoryManager
     {
         return $this->inventoryChangeCount;
     }
-
-
-
-
 }

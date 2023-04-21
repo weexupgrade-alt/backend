@@ -8,6 +8,7 @@ use App\Traits\HasSnowflakePrimary;
 class StateMachineLog extends Model
 {
     use HasSnowflakePrimary;
+
     protected $fillable = ['from', 'to', 'event'];
 
     public function logable()

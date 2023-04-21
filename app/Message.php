@@ -7,9 +7,9 @@ use GuzzleHttp\Client;
 class Message
 {
     //非全局
-    const TO_USER_TYPE = 'user';
+    public const TO_USER_TYPE = 'user';
     //全局
-    const GLOBAL_TYPE = 'global';
+    public const GLOBAL_TYPE = 'global';
 
     private $baseUrl;
     private $requestClient;
@@ -59,8 +59,12 @@ class Message
             'user_id' => $userId,
             'namespace' => $namespace,
         ];
-        if (is_int($maxCount) && $maxCount > 0) $params['maxCount'] = $maxCount;
-        if (true === $ignoreTime) $params['ignoreTime'] = 1;
+        if (is_int($maxCount) && $maxCount > 0) {
+            $params['maxCount'] = $maxCount;
+        }
+        if (true === $ignoreTime) {
+            $params['ignoreTime'] = 1;
+        }
 
         $url = $this->buildRequestBaseUrl(
             '/users/{user_id}/unread_messages_count',
@@ -70,7 +74,7 @@ class Message
         try {
             $res = $this->sendGetRequest($url);
         } catch (\Exception $e) {
-            \APP\Helper::writeLog('debug', 'Message response Error:'.$e->getMessage());
+            \APP\Helper::writeLog('debug', 'Message response Error:' . $e->getMessage());
             $res = null;
         }
         return $res;

@@ -303,7 +303,7 @@ class Handle81924BulkOutboundOrderChangeTrackingAndCharge extends Command
                 ->first();
 
                 if (!$deliveryBox) {
-                    $this->error('tracking-'.$bulkOrder['old_tracking'].'-对应的box不存在');
+                    $this->error('tracking-' . $bulkOrder['old_tracking'] . '-对应的box不存在');
                 } else {
                     // 更新 tracking_no
                     $deliveryBox->tracking_no = $bulkOrder['new_tracking'];
@@ -314,37 +314,37 @@ class Handle81924BulkOutboundOrderChangeTrackingAndCharge extends Command
                 $order = BulkOutboundOrder::query()->where('orderId', $bulkOrder['orderId'])->first();
 
                 if (!$order) {
-                    $this->error('orderId-'.$bulkOrder['orderId'].'-对应的订单不存在');
+                    $this->error('orderId-' . $bulkOrder['orderId'] . '-对应的订单不存在');
                     continue;
                 }
 
                 if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
-                    $this->error('orderId-'.$bulkOrder['orderId'].'-该订单类型不能通过扫描来发货。');
+                    $this->error('orderId-' . $bulkOrder['orderId'] . '-该订单类型不能通过扫描来发货。');
                     continue;
                 }
 
                 if (!$order->isState(BulkOutboundOrder::STATE_WAITING_FOR_SHIP)) {
                     $humanState = $order->state;
-                    $this->error('orderId-'.$bulkOrder['orderId'].'-订单状态不正确，该订单状态为：'.$humanState);
+                    $this->error('orderId-' . $bulkOrder['orderId'] . '-订单状态不正确，该订单状态为：' . $humanState);
                     continue;
                 }
 
                 \DB::transaction(function () use ($order, $bulkOrder) {
-                    $this->info('orderId-'.$bulkOrder['orderId'].'-Bulk: go charge after scan:'.$order->id);
+                    $this->info('orderId-' . $bulkOrder['orderId'] . '-Bulk: go charge after scan:' . $order->id);
                     Helper::WriteLog('debug', "Bulk: go charge after scan:" . $order->id);
                     $order->scan_order_at  = \Carbon\Carbon::now();
                     $order->save();
 
                     try {
                         $order->charge();
-                        $this->error('orderId-'.$bulkOrder['orderId'].'-扣费成功');
+                        $this->error('orderId-' . $bulkOrder['orderId'] . '-扣费成功');
                     } catch (LogicException $e) {
                         throw new LogicException($e->getMessage());
                     } catch (UserStatementException | \Exception $e) {
                         //余额不足 进入未扣费状态
                         if ($order->canRunEvent('deduce_failed')) {
                             $order->runEvent('deduce_failed');
-                            $this->error('orderId-'.$bulkOrder['orderId'].'-扣费失败');
+                            $this->error('orderId-' . $bulkOrder['orderId'] . '-扣费失败');
                         }
                         throw new UserStatementException($e->getMessage());
                     }

@@ -22,11 +22,11 @@ class ReturnPlanEntryError extends Model implements Auditable
 
     private $chargeManager = null;
 
-    const STATE_DISCARDED = 'discarded';
-    const STATE_BARCODE_CHANGED = 'barcode_changed';
-    const STATE_WAITING_FOR_PROCESS = 'waiting_for_process';
-    const STATE_WAITING_FOR_TAKE_PHOTO = 'waiting_for_take_photo';
-    const STATE_PHOTO_TAKEN = 'photo_taken';
+    public const STATE_DISCARDED = 'discarded';
+    public const STATE_BARCODE_CHANGED = 'barcode_changed';
+    public const STATE_WAITING_FOR_PROCESS = 'waiting_for_process';
+    public const STATE_WAITING_FOR_TAKE_PHOTO = 'waiting_for_take_photo';
+    public const STATE_PHOTO_TAKEN = 'photo_taken';
 
     protected $casts = [
         'images' => 'array',

@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\Redis;
 
 class EBayService
 {
-
-    const CARRIER_MAP = [
+    public const CARRIER_MAP = [
         'ZIPTO_EXP' => 'ZIPTO',
         'ZIPTO_EXP_PLUS' => 'ZIPTO',
         'DHL_EC_EXP_PLUS' => 'DHL'
@@ -23,7 +22,7 @@ class EBayService
 
     protected $clinet;
 
-    const EBAY_ACCESS_TOKEN_KEY = 'ebay_access_token';
+    public const EBAY_ACCESS_TOKEN_KEY = 'ebay_access_token';
 
     public function __construct()
     {
@@ -63,7 +62,6 @@ class EBayService
             Redis::connection()->client()->setex($this->getAccessTokenKey(), $response['expires_in'], $response['access_token']);
         }
         return $response['access_token'];
-
     }
 
     public function buildEabyParams(OutboundOrder $order, $ebayParams)

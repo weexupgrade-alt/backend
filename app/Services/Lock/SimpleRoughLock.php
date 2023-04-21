@@ -7,14 +7,14 @@ use Illuminate\Support\Facades\Redis;
 
 class SimpleRoughLock
 {
-    CONST TYPE_CHARGE_SCHEDULES_SMALL_MAKING = 'TYPE_CHARGE_SCHEDULES_SMALL_MAKING';
-    CONST TYPE_CHARGE_SCHEDULES_BULK_MAKING = 'TYPE_CHARGE_SCHEDULES_BULK_MAKING';
+    public const TYPE_CHARGE_SCHEDULES_SMALL_MAKING = 'TYPE_CHARGE_SCHEDULES_SMALL_MAKING';
+    public const TYPE_CHARGE_SCHEDULES_BULK_MAKING = 'TYPE_CHARGE_SCHEDULES_BULK_MAKING';
 
-    CONST TYPE_SMALL_ORDER_CHANGE_STATE = 'TYPE_SMALL_ORDER_CHANGE_STATE';
+    public const TYPE_SMALL_ORDER_CHANGE_STATE = 'TYPE_SMALL_ORDER_CHANGE_STATE';
 
     private static function key($type)
     {
-        return 'LOCKS:SimpleRoughLock:'.$type;
+        return 'LOCKS:SimpleRoughLock:' . $type;
     }
 
     /**
@@ -23,16 +23,16 @@ class SimpleRoughLock
      * @return string
      * @throws
      */
-    public static function forceLock($type, $timeout=10)
+    public static function forceLock($type, $timeout = 10)
     {
         $key = static::key($type);
         $res = Redis::set($key, date('Y-m-d H:i:s')); //强制上锁
-        if ($res){//设置锁成功
+        if ($res) {//设置锁成功
             Redis::expire($key, $timeout);//设置超时时间
             return $key;
-        }else{
-            Helper::writeLog('debug', 'SimpleRoughLock set lock failed|'.$type);
-            throw new \Exception('LOCK FAILED:'.$type);
+        } else {
+            Helper::writeLog('debug', 'SimpleRoughLock set lock failed|' . $type);
+            throw new \Exception('LOCK FAILED:' . $type);
         }
     }
 
@@ -44,8 +44,7 @@ class SimpleRoughLock
     public static function banByLock($type, $errMsg = null)
     {
         $key = static::key($type);
-        if ($r = Redis::get($key))
-        {
+        if ($r = Redis::get($key)) {
             if (!$errMsg) {
                 $errMsg = '系统正在对该功能进行锁定中，请稍后再试。';
             }
@@ -56,8 +55,7 @@ class SimpleRoughLock
     public static function isLockExists($type)
     {
         $key = static::key($type);
-        if ($r = Redis::get($key))
-        {
+        if ($r = Redis::get($key)) {
             return true;
         }
         return false;
@@ -86,5 +84,4 @@ class SimpleRoughLock
         Redis::set($key, $count);
         Redis::expire($key, $timeout);
     }*/
-
 }

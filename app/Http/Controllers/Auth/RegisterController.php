@@ -28,7 +28,6 @@ class RegisterController extends Controller
     | provide this functionality without requiring any additional code.
     |
     */
-
     use RegistersUsers;
 
     /**
@@ -83,7 +82,7 @@ class RegisterController extends Controller
         //验证手机验证码
         $phoneCodeResult = SmsCode::checkCode($registerData['mobile_country_code'], $registerData['mobile'], $registerData['sms_code']);
         if (true !== $phoneCodeResult) {
-            return response()->json(['errors' => json_encode(['sms_code'=>[$phoneCodeResult['errMsg']]])], 400);
+            return response()->json(['errors' => json_encode(['sms_code' => [$phoneCodeResult['errMsg']]])], 400);
         }
 
         event(new Registered($user = $this->create($registerData)));
@@ -105,7 +104,7 @@ class RegisterController extends Controller
     protected function create(array $data)
     {
         $user = null;
-        \DB::transaction(function () use($data, &$user) {
+        \DB::transaction(function () use ($data, &$user) {
             if (!isset($data['recommend_user_id'])) {
                 $data['recommend_user_id'] = 0;
             }
@@ -123,7 +122,9 @@ class RegisterController extends Controller
                 'recommend_user_id' => $data['recommend_user_id']
             ]);
 
-            if (!$user->id) throw new \Exception('用户创建失败');
+            if (!$user->id) {
+                throw new \Exception('用户创建失败');
+            }
 
             dispatch(function () use ($user) {
                 $user->sendEmailVerification();

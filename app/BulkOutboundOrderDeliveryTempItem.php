@@ -8,6 +8,7 @@ use App\Traits\HasSnowflakePrimary;
 class BulkOutboundOrderDeliveryTempItem extends Model
 {
     use HasSnowflakePrimary;
+
     protected $fillable = [
         'commodity_id',
         'delivery_id',

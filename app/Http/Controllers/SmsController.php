@@ -50,7 +50,7 @@ class SmsController
                     $templateType = $type;
                     break;
                 default:
-                    throw new \Exception('No such type defined:'.$type);
+                    throw new \Exception('No such type defined:' . $type);
             }
 
             // 频率限制

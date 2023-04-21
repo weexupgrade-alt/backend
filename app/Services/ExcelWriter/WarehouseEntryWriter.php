@@ -31,7 +31,6 @@ class WarehouseEntryWriter extends DefaultWriter
         $res = [];
 
         foreach ($this->data as $item) {
-
             $row = [
                 $item->entryId,
                 $this->get_human_type($item->entry_type),
@@ -52,8 +51,9 @@ class WarehouseEntryWriter extends DefaultWriter
         return $res;
     }
 
-    protected function get_human_state($state){
-        switch ($state){
+    protected function get_human_state($state)
+    {
+        switch ($state) {
             case 'draft':
                 return '草稿';
             case 'confirmed':
@@ -69,8 +69,9 @@ class WarehouseEntryWriter extends DefaultWriter
         }
     }
 
-    protected function get_human_type($entry_type){
-        switch ($entry_type){
+    protected function get_human_type($entry_type)
+    {
+        switch ($entry_type) {
             case 'full':
                 return '整柜';
             case 'express':
@@ -81,5 +82,4 @@ class WarehouseEntryWriter extends DefaultWriter
                 return $entry_type;
         }
     }
-
 }

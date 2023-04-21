@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminBulkTransportStorageHistoryCharge extends BackendTaskService
 {
-    CONST TYPE = 'admin_bulk_transport_storage_history_charge';
+    public const TYPE = 'admin_bulk_transport_storage_history_charge';
 
     protected static $type = self::TYPE;
 
@@ -25,12 +25,12 @@ class BTaskAdminBulkTransportStorageHistoryCharge extends BackendTaskService
     {
     }
 
-    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
     {
         return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
     }
 
-    protected function doJob($targetId, &$target) : int
+    protected function doJob($targetId, &$target): int
     {
         return 0;
     }

@@ -18,6 +18,7 @@ use Tests\Feature\ZiptoTestCase;
 class CommodityChargeTest extends ZiptoTestCase
 {
     use RefreshDatabase;
+
     /**
      * 测试创建头程
      */

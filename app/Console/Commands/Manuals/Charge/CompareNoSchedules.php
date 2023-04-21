@@ -45,10 +45,12 @@ class CompareNoSchedules extends Command
     {
         $type = $this->option('type');
         $scheduleSymbol = $this->option('symbol');
-        if (empty($type) || empty($scheduleSymbol)) throw new \Exception('params');
+        if (empty($type) || empty($scheduleSymbol)) {
+            throw new \Exception('params');
+        }
 
         $now = Carbon::now();
-        $originDetailsCreateAfter = Carbon::make($now)->subSeconds(3600*2);
+        $originDetailsCreateAfter = Carbon::make($now)->subSeconds(3600 * 2);
 
         $schedulePlanTotal = ChargeSchedules::allPlanPriceTotal($type, $scheduleSymbol);
         //$scheduleChargedTotal = ChargeSchedules::allChargedPriceTotal($type, $scheduleSymbol);
@@ -64,7 +66,7 @@ class CompareNoSchedules extends Command
         $scheduleDetailsTotalPrice = 0;
         $originDetailsTotalPrice = 0;
         $differenceLists = [];
-        foreach($scheduleDetails as $sDetail) {
+        foreach ($scheduleDetails as $sDetail) {
             $scheduleDetailsTotalPrice += $sDetail->amount;
             $oDetail = ChargeDetail::query()
                 ->where('chargeable_type', $chargeableClass)
@@ -74,7 +76,7 @@ class CompareNoSchedules extends Command
                 ->orderBy('created_at', 'desc')
                 ->first();
             if (!$oDetail) {
-                $this->comment('No origin details found:'.$sDetail->chargeable_type.'|'.$sDetail->chargeable_id);
+                $this->comment('No origin details found:' . $sDetail->chargeable_type . '|' . $sDetail->chargeable_id);
                 continue;
             }
             $originDetailsTotalPrice += $oDetail->amount;
@@ -86,16 +88,22 @@ class CompareNoSchedules extends Command
             $compareList = ['user_id', 'plan_amount', 'amount', 'name'];
             //$compareList[] = 'meta';
             $diffs = [];
-            foreach($compareList as $cField) {
-                if ($oDetail[$cField] !== $sDetail[$cField]) $diffs[$cField] = ['s'=>$sDetail[$cField], 'o'=>$oDetail[$cField]];
+            foreach ($compareList as $cField) {
+                if ($oDetail[$cField] !== $sDetail[$cField]) {
+                    $diffs[$cField] = ['s' => $sDetail[$cField], 'o' => $oDetail[$cField]];
+                }
             }
 
             if (is_array($sDetail['meta'])) {
                 $meta_diffs = self::arrayRecursiveDiff($sDetail['meta'], $oDetail['meta']);
                 if (!empty($meta_diffs)) {
                     unset($meta_diffs['logMeta']['last_executed_at']);
-                    if (count($meta_diffs['logMeta'])<=0) unset($meta_diffs['logMeta']);
-                    if (!empty($meta_diffs)) $diffs['meta'] = $meta_diffs;
+                    if (count($meta_diffs['logMeta']) <= 0) {
+                        unset($meta_diffs['logMeta']);
+                    }
+                    if (!empty($meta_diffs)) {
+                        $diffs['meta'] = $meta_diffs;
+                    }
                 }
             }
             /*$meta_comp = json_decode($sMeta) == json_decode($oMeta);
@@ -103,30 +111,32 @@ class CompareNoSchedules extends Command
                 $diffs['meta'] = 111;
             }*/
 
-            if (count($diffs)>0) {
+            if (count($diffs) > 0) {
                 $differenceLists[$sDetail['charge_schedules_id']] = $diffs;
             }
         }
 
         $this->comment('END');
 
-        $this->comment('totalPrice lists:'.json_encode([$schedulePlanTotal, $scheduleDetailsTotalPrice, $originDetailsTotalPrice]));
+        $this->comment('totalPrice lists:' . json_encode([$schedulePlanTotal, $scheduleDetailsTotalPrice, $originDetailsTotalPrice]));
 
         $this->comment('differences lists:');
         print_r($differenceLists);
 
-        $this->comment('differences count = '.count($differenceLists));
-
+        $this->comment('differences count = ' . count($differenceLists));
     }
 
-    private static function arrayRecursiveDiff($aArray1, $aArray2) {
+    private static function arrayRecursiveDiff($aArray1, $aArray2)
+    {
         $aReturn = array();
 
         foreach ($aArray1 as $mKey => $mValue) {
             if (array_key_exists($mKey, $aArray2)) {
                 if (is_array($mValue)) {
                     $aRecursiveDiff = self::arrayRecursiveDiff($mValue, $aArray2[$mKey]);
-                    if (count($aRecursiveDiff)) { $aReturn[$mKey] = $aRecursiveDiff; }
+                    if (count($aRecursiveDiff)) {
+                        $aReturn[$mKey] = $aRecursiveDiff;
+                    }
                 } else {
                     if ($mValue != $aArray2[$mKey]) {
                         $aReturn[$mKey] = $mValue;

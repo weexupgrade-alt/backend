@@ -83,7 +83,9 @@ class InitWarehouseHandleItems extends Command
                 $item = (object) $item;
                 $c = $isBulk ? BulkCommodity::class : Commodity::class;
                 $d = $isBulk ? '.bulk-commodities-access' : '.commodities-access';
-                if (!$item->commodity) continue;
+                if (!$item->commodity) {
+                    continue;
+                }
 
                 if ($isBulk) {
                     $this->line("Create BulkCommodity: " . $item->id);

@@ -13,7 +13,6 @@ use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
  */
 class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_STORAGE_CHANGE;
 
     protected $method = InventoryLog::METHOD_OUTBOUND;

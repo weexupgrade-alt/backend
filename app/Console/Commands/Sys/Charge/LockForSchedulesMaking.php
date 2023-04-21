@@ -45,16 +45,16 @@ class LockForSchedulesMaking extends Command
         $lockType = $this->option('lockType');
         $lockSeconds = (int)$this->option('lockSeconds');
 
-        if ($lockSeconds<=0 || $lockSeconds>999999) {
+        if ($lockSeconds <= 0 || $lockSeconds > 999999) {
             throw new \Exception('lockSeconds failed.');
         }
         if ($lockType == 'Small') {
             $lockType = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
-        }else if($lockType == 'Bulk') {
+        } elseif ($lockType == 'Bulk') {
             $lockType = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING;
-        }else if($lockType == 'Order') {
+        } elseif ($lockType == 'Order') {
             $lockType = SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE;
-        }else {
+        } else {
             throw new \Exception('lock type failed.');
         }
 
@@ -63,6 +63,6 @@ class LockForSchedulesMaking extends Command
             $lockSeconds
         );
 
-        Helper::WriteLog('charge_schedule', 'LockForSchedulesMaking|'.'|'.$lockType.'|'.$lockSeconds);
+        Helper::WriteLog('charge_schedule', 'LockForSchedulesMaking|' . '|' . $lockType . '|' . $lockSeconds);
     }
- }
+}

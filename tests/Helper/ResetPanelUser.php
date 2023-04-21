@@ -1,8 +1,6 @@
 <?php
 
-
 namespace Tests\Helper;
-
 
 use App\Models\UserPanel\User;
 

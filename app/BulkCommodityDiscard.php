@@ -13,13 +13,12 @@ class BulkCommodityDiscard extends AppModel implements Auditable
 
     protected $guarded = [];
 
-    const STATE_DRAFT = 0;
-    const STATE_CONFIRM = 1;
-    const STATE_FINISHED = 2;
+    public const STATE_DRAFT = 0;
+    public const STATE_CONFIRM = 1;
+    public const STATE_FINISHED = 2;
 
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class)->withTrashed();
     }
-
 }

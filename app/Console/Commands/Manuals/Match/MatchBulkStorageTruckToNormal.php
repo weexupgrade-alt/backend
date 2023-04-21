@@ -84,6 +84,5 @@ class MatchBulkStorageTruckToNormal extends Command
         } finally {
             AppServiceProvider::appBusinessEnd();
         }
-
     }
 }

@@ -45,17 +45,17 @@ class CompletOldCommodityWarehouses extends Command
         $log = 'adjust_sorting_count';
         $toSave = 1 == $this->option('save');
         $specWarehouse = 0 == $this->option('warehouse') ? null : $this->option('warehouse');
-        $this->line('START. toSave='.$toSave. ' warehouse='.$specWarehouse);
+        $this->line('START. toSave=' . $toSave . ' warehouse=' . $specWarehouse);
 
         if ($specWarehouse) {
             $warehouseIds = [$specWarehouse];
-        }else {
+        } else {
             $warehouseIds = Warehouse::pluck('id');
         }
 
         $statistics = [];
         foreach ($warehouseIds as $wId) {
-            $statistics[$wId] = ['saved'=>0, 'count'=>0];
+            $statistics[$wId] = ['saved' => 0, 'count' => 0];
 
             $lacks = Commodity::dontCache()->select('commodities.id as commodity_id')
                 ->leftJoin('commodity_warehouses', function ($join) use ($wId) {
@@ -70,7 +70,9 @@ class CompletOldCommodityWarehouses extends Command
                     ->where('commodity_id', $lack->commodity_id)
                     ->where('warehouse_id', $wId)
                     ->first();
-                if ($cw) throw new \Exception('ERROR EXISTS: CommodityWarehouse='.$cw->id);
+                if ($cw) {
+                    throw new \Exception('ERROR EXISTS: CommodityWarehouse=' . $cw->id);
+                }
 
                 $_msg = 'ADD CommodityWarehouse: cId=' . $lack->commodity_id . ' wId=' . $wId;
                 $this->line($_msg);
@@ -87,6 +89,6 @@ class CompletOldCommodityWarehouses extends Command
             }
         }
 
-        Helper::writeLog($log, __CLASS__.' END :'.json_encode($statistics));
+        Helper::writeLog($log, __CLASS__ . ' END :' . json_encode($statistics));
     }
- }
+}
