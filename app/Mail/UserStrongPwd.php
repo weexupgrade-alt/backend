@@ -37,6 +37,5 @@ class UserStrongPwd extends Mailable
             ->with([
                 'username' => $this->user->username,
             ]);
-        ;
     }
 }

@@ -316,7 +316,6 @@ class BulkCommodity extends Commodity implements Auditable
                 $storageBatch->warehouse_id = $warehouseBox->warehouseId();
                 $storageBatch->source = $warehouseBox->sourceFrom();
                 $storageBatch->source_id = $entryError->entryBox ? $entryError->entryBox->entry_id : null;
-                ;
                 $storageBatch->put_at = Carbon::now();
 
                 // 占用储位，储位下的tracking

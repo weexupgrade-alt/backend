@@ -28,7 +28,6 @@ class DailyOrdersController extends BaseController
                         $join->on('warehouses_storage_commodities.commodity_id', '=', 'commodities.id')
                             ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
                     });
-                    ;
                 }
             ])
             ->where('state', OutboundOrder::STATE_SORTED)

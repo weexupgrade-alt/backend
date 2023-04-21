@@ -349,7 +349,6 @@ where id in
             if (isset($pickLists[$orderItem->commodity_id]['count'])) {
                 $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
             } else {
-                ;
                 $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
                 $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
                 $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;

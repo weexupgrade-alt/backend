@@ -40,6 +40,5 @@ class UserRegister extends Mailable
                 'username' => $this->user->username,
                 'url' => $this->url,
             ]);
-        ;
     }
 }

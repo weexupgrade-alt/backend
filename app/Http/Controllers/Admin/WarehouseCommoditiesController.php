@@ -253,7 +253,6 @@ class WarehouseCommoditiesController extends BaseController
 
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $userId =  $request->input('userId');
-        ;
 
         $query = WarehousesStorageCommodity::query()
             ->where('commodity_id', $id)
@@ -263,7 +262,6 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         $resources = $query->paginate(request('perPage', 20));
-        ;
 
         foreach ($resources as $item) {
             // 计算库龄

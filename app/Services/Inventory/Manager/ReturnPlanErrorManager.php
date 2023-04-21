@@ -80,7 +80,6 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
         $storageBatch->warehouse_id = $box->warehouseId();
         $storageBatch->source = $box->sourceFrom();
         $storageBatch->source_id = $entryBox ? $entryBox->entry_id : null;
-        ;
         $storageBatch->put_at = Carbon::now();
 
         $box->setMeta('storageBatch', $storageBatch);

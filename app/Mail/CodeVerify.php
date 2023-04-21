@@ -40,6 +40,5 @@ class CodeVerify extends Mailable
                 'userName' => $this->userName,
                 'code' => $this->code,
             ]);
-        ;
     }
 }
