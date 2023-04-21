@@ -82,13 +82,37 @@ trait WarehouseEntriesController
             $resourcesQuery->where('entry_type', $entryType);
         }
 
-        if ($trackingNumber) {
-            $resourcesQuery->where('trackingNumber', $trackingNumber);
+        // 批量查询entryId ASN编码
+        if ($entryId) {
+            $queryEntryIds = explode(',', $entryId);
+
+            if (count($queryEntryIds) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryEntryIds) {
+                    $_query->orWhereIn('entryId', $queryEntryIds);
+                });
+            } else if (count($queryEntryIds) == 1) {
+                $qEntryId = array_pop($queryEntryIds);
+                $resourcesQuery->where(function ($_query) use ($qEntryId) {
+                    $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
+                });
+            }
         }
 
-        if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
+        if ($trackingNumber) {
+            $queryTrackingNumbers = explode(',', $trackingNumber);
+
+            if (count($queryTrackingNumbers) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryTrackingNumbers) {
+                    $_query->orWhereIn('trackingNumber', $queryTrackingNumbers);
+                });
+            } else if (count($queryTrackingNumbers) == 1) {
+                $qTrackingNumber = array_pop($queryTrackingNumbers);
+                $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
+                    $_query->orWhere('trackingNumber', $qTrackingNumber);
+                });
+            }
         }
+
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
