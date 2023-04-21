@@ -21,7 +21,7 @@ class SimpleRoughLock
      * @param $type
      * @param int $timeout
      * @return string
-     * @throws
+     * @throws \Exception
      */
     public static function forceLock($type, $timeout = 10)
     {

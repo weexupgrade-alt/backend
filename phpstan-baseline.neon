@@ -1821,11 +1821,6 @@ parameters:
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
 		-
-			message: "#^If condition is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/OutboundOrdersController.php
-
-		-
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
@@ -2631,11 +2626,6 @@ parameters:
 			path: app/Http/Controllers/Home/OutboundOrdersController.php
 
 		-
-			message: "#^If condition is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/OutboundOrdersController.php
-
-		-
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/OutboundOrdersController.php
@@ -2679,11 +2669,6 @@ parameters:
 			message: "#^Anonymous function has an unused use \\$warehouseId\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/ShippingChannelsController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\EmptyOrderAdapter\\:\\:\\$orderId\\.$#"
-			count: 2
-			path: app/Http/Controllers/Home/ShippingChargeCalculateController.php
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"

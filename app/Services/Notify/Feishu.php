@@ -127,6 +127,9 @@ class Feishu
             );
             $body = $response->getBody()->getContents();
             \App\Helper::writeLog('chats', $body);
+            /**
+             * @psalm-suppress ForbiddenCode
+             */
             var_dump($body, $response->getStatusCode());
             exit;
         } catch (ClientException $exception) {

@@ -342,7 +342,7 @@ abstract class BackendTaskService
     /**
      * @param $targetId
      * @param $target
-     * @throws
+     * @throws \Exception
      * @return int $succeedNum=成功数加N
      */
     abstract protected function doJob($targetId, &$target): int;
