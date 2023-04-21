@@ -149,8 +149,8 @@ class Message
         $namespace,
         $page = 1,
         $per_page = 20,
-        $json_filter_fields,
-        $warehouseId
+        $json_filter_fields = [],
+        $warehouseId = 0
     ) {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/merged_messages', [
             'user_id' => $userId,
