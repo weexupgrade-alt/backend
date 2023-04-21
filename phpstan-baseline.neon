@@ -3366,11 +3366,6 @@ parameters:
 			path: app/Services/BackendTask/BackendTaskService.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 64$#"
-			count: 1
-			path: app/Services/BackendTask/BackendTaskService.php
-
-		-
 			message: "#^Variable \\$ret in empty\\(\\) always exists and is not falsy\\.$#"
 			count: 1
 			path: app/Services/BackendTask/BackendTaskService.php
@@ -3767,11 +3762,6 @@ parameters:
 
 		-
 			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/Services/Lock/SimpleRoughLock.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 87$#"
 			count: 1
 			path: app/Services/Lock/SimpleRoughLock.php
 
