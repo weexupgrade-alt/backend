@@ -61,21 +61,21 @@ class ClearBulkOutboundOrderBoxData extends Command
             foreach ($order->deliveries as $key => $delivery) {
                 // 清理 bulk_outbound_order_delivery_temp_items
                 $tempItems = BulkOutboundOrderDeliveryTempItem::query()->where('delivery_id', $delivery->id)->get();
-                Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[backup-TempItem] ".\json_encode($tempItems));
+                Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[backup-TempItem] " . \json_encode($tempItems));
                 BulkOutboundOrderDeliveryTempItem::where('delivery_id', $delivery->id)->delete();
 
                 // 清理 bulk_outbound_order_delivery_temp_boxes
                 $tempBoxes = BulkOutboundOrderDeliveryTempBox::query()->where('delivery_id', $delivery->id)->get();
-                Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[backup-TempBox] ".\json_encode($tempBoxes));
+                Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[backup-TempBox] " . \json_encode($tempBoxes));
                 BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->delete();
 
                 // 清理 bulk_outbound_order_delivery_box_items
                 $boxes = BulkOutboundOrderDeliveryBox::query()->where('delivery_id', $delivery->id)->get();
-                Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[backup-Box] ".\json_encode($boxes));
+                Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[backup-Box] " . \json_encode($boxes));
 
                 foreach ($boxes as $key => $box) {
                     $items = BulkOutboundOrderDeliveryBoxItem::query()->where('box_id', $box->id)->get();
-                    Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[backup-BoxItem] ".\json_encode($items));
+                    Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[backup-BoxItem] " . \json_encode($items));
                     BulkOutboundOrderDeliveryBoxItem::where('box_id', $box->id)->delete();
                 }
 
@@ -84,7 +84,7 @@ class ClearBulkOutboundOrderBoxData extends Command
             }
             $this->info('清理完成');
         } catch (\Throwable $th) {
-            Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[error] ".$th->getMessage());
+            Helper::WriteLog('zipto_clear_bulkoutboundorder_box_data', "[error] " . $th->getMessage());
             throw $th;
         }
     }

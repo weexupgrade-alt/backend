@@ -73,9 +73,9 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     protected $shipping_channel;
 
-    const TYPE_SHIPPING_CHANNEL_UPS = 'UPS_GRD';
-    const TYPE_SHIPPING_CHANNEL_FEDEX = 'FedEx_GRD';
-    const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
+    public const TYPE_SHIPPING_CHANNEL_UPS = 'UPS_GRD';
+    public const TYPE_SHIPPING_CHANNEL_FEDEX = 'FedEx_GRD';
+    public const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
 
     protected $fillable = [
         'shipping_channel_key',

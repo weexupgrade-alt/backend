@@ -106,21 +106,21 @@ class ScanOrderController extends BaseController
         $actualWidth  = $request->json('actual_width');
         $actualHeight = $request->json('actual_height');
 
-        
+
         if (!$actualLength || !$actualWidth || !$actualHeight) {
             //如果实际长宽高未填写，且渠道要求必填，抛出异常
             // if($order->has_volume_weight){
-                // throw new LogicException('实际长宽高必须填写');
+            // throw new LogicException('实际长宽高必须填写');
             // }
             //渠道无要求，且长宽高未填全，全部设置为null
             $actualLength = $actualWidth = $actualHeight = null;
-        }else{
+        } else {
             //实际长宽高都填写的情况下进行校正
             if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
                 [$actualLength, $actualWidth, $actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
             }
-        } 
-        
+        }
+
         if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
             throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
         }

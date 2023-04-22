@@ -33,7 +33,7 @@ class TruckDeliveryOrderController extends ApiController
             $deliveryOrders = $this->buildQuery($query, $request)->paginate(request('limit'));
             return response()->json($deliveryOrders);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
 
@@ -65,7 +65,7 @@ class TruckDeliveryOrderController extends ApiController
             }
             return response()->json($order);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
 }

@@ -17,11 +17,10 @@ use GuzzleHttp\Promise;
 
 class ShippingChargeCalculateController extends BaseController
 {
-
     public function index()
     {
         return $this->response();
-	}
+    }
 
     public function store(Request $request)
     {

@@ -2,14 +2,12 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
 use App\Services\SnowflakeService;
 
 class BulkWarehouseInventoryBuilder
 {
-
     protected string $requestId;
 
     public $changedLog = [];
@@ -52,7 +50,4 @@ class BulkWarehouseInventoryBuilder
     {
         $this->changedStorages = $changedStorages;
     }
-
-
-
 }

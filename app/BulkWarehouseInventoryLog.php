@@ -8,10 +8,9 @@ use App\Traits\HasSnowflakePrimary;
 
 class BulkWarehouseInventoryLog extends ModelLog
 {
+    use HasSnowflakePrimary;
 
     protected $table = 'bulk_warehouse_inventory_logs';
-
-    use HasSnowflakePrimary;
 
     protected $casts = [
         'meta' => 'array',
@@ -26,7 +25,7 @@ class BulkWarehouseInventoryLog extends ModelLog
     {
         $log = new self();
 
-        foreach($params AS $key => $val) {
+        foreach ($params as $key => $val) {
             $log->$key = $val;
         }
         return $log;
@@ -48,14 +47,16 @@ class BulkWarehouseInventoryLog extends ModelLog
         return $this->attributes['type'];
     }
 
-    public function getBeforeQuantityAttribute() {
+    public function getBeforeQuantityAttribute()
+    {
         if ($this->attributes['before_quantity'] == 0 && $this->attributes['after_quantity'] == 0) {
             return 'N/A';
         }
         return $this->attributes['before_quantity'];
     }
 
-    public function getAfterQuantityAttribute() {
+    public function getAfterQuantityAttribute()
+    {
         if ($this->attributes['before_quantity'] == 0 && $this->attributes['after_quantity'] == 0) {
             return 'N/A';
         }
@@ -67,5 +68,4 @@ class BulkWarehouseInventoryLog extends ModelLog
         parent::boot();
         self::observe(UserDisableObserver::class);
     }
-
 }

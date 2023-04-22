@@ -14,7 +14,7 @@ class MD5Util
      * @entity string $str
      * @return string
      */
-    public static function getMd5Str(string $str) : string
+    public static function getMd5Str(string $str): string
     {
         return base64_encode(md5($str));
     }

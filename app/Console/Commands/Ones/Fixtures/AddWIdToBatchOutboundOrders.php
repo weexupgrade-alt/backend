@@ -43,10 +43,12 @@ class AddWIdToBatchOutboundOrders extends Command
         $offset = $this->option('offset');
         $limit = $this->option('limit');
 
-        if(!Helper::isIntNum($offset) || $offset<0 || !Helper::isIntNum($limit) || $limit<=0) {
+        if (!Helper::isIntNum($offset) || $offset < 0 || !Helper::isIntNum($limit) || $limit <= 0) {
             throw new \Exception('wrong parameters for offset or limit.');
         }
-        if($limit > 1000) throw new \Exception('limit number is too big.');
+        if ($limit > 1000) {
+            throw new \Exception('limit number is too big.');
+        }
 
         $bs = BatchOutboundOrder::withTrashed()
             ->select('id')
@@ -54,24 +56,27 @@ class AddWIdToBatchOutboundOrders extends Command
             ->limit($limit)
             ->orderBy('created_at', 'desc')
             ->get();
-        foreach($bs as $b) {
+        foreach ($bs as $b) {
             try {
-                if(empty($b)) continue;
+                if (empty($b)) {
+                    continue;
+                }
                 //if($b->warehouse_id > 0) continue;
                 $oList = OutboundOrder::query()->select('warehouse_id')
                     ->where('batch_id', $b->id)->get();
-                foreach($oList as $o) {
-                    if(empty($o) || empty($o->warehouse_id)) continue;
+                foreach ($oList as $o) {
+                    if (empty($o) || empty($o->warehouse_id)) {
+                        continue;
+                    }
                     $b->warehouse_id = $o->warehouse_id;
                     $b->save();
                     break;
                 }
-
-            }catch(\Exception $e) {
+            } catch (\Exception $e) {
                 //throw new $e;
-                $this->comment('ERROR:'.$e->getMessage());
-                Helper::writeLog('batch_add_wid_debug', 'BatchOutboundOrder add ware id ERROR:'.$b->id.'|'.$e->getMessage());
+                $this->comment('ERROR:' . $e->getMessage());
+                Helper::writeLog('batch_add_wid_debug', 'BatchOutboundOrder add ware id ERROR:' . $b->id . '|' . $e->getMessage());
             }
         }
     }
- }
+}

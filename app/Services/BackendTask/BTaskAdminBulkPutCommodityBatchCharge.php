@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminBulkPutCommodityBatchCharge extends BackendTaskService
 {
-    CONST TYPE = 'admin_bulk_put_commodity_batch_charge';
+    public const TYPE = 'admin_bulk_put_commodity_batch_charge';
 
     protected static $type = self::TYPE;
 
@@ -21,15 +21,14 @@ class BTaskAdminBulkPutCommodityBatchCharge extends BackendTaskService
     protected static $action = 'charge';
     public static function validTargetsQuery(Builder $query)
     {
-
     }
 
-    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
     {
         return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
     }
 
-    protected function doJob($targetId, &$target) : int
+    protected function doJob($targetId, &$target): int
     {
         return 0;
     }

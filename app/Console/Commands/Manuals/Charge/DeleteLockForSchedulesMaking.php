@@ -45,11 +45,11 @@ class DeleteLockForSchedulesMaking extends Command
         $lockType = $this->option('lockType');
         if ($lockType == 'Small') {
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
-        } else if ($lockType == 'Bulk') {
+        } elseif ($lockType == 'Bulk') {
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING;
-        } else if ($lockType == 'Order') {
+        } elseif ($lockType == 'Order') {
             $lockTypeList[] = SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE;
-        } else if ($lockType == 'All') {
+        } elseif ($lockType == 'All') {
             $lockTypeList = [
                 SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING,
                 SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING,
@@ -62,6 +62,6 @@ class DeleteLockForSchedulesMaking extends Command
             );
         }
 
-        Helper::WriteLog('charge_schedule', __CLASS__.'|'.'|'.json_encode($lockTypeList));
+        Helper::WriteLog('charge_schedule', __CLASS__ . '|' . '|' . json_encode($lockTypeList));
     }
- }
+}

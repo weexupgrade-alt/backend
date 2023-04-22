@@ -40,7 +40,6 @@ use Tests\TestCase;
  */
 class SnowFlakeIdTest extends TestCase
 {
-
     public function testAccountChargeOrders()
     {
         $item = factory(AccountChargeOrder::class)->create(['user_id' => 81001]);
@@ -52,27 +51,32 @@ class SnowFlakeIdTest extends TestCase
 //        dd($item);
 //    }
 
-    public function testBatchOutboundOrders(){
+    public function testBatchOutboundOrders()
+    {
         $item = factory(BatchOutboundOrder::class)->create();
     }
 
-    public function testBulkCommodityDiscardRecord(){
+    public function testBulkCommodityDiscardRecord()
+    {
         $item = factory(BulkCommodityDiscardRecord::class)->create();
     }
 
-    public function testBulkOutboundOrderDelivery(){
-//        $boxitem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
-//            'commodity_id' => BulkCommodity::first()->id
-//        ]);
+    public function testBulkOutboundOrderDelivery()
+    {
+        //        $boxitem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        //            'commodity_id' => BulkCommodity::first()->id
+        //        ]);
         $tempbox = factory(BulkOutboundOrderDeliveryTempBox::class)->create();
         $tempitem = factory(BulkOutboundOrderDeliveryTempItem::class)->create();
     }
 
-    public function testBulkPackingMaterials(){
+    public function testBulkPackingMaterials()
+    {
         $item = factory(BulkPackingMaterial::class)->create();
     }
 
-    public function testBulkWarehouseStorage(){
+    public function testBulkWarehouseStorage()
+    {
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'type' => 'truck'
@@ -80,33 +84,40 @@ class SnowFlakeIdTest extends TestCase
     }
 
 
-    public function testEventLog(){
+    public function testEventLog()
+    {
         $item = factory(EventLog::class)->create();
     }
 
 
-    public function testInventoryCheck(){
+    public function testInventoryCheck()
+    {
         $item = factory(InventoryCheck::class)->create(['items' => [], 'admin_user_id' => 81001]);
     }
 
 
-    public function testManifest(){
+    public function testManifest()
+    {
         $item = factory(Manifest::class)->create();
     }
 
-    public function testProfitRecord(){
+    public function testProfitRecord()
+    {
         $item = factory(ProfitRecord::class)->create();
     }
 
-    public function testMwsAccount(){
+    public function testMwsAccount()
+    {
         $item = factory(MwsAccount::class)->create();
     }
 
-    public function testReconcileLogs(){
+    public function testReconcileLogs()
+    {
         $item = factory(ReconcileLog::class)->create();
     }
 
-    public function testReturnPlanEntryErrors(){
+    public function testReturnPlanEntryErrors()
+    {
         $item = factory(ReturnPlanEntryError::class)->create([
             'user_id' => 81001,
             'entry_id' => 1532528752908523,
@@ -114,45 +125,55 @@ class SnowFlakeIdTest extends TestCase
         ]);
     }
 
-    public function testSettings(){
+    public function testSettings()
+    {
         $item = factory(Setting::class)->create();
     }
 
-    public function testShopifyToken(){
+    public function testShopifyToken()
+    {
         $item = factory(ShopifyToken::class)->create([
             'user_id' => 81001
         ]);
     }
 
-    public function testSmsCode(){
+    public function testSmsCode()
+    {
         $item = factory(SmsCode::class)->create();
     }
 
-    public function testStatisticalData(){
+    public function testStatisticalData()
+    {
         $item = factory(StatisticalData::class)->create();
     }
 
 
-    public function testUserArrearageNotice(){
+    public function testUserArrearageNotice()
+    {
         $item = factory(UserArrearageNotice::class)->create();
     }
-    public function testUserBill(){
+    public function testUserBill()
+    {
         $item = factory(UserBill::class)->create();
     }
 
-    public function testUserManagerProfit(){
+    public function testUserManagerProfit()
+    {
         $item = factory(UserManagerProfit::class)->create();
     }
 
-    public function testUserStatement(){
+    public function testUserStatement()
+    {
         $item = factory(UserStatement::class)->create(['user_id' => 81001]);
     }
 
-    public function testWarehouse(){
+    public function testWarehouse()
+    {
         $item = factory(Warehouse::class)->create();
     }
 
-    public function testWarehousesStorageCommodities(){
+    public function testWarehousesStorageCommodities()
+    {
         $item = factory(WarehousesStorageCommodity::class)->create(['commodity_id' => 32845034822342]);
         $item = factory(WarehousesStorage::class)->create(['commodity_id' => 32845034822342]);
     }
@@ -162,5 +183,4 @@ class SnowFlakeIdTest extends TestCase
         $role = factory(UserEmployeeRole::class)->create(['user_id' => 81001]);
         $item = factory(UserEmployee::class)->create(['role_id' => $role->id, 'user_id' => 81001]);
     }
-
 }

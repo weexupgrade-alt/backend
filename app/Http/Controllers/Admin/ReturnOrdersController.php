@@ -85,7 +85,7 @@ class ReturnOrdersController extends BaseController
              * 如果用户提交的有时间筛选，那么判断时间是否大于3个月，如果超过3个月则给个提示，不能超过3个月。
              * 此功能前端暂时没有关于时间的筛选，直接查询最近三个月的数据进行导出
              */
-            if(!$removeTime){
+            if (!$removeTime) {
                 $orders_query->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
             return (new ReturnOrderWriter($orders_query->get(), '退件订单列表.csv'))->download();

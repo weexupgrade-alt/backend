@@ -1,6 +1,7 @@
 <?php
 
 namespace Tests\Feature\Charge;
+
 use Tests\TestCase;
 use App\Exceptions\ChargeException;
 use App\Commodity;
@@ -9,12 +10,11 @@ use App\OutboundOrder;
 use App\OrderAddress;
 use App\Services\Charge\Manager\OutboundOrderManager;
 
-
 class OutboundOrderManagerTest extends TestCase
 {
-    
-    public function testOutboundOrderManager(){
-        
+    public function testOutboundOrderManager()
+    {
+
         $commodity = factory(Commodity::class)->create(
         );
 
@@ -29,11 +29,11 @@ class OutboundOrderManagerTest extends TestCase
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        
+
         // 发货地址
         $orderAddress = factory(OrderAddress::class)->create([
             'orderable_id' => $orderItem->id,
-            'country' =>'US',
+            'country' => 'US',
         ]);
         // 出库订单
         $outboundOrder = factory(OutboundOrder::class)->create();
@@ -44,11 +44,11 @@ class OutboundOrderManagerTest extends TestCase
         $outboundOrder->actual_length = 1;
         $outboundOrder->actual_width = 2;
         $outboundOrder->actual_height = 3;
-        
-        
+
+
         // 出库单计费
         $outboundOrderManager = new OutboundOrderManager($outboundOrder);
-        
+
         // 捕获异常
         $this->expectException(ChargeException::class);
         $this->expectExceptionMessage("计费失败，长：1，宽：2，高：3，未对应最长边，次长边，最短边");

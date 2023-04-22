@@ -46,7 +46,7 @@ class DeleteUnlockNotifiedKey extends Command
         $lockType = $this->option('lockType');
         if ($lockType == 'Small') {
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
-        } else if ($lockType == 'Bulk') {
+        } elseif ($lockType == 'Bulk') {
             $lockTypeList[] = SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING;
         } else {
             $lockTypeList = [
@@ -59,6 +59,6 @@ class DeleteUnlockNotifiedKey extends Command
             \Redis::del(CheckSchedulesMakingSituation::unLockNotifiedKey($l));
         }
 
-        Helper::WriteLog('charge_schedule', __CLASS__.'|'.'|'.json_encode($lockTypeList));
+        Helper::WriteLog('charge_schedule', __CLASS__ . '|' . '|' . json_encode($lockTypeList));
     }
- }
+}

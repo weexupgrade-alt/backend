@@ -52,4 +52,4 @@ class BulkTransportStorageHistoryMakeSchedules extends Command
         $scheduleSymbol = $this->option('symbol');
         ScheduleDealer::makeSchedules($type, $scheduleSymbol);
     }
- }
+}

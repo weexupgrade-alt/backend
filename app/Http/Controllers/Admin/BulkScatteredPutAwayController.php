@@ -15,13 +15,11 @@ use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
 
-
 /**
  * 大宗商品，零星上下架
  */
 class BulkScatteredPutAwayController extends BaseController
 {
-
     private $container_source = [
         BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => '退仓',
         BulkWarehouseStorage::SOURCE_FROM_COMMODITY => '小转大',
@@ -186,10 +184,9 @@ class BulkScatteredPutAwayController extends BaseController
 
                 //如果都已经走完了，尝试释放 box
                 if ($box_items->sum('mounted_count') == 0) {
-
                     $box_items->each(function ($item) {
                         // 因为 box 和 item 为一对多的关系，也许 box 已经被之前的 item 释放了，所以这里判断下，避免出现 box 为 null的情况
-                        if ($item->box){
+                        if ($item->box) {
                             $item->box->tryRelease();
                         }
                     });
@@ -202,7 +199,6 @@ class BulkScatteredPutAwayController extends BaseController
 
                 // 减少仓库统计总数
                 $commodity->deduceWarehouseMountedCount($count, $container->warehouse_id);
-
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -305,5 +301,4 @@ class BulkScatteredPutAwayController extends BaseController
             });
         return $box_items->sum('mounted_count');
     }
-
 }

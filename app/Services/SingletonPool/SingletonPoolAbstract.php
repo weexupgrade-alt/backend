@@ -31,7 +31,9 @@ abstract class SingletonPoolAbstract
 
     final public function __construct(SingletonPoolService $poolService)
     {
-        if(true !== $poolService->isConstructedAsSingleton) throw new \Exception('invalid construct.');
+        if (true !== $poolService->isConstructedAsSingleton) {
+            throw new \Exception('invalid construct.');
+        }
         //Helper::writeLog('singleton_debug', static::class.' construct.'.' |'.$poolService->sid);
         $this->poolService = $poolService;
         //$this->poolMapName = static::class;
@@ -43,7 +45,7 @@ abstract class SingletonPoolAbstract
 
     final public function exists($singletonId)
     {
-        if(array_key_exists($singletonId, $this->poolData)) {
+        if (array_key_exists($singletonId, $this->poolData)) {
             return true;
         }
         return false;
@@ -51,7 +53,7 @@ abstract class SingletonPoolAbstract
 
     final public function get($singletonId)
     {
-        if($this->exists($singletonId)) {
+        if ($this->exists($singletonId)) {
             //Helper::writeLog('singleton_debug', static::class.' get:'.$singletonId.' |'.$this->poolService->sid);
             return $this->poolData[$singletonId];
         }
@@ -62,20 +64,20 @@ abstract class SingletonPoolAbstract
     {
         //Helper::writeLog('singleton_debug', static::class.' set:'.$singletonId.' |'.$this->poolService->sid);
         $errMsg = $this->verifySetting($value);
-        if(null !== $errMsg) {
-            throw new \Exception('Singleton set failed: '.(string)$errMsg);
+        if (null !== $errMsg) {
+            throw new \Exception('Singleton set failed: ' . (string)$errMsg);
         }
         $this->poolData[$singletonId] = $value;
     }
 
-    abstract protected function verifySetting($value) :?string;
+    abstract protected function verifySetting($value): ?string;
 
     protected function verifyClass($validClass, $inputValue)
     {
         $errMsg = null;
         $inputClass = get_class($inputValue);
-        if($validClass !== $inputClass) {
-            $errMsg = 'Only accept '.$validClass.'. now input | '.$inputClass;
+        if ($validClass !== $inputClass) {
+            $errMsg = 'Only accept ' . $validClass . '. now input | ' . $inputClass;
         }
         return $errMsg;
     }

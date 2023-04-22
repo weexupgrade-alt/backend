@@ -52,7 +52,7 @@ class WarehouseAddressController extends BaseController
 
     public function setDefaultAddress($id)
     {
-        if (Warehouse::isDisable($id)){
+        if (Warehouse::isDisable($id)) {
             throw new LogicException("不能切换到已禁用仓库");
         }
         \Auth::guard('admin')->user()->update(['default_warehouse' => $id]);

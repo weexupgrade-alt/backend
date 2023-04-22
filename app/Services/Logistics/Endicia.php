@@ -9,10 +9,10 @@ use Psr\Http\Message\ResponseInterface;
 
 class Endicia extends Carrier
 {
-    const API_ENDPOINT = 'https://labelserver.endicia.com/LabelService/EwsLabelService.asmx';
-    const REQUESTER_ID = 'lecb';
-    const ACCOUNT_ID = '1019230';
-    const PASS_PHRASE = 'haose1990ABC';
+    public const API_ENDPOINT = 'https://labelserver.endicia.com/LabelService/EwsLabelService.asmx';
+    public const REQUESTER_ID = 'lecb';
+    public const ACCOUNT_ID = '1019230';
+    public const PASS_PHRASE = 'haose1990ABC';
 
     public function getLabel()
     {

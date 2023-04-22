@@ -10,50 +10,50 @@ class InventoryLog extends AppModel
     use HasSnowflakePrimary;
 
     // 小包头程上架
-    const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
+    public const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
     // 小包出库
-    const CHANGE_METHOD_OUTBOUND_ORDER = 'outbound-order';
+    public const CHANGE_METHOD_OUTBOUND_ORDER = 'outbound-order';
     // 退件上架
-    const CHANGE_METHOD_RETURN_ORDER = 'return-order';
+    public const CHANGE_METHOD_RETURN_ORDER = 'return-order';
     // 退件认领
-    const CHANGE_METHOD_RETURN_CLAIM = 'return-claim';
+    public const CHANGE_METHOD_RETURN_CLAIM = 'return-claim';
     // 小转大
-    const CHANGE_METHOD_TO_BULK_COMMODITY = 'change-to-bulk-commodity';
+    public const CHANGE_METHOD_TO_BULK_COMMODITY = 'change-to-bulk-commodity';
 
     // 大宗头程上架
-    const CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY = 'bulk-warehouse-entry';
+    public const CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY = 'bulk-warehouse-entry';
     // 大宗出库
-    const CHANGE_METHOD_BULK_OUTBOUND_ORDER = 'bulk-outbound-order';
+    public const CHANGE_METHOD_BULK_OUTBOUND_ORDER = 'bulk-outbound-order';
     // 退仓入库
-    const CHANGE_METHOD_RETURN_PLAN_ENTRY = 'return-plan-entry';
+    public const CHANGE_METHOD_RETURN_PLAN_ENTRY = 'return-plan-entry';
     // 异常货物入库
-    const CHANGE_METHOD_RETURN_PLAN_ERROR = 'return-plan-error';
+    public const CHANGE_METHOD_RETURN_PLAN_ERROR = 'return-plan-error';
     // 大转小
-    const CHANGE_METHOD_TO_COMMON_COMMODITY = 'change-to-common-commodity';
+    public const CHANGE_METHOD_TO_COMMON_COMMODITY = 'change-to-common-commodity';
 
     //退仓计划删除
-    const CHANGE_METHOD_RETURN_PLAN_DELETE = 'return-plan-delete';
+    public const CHANGE_METHOD_RETURN_PLAN_DELETE = 'return-plan-delete';
 
     //弃置
-    const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
+    public const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
 
-    const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
-    const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
-    const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
+    public const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
+    public const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
+    public const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
 
-    const AREA_STACK = 'stack';
-    const AREA_RACK = 'rack';
-    const AREA_BULK = 'bulk';
+    public const AREA_STACK = 'stack';
+    public const AREA_RACK = 'rack';
+    public const AREA_BULK = 'bulk';
 
-    const EVENT_BULK_COMMODITY_STORAGE_CHANGE = 'bulk-commodity-storage-change';
-    const EVENT_BULK_SCATTERED_CHANGE = 'bulk-scattered-change';
-    const EVENT_BULK_STORAGE_CHANGE = 'bulk-storage-change';
+    public const EVENT_BULK_COMMODITY_STORAGE_CHANGE = 'bulk-commodity-storage-change';
+    public const EVENT_BULK_SCATTERED_CHANGE = 'bulk-scattered-change';
+    public const EVENT_BULK_STORAGE_CHANGE = 'bulk-storage-change';
 
-    const MIGRATION = 'migration';
-    const MIGRATE = 'migrate';
+    public const MIGRATION = 'migration';
+    public const MIGRATE = 'migrate';
 
-    const METHOD_PUTAWAY = 'putaway';
-    const METHOD_OUTBOUND = 'outbound';
+    public const METHOD_PUTAWAY = 'putaway';
+    public const METHOD_OUTBOUND = 'outbound';
 
     protected $fillable = [
         'storage_area',
@@ -138,7 +138,7 @@ class InventoryLog extends AppModel
                 return '数据迁移';
             case static::CHANGE_METHOD_TO_COMMON_COMMODITY:
                 return '大宗货物转移';
-            case  static::CHANGE_METHOD_TO_BULK_COMMODITY:
+            case static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
             default:
                 return $this->changeMethod;

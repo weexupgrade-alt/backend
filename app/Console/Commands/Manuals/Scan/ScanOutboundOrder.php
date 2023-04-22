@@ -53,14 +53,14 @@ class ScanOutboundOrder extends Command
         $order = OutboundOrder::find($this->option('pid'));
 
         if (!$order) {
-            $this->warn('订单：'.$pid.'-不存在');
-            Helper::writeLog('scan_outbound_order', '订单：'.$pid.'-不存在');
+            $this->warn('订单：' . $pid . '-不存在');
+            Helper::writeLog('scan_outbound_order', '订单：' . $pid . '-不存在');
             return;
         }
 
         if (OutboundOrder::STATE_SORTED != $order->state) {
-            $this->warn('订单：'.$pid.'-状态为-'.$order->state.'-不支持扫描出库');
-            Helper::writeLog('scan_outbound_order', '订单：'.$pid.'-状态为-'.$order->state.'-不支持扫描出库');
+            $this->warn('订单：' . $pid . '-状态为-' . $order->state . '-不支持扫描出库');
+            Helper::writeLog('scan_outbound_order', '订单：' . $pid . '-状态为-' . $order->state . '-不支持扫描出库');
             return;
         }
 
@@ -83,7 +83,7 @@ class ScanOutboundOrder extends Command
 
         if (!$isValidateShippingChannel) {
             $this->line('不验证渠道限制');
-            Helper::writeLog('scan_outbound_order', '订单：'.$pid.'-'.$order->state.'-不验证渠道限制');
+            Helper::writeLog('scan_outbound_order', '订单：' . $pid . '-' . $order->state . '-不验证渠道限制');
         }
 
         try {
@@ -92,7 +92,7 @@ class ScanOutboundOrder extends Command
                     throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
                 }
 
-                if ($order->getShippingChannel()->getAttribute('disabled') == 'true'){
+                if ($order->getShippingChannel()->getAttribute('disabled') == 'true') {
                     throw new LogicException($order->shipping_channel_key . '渠道不可用 请选择其他渠道');
                 }
 
@@ -143,17 +143,15 @@ class ScanOutboundOrder extends Command
                 $order->checkFinish($isValidateShippingChannel);
 
                 return true;
-
             });
 
             if ($res) {
-                $this->info('订单：'.$pid.'扫描出库成功');
-                Helper::WriteLog('scan_outbound_order', '订单：'.$pid.'扫描出库成功');
+                $this->info('订单：' . $pid . '扫描出库成功');
+                Helper::WriteLog('scan_outbound_order', '订单：' . $pid . '扫描出库成功');
             }
-
         } catch (\Throwable $th) {
-            $this->error('订单：'.$pid.'扫描出库失败-'.$th->getMessage());
-            Helper::WriteLog('scan_outbound_order', '订单：'.$pid.'扫描出库失败-'.$th->getMessage());
+            $this->error('订单：' . $pid . '扫描出库失败-' . $th->getMessage());
+            Helper::WriteLog('scan_outbound_order', '订单：' . $pid . '扫描出库失败-' . $th->getMessage());
             throw $th;
         }
     }

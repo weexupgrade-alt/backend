@@ -11,7 +11,7 @@ use App\DimensionWithUnit;
 
 class FedEx extends LogisticsService
 {
-    const CHANNEL_NAME = 'fedex';
+    public const CHANNEL_NAME = 'fedex';
 
     protected $billThirdParty = false;
     protected $billThirdPartyAccount = null;

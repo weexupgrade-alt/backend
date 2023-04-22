@@ -7,7 +7,6 @@ use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\ZiptoTestCase;
 
-
 /**
  * Class CommodityTest
  * @package Tests\Feature\commodity
@@ -64,5 +63,4 @@ class CommodityTest extends ZiptoTestCase
         $this->assertEquals($commodity->length, $newCommodity->length);
         $this->assertEquals($commodity->weight, $newCommodity->weight);
     }
-
 }

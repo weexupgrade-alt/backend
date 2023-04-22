@@ -59,22 +59,25 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     }
 
 
-    public function batchLabels(Request $request) {
+    public function batchLabels(Request $request)
+    {
         $labels = $request->json('labels');
-        if (empty($labels) || !is_array($labels)) throw new LogicException('上传内容错误');
+        if (empty($labels) || !is_array($labels)) {
+            throw new LogicException('上传内容错误');
+        }
         $user = \Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 
         $max = 50;
         if (count($labels) > $max) {
-            throw new LogicException('上传文件数不能超过'.$max);
+            throw new LogicException('上传文件数不能超过' . $max);
         }
         $fails = [];
         $succeeds = [];
         // 以Tracking为文件名
         foreach ($labels as $v) {
             if (!is_array($v) || !isset($v['tracking']) || strlen($v['tracking']) < 1) {
-                Helper::writeLog('debug', 'batchLabels ERROR: json item wrong |'.json_encode($labels));
+                Helper::writeLog('debug', 'batchLabels ERROR: json item wrong |' . json_encode($labels));
                 continue;
             }
             $_tracking = $v['tracking'];
@@ -140,7 +143,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                     'box_id' => $matchedBox->id,
                 ];
                 // }}}
-            }catch (\Exception $e) {
+            } catch (\Exception $e) {
                 $fails[] = [
                     'tracking' => $_tracking,
                     'error' => $e->getMessage(),

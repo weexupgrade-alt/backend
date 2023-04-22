@@ -25,13 +25,13 @@ class OutboundOrdersController extends ApiController
 {
     protected $baseQuery;
 
-    const USERNAME = 'pacificasiana.track';
-    const PASSWORD = 'tbbaewpm';
-    const CLIENT_ID = '35515';
-    const PICKUP_ACCOUNT = '5329356';
-    const DISTRIBUTION_CENTER = 'USORD1';
+    public const USERNAME = 'pacificasiana.track';
+    public const PASSWORD = 'tbbaewpm';
+    public const CLIENT_ID = '35515';
+    public const PICKUP_ACCOUNT = '5329356';
+    public const DISTRIBUTION_CENTER = 'USORD1';
 
-    const ENDPOINTS = [
+    public const ENDPOINTS = [
         'get_token' => 'https://api.dhlglobalmail.com/v2/auth/access_token',
         'get_tack'  => 'https://api.dhlglobalmail.com/v2/mailitems/track'
     ];

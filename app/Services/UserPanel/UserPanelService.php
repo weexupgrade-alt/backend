@@ -17,35 +17,35 @@ class UserPanelService
 {
     protected $client;
 
-    const CHARGE_MODE_ONCE = 'once';
-    const CHARGE_MODE_CYCLE = 'cycle';
-    const CHARGE_MODE_MUTI = 'muti';
+    public const CHARGE_MODE_ONCE = 'once';
+    public const CHARGE_MODE_CYCLE = 'cycle';
+    public const CHARGE_MODE_MUTI = 'muti';
 
-    const NAME_SHIPPING = "shipping";
-    const NAME_HANDLE = "handle";
-    const NAME_PACKING = "packing";
-    const NAME_STORAGE = "storage";
-    const NAME_TRANSPORT_STORAGE = "transport_storage";
-    const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
-    const NAME_CHANGE_BARCODE = "change_barcode";
-    const NAME_PICKUP_SELF = "pickup_self";
-    const NAME_LIVE_UNLOADING = "live_unloading";
+    public const NAME_SHIPPING = "shipping";
+    public const NAME_HANDLE = "handle";
+    public const NAME_PACKING = "packing";
+    public const NAME_STORAGE = "storage";
+    public const NAME_TRANSPORT_STORAGE = "transport_storage";
+    public const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
+    public const NAME_CHANGE_BARCODE = "change_barcode";
+    public const NAME_PICKUP_SELF = "pickup_self";
+    public const NAME_LIVE_UNLOADING = "live_unloading";
 
-    const MODE_DEFAULT = "default";
-    const MODE_BY_MONTH = "by_month";
-    const MODE_BY_VENDOR = "by_vendor";
-    const MODE_BY_CARGO = "by_cargo";
+    public const MODE_DEFAULT = "default";
+    public const MODE_BY_MONTH = "by_month";
+    public const MODE_BY_VENDOR = "by_vendor";
+    public const MODE_BY_CARGO = "by_cargo";
 
-    const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
+    public const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
 
-    const TYPE_COMMODITY = "commodity";
-    const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
-    const TYPE_BULK_COMMODITY = "bulk_commodity";
+    public const TYPE_COMMODITY = "commodity";
+    public const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
+    public const TYPE_BULK_COMMODITY = "bulk_commodity";
 
-    const KEY_PRODUCT_ACTIVE_MAX = "active_max";
-    const KEY_PRODUCT_HAS_BATTERY = "has_battery";
-    const KEY_PRODUCT_TO_COMMODITY = "tranform_to_commodity";
-    const KEY_PRODUCT_TO_BULK_COMMODITY = "tranform_to_bulk_commodity";
+    public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
+    public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
+    public const KEY_PRODUCT_TO_COMMODITY = "tranform_to_commodity";
+    public const KEY_PRODUCT_TO_BULK_COMMODITY = "tranform_to_bulk_commodity";
 
     public function __construct()
     {
@@ -371,7 +371,7 @@ class UserPanelService
 
     public function invoicesExportByUuid($bill_uuid)
     {
-        return $this->request('invoices-bills', 'POST', '/invoices/'.$bill_uuid.'/export', [], 'file');
+        return $this->request('invoices-bills', 'POST', '/invoices/' . $bill_uuid . '/export', [], 'file');
     }
 
     public function toName($name)

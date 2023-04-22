@@ -54,7 +54,7 @@ class ScanOldSortingCount extends Command
         $warehouseIds = Warehouse::pluck('id');
         $statistics = [];
         foreach ($warehouseIds as $wId) {
-            $statistics[$wId] = ['sumByOrder'=>0, 'sumBySorting'=>0];
+            $statistics[$wId] = ['sumByOrder' => 0, 'sumBySorting' => 0];
             $orderIds = OutboundOrder::query()
                 ->whereIn('state', $states)
                 ->where('warehouse_id', $wId)
@@ -72,16 +72,16 @@ class ScanOldSortingCount extends Command
 
             foreach ($sumByOrders as $commodityId => $_sumByOrder) {
                 $statistics[$wId]['sumByOrder'] ++ ;
-                $_msgBase = 'warehouse='.$wId.' | commodity='.$commodityId.' | ';
+                $_msgBase = 'warehouse=' . $wId . ' | commodity=' . $commodityId . ' | ';
                 if (isset($sumBySortings[$commodityId])) {
                     if ($_sumByOrder['count'] !== $sumBySortings[$commodityId]['sorting_count']) {
-                        $_msg = 'NOT EQUAL: '.$_msgBase.'orderCount='.$_sumByOrder['count'].' | sortingCount='.$sumBySortings[$commodityId]['sorting_count'];
+                        $_msg = 'NOT EQUAL: ' . $_msgBase . 'orderCount=' . $_sumByOrder['count'] . ' | sortingCount=' . $sumBySortings[$commodityId]['sorting_count'];
                         Helper::writeLog($log, $_msg);
                         $this->line($_msg);
                     }
-                }else {
+                } else {
                     if ($_sumByOrder['count'] > 0) {
-                        $_msg = 'NOT EQUAL: '.$_msgBase.'orderCount='.$_sumByOrder['count'].' | sortingCount=NULL';
+                        $_msg = 'NOT EQUAL: ' . $_msgBase . 'orderCount=' . $_sumByOrder['count'] . ' | sortingCount=NULL';
                         Helper::writeLog($log, $_msg);
                         $this->line($_msg);
                     }
@@ -91,17 +91,17 @@ class ScanOldSortingCount extends Command
                 unset($sumBySortings[$commodityId]);
             }
 
-            foreach ($sumBySortings  as $commodityId => $_sumBySorting) {
+            foreach ($sumBySortings as $commodityId => $_sumBySorting) {
                 $statistics[$wId]['sumBySorting'] ++ ;
-                $_msgBase = 'warehouse='.$wId.' | commodity='.$commodityId.' | ';
+                $_msgBase = 'warehouse=' . $wId . ' | commodity=' . $commodityId . ' | ';
                 if ($_sumBySorting['sorting_count'] != 0) {
-                    $_msg = 'NOT EQUAL: '.$_msgBase.'orderCount=NULL | sortingCount='.$_sumBySorting['sorting_count'];
+                    $_msg = 'NOT EQUAL: ' . $_msgBase . 'orderCount=NULL | sortingCount=' . $_sumBySorting['sorting_count'];
                     Helper::writeLog($log, $_msg);
                     $this->line($_msg);
                 }
             }
         }
 
-        Helper::writeLog($log, __CLASS__.' END :'.json_encode($statistics));
+        Helper::writeLog($log, __CLASS__ . ' END :' . json_encode($statistics));
     }
- }
+}

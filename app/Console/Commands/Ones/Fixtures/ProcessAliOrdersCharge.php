@@ -58,8 +58,10 @@ class ProcessAliOrdersCharge extends Command
 
             $orderItem = array_first($orderItems);
 
-            Helper::writeLog('command-ali-order-charge',
-                             "补扣ali订单{$key}：id {$order->id},orderId {$order->orderId},itemId {$orderItem->id}");
+            Helper::writeLog(
+                'command-ali-order-charge',
+                "补扣ali订单{$key}：id {$order->id},orderId {$order->orderId},itemId {$orderItem->id}"
+            );
             $this->info("补扣ali订单{$key}：id {$order->id},orderId {$order->orderId},itemId {$orderItem->id}");
 
             // 拿到当时上架的日志
@@ -82,8 +84,10 @@ class ProcessAliOrdersCharge extends Command
             $params = json_decode($logs->body, true);
 
             // log
-            Helper::writeLog('command-ali-order-charge',
-                             "params：actual_weight {$params['actual_weight']},actual_length {$params['actual_length']},actual_width {$params['actual_width']},actual_height {$params['actual_height']}");
+            Helper::writeLog(
+                'command-ali-order-charge',
+                "params：actual_weight {$params['actual_weight']},actual_length {$params['actual_length']},actual_width {$params['actual_width']},actual_height {$params['actual_height']}"
+            );
             $this->info("params：actual_weight {$params['actual_weight']},actual_length {$params['actual_length']},actual_width {$params['actual_width']},actual_height {$params['actual_height']}");
 
             // 保存当次获取到的长宽高重量

@@ -2,7 +2,6 @@
 
 namespace App\Services\Payment\JoinPaySDK\utils;
 
-
 class ObjectUtil
 {
     /**
@@ -11,28 +10,29 @@ class ObjectUtil
      * @param string $paramJson
      * @param int $jsonDept
      */
-    public static function fillProperties(object &$obj, string $paramJson, $jsonDept = 2){
+    public static function fillProperties(object &$obj, string $paramJson, $jsonDept = 2)
+    {
         $arr = json_decode($paramJson, true, $jsonDept);
 
-        if(!$arr || !is_array($arr)) {
+        if (!$arr || !is_array($arr)) {
             return;
         }
 
         $isMagicSetExist = method_exists($obj, "__set");//魔术方法是否存在
-        foreach($arr as $key => $value) {
-            if(! property_exists($obj, $key)){
+        foreach ($arr as $key => $value) {
+            if (! property_exists($obj, $key)) {
                 continue;
             }
 
-            if($isMagicSetExist){
+            if ($isMagicSetExist) {
                 $obj->$key = $value;
-            }else{
+            } else {
                 $method = "set" . ucfirst($key);
 
-                if(! method_exists($obj, $method)){
+                if (! method_exists($obj, $method)) {
                     $method = "set";
                     $fArr = explode("_", $key);
-                    foreach($fArr as $idx => $fName){
+                    foreach ($fArr as $idx => $fName) {
                         $method .= ucfirst($fName);
                     }
                 }

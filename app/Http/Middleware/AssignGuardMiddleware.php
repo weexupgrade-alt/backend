@@ -26,8 +26,9 @@ class AssignGuardMiddleware
         //     $request->query->remove('warehouseId');
         // }
 
-        if ($guard != null)
+        if ($guard != null) {
             auth()->shouldUse($guard);
+        }
         return $next($request);
     }
 }

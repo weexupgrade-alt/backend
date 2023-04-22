@@ -24,7 +24,7 @@ class GoogleGeoService
     public static function getPostalCode($code)
     {
         try {
-            Helper::WriteLog('GoogleGeoService', 'postal_code:'.$code);
+            Helper::WriteLog('GoogleGeoService', 'postal_code:' . $code);
             $client = new Client([
                 'base_uri' => self::$base,
             ]);

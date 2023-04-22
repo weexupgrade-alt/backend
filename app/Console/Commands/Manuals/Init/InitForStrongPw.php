@@ -7,7 +7,6 @@ use Illuminate\Console\Command;
 
 class InitForStrongPw extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -41,4 +40,4 @@ class InitForStrongPw extends Command
     {
         AdminUser::query()->update(['password_verify' => 1]);
     }
- }
+}

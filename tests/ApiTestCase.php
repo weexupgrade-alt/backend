@@ -8,7 +8,7 @@ use Tests\Traits\ApiSignIn;
 
 class ApiTestCase extends TestCase
 {
-    use ApiSignIn,
-        Asserts,
-        RefreshDatabase;
+    use ApiSignIn;
+    use Asserts;
+    use RefreshDatabase;
 }

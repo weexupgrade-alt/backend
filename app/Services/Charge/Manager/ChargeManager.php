@@ -49,9 +49,9 @@ class ChargeManager
 
     public $newMessage = [];
 
-    const CHARGE_TERM_PERIODICALLY = 'periodically';
-    const CHARGE_TERM_MUTIPLE = 'mutiple';
-    const CHARGE_TERM_AT_ONCE = 'at_once';
+    public const CHARGE_TERM_PERIODICALLY = 'periodically';
+    public const CHARGE_TERM_MUTIPLE = 'mutiple';
+    public const CHARGE_TERM_AT_ONCE = 'at_once';
 
     private $addtionPriceTable = null;
 

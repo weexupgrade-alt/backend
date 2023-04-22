@@ -9,9 +9,9 @@ use Exception;
 
 class JoinPayUniService
 {
-    const ENDPOINT = 'https://www.joinpay.com/trade/uniPayApi.action';
+    public const ENDPOINT = 'https://www.joinpay.com/trade/uniPayApi.action';
 
-    const FRP_CODE_WEIXIN = 'WEIXIN_NATIVE';
+    public const FRP_CODE_WEIXIN = 'WEIXIN_NATIVE';
 
     public static function params($amount, $userId)
     {
