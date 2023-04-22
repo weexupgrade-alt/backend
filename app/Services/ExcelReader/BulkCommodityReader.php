@@ -64,7 +64,7 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
         }
         // 找到 categoryName 对应的 category_id
         $system_category = array_column(config('commodity_categories'), 'id', 'chinese_name');
-        if (!isset($system_category[$row['categoryName']])){
+        if (!isset($system_category[$row['categoryName']])) {
             throw new LogicException("Line: $rowIndex 分类错误，请不要改动模板，并从下拉列表中选择分类");
         }
         $row['category_id'] = $system_category[$row['categoryName']];

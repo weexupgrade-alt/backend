@@ -35,7 +35,7 @@ class AdminMiddleware
         // }}}
 
         $perpage = $request->input("perPage");
-        if ($perpage>=500) {
+        if ($perpage >= 500) {
             return $this->response(['redirect' => 'admin.dashboard', 'err' => 'max-perpage'], 'perpage超过限制，操作被拒绝，请联系管理员。', 400);
         }
 

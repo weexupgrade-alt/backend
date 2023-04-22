@@ -30,7 +30,7 @@ class TruckQueryOrderController extends ApiController
             $queryOrders = $this->buildQuery($query, $request)->paginate(request('limit'));
             return response()->json($queryOrders);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
 
@@ -63,7 +63,7 @@ class TruckQueryOrderController extends ApiController
             $order->fillDefault()->checkDate()->save();
             return response()->json($order);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
     public function submit(Request $request)
@@ -94,7 +94,7 @@ class TruckQueryOrderController extends ApiController
             $order->runEvent('query');
             return response()->json($order);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
     protected function matchPiers($piers)
@@ -104,7 +104,7 @@ class TruckQueryOrderController extends ApiController
             $sublist = explode('/', $item);
             foreach ($sublist as $subitem) {
                 $subitem_match = strtolower(str_replace(" ", "", $subitem));
-                $pier_match =strtolower(str_replace(" ", "", $piers));
+                $pier_match = strtolower(str_replace(" ", "", $piers));
                 if ($subitem_match === $pier_match) {
                     return $item;
                 }

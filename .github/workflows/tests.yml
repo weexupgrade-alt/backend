@@ -156,6 +156,19 @@ jobs:
           yarn global add junit-merge
           $(yarn global bin)/junit-merge --recursive --dir results/junit --out results/results.xml
 
+      - name: Get sonar projectKey
+        id: get_sonar_project_key
+        uses: notiz-dev/github-action-json-property@release
+        with:
+          path: './.github/config/sonar.json'
+          prop_path: '${{ github.repository}}.project_key'
+
+      - name: Set sonar projectKey
+        id: set_sonar_project_key
+        run: |
+          sed -i "s/sonar\.projectKey=\(.*\)/sonar\.projectKey=${{ steps.get_sonar_project_key.outputs.prop }}/" sonar-project.properties
+          cat sonar-project.properties
+
       - name: Set version parameter
         id: version
         run: |
@@ -169,12 +182,19 @@ jobs:
           SONAR_COVERAGE=$(ls -m --format=comma results/coverage/coverage*.xml | sed -e ':a;N;$!ba;s/\n//g; s/ //g;')
           echo "list=$SONAR_COVERAGE" >> $GITHUB_OUTPUT
 
+      - name: Get sonar token
+        id: get_sonar_token
+        uses: notiz-dev/github-action-json-property@release
+        with:
+          path: './.github/config/sonar.json'
+          prop_path: '${{ github.repository}}.sonar_token'
+
       - name: SonarCloud Scan
         uses: SonarSource/sonarqube-scan-action@master
         env:
           SONAR_HOST_URL: http://sonar.iannil.net/
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: sqp_efc78996c59c9d007a62582d2e7304defc3a26da
+          SONAR_TOKEN: ${{ steps.get_sonar_token.outputs.prop }}
         with:
           args: |
             -Dsonar.projectVersion=${{ steps.version.outputs.value }}

@@ -13,7 +13,7 @@ use Cache;
 
 class Osm extends LogisticsService
 {
-    const CHANNEL_NAME = 'osm';
+    public const CHANNEL_NAME = 'osm';
 
     public function getMeta()
     {

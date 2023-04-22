@@ -22,7 +22,9 @@ class ScheduleBulkPutCommodityBatch extends ScheduleServer
      */
     protected function init($chargeable, $scheduleSymbol)
     {
-        if(!$chargeable->id) throw new \Exception('chargeable no id');
+        if (!$chargeable->id) {
+            throw new \Exception('chargeable no id');
+        }
         $this->chargeable = $chargeable;
         $this->typeId = $this->chargeable->id;
         $this->warehouseId = $this->chargeable->parentBatch->warehouse_id;

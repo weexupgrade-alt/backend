@@ -55,8 +55,8 @@ class BTaskAdminBatchOutboundOrderPrintLabelsTest extends TestCase
     }
 }
 
-class FakeClass extends BTaskAdminBatchOutboundOrderPrintLabels{
-
+class FakeClass extends BTaskAdminBatchOutboundOrderPrintLabels
+{
     public function __construct()
     {
         parent::__construct([]);

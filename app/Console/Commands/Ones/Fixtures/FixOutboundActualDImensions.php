@@ -8,7 +8,6 @@ use Carbon\Carbon;
 
 class FixOutboundActualDImensions extends Command
 {
-    
     private $states = ['draft','accounting_inventory','waiting_for_sort','sorting','sorted'];
     /**
      * The name and signature of the console command.
@@ -42,7 +41,6 @@ class FixOutboundActualDImensions extends Command
     public function handle()
     {
         switch ($this->argument('action')) {
-
             case 'update':
                 $this->actionUpdate();
                 break;
@@ -50,7 +48,7 @@ class FixOutboundActualDImensions extends Command
             case 'restore':
                 $this->actionRestore();
                 break;
-                
+
             case 'check':
             default:
                 $this->actionCheck();
@@ -59,32 +57,30 @@ class FixOutboundActualDImensions extends Command
 
         return 0;
     }
-    
+
 
     private function actionCheck()
     {
-        $this->recordsCount=0;
+        $this->recordsCount = 0;
         $this->info("开始检查需要校正实际长宽高的记录");
         $this->checkRecords();
-        
     }
 
     private function actionUpdate()
     {
-        $this->recordsCount=0;
+        $this->recordsCount = 0;
         $this->info("开始进行尺寸校正");
         $this->updateRecords();
     }
 
     private function actionRestore()
     {
-        $this->recordsCount=0;
+        $this->recordsCount = 0;
         $this->info("开始恢复尺寸校正数据");
         $this->restoreRecords();
-        
     }
 
-    // 获取当前时间 格式 Y-m-d G:i:s 
+    // 获取当前时间 格式 Y-m-d G:i:s
     private function now()
     {
         return Carbon::now()->toDateTimeString();
@@ -94,16 +90,15 @@ class FixOutboundActualDImensions extends Command
     private function checkRecords()
     {
         $query = OutboundOrder::query();
-        $query->whereIn('state',$this->states);
-        $query->where(function ($_query)  {
-            $_query->orWhere('actual_length', '>',0); 
-            $_query->orWhere('actual_width', '>',0); 
-            $_query->orWhere('actual_height', '>',0); 
+        $query->whereIn('state', $this->states);
+        $query->where(function ($_query) {
+            $_query->orWhere('actual_length', '>', 0);
+            $_query->orWhere('actual_width', '>', 0);
+            $_query->orWhere('actual_height', '>', 0);
         });
         dump($query->toSql());
         $count = $query->count();
         dd($count);
-        
     }
 
     //获取文件路径
@@ -119,15 +114,15 @@ class FixOutboundActualDImensions extends Command
         $count = 0;
 
         $query = OutboundOrder::query();
-        $query->whereIn('state',$this->states);
-        $query->where(function ($_query)  {
-            $_query->orWhere('actual_length', '>',0); 
-            $_query->orWhere('actual_width', '>',0); 
-            $_query->orWhere('actual_height', '>',0); 
+        $query->whereIn('state', $this->states);
+        $query->where(function ($_query) {
+            $_query->orWhere('actual_length', '>', 0);
+            $_query->orWhere('actual_width', '>', 0);
+            $_query->orWhere('actual_height', '>', 0);
         });
 
         $orders = $query->get();
-        
+
         foreach ($orders as $order) {
             $log = [];
             $log['id'] = $order->id;
@@ -144,7 +139,7 @@ class FixOutboundActualDImensions extends Command
             \File::append($this->getFilePath("fix_outbound_orders_actual_dimensions"), json_encode($log) . "\n", true);
             $count++;
         }
-        $this->info("共存在记录数".count($orders));
+        $this->info("共存在记录数" . count($orders));
         $this->info("已修复记录数{$count}");
     }
 
@@ -158,8 +153,6 @@ class FixOutboundActualDImensions extends Command
         if (!\File::exists($file)) {
             $this->warn($file . " 文件不存在，无需恢复");
         } else {
-
-            
             $count = 0;
             $fileData = \File::get($file);
             $lines = explode("\n", $fileData);
@@ -179,14 +172,9 @@ class FixOutboundActualDImensions extends Command
             //将文件移动保存，防止重复恢复
             \File::move($file, $file . "." . str_replace(" ", "_", $this->now()) . ".restored");
 
-            $able = $total-1; //按行分割的时候会多出一条
+            $able = $total - 1; //按行分割的时候会多出一条
             $this->info("可恢复的记录数{$able}");
             $this->info("已恢复的记录数{$count}");
-            
         }
-
-        
     }
-
-    
 }

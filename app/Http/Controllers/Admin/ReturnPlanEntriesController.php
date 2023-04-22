@@ -185,8 +185,12 @@ class ReturnPlanEntriesController extends BaseController
                     ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                     ->where('barCode', $_barcode['barcode'])
                     ->first();
-                if (!$_barcode['commodity']) throw new LogicException('找不到该商品：条码 '.$_barcode['barcode']);
-                if ($_barcode['commodity']->user_id !== $entryBox->entry->user_id) throw new LogicException('该商品不属于该用户：条码 '.$_barcode['barcode']);
+                if (!$_barcode['commodity']) {
+                    throw new LogicException('找不到该商品：条码 ' . $_barcode['barcode']);
+                }
+                if ($_barcode['commodity']->user_id !== $entryBox->entry->user_id) {
+                    throw new LogicException('该商品不属于该用户：条码 ' . $_barcode['barcode']);
+                }
             }
 
             DB::transaction(function () use (&$container, $entryBox, $warehouseBox) {
@@ -233,7 +237,7 @@ class ReturnPlanEntriesController extends BaseController
             });
         }
 
-        ReturnPlanEntryError::build($unExistBarcodes, $warehouseBox->userId(), $tracking,$warehouseId);
+        ReturnPlanEntryError::build($unExistBarcodes, $warehouseBox->userId(), $tracking, $warehouseId);
 
         $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
         $newContainer = Redis::get('new_container_' . $box->entry->user_id);

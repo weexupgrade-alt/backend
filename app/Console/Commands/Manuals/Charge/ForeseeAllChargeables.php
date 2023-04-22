@@ -41,14 +41,14 @@ class ForeseeAllChargeables extends Command
     public function handle()
     {
         $type = $this->option('type');
-        $this->comment('------- ' . $type.' -------');
+        $this->comment('------- ' . $type . ' -------');
         $managerClass = ScheduleServer::getChargeManagerClass($type);
         $records = $managerClass::getAllChargeables();
         $count = 0;
-        foreach($records as $record) {
+        foreach ($records as $record) {
             $count++;
             print_r($record->toArray());
         }
-        $this->comment('------- ' . $type.' -------'.'TOTAL COUNT:'.$count);
+        $this->comment('------- ' . $type . ' -------' . 'TOTAL COUNT:' . $count);
     }
- }
+}

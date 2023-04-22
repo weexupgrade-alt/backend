@@ -19,12 +19,12 @@ class BulkStorageHistory extends Model implements Auditable
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
+    use \OwenIt\Auditing\Auditable;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
-    use \OwenIt\Auditing\Auditable;
-
-    const FREE_DAYS = 31;
+    public const FREE_DAYS = 31;
 
     private $chargeManager = null;
 
@@ -91,7 +91,7 @@ class BulkStorageHistory extends Model implements Auditable
 
         if ($this->isFromReturn()) {
             $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
-        } else if ($this->isTransport()) {
+        } elseif ($this->isTransport()) {
             $this->chargeManager = new BulkTransportStorageHistoryManager($this);
         }
 

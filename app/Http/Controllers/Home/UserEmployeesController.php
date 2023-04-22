@@ -9,7 +9,6 @@ use Illuminate\Validation\Rule;
 
 class UserEmployeesController extends BaseController
 {
-
     protected $baseQuery;
 
     public function __construct()
@@ -65,7 +64,7 @@ class UserEmployeesController extends BaseController
     {
         $data = $this->handleRequestData($request->all());
 
-        $model = new UserEmployee;
+        $model = new UserEmployee();
         $rules = $this->getValidateRulesOnStore($model->getValidateRules());
         $model->validate($data, $rules);
         $model->create($data);
@@ -84,7 +83,7 @@ class UserEmployeesController extends BaseController
         $data = $this->handleRequestData($request->all());
 
         // validation
-        $model = new UserEmployee;
+        $model = new UserEmployee();
         $rules = $this->getValidateRulesOnUpdate([], $id);
         $model->validate($data, $rules);
 

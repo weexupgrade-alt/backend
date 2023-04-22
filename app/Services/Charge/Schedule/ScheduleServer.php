@@ -13,11 +13,11 @@ use Carbon\Carbon;
 
 abstract class ScheduleServer
 {
-    CONST TYPE_COMMODITY_STORAGE = 'commodity_storage';
-    CONST TYPE_RETURN_BULK_STORAGE_HISTORY = 'return_bulk_storage_history';
-    CONST TYPE_BULK_TRANSPORT_STORAGE_HISTORY = 'bulk_transport_storage_history';
+    public const TYPE_COMMODITY_STORAGE = 'commodity_storage';
+    public const TYPE_RETURN_BULK_STORAGE_HISTORY = 'return_bulk_storage_history';
+    public const TYPE_BULK_TRANSPORT_STORAGE_HISTORY = 'bulk_transport_storage_history';
     //CONST TYPE_BULK_STORAGE_BOX_ITEM = 'bulk_storage_box_item';
-    CONST TYPE_BULK_PUT_COMMODITY_BATCH = 'bulk_put_commodity_batch';
+    public const TYPE_BULK_PUT_COMMODITY_BATCH = 'bulk_put_commodity_batch';
 
     //CONST SCHEDULE_TYPE_DAILY = 'daily';
 
@@ -31,7 +31,7 @@ abstract class ScheduleServer
 
     public static $type = null;
 
-    CONST PAID_AT_STATIC_TIME = '17:00:00';  //写死给paid at的时间，写死是因为会影响到下一个扣费日的时间点。
+    public const PAID_AT_STATIC_TIME = '17:00:00';  //写死给paid at的时间，写死是因为会影响到下一个扣费日的时间点。
 
     public static $separateTimePoint = '17:00';  //控制计划当日实际开始运行的时间点。注意时区，现在项目DB里都是北京时间，那这里只能先按北京时区配置
 
@@ -70,7 +70,9 @@ abstract class ScheduleServer
         if (array_key_exists($type, self::$typesMap)) {
             $chargeableClass = self::$typesMap[$type]::$chargeableClass;
         }
-        if (!$chargeableClass) throw new \Exception('no such chargeable class defined.');
+        if (!$chargeableClass) {
+            throw new \Exception('no such chargeable class defined.');
+        }
         return $chargeableClass;
     }
 
@@ -116,7 +118,7 @@ abstract class ScheduleServer
         $server = new $typeClass($chargeable, $scheduleSymbol);
         $existedOne = $server->findExistedSchedule();
         if (!$existedOne) {
-            throw new ScheduleNotExistsException('makeFromExistedSchedule : schedule not exists.'.$server->msgTail());
+            throw new ScheduleNotExistsException('makeFromExistedSchedule : schedule not exists.' . $server->msgTail());
         }
         $server->schedule = $existedOne;
         return $server;
@@ -128,7 +130,7 @@ abstract class ScheduleServer
      */
     final public static function makeNewSchedule(string $type, $chargeable, string $scheduleSymbol)
     {
-        Helper::WriteLog('charge_schedule', 'makeNewSchedule START.|'.$type.'|'.$chargeable->id.'|'.$scheduleSymbol);
+        Helper::WriteLog('charge_schedule', 'makeNewSchedule START.|' . $type . '|' . $chargeable->id . '|' . $scheduleSymbol);
         try {
             $typeClass = self::getTypeClass($type);
             /**
@@ -137,9 +139,9 @@ abstract class ScheduleServer
             $server = new $typeClass($chargeable, $scheduleSymbol);
             $server->createSchedule();
             return $server;
-        }catch (\Exception $e) {
+        } catch (\Exception $e) {
             //注意：这里只是记录了简单的$e->getMessage()。外部调用方才是负责记录详细的错误信息、发送通知等行为。
-            Helper::WriteLog('charge_schedule', 'makeNewSchedule ERROR.|'.$type.'|'.$chargeable->id.'|'.$scheduleSymbol.'|'.$e->getMessage());
+            Helper::WriteLog('charge_schedule', 'makeNewSchedule ERROR.|' . $type . '|' . $chargeable->id . '|' . $scheduleSymbol . '|' . $e->getMessage());
             throw $e;
         }
     }
@@ -194,7 +196,7 @@ abstract class ScheduleServer
             if (isset($chargeManager->newMessage) && !empty($chargeManager->newMessage)) {
                 if (is_array($chargeManager->newMessage)) {
                     $supplement['newMessages'] = $chargeManager->newMessage;
-                }else {
+                } else {
                     $supplement['newMessages'] = [$chargeManager->newMessage];
                 }
             }
@@ -217,7 +219,7 @@ abstract class ScheduleServer
     {
         $existedOne = $this->findExistedSchedule();
         if ($existedOne) {
-            throw new ScheduleExistsException('makeSchedule : schedule exists.'.$this->msgTail());
+            throw new ScheduleExistsException('makeSchedule : schedule exists.' . $this->msgTail());
         }
         //$this->scheduleSymbol 和当前的时间范围  是否匹配 等验证。
         static::validSymbol($this->scheduleSymbol);
@@ -234,7 +236,7 @@ abstract class ScheduleServer
             ->where('type', static::$type)
             ->where('type_id', $this->typeId)
             ->first();
-        if($schedule) {
+        if ($schedule) {
             return $schedule;
         }
         return null;
@@ -263,8 +265,12 @@ abstract class ScheduleServer
     protected function checkInit()
     {
         //if (empty($this->chargeable->user_id)) throw new \Exception('user id can not empty.');
-        if (empty($this->typeId)) throw new \Exception('type id can not empty.');
-        if (empty($this->warehouseId)) throw new \Exception('warehouse id can not empty.');
+        if (empty($this->typeId)) {
+            throw new \Exception('type id can not empty.');
+        }
+        if (empty($this->warehouseId)) {
+            throw new \Exception('warehouse id can not empty.');
+        }
     }
 
     /** protected to prevent cloning */
@@ -274,7 +280,7 @@ abstract class ScheduleServer
 
     protected function msgTail()
     {
-        return ' | '.$this->scheduleSymbol.' | '.static::$type.' | '.$this->typeId;
+        return ' | ' . $this->scheduleSymbol . ' | ' . static::$type . ' | ' . $this->typeId;
     }
 
     /**
@@ -283,13 +289,17 @@ abstract class ScheduleServer
      */
     public function getSchedule()
     {
-        if (!$this->schedule) throw new \Exception('schedule not exists.');
+        if (!$this->schedule) {
+            throw new \Exception('schedule not exists.');
+        }
         return $this->schedule;
     }
 
     public function getScheduleDate()
     {
-        if (!$this->scheduleSymbol) throw new \Exception('schedule symbol not set.');
+        if (!$this->scheduleSymbol) {
+            throw new \Exception('schedule symbol not set.');
+        }
         return Carbon::parse($this->scheduleSymbol)->format('Y-m-d');
     }
 
@@ -325,7 +335,7 @@ abstract class ScheduleServer
             ChargeSchedules::STATUS_PLANNED,
         ];
         if (!in_array($this->schedule->status, $provedStatus)) {
-            throw new \Exception('schedule status failed while doCharge.'.$this->msgTail());
+            throw new \Exception('schedule status failed while doCharge.' . $this->msgTail());
         }
     }
 
@@ -334,20 +344,21 @@ abstract class ScheduleServer
      */
     public function doCharge()
     {
-        Helper::WriteLog('charge_schedule', 'doCharge START.'.$this->msgTail());
+        Helper::WriteLog('charge_schedule', 'doCharge START.' . $this->msgTail());
         try {
             $this->getChargeManager()->bindSchedule()->doCharge(static::$chargeMangerTerm);
 
-            Helper::WriteLog('charge_schedule', 'doCharge END.'.$this->msgTail());
-        }catch (\Exception $e) {
+            Helper::WriteLog('charge_schedule', 'doCharge END.' . $this->msgTail());
+        } catch (\Exception $e) {
             //注意：这里只是记录了简单的$e->getMessage()。外部调用方才是负责记录详细的错误信息、发送通知等行为。
-            Helper::WriteLog('charge_schedule', 'doCharge ERROR.'.$this->msgTail().'|'.$e->getMessage());
+            Helper::WriteLog('charge_schedule', 'doCharge ERROR.' . $this->msgTail() . '|' . $e->getMessage());
             try {
                 if ($this->getSchedule()) {
                     $this->schedule->errors[] = $e->getMessage();
                     $this->schedule->save();
                 }
-            } catch (\Exception $scheEx) {}
+            } catch (\Exception $scheEx) {
+            }
             throw $e;
         }
     }
@@ -376,13 +387,13 @@ abstract class ScheduleServer
         static::validSymbolFormat($scheduleSymbol);
 
         $now = Carbon::now();
-        $symbolRunTime = Carbon::parse($scheduleSymbol . ' '.static::$separateTimePoint);
+        $symbolRunTime = Carbon::parse($scheduleSymbol . ' ' . static::$separateTimePoint);
         $symbolValidRunTimeStart = Carbon::make($symbolRunTime)->subSeconds(5);
-        $symbolValidRunTimeEnd = Carbon::make($symbolRunTime)->addSeconds(3600*3);
-        Helper::WriteLog('charge_schedule', 'validSymbol |'.$symbolRunTime.'|'.$symbolValidRunTimeStart.'|'.$symbolValidRunTimeEnd.'|'.$now);
+        $symbolValidRunTimeEnd = Carbon::make($symbolRunTime)->addSeconds(3600 * 3);
+        Helper::WriteLog('charge_schedule', 'validSymbol |' . $symbolRunTime . '|' . $symbolValidRunTimeStart . '|' . $symbolValidRunTimeEnd . '|' . $now);
 
         if (!$now->between($symbolValidRunTimeStart, $symbolValidRunTimeEnd)) {
-            throw new \Exception('This Schedule Symbol can not be run right now. |'.$scheduleSymbol);
+            throw new \Exception('This Schedule Symbol can not be run right now. |' . $scheduleSymbol);
         }
     }
 
@@ -393,7 +404,7 @@ abstract class ScheduleServer
     public static function validSymbolFormat(string $scheduleSymbol)
     {
         if (\Illuminate\Support\Carbon::parse($scheduleSymbol)->format('Y-m-d') !== $scheduleSymbol) {
-            throw new \Exception('scheduleSymbol format failed.'.$scheduleSymbol);
+            throw new \Exception('scheduleSymbol format failed.' . $scheduleSymbol);
         }
     }
 

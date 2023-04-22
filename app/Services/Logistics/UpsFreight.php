@@ -13,11 +13,11 @@ class UpsFreight extends Ups
 {
     // order is typeof BulkOutboundOrderDeliveryBoxShippingAdapter
     // const API_FREIGHT_RATE_ENDPOINT = 'https://onlinetools.ups.com/rest/FreightRate';
-    const API_FREIGHT_RATE_ENDPOINT = 'https://wwwcie.ups.com/rest/FreightRate';
-    const API_FREIGHT_SHIP_ENDPOINT = 'https://onlinetools.ups.com/rest/FreightShip';
-    const ACCOUNT_ID = '21223829';
+    public const API_FREIGHT_RATE_ENDPOINT = 'https://wwwcie.ups.com/rest/FreightRate';
+    public const API_FREIGHT_SHIP_ENDPOINT = 'https://onlinetools.ups.com/rest/FreightShip';
+    public const ACCOUNT_ID = '21223829';
 
-    const FREIGHT_CLASSES = [
+    public const FREIGHT_CLASSES = [
         50, 55, 60, 65, 70, 77.5, 85, 92.5, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500
     ];
 

@@ -22,7 +22,8 @@ use Illuminate\Support\Facades\Validator;
 
 trait ReturnPlanEntriesController
 {
-    use ControllerHelpers, ResponseJSON;
+    use ControllerHelpers;
+    use ResponseJSON;
 
     public function __construct()
     {
@@ -94,12 +95,12 @@ trait ReturnPlanEntriesController
                 if (isset($value['trackingNumber'])) {
                     $boxData['trackingNumber'] = $value['trackingNumber'];
                     $boxData['trackingNumber'] = Helper::removeBlank($boxData['trackingNumber']);
-                }else{
+                } else {
                     throw new LogicException("运单号不能为空");
                 }
 
                 $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
-                if ($validate->fails()){
+                if ($validate->fails()) {
                     throw new LogicException("运单号:{$boxData['trackingNumber']}重复，请检查");
                 }
 

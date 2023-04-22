@@ -59,7 +59,7 @@ class ProcessImageUrl extends Command
 
 
         $bulkDevliveries =  BulkOutboundOrderDelivery::whereNotNull('packing_slip_url')->orWhereNotNull('bill_of_landing')->orderBy('id', 'desc')->get();
-        foreach($bulkDevliveries AS $val) {
+        foreach ($bulkDevliveries as $val) {
             if ($val->packing_slip_url) {
                 $val->packing_slip_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $val->getRawOriginal('packing_slip_url'));
             }
@@ -71,8 +71,8 @@ class ProcessImageUrl extends Command
         }
 
         $bulkDevliveriyBoxes = BulkOutboundOrderDeliveryBox::whereNotNull('label_image_url')->orderBy('id', 'desc')->get();
-        foreach($bulkDevliveriyBoxes AS $box) {
-            if($box->delivery->order) {
+        foreach ($bulkDevliveriyBoxes as $box) {
+            if ($box->delivery->order) {
                 $box->label_image_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $box->getRawOriginal('label_image_url'));
                 $box->save();
             }
@@ -80,14 +80,14 @@ class ProcessImageUrl extends Command
 
 
         $outBoundOrders  =  OutboundOrder::whereNotNull('label_image_url')->orderBy('id', 'desc')->get();
-        foreach ($outBoundOrders AS $order) {
+        foreach ($outBoundOrders as $order) {
             $order->label_image_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $order->getRawOriginal('label_image_url'));
             $order->save();
         }
 
 
         $manifest  = Manifest::whereNotNull('domestic_url')->orWhereNotNull('international_url')->orderBy('id', 'desc')->get();
-        foreach($manifest AS $val) {
+        foreach ($manifest as $val) {
             if ($val->domestic_url) {
                 $val->domestic_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $val->getRawOriginal('domestic_url'));
             }
@@ -99,7 +99,7 @@ class ProcessImageUrl extends Command
         }
 
         $returnOrders  =  ReturnOrder::whereNotNull('label_image_url')->orderBy('id', 'desc')->get();
-        foreach ($returnOrders AS $order) {
+        foreach ($returnOrders as $order) {
             $order->label_image_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $order->getRawOriginal('label_image_url'));
             $order->save();
         }

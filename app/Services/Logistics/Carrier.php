@@ -57,7 +57,8 @@ abstract class Carrier
         return null;
     }
 
-    public static function getDefaultExtraPrice(){
+    public static function getDefaultExtraPrice()
+    {
         return [
             "extra_price" => 0,
             "over_long_price" => 0,

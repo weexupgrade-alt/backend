@@ -17,15 +17,16 @@ class BulkOutboundOrderTest extends TestCase
 {
     use DatabaseTransactions;
 
-    /** 
+    /**
      * 渠道不需要打水印
      */
-    public function testmarkBarcodesToPDFByKafkaCanNotMarkBarcodes(){
+    public function testmarkBarcodesToPDFByKafkaCanNotMarkBarcodes()
+    {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
         ]);
-        
+
         // 不需要打水印
         $canMarkBarcodes = $bulkOutboundOrder->canMarkBarcodes();
 
@@ -33,8 +34,8 @@ class BulkOutboundOrderTest extends TestCase
 
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
 
-        $this->assertEquals(0,$result);
-        
+        $this->assertEquals(0, $result);
+
         $bulkOutboundOrder->type = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
 
         //需要打水印，但没有箱子
@@ -43,15 +44,14 @@ class BulkOutboundOrderTest extends TestCase
         $this->assertTrue($canMarkBarcodes);
 
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(1,$result);
-       
-
+        $this->assertEquals(1, $result);
     }
 
-    public function testmarkBarcodesToPDFByKafkaWithBox(){
+    public function testmarkBarcodesToPDFByKafkaWithBox()
+    {
 
         Queue::fake();
-        
+
         $userInfo = [];
 
         $this->mock('user_panel', function (MockInterface $mock) use ($userInfo) {
@@ -64,7 +64,7 @@ class BulkOutboundOrderTest extends TestCase
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => $user->id,
         ]);
-        
+
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
@@ -78,30 +78,28 @@ class BulkOutboundOrderTest extends TestCase
 
 
         $boxes = $bulkOutboundOrder->deliveryBoxes();
-        
-        $this->assertEquals(1,count($boxes));
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(2,$result);
-       
-        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
 
+        $this->assertEquals(1, count($boxes));
+        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
+        $this->assertEquals(2, $result);
+
+        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
     }
 
     /**
      * 没有箱子的情况
      */
-    public function testmarkBarcodesToPDFByKafkaWithoutBox(){
+    public function testmarkBarcodesToPDFByKafkaWithoutBox()
+    {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => 80000,
         ]);
-        
-        $boxes = $bulkOutboundOrder->deliveryBoxes();
-        
-        $this->assertEquals(0,count($boxes));
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(1,$result);
-       
 
+        $boxes = $bulkOutboundOrder->deliveryBoxes();
+
+        $this->assertEquals(0, count($boxes));
+        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
+        $this->assertEquals(1, $result);
     }
 }

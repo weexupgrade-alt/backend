@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Mail;
 class EmailCode extends Model
 {
     use HasSnowflakePrimary;
+
     protected $fillable = [
         'email',
         'code',
@@ -33,7 +34,9 @@ class EmailCode extends Model
             'status' => 0,
             'expire_time' => $now->addSeconds(1200),
         ];
-        if ($user) $data['user_id'] = $user->id;
+        if ($user) {
+            $data['user_id'] = $user->id;
+        }
         $model = EmailCode::create($data);
 
         $userName = $user ? $user->username : '亲爱的用户';
@@ -44,16 +47,18 @@ class EmailCode extends Model
     {
         //验证码短信验证码
         $query = EmailCode::where(['email' => $email, 'code' => $code]);
-        if ($user) $query->where('user_id', $user->id);
+        if ($user) {
+            $query->where('user_id', $user->id);
+        }
         $res = $query->first();
         $error = null;
         $now = Carbon::now();
 
         if (!$res) {
             $error = '邮箱验证码错误';
-        }else if ($res->status == 1) {
+        } elseif ($res->status == 1) {
             $error = '邮箱验证码已使用，请获取新验证码';
-        }else if ($now->gt(Carbon::parse($res->expire_time))) {
+        } elseif ($now->gt(Carbon::parse($res->expire_time))) {
             $error = '邮箱验证码已过期，请获取新验证码';
         }
 

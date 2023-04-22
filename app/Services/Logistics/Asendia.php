@@ -7,7 +7,7 @@ use Carbon\Carbon;
 
 class Asendia extends LogisticsService
 {
-    const CHANNEL_NAME = 'asendia';
+    public const CHANNEL_NAME = 'asendia';
 
     public function getMeta()
     {

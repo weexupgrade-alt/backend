@@ -64,9 +64,8 @@ trait MessagesController
         }
 
         foreach ($messages['data'] as $key => $message) {
-
             $content = json_decode($message['content']);
-            if ($content->template == 'bulk_to_common'){
+            if ($content->template == 'bulk_to_common') {
                 $bulkCommodity = BulkCommodity::withTrashed()->where('barCode', $content->params->origin_barcode)->first();
                 if ($bulkCommodity) {
                     if (!empty($content->params->source_position) && is_array($content->params->source_position)) {
@@ -90,7 +89,7 @@ trait MessagesController
                     }
                 }
                 $messages['data'][$key]['content'] = Helper::showMessage($content);
-            }else{
+            } else {
                 $messages['data'][$key]['content'] = Helper::showMessage($message['content']);
             }
         }

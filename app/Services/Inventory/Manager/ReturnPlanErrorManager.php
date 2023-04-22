@@ -44,7 +44,7 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
                 'meta' => $meta,
                 'warehouse_id' => $this->externalData['warehouse_id'],
                 'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR,
-                'add_quantity'  =>$this->inventoryChangeCount,
+                'add_quantity'  => $this->inventoryChangeCount,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $this->inventoryable->id,
@@ -79,7 +79,7 @@ class ReturnPlanErrorManager extends ReturnPlanEntryManager
         $storageBatch->user_id = $box->userId();
         $storageBatch->warehouse_id = $box->warehouseId();
         $storageBatch->source = $box->sourceFrom();
-        $storageBatch->source_id = $entryBox ? $entryBox->entry_id : null;;
+        $storageBatch->source_id = $entryBox ? $entryBox->entry_id : null;
         $storageBatch->put_at = Carbon::now();
 
         $box->setMeta('storageBatch', $storageBatch);

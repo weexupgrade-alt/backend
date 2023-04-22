@@ -29,7 +29,9 @@ class BulkWarehousesPutStorageBatch extends Model implements Auditable
             ->where('parent_batch_id', $this->id)
             ->where('commodity_id', $commodityId)
             ->first();
-        if (!$result) $result = null;
+        if (!$result) {
+            $result = null;
+        }
         return $result;
     }
 

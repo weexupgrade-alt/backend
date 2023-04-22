@@ -2,14 +2,12 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
 use App\Services\SnowflakeService;
 
 class BulkWarehouseInventoryLogger
 {
-
     protected string $requestId;
 
     public function __construct()
@@ -28,8 +26,8 @@ class BulkWarehouseInventoryLogger
     protected int $warehouseId;
     protected string $containerId;
     protected string $containers;
-    protected ?string $entryId=null;
-    protected ?string $entryNo=null;
+    protected ?string $entryId = null;
+    protected ?string $entryNo = null;
 
     protected ?string $remark;
 
@@ -278,5 +276,4 @@ class BulkWarehouseInventoryLogger
             'request_id' => $this->requestId,
         ];
     }
-
 }

@@ -86,9 +86,11 @@ class QueryOrdersAdminController extends Controller
     public function update($id, Request $request)
     {
         $order = $this->getOrder($id);
-        if ($order->currentState() != TruckQueryOrder::STATE_QUERING &&
-         $order->currentState() != TruckQueryOrder::STATE_AUTO_RESPONSED) {
-            throw new LogicException("Can't update order in state ".$order->currentState());
+        if (
+            $order->currentState() != TruckQueryOrder::STATE_QUERING &&
+            $order->currentState() != TruckQueryOrder::STATE_AUTO_RESPONSED
+        ) {
+            throw new LogicException("Can't update order in state " . $order->currentState());
         }
 
         $order->adminId = $this->adminId;

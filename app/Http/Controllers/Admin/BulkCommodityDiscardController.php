@@ -67,7 +67,7 @@ class BulkCommodityDiscardController extends BaseController
 
         $commodity = BulkCommodity::find($commodityDiscard->commodity_id);
         $warehouseMountedCount = $commodity->warehouseNotTransportMountedCountRealTime($warehouseId);
-        Helper::writeLog('debug', 'DISCARD start: comId='.$commodity->id.'| count='.$count.'| wId='.$warehouseId.'| warehouseMountedCount='.$warehouseMountedCount);
+        Helper::writeLog('debug', 'DISCARD start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
             return $this->response([], '商品库存不足', 400);
         }
@@ -118,7 +118,5 @@ class BulkCommodityDiscardController extends BaseController
         MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count, $warehouseId);
 
         return $this->response();
-
     }
-
 }

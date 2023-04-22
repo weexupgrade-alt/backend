@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class WarehouseInventoryLogger extends Logger
 {
-
     protected Model $logModel;
 
     protected string $table = WarehouseInventoryLog::class;
@@ -134,5 +133,4 @@ class WarehouseInventoryLogger extends Logger
             'total_quantity' => $this->getAfterQuantity()
         ];
     }
-
 }

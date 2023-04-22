@@ -54,34 +54,36 @@ class PollAndUpdateTasks extends Command
             ->limit(50)
             ->pluck('id');
 
-        Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout query:'.json_encode($shouldEndTasks->toArray()));
+        Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout query:' . json_encode($shouldEndTasks->toArray()));
         foreach ($shouldEndTasks as $_taskId) {
             $lockKey = LockDefine::backendTaskEnded($_taskId);
             try {
                 Cache::put($lockKey, 1, 240); //自己用cache来上锁
                 // 从配置获取后台任务服务
                 $service = BackendTaskService::makeFromExisted($_taskId);
-                if (!$service->canEndByTimeout()) continue; // 增加子类控制可能性
+                if (!$service->canEndByTimeout()) {
+                    continue;
+                } // 增加子类控制可能性
 
-                \DB::transaction(function() use ($service) {
+                \DB::transaction(function () use ($service) {
                     $service->endAllByTimeout();
                 });
-                Cache::put($lockKey, 1, 3600*3); // 锁n个小时不释放。
-            }catch (\Exception $e) {
+                Cache::put($lockKey, 1, 3600 * 3); // 锁n个小时不释放。
+            } catch (\Exception $e) {
                 Cache::forget($lockKey);
-                Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout error:'.Helper::exceptionSimpleMsg($e));
+                Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout error:' . Helper::exceptionSimpleMsg($e));
             }
         }
 
         // 对很久以前的任务物理删除
-        $deleteTimePoint = Carbon::parse($now)->subSeconds(3600*24*90);
+        $deleteTimePoint = Carbon::parse($now)->subSeconds(3600 * 24 * 90);
         $forceDeleteTasks = BackendTask::query()
             ->where('status', '=', BackendTask::STATUS_ENDED)
             ->where('created_at', '<', $deleteTimePoint)
             ->get();
         foreach ($forceDeleteTasks as $_dTask) {
-            Helper::writeLog(BackendTaskService::$logFile, 'force delete |'.json_encode($_dTask->toArray()));
+            Helper::writeLog(BackendTaskService::$logFile, 'force delete |' . json_encode($_dTask->toArray()));
             $_dTask->forceDelete();
         }
     }
- }
+}

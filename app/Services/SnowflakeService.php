@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Cache;
 
 class SnowflakeService
 {
-
     public Snowflake $snowflake;
 
     private static string $requestId;
@@ -21,17 +20,16 @@ class SnowflakeService
         $this->snowflake = $snowflake;
     }
 
-    public static function getInstance():self
+    public static function getInstance(): self
     {
         return resolve(self::class);
     }
 
-    public  function getRequestId()
+    public function getRequestId()
     {
         if (empty(self::$requestId)) {
             self::$requestId = uniqid(date('YmdHis'));
         }
         return self::$requestId;
     }
-
 }

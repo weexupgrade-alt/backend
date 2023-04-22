@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Redis;
 
 class EmailForStrongPw extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -45,22 +44,22 @@ class EmailForStrongPw extends Command
     {
         set_time_limit(0);
         $ids = Redis::smembers(ScanStrongPw::KEY_SCAN_STRONG_CLIENTS);
-        $this->comment('>>> IDS:'.json_encode($ids));
+        $this->comment('>>> IDS:' . json_encode($ids));
         foreach ($ids as $_id) {
             try {
                 $user = User::findOrFail($_id);
                 if ($user->id === 80000) { //测试一个成功后，再放开群发。
-                    Helper::writeLog('scan_strong_pw', 'SEND EMAIL START :'.$_id.'|'.$user->email);
+                    Helper::writeLog('scan_strong_pw', 'SEND EMAIL START :' . $_id . '|' . $user->email);
                     Mail::to($user->email)->send(new UserStrongPwd($user));
-                    Helper::writeLog('scan_strong_pw', 'SEND EMAIL END :'.$_id);
+                    Helper::writeLog('scan_strong_pw', 'SEND EMAIL END :' . $_id);
 
                     $key = ScanStrongPw::KEY_SCAN_STRONG_CLIENTS . '|EMAILED';
                     Redis::sadd($key, $user->id);
-                    Redis::expire($key, 86400*7);
+                    Redis::expire($key, 86400 * 7);
                 }
-            }catch (\Exception $e) {
-                Helper::writeLog('scan_strong_pw', 'SEND EMAIL ERROR :'.$_id.'|'.$e->getMessage());
+            } catch (\Exception $e) {
+                Helper::writeLog('scan_strong_pw', 'SEND EMAIL ERROR :' . $_id . '|' . $e->getMessage());
             }
         }
     }
- }
+}

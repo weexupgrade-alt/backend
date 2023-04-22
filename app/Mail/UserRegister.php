@@ -9,7 +9,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class UserRegister extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable;
+    use SerializesModels;
 
     /**
      * Create a new message instance.
@@ -39,6 +40,5 @@ class UserRegister extends Mailable
                 'username' => $this->user->username,
                 'url' => $this->url,
             ]);
-        ;
     }
 }

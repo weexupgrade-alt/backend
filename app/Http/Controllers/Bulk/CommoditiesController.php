@@ -243,7 +243,7 @@ class CommoditiesController extends BaseController
         if ($exportExcel) {
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
             $records = $query->get();
-            return (new BulkCommodityStorageRecordsWriter($records, \Auth::user()->id .'-'.$warehouseId.'-'.$queryDateRange.'-大宗商品出入库记录.csv'))->download();
+            return (new BulkCommodityStorageRecordsWriter($records, \Auth::user()->id . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
@@ -257,11 +257,11 @@ class CommoditiesController extends BaseController
                 $log['name'] = $log->commodity_name;
                 $log['bar_code'] = $log->commodity_barcode;
 
-                $log['count'] = $log->add_quantity > 0 ?  $log->add_quantity : $log->deduce_quantity;
+                $log['count'] = $log->add_quantity > 0 ? $log->add_quantity : $log->deduce_quantity;
                 switch ($log->change_method) {
-                    case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY :
+                    case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
                         $name = $log['add_quantity'] > 0 ? '零星上架' : '零星下架';
-                        $log['type'] =  $isChinese ?  $name : 'BULK SCATTER PUTAWAY';
+                        $log['type'] =  $isChinese ? $name : 'BULK SCATTER PUTAWAY';
                         break;
                     case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
                         $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
@@ -285,7 +285,7 @@ class CommoditiesController extends BaseController
                         $log['type'] =  $isChinese ? '出库' : 'BULK OUTBOUND ORDER' . "({$log->order_type})";
                         $log['type'] .=  '(' . $log->order_type . ')';
                         break;
-                    case  InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
+                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
                         $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
                         break;
                     default:
@@ -312,7 +312,7 @@ class CommoditiesController extends BaseController
         // 只能从非转运储位中扣减
         $warehouseMountedCount = $commodity->warehouseNotTransportMountedCountRealTime($warehouseId);
 
-        Helper::writeLog('debug', 'DISCARD start: comId='.$id.'| count='.$count.'| wId='.$warehouseId.'| warehouseMountedCount='.$warehouseMountedCount);
+        Helper::writeLog('debug', 'DISCARD start: comId=' . $id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
             return $this->response([], '只能从非转运储位弃置，当前商品库存不足', 400);
         }

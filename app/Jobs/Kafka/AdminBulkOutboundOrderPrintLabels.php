@@ -16,7 +16,10 @@ use Carbon\Carbon;
  */
 class AdminBulkOutboundOrderPrintLabels extends KafkaJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
 
     public $data;
 

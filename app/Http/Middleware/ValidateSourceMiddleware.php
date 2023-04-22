@@ -16,11 +16,11 @@ class ValidateSourceMiddleware
     use ResponseJSON;
 
     // AES加密秘钥
-    const ENCRYPT_KEY = '99e150aabc154d1d9a8b0115d310cdf1';
+    public const ENCRYPT_KEY = '99e150aabc154d1d9a8b0115d310cdf1';
     // AES加密方法
-    const ENCRYPT_METHOD = 'aes-256-cbc';
+    public const ENCRYPT_METHOD = 'aes-256-cbc';
     // 请求有效时限(s)
-    const REQUEST_TIME_LIMIT = 60;
+    public const REQUEST_TIME_LIMIT = 60;
     protected $except = [
         'user.dashboard',
         'home.account.confirmed-clause',

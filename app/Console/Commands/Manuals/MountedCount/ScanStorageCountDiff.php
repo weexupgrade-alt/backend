@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Redis;
 
 class ScanStorageCountDiff extends Command
 {
-    const KEY_RESULT = 'ScanStorageCountDiff';
+    public const KEY_RESULT = 'ScanStorageCountDiff';
     //const KEY_RESULT = 'ScanStorageCountDiff_NEW';
-    const LOG = 'scan_storage_count_diff';
+    public const LOG = 'scan_storage_count_diff';
 
     /**
      * The name and signature of the console command.
@@ -69,7 +69,7 @@ class ScanStorageCountDiff extends Command
         foreach ($query->get() as $boxItem) {
             //if ($boxItem->commodity_id !== 2) continue; //调试用
 
-            $this->comment('add item '.$boxItem->id);
+            $this->comment('add item ' . $boxItem->id);
             $_container = $boxItem->box->container()->first();
             $_itemWarehouse = $warehouses->first(function ($wItem) use ($_container) {
                 return $wItem->id === $_container->warehouse_id;
@@ -81,7 +81,7 @@ class ScanStorageCountDiff extends Command
             if (!isset($commodities[$boxItem->commodity_id][$_itemWarehouse->code]['itemMountedCount'])) {
                 $commodities[$boxItem->commodity_id][$_itemWarehouse->code]['itemMountedCount'] = 0;
             }
-            Helper::writeLog(static::LOG, 'BOX ITEM ='.$boxItem->id. '|mounted_count='.$boxItem->mounted_count.'|container='.$_container->id.'|'.$_itemWarehouse->code);
+            Helper::writeLog(static::LOG, 'BOX ITEM =' . $boxItem->id . '|mounted_count=' . $boxItem->mounted_count . '|container=' . $_container->id . '|' . $_itemWarehouse->code);
             //Helper::writeLog(static::LOG, json_encode($commodities));
             $commodities[$boxItem->commodity_id][$_itemWarehouse->code]['itemMountedCount'] += $boxItem->mounted_count;
 
@@ -96,23 +96,25 @@ class ScanStorageCountDiff extends Command
         foreach ($bulkCommodityWarehouses->get() as $_bcw) {
             //if ($_bcw->commodity_id !== 2) continue; //调试用
 
-            $this->comment('add bcw '.$_bcw->id);
+            $this->comment('add bcw ' . $_bcw->id);
             $_bcwWarehouse = $warehouses->first(function ($wItem) use ($_bcw) {
                 return $wItem->id === $_bcw->warehouse_id;
             });
             if (!$_bcwWarehouse) {
-                Helper::writeLog(static::LOG, 'BCW WAREHOUSEID NOT FOUND IN WAREHOUSE.'.$_bcw->id.'|'.$_bcw->warehouse_id.'|'.$_bcw->{$storageCountField});
+                Helper::writeLog(static::LOG, 'BCW WAREHOUSEID NOT FOUND IN WAREHOUSE.' . $_bcw->id . '|' . $_bcw->warehouse_id . '|' . $_bcw->{$storageCountField});
                 continue;
             }
 
             if (!isset($commodities[$_bcw->commodity_id])) {
                 $_initComRet = $this->initComRow($commodities, $warehouses, $_bcw->commodity_id, false);
-                if (!$_initComRet) continue; //如果是bcw找不到商品，就不管了，因为到时候save的时候统一置为0
+                if (!$_initComRet) {
+                    continue;
+                } //如果是bcw找不到商品，就不管了，因为到时候save的时候统一置为0
             }
-            if (!isset($commodities[$_bcw->commodity_id][$_bcwWarehouse->code]['storageCount'] )) {
+            if (!isset($commodities[$_bcw->commodity_id][$_bcwWarehouse->code]['storageCount'])) {
                 $commodities[$_bcw->commodity_id][$_bcwWarehouse->code]['storageCount'] = 0;
             }
-            Helper::writeLog(static::LOG, 'COM WAREHOUSE ='.$_bcw->id . '|storage_count='.$_bcw->{$storageCountField});
+            Helper::writeLog(static::LOG, 'COM WAREHOUSE =' . $_bcw->id . '|storage_count=' . $_bcw->{$storageCountField});
             $commodities[$_bcw->commodity_id][$_bcwWarehouse->code]['storageCount'] += $_bcw->{$storageCountField};
 
             $_bcw = null;
@@ -138,15 +140,15 @@ class ScanStorageCountDiff extends Command
                 if (!isset($c[$_wKey])) {
                     $retRow['warehouses'][$_wKey]['mounted_count'] = 0;
                     $retRow['warehouses'][$_wKey]['storage_count'] = 0;
-                }else {
+                } else {
                     if (!isset($c[$_wKey]['itemMountedCount'])) {
                         $retRow['warehouses'][$_wKey]['mounted_count'] = 0;
-                    }else {
+                    } else {
                         $retRow['warehouses'][$_wKey]['mounted_count'] = $c[$_wKey]['itemMountedCount'];
                     }
                     if (!isset($c[$_wKey]['storageCount'])) {
                         $retRow['warehouses'][$_wKey]['storage_count'] = 0;
-                    }else {
+                    } else {
                         $retRow['warehouses'][$_wKey]['storage_count'] = $c[$_wKey]['storageCount'];
                     }
                 }
@@ -159,23 +161,23 @@ class ScanStorageCountDiff extends Command
             if (count($_diffByWarehouses) > 0) {
                 $diffTotalCount++;
                 Redis::hset(static::KEY_RESULT, $c['commodity']->id, json_encode($retRow));
-                $this->comment('add redis '.$c['commodity']->id);
-            }else {
-                $this->comment('skipped '.$c['commodity']->id);
+                $this->comment('add redis ' . $c['commodity']->id);
+            } else {
+                $this->comment('skipped ' . $c['commodity']->id);
             }
         }
 
-        Redis::expire(static::KEY_RESULT, 86400*1000);
-        $this->comment('DONE. COMMODITY COUNT='.count($commodities).' | diffTotalCount='.$diffTotalCount.' | TTL='.Redis::ttl(static::KEY_RESULT));
+        Redis::expire(static::KEY_RESULT, 86400 * 1000);
+        $this->comment('DONE. COMMODITY COUNT=' . count($commodities) . ' | diffTotalCount=' . $diffTotalCount . ' | TTL=' . Redis::ttl(static::KEY_RESULT));
     }
 
     protected function initComRow(&$commodities, &$warehouses, $commodityId, $throw = true)
     {
         $c = BulkCommodity::find($commodityId);
         if (!$c) {
-            Helper::writeLog(static::LOG, 'COMMODITY NOT FOUND MAYBE DELETED. |'.$commodityId);
+            Helper::writeLog(static::LOG, 'COMMODITY NOT FOUND MAYBE DELETED. |' . $commodityId);
             if ($throw) {
-                throw new \Exception('COMMODITY NOT FOUND MAYBE DELETED. |'.$commodityId);
+                throw new \Exception('COMMODITY NOT FOUND MAYBE DELETED. |' . $commodityId);
             }
             return false;
         }

@@ -8,5 +8,4 @@ use LogicException;
 class BackendTaskController extends BaseController
 {
     use \App\Http\Controllers\Traits\BackendTaskController;
-
 }
