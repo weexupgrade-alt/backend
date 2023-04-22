@@ -43,7 +43,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'shipment_id' => $this->faker->numerify("FBA#########"),
                 'warehouse_code' => $this->faker->regexify('[A-Z\d]{4}'),
                 'amazon_ref' => $this->faker->regexify('[A-Z\d]{8}'),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                 'is_custom' => $this->faker->boolean(),
@@ -73,7 +73,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'shipment_id' => $this->faker->numerify("FBA#########"),
             'warehouse_code' => $this->faker->regexify('[A-Z\d]{4}'),
             'amazon_ref' => $this->faker->regexify('[A-Z\d]{8}'),
-            'count' => $this->faker->numberBetween(1, 10000),
+            'count' => $this->faker->numberBetween(1000, 10000),
             'volume' => $this->faker->randomFloat(2, 1, 10000),
             'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
             'is_custom' => $this->faker->boolean(),
@@ -125,7 +125,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'shipment_id' => $this->faker->numerify("FBA#########"),
             'warehouse_code' => $this->faker->regexify('[A-Z\d]{4}'),
             'amazon_ref' => $this->faker->regexify('[A-Z\d]{8}'),
-            'count' => $this->faker->numberBetween(1, 10000),
+            'count' => $this->faker->numberBetween(1000, 10000),
             'volume' => $this->faker->randomFloat(2, 1, 10000),
             'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
             'is_custom' => $this->faker->boolean(),
@@ -149,7 +149,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'zipto_ref' => $this->faker->numerify('BA1##############'),
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'is_custom' => $this->faker->boolean(),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
             ]
@@ -243,7 +243,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'zipto_ref' => $this->faker->numerify('BA8##############'),
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'is_custom' => $this->faker->boolean(),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
             ]
@@ -272,7 +272,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'zipto_ref' => $bulk->entryId,
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'is_custom' => $this->faker->boolean(),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
             ]
@@ -301,7 +301,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'zipto_ref' => $entry->entryId,
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'is_custom' => $this->faker->boolean(),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
             ]
@@ -350,7 +350,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'amazon_ref' => $this->faker->regexify('[A-Z\d]{8}'),
                 'warehouse_code' => $this->faker->regexify('[A-Z\d]{4}'),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                 'is_custom' => $this->faker->boolean(),
@@ -384,7 +384,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'shipment_id' => $this->faker->numerify("FBA#########"),
                 'warehouse_code' => $this->faker->regexify('[A-Z\d]{4}'),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                 'is_custom' => $this->faker->boolean(),
@@ -418,7 +418,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'shipment_id' => $this->faker->numerify("FBA#########"),
                 'amazon_ref' => $this->faker->regexify('[A-Z\d]{8}'),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                 'is_custom' => $this->faker->boolean(),
@@ -557,7 +557,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'outbound_type' => $this->faker->randomElement(['express','truck','hold','other']),
                 'shipping_mark' => $this->faker->regexify('[A-Z\d]{10}'),
                 'is_custom' => $this->faker->boolean(),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                 'country' => $this->faker->regexify('[A-Z]{2}'),
@@ -754,7 +754,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 'custom_contact' => $this->faker->word(),
                 'custom_mobile' => $this->faker->numerify('###########'),
                 'custom_pick_time' => Carbon::now()->addDay(),
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'event' => 'request_custom_pick',
             ]
@@ -842,10 +842,10 @@ class TruckOutboundControllerTest extends FeatureTestCase
             ->assertSeeText('\u8bf7\u4fee\u6539\u53d1\u8d27\u7c7b\u578b'); //请修改发货类型
     }
         /**
-     * 出单暂存恢复失败 - 未指定送货方式
-     *
-     * @group TruckService
-     */
+         * 出单暂存恢复失败 - 未指定送货方式
+         *
+         * @group TruckService
+         */
     public function testOutboundHoldContinueWithExtraInfoFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
@@ -859,7 +859,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             route("truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             [
                 'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
-                'count' => $this->faker->numberBetween(1, 10000),
+                'count' => $this->faker->numberBetween(1000, 10000),
                 'volume' => $this->faker->randomFloat(2, 1, 10000),
                 'event' => 'continue',
             ]

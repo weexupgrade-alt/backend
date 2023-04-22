@@ -87,6 +87,18 @@ return [
     'uploaded'             => ':attribute 上传失败',
     'url'                  => ':attribute 无效的格式',
     'letters'              => ':attribute 必须全部由字母、数字、中划线或下划线字符构成',
+    'lt'                   => [
+        'numeric' => ':attribute 不能大于等于 :value'
+    ],
+    'lte'                  => [
+        'numeric' => ':attribute 不能大于 :value'
+    ],
+    'gt'                   => [
+        'numeric' => ':attribute 不能小于等于 :value'
+    ],
+    'gte'                  => [
+        'numeric' => ':attribute 不能小于 :value'
+    ],
     /*
     |--------------------------------------------------------------------------
     | Custom Validation Language Lines
