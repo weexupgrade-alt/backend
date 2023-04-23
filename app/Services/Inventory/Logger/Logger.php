@@ -7,7 +7,6 @@ use Redis;
 
 abstract class Logger
 {
-
     protected static self $instance;
 
     protected string $table;
@@ -83,5 +82,4 @@ abstract class Logger
         $this->logModel->create($this->getLogData());
         $this->clearLogData();
     }
-
 }

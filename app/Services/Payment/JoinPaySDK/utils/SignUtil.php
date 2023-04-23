@@ -11,8 +11,9 @@ use ReflectionProperty;
  * Class SignUtil
  * @package utils
  */
-class SignUtil {
-    const MS5_BOUND_SYMBOL = "&key=";
+class SignUtil
+{
+    public const MS5_BOUND_SYMBOL = "&key=";
 
     /**
      * 签名
@@ -22,12 +23,13 @@ class SignUtil {
      * @return string
      * @throws SDKException
      */
-    public static function sign(string $signData, string $signType, string $priKey){
-        if("2" === $signType){
+    public static function sign(string $signData, string $signType, string $priKey)
+    {
+        if ("2" === $signType) {
             return RSAUtil::sign($signData, $priKey);
-        }else if("1" === $signType){
+        } elseif ("1" === $signType) {
             return MD5Util::getMd5Str($signData . self::MS5_BOUND_SYMBOL . $priKey);
-        }else{
+        } else {
             throw new SDKException(SDKException::BIZ_ERROR, "未支持的签名类型：" . $signType);
         }
     }
@@ -41,13 +43,14 @@ class SignUtil {
      * @return bool
      * @throws SDKException
      */
-    public static function verify(string $signData, string $signParam, string $signType, string $pubKey){
-        if("2" === $signType){
+    public static function verify(string $signData, string $signParam, string $signType, string $pubKey)
+    {
+        if ("2" === $signType) {
             return RSAUtil::verify($signData, $signParam, $pubKey);
-        }else if("1" === $signType){
+        } elseif ("1" === $signType) {
             $signData = MD5Util::getMd5Str($signData . self::MS5_BOUND_SYMBOL . $pubKey);
             return $signData === $signParam;
-        }else{
+        } else {
             throw new SDKException(SDKException::BIZ_ERROR, "未支持的签名类型：" . $signType);
         }
     }
@@ -58,7 +61,8 @@ class SignUtil {
      * @return string
      * @throws \ReflectionException
      */
-    public static function getSortedString(object $param){
+    public static function getSortedString(object $param)
+    {
         $reflect = new ReflectionClass($param);
         $props = $reflect->getProperties(ReflectionProperty::IS_PUBLIC | ReflectionProperty::IS_PRIVATE | ReflectionProperty::IS_PROTECTED);
 
@@ -78,46 +82,47 @@ class SignUtil {
         //拼接字符串
         $str = '';
         $i = 0;
-        foreach($arr as $key => $value) {
+        foreach ($arr as $key => $value) {
             //不参与签名、验签
-            if($key == "sign" || $key == "sec_key"){
+            if ($key == "sign" || $key == "sec_key") {
                 continue;
             }
 
-            if($value === null){
+            if ($value === null) {
                 $value = '';
             }
 
-            if($i !== 0){
+            if ($i !== 0) {
                 $str .= '&';
             }
             $str .= $key . '=' . $value;
-            $i ++;
+            $i++;
         }
         return $str;
     }
 
-    public static function getSortedStringByArr(array $arr){
+    public static function getSortedStringByArr(array $arr)
+    {
         //按key的字典序升序排序，并保留key值
         ksort($arr);
         //拼接字符串
         $str = '';
         $i = 0;
-        foreach($arr as $key => $value) {
+        foreach ($arr as $key => $value) {
             //不参与签名、验签
-            if($key == "sign" || $key == "sec_key"){
+            if ($key == "sign" || $key == "sec_key") {
                 continue;
             }
 
-            if($value === null){
+            if ($value === null) {
                 $value = '';
             }
 
-            if($i !== 0){
+            if ($i !== 0) {
                 $str .= '&';
             }
             $str .= $key . '=' . $value;
-            $i ++;
+            $i++;
         }
         return $str;
     }

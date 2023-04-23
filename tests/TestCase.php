@@ -97,6 +97,4 @@ abstract class TestCase extends BaseTestCase
             'id' => $id,
         ]);
     }
-
-
 }

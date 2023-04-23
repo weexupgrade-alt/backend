@@ -8,7 +8,6 @@ use LogicException;
 
 class DimensionsMiddleware
 {
-
     private Request $request;
     private array $dimensionsKeys = ['length', 'width', 'height'];
     private array $actualDimensionsKeys = ['actual_length', 'actual_width', 'actual_height'];
@@ -62,7 +61,7 @@ class DimensionsMiddleware
         foreach ($keys as $index => $key) {
             $result[$key] = $dimensions[$index];
         }
-        // $result['长' => ? , '宽' => ? ,'高' => ?] 
+        // $result['长' => ? , '宽' => ? ,'高' => ?]
         return $result;
     }
 }

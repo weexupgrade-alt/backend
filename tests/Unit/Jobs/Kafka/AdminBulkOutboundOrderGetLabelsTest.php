@@ -5,7 +5,6 @@ use Tests\TestCase;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
-
 class AdminBulkOutboundOrderGetLabelsTest extends TestCase
 {
     use DatabaseTransactions;

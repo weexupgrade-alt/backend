@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkCommodity;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
@@ -17,7 +16,6 @@ use App\Services\SnowflakeService;
  */
 class BulkOutboundOrderLogBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER;

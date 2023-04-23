@@ -48,4 +48,4 @@ class ScheduleDoCharge extends Command
         $chargeable = $chargeableClass::findOrFail($typeId);
         ScheduleServer::makeFromExistedSchedule($type, $chargeable, $scheduleSymbol)->doCharge();
     }
- }
+}

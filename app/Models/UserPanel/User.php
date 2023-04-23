@@ -17,7 +17,8 @@ class User extends Model
     /*
      * 扣费时，如果用户没有余额，则导致测试失败，可以由此给用户增加余额
      */
-    public function getBalance(){
+    public function getBalance()
+    {
         $this->balance = 10000;
         $this->save();
     }

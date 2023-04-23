@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\ExcelWriter;
 
 class ReturnOrderWriter extends DefaultWriter
@@ -30,7 +31,9 @@ class ReturnOrderWriter extends DefaultWriter
     {
         $res = [];
         foreach ($this->data as $item) {
-            if($item->deleted_at) continue;
+            if ($item->deleted_at) {
+                continue;
+            }
 
             $row = [
                 $item->orderId,

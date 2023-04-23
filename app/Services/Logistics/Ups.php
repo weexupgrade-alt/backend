@@ -9,8 +9,8 @@ use App\DimensionWithUnit;
 
 class Ups extends LogisticsService
 {
-    const CHANNEL_NAME = 'ups';
-    const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939', 8 => '14XF86', 11 => '04W674'];
+    public const CHANNEL_NAME = 'ups';
+    public const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939', 8 => '14XF86', 11 => '04W674'];
 
     protected $billThirdParty = false;
     protected $billThirdPartyAccount = null;
@@ -105,7 +105,7 @@ class Ups extends LogisticsService
         $address = parent::getShipTo();
         $address['phone'] = $shipTo->phone;
         $address['name'] = $shipTo->contact_name ?: $shipTo->company_name;
-        $address['attentionName'] = isset($shipTo->order) ?  $shipTo->order->warehouse_code : '';
+        $address['attentionName'] = isset($shipTo->order) ? $shipTo->order->warehouse_code : '';
 
         return $address;
     }

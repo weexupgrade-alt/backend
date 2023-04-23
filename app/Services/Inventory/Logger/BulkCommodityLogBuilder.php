@@ -13,7 +13,6 @@ use App\Services\Inventory\Manager\BulkCommodityManager;
  */
 class BulkCommodityLogBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY;

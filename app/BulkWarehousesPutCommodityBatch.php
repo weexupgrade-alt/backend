@@ -24,7 +24,9 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
             ->where('parent_batch_id', $storageBatch->id)
             ->where('commodity_id', $boxItem->commodity_id)
             ->first();
-        if ($existed) return false;
+        if ($existed) {
+            return false;
+        }
 
         $new = new static();
         $new->parent_batch_id = $storageBatch->id;

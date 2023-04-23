@@ -84,7 +84,7 @@ class VerifyOssFileUrl extends Command
             return;
         }
         $client = new Client(['verify' => false]);
-        $originUrl = config('filesystems.disks.oss.domains') . '/' .ltrim($urlfield, '/');
+        $originUrl = config('filesystems.disks.oss.domains') . '/' . ltrim($urlfield, '/');
         try {
             $client->get($originUrl);
         } catch (GuzzleException $e) {

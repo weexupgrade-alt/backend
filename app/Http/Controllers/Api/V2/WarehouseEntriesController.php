@@ -13,5 +13,4 @@ use Illuminate\Support\Facades\Redis;
 class WarehouseEntriesController extends ApiController
 {
     use Traits\WarehouseEntriesController;
-
 }

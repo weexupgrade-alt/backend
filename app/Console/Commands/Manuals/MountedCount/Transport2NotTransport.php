@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 
 class Transport2NotTransport extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -67,7 +66,7 @@ class Transport2NotTransport extends Command
             ],
         ];*/
 
-        $this->comment('START '.$userId.'|'.$warehouseId.'| toSave='.(int)$toSave);
+        $this->comment('START ' . $userId . '|' . $warehouseId . '| toSave=' . (int)$toSave);
         \DB::transaction(function () use ($userId, $warehouseId, $clearInType, $specificAddCount, $issueId, $toSave) {
             $storages = BulkWarehouseStorage::where('warehouse_id', $warehouseId)
                 ->where('user_id', $userId)
@@ -87,22 +86,23 @@ class Transport2NotTransport extends Command
                         $_boxItemIds[] = $_item->id;
                         $_itemComIds[] = $_item->commodity_id;
 
-                        if (!isset($sourceCommodities[$_item->commodity_id])) $sourceCommodities[$_item->commodity_id] = 0;
+                        if (!isset($sourceCommodities[$_item->commodity_id])) {
+                            $sourceCommodities[$_item->commodity_id] = 0;
+                        }
                         $sourceCommodities[$_item->commodity_id] += $_item->mounted_count;
                     }
                     // 日志里，都需要备注原因，这是一个特殊操作产生的
                     $logMeta = [
                         'action' => 'special_scatter_outbound',
-                        'details' => 'for '.$issueId,
+                        'details' => 'for ' . $issueId,
                         'source_storage_type' => $storage->type,
                         'source_box_id' => $box->id,
                     ];
-                    $this->line('==> ' . $userId . ' to empty box ' . '[' . $box->id . '] ' . json_encode($_itemComIds).'|'. json_encode($logMeta));
+                    $this->line('==> ' . $userId . ' to empty box ' . '[' . $box->id . '] ' . json_encode($_itemComIds) . '|' . json_encode($logMeta));
                     if ($toSave) {
                         // 清空箱子
                         SpecEmptyBulkCommodityStorage::emptyBox($userId, $box, $logMeta);
                     }
-
                 }
                 $this->line('BulkWarehouseStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
             }
@@ -111,23 +111,25 @@ class Transport2NotTransport extends Command
                 // 日志里，都需要备注原因，这是一个特殊操作产生的
                 $logMeta = [
                     'action' => 'special_scatter_put_away',
-                    'details' => 'for '.$issueId,
+                    'details' => 'for ' . $issueId,
                     'specific_add_count' => null,
                 ];
                 $addCount = $_sCount;
-                if (array_key_exists($_commodityId, $specificAddCount)
-                    && isset($specificAddCount[$_commodityId]['addCount'])) {
+                if (
+                    array_key_exists($_commodityId, $specificAddCount)
+                    && isset($specificAddCount[$_commodityId]['addCount'])
+                ) {
                     $addCount = $specificAddCount[$_commodityId]['addCount'];
                     $logMeta['specific_add_count'] = $specificAddCount[$_commodityId]['addCount'];
                 }
 
-                $this->line('==> ' . $userId . ' to put away ' . '[' . $_commodityId . '] ' . $addCount.'|'. json_encode($logMeta));
+                $this->line('==> ' . $userId . ' to put away ' . '[' . $_commodityId . '] ' . $addCount . '|' . json_encode($logMeta));
                 // 分配储位，特殊零星上架
-                $isTruck = FALSE; // 看这个怎么搞。因为是可能从多个储位合并过来统一上架的，那么怎么知道是否卡车？
+                $isTruck = false; // 看这个怎么搞。因为是可能从多个储位合并过来统一上架的，那么怎么知道是否卡车？
                 if ($toSave) {
-//                    SpecNewContainerScatPutAway::deal($userId, $_commodityId, $warehouseId, $addCount, $isTruck, $logMeta);
+                    //                    SpecNewContainerScatPutAway::deal($userId, $_commodityId, $warehouseId, $addCount, $isTruck, $logMeta);
                 }
             }
         });
     }
- }
+}

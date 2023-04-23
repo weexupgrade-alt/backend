@@ -46,5 +46,4 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
 
         $this->box->check();
     }
-
 }

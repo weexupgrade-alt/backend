@@ -14,20 +14,19 @@ class BTaskAdminBulkOutboundOrderGetLabelsTest extends TestCase
 
     public function testMakeNew()
     {
-       
+
         $this->seed(AdminUserSeeder::class);
         $loginUser = AdminUser::find('1');
         $taskHash = md5('BTaskAdminBulkOutboundOrderGetLabelsTest');
         $ids = [1];
 
-        BTaskAdminBulkOutboundOrderGetLabels::makeNew($ids,$loginUser,['taskHash' => $taskHash]);
-        $task = BackendTask::query()->whereJsonContains('params',['taskHash' => $taskHash])->first();
+        BTaskAdminBulkOutboundOrderGetLabels::makeNew($ids, $loginUser, ['taskHash' => $taskHash]);
+        $task = BackendTask::query()->whereJsonContains('params', ['taskHash' => $taskHash])->first();
         $this->assertNotNull($task);
-        
+
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。");
-        BTaskAdminBulkOutboundOrderGetLabels::makeNew($ids,$loginUser,['taskHash' => $taskHash]);
-
+        BTaskAdminBulkOutboundOrderGetLabels::makeNew($ids, $loginUser, ['taskHash' => $taskHash]);
     }
 
     public function testvalidTargetsQuery()
@@ -55,11 +54,10 @@ class BTaskAdminBulkOutboundOrderGetLabelsTest extends TestCase
         $result = $fakeClass->doJobTest($targetId, $target);
         $this->assertEquals(0, $result);
     }
-
 }
 
-class FakeClass2 extends BTaskAdminBulkOutboundOrderGetLabels{
-
+class FakeClass2 extends BTaskAdminBulkOutboundOrderGetLabels
+{
     public function __construct()
     {
         parent::__construct([]);

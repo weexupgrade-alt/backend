@@ -12,9 +12,9 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class FeatureTestCase extends TestCase
 {
-    use SignIn,
-        Asserts,
-        RefreshDatabase;
+    use SignIn;
+    use Asserts;
+    use RefreshDatabase;
 
     public function setUp(): void
     {
@@ -29,8 +29,9 @@ class FeatureTestCase extends TestCase
      * @param array $userInfo 用户数据数组
      * @return void
      */
-    public function mockUserPanel(array $userInfo){
-        $this->mock('user_panel', function (MockInterface $mock) use($userInfo){
+    public function mockUserPanel(array $userInfo)
+    {
+        $this->mock('user_panel', function (MockInterface $mock) use ($userInfo) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn([]);
@@ -228,8 +229,9 @@ class FeatureTestCase extends TestCase
      * @param array $userInfo 用户数据数组
      * @return FeatureTestCase
      */
-    public function hostUserLoginBefore(array $userInfo=[]):FeatureTestCase{
-        if(empty($userInfo)) {
+    public function hostUserLoginBefore(array $userInfo = []): FeatureTestCase
+    {
+        if (empty($userInfo)) {
             $userInfo = [
                 'id' => 80000,
                 'username' => 'test_user',

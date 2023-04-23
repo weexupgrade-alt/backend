@@ -45,7 +45,7 @@ class AccountingOldWaitForSort extends Command
         $log = 'adjust_sorting_count';
         $toSave = 1 == $this->option('save');
         $specWarehouse = 0 == $this->option('warehouse') ? null : $this->option('warehouse');
-        $this->line('START. toSave='.$toSave. ' warehouse='.$specWarehouse);
+        $this->line('START. toSave=' . $toSave . ' warehouse=' . $specWarehouse);
 
         $states = [
             OutboundOrder::STATE_WAITING_FOR_SORT,
@@ -53,13 +53,13 @@ class AccountingOldWaitForSort extends Command
 
         if ($specWarehouse) {
             $warehouseIds = [$specWarehouse];
-        }else {
+        } else {
             $warehouseIds = Warehouse::pluck('id');
         }
 
         $statistics = [];
         foreach ($warehouseIds as $wId) {
-            $statistics[$wId] = ['orders'=>0];
+            $statistics[$wId] = ['orders' => 0];
             $orders = OutboundOrder::query()
                 ->whereIn('state', $states)
                 ->where('warehouse_id', $wId)
@@ -70,11 +70,11 @@ class AccountingOldWaitForSort extends Command
 
             foreach ($orders as $_order) {
                 if ($toSave) {
-                    \DB::transaction(function () use($_order) {
+                    \DB::transaction(function () use ($_order) {
                         $_order->confirm_at = Carbon::parse($_order->created_at)->addSeconds(5) ; // 对于历史订单，只能按确认时间=创建时间+5秒
                         $_order->tryLockStockSufficiency();
                     });
-                    $_msg = 'ACCOUNTING ORDER:'.$_order->id;
+                    $_msg = 'ACCOUNTING ORDER:' . $_order->id;
                     $this->line($_msg);
                     Helper::writeLog($log, $_msg);
                 }
@@ -89,10 +89,10 @@ class AccountingOldWaitForSort extends Command
                     $_sortingOrder->confirm_at = Carbon::parse($_sortingOrder->created_at)->addSeconds(5);
                     $_sortingOrder->save();
                 }
-                $this->line('SORTING ORDER confirm_at'.$_sortingOrder->confirm_at. ' created_at'.$_sortingOrder->created_at.' state='.$_sortingOrder->state);
+                $this->line('SORTING ORDER confirm_at' . $_sortingOrder->confirm_at . ' created_at' . $_sortingOrder->created_at . ' state=' . $_sortingOrder->state);
             }
         }
 
-        Helper::writeLog($log, __CLASS__.' END :'.json_encode($statistics));
+        Helper::writeLog($log, __CLASS__ . ' END :' . json_encode($statistics));
     }
- }
+}

@@ -44,7 +44,9 @@ class CreateEmailTokenForNull extends Command
             ->get();
         $count = 0;
         foreach ($users as $user) {
-            if ($user->email_verify_token) continue;
+            if ($user->email_verify_token) {
+                continue;
+            }
             $this->comment($user->id);
             $count++;
             $user->email_verify_token = md5(uniqid());
@@ -52,4 +54,4 @@ class CreateEmailTokenForNull extends Command
         }
         $this->comment($count);
     }
- }
+}

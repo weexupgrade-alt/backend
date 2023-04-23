@@ -18,8 +18,10 @@ class UpdateCategoryCommand extends Command
         $content = \Storage::disk('temp')->get($filename);
         $lines = explode("\n", $content);
         $result = [];
-        foreach ($lines as $line){
-            if (empty($line)) continue;
+        foreach ($lines as $line) {
+            if (empty($line)) {
+                continue;
+            }
             $item = explode(',', $line);
             $key = "{$item[0]}_{$item[1]}_{$item[2]}";
             $result[$key] = $item[3];
@@ -27,12 +29,14 @@ class UpdateCategoryCommand extends Command
         return $result;
     }
 
-    private function infoAndLog($message){
+    private function infoAndLog($message)
+    {
         $this->line($message);
         \App\Helper::writeLog('update_category', $message);
     }
 
-    private function deal(Collection $commodities,$save,$correct_data){
+    private function deal(Collection $commodities, $save, $correct_data)
+    {
         $commodities->each(function ($item) use ($save, $correct_data) {
             $key = "{$item->user_id}_{$item->barCode}_{$item->SKU}";
             if (isset($correct_data[$key])) {
@@ -69,6 +73,5 @@ class UpdateCategoryCommand extends Command
         sleep(20);
         $this->infoAndLog("准备更新小包商品的分类");
         $this->deal($commodityies, $save, $commodity_data);
-
     }
 }

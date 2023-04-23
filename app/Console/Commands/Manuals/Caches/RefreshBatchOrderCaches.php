@@ -42,25 +42,27 @@ class RefreshBatchOrderCaches extends Command
         $offset = $this->option('offset');
         $limit = $this->option('limit');
 
-        if(!Helper::isIntNum($offset) || $offset<0 || !Helper::isIntNum($limit) || $limit<=0) {
+        if (!Helper::isIntNum($offset) || $offset < 0 || !Helper::isIntNum($limit) || $limit <= 0) {
             throw new \Exception('wrong parameters for offset or limit.');
         }
-        if($limit > 1000) throw new \Exception('limit number is too big.');
+        if ($limit > 1000) {
+            throw new \Exception('limit number is too big.');
+        }
 
-        $c =BatchOutboundOrder::query()
+        $c = BatchOutboundOrder::query()
             ->select('id')
             ->offset($offset)
             ->limit($limit)
             ->orderBy('created_at', 'desc')
             ->get();
-        foreach($c as $b) {
+        foreach ($c as $b) {
             try {
                 $_id = is_object($b) ? $b->id : null;
                 $b->makeCachedOrderItemsCount(false, true);
-            }catch(\Exception $e) {
-                $this->comment('ERROR:'.$e->getMessage());
-                Helper::writeLog('cache_debug', 'BatchOutboundOrder refresh ERROR:'.$_id.'|'.$e->getMessage());
+            } catch (\Exception $e) {
+                $this->comment('ERROR:' . $e->getMessage());
+                Helper::writeLog('cache_debug', 'BatchOutboundOrder refresh ERROR:' . $_id . '|' . $e->getMessage());
             }
         }
     }
- }
+}

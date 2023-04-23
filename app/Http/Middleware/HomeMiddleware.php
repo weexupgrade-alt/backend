@@ -98,7 +98,6 @@ class HomeMiddleware
 
         // 子账户鉴权
         if ($emplyeeToken = Auth::guard('web')->getPayload()['employee_token']) {
-
             if (!Auth::guard('user_employee')->setToken($emplyeeToken)->check()) {
                 return $this->response([], 'Unauthenticated', 401);
             }

@@ -13,10 +13,10 @@ class InventoryCheck extends Model implements Auditable
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
+    use \OwenIt\Auditing\Auditable;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
-
-    use \OwenIt\Auditing\Auditable;
 
     protected $casts = [
         'items' => 'json',

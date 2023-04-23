@@ -10,6 +10,13 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
+/**
+ * App\AdminUser
+ * @package App
+ *
+ * @property \App\AdminRole|null $role
+ * @property int $default_warehouse
+ */
 class AdminUser extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
@@ -138,7 +145,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     public function unreadMessages($limit)
     {
-        $messageServer = app('message_server')->getUnreadMessage($this->messageIdentification(),'main',1,$limit);
+        $messageServer = app('message_server')->getUnreadMessage($this->messageIdentification(), 'main', 1, $limit);
         return $messageServer ? $messageServer['data'] : 0;
     }
 }

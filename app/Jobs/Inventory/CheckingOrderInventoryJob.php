@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Cache;
 
 class CheckingOrderInventoryJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
 
     protected $orderId;
 
@@ -59,13 +62,13 @@ class CheckingOrderInventoryJob implements ShouldQueue
      */
     public function handle()
     {
-        Helper::WriteLog('inventory', __CLASS__.' Start: '.$this->orderId);
+        Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->orderId);
         $order = OutboundOrder::find($this->orderId);
         if (!$order || $order->state !== OutboundOrder::STATE_ACCOUNTING_INVENTORY) {
             return;
         }
 
-        Cache::lock(LockDefine::invOrderChecking($order->id), 50)->get(function() use($order) {
+        Cache::lock(LockDefine::invOrderChecking($order->id), 50)->get(function () use ($order) {
             \DB::transaction(function () use ($order) {
                 $order->runEvent('accounting_inventory');
             });

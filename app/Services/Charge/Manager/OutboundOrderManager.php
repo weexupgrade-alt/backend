@@ -338,11 +338,12 @@ class OutboundOrderManager extends ChargeManager
     /**
      * 偏远附加费
      */
-    public function getRemotePrice(){
-        
+    public function getRemotePrice()
+    {
+
         $channel = $this->chargeable->getShippingChannel();
         $charge = $channel->getRemoteExtraPrice($this->chargeable);
-        
+
         return new ChargeItem(static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'), $charge);
     }
 
