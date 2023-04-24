@@ -286,8 +286,8 @@ class TruckDeliveryOrder extends Model implements Auditable
             'linkable_id' => $this->id,
             'linkable_type' => TruckDeliveryOrder::class,
             'redirect_to' => // 使用前端地址域名
-                config('app.frontend_url').
-                route('external.truck-delivery-order-detail', [], false).
+                config('app.frontend_url') .
+                route('external.truck-delivery-order-detail', [], false) .
                 "?code=" . $code,
         ]);
         // 发送邮件
@@ -296,10 +296,10 @@ class TruckDeliveryOrder extends Model implements Auditable
         $shortLink = config('services.shortlink.server_uri');
         $linkUrl = $shortLink . "/" . $code;
         if (empty($shortLink)) {
-            $linkUrl = route('external.short-link', ['code' =>$code]);
+            $linkUrl = route('external.short-link', ['code' => $code]);
         }
         $data = [
-            'url'=> $linkUrl,
+            'url' => $linkUrl,
             'user_id' => (string)$this->userId,
             'expire_time' => Carbon::parse($link->valid_before)->format('Y-m-d H:i:s'),
             'timezone' => 'UTC+8' //TODO: 修改时区时要修改此处传参
@@ -397,10 +397,12 @@ class TruckDeliveryOrder extends Model implements Auditable
 
     public function requireOverweightFile()
     {
-        if (in_array($this->currentState(), [
+        if (
+            in_array($this->currentState(), [
             self::STATE_DRAFT,
             self::STATE_SUBMITTED,
-        ])) {
+            ])
+        ) {
             // 草稿和已提交状态不检查超重
             return false;
         }
@@ -445,7 +447,7 @@ class TruckDeliveryOrder extends Model implements Auditable
             unset($item['final']);
         }
         $item['amount'] = 1;
-        $item['final_price'] =round($this->queryOrder->drayage, 2);
+        $item['final_price'] = round($this->queryOrder->drayage, 2);
         return $item;
     }
     public function checkDetails()
@@ -560,10 +562,10 @@ class TruckDeliveryOrder extends Model implements Auditable
             }
         }
         if (!empty($added)) {
-            $chargeNames .= "新增" .join("、", $added). "，";
+            $chargeNames .= "新增" . join("、", $added) . "，";
         }
         if (!empty($deleted)) {
-            $chargeNames .= "删除" .join("、", $deleted). "，";
+            $chargeNames .= "删除" . join("、", $deleted) . "，";
         }
         if ($chargeNames !== "") {
             MessageHelper::sendMessage('truck_delivery_change', $this->userId, [

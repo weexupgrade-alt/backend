@@ -6,12 +6,12 @@ use App\Services\GoogleGeoService;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-
 use Tests\FeatureTestCase;
 
 class TruckHomeControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();

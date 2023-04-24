@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckInboundControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -85,7 +86,7 @@ class TruckInboundControllerTest extends FeatureTestCase
                         'volume' => $this->faker->randomFloat(2, 1, 10000),
                         'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                     ]
-               ]
+                ]
             ]
         )->assertStatus(200);
     }
@@ -123,7 +124,7 @@ class TruckInboundControllerTest extends FeatureTestCase
                         'postal_code' => $this->faker->regexify('\d{5,10}'),
                         'phone' => $this->faker->numerify('###########'),
                     ]
-               ]
+                ]
             ]
         )->assertStatus(200);
     }
@@ -230,7 +231,7 @@ class TruckInboundControllerTest extends FeatureTestCase
                         'volume' => $this->faker->randomFloat(2, 1, 10000),
                         'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                     ]
-               ]
+                ]
             ]
         )->assertStatus(422)
         ->assertSeeText('\u586b\u5199\u7684\u67dc\u53f7\u4e0d\u6b63\u786e'); //填写的柜号不正确
@@ -266,7 +267,7 @@ class TruckInboundControllerTest extends FeatureTestCase
                         'volume' => $this->faker->randomFloat(2, 1, 10000),
                         'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                     ]
-               ]
+                ]
             ]
         )->assertStatus(422)
         ->assertSeeText('\u586b\u5199\u7684\u67dc\u53f7\/\u8fd0\u5355\u53f7\u5728\u7cfb\u7edf\u4e2d\u91cd\u590d'); //填写的柜号/运单号在系统中重复

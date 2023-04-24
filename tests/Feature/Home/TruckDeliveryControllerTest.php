@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckDeliveryControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -46,7 +47,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             route("truck.deliveries.store"),
             [
                 'deliverySN' => $this->faker->numerify('TD8###########'),
-                'queryId' =>$query->id,
+                'queryId' => $query->id,
                 'email' => $this->faker->lexify('??????@example.com'),
                 'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
                 'arrivedAt' => $this->faker->dateTimeBetween('today', '+1 day')->format('Y-m-d'),
@@ -69,7 +70,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             route("truck.deliveries.store"),
             [
                 'deliverySN' => $this->faker->numerify('TD8###########'),
-                'queryId' =>$query->id,
+                'queryId' => $query->id,
                 'email' => $this->faker->lexify('??????@example.com'),
                 'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
                 'arrivedAt' => $this->faker->dateTimeBetween('today', '+1 day')->format('Y-m-d'),
@@ -96,7 +97,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $this->signIn($user)->postJson(
             route("truck.deliveries.store"),
             [
-                'queryId' =>$query->id,
+                'queryId' => $query->id,
                 'email' => $this->faker->lexify('??????@example.com'),
                 'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
                 'arrivedAt' => $this->faker->dateTimeBetween('today', '+1 day')->format('Y-m-d'),
@@ -228,7 +229,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $user = User::find($delivery->userId);
         $this->signIn($user)->patchJson(
             route("truck.deliveries.update", ['delivery' => $delivery->id]),
-            ['email' => $this->faker->email(). ',worngemailaddress']
+            ['email' => $this->faker->email() . ',worngemailaddress']
         )->assertStatus(422)
         ->assertSeeText('\u90ae\u4ef6\u5730\u5740\u4e0d\u6b63\u786e'); //邮件地址不正确
     }
@@ -258,7 +259,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->links;
         $user = $delivery->user;
         $this->signIn($user)->get(
-            route("truck.deliveries.show", ['delivery'=> $delivery->id])
+            route("truck.deliveries.show", ['delivery' => $delivery->id])
         )->assertStatus(200);
     }
     /**
@@ -275,7 +276,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $user = User::find($delivery->userId);
         $this->signIn($user)->postJson(
             route("truck.duplicate"),
-            ['delivery_id'=> $delivery->id]
+            ['delivery_id' => $delivery->id]
         )->assertStatus(200);
     }
     /**
@@ -287,7 +288,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $user = User::find(80000);
         $this->signIn($user)->postJson(
             route("truck.duplicate"),
-            ['delivery_id'=> $this->faker->numerify('###########')]
+            ['delivery_id' => $this->faker->numerify('###########')]
         )->assertStatus(422)
         ->assertSeeText('\u9001\u8d27\u5355\u672a\u627e\u5230');  //送货单未找到
     }
@@ -309,7 +310,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $query->save();
         $this->signIn($user)->postJson(
             route("truck.duplicate"),
-            ['delivery_id'=> $delivery->id]
+            ['delivery_id' => $delivery->id]
         )->assertStatus(422);
     }
     /**
@@ -326,7 +327,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $query->save();
         $this->signIn($user)->postJson(
             route("truck.duplicate"),
-            ['delivery_id'=> $delivery->id]
+            ['delivery_id' => $delivery->id]
         )->assertStatus(422);
     }
     /**
@@ -341,8 +342,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $query->save();
         $user = User::find($delivery->userId);
         $this->signIn($user)->patchJson(
-            route("truck.deliveries.update", ['delivery'=> $delivery->id]),
-            ['event'=> 'submit']
+            route("truck.deliveries.update", ['delivery' => $delivery->id]),
+            ['event' => 'submit']
         )->assertStatus(200);
     }
     /**
@@ -355,7 +356,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery->state = TruckDeliveryOrder::STATE_SUBMITTED;
         $user = User::find($delivery->userId);
         $this->signIn($user)->postJson(
-            route("truck.upload-do-link", ['id'=> $delivery->id])
+            route("truck.upload-do-link", ['id' => $delivery->id])
         )->assertStatus(200);
     }
     /**

@@ -511,7 +511,8 @@ class TruckOutboundOrder extends Model implements Auditable
             $this->inboundOrder->runEvent('process');
         }
         if ($this->outbound_type == self::TYPE_TRUCK) {
-            if ($this->outbound_dest == self::DEST_AMAZON
+            if (
+                $this->outbound_dest == self::DEST_AMAZON
                 && (empty($this->plan_fba_time) || empty($this->actual_fba_time))
             ) {
                 throw new LogicException("请填写FBA时间");
@@ -724,7 +725,8 @@ class TruckOutboundOrder extends Model implements Auditable
             Helper::writeLog('truck-service-error', $e->getMessage());
             throw $e;
         } finally {
-            if ($this->isState(self::STATE_WAITING_FOR_SHIP)
+            if (
+                $this->isState(self::STATE_WAITING_FOR_SHIP)
                 || $this->isState(self::STATE_CONFIRMED_CUSTOM_PICK)
             ) {
                 $this->runEvent('uncharge');

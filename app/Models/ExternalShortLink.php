@@ -10,6 +10,7 @@ use Carbon\Carbon;
 class ExternalShortLink extends Model implements Auditable
 {
     use AuditableTrait;
+
     protected $casts = [
         'valid_before' => 'datetime',
     ];
@@ -48,17 +49,17 @@ class ExternalShortLink extends Model implements Auditable
     {
         return self::where('linkable_type', $linkable_type)
             ->where('linkable_id', $linkable_id)
-            ->update(['valid'=> false]);
+            ->update(['valid' => false]);
     }
     public static function setOutdatedInvalid()
     {
         return self::where('valid_before', '<=', Carbon::now())
-            ->update(['valid'=> false]);
+            ->update(['valid' => false]);
     }
     public static function genCode()
     {
         $code = uniqid();
-        while (self::where([['code','=', $code],['valid','=',true]])->count()> 0) {
+        while (self::where([['code','=', $code],['valid','=',true]])->count() > 0) {
             $code = uniqid();
         }
         return $code;

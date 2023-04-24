@@ -11,6 +11,7 @@ class ChargeTableTraitTest extends TestCase
 {
     use WithFaker;
     use ChargeTable;
+
     /**
      * 当不覆盖getChargeTable时，返回空
      */

@@ -13,6 +13,7 @@ use App\Http\Controllers\Traits\TruckInboundOrderTrait;
 class TruckInboundOrderController extends ApiController
 {
     use TruckInboundOrderTrait;
+
     public function __construct()
     {
         $this->isUser = true;
@@ -136,7 +137,7 @@ class TruckInboundOrderController extends ApiController
             $res = $this->buildQuery($query, $request)->paginate(request('limit', 50));
             return response()->json($res);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
     /**
@@ -216,7 +217,7 @@ class TruckInboundOrderController extends ApiController
             $order->outboundOrders;
             return response()->json($order);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
     /**
@@ -274,7 +275,7 @@ class TruckInboundOrderController extends ApiController
             $order = $this->createOrder($request);
             return response()->json($order);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
     /**
@@ -365,7 +366,7 @@ class TruckInboundOrderController extends ApiController
             $order->runEvent('submit');
             return response()->json($order);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
     /**
@@ -392,7 +393,7 @@ class TruckInboundOrderController extends ApiController
             $this->deleteOrder($order);
             return response()->json(['message' => '操作成功']);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
 }

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckQueryControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     protected $user;
     public function setUp(): void
     {

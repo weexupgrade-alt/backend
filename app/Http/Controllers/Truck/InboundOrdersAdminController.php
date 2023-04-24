@@ -10,6 +10,7 @@ use App\Http\Controllers\Traits\TruckInboundOrderTrait;
 class InboundOrdersAdminController extends Controller
 {
     use TruckInboundOrderTrait;
+
     public function index(Request $request)
     {
         $query = TruckInboundOrder::query();

@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckInboundControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     protected $user;
     public function setUp(): void
     {
@@ -87,7 +88,7 @@ class TruckInboundControllerTest extends FeatureTestCase
                         'volume' => $this->faker->randomFloat(2, 1, 10000),
                         'actual_weight' => $this->faker->randomFloat(2, 1, 10000),
                     ]
-               ]
+                ]
             ]
         )->assertStatus(200);
     }

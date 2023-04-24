@@ -31,7 +31,7 @@ class TruckDeliveryOrderController extends ShortLinkController
             'code' => $upload_code,
             'linkable_id' => $order->id,
             'linkable_type' => TruckDeliveryOrder::class,
-            'redirect_to' => route('external.truck-delivery-order-detail', ['code' =>$upload_code])
+            'redirect_to' => route('external.truck-delivery-order-detail', ['code' => $upload_code])
         ]);
         // 使链接失效
         $link->valid = false;

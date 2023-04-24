@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckQueryControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -315,7 +316,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $user = $query->user;
         $this->signIn($user)->get(route(
             "truck.queries.show",
-            ['query'=> $query->id]
+            ['query' => $query->id]
         ))->assertStatus(200);
     }
     /**
@@ -328,7 +329,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $user = User::find(80000);
         $this->signIn($user)->get(route(
             "truck.queries.show",
-            ['query'=> $query->id]
+            ['query' => $query->id]
         ))->assertStatus(422);
     }
     /**
@@ -364,7 +365,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $user = User::find($query->userId);
         $this->signIn($user)->deleteJson(route(
             "truck.queries.destroy",
-            ['query'=> $query->id]
+            ['query' => $query->id]
         ))->assertStatus(200);
     }
     /**
@@ -385,7 +386,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $user = User::find($query->userId);
         $this->signIn($user)->deleteJson(route(
             "truck.queries.destroy",
-            ['query'=> $query->id]
+            ['query' => $query->id]
         ))->assertStatus(422);
     }
     /**

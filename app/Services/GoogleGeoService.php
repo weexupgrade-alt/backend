@@ -26,9 +26,9 @@ class GoogleGeoService
     public static function getPostalCode($code)
     {
         $ret = [
-            "city"=> "",
-            "state"=> "",
-            "country"=> "",
+            "city" => "",
+            "state" => "",
+            "country" => "",
         ];
         try {
             Helper::WriteLog('GoogleGeoService', 'postal_code:' . $code);

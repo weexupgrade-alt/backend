@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckInboundControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -32,7 +33,7 @@ class TruckInboundControllerTest extends FeatureTestCase
             'actual_shipping_time' => null,
         ]);
         $this->adminSignIn()->patchJson(
-            route("admin.truck.inbound-orders.update", ['inbound_order'=> $inbound->id]),
+            route("admin.truck.inbound-orders.update", ['inbound_order' => $inbound->id]),
             [
                 'manipulate_fee' => $this->faker->randomFloat(2, 1, 10000),
                 'plan_shipping_time' => Carbon::now()->subHour(),
@@ -52,7 +53,7 @@ class TruckInboundControllerTest extends FeatureTestCase
             'actual_shipping_time' => null,
         ]);
         $this->adminSignIn()->patchJson(
-            route("admin.truck.inbound-orders.update", ['inbound_order'=> $inbound->id]),
+            route("admin.truck.inbound-orders.update", ['inbound_order' => $inbound->id]),
             [
                 'manipulate_fee' => $this->faker->randomFloat(2, 1, 10000),
                 'plan_shipping_time' => Carbon::now()->addHour(),
@@ -73,7 +74,7 @@ class TruckInboundControllerTest extends FeatureTestCase
             'actual_shipping_time' => null,
         ]);
         $this->adminSignIn()->patchJson(
-            route("admin.truck.inbound-orders.update", ['inbound_order'=> $inbound->id]),
+            route("admin.truck.inbound-orders.update", ['inbound_order' => $inbound->id]),
             [
                 'manipulate_fee' => $this->faker->randomElement([-1, 100001]),
             ]

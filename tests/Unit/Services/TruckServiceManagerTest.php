@@ -10,6 +10,7 @@ use App\Services\Charge\Manager\TruckServiceManager;
 class TruckServiceManagerTest extends TestCase
 {
     use WithFaker;
+
     /**
      * 当不覆盖getChargeTable时，返回空
      */

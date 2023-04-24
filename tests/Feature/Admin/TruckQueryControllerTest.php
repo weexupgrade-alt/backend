@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckQueryControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -31,7 +32,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query->status = TruckQueryOrder::STATE_QUERING;
         $query->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.queries.update", ['query'=> $query->id]),
+            route("admin.truck.queries.update", ['query' => $query->id]),
             [
                 'drayage' => $this->faker->randomFloat(2, 1, 100000),
                 'validBefore' => Carbon::now(),
@@ -53,7 +54,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query->status = TruckQueryOrder::STATE_QUERING;
         $query->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.queries.update", ['query'=> $query->id]),
+            route("admin.truck.queries.update", ['query' => $query->id]),
             [
                 'drayage' => $this->faker->randomFloat(2, 1, 100000),
             ]
@@ -72,7 +73,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query->status = TruckQueryOrder::STATE_ANSWERED;
         $query->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.queries.update", ['query'=> $query->id]),
+            route("admin.truck.queries.update", ['query' => $query->id]),
             [
                 'drayage' => $this->faker->randomFloat(2, 1, 100000),
             ]
@@ -92,7 +93,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query->status = TruckQueryOrder::STATE_QUERING;
         $query->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.queries.update", ['query'=> $query->id]),
+            route("admin.truck.queries.update", ['query' => $query->id]),
             [
                 'drayage' => $this->faker->randomElement([-1, 0, 100001]),
                 'validBefore' => Carbon::now(),
@@ -113,7 +114,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query->status = TruckQueryOrder::STATE_QUERING;
         $query->save();
         $this->adminSignIn()->patchJson(
-            route("admin.truck.queries.update", ['query'=> $query->id]),
+            route("admin.truck.queries.update", ['query' => $query->id]),
             [
                 'drayage' => $this->faker->randomFloat(2, 1, 100000),
                 'validBefore' => Carbon::now()->subDay(),
@@ -131,7 +132,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query = factory(TruckQueryOrder::class)->create();
         $this->adminSignIn()->get(route(
             "admin.truck.queries.show",
-            ['query'=> $query->id]
+            ['query' => $query->id]
         ))->assertStatus(200);
     }
     /**
@@ -167,7 +168,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query->save();
         $this->adminSignIn()->deleteJson(route(
             "admin.truck.queries.destroy",
-            ['query'=> $query->id]
+            ['query' => $query->id]
         ))->assertStatus(200);
     }
     /**
@@ -179,7 +180,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $this->adminSignIn()->deleteJson(route(
             "admin.truck.queries.destroy",
-            ['query'=> $delivery->queryId]
+            ['query' => $delivery->queryId]
         ))->assertStatus(422)
         ->assertSeeText('\u8be5\u8be2\u4ef7\u5355\u4e0d\u80fd\u4f5c\u5e9f'); //该询价单不能作废
     }

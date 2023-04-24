@@ -11,6 +11,7 @@ use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
 class OutboundOrdersAdminController extends Controller
 {
     use truckOutboundOrderTrait;
+
     public function index(Request $request)
     {
         $query = TruckOutboundOrder::query();

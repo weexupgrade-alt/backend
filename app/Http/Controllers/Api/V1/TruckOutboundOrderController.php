@@ -13,6 +13,7 @@ use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
 class TruckOutboundOrderController extends ApiController
 {
     use TruckOutboundOrderTrait;
+
     public function __construct()
     {
         $this->isUser = true;
@@ -96,7 +97,7 @@ class TruckOutboundOrderController extends ApiController
             $order->address;
             return response()->json($order);
         } catch (LogicException $e) {
-            return response()->json(['message'=>$e->getMessage()], 400);
+            return response()->json(['message' => $e->getMessage()], 400);
         }
     }
 }

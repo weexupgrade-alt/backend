@@ -40,7 +40,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
                 '地址2' => 'street2',
                 '邮编*' => 'postal_code',
                 '联系电话' => 'phone',
-                '联系邮箱'=> 'email',
+                '联系邮箱' => 'email',
                 '是否自提(是/否)*' => 'is_custom',
                 '派送方式(卡派/快递/暂存)*' => 'outbound_type',
                 '快递单号' => 'tracking_number',

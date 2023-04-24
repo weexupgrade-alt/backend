@@ -144,7 +144,8 @@ trait TruckOutboundOrderTrait
                 if ($order->isState(TruckOutboundOrder::STATE_PAUSED)) {
                     $changes = array_diff(array_keys($order->getDirty()), ['outbound_type']);
                 }
-                if ($order->isState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP)
+                if (
+                    $order->isState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP)
                     || $order->isState(TruckOutboundOrder::STATE_REJECTED_CUSTOM_PICK)
                 ) {
                     $changes = array_diff(array_keys($order->getDirty()), ['custom_pick_time','custom_contact','custom_mobile']);
@@ -215,7 +216,8 @@ trait TruckOutboundOrderTrait
         if ($this->isUser && $order->currentState() != TruckOutboundOrder::STATE_DRAFT) {
             throw new LogicException("您不能作废这个操作条目");
         }
-        if ($order->currentState() == TruckOutboundOrder::STATE_UNCHARGED
+        if (
+            $order->currentState() == TruckOutboundOrder::STATE_UNCHARGED
             || $order->currentState() == TruckOutboundOrder::STATE_FINISHED
         ) {
             throw new LogicException("您不能作废这个操作条目");

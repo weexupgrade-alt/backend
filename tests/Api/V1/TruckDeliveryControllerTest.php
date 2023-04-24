@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 class TruckDeliveryControllerTest extends FeatureTestCase
 {
     use WithFaker;
+
     protected $user;
     public function setUp(): void
     {
@@ -45,7 +46,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             route("api.v1.truckDeliveryOrderStore"),
             [
                 'delivery_sn' => $this->faker->numerify('TD8###########'),
-                'query_id' =>$query->id,
+                'query_id' => $query->id,
                 'email' => $this->faker->lexify('??????@example.com'),
                 'container_number' => $this->faker->regexify('[A-Z]{4}\d{7}'),
                 'arrived_at' => $this->faker->dateTimeBetween('today', '+1 day')->format('Y-m-d'),
