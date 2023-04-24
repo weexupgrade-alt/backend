@@ -1,0 +1,165 @@
+<?php
+
+namespace Tests\Http\Controllers\Api\V1;
+
+use App\User;
+use Tests\FeatureTestCase;
+use App\Models\TruckQueryOrder;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+
+class TruckQueryControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+    protected $user;
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+
+        $this->user = User::find(80000);
+        $this->user->api_token = str_random(10);
+        $this->user->save();
+    }
+    /**
+     * 询价单创建成功
+     * @group TruckService
+     */
+    public function testCreateQuerySuccess()
+    {
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route("api.v1.truckQueryOrderStore"),
+            [
+                'dock' => 'Los Angeles/Long Beach',
+                'country' => $this->faker->randomElement(['US','CA','DE']),
+                'state' => $this->faker->regexify('[A-Z]{2}'),
+                'city' => $this->faker->word(),
+                'zipcode' => $this->faker->numerify('#####'),
+                'address' => $this->faker->word(),
+                'container_standard' => $this->faker->randomElement(['20GP','40GP','40HQ','45HQ','Other']),
+                'standard_remark' => $this->faker->sentence(),
+                'is_dangerous' => $this->faker->boolean(),
+                'live_or_drop' => $this->faker->randomElement(['live','drop']),
+                'weight' => $this->faker->randomFloat(2, 1000, 30000),
+                'entry_count' => $this->faker->randomDigitNot(0),
+                'predicted_delivery_start' => $this->faker->dateTimeBetween('today', '+4 weeks')->format('Y-m-d'),
+            ]
+        )->assertStatus(200);
+    }
+    /**
+     * 询价单创建失败-非法输入
+     * @group TruckService
+     */
+    public function testCreateQueryFail()
+    {
+        $param = [
+            'dock' => 'Los Angeles/Long Beach',
+            'country' => $this->faker->randomElement(['US','CA','DE']),
+            'state' => $this->faker->regexify('[A-Z]{2}'),
+            'city' => $this->faker->word(),
+            'zipcode' => $this->faker->numerify('#####'),
+            'address' => $this->faker->word(),
+            'container_standard' => $this->faker->randomElement(['20GP','40GP','40HQ','45HQ','Other']),
+            'standard_remark' => $this->faker->sentence(),
+            'is_dangerous' => $this->faker->boolean(),
+            'live_or_drop' => $this->faker->randomElement(['live','drop']),
+            'weight' => $this->faker->randomFloat(2, 1000, 30000),
+            'entry_count' => $this->faker->randomDigitNot(0),
+            'predicted_delivery_start' => $this->faker->dateTimeBetween('today', '+4 weeks')->format('Y-m-d'),
+        ];
+        $invalid = [
+            'dock' => $this->faker->text(300),
+            'country' => $this->faker->regexify('[A-Z]{3}'),
+            'state' => $this->faker->regexify('[A-Z]{3}'),
+            'zipcode' => $this->faker->numerify('###########'),
+            'container_standard' => $this->faker->word(),
+            'is_dangerous' => $this->faker->word(),
+            'live_or_drop' => $this->faker->word(),
+            'weight' => $this->faker->numberBetween(-100, 999),
+            'entry_count' => $this->faker->numberBetween(-100, -1),
+        ];
+        foreach ($invalid as $key => $value) {
+            $tmp = $param;
+            $tmp[$key] = $value;
+            $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->postJson(
+                route("api.v1.truckQueryOrderStore"),
+                $tmp
+            )->assertStatus(400);
+        }
+    }
+    /**
+     * 询价单提交成功 - 自动回复
+     * @group TruckService
+     */
+    public function testSubmitQuerySuccess()
+    {
+        $query = factory(TruckQueryOrder::class)->create(
+            [
+                'dock' => 'Los Angeles/Long Beach',
+                'zipcode' => $this->faker->randomElement(array_keys(config('truck_drayage_auto_respond'))),
+                'containerStandard' => $this->faker->randomElement(['20GP','40GP','40HQ','45HQ'])
+            ]
+        );
+        $user = User::find($query->userId);
+        $user->api_token = str_random(10);
+        $user->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->postJson(
+            route("api.v1.truckQueryOrderSubmit"),
+            [ 'order_id' => $query->id]
+        )->assertStatus(200);
+        $query->refresh();
+        $this->assertEquals($query->currentState(), TruckQueryOrder::STATE_AUTO_RESPONSED);
+    }
+    /**
+     * 询价单列表查询
+     * @group TruckService
+     */
+    public function testQueryWithParamsSuccess()
+    {
+        $params = [
+            'status' => $this->faker->randomElement([
+                TruckQueryOrder::STATE_DRAFT,
+                TruckQueryOrder::STATE_QUERING,
+                TruckQueryOrder::STATE_ANSWERED,
+                TruckQueryOrder::STATE_AUTO_RESPONSED,
+                TruckQueryOrder::STATE_USED,
+                TruckQueryOrder::STATE_OUTDATED,
+            ]),
+            'query_sn' => $this->faker->numerify('TQ8###########'),
+            'live_or_drop' => $this->faker->randomElement(['live','drop']),
+            'predicted_delivery_start' => $this->faker->dateTimeThisMonth()->format('Y-m-d'),
+            'predicted_delivery_end' => $this->faker->dateTimeThisMonth()->format('Y-m-d'),
+        ];
+        foreach ($params as $key => $value) {
+            $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->get(route(
+                "api.v1.truckQueryOrderIndex",
+                [$key => $value]
+            ))->assertStatus(200);
+        }
+    }
+    /**
+     * 用户未开通卡车业务
+     * @group TruckService
+     */
+    public function testUserWithNullTruckServiceFail()
+    {
+        $user = factory(User::class)->create();
+        $user->api_token = str_random(10);
+        $user->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->get(
+            route("api.v1.truckQueryOrderIndex")
+        )->assertStatus(400)
+        ->assertSeeText("\u5c1a\u672a\u5f00\u901a\u5361\u8f66\u670d\u52a1"); //尚未开通卡车服务
+    }
+}

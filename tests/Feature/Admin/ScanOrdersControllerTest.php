@@ -64,8 +64,8 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->patchJson(
             route('admin.scan-order.update', ['id' => $order->id]),
             [
-                'actual_weight' => $this->faker->numberBetween(100, 200),
-                'actual_length' => $this->faker->numberBetween(100, 200),
+                'actual_weight' => $this->faker->numberBetween(100, 150),
+                'actual_length' => $this->faker->numberBetween(100, 150),
                 'actual_width' => $this->faker->numberBetween(50, 100),
                 'actual_height' => $this->faker->numberBetween(10, 50),
             ]

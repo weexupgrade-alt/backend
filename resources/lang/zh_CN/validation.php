@@ -1,4 +1,5 @@
 <?php
+
 /* Last Update : 20170208 ,Laravel 5.3 */
 return [
 
@@ -16,11 +17,13 @@ return [
     'accepted'             => ':attribute 是被接受的',
     'active_url'           => ':attribute 必须是一个合法的 URL',
     'after'                => ':attribute 必须是 :date 之后的一个日期',
+    'after_or_equal'       => ':attribute 必须等于 :date 或在这之后的一个日期',
     'alpha'                => ':attribute 必须全部由字母字符构成。',
     'alpha_dash'           => ':attribute 必须全部由字母、数字、中划线或下划线字符构成',
     'alpha_num'            => ':attribute 必须全部由字母和数字构成',
     'array'                => ':attribute 必须是个数组',
     'before'               => ':attribute 必须是 :date 之前的一个日期',
+    'before_or_equal'      => ':attribute 必须等于 :date 或在这前的一个日期',
     'between'              => [
         'numeric' => ':attribute 必须在 :min 到 :max 之间',
         'file'    => ':attribute 必须在 :min 到 :max KB之间',
@@ -84,6 +87,18 @@ return [
     'uploaded'             => ':attribute 上传失败',
     'url'                  => ':attribute 无效的格式',
     'letters'              => ':attribute 必须全部由字母、数字、中划线或下划线字符构成',
+    'lt'                   => [
+        'numeric' => ':attribute 不能大于等于 :value'
+    ],
+    'lte'                  => [
+        'numeric' => ':attribute 不能大于 :value'
+    ],
+    'gt'                   => [
+        'numeric' => ':attribute 不能小于等于 :value'
+    ],
+    'gte'                  => [
+        'numeric' => ':attribute 不能小于 :value'
+    ],
     /*
     |--------------------------------------------------------------------------
     | Custom Validation Language Lines
@@ -149,7 +164,36 @@ return [
         'state' => '状态',
         'image' => '图片',
         'url' => '网络地址',
-        'charge' => '收费金额'
+        'charge' => '收费金额',
+        'shipping-count' => '在途数量',
+        'container_number' => '柜号',
+        'containerNumber' => '柜号',
+        'entryCount' => '货柜数',
+        'containerStandard' => '柜型',
+        'shipUnloadAt' => '卸船时间',
+        'freeChargeUntil' => '免堆期',
+        'freePerDiemUntil' => '免柜时长',
+        'inbound_type' => '来货方式',
+        'tracking_number' => '运单号',
+        'cargo_receipt' => '货物收据',
+        'proof_of_delivery' => '交货证明',
+        'pallet_count' => '卡板数',
+        'pallet_size' => '卡板尺寸',
+        'plan_fba_time' => '计划FBA时间',
+        'actual_fba_time' => '实际FBA时间',
+        'pickup_time' => '揽收时间',
+        'outbound_type' => '派送方式',
+        'dock' => '码头',
+        'predictedDeliveryStart' => '预计到港时间',
+        'validBefore' => '有效期',
+        'pallet_time' => '打托时间',
+        'appointed_at' => '预约时间',
+        'loaded_at' => '提柜时间',
+        'delivered_at' => '送达时间',
+        'unloaded_at' => '卸柜时间',
+        'returned_at' => '还柜时间',
+        'plan_shipping_time' => '计划入库时间',
+        'actual_shipping_time' => '实际入库时间',
     ],
 
 ];
