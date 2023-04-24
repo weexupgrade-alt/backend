@@ -41,7 +41,7 @@ class CheckSchedulesMakingSituation extends Command
 
     public static function unLockNotifiedKey($lockType)
     {
-        return 'LOCK_CHECK:'.$lockType.':unLockNotified';
+        return 'LOCK_CHECK:' . $lockType . ':unLockNotified';
     }
 
     public static function lockCheckTypes()
@@ -133,16 +133,16 @@ class CheckSchedulesMakingSituation extends Command
                     $bTask->save();
                 }
 
-                Helper::WriteLog('charge_schedule', __CLASS__.' type check count:'.$chargeablesCount.' | '.$schedulesMakedCount);
+                Helper::WriteLog('charge_schedule', __CLASS__ . ' type check count:' . $chargeablesCount . ' | ' . $schedulesMakedCount);
                 if ($schedulesMakedCount >= $chargeablesCount) {
-                    $typesCanDeleteCount ++;
+                    $typesCanDeleteCount++;
                 }
             }
             if ($typesCanDeleteCount >= $typesTotalCount) {
                 SimpleRoughLock::delete($_lockType);
 
-                Helper::WriteLog('charge_schedule', __CLASS__.' good delete lock:'.$_lockType);
-                $notifyMsg = $_lockType ." 该类大锁成功解锁。\n" .$this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
+                Helper::WriteLog('charge_schedule', __CLASS__ . ' good delete lock:' . $_lockType);
+                $notifyMsg = $_lockType . " 该类大锁成功解锁。\n" . $this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
                 ChargeScheduleNotify::sendInfo($notifyMsg);
 
                 $this->setUnlockNotified($_lockType, $lockCheckTypes);
@@ -150,13 +150,13 @@ class CheckSchedulesMakingSituation extends Command
         }
 
         //拿出大锁看一看，如果离expiration还有几分钟，那么就解锁、并且报警通知。（前提是大锁要上得时间比预想的更久一点）
-        foreach($lockCheckTypes as $_dlcType => $_scheTypes) {
+        foreach ($lockCheckTypes as $_dlcType => $_scheTypes) {
             $lockTtl = SimpleRoughLock::getLockTTL($_dlcType);
-            if ($lockTtl && $lockTtl>0 && $lockTtl<=(60*11)) {
+            if ($lockTtl && $lockTtl > 0 && $lockTtl <= (60 * 11)) {
                 SimpleRoughLock::delete($_dlcType);
 
-                Helper::WriteLog('charge_schedule', __CLASS__.' deadline delete lock:'.$_dlcType);
-                $notifyMsg = $_dlcType ." 该类大锁直到最后才解锁。\n" .$this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
+                Helper::WriteLog('charge_schedule', __CLASS__ . ' deadline delete lock:' . $_dlcType);
+                $notifyMsg = $_dlcType . " 该类大锁直到最后才解锁。\n" . $this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
                 ChargeScheduleNotify::sendError($notifyMsg);
 
                 $this->setUnlockNotified($_dlcType, $lockCheckTypes);
@@ -169,16 +169,18 @@ class CheckSchedulesMakingSituation extends Command
     {
         $key = self::unLockNotifiedKey($lockType);
         Redis::set($key, 1);
-        Redis::expire($key, 3600*3+1000);
+        Redis::expire($key, 3600 * 3 + 1000);
 
         //{{{ 当全部都完成解锁后，延迟N分钟去进行扣费结果的检查和报告
         $unlockCount = 0;
-        foreach($lockCheckTypes as $_lType => $v) {
+        foreach ($lockCheckTypes as $_lType => $v) {
             $_key = self::unLockNotifiedKey($_lType);
-            if (Redis::get($_key)) $unlockCount++;
+            if (Redis::get($_key)) {
+                $unlockCount++;
+            }
         }
         if ($unlockCount >= count($lockCheckTypes)) {
-            \Artisan::queue("manuals:charge:check-charge-results  --symbol='".$this->scheduleSymbol."'")
+            \Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
                 ->delay(300);
         }
         //}}}
@@ -188,8 +190,8 @@ class CheckSchedulesMakingSituation extends Command
     {
         $msg = '';
         foreach ($scheTypes as $sType) {
-            $msg .= "\n ".$sType . ' 的可扣费对象数为:'.$mapChargeables[$sType]['count'];
-            $msg .= '；已生成计划数为:'.$mapSchedulesMaked[$sType]['count'];
+            $msg .= "\n " . $sType . ' 的可扣费对象数为:' . $mapChargeables[$sType]['count'];
+            $msg .= '；已生成计划数为:' . $mapSchedulesMaked[$sType]['count'];
 
             /*$planTotal = ChargeSchedules::allPlanPriceTotal($sType, $this->scheduleSymbol);
             $chargedTotal = ChargeSchedules::allChargedPriceTotal($sType, $this->scheduleSymbol);
@@ -198,4 +200,4 @@ class CheckSchedulesMakingSituation extends Command
         }
         return $msg;
     }
- }
+}

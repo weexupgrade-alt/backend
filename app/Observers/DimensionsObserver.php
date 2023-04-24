@@ -2,13 +2,12 @@
 
 namespace App\Observers;
 
-
 class DimensionsObserver
 {
     private $model;
 
     private array $dimensionsKeys = ['length', 'width', 'height'];
-    
+
     /**
      * 观察保存中事件，进行校正
      */
@@ -37,8 +36,9 @@ class DimensionsObserver
         $result = $this->correct($dimensionsKeys);
 
         foreach ($dimensionsKeys as $key) {
-            if($this->model->$key!=$result[$key])
-            $this->model->$key = $result[$key];
+            if ($this->model->$key != $result[$key]) {
+                $this->model->$key = $result[$key];
+            }
         }
     }
 
@@ -62,8 +62,7 @@ class DimensionsObserver
         foreach ($keys as $index => $key) {
             $result[$key] = $dimensions[$index];
         }
-        // $result['长' => ? , '宽' => ? ,'高' => ?] 
+        // $result['长' => ? , '宽' => ? ,'高' => ?]
         return $result;
     }
-   
 }

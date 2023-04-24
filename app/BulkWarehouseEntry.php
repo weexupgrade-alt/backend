@@ -70,7 +70,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         }
     }
 
-    public static function getFirstPutOnTimeBatch($entries){
+    public static function getFirstPutOnTimeBatch($entries)
+    {
         $entries_ids = $entries->pluck('id')->toArray();
 
         $batch = BulkWarehousesPutStorageBatch::whereIn('source_id', $entries_ids)->where('source', 'bulk_warehouse_entry')
@@ -227,7 +228,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $boxMap = [];
 
         $boxIds = [];
-        $itemMap= [];
+        $itemMap = [];
         foreach ($boxItems as $boxItem) {
             $boxIds[] = $boxItem['id'];
             $itemMap[$boxItem['id']] = $boxItem;

@@ -24,7 +24,9 @@ class ScheduleCommodityStorage extends ScheduleServer
      */
     protected function init($commodityStorage, $scheduleSymbol)
     {
-        if(!$commodityStorage->id) throw new \Exception('commodityStorage no id');
+        if (!$commodityStorage->id) {
+            throw new \Exception('commodityStorage no id');
+        }
         $this->chargeable = $commodityStorage;
         $this->typeId = $this->chargeable->id;
         $this->warehouseId = $this->chargeable->warehouse_id;

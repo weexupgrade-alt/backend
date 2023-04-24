@@ -42,7 +42,7 @@ class SendShippingRequest extends Command
         ini_set('memory_limit', '8G');
 
         $orders = \App\OutboundOrder::where('user_id', 81911)->where('state', 'sorted')->get();
-        foreach($orders as $o) {
+        foreach ($orders as $o) {
             $o->delete();
         }
         exit();
@@ -97,7 +97,7 @@ class SendShippingRequest extends Command
             ->where('created_at', '<', '2022-11-17 00:00:00')
             ->whereIn('shipping_channel_key', ['FedEx_GRD', 'UPS_GRD'])
             ->get();
-        foreach($orders as $f => $o) {
+        foreach ($orders as $f => $o) {
             if ($f == 0) {
                 $this->line(implode(',', [
                     "ID",
@@ -126,19 +126,19 @@ class SendShippingRequest extends Command
             }
             $meta = $o->charged_meta;
             if (!$meta) {
-                $this->line($o->orderId." charged meta not found...");
+                $this->line($o->orderId . " charged meta not found...");
                 continue;
             }
 
             $isOverLong = $meta['over_long'];
             $isOverWeight = $meta['over_weight'];
-            $isOverLongWeight = $meta['over_long_weight']>0;
+            $isOverLongWeight = $meta['over_long_weight'] > 0;
 
             $basePrice = $meta['base_shipping_charge'];
             $extraPrice = $meta['extra_shipping_charge'];
             $remoteExtraPrice = $meta['remote_extra_shipping_charge'];
 
-            $this->line("====>".json_encode($meta));
+            $this->line("====>" . json_encode($meta));
             if (!$extraPrice) {
                 continue;
             }
@@ -152,7 +152,7 @@ class SendShippingRequest extends Command
             }
 
             $foundkey = -1;
-            foreach($extras as $key => $i) {
+            foreach ($extras as $key => $i) {
                 $overlongweight = $i['over_long_weight'];
                 $overlong = $i['over_long'];
                 $overweight = $i['over_weight'];
@@ -167,7 +167,7 @@ class SendShippingRequest extends Command
                 if ($isOverWeight) {
                     $prices[] = $overweight;
                 }
-                if (max($prices) == $extraPrice){
+                if (max($prices) == $extraPrice) {
                     $foundkey = $key;
                     break;
                 }

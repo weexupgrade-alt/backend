@@ -4,6 +4,7 @@ namespace Tests\Feature\Bulk;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
 use App\OrderAddress;
 use App\Warehouse;
 use Tests\Traits\SignIn;
@@ -40,7 +41,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $user->confirmed_clause = true;
         $user->save();
         $bulkCommodity = factory(BulkCommodity::class)->create(['user_id' => $user->id]);
-
+        factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
         $this->signIn($user)->patchJson(
             route('bulk.outbound-orders.update', ['outbound_order' => $order->id]),
             [

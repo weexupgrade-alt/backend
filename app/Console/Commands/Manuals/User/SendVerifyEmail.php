@@ -43,4 +43,4 @@ class SendVerifyEmail extends Command
         $user = User::findOrFail($userId);
         $user->sendEmailVerification();
     }
- }
+}

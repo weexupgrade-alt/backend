@@ -22,7 +22,7 @@ class ReturnOrderReader extends DefaultValueBinder implements OnEachRow, WithHea
 
     public function __construct()
     {
-        // 	物流渠道
+        //  物流渠道
         HeadingRowFormatter::extend('custom', function ($value) {
             $map = [
                 '仓库代码' => 'warehouse_id',

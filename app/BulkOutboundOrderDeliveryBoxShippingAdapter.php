@@ -59,12 +59,11 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             $this->height = new DimensionWithUnit(40.6, 'cm');
             $this->width = new DimensionWithUnit(45.7, 'cm');
             $this->length = new DimensionWithUnit(61.0, 'cm');
-        } else if ($packingMaterial) {
+        } elseif ($packingMaterial) {
             $this->height = new DimensionWithUnit($packingMaterial->height, 'cm');
             $this->width = new DimensionWithUnit($packingMaterial->width, 'cm');
             $this->length = new DimensionWithUnit($packingMaterial->length, 'cm');
         } else { // 非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
-
             $dimensions = ShippingOrder::getDimensions($this->box->items);
 
             $this->height   = new DimensionWithUnit($dimensions['height'], 'cm');

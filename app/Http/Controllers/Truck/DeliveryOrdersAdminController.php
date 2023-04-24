@@ -14,6 +14,7 @@ use App\Http\Controllers\Traits\TruckDeliveryOrderTrait;
 class DeliveryOrdersAdminController extends Controller
 {
     use TruckDeliveryOrderTrait;
+
     protected $adminId;
 
     public function __construct()
@@ -57,7 +58,7 @@ class DeliveryOrdersAdminController extends Controller
             throw new LogicException($vali->errors()->first());
         }
         $order = $this->createOrder($data);
-        return $this->response(['orderId'=>$order->id,'deliverySN'=>$order->deliverySN]);
+        return $this->response(['orderId' => $order->id,'deliverySN' => $order->deliverySN]);
     }
 
     /**

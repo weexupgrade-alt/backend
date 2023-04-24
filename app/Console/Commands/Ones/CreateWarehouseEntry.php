@@ -191,7 +191,7 @@ class CreateWarehouseEntry extends Command
                     ];
                 }
 
-                \DB::transaction(function ()  use (&$labels, $entry, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport) {
+                \DB::transaction(function () use (&$labels, $entry, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport) {
                     $warehouseBoxCollect = $entry->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
 
                     foreach ($warehouseBoxCollect as $warehouseBox) {

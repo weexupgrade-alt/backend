@@ -25,12 +25,12 @@ trait TruckDeliveryOrderTrait
         // 送货单号
         $delivery_sn = $request->input('deliverySN') ?? $request->input('delivery_sn');
         if ($delivery_sn) {
-            $query->where('deliverySN', 'like', '%'.$delivery_sn.'%');
+            $query->where('deliverySN', 'like', '%' . $delivery_sn . '%');
         }
         // 柜号
         $container_number = $request->input('containerNumber') ?? $request->input('container_number');
         if ($container_number) {
-            $query->where('containerNumber', 'like', '%'.$container_number.'%');
+            $query->where('containerNumber', 'like', '%' . $container_number . '%');
         }
         // 到港时间
         $arrived_at_range = $request->input('arrivedAtRange') ?? $request->input('arrived_at_range');
@@ -61,7 +61,7 @@ trait TruckDeliveryOrderTrait
                     $tmp = Carbon::parse($request->input($key));
                 }
                 if ($key == 'email') {
-                    $emailVali = validator(['emails' =>explode(',', $request->input('email'))], ['emails.*'=>'required|email']);
+                    $emailVali = validator(['emails' => explode(',', $request->input('email'))], ['emails.*' => 'required|email']);
                     if ($emailVali->fails()) {
                         throw new LogicException('Invalid email address');
                     }
@@ -103,7 +103,7 @@ trait TruckDeliveryOrderTrait
         }
         $query->valid();
 
-        $emailVali = validator(['emails' =>explode(',', $validatedData['email'])], ['emails.*'=>'required|email']);
+        $emailVali = validator(['emails' => explode(',', $validatedData['email'])], ['emails.*' => 'required|email']);
         if ($emailVali->fails()) {
             throw new LogicException('Invalid email address');
         }

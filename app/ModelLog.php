@@ -23,7 +23,7 @@ class ModelLog extends Model
     {
         $log = new self();
 
-        foreach($params AS $key => $val) {
+        foreach ($params as $key => $val) {
             $log->$key = $val;
         }
         return $log;
@@ -45,14 +45,16 @@ class ModelLog extends Model
         return $this->attributes['type'];
     }
 
-    public function getBeforeQuantityAttribute() {
+    public function getBeforeQuantityAttribute()
+    {
         if ($this->attributes['before_quantity'] == 0 && $this->attributes['after_quantity'] == 0) {
             return 'N/A';
         }
         return $this->attributes['before_quantity'];
     }
 
-    public function getAfterQuantityAttribute() {
+    public function getAfterQuantityAttribute()
+    {
         if ($this->attributes['before_quantity'] == 0 && $this->attributes['after_quantity'] == 0) {
             return 'N/A';
         }

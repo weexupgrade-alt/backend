@@ -32,7 +32,7 @@ abstract class DirectOrder extends Carrier
         ]);
     }
 
-    const ENDPOINTS = [
+    public const ENDPOINTS = [
         'create_order' => '/v1/directExpressOrders',
         'cancel_order' => '/v1/directExpressOrders/{packageId}/cancel?idType=PackageId',
         'get_label' =>    '/v1/directExpressOrders/label',

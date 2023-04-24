@@ -28,5 +28,4 @@ class BulkWarehouseEntriesController extends ApiController
     {
         return BulkWarehouseEntryBoxItem::class;
     }
-
 }

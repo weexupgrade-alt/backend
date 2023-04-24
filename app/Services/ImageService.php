@@ -12,7 +12,7 @@ class ImageService
         return Helper::ossUrl($key);
     }
 
-    public static function square($key, $width=200)
+    public static function square($key, $width = 200)
     {
         if (!$key) {
             return '';

@@ -7,7 +7,7 @@ use App\ShippingOrderInterface;
 
 class LogisticsService extends Carrier
 {
-    const CHANNEL_NAME = null;
+    public const CHANNEL_NAME = null;
 
     protected $endpoints = [];
 

@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class ExportBulkOrder extends Command
 {
-
     use ChainQuerySearch;
 
     /**
@@ -88,5 +87,4 @@ class ExportBulkOrder extends Command
         $bulkOutboundOrderWriter = new BulkOutboundOrderWriter($query->get(), $userId . '-bulk-order.csv');
         $bulkOutboundOrderWriter->file();
     }
-
 }

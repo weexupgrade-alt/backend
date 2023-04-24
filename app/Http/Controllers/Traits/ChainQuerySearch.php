@@ -27,9 +27,9 @@ trait ChainQuerySearch
                 }
 
                 if ($op == 'equals' && isset($v)) {
-                    if ($k == 'state' && $v == 'deleted'){
+                    if ($k == 'state' && $v == 'deleted') {
                         continue; //如果是查询删除的数据，不在 trait 来处理，因为可能影响到其他 model，在各自的 model 中处理
-                    }else{
+                    } else {
                         $query->where($k, $v);
                     }
                 }
@@ -51,7 +51,9 @@ trait ChainQuerySearch
                 // search-relatesMultiEquals-$relate|$field=$v1,$v2,$v3...
                 if ($op == 'relatesMultiEquals' && isset($k) && isset($v)) {
                     $values = explode(',', $v);
-                    if (count($values) < 1) continue;
+                    if (count($values) < 1) {
+                        continue;
+                    }
                     list($relate, $field) = explode('|', $k);
                     $query->whereHas($relate, function ($subQuery) use ($field, $values) {
                         $subQuery->whereIn($field, $values);
@@ -62,7 +64,9 @@ trait ChainQuerySearch
                 // search-multiEquals-$k1/$k2=$v1,$v2,$v3...
                 if ($op == 'multiEquals' && isset($k) && isset($v)) {
                     $values = explode(',', $v);
-                    if (count($values) < 1) continue;
+                    if (count($values) < 1) {
+                        continue;
+                    }
 
                     if (strpos($k, '/')) {
                         list($k1, $k2) = explode('/', $k);

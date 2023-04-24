@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class BTaskBulkWarehouseEntriesDelete extends BackendTaskService
 {
-    CONST TYPE = 'bulk_warehouse_entries_delete';
+    public const TYPE = 'bulk_warehouse_entries_delete';
 
     protected static $type = self::TYPE;
 
@@ -30,23 +30,23 @@ class BTaskBulkWarehouseEntriesDelete extends BackendTaskService
                 if (in_array($where["value"], [BulkWarehouseEntry::STATE_DRAFT])) {
                     $validatedState = true;
                 }
-            }else if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
+            } elseif (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
                 $validatedWarehouse = true;
             }
         }
 
         if (true !== $validatedState || true !== $validatedWarehouse) {
-            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:'.$query->toSql());
+            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:' . $query->toSql());
             throw new \Exception('The Query is not validated to make a task.');
         }
     }
 
-    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
     {
         return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
     }
 
-    protected function doJob($targetId, &$target) : int
+    protected function doJob($targetId, &$target): int
     {
         $entryId = $targetId;
 
@@ -56,9 +56,9 @@ class BTaskBulkWarehouseEntriesDelete extends BackendTaskService
 
         if (!$entry) {
             null;
-        }else if (!in_array($entry->state, [BulkWarehouseEntry::STATE_DRAFT])) {
+        } elseif (!in_array($entry->state, [BulkWarehouseEntry::STATE_DRAFT])) {
             throw new LogicException('该入库单的当前状态已不允许删除。');
-        }else {
+        } else {
             $entry->delete();
         }
 

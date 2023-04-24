@@ -9,6 +9,7 @@ use App\Http\Controllers\Traits\ResponseJSON;
 class RedirectIfAuthenticated
 {
     use ResponseJSON;
+
     /**
      * Handle an incoming request.
      *

@@ -19,7 +19,6 @@ use Tests\Helper\ResetPanelUser;
  */
 class BulkPutAwayTest extends ZiptoTestCase
 {
-
     //    use ResetPanelUser;
     //    use RefreshDatabase;
 

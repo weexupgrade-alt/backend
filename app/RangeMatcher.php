@@ -22,7 +22,7 @@ class RangeMatcher
 
     protected $operator;
 
-    const TAG_SPLITER = ':';
+    public const TAG_SPLITER = ':';
 
     public function __construct($section)
     {

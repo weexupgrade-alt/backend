@@ -75,7 +75,7 @@ class ReturnOrderWriterTest extends TestCase
         $seeData = [
             $returnOrder['orderId'],
             $returnOrder['tracking_no'] ?: '',
-            $returnOrder['ref_no'] ? : '',
+            $returnOrder['ref_no'] ?: '',
             $returnOrder['user_id'],
             $returnOrder->humanState(),
             $returnOrder['shipping_channel_key'],
@@ -93,7 +93,7 @@ class ReturnOrderWriterTest extends TestCase
         $response->assertSee($seeString);
 
         // 附带条件导出
-        $response = $this->get('/admin/return-orders?exportExcel=true&token=' . $token . '&queryUserId='.$returnOrder['user_id']);
+        $response = $this->get('/admin/return-orders?exportExcel=true&token=' . $token . '&queryUserId=' . $returnOrder['user_id']);
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 

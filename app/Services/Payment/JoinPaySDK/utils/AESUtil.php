@@ -2,7 +2,6 @@
 
 namespace App\Services\Payment\JoinPaySDK\utils;
 
-
 use App\Services\Payment\JoinPaySDK\exceptions\SDKException;
 
 /**
@@ -10,8 +9,9 @@ use App\Services\Payment\JoinPaySDK\exceptions\SDKException;
  * Class AESUtil
  * @package utils
  */
-class AESUtil {
-    const EBC_MODE = "AES-128-ECB";
+class AESUtil
+{
+    public const EBC_MODE = "AES-128-ECB";
 
     /**
      * AES加密，模式为：AES/ECB/PKCK7Padding
@@ -20,9 +20,10 @@ class AESUtil {
      * @return string
      * @throws SDKException
      */
-    public static function encryptECB(string $data, string $secKey){
+    public static function encryptECB(string $data, string $secKey)
+    {
         $encrypted = openssl_encrypt($data, self::EBC_MODE, $secKey, OPENSSL_RAW_DATA);
-        if($encrypted === false){
+        if ($encrypted === false) {
             throw new SDKException(SDKException::BIZ_ERROR, "aes加密失败");
         }
         return base64_encode($encrypted);
@@ -35,9 +36,10 @@ class AESUtil {
      * @return string
      * @throws SDKException
      */
-    public static function decryptECB(string $data, string $secKey){
+    public static function decryptECB(string $data, string $secKey)
+    {
         $decrypted = openssl_decrypt(base64_decode($data), self::EBC_MODE, $secKey, OPENSSL_RAW_DATA);
-        if($decrypted === false){
+        if ($decrypted === false) {
             throw new SDKException(SDKException::BIZ_ERROR, "aes解密失败");
         }
         return $decrypted;

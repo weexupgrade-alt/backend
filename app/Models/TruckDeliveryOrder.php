@@ -122,13 +122,13 @@ class TruckDeliveryOrder extends Model implements Auditable
         ];
         $events = [
             [
-                'name'=>'submit' ,
+                'name' => 'submit' ,
                 'from' => self::STATE_DRAFT,
                 'to' => self::STATE_SUBMITTED,
             ],
             [
                 'name' => 'appoint',
-                'from'=>self::STATE_SUBMITTED,
+                'from' => self::STATE_SUBMITTED,
                 'to' => self::STATE_APPOINTED,
                 'before' => function () {
                     if (empty($this->appointed_at)) {
@@ -138,7 +138,7 @@ class TruckDeliveryOrder extends Model implements Auditable
             ],
             [
                 'name' => 'load',
-                'from'=>self::STATE_APPOINTED,
+                'from' => self::STATE_APPOINTED,
                 'to' => self::STATE_LOADED,
                 'before' => function () {
                     if (empty($this->loaded_at)) {
@@ -153,7 +153,7 @@ class TruckDeliveryOrder extends Model implements Auditable
             ],
             [
                 'name' => 'deliver',
-                'from'=>self::STATE_LOADED,
+                'from' => self::STATE_LOADED,
                 'to' => self::STATE_DELIVERED,
                 'before' => function () {
                     if (empty($this->pod)) {
@@ -166,7 +166,7 @@ class TruckDeliveryOrder extends Model implements Auditable
             ],
             [
                 'name' => 'unload',
-                'from'=>self::STATE_DELIVERED,
+                'from' => self::STATE_DELIVERED,
                 'to' => self::STATE_UNLOADED,
                 'before' => function () {
                     if (empty($this->unloaded_at)) {
@@ -176,7 +176,7 @@ class TruckDeliveryOrder extends Model implements Auditable
             ],
             [
                 'name' => 'return',
-                'from'=>self::STATE_UNLOADED,
+                'from' => self::STATE_UNLOADED,
                 'to' => self::STATE_RETURNED,
                 'before' => function () {
                     if (empty($this->eir)) {

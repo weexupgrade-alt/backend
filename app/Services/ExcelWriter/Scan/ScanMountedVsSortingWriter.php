@@ -11,7 +11,6 @@ use League\Csv\Writer;
 
 class ScanMountedVsSortingWriter extends DefaultWriter
 {
-
     protected $warehouses = null;
 
     protected function header(): array
@@ -45,7 +44,7 @@ class ScanMountedVsSortingWriter extends DefaultWriter
         foreach ($this->data as $v) {
             if (is_array($v)) {
                 $item = $v;
-            }else {
+            } else {
                 $item = json_decode($v, true);
             }
             $commodity = Commodity::findOrFail($item['commodity']);

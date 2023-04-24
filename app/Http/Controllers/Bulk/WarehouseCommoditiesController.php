@@ -25,8 +25,14 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $userId = Auth::user()->id;
         $commodityQuery = BulkCommodity::query()->where("bulk_commodities.user_id", $userId)
-            ->select("bulk_commodities.id", "bulk_commodities.SKU", "bulk_commodities.declareChineseName",
-                "bulk_commodities.declareEnglishName", "bulk_commodities.barCode", "bulk_commodities.user_id");
+            ->select(
+                "bulk_commodities.id",
+                "bulk_commodities.SKU",
+                "bulk_commodities.declareChineseName",
+                "bulk_commodities.declareEnglishName",
+                "bulk_commodities.barCode",
+                "bulk_commodities.user_id"
+            );
 
         $orderBy = $request->input('orderBy', 'id');
         $orderDir = $request->input('orderDir', 'asc');
@@ -54,7 +60,7 @@ class WarehouseCommoditiesController extends BaseController
 
         if ($isEnabled == 'true') {
             $commodityQuery = $commodityQuery->where('state', 'enabled');
-        } else if ($isEnabled == 'false') {
+        } elseif ($isEnabled == 'false') {
             $commodityQuery = $commodityQuery->where('state', 'disabled');
         }
 

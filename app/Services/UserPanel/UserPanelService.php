@@ -2,51 +2,50 @@
 
 namespace App\Services\UserPanel;
 
-use DB;
-use Helper;
+use App\Helper;
 use Carbon\Carbon;
 use App\BulkCommodity;
-use App\ChargeDetail;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 
 class UserPanelService
 {
     protected $client;
 
-    const CHARGE_MODE_ONCE = 'once';
-    const CHARGE_MODE_CYCLE = 'cycle';
-    const CHARGE_MODE_MUTI = 'muti';
+    public const CHARGE_MODE_ONCE = 'once';
+    public const CHARGE_MODE_CYCLE = 'cycle';
+    public const CHARGE_MODE_MUTI = 'muti';
 
-    const NAME_SHIPPING = "shipping";
-    const NAME_HANDLE = "handle";
-    const NAME_PACKING = "packing";
-    const NAME_STORAGE = "storage";
-    const NAME_TRANSPORT_STORAGE = "transport_storage";
-    const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
-    const NAME_CHANGE_BARCODE = "change_barcode";
-    const NAME_PICKUP_SELF = "pickup_self";
-    const NAME_LIVE_UNLOADING = "live_unloading";
+    public const NAME_SHIPPING = "shipping";
+    public const NAME_HANDLE = "handle";
+    public const NAME_PACKING = "packing";
+    public const NAME_STORAGE = "storage";
+    public const NAME_TRANSPORT_STORAGE = "transport_storage";
+    public const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
+    public const NAME_CHANGE_BARCODE = "change_barcode";
+    public const NAME_PICKUP_SELF = "pickup_self";
+    public const NAME_LIVE_UNLOADING = "live_unloading";
 
-    const MODE_DEFAULT = "default";
-    const MODE_BY_MONTH = "by_month";
-    const MODE_BY_VENDOR = "by_vendor";
-    const MODE_BY_CARGO = "by_cargo";
+    public const MODE_DEFAULT = "default";
+    public const MODE_BY_MONTH = "by_month";
+    public const MODE_BY_VENDOR = "by_vendor";
+    public const MODE_BY_CARGO = "by_cargo";
 
-    const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
+    public const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
 
-    const TYPE_COMMODITY = "commodity";
-    const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
-    const TYPE_BULK_COMMODITY = "bulk_commodity";
+    public const TYPE_COMMODITY = "commodity";
+    public const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
+    public const TYPE_BULK_COMMODITY = "bulk_commodity";
 
-    const KEY_PRODUCT_ACTIVE_MAX = "active_max";
-    const KEY_PRODUCT_HAS_BATTERY = "has_battery";
-    const KEY_PRODUCT_TO_COMMODITY = "tranform_to_commodity";
-    const KEY_PRODUCT_TO_BULK_COMMODITY = "tranform_to_bulk_commodity";
+    public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
+    public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
+    public const KEY_PRODUCT_TO_COMMODITY = "tranform_to_commodity";
+    public const KEY_PRODUCT_TO_BULK_COMMODITY = "tranform_to_bulk_commodity";
 
     public function __construct()
     {
@@ -62,6 +61,10 @@ class UserPanelService
             $response = $this->client->request($method, $url, $data);
             $body = (string)$response->getBody();
             Helper::WriteLog("user-service-api", "Response {$name}: " . $body);
+
+            if ('file' == $key) {
+                return $body;
+            }
 
             $res = json_decode($body, true);
 
@@ -88,7 +91,7 @@ class UserPanelService
     {
         if ($productType == Commodity::class) {
             $productType = 'commodity';
-        } else if ($productType == BulkCommodity::class) {
+        } elseif ($productType == BulkCommodity::class) {
             $productType = 'bulk_commodity';
         }
 
@@ -116,8 +119,12 @@ class UserPanelService
     {
         $json = [];
 
-        if ($userIds) $json["user_id"] = $userIds;
-        if ($status) $json["status"] = $status;
+        if ($userIds) {
+            $json["user_id"] = $userIds;
+        }
+        if ($status) {
+            $json["status"] = $status;
+        }
 
         return $this->request("Users", "POST", "/users/list", [
             "json" => $json,
@@ -170,7 +177,9 @@ class UserPanelService
             // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
             // cargo: {"T25": {"0_30": 0.8}}
             if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
-                if (!$path) return null;
+                if (!$path) {
+                    return null;
+                }
                 return Arr::get($discount, $path, null);
             }
         }
@@ -345,69 +354,45 @@ class UserPanelService
         return $invoices;
     }
 
-    private function toName($name)
+    public function getStatements($query)
     {
-        switch ($name) {
-            case "运费":
-                return "SHIPPING";
-            case "运费附加费":
-                return "SHIPPING_ADDITIONAL";
-            case "签收费":
-                return "SIGCON";
-            case "处理费":
-                return "HANDLE";
-            case "包材费":
-                return "PACKING";
-            case "服务费":
-                return "SERVICE";
-            case "燃油费":
-                return "FUEL";
-            case "换标费":
-                return "CHANGE_BARCODE";
-            case "滞纳金":
-                return "LATE_PAYMENT";
-            case "品类费":
-                return "CATEGORY";
-            case "仓储费":
-                return "STORAGE";
-            case "仓储旺季附加费":
-                return "STORAGE_BUSY_SEASON_ADDITIONAL";
-            case "弃置费":
-                return "DISCARD";
-            case "拍照费":
-                return "TAKE_PHOTO";
-            case "自提费":
-                return "PICKUP_SELF";
-            case "清点费":
-                return "CHECK";
-            case "优先入库费":
-                return "INBOUND_FIRST";
-            case "优先出库费":
-                return "OUTBOUND_FIRST";
-            case "延迟处理费":
-                return "HANDLE_TIMEOUT";
-            case "卸柜费":
-                return "UNLOADING";
-            case "当场卸柜费":
-                return "LIVE_UNLOADING";
-            case "卸柜箱数附加费":
-                return "UNLOADING_BOXES";
-            case "卸柜SKU附加费":
-                return "UNLOADING_SKUS";
-            case "住宅地址附加费":
-                return "RESIDENCE";
-            case "超长附加费":
-                return "OVER_LONG";
-            case "超重附加费":
-                return "OVER_WEIGHT";
-            case "超大件附加费":
-                return "OVER_LARGE";
-            case "旺季附加费":
-                return "BUSY_SEASON";
-            case "偏远地址附加费":
-                return "ADDRESS_REMOTE";
-            default:
-                return null;
+        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'file');
+    }
+
+    public function statementsExport($query)
+    {
+        return $this->request('statements', 'POST', '/statements/export', ['query' => $query], 'file');
+    }
+
+    public function getBills($query)
+    {
+        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'file');
+    }
+
+    public function invoicesExportByUuid($bill_uuid)
+    {
+        return $this->request('invoices-bills', 'POST', '/invoices/' . $bill_uuid . '/export', [], 'file');
+    }
+
+    public function toName($name)
+    {
+        $chargeNames = self::getChargeNames();
+        $chargeName = Arr::first($chargeNames, function ($value) use ($name) {
+            return $name == ($value['chinese_name'] ?? null);
+        });
+
+        return $chargeName['name'] ?? null;
+    }
+
+    public function getChargeNames()
+    {
+        $chargeNames = Cache::get('charge_names');
+
+        if (!$chargeNames) {
+            $chargeNames = $this->request("charge_names", "get", "/charge_names", [], 'data', 'throw');
+            Cache::put('charge_names', $chargeNames);
         }
+
+        return $chargeNames;
     }
 }

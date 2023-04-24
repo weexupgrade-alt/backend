@@ -18,7 +18,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 class Commodity extends AppModel implements PrintAble, Auditable
 {
     use \OwenIt\Auditing\Auditable;
-    use SoftDeletes, CurrentWarehouse;
+    use SoftDeletes;
+    use CurrentWarehouse;
     use HasSnowflakePrimary;
 
     private $chargeManager = null;
@@ -77,7 +78,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->selectRaw('"SKU"')
                 ->where('id', $id)
                 ->first();
-            if ($instance) $instance->setAppends([]);
+            if ($instance) {
+                $instance->setAppends([]);
+            }
             static::$miniPool[$id] = $instance;
         }
         return static::$miniPool[$id];
@@ -297,7 +300,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function storageContainerId($warehouseId = '')
     {
         $containers = [];
-        if (empty($warehouseId)){
+        if (empty($warehouseId)) {
             $warehouses = Warehouse::all();
         } else {
             $warehouses = Warehouse::where('id', $warehouseId)->get();
@@ -541,5 +544,4 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
         return $types[$typeIndex]['short_name'];
     }
-
 }

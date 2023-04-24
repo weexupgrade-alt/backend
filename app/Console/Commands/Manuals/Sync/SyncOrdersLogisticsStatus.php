@@ -34,13 +34,13 @@ class SyncOrdersLogisticsStatus extends Command
         parent::__construct();
     }
 
-    const USERNAME = 'pacificasiana.track';
-    const PASSWORD = 'tbbaewpm';
-    const CLIENT_ID = '35515';
-    const PICKUP_ACCOUNT = '5329356';
-    const DISTRIBUTION_CENTER = 'USORD1';
+    public const USERNAME = 'pacificasiana.track';
+    public const PASSWORD = 'tbbaewpm';
+    public const CLIENT_ID = '35515';
+    public const PICKUP_ACCOUNT = '5329356';
+    public const DISTRIBUTION_CENTER = 'USORD1';
 
-    const ENDPOINTS = [
+    public const ENDPOINTS = [
         'get_token' => 'https://api.dhlglobalmail.com/v2/auth/access_token',
         'get_tack'  => 'https://api.dhlglobalmail.com/v2/mailitems/track'
     ];
@@ -106,11 +106,11 @@ class SyncOrdersLogisticsStatus extends Command
 
             if ($result["status"] === "M") {
                 $status = '已取件';
-            } else if ($result["status"] === "P") {
+            } elseif ($result["status"] === "P") {
                 $status = '已接受';
-            } else if ($result["status"] === "I") {
+            } elseif ($result["status"] === "I") {
                 $status = '在途';
-            } else if ($result["status"] === "D") {
+            } elseif ($result["status"] === "D") {
                 $status = '送达';
             }
 
@@ -153,11 +153,11 @@ class SyncOrdersLogisticsStatus extends Command
 
             if ($result["status"] === "OC") {
                 $status = '已取件';
-            } else if ($result["status"] === "IT") {
+            } elseif ($result["status"] === "IT") {
                 $status = '在途';
-            } else if ($result["status"] === "OD") {
+            } elseif ($result["status"] === "OD") {
                 $status = '外出投递';
-            } else if ($result["status"] === "DL") {
+            } elseif ($result["status"] === "DL") {
                 $status = '送达';
             }
 
@@ -275,7 +275,7 @@ class SyncOrdersLogisticsStatus extends Command
                             'december'
                         ];
 
-                        foreach ($values as $key =>  $val) {
+                        foreach ($values as $key => $val) {
                             if (in_array($val, $months)) {
                                 $deliveredAt = $val . " " . $values[$key + 1];
                                 $order->delivered_time = rtrim($deliveredAt, ',');

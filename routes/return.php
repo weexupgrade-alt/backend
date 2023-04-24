@@ -1,6 +1,6 @@
 <?php
 
-Route::group(['namespace' => 'ReturnPlan', 'prefix' => 'return-plan', 'as' => 'return-plan.', 'middleware' => ['auth.guard:web', 'home']], function () {
+Route::group(['namespace' => 'ReturnPlan', 'prefix' => 'return-plan', 'as' => 'return-plan.', 'middleware' => ['auth.guard:web', 'home', 'source']], function () {
     Route::get('/', 'IndexController@index')->name('index');
 
     Route::post('return-plan-entries/batch-create', 'ReturnPlanEntriesController@batchStore')->name('return-plan-entries.batch-store');

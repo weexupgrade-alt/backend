@@ -15,7 +15,9 @@ use Illuminate\Validation\Rule;
 
 trait CommoditiesController
 {
-    use ControllerHelpers, PrintAction, ResponseJSON;
+    use ControllerHelpers;
+    use PrintAction;
+    use ResponseJSON;
 
     public function __construct()
     {
@@ -57,7 +59,7 @@ trait CommoditiesController
 
         if ($isEnabled == 'true') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
-        } else if ($isEnabled == 'false') {
+        } elseif ($isEnabled == 'false') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'disabled');
         }
 
@@ -69,7 +71,7 @@ trait CommoditiesController
             $commoditiesQuery = $commoditiesQuery->where('category_id', $categoryId);
         }
 
-	    if ($name) {
+        if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
                 $query->where('declareChineseName', 'like', '%' . $name . '%')
                       ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
@@ -149,11 +151,12 @@ trait CommoditiesController
         $data = $request->all();
         $image = $request->input('image');
         if ($image) {
-            if(starts_with($image, 'bulk-commodities/') || starts_with($image, 'commodities/')
+            if (
+                starts_with($image, 'bulk-commodities/') || starts_with($image, 'commodities/')
             ) {
                 //pass
             } else {
-                if($this->getResourceModelName() == BulkCommodity::class) {
+                if ($this->getResourceModelName() == BulkCommodity::class) {
                     return $this->response([], 'Image url must starts with bulk-commodities/', 422);
                 }
                 return $this->response([], 'Image url must starts with commodities/', 422);
@@ -177,13 +180,14 @@ trait CommoditiesController
         $image = $request->input('image');
 
         if ($image) {
-            if(starts_with($image, 'bulk-commodities/') ||
+            if (
+                starts_with($image, 'bulk-commodities/') ||
                 starts_with($image, 'images/') ||
                 starts_with($image, 'commodities/')
             ) {
                 //pass
             } else {
-                if($this->getResourceModelName() == BulkCommodity::class) {
+                if ($this->getResourceModelName() == BulkCommodity::class) {
                     return $this->response([], 'Image url must starts with bulk-commodities/', 422);
                 }
                 return $this->response([], 'Image url must starts with commodities/', 422);

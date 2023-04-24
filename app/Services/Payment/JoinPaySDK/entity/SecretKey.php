@@ -7,7 +7,8 @@ namespace App\Services\Payment\JoinPaySDK\entity;
  * Class SecretKey
  * @package entity
  */
-class SecretKey {
+class SecretKey
+{
     /**
      * 对请求参数进行签名的私钥
      */
@@ -88,6 +89,4 @@ class SecretKey {
     {
         $this->secKeyDecryptKey = $secKeyDecryptKey;
     }
-
-
 }

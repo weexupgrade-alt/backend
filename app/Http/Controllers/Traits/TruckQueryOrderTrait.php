@@ -26,7 +26,7 @@ trait TruckQueryOrderTrait
         // 查询单号
         $query_sn = $request->input('querySN') ?? $request->input('query_sn');
         if ($query_sn) {
-            $query->where('querySN', 'like', '%'.$query_sn.'%');
+            $query->where('querySN', 'like', '%' . $query_sn . '%');
         }
 
         $live_or_drop = $request->input('liveOrDrop') ?? $request->input('live_or_drop');
@@ -61,7 +61,7 @@ trait TruckQueryOrderTrait
     protected function editOrder(TruckQueryOrder $order, Request $request)
     {
         if ($order->currentState() != TruckQueryOrder::STATE_DRAFT) {
-            throw new LogicException("Can't update order in state ".$order->currentState());
+            throw new LogicException("Can't update order in state " . $order->currentState());
         }
         foreach ($order->getFillable() as $key) {
             if ($request->input($key)) {

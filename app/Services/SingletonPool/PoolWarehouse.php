@@ -7,7 +7,7 @@ use Exception;
 
 class PoolWarehouse extends SingletonPoolAbstract
 {
-    protected function verifySetting($value) :?string
+    protected function verifySetting($value): ?string
     {
         return $this->verifyClass(Warehouse::class, $value);
     }

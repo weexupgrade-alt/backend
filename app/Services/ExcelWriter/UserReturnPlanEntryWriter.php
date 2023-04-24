@@ -2,7 +2,6 @@
 
 namespace App\Services\ExcelWriter;
 
-
 class UserReturnPlanEntryWriter extends DefaultWriter
 {
     private function getCommodityInfo($box)

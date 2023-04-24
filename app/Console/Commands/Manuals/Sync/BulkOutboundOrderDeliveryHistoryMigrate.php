@@ -46,9 +46,9 @@ order by boo.id desc ";
 
         $result = DB::select($sql);
 
-        foreach ($result as $key => $value){
-            DB::table('bulk_outbound_order_deliveries')->where('order_id',$value->id)->update([
-                'shipping_channel_key' => array_key_exists($value->id,$this->initChannel)?$this->initChannel[$value->id]:'',
+        foreach ($result as $key => $value) {
+            DB::table('bulk_outbound_order_deliveries')->where('order_id', $value->id)->update([
+                'shipping_channel_key' => array_key_exists($value->id, $this->initChannel) ? $this->initChannel[$value->id] : '',
                 'custom_channel' => 1,
             ]);
         }

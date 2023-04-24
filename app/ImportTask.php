@@ -21,9 +21,9 @@ class ImportTask extends Model
         'progress' => 'array'
     ];
 
-    const STATUS_DNS = 0;
-    const STATUS_PROCESSING = 1;
-    const STATUS_TERMINATED = 2;
+    public const STATUS_DNS = 0;
+    public const STATUS_PROCESSING = 1;
+    public const STATUS_TERMINATED = 2;
 
     protected static function boot()
     {

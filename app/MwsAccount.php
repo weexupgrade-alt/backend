@@ -32,6 +32,4 @@ class MwsAccount extends Model implements Auditable
             ->where('user_id', $userId)
             ->count();
     }
-
-
 }

@@ -7,5 +7,4 @@ use PHPUnit\Framework\TestCase;
 
 class CommoditiesControllerTest extends TestCase
 {
-
 }
