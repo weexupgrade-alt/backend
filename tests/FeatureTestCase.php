@@ -218,6 +218,101 @@ class FeatureTestCase extends TestCase
                     'chinese_name' => '加州地区附加费',
                     'name'         => 'CALSUR'
                 ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_DRAYAGE",
+                    "chinese_name" => "卡车/拖车费",
+                    "name" => "TRUCK/DRAYAGE"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_CHASSIS",
+                    "chinese_name" => "卡车/车架费",
+                    "name" => "TRUCK/CHASSIS"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_TRI_AXLE",
+                    "chinese_name" => "卡车/车架费(三轴)",
+                    "name" => "TRUCK/TRI_AXLE"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_CHASSIS_SPLIT",
+                    "chinese_name" => "卡车/车架分离费",
+                    "name" => "TRUCK/CHASSIS_SPLIT"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_PIER_PASS",
+                    "chinese_name" => "卡车/疏港费",
+                    "name" => "TRUCK/PIER_PASS"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_PRE_PULL",
+                    "chinese_name" => "卡车/预提费",
+                    "name" => "TRUCK/PRE_PULL"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_DRY_RUN",
+                    "chinese_name" => "卡车/空跑费",
+                    "name" => "TRUCK/DRY_RUN"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_YARD_STORAGE",
+                    "chinese_name" => "卡车/存柜费",
+                    "name" => "TRUCK/YARD_STORAGE"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_DETENTION",
+                    "chinese_name" => "卡车/等时费",
+                    "name" => "TRUCK/DETENTION"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_OVERWEIGHT",
+                    "chinese_name" => "卡车/超重费",
+                    "name" => "TRUCK/OVERWEIGHT"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_PORT_CONGESTION",
+                    "chinese_name" => "卡车/码头拥堵费",
+                    "name" => "TRUCK/PORT_CONGESTION"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_RUSH",
+                    "chinese_name" => "卡车/加急费",
+                    "name" => "TRUCK/RUSH"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_SERVICE_DEMURRAGE",
+                    "chinese_name" => "卡车/代缴Demurrage",
+                    "name" => "TRUCK/SERVICE_DEMURRAGE"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_SERVICE_DETENTION",
+                    "chinese_name" => "卡车/代缴Detention",
+                    "name" => "TRUCK/SERVICE_DETENTION"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_HAZMATSURCHARGE",
+                    "chinese_name" => "卡车/危险品附加费",
+                    "name" => "TRUCK/HAZMATSURCHARGE"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_SCALE_CHARGE",
+                    "chinese_name" => "卡车/称重费",
+                    "name" => "TRUCK/SCALE_CHARGE"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_CLEANING",
+                    "chinese_name" => "卡车/清洁费",
+                    "name" => "TRUCK/CLEANING"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_CANCEL",
+                    "chinese_name" => "卡车/取消费",
+                    "name" => "TRUCK/CANCEL"
+                ],
+                [
+                    "key" => "CHARGE_NAME_TRUCK_SPECIAL_LOCATION_RETURN_CHARGE",
+                    "chinese_name" => "卡车/特殊地点还柜费",
+                    "name" => "TRUCK/SPECIAL_LOCATION_RETURN_CHARGE"
+                ],
             ]);
         });
     }

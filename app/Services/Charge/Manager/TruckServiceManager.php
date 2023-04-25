@@ -11,15 +11,6 @@ class TruckServiceManager extends ChargeManager
     protected $messageHead = '卡车服务扣费';
     protected $invoice = [];
 
-    public const CHRAGE_NAME_TRUCK_DRAYAGE = 'TRUCK/DRAYAGE';
-    public const CHRAGE_NAME_TRUCK_CHASSIS = 'TRUCK/CHASSIS';
-    public const CHRAGE_NAME_TRUCK_TRI_AXLE = 'TRUCK/TRI_AXLE';
-    public const CHRAGE_NAME_TRUCK_OVERWEIGHT = 'TRUCK/OVERWEIGHT';
-    public const CHRAGE_NAME_TRUCK_HAZMATSURCHARGE = 'TRUCK/HAZMATSURCHARGE';
-    public const CHRAGE_NAME_TRUCK_STORAGE = 'STORAGE';
-    public const CHRAGE_NAME_TRUCK_SHIPPING = 'SHIPPING';
-    public const CHRAGE_NAME_TRUCK_PICK_SELF = 'PICKUP_SELF'; // 自提费
-    public const CHRAGE_NAME_TRUCK_MANIPULATE = 'UNLOADING'; // 仓库操作费
 
     public function executeChargeAtOnce()
     {
@@ -85,41 +76,7 @@ class TruckServiceManager extends ChargeManager
             return $item->base() > 0;
         })->toArray();
     }
-    public static function getChargeItemName(string $name): string
-    {
-        $itemName = null;
-        if ($name == 'drayage') {
-            $itemName = self::CHRAGE_NAME_TRUCK_DRAYAGE;
-        }
-        if ($name == 'chassis') {
-            $itemName = self::CHRAGE_NAME_TRUCK_CHASSIS;
-        }
-        if ($name == 'tri-axle') {
-            $itemName = self::CHRAGE_NAME_TRUCK_TRI_AXLE;
-        }
-        if ($name == 'hazamat') {
-            $itemName = self::CHRAGE_NAME_TRUCK_HAZMATSURCHARGE;
-        }
-        if ($name == 'overweight') {
-            $itemName = self::CHRAGE_NAME_TRUCK_OVERWEIGHT;
-        }
-        if ($name == 'shipping') {
-            $itemName = self::CHRAGE_NAME_TRUCK_SHIPPING;
-        }
-        if ($name == 'storage') {
-            $itemName = self::CHRAGE_NAME_TRUCK_STORAGE;
-        }
-        if ($name == 'manipulate') {
-            $itemName = self::CHRAGE_NAME_TRUCK_MANIPULATE;
-        }
-        if ($name == 'custom') {
-            $itemName = self::CHRAGE_NAME_TRUCK_PICK_SELF;
-        }
-        if (is_null($itemName)) {
-            throw new LogicException("未找到扣费项目");
-        }
-        return $itemName;
-    }
+
     public function convertName(string $name): string
     {
         switch ($name) {

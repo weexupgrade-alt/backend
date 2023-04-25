@@ -549,20 +549,22 @@ class TruckOutboundOrder extends Model implements Auditable
     }
     public function getShippingChargeName()
     {
-        return TruckOutboundOrderManager::getChargeItemName('shipping');
+        return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_SHIPPING', 'name');
     }
     public function getStorageChargeName()
     {
-        return TruckOutboundOrderManager::getChargeItemName('storage');
+        return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_STORAGE', 'name');
     }
     public function getManipulateChargeName()
     {
-        return TruckOutboundOrderManager::getChargeItemName('manipulate');
+        // 仓库操作费即卸柜费
+        return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_UNLOADING', 'name');
     }
 
     public function getCustomChargeName()
     {
-        return TruckOutboundOrderManager::getChargeItemName('custom');
+        // 自提费
+        return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_PICKUP_SELF', 'name');
     }
     public function getSkipChargeArray()
     {

@@ -355,22 +355,22 @@ class TruckQueryOrder extends Model implements Auditable
     }
     public function getDrayageChargeName()
     {
-        return TruckServiceManager::getChargeItemName('drayage');
+        return TruckServiceManager::getChargeName('CHARGE_NAME_TRUCK_DRAYAGE', 'name');
     }
     public function getChassisChargeName()
     {
-        return TruckServiceManager::getChargeItemName('chassis');
+        return TruckServiceManager::getChargeName('CHARGE_NAME_TRUCK_CHASSIS', 'name');
     }
     public function getTriAxleChargeName()
     {
-        return TruckServiceManager::getChargeItemName('tri-axle');
+        return TruckServiceManager::getChargeName('CHARGE_NAME_TRUCK_TRI_AXLE', 'name');
     }
     public function getHazamatChargeName()
     {
-        return TruckServiceManager::getChargeItemName('hazamat');
+        return TruckServiceManager::getChargeName('CHARGE_NAME_TRUCK_HAZMATSURCHARGE', 'name');
     }
     public function getOverweightChargeName()
     {
-        return TruckServiceManager::getChargeItemName('overweight');
+        return TruckServiceManager::getChargeName('CHARGE_NAME_TRUCK_OVERWEIGHT', 'name');
     }
 }

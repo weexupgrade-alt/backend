@@ -54,16 +54,6 @@ class TruckServiceManagerTest extends TestCase
         ]);
     }
     /**
-     * getChargeItemName 只获取限定的扣费名称
-     */
-    public function testGetChargeItemName()
-    {
-        $manager = new TruckServiceManager([]);
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("未找到扣费项目");
-        $manager->getChargeItemName('invalid_name');
-    }
-    /**
      * converName 转换超重费名称
      */
     public function testConvertName()

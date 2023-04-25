@@ -204,7 +204,8 @@ class TruckInboundOrder extends Model implements Auditable
     }
     public function getManipulateChargeName()
     {
-        return TruckInboundOrderManager::getChargeItemName('manipulate');
+        // 仓库操作费即卸柜费
+        return TruckInboundOrderManager::getChargeName('CHARGE_NAME_UNLOADING', 'name');
     }
     public function getManipulateChargeItem()
     {

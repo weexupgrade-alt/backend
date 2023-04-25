@@ -1,4 +1,5 @@
 <?php
+
 /**
  * 卡车子母单收费明细项
  */
@@ -10,8 +11,8 @@ return [
         'price' => 0,
         'amount' => 1,
         'unit' => '次',
-        'final_price'=> 0,
-        'note'=> '根据柜型确定',
+        'final_price' => 0,
+        'note' => '根据柜型确定',
     ],
     [
         'name' => 'SHIPPING',
@@ -19,8 +20,8 @@ return [
         'price' => 0,
         'amount' => 0,
         'unit' => '次',
-        'final_price'=> 0,
-        'note'=> '',
+        'final_price' => 0,
+        'note' => '',
     ],
     [
         'name' => 'PICKUP_SELF',
@@ -28,8 +29,8 @@ return [
         'price' => 0,
         'amount' => 0,
         'unit' => '次',
-        'final_price'=> 0,
-        'note'=> '',
+        'final_price' => 0,
+        'note' => '',
     ],
     [
         'name' => 'CHANGE_BARCODE',
@@ -37,8 +38,8 @@ return [
         'price' => 2,
         'amount' => 0,
         'unit' => '片',
-        'final_price'=> 0,
-        'note'=> '',
+        'final_price' => 0,
+        'note' => '',
     ],
     [
         'name' => 'STORAGE',
@@ -46,7 +47,7 @@ return [
         'price' => 0.7,
         'amount' => 0,
         'unit' => '卡板',
-        'final_price'=> 0,
-        'note'=> '',
+        'final_price' => 0,
+        'note' => '',
     ],
 ];
