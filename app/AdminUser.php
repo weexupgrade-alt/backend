@@ -10,6 +10,13 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
+/**
+ * App\AdminUser
+ * @package App
+ *
+ * @property \App\AdminRole|null $role
+ * @property int $default_warehouse
+ */
 class AdminUser extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;

@@ -6,31 +6,6 @@ parameters:
 			path: app/AccountChargeOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\AdminUser\\:\\:\\$role\\.$#"
-			count: 4
-			path: app/AdminUser.php
-
-		-
-			message: "#^If condition is always false\\.$#"
-			count: 2
-			path: app/AdminUser.php
-
-		-
-			message: "#^If condition is always true\\.$#"
-			count: 1
-			path: app/AdminUser.php
-
-		-
-			message: "#^Access to an undefined property App\\\\AuthenticatableUser\\:\\:\\$email\\.$#"
-			count: 1
-			path: app/AuthenticatableUser.php
-
-		-
-			message: "#^Call to an undefined method App\\\\AuthenticatableUser\\:\\:notify\\(\\)\\.$#"
-			count: 1
-			path: app/AuthenticatableUser.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$commodity_count\\.$#"
 			count: 1
 			path: app/BatchOutboundOrder.php
@@ -91,18 +66,8 @@ parameters:
 			path: app/BulkOutboundOrder.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 2
-			path: app/BulkOutboundOrder.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$client\\.$#"
-			count: 1
 			path: app/BulkOutboundOrder.php
 
 		-
@@ -266,11 +231,6 @@ parameters:
 			path: app/BulkWarehouseEntry.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
-			count: 1
-			path: app/BulkWarehouseEntry.php
-
-		-
 			message: "#^Method App\\\\BulkWarehouseEntry\\:\\:getFirstPutOnTime\\(\\) with return type void returns null but should not return anything\\.$#"
 			count: 1
 			path: app/BulkWarehouseEntry.php
@@ -352,11 +312,6 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntryBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Commodity.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
 			count: 1
 			path: app/Commodity.php
 
@@ -1436,17 +1391,7 @@ parameters:
 			path: app/Console/Commands/Sys/Charge/ReturnBulkStorageHistoryMakeSchedules.php
 
 		-
-			message: "#^Call to function is_null\\(\\) with bool will always evaluate to false\\.$#"
-			count: 1
-			path: app/Console/Commands/Sys/PollAndCheckOrderInventory.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
-			path: app/Console/Commands/Sys/PollAndCheckOrderInventory.php
-
-		-
-			message: "#^Result of && is always false\\.$#"
 			count: 1
 			path: app/Console/Commands/Sys/PollAndCheckOrderInventory.php
 
@@ -1621,11 +1566,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
 		-
-			message: "#^Anonymous function has an unused use \\$client\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
@@ -1691,11 +1631,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
 
 		-
-			message: "#^Anonymous function has an unused use \\$client\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
@@ -1741,27 +1676,12 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
 
 		-
-			message: "#^If condition is always false\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
-
-		-
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
-
-		-
-			message: "#^Result of method App\\\\WarehouseEntry\\:\\:getFirstPutOnTime\\(\\) \\(void\\) is used\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
 
@@ -1858,11 +1778,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\ReturnPlanEntry\\>\\:\\:\\$boxes\\.$#"
 			count: 2
-			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$client\\.$#"
-			count: 1
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
 
 		-
@@ -1976,22 +1891,7 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
-			message: "#^If condition is always false\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
-			message: "#^Result of method App\\\\WarehouseEntry\\:\\:getFirstPutOnTime\\(\\) \\(void\\) is used\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
@@ -2246,11 +2146,6 @@ parameters:
 			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/BulkWarehouseEntriesController.php
-
-		-
 			message: "#^Anonymous function has an unused use \\$data\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V2/Chukouyi/CommoditiesController.php
@@ -2329,11 +2224,6 @@ parameters:
 			message: "#^PHPDoc tag @var has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 15$#"
 			count: 3
 			path: app/Http/Controllers/Api/V2/ShippingChannelsController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/WarehouseEntriesController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$employeeLoginUrl\\.$#"
@@ -2481,17 +2371,7 @@ parameters:
 			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
 
 		-
-			message: "#^If condition is always false\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
-
-		-
-			message: "#^Result of method App\\\\WarehouseEntry\\:\\:getFirstPutOnTime\\(\\) \\(void\\) is used\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
 
@@ -2504,11 +2384,6 @@ parameters:
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/AccountController.php
-
-		-
-			message: "#^Static method App\\\\BackendTask\\:\\:showAllUsersListsQuery\\(\\) invoked with 1 parameter, 0 required\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/BackendTaskController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\BaseResourcesController\\:\\:\\$columns\\.$#"
@@ -2556,17 +2431,7 @@ parameters:
 			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
 
 		-
-			message: "#^If condition is always false\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
-			count: 1
-			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
-
-		-
-			message: "#^Result of method App\\\\WarehouseEntry\\:\\:getFirstPutOnTime\\(\\) \\(void\\) is used\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
 
@@ -2703,11 +2568,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 3
-			path: app/Http/Controllers/Home/UserStatementsController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 3
 			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
 
 		-
@@ -2731,17 +2591,7 @@ parameters:
 			path: app/Http/Controllers/Home/WarehouseEntriesController.php
 
 		-
-			message: "#^If condition is always false\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseEntriesController.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseEntriesController.php
-
-		-
-			message: "#^Result of method App\\\\WarehouseEntry\\:\\:getFirstPutOnTime\\(\\) \\(void\\) is used\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/WarehouseEntriesController.php
 
@@ -3076,11 +2926,6 @@ parameters:
 			path: app/Jobs/Inventory/CheckingOrderInventoryJob.php
 
 		-
-			message: "#^Method PhpOffice\\\\PhpWord\\\\Writer\\\\WriterInterface\\:\\:save\\(\\) invoked with 2 parameters, 0\\-1 required\\.$#"
-			count: 1
-			path: app/Manifest.php
-
-		-
 			message: "#^Class App\\\\Helper referenced with incorrect case\\: APP\\\\Helper\\.$#"
 			count: 1
 			path: app/Message.php
@@ -3113,16 +2958,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$user\\.$#"
 			count: 7
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Call to function is_null\\(\\) with bool will always evaluate to false\\.$#"
-			count: 1
 			path: app/OutboundOrder.php
 
 		-
@@ -3163,16 +2998,6 @@ parameters:
 		-
 			message: "#^Property App\\\\OutboundOrder\\:\\:\\$batch_id \\(int\\) does not accept null\\.$#"
 			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Property App\\\\OutboundOrder\\:\\:\\$dhl_packing_is_closeout \\(0\\|1\\|bool\\) does not accept null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Property App\\\\OutboundOrder\\:\\:\\$stock_sufficiency \\(0\\|1\\|bool\\) does not accept null\\.$#"
-			count: 2
 			path: app/OutboundOrder.php
 
 		-
@@ -3242,11 +3067,6 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/ReturnOrder.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
 			count: 1
 			path: app/ReturnOrder.php
 
@@ -4231,27 +4051,12 @@ parameters:
 			path: app/SupportTicket.php
 
 		-
-			message: "#^Access to an undefined property App\\\\AdminUser\\:\\:\\$role\\.$#"
-			count: 1
-			path: app/User.php
-
-		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$employee_token\\.$#"
 			count: 1
 			path: app/User.php
 
 		-
-			message: "#^Access to an undefined property App\\\\User\\:\\:\\$role\\.$#"
-			count: 1
-			path: app/User.php
-
-		-
 			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/User.php
-
-		-
-			message: "#^Method App\\\\User\\:\\:hasPermission\\(\\) invoked with 2 parameters, 1 required\\.$#"
 			count: 1
 			path: app/User.php
 
@@ -4303,21 +4108,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$items\\.$#"
 			count: 4
-			path: app/WarehouseEntry.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
-			count: 1
-			path: app/WarehouseEntry.php
-
-		-
-			message: "#^Method App\\\\WarehouseEntry\\:\\:getFirstPutOnTime\\(\\) with return type void returns null but should not return anything\\.$#"
-			count: 1
-			path: app/WarehouseEntry.php
-
-		-
-			message: "#^Method App\\\\WarehouseEntry\\:\\:getFirstPutOnTime\\(\\) with return type void returns string but should not return anything\\.$#"
-			count: 1
 			path: app/WarehouseEntry.php
 
 		-
