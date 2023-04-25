@@ -27,13 +27,13 @@ class UserStatementsControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $this->signIn($user)->getJson(
             route('home.user-statements.index', [
-                'warehouse_id'      => 7,
-                'statement_id'      => 'W800002304110031',
-                'order_id'          => 'B800002304020001',
-                'direction'         => 'out',
-                'page'              => 1,
-                'per_page'          => 1,
-                'queryDateRange'    => '2022-03-15 - 2023-04-11',
+                'warehouseId'      => 7,
+                'statementId'      => 'W800002304110031',
+                'orderId'          => 'B800002304020001',
+                'direction'        => 'out',
+                'page'             => 1,
+                'perPage'          => 1,
+                'queryDateRange'   => '2022-03-15 - 2023-04-11',
             ])
         )->assertStatus(200);
     }
@@ -48,14 +48,14 @@ class UserStatementsControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $this->signIn($user)->getJson(
             route('home.user-statements.index', [
-                'warehouse_id'      => 7,
-                'statement_id'      => 'W800002304110031',
-                'order_id'          => 'B800002304020001',
-                'direction'         => 'out',
-                'page'              => 1,
-                'per_page'          => 1,
-                'exportExcel'       => 1,
-                'queryDateRange'    => '2022-03-15 - 2023-04-11',
+                'warehouseId'      => 7,
+                'statementId'      => 'W800002304110031',
+                'orderId'          => 'B800002304020001',
+                'direction'        => 'out',
+                'page'             => 1,
+                'perPage'          => 1,
+                'exportExcel'      => 1,
+                'queryDateRange'   => '2022-03-15 - 2023-04-11',
             ])
         )->assertStatus(200);
     }

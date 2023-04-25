@@ -12,29 +12,29 @@ class UserStatementsController extends BaseController
     {
         $service = app('user_panel');
 
-        $warehouse_id   = $request->input('warehouse_id');
-        $statement_id   = $request->input('statement_id');
-        $order_id       = $request->input('order_id');
+        $warehouseId    = $request->input('warehouseId');
+        $statementId    = $request->input('statementId');
+        $orderId        = $request->input('orderId');
         $direction      = $request->input('direction');
         $queryDateRange = $request->input('queryDateRange');
         $exportExcel    = $request->input('exportExcel', false);
         $page           = $request->input('page', 1);
-        $per_page       = $request->input('per_page', 50);
+        $perPage        = $request->input('perPage', 50);
 
         $query = [
             'user_id'   => Auth::user()->id,
             'page'      => $page,
-            'per_page'  => $per_page,
+            'per_page'  => $perPage,
         ];
-        $warehouse_id && $query['warehouse_id'] = $warehouse_id;
-        $statement_id && $query['statement_id'] = $statement_id;
-        $order_id && $query['order_id'] = $order_id;
-        $direction && $query['direction'] = $direction;
+        $warehouseId    && $query['warehouse_id']   = $warehouseId;
+        $statementId    && $query['statement_id']   = $statementId;
+        $orderId        && $query['order_id']       = $orderId;
+        $direction      && $query['direction']      = $direction;
         if ($queryDateRange) {
-            [$created_from, $created_to] = explode(' - ', $queryDateRange);
+            [$createdFrom, $createdTo] = explode(' - ', $queryDateRange);
 
-            $query['created_from'] = $created_from;
-            $query['created_to'] = $created_to;
+            $query['created_from']  = $createdFrom;
+            $query['created_to']    = $createdTo;
         }
 
         if ($exportExcel) {
