@@ -464,7 +464,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
                 TruckOutboundOrder::STATE_PAUSED,
                 TruckOutboundOrder::STATE_REQUEST_PAUSE,
                 TruckOutboundOrder::STATE_SORTED,
-                TruckOutboundOrder::STATE_WAITING,
+                TruckOutboundOrder::STATE_WAITING_FOR_SORT,
                 TruckOutboundOrder::STATE_WAITING_FOR_SHIP,
                 TruckOutboundOrder::STATE_UNCHARGED,
                 TruckOutboundOrder::STATE_FINISHED,
@@ -530,7 +530,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             TruckOutboundOrder::STATE_PAUSED,
             TruckOutboundOrder::STATE_REQUEST_PAUSE,
             TruckOutboundOrder::STATE_SORTED,
-            TruckOutboundOrder::STATE_WAITING,
+            TruckOutboundOrder::STATE_WAITING_FOR_SORT,
             TruckOutboundOrder::STATE_WAITING_FOR_SHIP,
             TruckOutboundOrder::STATE_UNCHARGED,
             TruckOutboundOrder::STATE_FINISHED,
@@ -619,7 +619,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = $this->faker->randomElement(
             [
             TruckOutboundOrder::STATE_SORTED,
-            TruckOutboundOrder::STATE_WAITING,
+            TruckOutboundOrder::STATE_WAITING_FOR_SORT,
             TruckOutboundOrder::STATE_UNCHARGED,
             TruckOutboundOrder::STATE_FINISHED,
             ]
@@ -841,11 +841,11 @@ class TruckOutboundControllerTest extends FeatureTestCase
         )->assertStatus(422)
             ->assertSeeText('\u8bf7\u4fee\u6539\u53d1\u8d27\u7c7b\u578b'); //请修改发货类型
     }
-        /**
-         * 出单暂存恢复失败 - 未指定送货方式
-         *
-         * @group TruckService
-         */
+    /**
+     * 出单暂存恢复失败 - 未指定送货方式
+     *
+     * @group TruckService
+     */
     public function testOutboundHoldContinueWithExtraInfoFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(

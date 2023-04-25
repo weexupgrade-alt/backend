@@ -130,12 +130,12 @@ trait TruckInboundOrderTrait
         if ($request->has('tracking_number')) {
             $order->container_number = $request->input('tracking_number');
         }
-        if (!$this->isUser && $request->has('manipulate_fee')) {
-            $manipulateFee = round($request->input('manipulate_fee'), 2);
-            if ($manipulateFee <= 0 || $manipulateFee > 100000) {
-                throw new LogicException("仓库操作费输入不正确");
+        if (!$this->isUser && $request->has('unloading_fee')) {
+            $unloadingFee = round($request->input('unloading_fee'), 2);
+            if ($unloadingFee <= 0 || $unloadingFee > 100000) {
+                throw new LogicException("卸柜费输入不正确");
             }
-            $order->manipulate_fee = $manipulateFee;
+            $order->unloading_fee = $unloadingFee;
         }
 
         $vali = validator($order->toArray(), TruckInboundOrder::$rules);

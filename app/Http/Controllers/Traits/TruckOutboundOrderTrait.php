@@ -30,7 +30,7 @@ trait TruckOutboundOrderTrait
         $valid = $request->validate(
             [
             'user_id' => 'numeric|gte:80000',
-            'state' => 'string|in:draft,waiting,sorted,request_pause,paused,waiting_for_ship,waiting_confirm_custom_pick,rejected_custom_pick,confirmed_custom_pick,finished,uncharged',
+            'state' => 'string|in:draft,waiting_for_sort,sorted,request_pause,paused,waiting_for_ship,waiting_confirm_custom_pick,rejected_custom_pick,confirmed_custom_pick,finished,uncharged',
             'container_number' => 'alpha_num|max:11',
             'outbound_type' => 'string|in:express,truck,other,hold',
             'outbound_dest' => 'string|in:amazon,zipto,private',

@@ -59,7 +59,7 @@ class TruckInboundOrder extends Model implements Auditable
         'inbound_type' => 'required|string|in:express,partly,full',
         'container_number' => 'nullable|string',
         'warehouse_id' => 'required|numeric|gt:0',
-        'manipulate_fee' => 'nullable|numeric',
+        'unloading_fee' => 'nullable|numeric',
         'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
         'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
@@ -202,31 +202,30 @@ class TruckInboundOrder extends Model implements Auditable
         }
         return round($sum, 2);
     }
-    public function getManipulateChargeName()
+    public function getUnloadingChargeName()
     {
-        // 仓库操作费即卸柜费
         return TruckInboundOrderManager::getChargeName('CHARGE_NAME_UNLOADING', 'name');
     }
-    public function getManipulateChargeItem()
+    public function getUnloadingChargeItem()
     {
-        $manipulateCharge = round($this->manipulate_fee, 2);
+        $manipulateCharge = round($this->unloading_fee, 2);
         if ($manipulateCharge <= 0) {
-            throw new LogicException("仓库操作费不能为空");
+            throw new LogicException("卸柜费不能为空");
         }
         $charges = config('truck_outbound_charge');
         foreach ($charges as $item) {
-            if ($item['name'] == $this->getManipulateChargeName()) {
+            if ($item['name'] == $this->getUnloadingChargeName()) {
                 $item['price'] = $manipulateCharge;
                 $item['final_price'] = $manipulateCharge;
                 return $item;
             }
         }
-        throw new LogicException("获取仓库操作费项目失败");
+        throw new LogicException("获取卸柜费项目失败");
     }
     public function getChargeTable()
     {
         $chargeTable = [];
-        $chargeTable[] = $this->getManipulateChargeItem();
+        $chargeTable[] = $this->getUnloadingChargeItem();
         foreach ($this->outboundOrders as $outbound) {
             if ($outbound->currentState() == TruckOutboundOrder::STATE_PAUSED) {
                 continue;

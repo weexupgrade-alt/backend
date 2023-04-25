@@ -58,7 +58,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             TruckOutboundOrder::STATE_PAUSED,
             TruckOutboundOrder::STATE_REQUEST_PAUSE,
             TruckOutboundOrder::STATE_SORTED,
-            TruckOutboundOrder::STATE_WAITING,
+            TruckOutboundOrder::STATE_WAITING_FOR_SORT,
             TruckOutboundOrder::STATE_WAITING_FOR_SHIP,
             ]
         );
@@ -344,7 +344,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             ->assertSeeText('\u5b9e\u9645\u5165\u5e93\u65f6\u95f4\u5c1a\u672a\u586b\u5199'); //实际入库时间尚未填写
     }
     /**
-     * 出单清点失败 - 仓库操作费未填写
+     * 出单清点失败 - 卸柜费未填写
      *
      * @group TruckService
      */
@@ -363,13 +363,13 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'phone' => $this->faker->numerify('###########'),
             ]
         );
-        $inbound->manipulate_fee = 0;
+        $inbound->unloading_fee = 0;
         $inbound->runEvent('submit');
         $this->adminSignIn()->patchJson(
             route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
             ['event' => 'sort']
         )->assertStatus(422)
-            ->assertSeeText('\u4ed3\u5e93\u64cd\u4f5c\u8d39\u5c1a\u672a\u586b\u5199'); //仓库操作费尚未填写
+            ->assertSeeText('\u5378\u67dc\u8d39\u5c1a\u672a\u586b\u5199'); //卸柜费尚未填写
     }
     /**
      * 出单清点失败 - 未填写实际数量
@@ -471,7 +471,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         );
         $inbound->actual_shipping_time = null;
         $inbound->save();
-        $outbound->state = TruckOutboundOrder::STATE_WAITING;
+        $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SORT;
         $outbound->save();
         $this->expectExceptionMessage("实际入库时间尚未填写");
         $outbound->runEvent('sort');

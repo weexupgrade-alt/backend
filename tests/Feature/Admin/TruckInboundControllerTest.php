@@ -22,20 +22,20 @@ class TruckInboundControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
     }
     /**
-     * 更新入库时间，仓库操作费成功
+     * 更新入库时间，卸柜费成功
      * @group TruckService
      */
     public function testUpdateShippingTimeSuccess()
     {
         $inbound = factory(TruckInboundOrder::class)->create([
-            'manipulate_fee' => 0,
+            'unloading_fee' => 0,
             'plan_shipping_time' => null,
             'actual_shipping_time' => null,
         ]);
         $this->adminSignIn()->patchJson(
             route("admin.truck.inbound-orders.update", ['inbound_order' => $inbound->id]),
             [
-                'manipulate_fee' => $this->faker->randomFloat(2, 1, 10000),
+                'unloading_fee' => $this->faker->randomFloat(2, 1, 10000),
                 'plan_shipping_time' => Carbon::now()->subHour(),
                 'actual_shipping_time' => Carbon::now(),
             ]
@@ -48,14 +48,14 @@ class TruckInboundControllerTest extends FeatureTestCase
     public function testUpdateShippingTimeFail()
     {
         $inbound = factory(TruckInboundOrder::class)->create([
-            'manipulate_fee' => 0,
+            'unloading_fee' => 0,
             'plan_shipping_time' => null,
             'actual_shipping_time' => null,
         ]);
         $this->adminSignIn()->patchJson(
             route("admin.truck.inbound-orders.update", ['inbound_order' => $inbound->id]),
             [
-                'manipulate_fee' => $this->faker->randomFloat(2, 1, 10000),
+                'unloading_fee' => $this->faker->randomFloat(2, 1, 10000),
                 'plan_shipping_time' => Carbon::now()->addHour(),
                 'actual_shipping_time' => Carbon::now(),
             ]
@@ -63,23 +63,23 @@ class TruckInboundControllerTest extends FeatureTestCase
         ->assertSeeText('\u6216\u5728\u8fd9\u4e4b\u540e\u7684\u4e00\u4e2a\u65e5\u671f'); // 或在这之后的一个日期
     }
     /**
-     * 更新入单失败-仓库操作费错误
+     * 更新入单失败-卸柜费错误
      * @group TruckService
      */
     public function testUpdateShippingManipulateFeeFail()
     {
         $inbound = factory(TruckInboundOrder::class)->create([
-            'manipulate_fee' => 0,
+            'unloading_fee' => 0,
             'plan_shipping_time' => null,
             'actual_shipping_time' => null,
         ]);
         $this->adminSignIn()->patchJson(
             route("admin.truck.inbound-orders.update", ['inbound_order' => $inbound->id]),
             [
-                'manipulate_fee' => $this->faker->randomElement([-1, 100001]),
+                'unloading_fee' => $this->faker->randomElement([-1, 100001]),
             ]
         )->assertStatus(422)
-        ->assertSeeText('\u4ed3\u5e93\u64cd\u4f5c\u8d39\u8f93\u5165\u4e0d\u6b63\u786e'); // 仓库操作费输入不正确
+        ->assertSeeText('\u5378\u67dc\u8d39\u8f93\u5165\u4e0d\u6b63\u786e'); // 卸柜费输入不正确
     }
     /**
      * 查看入单详情 - 成功
@@ -145,18 +145,18 @@ class TruckInboundControllerTest extends FeatureTestCase
         ->assertSeeText("\u5e93\u5185\u64cd\u4f5c\u5355\u5df2\u5b8c\u6210\u6216\u672a\u6263\u8d39\u4e0d\u80fd\u4f5c\u5e9f"); // 库内操作单已完成或未扣费不能作废;
     }
     /**
-     * 入单获取仓库操作费失败
+     * 入单获取卸柜费失败
      * @group TruckService
      */
     public function testInboundGetManipulateChargeItemFail()
     {
         $inbound = factory(TruckInboundOrder::class)->create();
-        $this->expectExceptionMessage("仓库操作费不能为空");
-        $inbound->manipulate_fee = 0;
-        $inbound->getManipulateChargeItem();
+        $this->expectExceptionMessage("卸柜费不能为空");
+        $inbound->unloading_fee = 0;
+        $inbound->getUnloadingChargeItem();
     }
     /**
-     * 入单获取仓库操作费失败
+     * 入单获取卸柜费失败
      * @group TruckService
      */
     public function testInboundGetChargeTableFail()

@@ -30,7 +30,7 @@ class TruckOutboundOrder extends Model implements Auditable
     use HasSnowflakePrimary;
 
     public const STATE_DRAFT = 'draft';
-    public const STATE_WAITING = 'waiting';
+    public const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
     public const STATE_SORTED = 'sorted';
     public const STATE_REQUEST_PAUSE = 'request_pause';
     public const STATE_PAUSED = 'paused';
@@ -157,7 +157,7 @@ class TruckOutboundOrder extends Model implements Auditable
         parent::__construct($attributes);
         $states = [
             self::STATE_DRAFT,
-            self::STATE_WAITING,
+            self::STATE_WAITING_FOR_SORT,
             self::STATE_SORTED,
             self::STATE_REQUEST_PAUSE,
             self::STATE_PAUSED,
@@ -169,11 +169,11 @@ class TruckOutboundOrder extends Model implements Auditable
             [
                 'name' => 'submit' ,
                 'from' => self::STATE_DRAFT,
-                'to' => self::STATE_WAITING,
+                'to' => self::STATE_WAITING_FOR_SORT,
             ],
             [
                 'name' => 'sort' ,
-                'from' => self::STATE_WAITING,
+                'from' => self::STATE_WAITING_FOR_SORT,
                 'to' => self::STATE_SORTED,
                 'before' => function () {
                     $this->checkShippingTime();
@@ -183,12 +183,12 @@ class TruckOutboundOrder extends Model implements Auditable
             ],
             [
                 'name' => 'request_pause' ,
-                'from' => [self::STATE_WAITING,self::STATE_SORTED],
+                'from' => [self::STATE_WAITING_FOR_SORT,self::STATE_SORTED],
                 'to' => self::STATE_REQUEST_PAUSE,
             ],
             [
                 'name' => 'confirm_pause' ,
-                'from' => [self::STATE_REQUEST_PAUSE,self::STATE_WAITING,self::STATE_WAITING_FOR_SHIP],
+                'from' => [self::STATE_REQUEST_PAUSE,self::STATE_WAITING_FOR_SORT,self::STATE_WAITING_FOR_SHIP],
                 'to' => self::STATE_PAUSED,
                 'before' => function () {
                     $this->checkShippingTime();
@@ -413,7 +413,7 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         $availableState = [
             self::STATE_PAUSED,
-            self::STATE_WAITING,
+            self::STATE_WAITING_FOR_SORT,
             self::STATE_SORTED,
             self::STATE_WAITING_FOR_SHIP,
         ];
@@ -439,8 +439,8 @@ class TruckOutboundOrder extends Model implements Auditable
     }
     public function checkManipulateFee()
     {
-        if ($this->inboundOrder->manipulate_fee <= 0) {
-            throw new LogicException("仓库操作费尚未填写");
+        if ($this->inboundOrder->unloading_fee <= 0) {
+            throw new LogicException("卸柜费尚未填写");
         }
     }
     public function canRunReadyEvent()
@@ -555,13 +555,12 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_STORAGE', 'name');
     }
-    public function getManipulateChargeName()
+    public function getUnloadingChargeName()
     {
-        // 仓库操作费即卸柜费
         return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_UNLOADING', 'name');
     }
 
-    public function getCustomChargeName()
+    public function getPickupSelfChargeName()
     {
         // 自提费
         return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_PICKUP_SELF', 'name');
@@ -571,8 +570,8 @@ class TruckOutboundOrder extends Model implements Auditable
         return [
             $this->getShippingChargeName(),
             $this->getStorageChargeName(),
-            $this->getCustomChargeName(),
-            $this->getManipulateChargeName(),
+            $this->getPickupSelfChargeName(),
+            $this->getUnloadingChargeName(),
         ];
     }
     public function getDefaultChargeItems()
@@ -650,7 +649,7 @@ class TruckOutboundOrder extends Model implements Auditable
         if ($customFee < 0) {
             throw new LogicException("自提费填写错误");
         }
-        $item = $this->getChargeItem($this->getCustomChargeName());
+        $item = $this->getChargeItem($this->getPickupSelfChargeName());
         $item['amount'] = 1;
         $item['price'] = $customFee;
         $item['final_price'] = $customFee;
@@ -692,7 +691,7 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         $result = [];
         foreach ($this->getDefaultChargeItems() as $item) {
-            if ($item['name'] == $this->getManipulateChargeName()) {
+            if ($item['name'] == $this->getUnloadingChargeName()) {
                 continue;
             }
             if (is_null($this->paused_time) && $item['name'] == $this->getStorageChargeName()) {

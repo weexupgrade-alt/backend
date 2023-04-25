@@ -489,7 +489,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 if (in_array($key, $mutex)) {
                     throw new LogicException("扣费项目:{$merged['chinese_name']}与已有项目冲突");
                 }
-                if (starts_with($key, $this->getHazamatChargeName())) {
+                if (starts_with($key, $this->getHazmatChargeName())) {
                     // 检查危险品柜型与实际是否相符
                     $hazmatStd = substr($key, -2);
                     if ($hazmatStd != $queryStd && $queryStd != 'Other') {
@@ -629,7 +629,7 @@ class TruckDeliveryOrder extends Model implements Auditable
     {
         return TruckDeliveryOrderManager::getChargeName('CHARGE_NAME_TRUCK_TRI_AXLE', 'name');
     }
-    public function getHazamatChargeName()
+    public function getHazmatChargeName()
     {
         return TruckDeliveryOrderManager::getChargeName('CHARGE_NAME_TRUCK_HAZMATSURCHARGE', 'name');
     }

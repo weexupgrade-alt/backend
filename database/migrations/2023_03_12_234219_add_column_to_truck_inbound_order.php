@@ -15,7 +15,7 @@ class AddColumnToTruckInboundOrder extends Migration
     {
         Schema::table('truck_inbound_orders', function (Blueprint $table) {
             $table->json('charge_table')->nullable();
-            $table->decimal('manipulate_fee', 10, 2)->default(0)->comment('仓库操作费');
+            $table->decimal('unloading_fee', 10, 2)->default(0)->comment('卸柜费');
         });
         Schema::table('truck_outbound_orders', function (Blueprint $table) {
             $table->renameColumn('charge_details', 'charge_table');
@@ -33,7 +33,7 @@ class AddColumnToTruckInboundOrder extends Migration
     {
         Schema::table('truck_inbound_orders', function (Blueprint $table) {
             $table->dropColumn('charge_table');
-            $table->dropColumn('manipulate_fee');
+            $table->dropColumn('unloading_fee');
         });
         Schema::table('truck_outbound_orders', function (Blueprint $table) {
             $table->renameColumn('charge_table', 'charge_details');

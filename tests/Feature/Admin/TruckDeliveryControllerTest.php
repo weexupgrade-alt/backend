@@ -584,7 +584,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新扣费项目失败-危险品与柜型不符
      * @group TruckService
      */
-    public function testDeliveryAddIncorrectHazamatChargeItemFail()
+    public function testDeliveryAddIncorrectHazmatChargeItemFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->state = $this->faker->randomElement([
@@ -601,7 +601,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $mutex = [];
         foreach (config('truck_charge_details') as $item) {
             if (
-                starts_with($item['name'], $delivery->getHazamatChargeName()) &&
+                starts_with($item['name'], $delivery->getHazmatChargeName()) &&
                 substr($item['name'], -2) != $query->getContainerStd()
             ) {
                 $item['amount'] = 1;

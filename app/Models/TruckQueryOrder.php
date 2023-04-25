@@ -332,7 +332,7 @@ class TruckQueryOrder extends Model implements Auditable
                     continue;
                 }
             }
-            if (starts_with($item['name'], $this->getHazamatChargeName())) {
+            if (starts_with($item['name'], $this->getHazmatChargeName())) {
                 // 检查危险品柜型与实际是否相符
                 $hazmatStd = substr($item['name'], -2);
                 if ($hazmatStd != $queryStd && $queryStd != 'Other') {
@@ -365,7 +365,7 @@ class TruckQueryOrder extends Model implements Auditable
     {
         return TruckServiceManager::getChargeName('CHARGE_NAME_TRUCK_TRI_AXLE', 'name');
     }
-    public function getHazamatChargeName()
+    public function getHazmatChargeName()
     {
         return TruckServiceManager::getChargeName('CHARGE_NAME_TRUCK_HAZMATSURCHARGE', 'name');
     }

@@ -28,7 +28,7 @@ $factory->define(
                     'email_verify' => true,
                 ])->id;
             },
-            'manipulate_fee' => $faker->randomFloat(2, 1000, 2000),
+            'unloading_fee' => $faker->randomFloat(2, 1000, 2000),
             'plan_shipping_time' => $faker->dateTimeBetween('-10 days', '-7 days'),
             'actual_shipping_time' => $faker->dateTimeBetween('-6 days', '-1 day'),
             'finish_time' => $faker->dateTimeBetween('+1 month', '+2 months'),
