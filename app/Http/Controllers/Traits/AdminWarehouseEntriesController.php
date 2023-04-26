@@ -71,7 +71,7 @@ trait AdminWarehouseEntriesController
                 $resourcesQuery->where(function ($_query) use ($queryEntryIds) {
                     $_query->orWhereIn('entryId', $queryEntryIds);
                 });
-            } else if (count($queryEntryIds) == 1) {
+            } elseif (count($queryEntryIds) == 1) {
                 $qEntryId = array_pop($queryEntryIds);
                 $resourcesQuery->where(function ($_query) use ($qEntryId) {
                     $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
@@ -87,7 +87,7 @@ trait AdminWarehouseEntriesController
                 $resourcesQuery->where(function ($_query) use ($queryTrackingNumbers) {
                     $_query->orWhereIn('trackingNumber', $queryTrackingNumbers);
                 });
-            } else if (count($queryTrackingNumbers) == 1) {
+            } elseif (count($queryTrackingNumbers) == 1) {
                 $qTrackingNumber = array_pop($queryTrackingNumbers);
                 $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
                     $_query->orWhere('trackingNumber', $qTrackingNumber);
@@ -126,7 +126,9 @@ trait AdminWarehouseEntriesController
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
             $entries = $resourcesQuery->limit(8000)->get();
-            $entries = $this->getResourceModelName() == WarehouseEntry::class ? WarehouseEntry::getFirstPutOnTimeBatch($entries) : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $entries = $this->getResourceModelName() == WarehouseEntry::class
+                ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
+                : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
             return (new WarehouseEntryWriter($entries, $exportName))->download();
         }
 
