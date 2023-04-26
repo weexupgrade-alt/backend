@@ -24,6 +24,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\OutboundOrder
+ * @property bool|null $stock_sufficiency
+ * @property bool|null $dhl_packing_is_closeout
+ * @package App
+ */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     use SoftDeletes;
