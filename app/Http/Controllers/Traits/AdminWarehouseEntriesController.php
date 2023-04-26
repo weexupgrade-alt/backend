@@ -71,7 +71,7 @@ trait AdminWarehouseEntriesController
                 $resourcesQuery->where(function ($_query) use ($queryEntryIds) {
                     $_query->orWhereIn('entryId', $queryEntryIds);
                 });
-            } elseif (count($queryEntryIds) == 1) {
+            } else {
                 $qEntryId = array_pop($queryEntryIds);
                 $resourcesQuery->where(function ($_query) use ($qEntryId) {
                     $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
@@ -87,7 +87,7 @@ trait AdminWarehouseEntriesController
                 $resourcesQuery->where(function ($_query) use ($queryTrackingNumbers) {
                     $_query->orWhereIn('trackingNumber', $queryTrackingNumbers);
                 });
-            } elseif (count($queryTrackingNumbers) == 1) {
+            } else {
                 $qTrackingNumber = array_pop($queryTrackingNumbers);
                 $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
                     $_query->orWhere('trackingNumber', $qTrackingNumber);
