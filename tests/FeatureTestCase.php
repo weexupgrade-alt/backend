@@ -219,6 +219,8 @@ class FeatureTestCase extends TestCase
                     'name'         => 'CALSUR'
                 ],
             ]);
+            $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
         });
     }
 
