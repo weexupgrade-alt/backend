@@ -73,7 +73,6 @@ trait AdminWarehouseEntriesController
                 });
             } else if (count($queryEntryIds) == 1) {
                 $qEntryId = array_pop($queryEntryIds);
-                Helper::writeLog('zpc-warehouse-entries', $qEntryId);
                 $resourcesQuery->where(function ($_query) use ($qEntryId) {
                     $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
                 });
