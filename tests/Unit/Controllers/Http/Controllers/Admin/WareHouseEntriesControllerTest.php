@@ -1,4 +1,5 @@
 <?php
+
 namespace Controllers\Http\Controllers\Admin;
 
 use App\WarehouseEntry;
@@ -75,6 +76,5 @@ class WareHouseEntriesControllerTest extends TestCase
         ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
-
     }
 }
