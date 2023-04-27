@@ -576,7 +576,15 @@ class TruckOutboundOrder extends Model implements Auditable
     }
     public function getDefaultChargeItems()
     {
-        return config('truck_outbound_charge');
+        $defaultItems = config('truck_outbound_charge');
+        $userService = app('user_panel');
+        foreach ($defaultItems as &$item) {
+            $userConfig = $userService->getTruckCharges($this->user_id, $this->warehouse_id, $item['name'], 'truck_outbound');
+            if (!is_null($userConfig) && isset($userConfig['value'])) {
+                $item['price'] = round($userConfig['value'], 2);
+            }
+        }
+        return $defaultItems;
     }
     public function getChargeTable()
     {

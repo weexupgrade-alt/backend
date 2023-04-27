@@ -305,9 +305,22 @@ class TruckQueryOrder extends Model implements Auditable
         return $this->weight >= self::OVERWEIGHT_KG_VALUE;
     }
 
-    public function getChargeItemsAttribute()
+    public function getDefaultChargeItems()
     {
         $defaultItems = config('truck_charge_details');
+        $userService = app('user_panel');
+        foreach ($defaultItems as &$item) {
+            $userConfig = $userService->getTruckCharges($this->userId, 0, $item['name'], 'truck_delivery');
+            if (!is_null($userConfig) && isset($userConfig['value'])) {
+                $item['price'] = round($userConfig['value'], 2);
+            }
+        }
+        return $defaultItems;
+    }
+
+    public function getChargeItemsAttribute()
+    {
+        $defaultItems = $this->getDefaultChargeItems();
         $chargeItems = [];
         $queryStd = $this->getContainerStd();
         foreach ($defaultItems as $item) {

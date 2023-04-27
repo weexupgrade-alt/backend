@@ -395,4 +395,14 @@ class UserPanelService
 
         return $chargeNames;
     }
+    public function getTruckCharges($userId, $warehouseId, $name, $mode)
+    {
+        return $this->request("TruckCharges", "GET", "/truck_charges/u/{$userId}", [
+            "query" => [
+                "warehouse_id" => $warehouseId,
+                "name" => $name,
+                "mode" => $mode,
+            ],
+        ], "data.0.config", null);
+    }
 }

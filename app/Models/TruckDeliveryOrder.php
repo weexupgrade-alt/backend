@@ -431,7 +431,7 @@ class TruckDeliveryOrder extends Model implements Auditable
 
     public function getDefaultChargeItems()
     {
-        return config('truck_charge_details');
+        return $this->queryOrder->getDefaultChargeItems();
     }
     public function getChargeTable()
     {
