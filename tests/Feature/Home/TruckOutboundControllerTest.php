@@ -23,7 +23,11 @@ class TruckOutboundControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $this->mockUserPanel([], [
+            'getTruckCharges' => [
+                'return' => ['value' => 888]
+            ]
+        ]);
     }
     /**
      * 出单创建成功
@@ -445,9 +449,12 @@ class TruckOutboundControllerTest extends FeatureTestCase
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $user = $outbound->user;
-        $this->signIn($user)->get(
+        $res = $this->signIn($user)->get(
             route("truck.outbound-orders.show", ['outbound_order' => $outbound->id])
-        )->assertStatus(200);
+        )->assertStatus(200)->decodeResponseJson();
+        foreach ($res['data']['charge_items'] as $val) {
+            $this->assertEquals($val['price'], 888);
+        }
     }
     /**
      * 出单获取列表成功

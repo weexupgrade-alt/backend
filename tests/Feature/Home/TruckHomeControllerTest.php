@@ -19,6 +19,8 @@ class TruckHomeControllerTest extends FeatureTestCase
         $this->mockUserPanel([
             'credit' => 1000,
             'balance' => 1000,
+        ], [
+            'getTruckCharges' => []
         ]);
     }
     /**

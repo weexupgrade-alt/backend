@@ -2,19 +2,28 @@
 
 namespace Tests\Unit\Services;
 
+use App\Warehouse;
+use App\Commodity;
+use Carbon\Carbon;
 use Tests\TestCase;
+use App\BulkCommodity;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use App\Exceptions\LogicException;
 use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Exception\ConnectException;
 use App\Services\UserPanel\UserPanelService;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\Traits\MockData;
 
 class UserPanelServiceTest extends TestCase
 {
     use WithFaker;
     use RefreshDatabase;
+    use MockData;
 
     public function mockUserServiceWithResponse($response = null)
     {
@@ -27,7 +36,557 @@ class UserPanelServiceTest extends TestCase
         $this->setPrivateValue($userService, 'client', new Client(['handler' => $handlerStack]));
         return $userService;
     }
+    /**
+     * 用户面板服务抛 LogicException
+     * @group Unit/Services
+     */
+    public function testRequestFailAndThrowLogicException()
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400, [], json_encode(['message' => 'error message'])),
+        ]);
+        $this->expectException(LogicException::class);
+        $userService->request("name", "get", "test", [], 'data', 'throw');
+    }
+    /**
+     * 用户面板服务返回文件
+     * @group Unit/Services
+     */
+    public function testRequestFileSuccess()
+    {
+        $body = 'some file binary data';
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], $body),
+        ]);
+        $result = $userService->request("name", "get", "test", [], 'file');
+        $this->assertEquals($body, $result);
+    }
+    /**
+     * 用户面板服务返回null
+     * @group Unit/Services
+     */
+    public function testRequestNullReturnSuccess()
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400),
+        ]);
+        $result = $userService->request("name", "get", "test", []);
+        $this->assertEmpty($result);
+    }
+    /**
+     * 用户面板服务无法访问
+     * @group Unit/Services
+     */
+    public function testUserPanelServiceUnreachable()
+    {
+        $userService = new UserPanelService();
+        $this->expectException(ConnectException::class);
+        $userService->request("name", "get", "test", []);
+    }
+    /**
+     * 用户面板获取用户信息成功
+     * @group Unit/Services
+     */
+    public function testUserPanelGetUserInfoSuccess()
+    {
+        $userInfo = [
+            "bill_term_type" => "none",
+            "current_period_start" => "2023-03-21T00:00:00.000Z",
+            "current_period_end" => "2023-03-21T00:00:00Z",
+            "scope" => [
+                    "profile"
+                ],
+            "id" => 80000,
+            "username" => "test_user",
+            "email" => "test_user@gmail.com",
+            "password" => null,
+            "late_fee_rate" => "0.10",
+            "latest_billed_at" => "2023-03-21T00:00:00.000Z",
+            "latest_period_start" => "2023-03-20T00:00:00.000Z",
+            "latest_period_end" => "2023-03-21T00:00:00.000Z",
+            "bill_term" => 0,
+            "dead_term" => 0,
+            "credit" => "0.00",
+            "balance" => "4572.60",
+            "billed_balance" => "0.00",
+            "status" => "active",
+            "currency" => "dollar",
+            "meta" => null,
+            "createdAt" => "2023-03-10T07:49:32.257Z",
+            "updatedAt" => "2023-03-21T00:41:37.190Z",
+            "deletedAt" => null
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['data' => $userInfo])),
+        ]);
+        $result = $userService->getUser(80000);
+        $this->assertEquals($userInfo, $result);
+    }
+    /**
+     * 用户面板获取用户商品数
+     * @group Unit/Services
+     */
+    public function testUserPanelHasMaxActiveProductsSuccess()
+    {
+        $product = [
+            "active_max" => $this->faker->numberBetween(100, 200),
+            "has_battery" => $this->faker->boolean(),
+            "tranform_to_bulk_commodity" => $this->faker->boolean(),
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['data' => $product])),
+        ]);
+        $result = $userService->hasMaxActiveProducts(80000, 1, Commodity::class);
+        $this->assertEquals($product, $result);
+    }
+    /**
+     * 用户面板获取用户大宗商品数
+     * @group Unit/Services
+     */
+    public function testUserPanelGetStatedProductsSuccess()
+    {
+        $product = [
+            "active_max" => $this->faker->numberBetween(100, 200),
+            "has_battery" => $this->faker->boolean(),
+            "tranform_to_bulk_commodity" => $this->faker->boolean(),
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['data' => $product])),
+        ]);
+        $result = $userService->getStatedProducts('active', 80000, 1, BulkCommodity::class);
+        $this->assertEquals($product, $result);
+    }
+    /**
+     * 用户面板获取用户大宗商品
+     * @group Unit/Services
+     */
+    public function testUserPanelGetOneProduct()
+    {
+        $product = [
+            "active_max" => $this->faker->numberBetween(100, 200),
+            "has_battery" => $this->faker->boolean(),
+            "tranform_to_commodity" => $this->faker->boolean(),
+            "tranform_to_bulk_commodity" => $this->faker->boolean(),
+            "null_return" => null,
+        ];
+        $response = new Response(
+            200,
+            [],
+            json_encode([
+                "code" => 200,
+                "message" => "OK",
+                "data" => [
+                    [
+                        "id" => 3,
+                        "name" => "commodity",
+                        "warehouse_id" => "1",
+                        "mode" => "commodity",
+                        "config" => $product,
+                        "createdAt" => "2021-09-24T15:40:21.187Z",
+                        "updatedAt" => "2021-09-24T15:40:21.187Z",
+                        "deletedAt" => null,
+                        "user_id" => 81111
+                    ]
+                ]
+            ])
+        );
+        $userService = $this->mockUserServiceWithResponse([
+            $response,
+            $response,
+            $response,
+            $response,
+            $response,
+        ]);
+        foreach ($product as $key => $value) {
+            $result = $userService->getOneProduct(80000, 1, 'commodity', $key);
+            $this->assertEquals($value, $result);
+        }
+    }
+    /**
+     * 用户面板获取用户列表成功
+     * @group Unit/Services
+     */
+    public function testUserPanelGetUsersSuccess()
+    {
+        $userInfo = [
+            "bill_term_type" => "none",
+            "current_period_start" => "2023-03-21T00:00:00.000Z",
+            "current_period_end" => "2023-03-21T00:00:00Z",
+            "scope" => [
+                    "profile"
+                ],
+            "id" => 80000,
+            "username" => "test_user",
+            "email" => "test_user@gmail.com",
+            "password" => null,
+            "late_fee_rate" => "0.10",
+            "latest_billed_at" => "2023-03-21T00:00:00.000Z",
+            "latest_period_start" => "2023-03-20T00:00:00.000Z",
+            "latest_period_end" => "2023-03-21T00:00:00.000Z",
+            "bill_term" => 0,
+            "dead_term" => 0,
+            "credit" => "0.00",
+            "balance" => "4572.60",
+            "billed_balance" => "0.00",
+            "status" => "active",
+            "currency" => "dollar",
+            "meta" => null,
+            "createdAt" => "2023-03-10T07:49:32.257Z",
+            "updatedAt" => "2023-03-21T00:41:37.190Z",
+            "deletedAt" => null
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['data' => $userInfo])),
+        ]);
+        $result = $userService->getUsers(80000, 'active');
+        $this->assertEquals($userInfo, $result);
+    }
+    /**
+     * 用户面板获取用户 VendorConfig
+     * @group Unit/Services
+     */
+    public function testUserPanelGetVendorConfigSuccess()
+    {
+        $config = [[
+            "z1" => "5.35",
+            "z2" => "5.35",
+            "z3" => "5.35",
+            "z4" => "5.35",
+            "z5" => "5.35",
+            "z6" => "5.35",
+            "z7" => "5.35",
+            "z8" => "5.35",
+            "weight" => "(0-450)"
+        ],[
+            "z1" => "5.51",
+            "z2" => "5.51",
+            "z3" => "5.69",
+            "z4" => "5.81",
+            "z5" => "5.93",
+            "z6" => "6.24",
+            "z7" => "6.34",
+            "z8" => "6.67",
+            "weight" => "450-900)"
+        ]];
 
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                'data' => [[
+                    "id" => 2,
+                    "name" => "USPS_PM",
+                    "warehouse_id" => "1",
+                    "mode" => "shipping",
+                    'config' => [
+                        "zone_table" => $config
+                    ]
+                ]]
+            ])),
+        ]);
+        $result = $userService->getVendorConfig(80000, 1, 'USPS_PM', 'shipping', 'zone_table');
+        $this->assertEquals($config, $result);
+    }
+    /**
+     * 用户面板获取用户 Discount
+     * @group Unit/Services
+     */
+    public function testUserPanelGetOneDiscountDefaultSuccess()
+    {
+        $config = $this->faker->randomFloat(1, 0.1, 1);
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                'data' => [[
+                    "id" => 1,
+                    "name" => "handle",
+                    "warehouse_id" => "1",
+                    "product_type" => "commodity",
+                    "mode" => "default",
+                    "config" => ["value" => $config ],
+                    "config_draft" => null,
+                    "verify_status" => "confirm",
+                    "remark" => "CREATED USER INIT COMMODITY HANDLE DISCOUNTS",
+                    "createdAt" => "2023-03-10T07:49:32.629Z",
+                    "updatedAt" => "2023-03-10T07:49:32.774Z",
+                    "deletedAt" => null,
+                    "user_id" => 80000,
+                    "discount_test_id" => null,
+                    "DiscountTestId" => null
+                ]]
+            ])),
+        ]);
+        $result = $userService->getOneDiscount(80000, 1, 'handle', 'commodity', 'default');
+        $this->assertEquals($config, $result);
+    }
+    /**
+     * 用户面板获取用户 Discount
+     * @group Unit/Services
+     */
+    public function testUserPanelGetOneDiscountByVendorSuccess()
+    {
+        $config = $this->faker->randomFloat(1, 0.1, 1);
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                'data' => [[
+                    "id" => 42,
+                    "name" => "shipping",
+                    "warehouse_id" => "1",
+                    "product_type" => "bulk_commodity",
+                    "mode" => "by_vendor",
+                    "config" => [
+                        "USPS_PM" => $config,
+                    ],
+                    "config_draft" => null,
+                    "verify_status" => "confirm",
+                    "remark" => null,
+                    "createdAt" => "2021-09-30T03:11:01.115Z",
+                    "updatedAt" => "2021-09-30T03:11:08.179Z",
+                    "deletedAt" => null,
+                    "user_id" => 80000,
+                    "discount_test_id" => null,
+                    "DiscountTestId" => null
+                ]]
+            ])),
+        ]);
+        $result = $userService->getOneDiscount(80000, 1, 'handle', 'bulk_commodity', 'by_vendor', 'USPS_PM');
+        $this->assertEquals($config, $result);
+    }
+    /**
+     * 用户面板获取用户 Discount
+     * @group Unit/Services
+     */
+    public function testUserPanelGetOneDiscountByMonthSuccess()
+    {
+        $month = "month_" . Carbon::now("UTC")->month;
+        $discount = $this->faker->randomFloat(1, 0.1, 1);
+        $config[$month] = $discount;
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                'data' => [[
+                    "id" => 42,
+                    "name" => "storage",
+                    "warehouse_id" => "1",
+                    "product_type" => "bulk_commodity",
+                    "mode" => "by_vendor",
+                    "config" => $config,
+                    "config_draft" => null,
+                    "verify_status" => "confirm",
+                    "remark" => null,
+                    "createdAt" => "2021-09-30T03:11:01.115Z",
+                    "updatedAt" => "2021-09-30T03:11:08.179Z",
+                    "deletedAt" => null,
+                    "user_id" => 80000,
+                    "discount_test_id" => null,
+                    "DiscountTestId" => null
+                ]]
+            ])),
+        ]);
+        $result = $userService->getOneDiscount(80000, 1, 'handle', 'bulk_commodity', 'by_month');
+        $this->assertEquals($discount, $result);
+    }
+    /**
+     * 用户面板获取用户 Discount
+     * @group Unit/Services
+     */
+    public function testUserPanelGetOneDiscountNullSuccess()
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['data' => [[]]])),
+        ]);
+        $result = $userService->getOneDiscount(80000, 1, 'handle', 'bulk_commodity', 'default');
+        $this->assertEmpty($result);
+    }
+    /**
+     * 用户面板创建用户
+     * @group Unit/Services
+     */
+    public function testUserPanelPushUserSuccess()
+    {
+        $warehouse = factory(Warehouse::class)->create();
+        $warehouse->code = 'IL1';
+        $warehouse->save();
+        $user = (object)[
+            'id' => $this->faker->numberBetween(80000, 100000),
+            'username' => $this->faker->word(),
+            'email' => $this->faker->email(),
+            'state' => 'active'
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(),
+            new Response(200, [], json_encode([
+                "data" => [
+                    "id" => 1,
+                    "name" => "handle",
+                    "warehouse_id" => "1",
+                    "product_type" => "commodity",
+                    "mode" => "default",
+                    "config" => ["value" => 0.8 ],
+                    "config_draft" => null,
+                    "verify_status" => "confirm",
+                    "remark" => "CREATED USER INIT COMMODITY HANDLE DISCOUNTS",
+                    "createdAt" => "2023-03-10T07:49:32.629Z",
+                    "updatedAt" => "2023-03-10T07:49:32.774Z",
+                    "deletedAt" => null,
+                    "user_id" => 80000,
+                    "discount_test_id" => null,
+                    "DiscountTestId" => null
+                ]
+            ])),
+            new Response(),
+        ]);
+        $result = $userService->pushUser($user);
+        $this->assertEmpty($result);
+    }
+    /**
+     * 用户面板创建产品日志
+     * @group Unit/Services
+     */
+    public function testUserPanelWriteProductLogSuccess()
+    {
+        $user = (object)[
+            'id' => $this->faker->numberBetween(80000, 100000),
+            'username' => $this->faker->word(),
+            'email' => $this->faker->email(),
+            'state' => 'active'
+        ];
+        $userService = $this->mockUserServiceWithResponse();
+        $result = $userService->writeProductLog($user, 1, 1, 'commodity', 'active');
+        $this->assertEmpty($result);
+    }
+    /**
+     * 用户面板修改用户状态
+     * @group Unit/Services
+     */
+    public function testUserPanelChangeUserStatusSuccess()
+    {
+        $userService = $this->mockUserServiceWithResponse();
+        $result = $userService->changeUserStatus(80000, 'active');
+        $this->assertEmpty($result);
+    }
+    /**
+     * 用户面板修改用户邮箱
+     * @group Unit/Services
+     */
+    public function testUserPanelUpdateUserInfoSuccess()
+    {
+        $userService = $this->mockUserServiceWithResponse();
+        $result = $userService->updateUserInfo(80000, $this->faker->email());
+        $this->assertEmpty($result);
+    }
+    /**
+     * 用户面板用户支付 - 构造 details
+     * @group Unit/Services
+     */
+    public function testUserPanelPaySuccess()
+    {
+        $charges = array_column($this->getChargeNamesMockData(), 'chinese_name');
+        $details = [];
+        $amount = 0;
+        foreach ($charges as $item) {
+            $planAmount = $this->faker->randomFloat(2, 1, 100);
+            $amount = round($amount + $planAmount, 2);
+            $details[] = (object)[
+                'name' => $item,
+                'plan_amount' => $planAmount,
+                'chargeable_type' => Commodity::class,
+                'chargeable_id' => $this->faker->numerify('#################')
+            ];
+        }
+        $details[] = (object)[
+            'name' => $this->faker->randomElement($charges),
+            'plan_amount' => 0,
+            'chargeable_type' => Commodity::class,
+            'chargeable_id' => $this->faker->numerify('#################')
+        ];
+        $user = [
+            'id' => $this->faker->numberBetween(80000, 99999),
+            'username' => $this->faker->word(),
+            'email' => $this->faker->email(),
+            'state' => 'active'
+        ];
+
+        // 设置费用名目缓存
+        Cache::put('charge_names', $this->getChargeNamesMockData());
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                "code" => 200,
+                "message" => "OK",
+                "data" => $user
+            ]))
+        ]);
+        $result = $userService->pay(
+            (object)$user,
+            1,
+            UserPanelService::CHARGE_MODE_ONCE,
+            $details,
+            $amount
+        );
+        $this->assertEquals($result, $user);
+    }
+    /**
+     * 用户面板用户toInvoice
+     * @group Unit/Services
+     */
+    public function testUserPanelToInvoiceSuccess()
+    {
+        $amount = $this->faker->randomFloat(2, 1, 100);
+        $details = [[
+            'name' => "STORAGE",
+            'plan_amount' => $amount,
+            'charged_at' => Carbon::now("UTC"),
+            'identifier_type' => Commodity::class,
+            'identifier' => $this->faker->numerify('#################'),
+            'mode' => UserPanelService::CHARGE_MODE_ONCE,
+        ]];
+        $user = [
+            'id' => $this->faker->numberBetween(80000, 100000),
+            'username' => $this->faker->word(),
+            'email' => $this->faker->email(),
+            'state' => 'active'
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                "code" => 200,
+                "message" => "OK",
+                "data" => $user
+            ]))
+        ]);
+        $result = $userService->pay(
+            (object)$user,
+            1,
+            UserPanelService::CHARGE_MODE_ONCE,
+            $details,
+            $amount
+        );
+        $this->assertEquals($result, $user);
+    }
+    /**
+     * 用户面板修用户充值
+     * @group Unit/Services
+     */
+    public function testUserPanelChargeSuccess()
+    {
+        $amount = $this->faker->randomFloat(2, 1, 100);
+        $user = [
+            'id' => $this->faker->numberBetween(80000, 100000),
+            'username' => $this->faker->word(),
+            'email' => $this->faker->email(),
+            'state' => 'active'
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                "code" => 200,
+                "message" => "OK",
+                "data" => $user
+            ]))
+        ]);
+        $result = $userService->charge(
+            (object)$user,
+            $amount,
+        );
+        $this->assertEquals($result, $user);
+    }
 
     /**
      * 成功从用户面板获取费用名目
@@ -36,195 +595,12 @@ class UserPanelServiceTest extends TestCase
      */
     public function testGetChargeNames()
     {
-        $chargeNames = [
-            [
-                'key'          => 'CHARGE_NAME_SHIPPING',
-                'chinese_name' => '运费',
-                'name'         => 'SHIPPING'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_SHIPPING_ADDITIONAL',
-                'chinese_name' => '运费附加费',
-                'name'         => 'SHIPPING_ADDITIONAL'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_SIGCON',
-                'chinese_name' => '签收费',
-                'name'         => 'SIGCON'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_HANDLE',
-                'chinese_name' => '处理费',
-                'name'         => 'HANDLE'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_PACKING',
-                'chinese_name' => '包材费',
-                'name'         => 'PACKING'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_SERVICE',
-                'chinese_name' => '服务费',
-                'name'         => 'SERVICE'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_FUEL',
-                'chinese_name' => '燃油费',
-                'name'         => 'FUEL'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_CHANGE_BARCODE',
-                'chinese_name' => '换标费',
-                'name'         => 'CHANGE_BARCODE'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_LATE_PAYMENT',
-                'chinese_name' => '滞纳金',
-                'name'         => 'LATE_PAYMENT'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_CATEGORY',
-                'chinese_name' => '品类费',
-                'name'         => 'CATEGORY'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_STORAGE',
-                'chinese_name' => '仓储费',
-                'name'         => 'STORAGE'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL',
-                'chinese_name' => '仓储旺季附加费',
-                'name'         => 'STORAGE_BUSY_SEASON_ADDITIONAL'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_DISCARD',
-                'chinese_name' => '弃置费',
-                'name'         => 'DISCARD'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_TAKE_PHOTO',
-                'chinese_name' => '拍照费',
-                'name'         => 'TAKE_PHOTO'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_PICKUP_SELF',
-                'chinese_name' => '自提费',
-                'name'         => 'PICKUP_SELF'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_CHECK',
-                'chinese_name' => '清点费',
-                'name'         => 'CHECK'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_INBOUND_FIRST',
-                'chinese_name' => '优先入库费',
-                'name'         => 'INBOUND_FIRST'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_OUTBOUND_FIRST',
-                'chinese_name' => '优先出库费',
-                'name'         => 'OUTBOUND_FIRST'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_HANDLE_TIMEOUT',
-                'chinese_name' => '延迟处理费',
-                'name'         => 'HANDLE_TIMEOUT'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_UNLOADING',
-                'chinese_name' => '卸柜费',
-                'name'         => 'UNLOADING'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_LIVE_UNLOADING',
-                'chinese_name' => '当场卸柜费',
-                'name'         => 'LIVE_UNLOADING'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_UNLOADING_BOXES',
-                'chinese_name' => '卸柜箱数附加费',
-                'name'         => 'UNLOADING_BOXES'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_UNLOADING_SKUS',
-                'chinese_name' => '卸柜SKU附加费',
-                'name'         => 'UNLOADING_SKUS'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_RESIDENCE',
-                'chinese_name' => '住宅地址附加费',
-                'name'         => 'RESIDENCE'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_OVER_LONG',
-                'chinese_name' => '超长附加费',
-                'name'         => 'OVER_LONG'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_OVER_WEIGHT',
-                'chinese_name' => '超重附加费',
-                'name'         => 'OVER_WEIGHT'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_OVER_LARGE',
-                'chinese_name' => '超大件附加费',
-                'name'         => 'OVER_LARGE'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_ADDRESS_REMOTE',
-                'chinese_name' => '偏远地址附加费',
-                'name'         => 'ADDRESS_REMOTE'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_OVER_CHANNEL',
-                'chinese_name' => '超渠道附加费',
-                'name'         => 'OVER_CHANNEL'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_ABNORMITY',
-                'chinese_name' => '异形附加费',
-                'name'         => 'ABNORMITY'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_DANGER',
-                'chinese_name' => '危险品附加费',
-                'name'         => 'DANGER'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_BUSY_SEASON',
-                'chinese_name' => '旺季附加费',
-                'name'         => 'BUSY_SEASON'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_REFUSE_BACK',
-                'chinese_name' => '拒收/召回费',
-                'name'         => 'REFUSE_BACK'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_RETURN_BACK',
-                'chinese_name' => '无法派送退回费',
-                'name'         => 'RETURN_BACK'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_ADDRESS_CHARGE',
-                'chinese_name' => '地址校验更改费',
-                'name'         => 'ADDRESS_CHARGE'
-            ],
-            [
-                'key'          => 'CHARGE_NAME_CALSUR',
-                'chinese_name' => '加州地区附加费',
-                'name'         => 'CALSUR'
-            ],
-        ];
-
         $userService = $this->mockUserServiceWithResponse([
-            new Response(200, [], json_encode(['data' => $chargeNames])),
+            new Response(200, [], json_encode(['data' => $this->getChargeNamesMockData()])),
         ]);
         $result = $userService->getChargeNames();
 
-        $this->assertEquals($chargeNames, $result);
+        $this->assertEquals($this->getChargeNamesMockData(), $result);
     }
 
     /**
@@ -259,5 +635,26 @@ class UserPanelServiceTest extends TestCase
         $result = $userService->toName('地址校验更改费哈');
 
         $this->assertEquals(null, $result);
+    }
+    /**
+     * 用户面板获取卡车扣费详情
+     * @group Unit/Services
+     */
+    public function testUserPanelGetTruckChargeSuccess()
+    {
+        $config = [ 'value' => $this->faker->numberBetween(1, 100)];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                'data' => [[
+                    "id" => 1,
+                    "name" => "TRUCK/CHASSIS",
+                    "warehouse_id" => "0",
+                    "mode" => "truck_delivery",
+                    'config' => $config
+                ]]
+            ])),
+        ]);
+        $result = $userService->getTruckCharges(80000, 0, 'TRUCK/CHASSIS', 'truck_delivery');
+        $this->assertEquals($config, $result);
     }
 }

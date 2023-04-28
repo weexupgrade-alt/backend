@@ -309,8 +309,9 @@ class TruckQueryOrder extends Model implements Auditable
     {
         $defaultItems = config('truck_charge_details');
         $userService = app('user_panel');
+        $warehouseId = $this->warehouseId ?? 0;
         foreach ($defaultItems as &$item) {
-            $userConfig = $userService->getTruckCharges($this->userId, 0, $item['name'], 'truck_delivery');
+            $userConfig = $userService->getTruckCharges($this->userId, $warehouseId, $item['name'], 'truck_delivery');
             if (!is_null($userConfig) && isset($userConfig['value'])) {
                 $item['price'] = round($userConfig['value'], 2);
             }

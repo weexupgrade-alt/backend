@@ -20,7 +20,11 @@ class TruckQueryControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $this->mockUserPanel([], [
+            'getTruckCharges' => [
+                'return' => ['value' => 888]
+            ]
+        ]);
     }
     /**
      * 询价单创建成功
@@ -314,10 +318,18 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query = factory(TruckQueryOrder::class)->create();
         $query->adminUser;
         $user = $query->user;
-        $this->signIn($user)->get(route(
+        $res = $this->signIn($user)->get(route(
             "truck.queries.show",
             ['query' => $query->id]
-        ))->assertStatus(200);
+        ))->assertStatus(200)->decodeResponseJson();
+        $drayageName = $query->getDrayageChargeName();
+        foreach ($res['data']['charge_items'] as $val) {
+            if ($val['name'] == $drayageName) {
+                $this->assertEquals($val['price'], $query->drayage);
+            } else {
+                $this->assertEquals($val['price'], 888);
+            }
+        }
     }
     /**
      * 询价单查看详情失败

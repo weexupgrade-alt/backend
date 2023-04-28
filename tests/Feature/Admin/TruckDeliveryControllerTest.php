@@ -22,6 +22,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $this->mockUserPanel([
             'credit' => 2000,
             'balance' => 2000,
+        ], [
+            'getTruckCharges' => []
         ]);
         // mock message service
         $this->mock('message_server', function (MockInterface $mock) {

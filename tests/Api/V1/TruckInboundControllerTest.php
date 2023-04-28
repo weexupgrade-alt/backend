@@ -20,7 +20,9 @@ class TruckInboundControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $this->mockUserPanel([], [
+            'getTruckCharges' => []
+        ]);
 
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);

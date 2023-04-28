@@ -19,7 +19,9 @@ class TruckInboundControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $this->mockUserPanel([], [
+            'getTruckCharges' => []
+        ]);
     }
     /**
      * 更新入库时间，卸柜费成功

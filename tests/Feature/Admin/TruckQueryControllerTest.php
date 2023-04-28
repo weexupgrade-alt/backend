@@ -17,7 +17,9 @@ class TruckQueryControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $this->mockUserPanel([], [
+            'getTruckCharges' => []
+        ]);
     }
     /**
      * 回复询价单成功
