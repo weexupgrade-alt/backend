@@ -23,7 +23,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             'credit' => 2000,
             'balance' => 2000,
         ], [
-            'getTruckCharges' => []
+            'getTruckChargesWithDefault' => []
         ]);
         // mock message service
         $this->mock('message_server', function (MockInterface $mock) {

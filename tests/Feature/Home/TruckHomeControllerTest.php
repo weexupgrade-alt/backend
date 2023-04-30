@@ -20,7 +20,7 @@ class TruckHomeControllerTest extends FeatureTestCase
             'credit' => 1000,
             'balance' => 1000,
         ], [
-            'getTruckCharges' => []
+            'getTruckChargesWithDefault' => []
         ]);
     }
     /**

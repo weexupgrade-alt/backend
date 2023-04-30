@@ -22,7 +22,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([], [
-            'getTruckCharges' => []
+            'getTruckChargesWithDefault' => []
         ]);
     }
     /**

@@ -24,8 +24,8 @@ class TruckOutboundControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([], [
-            'getTruckCharges' => [
-                'return' => ['value' => 888]
+            'getTruckChargesWithDefault' => [
+                'return' => $this->getTruckOutboundChargesMockData()
             ]
         ]);
     }
@@ -453,7 +453,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
             route("truck.outbound-orders.show", ['outbound_order' => $outbound->id])
         )->assertStatus(200)->decodeResponseJson();
         foreach ($res['data']['charge_items'] as $val) {
-            $this->assertEquals($val['price'], 888);
+            if ($val['name'] == 'CHNAGE_BARCODE') {
+                $this->assertEquals($val['price'], 888);
+            }
         }
     }
     /**

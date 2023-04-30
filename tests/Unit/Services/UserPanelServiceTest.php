@@ -642,19 +642,43 @@ class UserPanelServiceTest extends TestCase
      */
     public function testUserPanelGetTruckChargeSuccess()
     {
-        $config = [ 'value' => $this->faker->numberBetween(1, 100)];
+        $data = [
+            "id" => 1,
+            "name" => "TRUCK/CHASSIS",
+            "warehouse_id" => "0",
+            "mode" => "truck_delivery",
+            'config' => [ 'value' => $this->faker->numberBetween(1, 100)]
+        ];
+        $defaultItems = config('truck_charge_details');
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode([
-                'data' => [[
-                    "id" => 1,
-                    "name" => "TRUCK/CHASSIS",
-                    "warehouse_id" => "0",
-                    "mode" => "truck_delivery",
-                    'config' => $config
-                ]]
+                'data' => [$data]
             ])),
         ]);
-        $result = $userService->getTruckCharges(80000, 0, 'TRUCK/CHASSIS', 'truck_delivery');
-        $this->assertEquals($config, $result);
+        $result = $userService->getTruckChargesWithDefault($defaultItems, 80000, 0, 'truck_delivery');
+        for ($i = 0; $i < count($defaultItems); $i++) {
+            $item = $result[$i];
+            if ($item['name'] == $data['name']) {
+                $this->assertEquals($item['price'], $data['config']['value']);
+            } else {
+                $defaultItem = $defaultItems[$i];
+                $this->assertEquals($item['price'], $defaultItem['price']);
+            }
+        }
+    }
+    /**
+     * 用户面板获取卡车扣费详情 - 用户面板未配置特殊项
+     * @group Unit/Services
+     */
+    public function testUserPanelGetTruckChargeWithEmptySuccess()
+    {
+        $defaultItems = config('truck_charge_details');
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                'data' => []
+            ])),
+        ]);
+        $result = $userService->getTruckChargesWithDefault($defaultItems, 80000, 0, 'truck_delivery');
+        $this->assertEquals($defaultItems, $result);
     }
 }

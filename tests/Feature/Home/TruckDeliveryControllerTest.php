@@ -22,7 +22,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([], [
-            'getTruckCharges' => []
+            'getTruckChargesWithDefault' => []
         ]);
         // mock message service
         $this->mock('message_server', function (MockInterface $mock) {

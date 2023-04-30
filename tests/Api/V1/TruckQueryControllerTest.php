@@ -18,7 +18,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([], [
-            'getTruckCharges' => []
+            'getTruckChargesWithDefault' => []
         ]);
 
         $this->user = User::find(80000);

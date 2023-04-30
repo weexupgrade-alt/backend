@@ -7,7 +7,6 @@ use Carbon\Carbon;
 use Tests\FeatureTestCase;
 use App\Models\TruckQueryOrder;
 use Illuminate\Http\UploadedFile;
-use App\Exceptions\LogicException;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -21,8 +20,8 @@ class TruckQueryControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([], [
-            'getTruckCharges' => [
-                'return' => ['value' => 888]
+            'getTruckChargesWithDefault' => [
+                'return' =>  $this->getTruckDeliveryChargesMockData()
             ]
         ]);
     }
@@ -323,10 +322,12 @@ class TruckQueryControllerTest extends FeatureTestCase
             ['query' => $query->id]
         ))->assertStatus(200)->decodeResponseJson();
         $drayageName = $query->getDrayageChargeName();
+        $chassisName = $query->getChassisChargeName();
         foreach ($res['data']['charge_items'] as $val) {
             if ($val['name'] == $drayageName) {
                 $this->assertEquals($val['price'], $query->drayage);
-            } else {
+            }
+            if ($val['name'] == $chassisName) {
                 $this->assertEquals($val['price'], 888);
             }
         }
