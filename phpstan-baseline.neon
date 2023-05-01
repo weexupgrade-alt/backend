@@ -1500,10 +1500,6 @@ parameters:
 			count: 1
 			path: app/Helper.php
 
-		-
-			message: "#^Method App\\\\Helper\\:\\:ossWaterMark\\(\\) with return type void returns string\\|false but should not return anything\\.$#"
-			count: 1
-			path: app/Helper.php
 
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:factory\\(\\)\\.$#"
@@ -3002,11 +2998,6 @@ parameters:
 
 		-
 			message: "#^Result of && is always false\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Result of static method App\\\\Helper\\:\\:ossWaterMark\\(\\) \\(void\\) is used\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
 

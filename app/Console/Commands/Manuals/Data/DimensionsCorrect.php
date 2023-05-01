@@ -83,7 +83,8 @@ class DimensionsCorrect extends Command
     // 列举zipto中所有的数据表名
     private function getTables()
     {
-        $this->allTables = \DB::connection()->getDoctrineSchemaManager()->listTableNames();
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        $this->allTables =  \DB::connection()->getDoctrineSchemaManager()->listTableNames();
     }
 
     // 过滤存在长宽高字段的表
