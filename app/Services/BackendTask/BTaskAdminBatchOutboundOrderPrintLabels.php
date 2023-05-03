@@ -18,6 +18,8 @@ class BTaskAdminBatchOutboundOrderPrintLabels extends BackendTaskService
 
     protected static $action = 'print';
 
+    public static $concurrency = 5; //并发任务数
+
     public static function validTargetsQuery(Builder $query)
     {
         //unused
