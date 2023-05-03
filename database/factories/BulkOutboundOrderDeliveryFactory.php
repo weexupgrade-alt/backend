@@ -14,6 +14,6 @@ $factory->define(BulkOutboundOrderDelivery::class, function (Faker $faker) {
             return factory(BulkOutboundOrder::class)->create()->id;
         },
         'shipping_channel_key' => 'FedEx_GRD',
-
+        'reference_2' => 'abc'
     ];
 });
