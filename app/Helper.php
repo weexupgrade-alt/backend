@@ -95,7 +95,7 @@ class Helper
      * oss图片水印处理
      *
      * @param string $originUrl
-     * @return void
+     * @return string
      */
     public static function ossWaterMark($originUrl)
     {
@@ -104,7 +104,12 @@ class Helper
         $info = parse_url($originUrl);
         $path = ltrim($info['path'], '/');
         $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
-        $res  = file_get_contents($url);
+        $res  = self::curl($url);
+        if (!$res) {
+            $vars = get_defined_vars();
+            self::writeLog('oss_watermark_errors', json_encode($vars));
+            return $originUrl;
+        }
         return $res;
     }
 
@@ -306,13 +311,13 @@ class Helper
 
     public static function curl($url, $params = false, $ispost = 0, $https = 0)
     {
+        $arguments = get_defined_vars();
         $httpInfo = [];
         $ch = curl_init();
 
         curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
         curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/41.0.2272.118 Safari/537.36');
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 30);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        curl_setopt($ch, CURLOPT_TIMEOUT, env('CURL_HTTP_REQUEST_TIMEOUT', 60));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 
         if ($https) {
@@ -338,6 +343,7 @@ class Helper
         $response = curl_exec($ch);
 
         if ($response === false) {
+            self::writeLog('curl_errors', 'error : ' . curl_error($ch) . ', arguments : ' . json_encode($arguments), 'error');
             //echo "cURL Error: " . curl_error($ch);
             return false;
         }
@@ -501,6 +507,7 @@ class Helper
      * @author wuhuaji
      * @description 判断字符串是否为json格式
      */
+    // @codingStandardsIgnoreLine
     public static function is_json($str)
     {
         return !is_null(json_decode($str));
