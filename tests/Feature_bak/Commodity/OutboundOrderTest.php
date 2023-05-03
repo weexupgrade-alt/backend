@@ -13,14 +13,13 @@ use Tests\Feature\ZiptoTestCase;
  */
 class OutboundOrderTest extends ZiptoTestCase
 {
-    
     public function testScanOrderWithWrongShippingPrice()
     {
         // 关联issue https://github.com/zipto/backend-app/issues/1012
         // 扫描出库的逻辑调整成无法计算运费的就不能扫描成功
 
         // 创建无法计算运费的订单
-        // 参考订单号 O815052301240011 客户ID 81505 
+        // 参考订单号 O815052301240011 客户ID 81505
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,

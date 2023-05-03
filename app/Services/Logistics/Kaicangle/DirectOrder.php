@@ -15,8 +15,8 @@ abstract class DirectOrder extends Carrier
 {
     protected $client;
 
-    const USERNAME = 'ed8784d515384369acd1e210fa316c54';
-    const PASSWORD = '1bcd104ac70411ea81ca6b3ea6278459';
+    public const USERNAME = 'ed8784d515384369acd1e210fa316c54';
+    public const PASSWORD = '1bcd104ac70411ea81ca6b3ea6278459';
 
     public function __construct(ShippingOrderInterface $order, array $params = [])
     {
@@ -28,7 +28,7 @@ abstract class DirectOrder extends Carrier
         ]);
     }
 
-    const ENDPOINTS = [
+    public const ENDPOINTS = [
         'create_order' => '/dbo/v1/shipment',
         'cancel_order' => '/dbo/v1/shipment/{shipmentId}/cancel',
         'get_label' =>    '/dbo/v1/shipment/{shipmentId}/label/b64',

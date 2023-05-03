@@ -173,7 +173,7 @@ class CommoditiesController extends ApiController
     public function getTotalCount($commodityWarehouses)
     {
         $result = [];
-        if ($commodityWarehouses->count() == 0){
+        if ($commodityWarehouses->count() == 0) {
             return $result;
         }
         $warehouse_ids = $commodityWarehouses->unique('warehouse_id')->pluck('warehouse_id');
@@ -181,8 +181,8 @@ class CommoditiesController extends ApiController
 
         // sorting_count 即为当前占用数量
         $usages = $commodityWarehouses->mapWithKeys(function ($item) {
-                return [$item->commodity_id . "_" . $item->warehouse_id => $item->sorting_count];
-            });
+            return [$item->commodity_id . "_" . $item->warehouse_id => $item->sorting_count];
+        });
 
         $storage_batch = WarehousesStorageCommodity::whereIn('commodity_id', $commodity_ids)
             ->where('mounted_count', '>', 0)

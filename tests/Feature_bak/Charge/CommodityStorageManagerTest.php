@@ -1,6 +1,7 @@
 <?php
 
 namespace Tests\Feature\Charge;
+
 use Tests\TestCase;
 use App\Exceptions\ChargeException;
 use App\Commodity;
@@ -9,9 +10,8 @@ use App\WarehousesStorageCommodity;
 
 class CommodityStorageManagerTest extends TestCase
 {
-    
-    
-    public function testCommodityStorageManager(){
+    public function testCommodityStorageManager()
+    {
         //伪造一个错误的长宽高
         $Commodity = factory(Commodity::class)->make(
             [
@@ -26,7 +26,7 @@ class CommodityStorageManagerTest extends TestCase
 
         // 小包仓储计费
         $CommodityStorageManager = new CommodityStorageManager($WarehousesStorageCommodity);
-        
+
         // 捕获异常
         $this->expectException(ChargeException::class);
         $this->expectExceptionMessage("计费失败，长：1，宽：2，高：3，未对应最长边，次长边，最短边");

@@ -163,7 +163,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 流水
         Route::resource('user-statements', 'UserStatementsController', ['as' => 'home']);
-        Route::post('user-statements/export', 'UserStatementsController@export')->name('home.user-statements.export');
 
         // 已出账单
         Route::get('user-statements/bills/list', 'UserStatementsController@bill')->name('home.user-statements.bill');

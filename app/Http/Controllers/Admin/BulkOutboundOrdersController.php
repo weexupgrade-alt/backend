@@ -55,11 +55,11 @@ class BulkOutboundOrdersController extends BaseController
             $query->where('warehouse_id', $warehouseId);
         }
 
-        if ($state){
+        if ($state) {
             if ($state == 'deleted') {
                 $query->onlyTrashed();
             }
-        }else{
+        } else {
             $query->withTrashed();
         }
 
@@ -104,14 +104,14 @@ class BulkOutboundOrdersController extends BaseController
             $query->whereHas('deliveries', function ($q) use ($customChannel) {
                 $q->where('custom_channel', $customChannel);
             });
-            $query->where('type','!=', BulkOutboundOrder::TYPE_VC);
+            $query->where('type', '!=', BulkOutboundOrder::TYPE_VC);
         }
 
         // label 是否已打印筛选
-        if ($isPrinted !== null){
-            if ($isPrinted === 'true'){
+        if ($isPrinted !== null) {
+            if ($isPrinted === 'true') {
                 $query->whereNotNull('last_printed_at');
-            }else if ($isPrinted === 'false'){
+            } elseif ($isPrinted === 'false') {
                 $query->whereNull('last_printed_at');
             }
         }
@@ -194,8 +194,9 @@ class BulkOutboundOrdersController extends BaseController
 
         if ($preCheck) { //只是获取可执行的单位的总数
             $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
                 throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            }
         } else {
             $originTargets = $query->pluck('id')->all();
             $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search' => $search]);
@@ -365,7 +366,8 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response($availableOrderIds);
     }
 
-    private function printLabelsByKafka(Request $request){
+    private function printLabelsByKafka(Request $request)
+    {
 
         $ids = $request->input('ids');
 
@@ -373,13 +375,13 @@ class BulkOutboundOrdersController extends BaseController
         Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | start');
 
         if ($ids == '') {
-            Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | exited with an error : no ids found');
+            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | exited with an error : no ids found');
             throw new LogicException("no ids found");
         }
 
         $ids = explode(',', $ids);
 
-        
+
 
         $orders = BulkOutboundOrder::whereIn('id', $ids)
             ->whereIn('type', BulkOutboundOrder::batchPrintStates())
@@ -387,14 +389,14 @@ class BulkOutboundOrdersController extends BaseController
             ->get();
 
         if ($orders->count() == 0) {
-            Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | exited with an error : no orders found');
+            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | exited with an error : no orders found');
             throw new LogicException('no orders found');
         }
-        
+
         //把批次ID拼接字符串并进行sha256加密，作为任务的唯一标识
         //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
-        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderPrintLabels::TYPE . join('|',$ids));
-        Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | task hash ' . $taskHash);
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderPrintLabels::TYPE . join('|', $ids));
+        Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | task hash ' . $taskHash);
 
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
@@ -403,22 +405,22 @@ class BulkOutboundOrdersController extends BaseController
 
         //由host选择强制重试
         if ($task && $task->status == BackendTask::STATUS_ENDED && request()->input('retry') == $task->id) {
-            Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | force retried by host , task id : ' . $task->id);
+            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | force retried by host , task id : ' . $task->id);
             $task->delete();
             $task = null;
         }
-        
+
         if ($task) {
-            Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | data : ' . $task);
+            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | data : ' . $task);
 
             //任务已经存在，显示任务进度和结果
-            $html = view('admin.bulk.outbound-orders.print-labels', ['task'=>$task])->render();
+            $html = view('admin.bulk.outbound-orders.print-labels', ['task' => $task])->render();
             return response($html)->send();
         }
 
         $labelUrls = [];
         $currentPrintOrderId = []; //本次打印的订单id
-        
+
         foreach ($orders as $order) {
             foreach ($order->boxes as $box) {
                 if ($box->label_image_url) {
@@ -431,18 +433,18 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         if (empty($labelUrls)) {
-            Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | exited with an error : no label urls found');
+            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | exited with an error : no label urls found');
             throw new LogicException('no label urls found');
         }
-        Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | label urls: '.json_encode($labelUrls));
+        Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | label urls: ' . json_encode($labelUrls));
 
         // 更新 last_printed_at
         BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
             ->update(['last_printed_at' => Carbon::now()]);
 
         //创建右上角任务
-        BTaskAdminBulkOutboundOrderPrintLabels::makeNew($ids,\Auth::guard('admin')->user(),['taskHash' => $taskHash]);
-        
+        BTaskAdminBulkOutboundOrderPrintLabels::makeNew($ids, \Auth::guard('admin')->user(), ['taskHash' => $taskHash]);
+
         //生产消息提交给Kafka
         $message = array();
         $message['taskHash'] = $taskHash;
@@ -452,11 +454,10 @@ class BulkOutboundOrdersController extends BaseController
         $message['fileUrls'] = $labelUrls;
 
         AdminBulkOutboundOrderPrintLabels::dispatch($message);
-        Helper::writeLog('kafka_bulk_print_labels',  $logIDs . ' | disptached with message : '.json_encode($message));
+        Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
 
-        $html = view('admin.bulk.outbound-orders.print-labels', ['task'=>null])->render();
+        $html = view('admin.bulk.outbound-orders.print-labels', ['task' => null])->render();
         return response($html)->send();
-
     }
     /**
      * 批量打印大宗订单label；合并多个PDF为一个PDF
@@ -503,7 +504,7 @@ class BulkOutboundOrdersController extends BaseController
                                 $jumpedLabels[] = ['id' => $box->id, 'tracking' => $box->tracking_no];
                                 continue;
                             }
-                            Cache::put($printedMarkKey, 1, 3600*4);
+                            Cache::put($printedMarkKey, 1, 3600 * 4);
                             $newMarkedLabels[] = $box->id;
                         }
                         if (!in_array($order->id, $currentPrintOrderId)) {
@@ -514,14 +515,14 @@ class BulkOutboundOrdersController extends BaseController
                     }
                 }
             }
-            Helper::writeLog('debug', 'PRINT_LABELS|'.json_encode($ids).'|'.json_encode($jumpedLabels).'|'.json_encode($newMarkedLabels));
+            Helper::writeLog('debug', 'PRINT_LABELS|' . json_encode($ids) . '|' . json_encode($jumpedLabels) . '|' . json_encode($newMarkedLabels));
 
             if (!$fileKey) {
                 $noLabelMsg = "No label's found to be printed. ";
                 if (count($jumpedLabels) > 0) {
                     $noLabelMsg .= ' These labels is jumped because of printed before: ';
                     foreach ($jumpedLabels as $_j) {
-                        $noLabelMsg .= '['.$_j['tracking'] . '], ';
+                        $noLabelMsg .= '[' . $_j['tracking'] . '], ';
                     }
                     $noLabelMsg = rtrim(rtrim($noLabelMsg), ',');
                 }
@@ -550,7 +551,7 @@ class BulkOutboundOrdersController extends BaseController
                     ]
                 ])));
             }
-        }catch (\Exception $e) {
+        } catch (\Exception $e) {
             foreach ($newMarkedLabels as $boxId) {
                 $printedMarkKey = $printedMarkTitle . $boxId;
                 Cache::forget($printedMarkKey);
@@ -578,7 +579,7 @@ class BulkOutboundOrdersController extends BaseController
     public function printPickList($id)
     {
         $order = BulkOutboundOrder::find($id);
-        
+
         if (!$order->canPrintBatch()) {
             throw new LogicException("订单状态错误{$order->state}, 无法查看拣货单.");
         }
@@ -611,7 +612,7 @@ class BulkOutboundOrdersController extends BaseController
 
         return $this->response();
     }
-    
+
     private function getLabelsByKafka($id)
     {
         Helper::writeLog('kafka_bulk_get_labels', $id . ' | task start');
@@ -619,7 +620,7 @@ class BulkOutboundOrdersController extends BaseController
         $order = BulkOutboundOrder::find($id);
 
         if (!$order) {
-            Helper::writeLog('kafka_bulk_get_labels',  $id . ' | task exited with an error : no ids found');
+            Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no ids found');
             return $this->response([], 'no order found', 400);
         }
 
@@ -745,8 +746,10 @@ class BulkOutboundOrdersController extends BaseController
         if ($eventName == 'confirm-ship') {
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
-                if (in_array($order->type, BulkOutboundOrder::typesForScan())
-                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP) {
+                if (
+                    in_array($order->type, BulkOutboundOrder::typesForScan())
+                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP
+                ) {
                     if (!$order->scanTypeButIgnore()) {
                         throw new LogicException("该订单必须通过扫描来发货。");
                     }
@@ -827,7 +830,9 @@ class BulkOutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = BulkOutboundOrder::find($id);
-        if ($order && $order->canAdminDelete()) $order->delete();
+        if ($order && $order->canAdminDelete()) {
+            $order->delete();
+        }
 
         return $this->response();
     }

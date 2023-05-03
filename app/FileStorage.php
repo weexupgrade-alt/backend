@@ -1,6 +1,6 @@
 <?php
-namespace App;
 
+namespace App;
 
 class FileStorage
 {
@@ -83,7 +83,6 @@ class FileStorage
     public function delete($key)
     {
         return $this->storage->delete($key);
-
     }
 
     /**
@@ -95,7 +94,6 @@ class FileStorage
     public function copy($key, $key2)
     {
         return $this->storage->copy($key, $key2);
-
     }
 
     /**
@@ -107,19 +105,16 @@ class FileStorage
     public function move($key, $key2)
     {
         return $this->storage->move($key, $key2);
-
     }
 
     public function size($key)
     {
         return $this->storage->size($key);
-
     }
 
     public function lastModified($key)
     {
         return $this->storage->lastModified($key);
-
     }
 
     public function files($key)

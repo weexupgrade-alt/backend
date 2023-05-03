@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Cache;
 
 class Feishu
 {
-    const APP_ID = "cli_9f868a75e46c500e";
-    const APP_SECRET = "WlNzJE0jEL0QULbaUyRdhb1zEUmh77r8";
+    public const APP_ID = "cli_9f868a75e46c500e";
+    public const APP_SECRET = "WlNzJE0jEL0QULbaUyRdhb1zEUmh77r8";
 
-    const FEISHU_TOKEN_KEY = "feishu_access_token";
+    public const FEISHU_TOKEN_KEY = "feishu_access_token";
 
     public static function getTokenHeader()
     {
@@ -66,7 +66,7 @@ class Feishu
             ]);
 
             $group_id = env('FEISHU_GROUP_ID');
-            if (empty($group_id)){
+            if (empty($group_id)) {
                 return;
             }
 
@@ -108,9 +108,9 @@ class Feishu
     }
 
     # 获取机器人应用在的群组id
-    public static function getChatIds(){
+    public static function getChatIds()
+    {
         try {
-
             $client = new Client([
                 'base_uri' => 'https://open.feishu.cn/open-apis/'
             ]);
@@ -127,9 +127,14 @@ class Feishu
             );
             $body = $response->getBody()->getContents();
             \App\Helper::writeLog('chats', $body);
-            var_dump($body,$response->getStatusCode());exit;
+            /**
+             * @psalm-suppress ForbiddenCode
+             */
+            var_dump($body, $response->getStatusCode());
+            exit;
         } catch (ClientException $exception) {
-            var_dump($exception->getMessage());exit;
+            var_dump($exception->getMessage());
+            exit;
         }
     }
 }

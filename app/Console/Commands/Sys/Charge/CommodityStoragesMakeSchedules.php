@@ -48,4 +48,4 @@ class CommodityStoragesMakeSchedules extends Command
         $scheduleSymbol = $this->option('symbol');
         ScheduleDealer::makeSchedules($type, $scheduleSymbol);
     }
- }
+}

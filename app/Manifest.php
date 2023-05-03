@@ -21,7 +21,7 @@ class Manifest extends Model implements Auditable
         return $this->domestic_url || $this->international_url;
     }
 
-    public static function getDHLWithOrders($orders, $isInternational = false) : array
+    public static function getDHLWithOrders($orders, $isInternational = false): array
     {
         $orderPackingIds = $orders->map(function ($order) {
             return $order->dhl_packing_id . $order->dhl_packing_request_id;
@@ -117,11 +117,13 @@ class Manifest extends Model implements Auditable
         return $this->wordToPdf($replaces, $filename);
     }
 
-    public function setDomesticUrlAttribute($value) {
+    public function setDomesticUrlAttribute($value)
+    {
         $this->attributes['domestic_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
-    public function setInternationalUrlAttribute($value) {
+    public function setInternationalUrlAttribute($value)
+    {
         $this->attributes['international_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
@@ -192,7 +194,7 @@ class Manifest extends Model implements Auditable
 
         // 存在错误，返回错误内容
         if ($internationalErrorMessage && $domesticErrorMessage) {
-            throw new LogicException('internationalUrlsError-'.$internationalErrorMessage.'-or-domesticUrlsError-'.$domesticErrorMessage);
+            throw new LogicException('internationalUrlsError-' . $internationalErrorMessage . '-or-domesticUrlsError-' . $domesticErrorMessage);
         }
 
         // 存在成功，保存manifest
@@ -200,14 +202,14 @@ class Manifest extends Model implements Auditable
         $manifest = new Manifest();
         if (count($domesticUrls) > 0 || count($internationalUrls) > 0) {
             if (count($domesticUrls) > count($internationalUrls)) {
-                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 domesticUrls'.\json_encode($domesticUrls));
+                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 domesticUrls' . \json_encode($domesticUrls));
                 foreach ($domesticUrls as $key => $url) {
                     $manifest->domestic_url = $url;
                     $manifest->international_url = isset($internationalUrls[$key]) ? $internationalUrls[$key] : null;
                     $manifest->save();
                 }
             } else {
-                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 internationalUrls'.\json_encode($internationalUrls));
+                Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 保存 internationalUrls' . \json_encode($internationalUrls));
                 foreach ($internationalUrls as $key => $url) {
                     $manifest->domestic_url = isset($domesticUrls[$key]) ? $domesticUrls[$key] : null;
                     $manifest->international_url = $url;

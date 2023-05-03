@@ -23,7 +23,7 @@ class DimensionConverter
         $this->originUnit = $unit;
     }
 
-    public function getDimensionInUnit($unit, $prec=1)
+    public function getDimensionInUnit($unit, $prec = 1)
     {
         if ($this->originUnit == $unit) {
             return $this->originDimension;

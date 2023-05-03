@@ -78,7 +78,7 @@ class ScanMountedVsSorting extends Command
             foreach ($sumByOrders as $commodityId => $_sumByOrder) {
                 //Helper::writeLog($log, $wId.'|'.json_encode($_sumByOrder));
                 $statistics[$wId]++;
-                $_msgBase = 'warehouse='.$wId.' | commodity='.$commodityId.' | ';
+                $_msgBase = 'warehouse=' . $wId . ' | commodity=' . $commodityId . ' | ';
                 if (isset($sumByMounted[$commodityId])) {
                     if ($_sumByOrder['count'] > $sumByMounted[$commodityId]['mounted_count']) {
                         $_msg = 'mounted count less than sorting: ' . $_msgBase . 'orderCount=' . $_sumByOrder['count'] . ' | mountedCount=' . $sumByMounted[$commodityId]['mounted_count'];
@@ -94,7 +94,7 @@ class ScanMountedVsSorting extends Command
                         ];
                     }
                 } else {
-                    $_msg = 'mounted count less than sorting: '.$_msgBase.'orderCount='.$_sumByOrder['count'].' | mountedCount=null';
+                    $_msg = 'mounted count less than sorting: ' . $_msgBase . 'orderCount=' . $_sumByOrder['count'] . ' | mountedCount=null';
                     Helper::writeLog($log, $_msg);
                     $this->line($_msg);
                     $_sortingOrderIds = $this->sortingOrderIds($orderIds, $commodityId);
@@ -114,14 +114,15 @@ class ScanMountedVsSorting extends Command
         $o = new ScanMountedVsSortingWriter($data, $fileName);
         $o->file();
 
-        Helper::writeLog($log, __CLASS__.' END :'.json_encode($statistics));
+        Helper::writeLog($log, __CLASS__ . ' END :' . json_encode($statistics));
     }
 
-    private function sortingOrderIds($orderIds, $commodityId) {
+    private function sortingOrderIds($orderIds, $commodityId)
+    {
         return  OrderItem::select('orderable_id')
             ->where('orderable_type', 'App\OutboundOrder')
             ->whereIn('orderable_id', $orderIds)
             ->where('commodity_id', $commodityId)
             ->pluck('orderable_id');
     }
- }
+}

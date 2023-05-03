@@ -30,7 +30,7 @@ trait ControllerHelpers
         return 'home.commodities';
     }
 
-    protected function findResourceById($id, $with=null, $withCount=null)
+    protected function findResourceById($id, $with = null, $withCount = null)
     {
         $query = $this->chainResourceQuery($this->getResourceQuery());
 

@@ -32,15 +32,15 @@ class BatchOutboundOrdersController extends BaseController
      */
     private function printLabelsByKafka(Request $request)
     {
-        
+
         $ids = $request->input('ids');
 
         $logIDs = json_encode($ids);
 
-        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | start');
+        Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | start');
 
         if (empty($ids)) {
-            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no ids found');
+            Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | exited with an error : no ids found');
             throw new LogicException('no ids found');
         }
 
@@ -53,7 +53,7 @@ class BatchOutboundOrdersController extends BaseController
         ])->whereIn('batch_id', $ids)->get();
 
         if ($orders->count() == 0) {
-            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no orders found');
+            Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | exited with an error : no orders found');
             throw new LogicException('no orders found');
         }
 
@@ -62,7 +62,7 @@ class BatchOutboundOrdersController extends BaseController
         //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
         //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
         $taskHash = hash('sha256', BTaskAdminBatchOutboundOrderPrintLabels::TYPE . join('|', $ids));
-        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | task hash ' . $taskHash);
+        Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | task hash ' . $taskHash);
 
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
@@ -72,14 +72,14 @@ class BatchOutboundOrdersController extends BaseController
 
         //由host选择强制重试
         if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
-            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | force retried by host , task id : ' . $task->id);
+            Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | force retried by host , task id : ' . $task->id);
             $task->delete();
             $task = null;
         }
 
         if ($task) {
             //任务已经存在，显示任务进度和结果
-            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | data : ' . $task);
+            Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | data : ' . $task);
             $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => $task])->render();
             return response($html)->send();
         }
@@ -89,11 +89,11 @@ class BatchOutboundOrdersController extends BaseController
         })->flatten()->all();
 
         if (empty($imageUrls)) {
-            Helper::writeLog('kafka_batch_print_labels', $logIDs .' | exited with an error : no image urls found');
+            Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | exited with an error : no image urls found');
             throw new LogicException('no image urls found');
         }
 
-        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | image urls: '.json_encode($imageUrls));
+        Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | image urls: ' . json_encode($imageUrls));
         //创建右上角任务
         $user = \Auth::guard('admin')->user();
         BTaskAdminBatchOutboundOrderPrintLabels::makeNew($ids, $user, ['taskHash' => $taskHash]);
@@ -106,14 +106,14 @@ class BatchOutboundOrdersController extends BaseController
         $message['fileUrls'] = $imageUrls;
 
         AdminBatchOutboundOrderPrintLabels::dispatch($message);
-        Helper::writeLog('kafka_batch_print_labels', $logIDs .' | disptached with message : '.json_encode($message));
+        Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
 
         $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null])->render();
 
         return response($html)->send();
     }
 
-   
+
 
     /**
      * @param Request $request
@@ -123,12 +123,12 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function printLabels(Request $request)
     {
-        if(env('KAFKA_ENABLE', false) == true && $request->input('version') != 'old'){
+        if (env('KAFKA_ENABLE', false) == true && $request->input('version') != 'old') {
             $this->printLabelsByKafka($request);
             return;
         }
 
-        Helper::writeLog('BatchPrintLabel', '进入到控制器-'.date('Y-m-d H:i:s'));
+        Helper::writeLog('BatchPrintLabel', '进入到控制器-' . date('Y-m-d H:i:s'));
         $ids = $request->input('ids');
 
         Helper::writeLog('kafka_batch_print_labels', json_encode($ids) . ' | the host changed to old version ');
@@ -136,22 +136,22 @@ class BatchOutboundOrdersController extends BaseController
         $orders = OutboundOrder::with([
                 'items',
                 'items.commodity',
-                'items.commodity.warehouseStorage' => function($query) {
+                'items.commodity.warehouseStorage' => function ($query) {
                     $query->orderBy('warehouse_id', 'desc');
                 }
             ])
             ->whereIn('batch_id', $ids)
             ->get();
 
-        Helper::writeLog('BatchPrintLabel', '订单查询完成-'.date('Y-m-d H:i:s'));
+        Helper::writeLog('BatchPrintLabel', '订单查询完成-' . date('Y-m-d H:i:s'));
         $orders = $orders->sortBy('sortIndex');
-        Helper::writeLog('BatchPrintLabel', '订单排序完成-'.date('Y-m-d H:i:s'));
+        Helper::writeLog('BatchPrintLabel', '订单排序完成-' . date('Y-m-d H:i:s'));
 
         $imageUrls = $orders->map(function ($order) {
             return $order->sort_image_urls;
         })->flatten()->all();
 
-        Helper::writeLog('BatchPrintLabel', '图片地址处理完成-'.date('Y-m-d H:i:s'));
+        Helper::writeLog('BatchPrintLabel', '图片地址处理完成-' . date('Y-m-d H:i:s'));
 
         if (empty($imageUrls)) {
             throw new LogicException('no labels found.');
@@ -159,7 +159,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $fileService = new ZFilesService();
         $labelLink = $fileService->batchPrintLabels($imageUrls);
-        Helper::writeLog('BatchPrintLabel', '文件服务请求完成-'.date('Y-m-d H:i:s'));
+        Helper::writeLog('BatchPrintLabel', '文件服务请求完成-' . date('Y-m-d H:i:s'));
         return redirect($labelLink);
 
         // $file = $this->imagesToPdf($imageUrls);
@@ -194,13 +194,13 @@ class BatchOutboundOrdersController extends BaseController
         $queryHasPackage = $request->input('queryHasPackage');
         $queryShippingChannel = $request->input('queryShippingChannel');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $perPage     = $request->input('perPage',20);
-        $page        = $request->input('page',1);
+        $perPage     = $request->input('perPage', 20);
+        $page        = $request->input('page', 1);
 
         $sql = "select \"orderId\",a.id,user_id,stock_sufficiency,shipping_channel_key from outbound_orders a
 where deleted_at is null and a.warehouse_id= $warehouseId  and a.state= 'waiting_for_sort'";
 
-        if($queryIsMultiOrder == 'true'){
+        if ($queryIsMultiOrder == 'true') {
             $sql = "select \"orderId\",id,user_id,stock_sufficiency,shipping_channel_key from outbound_orders
 where id in
 (
@@ -222,7 +222,7 @@ where id in
 
         if ($queryHasPackage == 'true') {
             $sql = $sql . " and package_id!=0";
-        } else if ($queryHasPackage == 'false') {
+        } elseif ($queryHasPackage == 'false') {
             $sql = $sql . " and package_id=0";
         }
 
@@ -230,21 +230,21 @@ where id in
         $count = ($page - 1) * $perPage;
 
         $pageSql = $sql . "limit $perPage OFFSET $count";
-        if($queryIsMultiOrder == 'true'){
-            $pageSql = $sql.  ") group by orderable_id having count(count)>1 limit $perPage OFFSET $count)";
-            $sql = $sql. ") group by orderable_id having count(count)>1 )";
+        if ($queryIsMultiOrder == 'true') {
+            $pageSql = $sql .  ") group by orderable_id having count(count)>1 limit $perPage OFFSET $count)";
+            $sql = $sql . ") group by orderable_id having count(count)>1 )";
         }
 
         $totalSql = "select count(*) as total from ($sql) as a";
         $total = DB::select($totalSql);
-        if($total){
+        if ($total) {
             $total = $total[0]->total;
-        }else {
+        } else {
             $total = 0;
         }
 
         $orders = DB::select($pageSql);
-        foreach ($orders as $order){
+        foreach ($orders as $order) {
             $order->sufficiency = false;
             if (true === $order->stock_sufficiency) {
                 $order->sufficiency = true;
@@ -300,7 +300,9 @@ where id in
 
             $warehouseId = null;
             foreach ($orders as $order) {
-                if (is_null($warehouseId)) $warehouseId = $order->warehouse_id;
+                if (is_null($warehouseId)) {
+                    $warehouseId = $order->warehouse_id;
+                }
                 if ($warehouseId !== $order->warehouse->id) {
                     throw new LogicException('批次只能从同一个仓库的订单中来创建。' . $warehouseId . ' | ' . $order->warehouse->id);
                 }
@@ -327,7 +329,7 @@ where id in
         $batchOutboundOrder = BatchOutboundOrder::query()->findOrFail($id);
 
         if (!\in_array($batchOutboundOrder->state, [BatchOutboundOrder::STATE_SORTED, BatchOutboundOrder::STATE_SORTING])) {
-            throw new LogicException('状态为：'.$batchOutboundOrder->state.'，不能查看拣货单');
+            throw new LogicException('状态为：' . $batchOutboundOrder->state . '，不能查看拣货单');
         }
 
         $orderItems = OrderItem::query()
@@ -335,8 +337,7 @@ where id in
                 'orderable',
                 'commodity'
             ])
-            ->whereHasMorph('orderable', [OutboundOrder::class], function (Builder $query) use ($id)
-            {
+            ->whereHasMorph('orderable', [OutboundOrder::class], function (Builder $query) use ($id) {
                 $query->where('batch_id', $id);
             })
             ->orderBy('commodity_id', 'desc')
@@ -347,7 +348,7 @@ where id in
         foreach ($orderItems as $orderItem) {
             if (isset($pickLists[$orderItem->commodity_id]['count'])) {
                 $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
-            } else {;
+            } else {
                 $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
                 $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
                 $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;

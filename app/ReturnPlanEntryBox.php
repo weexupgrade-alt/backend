@@ -11,14 +11,15 @@ use OwenIt\Auditing\Contracts\Auditable;
 class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
-    use StateMachine, HasPriceTable;
+    use StateMachine;
+    use HasPriceTable;
     use HasSnowflakePrimary;
 
     private $chargeManager = null;
     public $unExistsBarcodes = [];
 
-    const STATE_WAIT = 'waiting_check';
-    const STATE_CHECKED = 'checked';
+    public const STATE_WAIT = 'waiting_check';
+    public const STATE_CHECKED = 'checked';
 
     protected $fillable = ['boxId', 'trackingNumber', 'state', 'price_table'];
     protected $appends = ['total_items_amount'];

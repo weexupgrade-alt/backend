@@ -102,7 +102,7 @@ class ZFilesService
     * @param itemUrls 用来生成PDF的图片或PDF文件
     * @param output 已加水印输出PDF文件名 留空则zfile自动生成
     */
-    function generatePDF($itemUrls, $output = "", $link = true)
+    public function generatePDF($itemUrls, $output = "", $link = true)
     {
         try {
             Helper::WriteLog('zfile-service', "Request[generatePDF]: " . json_encode([$itemUrls, $output]));

@@ -145,16 +145,15 @@ class SyncOrdersMaBang extends Command
 
                         if ($shippingChannelKey == 'UPS_Exp_Mail_Innovation_Exp+') {
                             $shippingChannelKey = 'UPS_Expedited_Mail_Innovation_Exp+';
-                        } else if ($shippingChannelKey == 'UPS_Exp_Mail_Innovation_Exp') {
+                        } elseif ($shippingChannelKey == 'UPS_Exp_Mail_Innovation_Exp') {
                             $shippingChannelKey = 'UPS_Expedited_Mail_Innovation_Exp';
-                        } else if ($shippingChannelKey == 'DHL eCommerce Ground') {
+                        } elseif ($shippingChannelKey == 'DHL eCommerce Ground') {
                             $shippingChannelKey = 'DHL_EC_Ground';
-                        } else if ($shippingChannelKey == 'HL_GM_Packet_Priority') {
+                        } elseif ($shippingChannelKey == 'HL_GM_Packet_Priority') {
                             $shippingChannelKey = 'DHL_GM_Packet_Priority';
                         }
 
-                        DB::transaction(function () use ($val, $shippingChannelKey, $user, $items)
-                        {
+                        DB::transaction(function () use ($val, $shippingChannelKey, $user, $items) {
                             $order = new OutboundOrder([
                                 'erp_name' => User::ERP_MABANG,
                                 'erp_order_id' => $val->orderId,
@@ -195,7 +194,6 @@ class SyncOrdersMaBang extends Command
                                 $order->runEvent('confirm');
                             }
                         });
-
                     } catch (\Exception $e) {
                         Helper::WriteLog('mabang_get_order_info_error', "message:" . $val->orderId . " " . $e->getMessage() . " " . json_encode($val));
                     }

@@ -976,7 +976,9 @@ class SyncOrdersWayfair extends Command
                     ->withoutDisabled()
                     ->where('user_id', $userId)
                     ->first();
-                if ($commodity) break;
+                if ($commodity) {
+                    break;
+                }
             }
         }
 
@@ -1031,7 +1033,9 @@ class SyncOrdersWayfair extends Command
                 foreach ($boxMap as $tracking => $box) {
                     // 只有当前box索引位置大于等于上一轮最后结束的box位置，才开始本轮摆放
                     if ($boxIndex >= $endBoxIndex) {
-                        if ($count <= 0) continue;
+                        if ($count <= 0) {
+                            continue;
+                        }
                         if (!isset($boxItemMap[$tracking][$commodityId])) {
                             $boxItemMap[$tracking][$commodityId] = 0;
                         }
@@ -1041,7 +1045,9 @@ class SyncOrdersWayfair extends Command
                     $boxIndex += 1;
                 }
                 $endBoxIndex = $boxIndex;
-                if ($count <= 0) break;
+                if ($count <= 0) {
+                    break;
+                }
             }
         }
         return $boxItemMap;

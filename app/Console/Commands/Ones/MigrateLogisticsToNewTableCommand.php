@@ -15,7 +15,7 @@ class MigrateLogisticsToNewTableCommand extends Command
     public function handle()
     {
         $channelKeys = $this->getChannelKeys();
-        OutboundOrder::whereNotNull('delivery_info')->chunkById(1000,function ($orders) use ($channelKeys) {
+        OutboundOrder::whereNotNull('delivery_info')->chunkById(1000, function ($orders) use ($channelKeys) {
             foreach ($orders as $order) {
                 $company = $channelKeys[$order->shipping_channel_key];
                 OrderLogistics::create([
@@ -40,16 +40,16 @@ class MigrateLogisticsToNewTableCommand extends Command
         'exp'
     ];
 
-    private function getChannelKeys(){
+    private function getChannelKeys()
+    {
         $channel_keys = [];
         foreach ($this->companies as $company) {
-            $config_file = "channel_".$company;
-            $shipping_config = config("shipping.".$config_file);
-            foreach ($shipping_config as $channel => $tmp){
+            $config_file = "channel_" . $company;
+            $shipping_config = config("shipping." . $config_file);
+            foreach ($shipping_config as $channel => $tmp) {
                 $channel_keys[$channel] = $company;
             }
         }
         return $channel_keys;
     }
-
 }

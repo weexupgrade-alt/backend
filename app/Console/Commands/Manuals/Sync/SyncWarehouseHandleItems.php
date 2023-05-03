@@ -38,7 +38,7 @@ class SyncWarehouseHandleItems extends Command
 
     private function performWarehouseHandleItems($items)
     {
-        foreach($items as $item) {
+        foreach ($items as $item) {
             $item->performWarehouseHandleItems();
         }
     }

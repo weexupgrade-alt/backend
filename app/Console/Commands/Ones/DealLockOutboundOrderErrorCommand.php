@@ -16,7 +16,7 @@ class DealLockOutboundOrderErrorCommand extends Command
         $log = 'deallockoutboundordererror.log';
         $order_id = "412521202163257344";
         $order = OutboundOrder::find($order_id);
-        if ($order->state != OutboundOrder::STATE_SORTED){
+        if ($order->state != OutboundOrder::STATE_SORTED) {
             $this->error("订单状态不正确");
             return ;
         }
@@ -24,7 +24,7 @@ class DealLockOutboundOrderErrorCommand extends Command
         // 读取订单下所有 item
         $items = $order->items;
         $need_return_to_draft = false;
-        foreach ($items as $item){
+        foreach ($items as $item) {
             //读取库存
             $commodity = $item->commodity;
             $total = $commodity->totalCountByWarehouse($order->warehouse_id);
@@ -34,7 +34,7 @@ class DealLockOutboundOrderErrorCommand extends Command
 
             // 读取sort_count
             $sorting_count = $commodity->sortingCountByWarehouse($order->warehouse_id);
-            if ($sorting_count > $total){
+            if ($sorting_count > $total) {
                 $msg = $commodity->SKU . '库存不足';
                 $this->error($msg);
                 \App\Helper::writeLog($log, $msg);
@@ -42,8 +42,8 @@ class DealLockOutboundOrderErrorCommand extends Command
             }
         }
 
-        if ($need_return_to_draft){
-            foreach ($items as $item){
+        if ($need_return_to_draft) {
+            foreach ($items as $item) {
                 // 扣掉 sorting_count
                 $commodity = $item->commodity;
                 $commodity->deduceSortingCount($item->count, $order->warehouse_id);
@@ -58,6 +58,5 @@ class DealLockOutboundOrderErrorCommand extends Command
             $order->save();
             $this->line("订单状态修改成功");
         }
-
     }
 }

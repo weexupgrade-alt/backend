@@ -7,7 +7,8 @@ namespace App\Services\Payment\JoinPaySDK\entity;
  * Class Response
  * @package entity
  */
-class Response {
+class Response
+{
     private $resp_code;
     private $biz_code;
     private $biz_msg;

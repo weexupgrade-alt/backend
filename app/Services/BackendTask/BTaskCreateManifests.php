@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class BTaskCreateManifests extends BackendTaskService
 {
-    CONST TYPE = 'create_manifests';
+    public const TYPE = 'create_manifests';
 
     protected static $type = self::TYPE;
 
@@ -21,23 +21,22 @@ class BTaskCreateManifests extends BackendTaskService
 
     public static function validTargetsQuery(Builder $query)
     {
-
     }
 
-    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
     {
         return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
     }
 
-    protected function doJob($targetId, &$target) : int
+    protected function doJob($targetId, &$target): int
     {
         try {
             if (true === Manifest::createManifests()) {
                 Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: 生成成功');
             }
         } catch (\Throwable $th) {
-            Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: '.$th->getMessage());
-            throw new LogicException('[DHL] Manifests Url: '.$th->getMessage());
+            Helper::WriteLog('zipto_sales', '[DHL] Manifests Url: ' . $th->getMessage());
+            throw new LogicException('[DHL] Manifests Url: ' . $th->getMessage());
         }
 
         return 1;

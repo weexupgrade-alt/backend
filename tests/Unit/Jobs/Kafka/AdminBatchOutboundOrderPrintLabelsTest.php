@@ -57,7 +57,6 @@ class AdminBatchOutboundOrderPrintLabelsTest extends TestCase
         $this->assertEquals(BackendTask::STATUS_ENDED, $task->fresh()->status);
         $this->assertEquals(count($data['fileUrls']), $task->fresh()->succeed_num);
         $this->assertEquals(count($data['fileUrls']), $task->fresh()->progress_current);
-        
     }
 
     public function testTaskNotExists()

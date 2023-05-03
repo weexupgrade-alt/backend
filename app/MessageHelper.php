@@ -214,8 +214,7 @@ class MessageHelper
         $position,
         $sourcePosition,
         $warehouseId
-    )
-    {
+    ) {
         self::sendMessageToAdmin(
             'bulk_to_common',
             [

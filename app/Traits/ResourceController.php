@@ -10,7 +10,7 @@ trait ResourceController
     protected function getResourceModel()
     {
         $name = $this->resourceModelName;
-        return new $name;
+        return new $name();
     }
 
     protected function canShow()

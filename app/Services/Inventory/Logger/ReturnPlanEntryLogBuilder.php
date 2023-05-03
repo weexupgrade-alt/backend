@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\Commodity;
@@ -20,7 +19,6 @@ use App\Services\SnowflakeService;
  */
 class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY;
@@ -56,7 +54,6 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
 
         /** @var BulkWarehouseInventoryLogger $logger */
         foreach ($this->changedLog as $logger) {
-
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
             $meta = [

@@ -137,7 +137,9 @@ class Handle82793BulkWarehouse extends Command
                         break;
                     }
                 }
-                if ($skuNotfound) continue;
+                if ($skuNotfound) {
+                    continue;
+                }
 
                 \DB::transaction(function () use ($tracking, $boxes) {
                     $warehouseEntry = new \App\BulkWarehouseEntry([

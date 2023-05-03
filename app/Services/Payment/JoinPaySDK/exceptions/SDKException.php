@@ -7,14 +7,16 @@ namespace App\Services\Payment\JoinPaySDK\exceptions;
  * Class BizException
  * @package exceptions
  */
-class SDKException extends \Exception {
-    const PARAM_ERROR = "10000";
-    const BIZ_ERROR = "20000";
+class SDKException extends \Exception
+{
+    public const PARAM_ERROR = "10000";
+    public const BIZ_ERROR = "20000";
 
     private $bizCode;
     private $msg;
 
-    function __construct(int $bizCode, string $msg) {
+    public function __construct(int $bizCode, string $msg)
+    {
         parent::__construct();
         $this->bizCode = $bizCode;
         $this->msg = $msg;
@@ -51,6 +53,4 @@ class SDKException extends \Exception {
     {
         $this->msg = $msg;
     }
-
-
 }

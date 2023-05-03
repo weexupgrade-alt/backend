@@ -26,7 +26,6 @@ use App\Traits\HasSnowflakePrimary;
 use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 
-
 /**
  * App\BulkOutboundOrder
  *
@@ -128,18 +127,22 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     use HasSnowflakePrimary;
     use ImagesToPdf;
 
+    use \OwenIt\Auditing\Auditable;
+    use StateMachine;
+    use HasPriceTable;
+    use HasStateTable;
+    use SoftDeletes;
+    use AssignWarehouse;
+
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
-
-    use \OwenIt\Auditing\Auditable;
-    use StateMachine, HasPriceTable, HasStateTable, SoftDeletes, AssignWarehouse;
 
     private static $deliveryOrderMap = [];
     private $chargeManager = null;
 
     private $backendTaskMark = null;
     private $backendTaskMarkLoaded = null;
-    public $cached_trackings= null;
+    public $cached_trackings = null;
     private $cached_commodities = null;
 
     protected $casts = [
@@ -163,17 +166,17 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         'custom_channel' //是否自提
     ];
 
-    const SOURCE_FBA = 'fba';
-    const SOURCE_WAYFAIR = 'wayfair';
-    const SOURCE_HOMEDEPOT = 'homedepot';
-    const SOURCE_OVERSTOCK = 'overstock';
-    const SOURCE_OTHER = 'other';
-    const SOURCE_VC = 'vc';
+    public const SOURCE_FBA = 'fba';
+    public const SOURCE_WAYFAIR = 'wayfair';
+    public const SOURCE_HOMEDEPOT = 'homedepot';
+    public const SOURCE_OVERSTOCK = 'overstock';
+    public const SOURCE_OTHER = 'other';
+    public const SOURCE_VC = 'vc';
 
-    const TYPE_TRANSFER = 'transfer';               // 批量中转
-    const TYPE_CUSTOMER_LABEL = 'customer_label';   // 三方面单（上传）
-    const TYPE_BILL_TO_THIRD = 'bill_to_third';     // 三方面单（直连）
-    const TYPE_VC = 'vc';                           // VC
+    public const TYPE_TRANSFER = 'transfer';               // 批量中转
+    public const TYPE_CUSTOMER_LABEL = 'customer_label';   // 三方面单（上传）
+    public const TYPE_BILL_TO_THIRD = 'bill_to_third';     // 三方面单（直连）
+    public const TYPE_VC = 'vc';                           // VC
 
     protected static $typeSourceMap = [
         self::TYPE_TRANSFER => [
@@ -192,18 +195,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         ],
     ];
 
-    const STATE_DRAFT = 'draft';
-    const STATE_WAITING_FOR_SUB_BOX = 'waiting_for_sub_box';
-    const STATE_WAITING_FOR_CONFIRM_SUB_BOX = 'waiting_for_confirm_sub_box';
-    const STATE_WAITING_FOR_PACKING_SLIP = 'waiting_for_packing_slip';
-    const STATE_WAITING_FOR_TRACKING = 'waiting_for_tracking';
-    const STATE_WAITING_FOR_SHIP = 'waiting_for_ship';
-    const STATE_UNCHARGED = 'uncharged';
-    const STATE_CHARGING = 'charging';
-    const STATE_FINISHED = 'finished';
+    public const STATE_DRAFT = 'draft';
+    public const STATE_WAITING_FOR_SUB_BOX = 'waiting_for_sub_box';
+    public const STATE_WAITING_FOR_CONFIRM_SUB_BOX = 'waiting_for_confirm_sub_box';
+    public const STATE_WAITING_FOR_PACKING_SLIP = 'waiting_for_packing_slip';
+    public const STATE_WAITING_FOR_TRACKING = 'waiting_for_tracking';
+    public const STATE_WAITING_FOR_SHIP = 'waiting_for_ship';
+    public const STATE_UNCHARGED = 'uncharged';
+    public const STATE_CHARGING = 'charging';
+    public const STATE_FINISHED = 'finished';
 
-    const CACHE_FIELD_TRACKINGS = 'cached_trackings';
-    const CACHE_FIELD_COMMODITIES = 'cached_commodities';
+    public const CACHE_FIELD_TRACKINGS = 'cached_trackings';
+    public const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
 
     public static function canNotDeleteStates()
@@ -241,7 +244,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 break;
             }
         }
-        if (is_null($type)) { throw new \Exception('no such source defined int type map: ' . $source);
+        if (is_null($type)) {
+            throw new \Exception('no such source defined int type map: ' . $source);
         }
         return $type;
     }
@@ -504,12 +508,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canDeleteNoPrint()
     {
         return in_array(
-            $this->type, [
+            $this->type,
+            [
                 static::TYPE_BILL_TO_THIRD,
                 static::TYPE_CUSTOMER_LABEL
             ]
         ) && empty($this->last_printed_at) && in_array(
-            $this->state, [
+            $this->state,
+            [
                 static::STATE_DRAFT,
                 static::STATE_WAITING_FOR_SHIP,
                 ]
@@ -525,7 +531,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canExportSubox()
     {
         return !in_array(
-            $this->state, [
+            $this->state,
+            [
             static::STATE_DRAFT,
             static::STATE_WAITING_FOR_SUB_BOX,
             static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
@@ -538,7 +545,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         $state = $force ?: $this->state;
         return in_array(
-            $state, [
+            $state,
+            [
             static::STATE_WAITING_FOR_SUB_BOX,
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
@@ -549,7 +557,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canCacheShippingCharge()
     {
         return in_array(
-            $this->state, [
+            $this->state,
+            [
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
             // static::STATE_UNCHARGED,
@@ -591,7 +600,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canPrintSubBox()
     {
         return in_array(
-            $this->state, [
+            $this->state,
+            [
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
             static::STATE_FINISHED,
@@ -603,7 +613,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function canMarkBarcodes()
     {
         return in_array(
-            $this->type, [
+            $this->type,
+            [
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
             ]
@@ -704,12 +715,12 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         }
         if (!empty($backendTaskMark['action'])) {
             switch ($backendTaskMark['action']) {
-            case 'confirm':
-                $showState = 'confirming';
-                break;
-            case 'delete':
-                $showState = 'deleting';
-                break;
+                case 'confirm':
+                    $showState = 'confirming';
+                    break;
+                case 'delete':
+                    $showState = 'deleting';
+                    break;
             }
         }
         return $showState;
@@ -821,7 +832,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         if (in_array($this->type, static::confirmToShipStates())) {
             $this->runEvent('waiting_for_ship_confirm');
-        } else if ($this->canTransport()) {
+        } elseif ($this->canTransport()) {
             $this->runEvent('waiting_for_packing_slip_confirm');
         } else {
             if ($this->noAutoSubBox()) {
@@ -850,7 +861,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         foreach ($this->deliveries as $delivery) {
             $channel = $delivery->getShippingChannel();
-            if (!$channel) { continue;
+            if (!$channel) {
+                continue;
             }
             $keys[] = $delivery->getShippingChannelKey();
         }
@@ -970,7 +982,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         $delivery = $deliveries[0];
 
         $boxes = $delivery['boxes'];
-        if (count($boxes) > 1) { throw new LogicException('该订单类型只能创建一个箱子。');
+        if (count($boxes) > 1) {
+            throw new LogicException('该订单类型只能创建一个箱子。');
         }
         $formData = $delivery['formData'];
 
@@ -1004,7 +1017,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (count($items) == 0 || !$itemsCount) {
                 throw new LogicException(
                     __(
-                        "exceptions.item-required-for", [
+                        "exceptions.item-required-for",
+                        [
                         'key' => 'Box' . ($index + 1)
                         ]
                     )
@@ -1049,7 +1063,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function createCustomerLabelOrderFromData($boxes, $packingSlipB64 = null, $deliveryData = [])
     {
-        if (count($boxes) > 1) { throw new LogicException('该订单类型只能创建一个箱子。');
+        if (count($boxes) > 1) {
+            throw new LogicException('该订单类型只能创建一个箱子。');
         }
         // 发货信息
         $delivery = new BulkOutboundOrderDelivery();
@@ -1082,7 +1097,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (count($items) == 0 || !$itemsCount) {
                 throw new LogicException(
                     __(
-                        "exceptions.item-required-for", [
+                        "exceptions.item-required-for",
+                        [
                         'key' => 'Box' . ($index + 1)
                         ]
                     )
@@ -1093,14 +1109,15 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (!isset($boxData['tracking_no'])) {
                 throw new LogicException(
                     __(
-                        "exceptions.tracking-required-for", [
+                        "exceptions.tracking-required-for",
+                        [
                             'key' => 'Box' . ($index + 1)
                             ]
                     )
                 );
             }
 
-                // TODO::下边注释的代码在合并相关功能上线的时候注意打开（2022.11.11 v2分支上线注释）
+            // TODO::下边注释的代码在合并相关功能上线的时候注意打开（2022.11.11 v2分支上线注释）
             //                创建时跟踪号重复则弹框提醒
             //                 $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no', $boxData['tracking_no'])->first();
             //                 if ($info) {
@@ -1112,7 +1129,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
                 throw new LogicException(
                     __(
-                        "exceptions.label-required", [
+                        "exceptions.label-required",
+                        [
                             'key' => 'Box' . ($index + 1)
                             ]
                     )
@@ -1203,7 +1221,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (!isset($deliveryData['formData'])) {
                 throw new LogicException(
                     __(
-                        "exceptions.delivery-shipto-error", [
+                        "exceptions.delivery-shipto-error",
+                        [
                         'index' => ($index + 1)
                         ]
                     )
@@ -1217,7 +1236,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
             if (!$isTransport) {
                 $items = $deliveryData['commodities'];
-            } else if ($isTransport && isset($deliveryData['boxes'])) {
+            } elseif ($isTransport && isset($deliveryData['boxes'])) {
                 // $deliveries["boxes"]:
                 // [
                 //     {
@@ -1273,7 +1292,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             if (count($items) == 0) {
                 throw new LogicException(
                     __(
-                        "exceptions.delivery-items-error", [
+                        "exceptions.delivery-items-error",
+                        [
                         'index' => ($index + 1)
                         ]
                     )
@@ -1453,9 +1473,9 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     $this->autoSubbox($packages, $deliveries, 'large');
 
                     foreach ($deliveries as $delivery) {
-
                         BulkOutboundOrderDeliveryTempBox::where('delivery_id', $delivery->id)->chunk(
-                            100, function ($boxes) use ($delivery) {
+                            100,
+                            function ($boxes) use ($delivery) {
                                 $deliverBoxes = [];
                                 $itemsData = [];
                                 foreach ($boxes as $box) {
@@ -1594,7 +1614,6 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                         $boxes[] = $box;
 
                         $commodity['count'] = $commodity['count'] - 1;
-
                     }
                     BulkOutboundOrderDeliveryTempBox::insert($boxes);
                     BulkOutboundOrderDeliveryTempItem::where('id', $commodity['id'])
@@ -1712,7 +1731,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function calculatecBoxSize($boxItem, $item)
     {
-        if ($boxItem->width >= $item['width']
+        if (
+            $boxItem->width >= $item['width']
             && $boxItem->length >= $item['length']
             && $boxItem->height >= $item['height']
         ) {
@@ -1725,17 +1745,17 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function calFillNumber($packages, $item, $count, $type = 'large')
     {
         switch ($type) {
-        case 'large':
-            rsort($packages);
-            $package = $packages[0];
-            break;
-        case 'medium':
-            rsort($packages);
-            $package = $packages[1];
-            break;
-        case 'custom':
-            $package = $packages;
-            break;
+            case 'large':
+                rsort($packages);
+                $package = $packages[0];
+                break;
+            case 'medium':
+                rsort($packages);
+                $package = $packages[1];
+                break;
+            case 'custom':
+                $package = $packages;
+                break;
         }
 
         //6种方式试装 计算出最大装箱数
@@ -1931,7 +1951,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     }
 
 
-    public function markBarcodesToPDFByKafka(){
+    public function markBarcodesToPDFByKafka()
+    {
 
         if (!$this->canMarkBarcodes()) {
             return 0;
@@ -1951,7 +1972,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             }
             $watermarkText = trim(implode("\n", $text), "\n");
 
-            $taskHash = hash('sha256',$pdfUrl);
+            $taskHash = hash('sha256', $pdfUrl);
 
             //生产消息提交给Kafka
             $message = array();
@@ -1965,10 +1986,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 'text' => $watermarkText,
                 'x' => 0,
                 'y' => 10,
-                "size"=>10,
-                "color"=>"red",
-                "lineHeight"=>10,
-                "opacity"=>1 //透明度
+                "size" => 10,
+                "color" => "red",
+                "lineHeight" => 10,
+                "opacity" => 1 //透明度
             ];
 
             AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
@@ -1981,7 +2002,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public function markBarcodesToPDF()
     {
-        if(env('KAFKA_ENABLE', false)){
+        if (env('KAFKA_ENABLE', false)) {
             $this->markBarcodesToPDFByKafka();
             return;
         }
@@ -2290,7 +2311,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             } catch (LogicException $exception) {
                 throw new LogicException(
                     __(
-                        "exceptions.delivery-error", [
+                        "exceptions.delivery-error",
+                        [
                         'deliveryIndex' => ($deliveryIndex + 1),
                         'message' => $exception->getMessage()
                         ]
@@ -2326,7 +2348,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
                     $delivery->getLabel();
                     $count++;
-                } else if ($delivery->isCustomChannel()) {
+                } elseif ($delivery->isCustomChannel()) {
                     $bool = $delivery->boxes->every(
                         function ($value, $key) {
                             return $value->tracking_no;
@@ -2339,7 +2361,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             } catch (LogicException $exception) {
                 throw new LogicException(
                     __(
-                        "exceptions.delivery-error", [
+                        "exceptions.delivery-error",
+                        [
                         'deliveryIndex' => ($deliveryIndex + 1),
                         'message' => $exception->getMessage()
                         ]
@@ -2479,7 +2502,8 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
         $boxIds = [];
         foreach ($this->transport_meta as $meta) {
-            if (!isset($meta['boxes']) || !is_array($meta['boxes'])) { continue;
+            if (!isset($meta['boxes']) || !is_array($meta['boxes'])) {
+                continue;
             }
 
             foreach ($meta['boxes'] as $box) {
@@ -2633,13 +2657,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
 
     public static function waitShipCount($userId, $commodityIds, $warehouseId = null)
     {
-        $data = (new self)->setTable('bo')->from('bulk_outbound_orders as bo')
+        $data = (new self())->setTable('bo')->from('bulk_outbound_orders as bo')
             ->leftJoin('bulk_outbound_order_deliveries as d', 'd.order_id', '=', 'bo.id')
             ->leftJoin('bulk_outbound_order_delivery_items as i', 'i.delivery_id', '=', 'd.id')
             ->where('bo.user_id', $userId)
             ->where('bo.state', 'waiting_for_ship')
             ->when(
-                $warehouseId, function ($query) use ($warehouseId) {
+                $warehouseId,
+                function ($query) use ($warehouseId) {
                     $query->where('bo.warehouse_id', $warehouseId);
                 }
             )
@@ -2662,12 +2687,14 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public function scanTypeButIgnore($boxes = null)
     {
         $ret = false;
-        if (in_array($this->type, static::typesForScan())
+        if (
+            in_array($this->type, static::typesForScan())
             && $this->state === static::STATE_WAITING_FOR_SHIP
         ) {
             $trackings = [];
             $hasNull = 0;
-            if (is_null($boxes)) { $boxes = $this->boxes;
+            if (is_null($boxes)) {
+                $boxes = $this->boxes;
             }
             foreach ($boxes as $box) {
                 if (!is_null($box->tracking_no)) {
@@ -2686,7 +2713,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     public static function boot()
     {
         parent::boot();
-        static::addGlobalScope(new \App\Scopes\DataAccessScope);
+        static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::creating(
             function (BulkOutboundOrder $model) {

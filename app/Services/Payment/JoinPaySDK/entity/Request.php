@@ -7,7 +7,8 @@ namespace App\Services\Payment\JoinPaySDK\entity;
  * Class Request
  * @package entity
  */
-class Request implements \JsonSerializable {
+class Request implements \JsonSerializable
+{
     private $method;
     private $version = "1.0";
     private $data;
@@ -150,8 +151,4 @@ class Request implements \JsonSerializable {
     {
         $this->sec_key = $sec_key;
     }
-
-
-
-
 }

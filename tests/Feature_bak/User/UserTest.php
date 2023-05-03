@@ -8,7 +8,6 @@
 
 namespace Tests\Feature\User;
 
-
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\ZiptoTestCase;
 
@@ -41,6 +40,5 @@ class UserTest extends ZiptoTestCase
         $userId = $responseUser['user']['id'];
         $userFromPanel = app("user_panel")->getUser($userId);
         assert($userFromPanel['id'] == $userId);
-
     }
 }

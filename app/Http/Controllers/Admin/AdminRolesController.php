@@ -20,8 +20,8 @@ class AdminRolesController extends BaseController
         $role = AdminRole::find($id);
         //删除掉已禁用的仓库权限
         $permissions = $role['permissions'];
-        foreach ($permissions as $code => $item){
-            if (Warehouse::isDisableByCode($code)){
+        foreach ($permissions as $code => $item) {
+            if (Warehouse::isDisableByCode($code)) {
                 unset($permissions[$code]);
             }
         }

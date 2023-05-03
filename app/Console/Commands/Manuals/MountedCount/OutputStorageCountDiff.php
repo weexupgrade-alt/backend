@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Redis;
 
 class OutputStorageCountDiff extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -47,6 +46,6 @@ class OutputStorageCountDiff extends Command
         $fileName = 'storage_count_vs_mounted_count.csv';
         $o = new ScanStorageCountDiffWriter($data, $fileName);
         $o->file();
-        $this->comment('DONE. |'.storage_path($fileName));
+        $this->comment('DONE. |' . storage_path($fileName));
     }
 }

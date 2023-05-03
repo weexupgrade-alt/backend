@@ -15,7 +15,7 @@ class BaseController extends Controller
 
         $this->middleware(['auth.guard:web', function ($request, $next) {
             view()->share('menu', config('user_menu'));
-            $this->user= Auth::user();
+            $this->user = Auth::user();
             return $next($request);
         }]);
     }

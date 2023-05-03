@@ -53,7 +53,7 @@ class TruckQueryOrder extends Model implements Auditable
         'predictedDeliveryStart',
         'predictedDeliveryEnd',
     ];
-    public static $rules =[
+    public static $rules = [
         'dock' => 'required',
         'country' => 'required',
         'city' => 'required',
@@ -100,22 +100,22 @@ class TruckQueryOrder extends Model implements Auditable
                 }
             ],
             [
-                'name'=>'auto_response' ,
+                'name' => 'auto_response' ,
                 'from' => self::STATE_QUERING,
                 'to' => self::STATE_AUTO_RESPONSED,
             ],
             [
-                'name'=>'answer' ,
+                'name' => 'answer' ,
                 'from' => [self::STATE_QUERING,self::STATE_AUTO_RESPONSED],
                 'to' => self::STATE_ANSWERED,
             ],
             [
-                'name'=>'use' ,
+                'name' => 'use' ,
                 'from' => [self::STATE_ANSWERED,self::STATE_AUTO_RESPONSED],
                 'to' => self::STATE_USED,
             ],
             [
-                'name'=>'outdate' ,
+                'name' => 'outdate' ,
                 'from' => [self::STATE_QUERING,self::STATE_AUTO_RESPONSED,self::STATE_ANSWERED],
                 'to' => self::STATE_OUTDATED,
             ],

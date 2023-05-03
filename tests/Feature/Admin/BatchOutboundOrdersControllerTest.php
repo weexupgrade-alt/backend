@@ -87,7 +87,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
 
-        
+
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs'
@@ -107,7 +107,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         //检查是否存在同批次的后台任务
         $baskendTaskQuery = BackendTask::query();
         $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-        
+
         $taskCount = $baskendTaskQuery->count();
         $task = $baskendTaskQuery->first();
 
@@ -116,7 +116,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         //测试强制重试
         $task->status = BackendTask::STATUS_ENDED;
         $task->save();
-        
+
         $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id], 'retry' => $task->id])
         )->assertStatus(200);
@@ -125,8 +125,5 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $oldTask = $baskendTaskQuery->find($task->id);
 
         $this->assertNull($oldTask);
-
     }
-
-    
 }

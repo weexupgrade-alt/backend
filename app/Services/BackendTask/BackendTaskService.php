@@ -19,7 +19,7 @@ abstract class BackendTaskService
 
     public static $maxTargetsNum = 1000;
 
-    public static $maxRunTime = 3600*3; // 超时时长
+    public static $maxRunTime = 3600 * 3; // 超时时长
 
     protected static $types = [];
 
@@ -40,7 +40,7 @@ abstract class BackendTaskService
 
     final public static function types($specificType = null)
     {
-        if(empty(static::$types)) {
+        if (empty(static::$types)) {
             static::$types = config('backend_task.types');
         }
 
@@ -75,7 +75,7 @@ abstract class BackendTaskService
     protected static function jobMarkKey($targetType, $asynMarkChildId)
     {
         //要保证不同的task，只要类型和标的一样，那么生成的key是一样的。
-        return 'BACKEND_TASK|JOB_MARK|'.$targetType.'|'.$asynMarkChildId;
+        return 'BACKEND_TASK|JOB_MARK|' . $targetType . '|' . $asynMarkChildId;
     }
 
     abstract public static function validTargetsQuery(Builder $query);
@@ -95,12 +95,13 @@ abstract class BackendTaskService
             $service->model = $model;
             return $service;
         }
-        throw new \Exception('no such type. |id='.$model->id);
+        throw new \Exception('no such type. |id=' . $model->id);
     }
 
     // 仅创建btask用于进度更新，不生产子任务
-    public static function makeNewForProgress($progressTotal, $user) {
-        Helper::WriteLog(BackendTaskService::$logFile, 'Make New For Count Start: '.static::$type.'|'.$user->id);
+    public static function makeNewForProgress($progressTotal, $user)
+    {
+        Helper::WriteLog(BackendTaskService::$logFile, 'Make New For Count Start: ' . static::$type . '|' . $user->id);
         $model = new BackendTask();
         $model->type = static::$type;
         $model->user_type = $user->getMorphClass();
@@ -113,7 +114,7 @@ abstract class BackendTaskService
         $model->succeed_num = 0;
         $model->failed_ids = [];
         $model->save();
-        Helper::WriteLog(BackendTaskService::$logFile, 'Make New For Count Succeed: '.static::$type.'|'.$user->id);
+        Helper::WriteLog(BackendTaskService::$logFile, 'Make New For Count Succeed: ' . static::$type . '|' . $user->id);
     }
 
     /**
@@ -123,22 +124,25 @@ abstract class BackendTaskService
      * @return static
      * @throws \Exception
      */
-    public static function makeNew(array $originTargets, $user, array $originParams = []) {
+    public static function makeNew(array $originTargets, $user, array $originParams = [])
+    {
         $isSubsequenceTask = false;
         if (isset($originParams['isSubsequenceTask']) && true === $originParams['isSubsequenceTask']) {
             $isSubsequenceTask = true; // 指定这是分割出来的跟随任务，只要第一任务成功，那么后续应该不受一些限制
             Cache::lock(LockDefine::backendTaskUser($user))->forceRelease(); //把前一个锁解掉，真正的锁在后面
-            Helper::WriteLog(BackendTaskService::$logFile, 'isSubsequenceTask=true. count='.count($originTargets));
+            Helper::WriteLog(BackendTaskService::$logFile, 'isSubsequenceTask=true. count=' . count($originTargets));
         }
 
         // 基础快速验证
-        if (!static::$type) throw new \Exception('can run only in concrete class.');
+        if (!static::$type) {
+            throw new \Exception('can run only in concrete class.');
+        }
         if ($user->getMorphClass() !== static::$userType) {
-            throw new \Exception(__CLASS__.'this user type is not supported.');
+            throw new \Exception(__CLASS__ . 'this user type is not supported.');
         }
         $originTotal = count($originTargets);
         if ($originTotal > static::$maxTargetsNum) {
-            throw new LogicException('当前可执行的标的数目为'.$originTotal.'，数目过大，请缩小筛选范围。');
+            throw new LogicException('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围。');
         }
         if ($originTotal <= 0) {
             throw new LogicException('当前可执行的标的数目为0。');
@@ -146,7 +150,7 @@ abstract class BackendTaskService
 
         $service = new static();
 
-        Cache::lock(LockDefine::backendTaskUser($user), 50)->get(function() use($originTargets, $user, $originParams, $service, $isSubsequenceTask) {
+        Cache::lock(LockDefine::backendTaskUser($user), 50)->get(function () use ($originTargets, $user, $originParams, $service, $isSubsequenceTask) {
             $now = Carbon::now();
 
             if (!$isSubsequenceTask) {
@@ -165,20 +169,20 @@ abstract class BackendTaskService
                     $predecessorQ->where('type', static::$type);
                 }
                 $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
-                    ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600*3));
+                    ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600 * 3));
                 if ($predecessorQ->first()) {
                     if (AdminUser::class === static::$userType) {
                         throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
-                    }else {
+                    } else {
                         throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
                     }
                 }
                 //}}}
             }
 
-            Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: '.static::$type.'|'.$user->id.'|'.json_encode($originParams));
+            Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: ' . static::$type . '|' . $user->id . '|' . json_encode($originParams));
 
-            \DB::transaction(function () use($service, $originTargets, $user, $originParams, $now) {
+            \DB::transaction(function () use ($service, $originTargets, $user, $originParams, $now) {
 
                 list($targets, $params, $progressTotal) = $service->validAndInitData($originTargets, $user, $originParams);
                 foreach ($targets as &$_t) {
@@ -198,7 +202,7 @@ abstract class BackendTaskService
                 $model->failed_ids = [];
                 $model->save();
                 $service->model = $model;
-                Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: '.static::$type.'|'.$user->id.'|'.$model->id);
+                Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: ' . static::$type . '|' . $user->id . '|' . $model->id);
             });
         });
 
@@ -220,7 +224,7 @@ abstract class BackendTaskService
     {
         if (!is_null($specificQueue)) {
             $queue = $specificQueue;
-        }else {
+        } else {
             //交替使用两个队列，防止堵死
             $queue = 'backend_task';
             $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
@@ -230,7 +234,7 @@ abstract class BackendTaskService
             }
         }
 
-        Helper::writeLog(static::$logFile, 'Using queue:'.$queue);
+        Helper::writeLog(static::$logFile, 'Using queue:' . $queue);
 
         foreach ($this->model->targets as $targetId => $_v) {
             BackendTaskProcessJob::dispatch($this->model->id, $targetId)
@@ -243,7 +247,7 @@ abstract class BackendTaskService
                 'targetId' => $targetId,
                 'lastTaskId' => $this->model->taskId,
             ];
-            Cache::put($jobMarkKey, $jobMarkData, static::$maxRunTime+900);
+            Cache::put($jobMarkKey, $jobMarkData, static::$maxRunTime + 900);
         }
         isset($queueCacheKey) && Cache::increment($queueCacheKey);
     }
@@ -254,7 +258,7 @@ abstract class BackendTaskService
      * @param array $originParams
      * @return array 必须返回 [array $targets, array $params, int $progressTotal]
      */
-    abstract protected function validAndInitData(array $originTargets, $user, array $originParams) : array;
+    abstract protected function validAndInitData(array $originTargets, $user, array $originParams): array;
 
     protected function _defaultValidAndInitData(array $originTargets, $user, array $originParams)
     {
@@ -280,7 +284,7 @@ abstract class BackendTaskService
             BackendTask::STATUS_PROCESSING,
         ];
         if (!in_array($this->model->status, $provedStatuses)) {
-            throw new \Exception('The backend task status failed to process job. | id='.$this->model->id);
+            throw new \Exception('The backend task status failed to process job. | id=' . $this->model->id);
         }
         $target = $this->model->targets[$targetId];
         if (BackendTask::TARGET_STATUS_ENDED == $target['status']) {
@@ -290,10 +294,10 @@ abstract class BackendTaskService
         //先把task的开始运行状态保存了
         $this->trySaveTaskStarted();
 
-        \DB::transaction(function () use($targetId) {
+        \DB::transaction(function () use ($targetId) {
 
             $succeedPlusNum = $this->doJob($targetId, $target);
-            Helper::WriteLog(BackendTaskService::$logFile, 'Process job Succeed: '.$this->model->id.'|'.$targetId);
+            Helper::WriteLog(BackendTaskService::$logFile, 'Process job Succeed: ' . $this->model->id . '|' . $targetId);
 
             $target['status'] = BackendTask::TARGET_STATUS_ENDED;
             $this->updateTarget($targetId, $target);
@@ -309,7 +313,7 @@ abstract class BackendTaskService
             $this->forwardProgress($targetId);
 
             if (Cache::has(LockDefine::backendTaskEnded($this->model->id))) {
-                Helper::WriteLog(BackendTaskService::$logFile, 'Process job TaskNotUpdated by lock: '.$this->model->id.'|'.$targetId.'|'.json_encode($target));
+                Helper::WriteLog(BackendTaskService::$logFile, 'Process job TaskNotUpdated by lock: ' . $this->model->id . '|' . $targetId . '|' . json_encode($target));
             } else {
                 $this->model->save();
             }
@@ -338,10 +342,10 @@ abstract class BackendTaskService
     /**
      * @param $targetId
      * @param $target
-     * @throws
+     * @throws \Exception
      * @return int $succeedNum=成功数加N
      */
-    abstract protected function doJob($targetId, &$target) : int;
+    abstract protected function doJob($targetId, &$target): int;
 
     protected function forwardProgress($targetId)
     {
@@ -360,7 +364,7 @@ abstract class BackendTaskService
     public function dealFailedJobs($targetId, \Throwable $exception)
     {
         if (Cache::has(LockDefine::backendTaskEnded($this->model->id))) {
-            Helper::WriteLog(BackendTaskService::$logFile, 'Process job NotFailed by lock: '.$this->model->id.'|'.$targetId.'|'.$exception->getMessage());
+            Helper::WriteLog(BackendTaskService::$logFile, 'Process job NotFailed by lock: ' . $this->model->id . '|' . $targetId . '|' . $exception->getMessage());
             return;
         }
 
@@ -375,7 +379,8 @@ abstract class BackendTaskService
         try {
             $target['error'] = str_limit($exception->getMessage(), 500);
             $target['errLine'] = $exception->getLine();
-        }catch (\Exception  $te) {}
+        } catch (\Exception  $te) {
+        }
         $this->updateTarget($targetId, $target);
 
         $failedIds = $this->model->failed_ids;
@@ -394,8 +399,10 @@ abstract class BackendTaskService
         $newTargets = $this->model->targets;
         $newFailedIds = $this->model->failed_ids;
         foreach ($newTargets as $_targetId => &$_target) {
-            if ($_target['status'] === BackendTask::TARGET_STATUS_FAILED
-                || $_target['status'] === BackendTask::TARGET_STATUS_ENDED) {
+            if (
+                $_target['status'] === BackendTask::TARGET_STATUS_FAILED
+                || $_target['status'] === BackendTask::TARGET_STATUS_ENDED
+            ) {
                 continue;
             }
             $_target['status'] = BackendTask::TARGET_STATUS_FAILED;
@@ -412,10 +419,12 @@ abstract class BackendTaskService
         $this->model->progress_current = $this->model->progress_total;
         $this->model->status = BackendTask::STATUS_ENDED;
         $this->model->ended_at = $now;
-        if (is_null($this->model->started_at))  $this->model->started_at = $now;
+        if (is_null($this->model->started_at)) {
+            $this->model->started_at = $now;
+        }
         $this->model->save();
 
-        Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout succeed:'.$this->model->id);
+        Helper::writeLog(BackendTaskService::$logFile, 'endAllByTimeout succeed:' . $this->model->id);
     }
 
     /**
@@ -446,7 +455,9 @@ abstract class BackendTaskService
         $details = $this->model->toArray();
         $details['failedDetails'] = [];
         foreach ($this->model->targets as $tId => $t) {
-            if ($t['status'] !== BackendTask::TARGET_STATUS_FAILED) continue;
+            if ($t['status'] !== BackendTask::TARGET_STATUS_FAILED) {
+                continue;
+            }
             $item = $t;
             $query = static::$targetType::withTrashed();
             $_targetModel = $query->select(static::$detailsSelects)->where('id', (int)$tId)->first();

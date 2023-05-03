@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Redis;
 
 class OutputMountedGtStorageCount extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -52,18 +51,20 @@ class OutputMountedGtStorageCount extends Command
             foreach ($warehouses as $w) {
                 if ($d['warehouses'][$w->code]['mounted_count'] > $d['warehouses'][$w->code]['storage_count']) {
                     $shouldInclude = true;
-                }else {
+                } else {
                     $d['warehouses'][$w->code]['mounted_count'] = '-';
                     $d['warehouses'][$w->code]['storage_count'] = '-';
                 }
             }
 
-            if ($shouldInclude) $data[] = $d;
+            if ($shouldInclude) {
+                $data[] = $d;
+            }
         }
 
         $fileName = 'mounted_count_is_greater.csv';
         $o = new ScanStorageCountDiffWriter($data, $fileName);
         $o->file();
-        $this->comment('DONE. |'.storage_path($fileName));
+        $this->comment('DONE. |' . storage_path($fileName));
     }
 }

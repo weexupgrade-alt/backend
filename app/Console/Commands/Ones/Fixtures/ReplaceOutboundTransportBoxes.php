@@ -87,38 +87,38 @@ class ReplaceOutboundTransportBoxes extends Command
         if (count($data['originBoxes']) !== count(array_unique($data['originBoxes']))) {
             throw new \Exception('data originBoxes not unique.');
         }
-        if(!empty(array_intersect($data['replaceBoxes'], $data['originBoxes']))) {
+        if (!empty(array_intersect($data['replaceBoxes'], $data['originBoxes']))) {
             throw new \Exception('replaceBoxes and originBoxes has intersection.');
         }
-        if(count($data['replaceBoxes']) !== count($data['originBoxes'])) {
+        if (count($data['replaceBoxes']) !== count($data['originBoxes'])) {
             throw new \Exception('replaceBoxes count not equal to originBoxes count.');
         }
 
         \DB::transaction(function () use ($data, $toSave) {
             $order = BulkOutboundOrder::where('orderId', $data['orderId'])->first();
-            $this->comment('START to deal with order:'.json_encode([$order->orderId, $order->user_id, $order->transport_meta]));
-            Helper::writeLog('replaceOutboundTransportBoxes', 'START to deal with order:'.json_encode([$order->orderId, $order->user_id, $order->transport_meta]));
+            $this->comment('START to deal with order:' . json_encode([$order->orderId, $order->user_id, $order->transport_meta]));
+            Helper::writeLog('replaceOutboundTransportBoxes', 'START to deal with order:' . json_encode([$order->orderId, $order->user_id, $order->transport_meta]));
             if (!$order || (!$order->isState(BulkOutboundOrder::STATE_UNCHARGED) && !$order->isState(BulkOutboundOrder::STATE_CHARGING))) {
-                throw new \Exception('order state not right.'.$order->id);
+                throw new \Exception('order state not right.' . $order->id);
             }
             if ($order->id !== $data['orderNumId']) {
-                throw new \Exception('order numeric ID not matched.'.$order->id);
+                throw new \Exception('order numeric ID not matched.' . $order->id);
             }
             if ($order->user_id !== $data['userId']) {
-                throw new \Exception('order userId not right.'.$order->user_id);
+                throw new \Exception('order userId not right.' . $order->user_id);
             }
-            if(empty($order->transport_meta) || !$order->is_transport) {
+            if (empty($order->transport_meta) || !$order->is_transport) {
                 throw new \Exception('order is not transport.');
             }
 
             $replaceBoxes = [];
-            foreach($data['replaceBoxes'] as $_bid) { //保证顺序
+            foreach ($data['replaceBoxes'] as $_bid) { //保证顺序
                 $query = BulkWarehouseEntryBox::query()->with('entry')->with('items')->with('items.commodity')
                     ->where('id', $_bid);
                 $replaceBoxes[] = $query->first();
             }
-            foreach($replaceBoxes as $_b) {
-                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACE BOX get|'. $_b->id);
+            foreach ($replaceBoxes as $_b) {
+                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACE BOX get|' . $_b->id);
             }
 
             $oldTransportMeta = $order->transport_meta[0]; //TODO 目前只替换第一个delivery,后面有需要再改代码
@@ -126,65 +126,65 @@ class ReplaceOutboundTransportBoxes extends Command
             $newTransportMeta['boxes'] = [];
             $originBoxes = [];
             $oldBoxesIds = [];
-            foreach($oldTransportMeta['boxes'] as $_box) {
+            foreach ($oldTransportMeta['boxes'] as $_box) {
                 $oldBoxesIds[] = $_box['box_id'];
                 $search = array_search($_box['box_id'], $data['originBoxes']);
-                if($search!==false) {
+                if ($search !== false) {
                     $originBoxes[$search] = $_box;
-                }else {
+                } else {
                     $newTransportMeta['boxes'][] = $_box;
                 }
             }
             ksort($originBoxes);
-            Helper::writeLog('replaceOutboundTransportBoxes', '$originBoxes build|'. json_encode($originBoxes));
-            if(!empty(array_intersect($data['replaceBoxes'], $oldBoxesIds))) {
+            Helper::writeLog('replaceOutboundTransportBoxes', '$originBoxes build|' . json_encode($originBoxes));
+            if (!empty(array_intersect($data['replaceBoxes'], $oldBoxesIds))) {
                 throw new \Exception('replaceBoxes and oldBoxesIds has intersection.');
             }
-            if(count(array_intersect($data['originBoxes'], $oldBoxesIds)) !== count($data['originBoxes'])) {
+            if (count(array_intersect($data['originBoxes'], $oldBoxesIds)) !== count($data['originBoxes'])) {
                 throw new \Exception('target originBoxes not all in oldBoxesIds.');
             }
 
-            for($i=0; $i<count($originBoxes); $i++) {
+            for ($i = 0; $i < count($originBoxes); $i++) {
                 $oldBox = $originBoxes[$i];
                 $_rpBoxOrig = $replaceBoxes[$i]->toArray();
                 //Helper::writeLog('replaceOutboundTransportBoxes', 'start re BOX old | '. json_encode($oldBox));
                 //Helper::writeLog('replaceOutboundTransportBoxes', 'start re BOX new | '.$_rpBoxOrig['id']);
 
-                $replaceBox = ['items'=>[]]; //TODO 目前只做一个items的box，以后有多个要改代码
-                $replaceBox['items'][]=[
-                    'id'=>  $_rpBoxOrig['items'][0]['id'],
-                    'SKU'=>  $_rpBoxOrig['items'][0]['commodity']['SKU'],
-                    'count'=>  $_rpBoxOrig['items'][0]['count'],
-                    'barCode'=>  $_rpBoxOrig['items'][0]['commodity']['barCode'],
-                    'commodity_id'=>  $_rpBoxOrig['items'][0]['commodity_id'],
+                $replaceBox = ['items' => []]; //TODO 目前只做一个items的box，以后有多个要改代码
+                $replaceBox['items'][] = [
+                    'id' =>  $_rpBoxOrig['items'][0]['id'],
+                    'SKU' =>  $_rpBoxOrig['items'][0]['commodity']['SKU'],
+                    'count' =>  $_rpBoxOrig['items'][0]['count'],
+                    'barCode' =>  $_rpBoxOrig['items'][0]['commodity']['barCode'],
+                    'commodity_id' =>  $_rpBoxOrig['items'][0]['commodity_id'],
                 ];
                 $replaceBox['box_id'] = (string)$_rpBoxOrig['id']; //因为前端传过来是string
                 $replaceBox['entryId'] = $_rpBoxOrig['entry']['entryId'];
                 $replaceBox['boxIndex'] = (string)$_rpBoxOrig['boxId'];
 
                 $itemsDiff = array_diff_assoc($replaceBox['items'][0], $oldBox['items'][0]);
-                if(count($itemsDiff)>1 || (count($itemsDiff)==1 && false === key_exists('id', $itemsDiff))) {
+                if (count($itemsDiff) > 1 || (count($itemsDiff) == 1 && false === key_exists('id', $itemsDiff))) {
                     //只允许id不一样
-                    throw new \Exception('items diff wrong| '.json_encode($itemsDiff).' | replaceBox '.$replaceBox['box_id'].' | oldBox '.$oldBox['box_id']);
+                    throw new \Exception('items diff wrong| ' . json_encode($itemsDiff) . ' | replaceBox ' . $replaceBox['box_id'] . ' | oldBox ' . $oldBox['box_id']);
                 }
-                if($replaceBox['entryId']!==$oldBox['entryId']) {
+                if ($replaceBox['entryId'] !== $oldBox['entryId']) {
                     //throw new \Exception('box diff wrong| '.json_encode($replaceBox).''.json_encode($oldBox));
                 }
-                if(count($replaceBox['items']) !== count($oldBox['items'])) {
-                    throw new \Exception('items count not equal| '.count($replaceBox['items']));
+                if (count($replaceBox['items']) !== count($oldBox['items'])) {
+                    throw new \Exception('items count not equal| ' . count($replaceBox['items']));
                 }
 
-                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACING BOX old | '. json_encode($oldBox));
-                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACING BOX new | '.json_encode($replaceBox));
+                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACING BOX old | ' . json_encode($oldBox));
+                Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACING BOX new | ' . json_encode($replaceBox));
 
                 $this->_checkReplaceBox($replaceBoxes[$i], $order);
 
-                if($data['toDisableBoxes']===true) {
-                    if($replaceBox['box_id'] != $oldBox['box_id']) { //没有实际替换的就不必弃用
+                if ($data['toDisableBoxes'] === true) {
+                    if ($replaceBox['box_id'] != $oldBox['box_id']) { //没有实际替换的就不必弃用
                         BulkWarehouseEntryBox::findOrFail($oldBox['box_id'])->disable();
                     }
                 }
-                $newTransportMeta['boxes'][]=$replaceBox;
+                $newTransportMeta['boxes'][] = $replaceBox;
             }
 
             $this->_checkResult($oldTransportMeta, $newTransportMeta);
@@ -192,78 +192,102 @@ class ReplaceOutboundTransportBoxes extends Command
             $tmpMeta = $order->transport_meta;
             $tmpMeta[0] = $newTransportMeta;
             $order->transport_meta = $tmpMeta;
-            $this->comment('END to deal with order:'.json_encode($order->transport_meta));
-            Helper::writeLog('replaceOutboundTransportBoxes', 'END to deal with order:'.json_encode($order->transport_meta));
+            $this->comment('END to deal with order:' . json_encode($order->transport_meta));
+            Helper::writeLog('replaceOutboundTransportBoxes', 'END to deal with order:' . json_encode($order->transport_meta));
 
-            if(true !== $toSave) throw new \Exception('End but No Save.');
+            if (true !== $toSave) {
+                throw new \Exception('End but No Save.');
+            }
             $order->save();
             Helper::writeLog('replaceOutboundTransportBoxes', 'REALLY SAVED!');
         });
     }
 
-    private function _checkReplaceBox(BulkWarehouseEntryBox $box, BulkOutboundOrder $order) {
+    private function _checkReplaceBox(BulkWarehouseEntryBox $box, BulkOutboundOrder $order)
+    {
         //对boxes做各种验证，是否可用，
-        if($box->state!=='checked') throw new \Exception('entry box stat wrong.'.$box->state);
+        if ($box->state !== 'checked') {
+            throw new \Exception('entry box stat wrong.' . $box->state);
+        }
         //if(!is_null($box->order_id) && $box->order_id!=$order->id) throw new \Exception('entry box used by order.'.$box->order_id);
-        if(!is_null($box->order_id)) throw new \Exception('entry box used by order.'.$box->order_id);
+        if (!is_null($box->order_id)) {
+            throw new \Exception('entry box used by order.' . $box->order_id);
+        }
         $boxMaps = $box->hasMany(BulkStorageBoxMap::class, 'bulk_warehouse_entry_box_id')->get();
-        if($boxMaps->count()!== 1) throw new \Exception('entry boxMap count not equal to 1'.$box->id);
+        if ($boxMaps->count() !== 1) {
+            throw new \Exception('entry boxMap count not equal to 1' . $box->id);
+        }
 
         //是否有储位，等等
         $stBox = $boxMaps->first()->storageBox;
-        if(!$stBox) throw new \Exception('storage box not exists.'.$box->id);
+        if (!$stBox) {
+            throw new \Exception('storage box not exists.' . $box->id);
+        }
         //if($stBox->boxMap->count()!==1) throw new \Exception('storage box map count not equal to 1.'.$stBox->id);
-        if(($stBox->container->type!=='transport_box' && $stBox->container->type!=='transport_truck')
-            || $stBox->container->source!=='bulk_warehouse_entry') {
-            throw new \Exception('storage box container value failed.'.json_encode($stBox->container));
+        if (
+            ($stBox->container->type !== 'transport_box' && $stBox->container->type !== 'transport_truck')
+            || $stBox->container->source !== 'bulk_warehouse_entry'
+        ) {
+            throw new \Exception('storage box container value failed.' . json_encode($stBox->container));
         }
 
         //对储位箱子的items做各种验证, mounted count
         $entryItem = $box->items[0]; //TODO 现在是只管单个item的头程箱子
         //这里验证item的数量是很宽松的，因为没有考虑如果有多个头程箱子都消耗同一个储位箱子的情况
         $storageItemCount = 0;
-        for($i=0; $i<$stBox->items->count(); $i++) {
+        for ($i = 0; $i < $stBox->items->count(); $i++) {
             $stItem = $stBox->items[$i];
-            if($stItem->commodity_id===$entryItem->commodity_id) {
+            if ($stItem->commodity_id === $entryItem->commodity_id) {
                 $storageItemCount += $stItem->mounted_count;
             }
         }
-        if($storageItemCount<$entryItem->mounted_count) {
-            throw new \Exception('storage item count not enough | stBox='.$stBox->id);
+        if ($storageItemCount < $entryItem->mounted_count) {
+            throw new \Exception('storage item count not enough | stBox=' . $stBox->id);
         }
 
         //Helper::writeLog('replaceOutboundTransportBoxes', 'REPLACING storage | '.json_encode($stBox));
     }
 
-    private function _checkResult($oldTrans, $newTrans) {
+    private function _checkResult($oldTrans, $newTrans)
+    {
         //检查老的头程箱子们一共有多少商品，新的是不是都对上了
         $oldItems = [];
-        foreach($oldTrans['boxes'] as $_b) {
-            foreach($_b['items'] as $_item) {
-                if(!isset($oldItems[$_item['barCode']])) $oldItems[$_item['barCode']] = 0;
+        foreach ($oldTrans['boxes'] as $_b) {
+            foreach ($_b['items'] as $_item) {
+                if (!isset($oldItems[$_item['barCode']])) {
+                    $oldItems[$_item['barCode']] = 0;
+                }
                 $oldItems[$_item['barCode']] += $_item['count'];
             }
         }
         ksort($oldItems);
-        Helper::writeLog('replaceOutboundTransportBoxes', 'result old items | '.json_encode($oldItems));
+        Helper::writeLog('replaceOutboundTransportBoxes', 'result old items | ' . json_encode($oldItems));
 
         $newItems = [];
-        foreach($newTrans['boxes'] as $_b) {
-            foreach($_b['items'] as $_item) {
-                if(!isset($newItems[$_item['barCode']])) $newItems[$_item['barCode']] = 0;
+        foreach ($newTrans['boxes'] as $_b) {
+            foreach ($_b['items'] as $_item) {
+                if (!isset($newItems[$_item['barCode']])) {
+                    $newItems[$_item['barCode']] = 0;
+                }
                 $newItems[$_item['barCode']] += $_item['count'];
             }
         }
         ksort($newItems);
-        Helper::writeLog('replaceOutboundTransportBoxes', 'result new items | '.json_encode($newItems));
+        Helper::writeLog('replaceOutboundTransportBoxes', 'result new items | ' . json_encode($newItems));
 
         /*if(!empty($diff = array_diff($oldItems, $newItems))) {
             throw new \Exception('result old items diff with new items.'.json_encode($diff));
         }*/
-        if(count($oldItems) !== count($newItems)) throw new \Exception('result old items count not equal to new.');
-        foreach($oldItems as $_okey => $_old) {
-            if(!isset($newItems[$_okey])) throw new \Exception('result old items not exists in new |'.$_okey);
-            if($_old!==$newItems[$_okey]) throw new \Exception('result old items count equal to new |'.$_okey);
+        if (count($oldItems) !== count($newItems)) {
+            throw new \Exception('result old items count not equal to new.');
+        }
+        foreach ($oldItems as $_okey => $_old) {
+            if (!isset($newItems[$_okey])) {
+                throw new \Exception('result old items not exists in new |' . $_okey);
+            }
+            if ($_old !== $newItems[$_okey]) {
+                throw new \Exception('result old items count equal to new |' . $_okey);
+            }
         }
     }
 }

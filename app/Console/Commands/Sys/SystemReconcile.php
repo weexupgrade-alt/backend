@@ -35,7 +35,7 @@ class SystemReconcile extends Command
      */
     protected $description = '';
 
-    const DAYS = 7;
+    public const DAYS = 7;
 
     protected $start_date = null;
     protected $end_date = null;
@@ -86,7 +86,7 @@ class SystemReconcile extends Command
 
         /** @var AppModel $class */
         foreach ($classes as $class) {
-//            $this->info('start process ' . $class);
+            //            $this->info('start process ' . $class);
             $query = $class::query()->where('created_at', '>=', $this->start_date)
                 ->select(['id', 'user_id', 'created_at', 'price_table']);
 
@@ -100,21 +100,21 @@ class SystemReconcile extends Command
                 case BulkOutboundOrder::class:
                     $query->where('state', BulkOutboundOrder::STATE_FINISHED);
                     break;
-//                case ReturnPlanEntryBox::class:
-//                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
-//                    break;
-//                case ReturnPlanEntry::class:
-//                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
-//                    break;
-//                case ReturnPlanEntryError::class:
-//                case BulkWarehouseEntry::class:
-//                case BulkStorageHistory::class:
-//                    break;
+                    //                case ReturnPlanEntryBox::class:
+                    //                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
+                    //                    break;
+                    //                case ReturnPlanEntry::class:
+                    //                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
+                    //                    break;
+                    //                case ReturnPlanEntryError::class:
+                    //                case BulkWarehouseEntry::class:
+                    //                case BulkStorageHistory::class:
+                    //                    break;
             }
 
             $index = 1;
             $rs = $query->chunk(5000, function ($items) use ($class, &$index) {
-//                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
+                //                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
                 foreach ($items as $item) {
                     $query = ChargeDetail::query()->where('chargeable_type', $class)
                         ->where('chargeable_id', $item->id);
