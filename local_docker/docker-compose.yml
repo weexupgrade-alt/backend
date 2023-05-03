@@ -222,6 +222,16 @@ services:
       - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=2
     ports:
       - '9093:9092'
+  kafka-manager:
+    image: 'nickzurich/efak:latest'
+    restart: always
+    container_name: kafka-manager
+    depends_on:
+      - zookeeper
+      - kafka1
+      - kafka2
+    ports:
+      - '8048:8048'
       
       
 volumes:
