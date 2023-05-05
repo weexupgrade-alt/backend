@@ -33,7 +33,7 @@ class OutboundOrdersController extends BaseController
 
     protected function orderQuery()
     {
-        return BulkOutboundOrder::query()->where('user_id', Auth::user()->id);
+        return BulkOutboundOrder::query()->where('user_id', \auth()->id());
     }
 
     protected function findOrder($id): BulkOutboundOrder
@@ -105,7 +105,7 @@ class OutboundOrdersController extends BaseController
             }
             $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
-            return (new BulkOutboundOrderWriter($orders, Auth::user()->id . '大宗订单列表.csv'))->download();
+            return (new BulkOutboundOrderWriter($orders, \auth()->id() . '大宗订单列表.csv'))->download();
         } else {
             $orders = $query->orderBy('created_at', 'desc')
                 ->paginate(request('perPage', 20));
@@ -378,7 +378,7 @@ class OutboundOrdersController extends BaseController
             }
 
             $order->warehouse_id = $warehouseId;
-            $order->user_id = Auth::user()->id;
+            $order->user_id = \auth()->id();
             $order->type = $type;
             $order->ref_no = $refNo;
             $order->save();
@@ -431,6 +431,7 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
+
                 $order->confirm();
                 $message = '确认成功';
             }
@@ -498,7 +499,7 @@ class OutboundOrdersController extends BaseController
         $delivery = BulkOutboundOrderDelivery::find($id);
         $res_filepath = storage_path('/labels/');
 
-        $res_filepath = $res_filepath . Auth::user()->id . "_" . $delivery->third_part_order_id . ".zip";
+        $res_filepath = $res_filepath . \auth()->id() . "_" . $delivery->third_part_order_id . ".zip";
 
         $file_basename = basename($res_filepath);
 
