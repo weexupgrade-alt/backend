@@ -126,4 +126,29 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->assertNull($oldTask);
     }
+
+    public function testConcurrency()
+    {
+        Queue::fake();
+        $this->seed(AdminUserSeeder::class);
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+        $concurrency = BTaskAdminBatchOutboundOrderPrintLabels::$concurrency;
+        for ($i = 0; $i <= $concurrency; $i++) {
+            $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'batch_id' => $batchOutboundOrder->id,
+                'label_image_url' => 'http://baidu.com/label-of-pdfs'
+            ]);
+            factory(OrderItem::class)->create([
+                'orderable_id' => $outboundOrder->id,
+            ]);
+            $response =  $this->adminSignIn()->get(
+                route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id]])
+            );
+        }
+        $response->assertStatus(200)
+            ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试。');
+    }
 }

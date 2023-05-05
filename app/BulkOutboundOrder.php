@@ -2254,9 +2254,11 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     // 检查packing slip是否都上传了
     public function checkPackingSlip()
     {
+        $shipping_channel_keys = [];
         foreach ($this->deliveries as $index => $delivery) {
             try {
                 $delivery->checkPackingSlip();
+                $shipping_channel_keys[] = $delivery->getShippingChannelKey();
                 $delivery->checkShip();
                 if ($delivery->isCustomChannel()) {
                     $orderAmount = $this->price_table['sum'];
@@ -2265,6 +2267,10 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
             } catch (LogicException $exception) {
                 throw new LogicException('发货信息' . ($index + 1) . $exception->getMessage());
             }
+        }
+        // 只能是一个发货渠道
+        if (count(array_unique($shipping_channel_keys)) > 1) {
+            throw new LogicException('所有发货单需要统一渠道');
         }
     }
 

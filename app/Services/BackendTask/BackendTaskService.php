@@ -170,11 +170,18 @@ abstract class BackendTaskService
                 }
                 $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
                     ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600 * 3));
-                if ($predecessorQ->first()) {
-                    if (AdminUser::class === static::$userType) {
-                        throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
-                    } else {
-                        throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+
+                if (!isset($originParams['concurrency'])) {
+                    if ($predecessorQ->first()) {
+                        if (AdminUser::class === static::$userType) {
+                            throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
+                        } else {
+                            throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+                        }
+                    }
+                } else {
+                    if ($predecessorQ->count() >= $originParams['concurrency']) {
+                        throw new LogicException('已有' . $predecessorQ->count() . '个同类型任务在进行中，已达上限，请稍后再试。');
                     }
                 }
                 //}}}
@@ -260,6 +267,7 @@ abstract class BackendTaskService
      */
     abstract protected function validAndInitData(array $originTargets, $user, array $originParams): array;
 
+    // phpcs:ignore
     protected function _defaultValidAndInitData(array $originTargets, $user, array $originParams)
     {
         $targets = [];

@@ -52,8 +52,8 @@ class ValidateSourceMiddleware
         if (in_array($request->route()->getName(), $this->except)) {
             return $next($request);
         }
-        if ($request->header('signature')) {
-            $signature = $request->header('signature');
+        $signature = $request->header('signature') ? $request->header('signature') : $request->input('signature');
+        if ($signature) {
             $timestamp = self::decryptString($signature);
             if ($timestamp === false) {
                 return $this->response([], 'Forbidden ', 403);

@@ -3,6 +3,8 @@
 namespace Tests\Unit\Services;
 
 use App\Services\AliLog;
+use App\Services\UserPanel\UserPanelService;
+use GuzzleHttp\Psr7\Response;
 use Tests\TestCase;
 use Zipto\AliyunLogSdk\Client;
 use Zipto\AliyunLogSdk\ProtoBuf\Log;
@@ -120,6 +122,36 @@ class AliLogTest extends TestCase
         $mock->sendBatch(); // 进入 foreach 循环
         // 断言 $this->cache 被 unset
         $this->assertEmpty($this->getPrivateValue($mock, 'cache'));
+    }
+
+
+    public function testUserPanelExportNotPush()
+    {
+        $aliLog = $this->getMockBuilder(AliLog::class)
+            ->onlyMethods(['canPush', 'getAliClient'])
+            ->getMock();
+        // 设置 canPush() 无论调用多少次，都返回 true
+        $aliLog->method('canPush')
+            ->willReturn(true);
+
+        // 把 app('AliLog') 替换为mock出来的 $aliLog
+        $this->app->instance('AliLog', $aliLog);
+
+        // 设置 $pannel->request 方法里， $this->client->request($method, $url, $data); 返回的是 'Response hello: file'
+        $httpClient = $this->getMockBuilder(\GuzzleHttp\Client::class)
+            ->onlyMethods(['request'])
+            ->getMock();
+        $httpClient->expects($this->once())
+            ->method('request')
+            ->willReturn(new Response());
+        $panel = new UserPanelService();
+        $this->setPrivateValue($panel, 'client', $httpClient);
+        $panel->request('hello', 'GET', 'url', [],'file');
+
+        $cache = $this->getPrivateValue($aliLog, 'cache');
+        $this->assertArrayHasKey('user-service-api', $cache);
+        $this->assertEquals("Response hello: file", $cache['user-service-api'][1]['message']);
+
     }
 
 

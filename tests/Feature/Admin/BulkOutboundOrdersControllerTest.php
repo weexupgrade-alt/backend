@@ -16,8 +16,6 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use App\User;
-use App\Warehouse;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 
@@ -200,5 +198,34 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $oldTask = $baskendTaskQuery->find($task->id);
 
         $this->assertNull($oldTask);
+    }
+
+    public function testConcurrency()
+    {
+        Queue::fake();
+        $this->seed(AdminUserSeeder::class);
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+        $concurrency = BTaskAdminBulkOutboundOrderPrintLabels::$concurrency;
+        for ($i = 0; $i <= $concurrency; $i++) {
+            $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+                'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+            ]);
+            $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $bulkOutboundOrder->id
+            ]);
+            factory(BulkOutboundOrderDeliveryBox::class)->create([
+                'delivery_id' => $bulkOutboundOrderDelivery->id,
+                'label_image_url' => 'http://baidu.com/label-of-pdfs',
+                'meta' => ['ups_label' => true]
+            ]);
+
+            $response =  $this->adminSignIn()->get(
+                route("admin.bulk-outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
+            );
+        }
+        $response->assertStatus(200)
+            ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试。');
     }
 }
