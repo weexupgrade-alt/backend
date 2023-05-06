@@ -179,7 +179,7 @@ where id in
      * @return \Illuminate\Http\JsonResponse
      * 大宗待分拣订单
      */
-    public function bulk_wait_sort(Request $request)
+    public function bulkWaitSort(Request $request)
     {
         $this->validate($request, [
             'queryUserId' => 'integer',
@@ -295,7 +295,7 @@ where id in
      * @throws LogicException
      * 创建分拣批次
      */
-    public function bulk_store(Request $request)
+    public function bulkStore(Request $request)
     {
         $ids = $request->input('ids', []);
 
@@ -304,7 +304,7 @@ where id in
         }
         $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
 
-        $label = $this->_bulkPrintLabels($orders);
+        $label = $this->bulkPrintLabelsByOrders($orders);
         if (empty($label)) {
             throw new LogicException('无法打印订单');
         }
@@ -352,12 +352,13 @@ where id in
             ->orderBy('created_at', 'asc')
             ->get();
 
-        $localFilePath = $this->_bulkPrintLabels($orders);
+        $localFilePath = $this->bulkPrintLabelsByOrders($orders);
 
         return redirect('/labels-dir/' . basename($localFilePath));
     }
 
-    private function _bulkPrintLabels($orders){
+    private function bulkPrintLabelsByOrders($orders)
+    {
         $labelUrls = [];
         $orderByLabel = [];
         $fileKey = "";
