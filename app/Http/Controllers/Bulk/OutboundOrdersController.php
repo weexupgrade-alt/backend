@@ -306,7 +306,7 @@ class OutboundOrdersController extends BaseController
         $boxes = $request->json('boxes');
 
         $order = $this->orderQuery()->find($id);
-        if (count($deliveries) > $order->deliveries->count()){
+        if (count($deliveries) > $order->deliveries->count()) {
             throw new LogicException("禁止新增发货单");
         }
 
@@ -357,7 +357,7 @@ class OutboundOrdersController extends BaseController
         $billThirdParty = $request->json('billThirdParty', []);
         $refNo = $request->input('refNo');
         $deliveries = $request->json('deliveries');
-        if (count($deliveries) > 1){
+        if (count($deliveries) > 1) {
             throw new LogicException('禁止创建多个发货单');
         }
         $boxes = $request->json('boxes');

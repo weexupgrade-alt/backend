@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
 use App\WarehouseEntry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class WarehouseEntriesController extends BaseController
 {
@@ -13,12 +14,12 @@ class WarehouseEntriesController extends BaseController
 
     protected function getResourceQuery()
     {
-        return $this->getResourceModel()->query()->where('user_id', \Auth::user()->id);
+        return $this->getResourceModel()->query()->where('user_id', \auth()->id());
     }
 
     protected function getCommodities()
     {
-        return \Auth::user()->commodities()->withoutDisabled()->get();
+        return Auth::user()->commodities()->withoutDisabled()->get();
     }
 
     public function spreadBatchDelete(Request $request)
@@ -30,7 +31,7 @@ class WarehouseEntriesController extends BaseController
         if (!$currentState || !in_array($currentState, [WarehouseEntry::STATE_DRAFT])) {
             throw new LogicException('请先选择合适的状态。');
         } else {
-            return $this->_spreadBatchCommonDeal($request, $currentState, BTaskWarehouseEntriesDelete::class);
+            return $this->spreadBatchCommonDeal($request, $currentState, BTaskWarehouseEntriesDelete::class);
         }
     }
 }

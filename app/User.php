@@ -156,6 +156,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @method static \Illuminate\Database\Eloquent\Builder|User whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder|User whereUserType($value)
  * @method static \Illuminate\Database\Eloquent\Builder|User whereUsername($value)
+ * @method static \Illuminate\Notifications\RoutesNotifications|User notify($value)
  * @mixin \Eloquent
  */
 class User extends AuthenticatableUser implements RoleUserContract, Auditable, JWTSubject
@@ -282,7 +283,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->hasMany(BulkCommodity::class);
     }
 
-    public function admin_user()
+    public function adminUser()
     {
         return $this->belongsTo(AdminUser::class);
     }
@@ -445,7 +446,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         ];
     }
 
-    public function hasPermission($permission)
+    public function hasPermission($permission, $currentWarehouse = null)
     {
         return true;
     }

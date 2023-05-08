@@ -139,7 +139,7 @@ class BulkWarehouseEntriesController extends BaseController
         if (!$currentState || !in_array($currentState, BulkWarehouseEntry::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
         } else {
-            return $this->_spreadBatchCommonDeal($request, $currentState, BTaskAdminBulkWarehouseEntriesDelete::class);
+            return $this->spreadBatchCommonDeal($request, $currentState, BTaskAdminBulkWarehouseEntriesDelete::class);
         }
     }
 

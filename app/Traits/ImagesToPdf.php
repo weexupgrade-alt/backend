@@ -47,7 +47,7 @@ trait ImagesToPdf
             return $pdfFilePath . '.pdf';
         }
 
-        $requests = function ($imageUrls) use ($client) {
+        $requests = function ($imageUrls) {
             foreach ($imageUrls as $requestParams) {
                 yield new Request('GET', $requestParams['url']);
             }

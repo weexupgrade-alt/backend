@@ -21,11 +21,11 @@ use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\ShippingChannel;
 use App\ShippingOrder;
-use Auth;
 use Carbon\Carbon;
-use DB;
-use Excel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 class OutboundOrdersController extends BaseController
 {
@@ -271,7 +271,7 @@ class OutboundOrdersController extends BaseController
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
 
-            return (new OutboundOrderWriter($ordersQuery->get(), Auth::user()->id . '订单列表.csv'))->download();
+            return (new OutboundOrderWriter($ordersQuery->get(), \auth()->id() . '订单列表.csv'))->download();
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
@@ -304,7 +304,7 @@ class OutboundOrdersController extends BaseController
             if (count($specificIds) > 50) {
                 throw new LogicException('您选择的标的数已超过单页操作上限。');
             }
-            return $this->_spreadBatchConfirm($request, $serviceClass, $specificIds);
+            return $this->subSpreadBatchConfirm($request, $serviceClass, $specificIds);
         }
 
         //只有草稿状态的订单可以确认。
@@ -314,7 +314,7 @@ class OutboundOrdersController extends BaseController
         } else {
             //只选择草稿状态的订单
             $request->merge(['currentState' => OutboundOrder::STATE_DRAFT]);
-            return $this->_spreadBatchConfirm($request, $serviceClass);
+            return $this->subSpreadBatchConfirm($request, $serviceClass);
         }
     }
 
@@ -322,14 +322,13 @@ class OutboundOrdersController extends BaseController
      * @param Request $request
      * @param $serviceClass
      * @return \Illuminate\Http\JsonResponse
-     * @throws
      */
-    protected function _spreadBatchConfirm(Request $request, $serviceClass, $specificIds = [])
+    protected function subSpreadBatchConfirm(Request $request, $serviceClass, $specificIds = [])
     {
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
 
         if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
-            $service = $serviceClass::makeNew($specificIds, \Auth::user(), ['search' => $search]);
+            $service = $serviceClass::makeNew($specificIds, Auth::user(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
             return $this->response(['totalTargetNum' => $totalTargetNum]);
@@ -353,7 +352,7 @@ class OutboundOrdersController extends BaseController
             $totalTargetNum = 0;
             $serviceList = [];
 
-            \DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList) {
+            DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList) {
                 $targetOsm = [];
                 $targetNotOsm = [];
                 $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
@@ -417,7 +416,7 @@ class OutboundOrdersController extends BaseController
         if (!$currentState || !in_array($currentState, OutboundOrder::canDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
         } else {
-            return $this->_spreadBatchCommonDeal($request, BTaskOutboundOrdersDelete::class);
+            return $this->spreadBatchCommonDeal($request, BTaskOutboundOrdersDelete::class);
         }
     }
 
@@ -425,9 +424,8 @@ class OutboundOrdersController extends BaseController
      * @param Request $request
      * @param $serviceClass
      * @return \Illuminate\Http\JsonResponse
-     * @throws
      */
-    protected function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    protected function spreadBatchCommonDeal(Request $request, $serviceClass)
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
@@ -455,7 +453,7 @@ class OutboundOrdersController extends BaseController
     public function create()
     {
         $originCommodidy = Commodity::query()
-            ->where('user_id', Auth::user()->id)
+            ->where('user_id', \auth()->id())
             ->withoutDisabled()
             ->get();
 
@@ -477,7 +475,7 @@ class OutboundOrdersController extends BaseController
 
             //改为异步后台执行
             $serviceClass = BTaskOutboundOrdersConfirm::class;
-            $this->_spreadBatchConfirm($request, $serviceClass, [$id]);
+            $this->subSpreadBatchConfirm($request, $serviceClass, [$id]);
             // $order->runEvent('confirm');
 
             return $this->response();
@@ -652,7 +650,7 @@ class OutboundOrdersController extends BaseController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
-            $userId = Auth::user()->id;
+            $userId = \auth()->id();
             $warehouseId = Auth::user()->default_warehouse;
 
             if (!empty($shippingChannelKey)) {

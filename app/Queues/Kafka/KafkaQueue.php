@@ -50,7 +50,7 @@ class KafkaQueue extends Queue implements QueueContract
     {
 
         $this->consumer->subscribe([$queue]);
-        while (true) {
+        while (true) { /** @phpstan-ignore-line */
             try {
                 $message = $this->consumer->consume(120 * 1000);
                 switch ($message->err) {
