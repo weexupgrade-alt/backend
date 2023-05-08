@@ -35,6 +35,11 @@ class BulkOutboundOrderVcReaderTest extends FeatureTestCase
         factory(BulkCommodity::class)->createMany([
             [
                 'user_id' => $user->id,
+                'barCode' => 'rem',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
                 'barCode' => 'et',
                 'state' => 'enabled',
             ],
