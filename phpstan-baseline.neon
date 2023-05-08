@@ -586,22 +586,7 @@ parameters:
 			path: app/Console/Commands/Manuals/Export/ExportBulkOrder.php
 
 		-
-			message: "#^Comparison operation \"\\<\" between int\\<1, max\\> and 1 is always false\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Export/ExportBulkOrder.php
-
-		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/ExportBulkOrder.php
-
-		-
-			message: "#^Variable \\$k in isset\\(\\) always exists and is not nullable\\.$#"
-			count: 3
-			path: app/Console/Commands/Manuals/Export/ExportBulkOrder.php
-
-		-
-			message: "#^Variable \\$temp in isset\\(\\) always exists and is not nullable\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Export/ExportBulkOrder.php
 
@@ -1341,11 +1326,6 @@ parameters:
 			path: app/Console/Commands/Ones/Handle82793BulkWarehousePutAway.php
 
 		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/Console/Commands/Sys/CalculateUserUncharged.php
-
-		-
 			message: "#^Method App\\\\Console\\\\Commands\\\\Sys\\\\CalculateUserUncharged\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
 			count: 1
 			path: app/Console/Commands/Sys/CalculateUserUncharged.php
@@ -1510,26 +1490,6 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:refresh\\(\\)\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/Auth/LoginController.php
-
-		-
-			message: "#^Static method App\\\\BackendTask\\:\\:showAllUsersListsQuery\\(\\) invoked with 1 parameter, 0 required\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BackendTaskController.php
-
-		-
-			message: "#^Comparison operation \"\\<\" between int\\<1, max\\> and 1 is always false\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/BaseController.php
-
-		-
-			message: "#^Variable \\$k in isset\\(\\) always exists and is not nullable\\.$#"
-			count: 3
-			path: app/Http/Controllers/Admin/BaseController.php
-
-		-
-			message: "#^Variable \\$temp in isset\\(\\) always exists and is not nullable\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BaseController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Admin\\\\BaseResourcesController\\:\\:\\$columns\\.$#"
@@ -1738,11 +1698,6 @@ parameters:
 
 		-
 			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/OutboundOrdersController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
@@ -2292,11 +2247,6 @@ parameters:
 			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 5
-			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
@@ -2307,27 +2257,12 @@ parameters:
 			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
 
 		-
-			message: "#^Comparison operation \"\\<\" between int\\<1, max\\> and 1 is always false\\.$#"
-			count: 2
-			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
-
-		-
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
 
 		-
 			message: "#^Relation 'boxes' is not found in App\\\\BulkOutboundOrder model\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
-
-		-
-			message: "#^Variable \\$k in isset\\(\\) always exists and is not nullable\\.$#"
-			count: 3
-			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
-
-		-
-			message: "#^Variable \\$temp in isset\\(\\) always exists and is not nullable\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
 
@@ -2357,17 +2292,7 @@ parameters:
 			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 3
-			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
-
-		-
 			message: "#^Access to protected property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
 
@@ -2412,22 +2337,7 @@ parameters:
 			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$commodities\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 3
-			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
-
-		-
 			message: "#^Access to protected property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
 			count: 1
 			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
 
@@ -2477,23 +2387,8 @@ parameters:
 			path: app/Http/Controllers/Home/OnlineChargeController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/OutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 3
-			path: app/Http/Controllers/Home/OutboundOrdersController.php
-
-		-
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
-			path: app/Http/Controllers/Home/OutboundOrdersController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
-			count: 2
 			path: app/Http/Controllers/Home/OutboundOrdersController.php
 
 		-
@@ -2577,17 +2472,7 @@ parameters:
 			path: app/Http/Controllers/Home/WarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 4
-			path: app/Http/Controllers/Home/WarehouseEntriesController.php
-
-		-
 			message: "#^Access to protected property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseEntriesController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 122$#"
 			count: 1
 			path: app/Http/Controllers/Home/WarehouseEntriesController.php
 
@@ -2595,11 +2480,6 @@ parameters:
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$confirmed_clause\\.$#"
 			count: 1
 			path: app/Http/Controllers/HomeController.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$client\\.$#"
-			count: 1
-			path: app/Http/Controllers/ImagesController.php
 
 		-
 			message: "#^Method App\\\\Http\\\\Controllers\\\\MabangController\\:\\:mabangAuthorizeCallBack\\(\\) should return Illuminate\\\\Http\\\\Response but returns Illuminate\\\\Http\\\\RedirectResponse\\.$#"
@@ -2827,11 +2707,6 @@ parameters:
 			path: app/Http/Controllers/WeChat/SearchController.php
 
 		-
-			message: "#^Comparison operation \"\\<\" between int\\<1, max\\> and 1 is always false\\.$#"
-			count: 2
-			path: app/Http/Controllers/WeChat/SearchController.php
-
-		-
 			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
 			count: 1
 			path: app/Http/Controllers/WeChat/SearchController.php
@@ -2843,16 +2718,6 @@ parameters:
 
 		-
 			message: "#^Relation 'warehouseStorage' is not found in App\\\\Commodity model\\.$#"
-			count: 1
-			path: app/Http/Controllers/WeChat/SearchController.php
-
-		-
-			message: "#^Variable \\$k in isset\\(\\) always exists and is not nullable\\.$#"
-			count: 3
-			path: app/Http/Controllers/WeChat/SearchController.php
-
-		-
-			message: "#^Variable \\$temp in isset\\(\\) always exists and is not nullable\\.$#"
 			count: 1
 			path: app/Http/Controllers/WeChat/SearchController.php
 
@@ -3078,11 +2943,6 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$label_image_url\\.$#"
-			count: 1
-			path: app/ReturnPlanEntry.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$default_warehouse\\.$#"
 			count: 1
 			path: app/ReturnPlanEntry.php
 
@@ -4047,11 +3907,6 @@ parameters:
 			path: app/User.php
 
 		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/User.php
-
-		-
 			message: "#^PHPDoc type array of property App\\\\User\\:\\:\\$fillable is not covariant with PHPDoc type array\\<string\\> of overridden property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$fillable\\.$#"
 			count: 1
 			path: app/User.php
@@ -4060,16 +3915,6 @@ parameters:
 			message: "#^Result of method Illuminate\\\\Mail\\\\PendingMail\\:\\:send\\(\\) \\(void\\) is used\\.$#"
 			count: 1
 			path: app/User.php
-
-		-
-			message: "#^Access to an undefined property App\\\\AdminUser\\:\\:\\$role\\.$#"
-			count: 1
-			path: app/UserEmployee.php
-
-		-
-			message: "#^If condition is always false\\.$#"
-			count: 1
-			path: app/UserEmployee.php
 
 		-
 			message: "#^Method App\\\\UserEmployee\\:\\:getPermissions\\(\\) invoked with 1 parameter, 0 required\\.$#"

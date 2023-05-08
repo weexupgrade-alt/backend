@@ -24,7 +24,7 @@ trait BackendTaskController
         $showAllUsers = false;
         if ($user->getMorphClass() == AdminUser::class && $user->is_special_admin) {
             $showAllUsers = true;
-            $dataQuery = BackendTask::showAllUsersListsQuery($user);
+            $dataQuery = BackendTask::showAllUsersListsQuery();
         } else {
             $dataQuery = BackendTask::showListsQuery($user);
         }

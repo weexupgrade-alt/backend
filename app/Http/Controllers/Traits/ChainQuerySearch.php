@@ -16,7 +16,7 @@ trait ChainQuerySearch
 
             list($temp, $op, $k) = explode('-', $key);
 
-            if (isset($temp) && $temp == 'search') {
+            if ($temp == 'search') {
                 //如果某个op下有限制名单，则只有限制名单内的字段才可以搜索
                 if (isset($opLimitList[$op]) && !in_array($k, $opLimitList[$op])) {
                     continue;
@@ -34,7 +34,7 @@ trait ChainQuerySearch
                     }
                 }
 
-                if ($op == 'relates' && isset($k) && isset($v)) {
+                if ($op == 'relates' && isset($v)) {
                     list($relate, $field) = explode('|', $k);
                     $query->whereHas($relate, function ($subQuery) use ($field, $v) {
                         $fields = explode(',', $field);
@@ -49,11 +49,9 @@ trait ChainQuerySearch
                 }
 
                 // search-relatesMultiEquals-$relate|$field=$v1,$v2,$v3...
-                if ($op == 'relatesMultiEquals' && isset($k) && isset($v)) {
+                if ($op == 'relatesMultiEquals' && isset($v)) {
                     $values = explode(',', $v);
-                    if (count($values) < 1) {
-                        continue;
-                    }
+
                     list($relate, $field) = explode('|', $k);
                     $query->whereHas($relate, function ($subQuery) use ($field, $values) {
                         $subQuery->whereIn($field, $values);
@@ -62,11 +60,8 @@ trait ChainQuerySearch
 
                 // search-multiEquals-$k=$v1,$v2,$v3...
                 // search-multiEquals-$k1/$k2=$v1,$v2,$v3...
-                if ($op == 'multiEquals' && isset($k) && isset($v)) {
+                if ($op == 'multiEquals' && isset($v)) {
                     $values = explode(',', $v);
-                    if (count($values) < 1) {
-                        continue;
-                    }
 
                     if (strpos($k, '/')) {
                         list($k1, $k2) = explode('/', $k);
