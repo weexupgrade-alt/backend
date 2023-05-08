@@ -173,7 +173,7 @@ class BulkOutboundOrdersController extends BaseController
         if (!$currentState || in_array($currentState, BulkOutboundOrder::adminCanNotDeleteStates())) { //注意是canNot的状态
             throw new LogicException('请先选择合适的状态。');
         } else {
-            return $this->_spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);
+            return $this->spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);
         }
     }
 
@@ -183,7 +183,7 @@ class BulkOutboundOrdersController extends BaseController
      * @throws Exception
      */
     // phpcs:ignore
-    public function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    public function spreadBatchCommonDeal(Request $request, $serviceClass)
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();

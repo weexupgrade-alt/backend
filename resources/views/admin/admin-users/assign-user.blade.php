@@ -47,7 +47,7 @@
                       'html' => true,
                       'render' => function($item) use ($admin) {
                           $checked = '';
-                          if($item->admin_user && $item->admin_user->id == $admin->id){
+                          if($item->adminUser && $item->adminUser->id == $admin->id){
                             $checked = 'checked';
                           }
                           if ($item->second_level_admin_id && $item->second_level_admin_id == $admin->id) {
