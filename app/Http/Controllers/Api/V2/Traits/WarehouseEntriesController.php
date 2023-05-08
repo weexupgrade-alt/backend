@@ -92,7 +92,7 @@ trait WarehouseEntriesController
         DB::transaction(function () use ($data, &$res) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
-            $data['user_id'] = Auth::user()->id;
+            $data['user_id'] = \auth()->id();
             $warehouseEntry = new $warehouseEntryModelName($data);
             $warehouseEntry->save();
 

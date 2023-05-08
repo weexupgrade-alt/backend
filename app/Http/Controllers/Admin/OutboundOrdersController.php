@@ -263,7 +263,7 @@ class OutboundOrdersController extends BaseController
         if (!$currentState || !in_array($currentState, OutboundOrder::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
         } else {
-            return $this->_spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
+            return $this->spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
         }
     }
 
@@ -271,9 +271,8 @@ class OutboundOrdersController extends BaseController
      * @param Request $request
      * @param $serviceClass
      * @return \Illuminate\Http\JsonResponse
-     * @throws
      */
-    protected function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    protected function spreadBatchCommonDeal(Request $request, $serviceClass)
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
