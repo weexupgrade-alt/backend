@@ -350,7 +350,7 @@ class OutboundOrdersController extends BaseController
         $billThirdParty = $request->json('billThirdParty', []);
 
         $deliveries = $request->json('deliveries');
-        if (count($deliveries) > 1) {
+        if (!empty($deliveries) && count($deliveries) > 1) {
             throw new LogicException('禁止创建多个发货单');
         }
         $boxes = $request->json('boxes');
