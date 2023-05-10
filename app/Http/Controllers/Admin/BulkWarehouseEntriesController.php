@@ -63,6 +63,11 @@ class BulkWarehouseEntriesController extends BaseController
         /** @var BulkWarehouseEntry $entry */
         $entry = $this->findResourceById($id);
 
+        // 如果为卡车 非转运 批次，必须填写 实到卡板数
+        if ($isTruck && !$isTransport && !$arrivedTruckCount) {
+            return $this->response([], '实到卡板数必填', 400);
+        }
+
         if (!$entry) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
