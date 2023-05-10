@@ -1,4 +1,5 @@
 <?php
+
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\BulkStorageHistory;
@@ -14,14 +15,15 @@ use Tests\TestCase;
 
 class BulkTransportStorageHistoryManagerTest extends TestCase
 {
-    use DatabaseTransactions, WithFaker;
+    use DatabaseTransactions;
+    use WithFaker;
 
     /**
      * @test
      * @group Unit/Services
      * 验证根据仓龄获取到的租金是否正确
      */
-    public function it_success_calculate_charge_pr_box_price()
+    public function itSuccessCalculateChargePrBoxPrice()
     {
         // 首先验证价格文件是否存在
         $this->assertFileExists(config_path() . '/storage/price_table/bulk_storage_transport_histories.csv');

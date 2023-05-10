@@ -17,12 +17,13 @@ use Illuminate\Support\Str;
 
 class JoinPayBankService
 {
-    const ENDPOINT = 'https://api.joinpay.com/netpay';
+    public const ENDPOINT = 'https://api.joinpay.com/netpay';
 
     /**
      * 向 joinpay 发起请求
      */
-    public static function requestJoinPay($amount, $userId,$bank){
+    public static function requestJoinPay($amount, $userId, $bank)
+    {
         $originAmount = $amount;
         $today = date('ymd');
         $namespace = 'joinpay' . $userId . $today;
@@ -78,14 +79,15 @@ class JoinPayBankService
         $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
         $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
         $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
-        return RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey,true);
+        return RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey, true);
     }
 
 
     /**
      * 从 joinpay 获取回调
      */
-    public static function joinpayCallback(\Illuminate\Http\Request $request){
+    public static function joinpayCallback(\Illuminate\Http\Request $request)
+    {
         $data = $request->all();
 
         $sortedString = SignUtil::getSortedStringByArr($data);
@@ -93,7 +95,7 @@ class JoinPayBankService
         $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
         Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' .  ($verify ? '成功' : '失败'));
 
-        if (!$verify){
+        if (!$verify) {
             NotifyServer::sendError('joinpay callback sign verify error' . json_encode($data));
             return 'error';
         }
@@ -137,12 +139,13 @@ class JoinPayBankService
         return 'success';
     }
 
-    private static function get_bank_name($bank_code){
+    private static function get_bank_name($bank_code)
+    {
         $name = "未知银行";
         // 去配置文件中找对应的银行名称
         $bank_list = config('payments.joinpay.bank_list');
-        foreach ($bank_list as $bank){
-            if ($bank[0] == $bank_code){
+        foreach ($bank_list as $bank) {
+            if ($bank[0] == $bank_code) {
                 return $bank[1];
             }
         }

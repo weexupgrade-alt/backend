@@ -80,9 +80,9 @@ class CalculateUserUncharged extends Command
             $table = $order->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
-                $msg =  "OrderId:". $order->orderId . "，计算失败：" . $table['error'] ."。Id:". $order->id;
+                $msg =  "OrderId:" . $order->orderId . "，计算失败：" . $table['error'] . "。Id:" . $order->id;
                 Helper::writeLog('calc_uncharged', $msg);
-                $error_txt .= $msg .PHP_EOL;
+                $error_txt .= $msg . PHP_EOL;
                 continue;
             }
             $this->addToUserGroup($order->user_id, static::TYPE_OUTBOUND, $table['sum']);
@@ -96,9 +96,9 @@ class CalculateUserUncharged extends Command
             $table = $bulkOrder->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
-                $msg =  "OrderId:". $bulkOrder->orderId . "，计算失败：" . $table['error'] ."。Id:". $bulkOrder->id;
+                $msg =  "OrderId:" . $bulkOrder->orderId . "，计算失败：" . $table['error'] . "。Id:" . $bulkOrder->id;
                 Helper::writeLog('calc_uncharged', $msg);
-                $error_txt .= $msg .PHP_EOL;
+                $error_txt .= $msg . PHP_EOL;
                 continue;
             }
             $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);

@@ -46,7 +46,7 @@ class Helper
         if (Helper::isStaging()) {
             $shouldUserIds = [81149, 81121];
         }
-        return in_array($userId,$shouldUserIds);
+        return in_array($userId, $shouldUserIds);
     }
 
     // 指定ERP上传图片转PDF
@@ -83,7 +83,7 @@ class Helper
         if (empty($originUrl)) {
             return '';
         }
-        $originUrl = config('filesystems.disks.oss.domains') . '/' .ltrim($originUrl, '/');
+        $originUrl = config('filesystems.disks.oss.domains') . '/' . ltrim($originUrl, '/');
         if (!starts_with($originUrl, 'https://')) {
             $originUrl = str_replace("http", "https", $originUrl);
         }
@@ -95,7 +95,7 @@ class Helper
      * oss图片水印处理
      *
      * @param string $originUrl
-     * @return void
+     * @return string
      */
     public static function ossWaterMark($originUrl)
     {
@@ -104,7 +104,12 @@ class Helper
         $info = parse_url($originUrl);
         $path = ltrim($info['path'], '/');
         $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
-        $res  = file_get_contents($url);
+        $res  = self::curl($url);
+        if (!$res) {
+            $vars = get_defined_vars();
+            self::writeLog('oss_watermark_errors', json_encode($vars));
+            return $originUrl;
+        }
         return $res;
     }
 
@@ -276,30 +281,24 @@ class Helper
     }
 
 
-    public static function writeLog($fileName, $message, $topic = '', $level = 'info')
+    public static function writeLog($fileName, $message, $level = 'info', bool $async = true)
     {
-        if (!in_array($level, ['info', 'error', 'warning','debug'])){ //参数校验
+        if (!in_array($level, ['info', 'error', 'warning','debug'])) { //参数校验
             $level = 'info';
         }
 
         if (!is_string($message)) {
-            $message = json_encode($message,JSON_UNESCAPED_UNICODE);
+            $message = json_encode($message, JSON_UNESCAPED_UNICODE);
         }
 
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
         $log->addRecord(200, $message);
 
-        // 把日志推送到阿里云一份
-        $config = config('aliyun_log');
-        if (App::environment("local") || App::environment("testing") || !$config['push']){ //local 和 testing 不推送、明确配置了不推送也不推送
-            return ;
-        }
-        $ali_sls_client = new Client($config['access_key_id'], $config['access_key_secret'], $config['endpoint'], $config['project'], $fileName);
-        try {
-            $ali_sls_client->log($message,$topic,$level);
-        } catch (Exception $e) {
-            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage());
+        if ($async === false) { // 如果是实时推送
+            app('AliLog')->sendOnce($fileName, $message, $level);
+        } else { // 异步推送
+            app('AliLog')->appendLog($fileName, $message, $level);
         }
     }
 
@@ -312,13 +311,13 @@ class Helper
 
     public static function curl($url, $params = false, $ispost = 0, $https = 0)
     {
+        $arguments = get_defined_vars();
         $httpInfo = [];
         $ch = curl_init();
 
         curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
         curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/41.0.2272.118 Safari/537.36');
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 30);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        curl_setopt($ch, CURLOPT_TIMEOUT, env('CURL_HTTP_REQUEST_TIMEOUT', 60));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 
         if ($https) {
@@ -344,6 +343,7 @@ class Helper
         $response = curl_exec($ch);
 
         if ($response === false) {
+            self::writeLog('curl_errors', 'error : ' . curl_error($ch) . ', arguments : ' . json_encode($arguments), 'error');
             //echo "cURL Error: " . curl_error($ch);
             return false;
         }
@@ -426,7 +426,7 @@ class Helper
 
     public static function exceptionSimpleMsg(\Exception $e)
     {
-        return $e->getMessage() . ' | ' . $e->getCode() . ' | '. $e->getFile() . ' | ' . $e->getLine();
+        return $e->getMessage() . ' | ' . $e->getCode() . ' | ' . $e->getFile() . ' | ' . $e->getLine();
     }
 
 
@@ -468,7 +468,8 @@ class Helper
      * @param str $tracking
      * @return bool
      */
-    public static function checkTrackingFormat($string){
+    public static function checkTrackingFormat($string)
+    {
         // 如果有空格，一定是错误的
         if (strpos($string, ' ') !== false) {
             return false;
@@ -491,7 +492,7 @@ class Helper
         if (preg_match('/^\d{1,34}$/', $string)) {
             if (strlen($string) <= 10 || strlen($string) == 12 || strlen($string) == 15 || strlen($string) == 22 || strlen($string) == 34) {
                 return true;
-            }else{
+            } else {
                 return false;
             }
         }
@@ -506,15 +507,16 @@ class Helper
      * @author wuhuaji
      * @description 判断字符串是否为json格式
      */
-    public static function is_json($str){
+    // @codingStandardsIgnoreLine
+    public static function is_json($str)
+    {
         return !is_null(json_decode($str));
     }
 
     public static function getBase64Extension($base64)
     {
         $prefix = strtoupper(substr($base64, 0, 5));
-        switch ($prefix)
-        {
+        switch ($prefix) {
             case "IVBOR":
                 return "png";
             case "/9J/4":
@@ -547,15 +549,16 @@ class Helper
      * @return bool
      *
      */
-    public static function isDimensionsCorrect($length,$width,$height){
+    public static function isDimensionsCorrect($length, $width, $height)
+    {
         return $length >= $width && $width >= $height;
     }
 
-    public static function dimensionsCorrect($length,$width,$height){
+    public static function dimensionsCorrect($length, $width, $height)
+    {
         $dimensions = [$length,$width,$height];
         rsort($dimensions);
         [$length,$width,$height] = $dimensions;
         return [$length,$width,$height];
     }
-
 }

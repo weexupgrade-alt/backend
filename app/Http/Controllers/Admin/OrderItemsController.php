@@ -47,10 +47,10 @@ class OrderItemsController extends Controller
             throw new LogicException("实际长宽高与重量必须填写");
         }
         // 对实际长宽高进行校正
-        if(!\App\Helper::isDimensionsCorrect($actualLength,$actualWidth,$actualHeight)){
-            [$actualLength,$actualWidth,$actualHeight] = \App\Helper::dimensionsCorrect($actualLength,$actualWidth,$actualHeight);
+        if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+            [$actualLength,$actualWidth,$actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
         }
-        
+
         $item = OrderItem::find($id);
         if (!$item) {
             throw new LogicException("Invalid order item id");
@@ -67,8 +67,7 @@ class OrderItemsController extends Controller
         }
 
         // 退件ali单
-        if ($item->orderable_type == ReturnOrder::class ) {
-           
+        if ($item->orderable_type == ReturnOrder::class) {
             $order->actualWeight = $actualWeight;
             $order->actualLength = $actualLength;
             $order->actualWidth  = $actualWidth;

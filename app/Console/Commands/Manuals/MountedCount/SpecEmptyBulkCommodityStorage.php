@@ -74,7 +74,7 @@ class SpecEmptyBulkCommodityStorage extends Command
     {
         //TODO 任何时候调用本脚本，都需要重新确认是否还适应最新的逻辑。比如：现在是需要处理storage_count还是total_mounted_count还是都不需要
 
-        static::log('START '.__class__);
+        static::log('START ' . __class__);
 
         try {
             \DB::transaction(
@@ -96,38 +96,38 @@ class SpecEmptyBulkCommodityStorage extends Command
                         $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
                         $deduceCount = 0;
 
-                        if ($commodity->user_id !== $userId) {
-                            throw new \Exception('c not user');
-                        }
-                        if ($item->commodity_id !== $commodity->id) {
-                            throw new \Exception('item commodity wrong.'.$item->id);
-                        }
+                    if ($commodity->user_id !== $userId) {
+                        throw new \Exception('c not user');
+                    }
+                    if ($item->commodity_id !== $commodity->id) {
+                        throw new \Exception('item commodity wrong.' . $item->id);
+                    }
 
                         $deduceCount += $item->mounted_count;
                         $item->mounted_count = 0;
                         $item->save();
 
-                        // {{{{ log记录
-                        $logMeta['box_id'] = $box->id;
-                        $logMeta['box_item_id'] = $item->id;
-                        $params = [
-                            'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
-                            'meta' => $logMeta,
-                            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                            'warehouse_id' => $warehouseId,
-                            'container_id' => $container->id,
-                            'container'   =>  $container->container_id,
-                            'commodity_id' => $commodity->id,
-                            'commodity_name' => $commodity->declareChineseName,
-                            'commodity_barcode' => $commodity->barCode,
-                            'deduce_quantity' => $deduceCount,
-                            'before_quantity' =>  $beforeCount,
-                            'after_quantity' => $beforeCount - $deduceCount,
-                            'user_id' =>  $commodity->user_id,
-                        ];
-                        //                    $commodity->logs()->save(ModelLog::build($params));
-                        static::log('SpecEmptyBulkCommodityStorage EmptyBoxItem | '.json_encode($params));
-                        // }}}
+                    // {{{{ log记录
+                    $logMeta['box_id'] = $box->id;
+                    $logMeta['box_item_id'] = $item->id;
+                    $params = [
+                        'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+                        'meta' => $logMeta,
+                        'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                        'warehouse_id' => $warehouseId,
+                        'container_id' => $container->id,
+                        'container'   =>  $container->container_id,
+                        'commodity_id' => $commodity->id,
+                        'commodity_name' => $commodity->declareChineseName,
+                        'commodity_barcode' => $commodity->barCode,
+                        'deduce_quantity' => $deduceCount,
+                        'before_quantity' =>  $beforeCount,
+                        'after_quantity' => $beforeCount - $deduceCount,
+                        'user_id' =>  $commodity->user_id,
+                    ];
+                    $commodity->logs()->save(ModelLog::build($params));
+                    static::log('SpecEmptyBulkCommodityStorage EmptyBoxItem | ' . json_encode($params));
+                    // }}}
 
                         $logger = new BulkWarehouseInventoryLogger();
                         $logger->setMeta($logMeta);
@@ -145,16 +145,14 @@ class SpecEmptyBulkCommodityStorage extends Command
                     //#209 退仓计划删除的储位如果来源于大宗转运头程，在删除时要同时标记对应头程内的箱子为弃用
                     $box->disableChainedEntryBoxes();
 
-                    $box->tryRelease();
-                    $container->tryRelease();
-                }
-            );
-
+                $box->tryRelease();
+                $container->tryRelease();
+            });
         } catch (\Exception $e) {
-            static::log('ERROR:'.Helper::exceptionSimpleMsg($e));
+            static::log('ERROR:' . Helper::exceptionSimpleMsg($e));
             throw $e;
         }
 
-        static::log('END '.__class__);
+        static::log('END ' . __class__);
     }
 }

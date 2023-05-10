@@ -6,12 +6,12 @@ use Tests\TestCase;
 use App\Helper;
 
 /**
- * 
+ *
  * 尺寸校正单元测试
- * 
+ *
  */
 
- class DimensionsCorrectionTest extends TestCase
+class DimensionsCorrectionTest extends TestCase
 {
     /**
      * 正确的长宽高返回true
@@ -21,7 +21,7 @@ use App\Helper;
      */
     public function it_should_return_true_when_the_dimensions_are_correct()
     {
-        $result = Helper::isDimensionsCorrect(3,2,1);
+        $result = Helper::isDimensionsCorrect(3, 2, 1);
         $this->assertTrue($result);
     }
 
@@ -33,8 +33,8 @@ use App\Helper;
      */
     public function it_should_return_false_when_the_dimensions_are_incorrect()
     {
-        $result = Helper::isDimensionsCorrect(1,2,3);
-        $this->assertFalse($result); 
+        $result = Helper::isDimensionsCorrect(1, 2, 3);
+        $this->assertFalse($result);
     }
 
     /**
@@ -45,8 +45,7 @@ use App\Helper;
      */
     public function it_should_return_the_dimensions_in_the_correct_order()
     {
-        $result = Helper::dimensionsCorrect(1,2,3);
-        $this->assertEquals([3,2,1],$result);
+        $result = Helper::dimensionsCorrect(1, 2, 3);
+        $this->assertEquals([3,2,1], $result);
     }
-
 }

@@ -8,7 +8,6 @@ use Illuminate\Console\Command;
 
 class BatchSpecScatPutAway extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -33,7 +32,8 @@ class BatchSpecScatPutAway extends Command
         parent::__construct();
     }
 
-    public static function log($msg) {
+    public static function log($msg)
+    {
         Helper::writeLog('mounted_count', $msg);
     }
 
@@ -77,9 +77,9 @@ class BatchSpecScatPutAway extends Command
                     'for 2022-07-28:09 csv from james.'
                 ];
                 $count = $v['val1'];
-                $this->comment('commodity='.$commodity->id.' |warehouse='.$warehouse->id.' count=|'.$count);
+                $this->comment('commodity=' . $commodity->id . ' |warehouse=' . $warehouse->id . ' count=|' . $count);
                 //SpecNewContainerScatPutAway::deal($commodity->user_id, $commodity->id, $warehouse->id,  $count,  false,  $logMeta);
             }
         });
     }
- }
+}

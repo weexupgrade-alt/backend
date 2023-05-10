@@ -15,7 +15,10 @@ use Illuminate\Queue\SerializesModels;
 
 class ChargeScheduleCreateJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
 
     /**
      * The number of seconds the job can run before timing out.
@@ -58,7 +61,7 @@ class ChargeScheduleCreateJob implements ShouldQueue
         $this->type = $type;
         if (is_subclass_of($chargeable, Model::class)) {
             $this->chargeable = $chargeable->withoutRelations();
-        }else {
+        } else {
             $this->chargeable = $chargeable;
         }
         $this->scheduleSymbol = $scheduleSymbol;
@@ -72,14 +75,16 @@ class ChargeScheduleCreateJob implements ShouldQueue
      */
     public function handle()
     {
-        Helper::WriteLog('charge_schedule', 'ChargeScheduleCreateJob start: '.$this->scheduleSymbol.'|' .json_encode($this->chargeable->toArray()));
+        Helper::WriteLog('charge_schedule', 'ChargeScheduleCreateJob start: ' . $this->scheduleSymbol . '|' . json_encode($this->chargeable->toArray()));
 
         $toDoCharge = false;
         $schedule = ScheduleServer::getExistedSchedule($this->type, $this->chargeable, $this->scheduleSymbol);
         if (!$schedule) {
             ScheduleServer::makeNewSchedule($this->type, $this->chargeable, $this->scheduleSymbol);
-            if ($this->requestDoCharge) $toDoCharge = true;
-        } else if ($this->requestDoCharge && ChargeSchedules::STATUS_PLANNED === $schedule->status) {
+            if ($this->requestDoCharge) {
+                $toDoCharge = true;
+            }
+        } elseif ($this->requestDoCharge && ChargeSchedules::STATUS_PLANNED === $schedule->status) {
             $toDoCharge = true;
         }
 
@@ -93,10 +98,12 @@ class ChargeScheduleCreateJob implements ShouldQueue
 
     public function failed($exception)
     {
-        $errMsg = __CLASS__.' ERROR: '.$this->type.'|' . $this->scheduleSymbol.'|';
-        if (is_object($this->chargeable) && isset($this->chargeable->id)) $errMsg .= $this->chargeable->id .'|';
+        $errMsg = __CLASS__ . ' ERROR: ' . $this->type . '|' . $this->scheduleSymbol . '|';
+        if (is_object($this->chargeable) && isset($this->chargeable->id)) {
+            $errMsg .= $this->chargeable->id . '|';
+        }
         $errMsg .= Helper::exceptionMsg($exception);
         Helper::WriteLog('charge_schedule', $errMsg);
-        ChargeScheduleNotify::sendError('生成单个计划失败：'.$errMsg);
+        ChargeScheduleNotify::sendError('生成单个计划失败：' . $errMsg);
     }
 }

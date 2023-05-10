@@ -16,7 +16,8 @@ class BulkCommodityStorageRecordsWriter extends DefaultWriter
         $this->isChinese = \App::getLocale() == 'zh_CN';
     }
 
-    public static function selectFields() {
+    public static function selectFields()
+    {
         return ['id', 'user_id', 'warehouse_id', 'commodity_name', 'commodity_barcode', 'add_quantity', 'deduce_quantity', 'before_quantity', 'after_quantity', 'change_method', 'container', 'order_no', 'entry_no', 'order_type', 'created_at'];
     }
 
@@ -43,22 +44,20 @@ class BulkCommodityStorageRecordsWriter extends DefaultWriter
         $res = [];
 
         foreach ($this->data as &$item) {
-
             $res[] = [
-                $item->id."\t",
+                $item->id . "\t",
                 $item->commodity_name,
-                $item->commodity_barcode."\t",
+                $item->commodity_barcode . "\t",
                 self::getType($item->change_method, $item->add_quantity, $item->order_type),
-                $item->add_quantity > 0 ?  $item->add_quantity : $item->deduce_quantity,
+                $item->add_quantity > 0 ? $item->add_quantity : $item->deduce_quantity,
                 $item->before_quantity,
                 $item->after_quantity,
                 $item->order_no,
                 $item->entry_no,
                 $item->container,
                 $item->warehouse_id,
-                $item->created_at."\t",
+                $item->created_at . "\t",
             ];
-
         }
         return $res;
     }
@@ -68,9 +67,9 @@ class BulkCommodityStorageRecordsWriter extends DefaultWriter
         $type = '';
 
         switch ($change_method) {
-            case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY :
+            case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
                 $name = $add_quantity > 0 ? '零星上架' : '零星下架';
-                $type =  $this->isChinese ?  $name : 'BULK SCATTER PUTAWAY';
+                $type =  $this->isChinese ? $name : 'BULK SCATTER PUTAWAY';
                 break;
             case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
                 $type =  $this->isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
@@ -94,7 +93,7 @@ class BulkCommodityStorageRecordsWriter extends DefaultWriter
                 $type =  $this->isChinese ? '出库' : 'BULK OUTBOUND ORDER' . "({$order_type})";
                 $type .=  '(' . $order_type . ')';
                 break;
-            case  InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
+            case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
                 $type =  $this->isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
                 break;
             default:

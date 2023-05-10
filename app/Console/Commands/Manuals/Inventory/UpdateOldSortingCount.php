@@ -46,7 +46,7 @@ class UpdateOldSortingCount extends Command
         $log = 'adjust_sorting_count';
         $toSave = 1 == $this->option('save');
         $specWarehouse = 0 == $this->option('warehouse') ? null : $this->option('warehouse');
-        $this->line('START. toSave='.$toSave. ' warehouse='.$specWarehouse);
+        $this->line('START. toSave=' . $toSave . ' warehouse=' . $specWarehouse);
 
         $states = [
             OutboundOrder::STATE_SORTING,
@@ -57,13 +57,13 @@ class UpdateOldSortingCount extends Command
 
         if ($specWarehouse) {
             $warehouseIds = [$specWarehouse];
-        }else {
+        } else {
             $warehouseIds = Warehouse::pluck('id');
         }
 
         $statistics = [];
         foreach ($warehouseIds as $wId) {
-            $statistics[$wId] = ['sumByOrder'=>0, 'sumBySorting'=>0, 'savedByOrder'=>0, 'savedBySorting'=>0, 'updateOrder'=>0];
+            $statistics[$wId] = ['sumByOrder' => 0, 'sumBySorting' => 0, 'savedByOrder' => 0, 'savedBySorting' => 0, 'updateOrder' => 0];
             $orderIds = OutboundOrder::query()
                 ->whereIn('state', $states)
                 ->where('warehouse_id', $wId)
@@ -82,10 +82,10 @@ class UpdateOldSortingCount extends Command
 
             foreach ($sumByOrders as $commodityId => $_sumByOrder) {
                 $statistics[$wId]['sumByOrder'] ++ ;
-                $_msgBase = 'warehouse='.$wId.' | commodity='.$commodityId.' | ';
+                $_msgBase = 'warehouse=' . $wId . ' | commodity=' . $commodityId . ' | ';
                 if (isset($sumBySortings[$commodityId])) {
                     if ($_sumByOrder['count'] !== $sumBySortings[$commodityId]['sorting_count']) {
-                        $_msg = 'NOT EQUAL: '.$_msgBase.'orderCount='.$_sumByOrder['count'].' | sortingCount='.$sumBySortings[$commodityId]['sorting_count'];
+                        $_msg = 'NOT EQUAL: ' . $_msgBase . 'orderCount=' . $_sumByOrder['count'] . ' | sortingCount=' . $sumBySortings[$commodityId]['sorting_count'];
                         Helper::writeLog($log, $_msg);
                         $this->line($_msg);
                         if ($toSave) {
@@ -96,11 +96,11 @@ class UpdateOldSortingCount extends Command
                                 ->first();
                             $c->sorting_count = $_sumByOrder['count'];
                             $c->save();
-                            Helper::writeLog($log, 'SAVED'.json_encode($c->toArray()));
+                            Helper::writeLog($log, 'SAVED' . json_encode($c->toArray()));
                         }
                     }
-                }else {
-                    $_msg = 'LACK OF CommodityWarehouse | cid='.$commodityId;
+                } else {
+                    $_msg = 'LACK OF CommodityWarehouse | cid=' . $commodityId;
                     Helper::writeLog($log, $_msg);
                     $this->line($_msg);
                     continue;
@@ -110,11 +110,11 @@ class UpdateOldSortingCount extends Command
                 unset($sumBySortings[$commodityId]);
             }
 
-            foreach ($sumBySortings  as $commodityId => $_sumBySorting) {
+            foreach ($sumBySortings as $commodityId => $_sumBySorting) {
                 $statistics[$wId]['sumBySorting'] ++ ;
-                $_msgBase = 'warehouse='.$wId.' | commodity='.$commodityId.' | ';
+                $_msgBase = 'warehouse=' . $wId . ' | commodity=' . $commodityId . ' | ';
                 if ($_sumBySorting['sorting_count'] != 0) {
-                    $_msg = 'NOT EQUAL: '.$_msgBase.'orderCount=NULL | sortingCount='.$_sumBySorting['sorting_count'];
+                    $_msg = 'NOT EQUAL: ' . $_msgBase . 'orderCount=NULL | sortingCount=' . $_sumBySorting['sorting_count'];
                     Helper::writeLog($log, $_msg);
                     $this->line($_msg);
                     if ($toSave) {
@@ -125,7 +125,7 @@ class UpdateOldSortingCount extends Command
                             ->first();
                         $c->sorting_count = 0;
                         $c->save();
-                        Helper::writeLog($log, 'SAVED'.json_encode($c->toArray()));
+                        Helper::writeLog($log, 'SAVED' . json_encode($c->toArray()));
                     }
                 }
             }
@@ -134,7 +134,7 @@ class UpdateOldSortingCount extends Command
                 if ($toSave) {
                     $_order = OutboundOrder::findOrFail($_orderId);
                     if ($_order->order_type !== 'outbound_order') {
-                        $_msg = 'SKIPPED ORDER FOR TYPE:'.$_order->id.' |'. $_order->order_type;
+                        $_msg = 'SKIPPED ORDER FOR TYPE:' . $_order->id . ' |' . $_order->order_type;
                         $this->line($_msg);
                         Helper::writeLog($log, $_msg);
                         continue;
@@ -142,13 +142,13 @@ class UpdateOldSortingCount extends Command
                     $statistics[$wId]['updateOrder'] ++ ;
                     $_order->stock_sufficiency = true;
                     $_order->save();
-                    $_msg = 'SAVED ORDER TO SUFFICIENCY:'.$_order->id;
+                    $_msg = 'SAVED ORDER TO SUFFICIENCY:' . $_order->id;
                     $this->line($_msg);
                     Helper::writeLog($log, $_msg);
                 }
             }
         }
 
-        Helper::writeLog($log, __CLASS__.' END :'.json_encode($statistics));
+        Helper::writeLog($log, __CLASS__ . ' END :' . json_encode($statistics));
     }
- }
+}

@@ -47,19 +47,19 @@ class ChangeContactInfo extends Command
             ],
         ];*/
         $toSave = $this->option('save') == 1 ? true : false;
-        $this->comment('START: save='.(int)$toSave);
+        $this->comment('START: save=' . (int)$toSave);
         $mobileCountryCode = 86;
         foreach ($data as &$d) {
             $user = User::findOrFail($d['user_id']);
 
             $exEmail = User::query()->where('email', $d['email'])->first();
             if ($exEmail && $exEmail->user_id !== $user->id) {
-                throw new \Exception('email='.$d['email'].' already used by user'.$exEmail->id);
+                throw new \Exception('email=' . $d['email'] . ' already used by user' . $exEmail->id);
             }
 
             $exMobile = User::query()->where('mobile', (string)$d['mobile'])->first();
             if ($exMobile && $exMobile->user_id !== $user->id) {
-                throw new \Exception('mobile='.$d['mobile'].' already used by user'.$exMobile->id);
+                throw new \Exception('mobile=' . $d['mobile'] . ' already used by user' . $exMobile->id);
             }
 
             $d['user'] = $user;
@@ -67,12 +67,12 @@ class ChangeContactInfo extends Command
         foreach ($data as $v) {
             $user = $v['user'];
 
-            $this->line('User='.$user->id.' email='.$v['email']);
+            $this->line('User=' . $user->id . ' email=' . $v['email']);
             $toSave && $user->changeEmail($v['email'], true);
 
-            $this->line('User='.$user->id.' mobile='.$v['mobile']);
+            $this->line('User=' . $user->id . ' mobile=' . $v['mobile']);
             $toSave && $user->changeMobile($v['mobile'], $mobileCountryCode);
         }
         $this->comment('END');
     }
- }
+}

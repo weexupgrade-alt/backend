@@ -51,5 +51,6 @@
         <server name="SESSION_DRIVER" value="array"/>
         <server name="AUDIT_CONSOLE" value="false"/>
         <server name="PUSH_LOG_TO_ALIYUN" value="false"/>
+        <server name="CURL_HTTP_REQUEST_TIMEOUT" value="1"/>
     </php>
 </phpunit>

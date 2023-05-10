@@ -12,7 +12,10 @@ use Illuminate\Foundation\Bus\Dispatchable;
 
 class ChargeJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
 
     public $tries = 1;
 

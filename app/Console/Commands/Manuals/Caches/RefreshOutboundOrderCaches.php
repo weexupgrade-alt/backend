@@ -41,4 +41,4 @@ class RefreshOutboundOrderCaches extends Command
         //一定要把已删除的也带上
         OutboundOrder::withTrashed();
     }
- }
+}

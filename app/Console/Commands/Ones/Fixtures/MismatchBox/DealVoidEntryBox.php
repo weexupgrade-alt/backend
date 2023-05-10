@@ -53,8 +53,8 @@ class DealVoidEntryBox extends Command
         $toSave = $this->option('save') === 'SaveSaveSave' ? true : false;
         $userId = $this->option('user');
         User::findOrFail($userId);
-        $this->line('START . user='.$userId. ' | toSave='.(int)$toSave);
-        $statData = ['voidSaved'=>0, 'reuseSaved'=>0];
+        $this->line('START . user=' . $userId . ' | toSave=' . (int)$toSave);
+        $statData = ['voidSaved' => 0, 'reuseSaved' => 0];
 
         $sql = 'select bweb.id
 from bulk_warehouse_entry_boxes bweb
@@ -64,14 +64,14 @@ left join bulk_storage_boxes bsb on bsb.id = bsbm.bulk_storage_box_id
 where bweb.order_id is null
 and bwe.is_truck = true
 and bwe.is_transport = true
-and bwe.user_id ='.$userId.'
+and bwe.user_id =' . $userId . '
 and bsb.deleted_at is not null
 and bweb.state != \'disabled\';';
         $voidEntryBoxes = DB::select($sql);
-        $this->line('voidEntryBoxes'.json_encode($voidEntryBoxes));
-        $redisKey = $redisKeyPre . $userId. '|voidEntryBoxes';
+        $this->line('voidEntryBoxes' . json_encode($voidEntryBoxes));
+        $redisKey = $redisKeyPre . $userId . '|voidEntryBoxes';
         Redis::hset(static::$redisTable, $redisKey, json_encode($voidEntryBoxes));
-        Helper::writeLog($log, $redisKey.'|'.json_encode($voidEntryBoxes));
+        Helper::writeLog($log, $redisKey . '|' . json_encode($voidEntryBoxes));
 
 
         $sql = 'select bweb.id
@@ -86,30 +86,31 @@ and bwe.is_truck = true
 and bwe.is_transport = true
 and bsb.deleted_at is null
 and bweb.state != \'disabled\'
-and bwe.user_id='.$userId.';';
+and bwe.user_id=' . $userId . ';';
         $reuseEntryBoxes = DB::select($sql);
-        $this->line('reuseEntryBoxes'.json_encode($reuseEntryBoxes));
-        $redisKey = $redisKeyPre . $userId. '|reuseEntryBoxes';
+        $this->line('reuseEntryBoxes' . json_encode($reuseEntryBoxes));
+        $redisKey = $redisKeyPre . $userId . '|reuseEntryBoxes';
         Redis::hset(static::$redisTable, $redisKey, json_encode($reuseEntryBoxes));
-        Helper::writeLog($log, $redisKey.'|'.json_encode($reuseEntryBoxes));
+        Helper::writeLog($log, $redisKey . '|' . json_encode($reuseEntryBoxes));
 
         \DB::transaction(function () use ($toSave, $log, $redisKeyPre, $voidEntryBoxes, $reuseEntryBoxes, &$statData) {
             foreach ($voidEntryBoxes as $vEntryBox) {
                 $vEntryBox = BulkWarehouseEntryBox::findOrFail($vEntryBox->id);
-                $_msg = 'DealVoidEntryBox disable vEntryBox:'.$vEntryBox->id;
+                $_msg = 'DealVoidEntryBox disable vEntryBox:' . $vEntryBox->id;
                 $this->line($_msg);
                 if ($toSave) {
                     Helper::writeLog($log, $_msg);
                     $vEntryBox->disable();
                     $statData['voidSaved']++;
                 }
-
             }
             foreach ($reuseEntryBoxes as $rEntryBox) {
                 $rEntryBox = BulkWarehouseEntryBox::findOrFail($rEntryBox->id);
-                if ($rEntryBox->state !== 'checked') throw new \Exception('rEntryBox not checked.'.$rEntryBox->id);
+                if ($rEntryBox->state !== 'checked') {
+                    throw new \Exception('rEntryBox not checked.' . $rEntryBox->id);
+                }
 
-                $_msg = 'DealVoidEntryBox reuse rEntryBox:'.$rEntryBox->id;
+                $_msg = 'DealVoidEntryBox reuse rEntryBox:' . $rEntryBox->id;
                 $this->line($_msg);
                 if ($toSave) {
                     Helper::writeLog($log, $_msg);
@@ -120,7 +121,7 @@ and bwe.user_id='.$userId.';';
             }
         });
 
-        $msg = 'END:'.json_encode($statData);
+        $msg = 'END:' . json_encode($statData);
         $this->line($msg);
         Helper::writeLog($log, $msg);
     }

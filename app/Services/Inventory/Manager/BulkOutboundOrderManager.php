@@ -47,12 +47,12 @@ class BulkOutboundOrderManager extends InventoryManager
                 'boxes' => $boxes
             ], $meta);
             $params = [
-                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
-                'warehouse_id'=> $this->order->warehouse_id,
+                'warehouse_id' => $this->order->warehouse_id,
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $this->inventoryable->commodity->id,
@@ -109,6 +109,4 @@ class BulkOutboundOrderManager extends InventoryManager
     {
         return $this->order;
     }
-
-
 }

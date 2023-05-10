@@ -15,7 +15,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
 
         // 运费与自提费必有一个
         if ($shippingCharge->base() <= 0 && $pickupSelfCharge->base() <= 0) {
-            throw new ChargeException(static::class." 大宗订单 " . $this->chargeable->getOrderId() . " 运费与自提费不可同时为0");
+            throw new ChargeException(static::class . " 大宗订单 " . $this->chargeable->getOrderId() . " 运费与自提费不可同时为0");
         }
         return true;
     }
@@ -47,7 +47,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         $perTrayCharge = 5;
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        return new ChargeItem(static::CHARGE_NAME_HANDLE, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getProcessingChargeDiscount(),
                 'operator' => "*"
@@ -70,7 +70,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             }
         }
 
-        return new ChargeItem(static::CHARGE_NAME_PICKUP_SELF, $charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_PICKUP_SELF'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getPickupSelfChargeDiscount(),
                 'operator' => "*"
@@ -96,6 +96,6 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             $charge += 1 * $box->items->count();
         }
 
-        return new ChargeItem(static::CHARGE_NAME_CATEGORY, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_CATEGORY'), $charge);
     }
 }

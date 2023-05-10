@@ -42,27 +42,31 @@ class RefreshBulkOutboundOrderCaches extends Command
         $offset = $this->option('offset');
         $limit = $this->option('limit');
 
-        if(!Helper::isIntNum($offset) || $offset<0 || !Helper::isIntNum($limit) || $limit<=0) {
+        if (!Helper::isIntNum($offset) || $offset < 0 || !Helper::isIntNum($limit) || $limit <= 0) {
             throw new \Exception('wrong parameters for offset or limit.');
         }
-        if($limit > 1000) throw new \Exception('limit number is too big.');
+        if ($limit > 1000) {
+            throw new \Exception('limit number is too big.');
+        }
 
-        $ids =BulkOutboundOrder::query()
+        $ids = BulkOutboundOrder::query()
             ->select('id')
             ->offset($offset)
             ->limit($limit)
             ->orderBy('created_at', 'desc')
             ->pluck('id');
-        foreach($ids as $_id) {
+        foreach ($ids as $_id) {
             $order = BulkOutboundOrder::find($_id);
             try {
-                if(empty($order)) continue;
+                if (empty($order)) {
+                    continue;
+                }
                 $order->makeCachedTrackings(false, true);
                 $order->makeCachedCommodities(true);
-            }catch(\Exception $e) {
-                $this->comment('ERROR:'.$e->getMessage());
-                Helper::writeLog('cache_debug', 'BulkOutboundOrder refresh ERROR:'.$_id.'|'.$e->getMessage());
+            } catch (\Exception $e) {
+                $this->comment('ERROR:' . $e->getMessage());
+                Helper::writeLog('cache_debug', 'BulkOutboundOrder refresh ERROR:' . $_id . '|' . $e->getMessage());
             }
         }
     }
- }
+}

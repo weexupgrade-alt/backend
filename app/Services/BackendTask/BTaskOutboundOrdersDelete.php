@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class BTaskOutboundOrdersDelete extends BackendTaskService
 {
-    CONST TYPE = 'outbound_orders_delete';
+    public const TYPE = 'outbound_orders_delete';
 
     protected static $type = self::TYPE;
 
@@ -30,23 +30,23 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
                 if (in_array($where["value"], OutboundOrder::canDeleteStates())) {
                     $validatedState = true;
                 }
-            }else if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
+            } elseif (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
                 $validatedWarehouse = true;
             }
         }
 
         if (true !== $validatedState || true !== $validatedWarehouse) {
-            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:'.$query->toSql());
+            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:' . $query->toSql());
             throw new \Exception('The Query is not validated to make a task.');
         }
     }
 
-    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
     {
         return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
     }
 
-    protected function doJob($targetId, &$target) : int
+    protected function doJob($targetId, &$target): int
     {
         $orderId = $targetId;
 
@@ -56,10 +56,12 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
 
         if (!$order) {
             null;
-        }else if (!$order->canDelete()) {
+        } elseif (!$order->canDelete()) {
             throw new LogicException('该订单的当前状态已不允许删除。');
-        }else {
-            if ($order->canDelete()) $order->delete();
+        } else {
+            if ($order->canDelete()) {
+                $order->delete();
+            }
         }
 
         return 1;

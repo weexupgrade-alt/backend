@@ -133,5 +133,4 @@ class WarehouseInventoryLogger extends Logger
             'total_quantity' => $this->getAfterQuantity()
         ];
     }
-
 }

@@ -9,10 +9,10 @@ use GuzzleHttp\Exception\ClientException;
 
 class MaBangService
 {
-    const URL = 'http://www.api.mabangerp.com/mabang3/api';
-    const APP_KEY = 'MTAwMjIyLDAsMTAwMTUw';
-    const TOKEN = '98aa60827c7d62eb446f9346541af1c9';
-    const ACTIONS = [
+    public const URL = 'http://www.api.mabangerp.com/mabang3/api';
+    public const APP_KEY = 'MTAwMjIyLDAsMTAwMTUw';
+    public const TOKEN = '98aa60827c7d62eb446f9346541af1c9';
+    public const ACTIONS = [
         'get_oauth_info' => 'get-OAuth-Info',
         'get_product_info' => 'get-Product-Info',
         'send_hwc_product' => 'send-hwc-product',

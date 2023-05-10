@@ -12,10 +12,10 @@ class OrderAddress extends Model implements Auditable
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
+    use \OwenIt\Auditing\Auditable;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
-
-    use \OwenIt\Auditing\Auditable;
 
     private $sourceEncode = 'UTF-8,GBK,GB2312,BIG5,ISO-8859-1,SJIS';
 
@@ -77,7 +77,9 @@ class OrderAddress extends Model implements Auditable
     // 清除nbsp、空格、制表符等各种空白字符
     public function getPostalCodeAttribute()
     {
-        if (!isset($this->attributes['postal_code'])) return null;
+        if (!isset($this->attributes['postal_code'])) {
+            return null;
+        }
         return trim(str_replace('-', '', $this->attributes['postal_code']), chr(0xC2) . chr(0xA0) . " \t\n\r");
     }
 

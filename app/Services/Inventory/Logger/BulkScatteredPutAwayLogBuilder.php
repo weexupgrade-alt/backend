@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\InventoryLog;
 use App\BulkWarehouseInventoryLog;
 
@@ -11,7 +10,6 @@ use App\BulkWarehouseInventoryLog;
  */
 class BulkScatteredPutAwayLogBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_SCATTERED_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;

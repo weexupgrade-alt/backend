@@ -13,6 +13,7 @@ use App\Http\Controllers\Traits\TruckDeliveryOrderTrait;
 class DeliveryOrdersHomeController extends Controller
 {
     use TruckDeliveryOrderTrait;
+
     protected $userId;
 
     public function __construct()
@@ -56,7 +57,7 @@ class DeliveryOrdersHomeController extends Controller
             throw new LogicException($vali->errors()->first());
         }
         $order = $this->createOrder($data);
-        return $this->response(['orderId'=>$order->id,'deliverySN'=>$order->deliverySN]);
+        return $this->response(['orderId' => $order->id,'deliverySN' => $order->deliverySN]);
     }
 
     /**

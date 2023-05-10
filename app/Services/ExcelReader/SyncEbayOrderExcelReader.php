@@ -12,8 +12,6 @@ use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 
 class SyncEbayOrderExcelReader implements ToCollection, WithHeadingRow
 {
-
-
     public function __construct()
     {
         HeadingRowFormatter::extend('custom', function ($value) {
@@ -43,5 +41,4 @@ class SyncEbayOrderExcelReader implements ToCollection, WithHeadingRow
             $service->syncEbayOrder($params);
         }
     }
-
 }

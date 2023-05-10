@@ -22,13 +22,13 @@ class AccountControllerTest extends FeatureTestCase
     public function it_admin_success_changePassword()
     {
         $this->seed(AdminUserSeeder::class);
-        $response = $this->adminSignIn()->patch('admin/change-password',[
-            'oldPassword'=>'password',
-            'password'=>'new123@Password',
-            'password_confirmation'=>'new123@Password',
+        $response = $this->adminSignIn()->patch('admin/change-password', [
+            'oldPassword' => 'password',
+            'password' => 'new123@Password',
+            'password_confirmation' => 'new123@Password',
         ]);
         $response->assertStatus(200)->assertJson([
-            'code'=>200
+            'code' => 200
         ]);
     }
 
@@ -73,7 +73,7 @@ class AccountControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->patch('admin/change-password', [
             'oldPassword' => 'password',
             'password' => $password,
-            'password_confirmation' => $password.'abd',
+            'password_confirmation' => $password . 'abd',
         ]);
         $response->assertStatus(400)->assertJson([
             'code' => 400
@@ -88,14 +88,13 @@ class AccountControllerTest extends FeatureTestCase
     public function it_fail_ods_password_error_changePassword()
     {
         $this->seed(AdminUserSeeder::class);
-        $response = $this->adminSignIn()->patch('admin/change-password',[
-            'oldPassword'=>'password123',
-            'password'=>'new123@Password',
-            'password_confirmation'=>'new123@Password',
+        $response = $this->adminSignIn()->patch('admin/change-password', [
+            'oldPassword' => 'password123',
+            'password' => 'new123@Password',
+            'password_confirmation' => 'new123@Password',
         ]);
         $response->assertStatus(400)->assertJson([
-            'code'=>400
+            'code' => 400
         ]);
-
     }
 }

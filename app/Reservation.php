@@ -28,7 +28,8 @@ class Reservation extends Model implements Auditable
         'end_at' => 'required'
     ];
 
-    public static function checkTimeRange($warehouseId, $location, $start, $end, $excludeId = null) {
+    public static function checkTimeRange($warehouseId, $location, $start, $end, $excludeId = null)
+    {
         $query = Reservation::with('reservable')->where('location', $location)
             ->where('warehouse_id', $warehouseId)
             ->where(function ($query) use ($start, $end) {
@@ -49,9 +50,10 @@ class Reservation extends Model implements Auditable
         return !!$reservation_exist;
     }
 
-    public static function checkEntryIdValid($entryId) {
+    public static function checkEntryIdValid($entryId)
+    {
         $entryModelName = $entryId[0] == 'B' ? 'App\BulkWarehouseEntry' : 'App\WarehouseEntry';
 
-        return (new $entryModelName)::where('entryId', $entryId)->first();
+        return (new $entryModelName())::where('entryId', $entryId)->first();
     }
 }

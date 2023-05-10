@@ -11,25 +11,25 @@ use Illuminate\Http\Request;
 class FileUploadController extends ApiController
 {
     // 允许上传文件类型
-    const WAREHOUSE_ENTRY_COMMERCIAL_INVOICE = 1;
-    const WAREHOUSE_ENTRY_PACKING_LIST = 2;
-    const WAREHOUSE_ENTRY_CUSTOM_FILE = 3;
+    public const WAREHOUSE_ENTRY_COMMERCIAL_INVOICE = 1;
+    public const WAREHOUSE_ENTRY_PACKING_LIST = 2;
+    public const WAREHOUSE_ENTRY_CUSTOM_FILE = 3;
 
     // 上传文件保存路径，与后台上传保持一致
-    const CATEGORY_PATH_MAP = [
+    public const CATEGORY_PATH_MAP = [
         self::WAREHOUSE_ENTRY_COMMERCIAL_INVOICE => 'commercial-invoices',
         self::WAREHOUSE_ENTRY_PACKING_LIST => 'packing-lists',
         self::WAREHOUSE_ENTRY_CUSTOM_FILE => 'custom-files',
     ];
 
     // 上传文件格式限制
-    const CATEGORY_EXTENSION_LIMIT = [
+    public const CATEGORY_EXTENSION_LIMIT = [
         self::WAREHOUSE_ENTRY_COMMERCIAL_INVOICE => ['xls', 'xlsx'],
         self::WAREHOUSE_ENTRY_PACKING_LIST => ['xls', 'xlsx'],
         self::WAREHOUSE_ENTRY_CUSTOM_FILE => ['xls', 'xlsx'],
     ];
     // 上传文件大小限制
-    const FILE_SIZE_LIMIT = 10; // MB
+    public const FILE_SIZE_LIMIT = 10; // MB
 
     public function upload(Request $request)
     {
@@ -60,5 +60,4 @@ class FileUploadController extends ApiController
 
         return response()->json(config('filesystems.disks.oss.domains') . $path, 200);
     }
-
 }

@@ -8,6 +8,24 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * Class BulkOutboundOrderDeliveryBox
+ * @package App
+ * @property int $id
+ * @property int $delivery_id
+ * @property string $state
+ * @property array $meta
+ * @property int $packing_material_id
+ * @property float $weight
+ * @property string $weight_unit
+ * @property string $type
+ * @property float|null $base_shipping_charge
+ * @property string|null $tracking_no
+ * @property string $label_image_url
+ * @property \Carbon\Carbon $created_at
+ * @property \Carbon\Carbon $updated_at
+ *
+ */
 class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -16,7 +34,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
-    const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
+    public const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 
     public $current_order;
 
@@ -54,12 +72,12 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                         ->whereHas('delivery.order')
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
-                        $errMsg = 'Tracking '.$model->tracking_no.' 已存在于以下订单: ';
+                        $errMsg = 'Tracking ' . $model->tracking_no . ' 已存在于以下订单: ';
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
                             if ($order = $_box->delivery->order) {
                                 $errCount++;
-                                $errMsg .= $order->orderId.', ';
+                                $errMsg .= $order->orderId . ', ';
                             }
                         }
                         if ($errCount > 0) {
@@ -72,7 +90,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         });
 
         self::created(function (BulkOutboundOrderDeliveryBox $model) {
-            if(strlen($model->tracking_no)>0) { //通知order重新生成冗余信息
+            if (strlen($model->tracking_no) > 0) { //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }
         });
@@ -85,19 +103,21 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                         ->whereHas('delivery.order')
                         ->count();
-                    if ($trackingExCount > 0) throw new LogicException('Tracking：'.$model->tracking_no.' 已存在。');
+                    if ($trackingExCount > 0) {
+                        throw new LogicException('Tracking：' . $model->tracking_no . ' 已存在。');
+                    }
                 }
             }
         });
         self::updated(function (BulkOutboundOrderDeliveryBox $model) {
-            if($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
+            if ($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
                 //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }
-            if($model->wasChanged('label_image_url')) {
+            if ($model->wasChanged('label_image_url')) {
                 $printedMarkTitle = static::BULK_LABEL_PRINTED;
-                Cache::forget($printedMarkTitle.$model->id);
-                Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|'.$model->id);
+                Cache::forget($printedMarkTitle . $model->id);
+                Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|' . $model->id);
             }
         });
         self::deleting(function (BulkOutboundOrderDeliveryBox $model) {
@@ -270,17 +290,18 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
      * @param array $table2
      * @return bool
      */
-    public static function equalPriceTable(array $table1, array $table2){
-        if (count($table1) != count($table2)){
+    public static function equalPriceTable(array $table1, array $table2)
+    {
+        if (count($table1) != count($table2)) {
             return false;
         }
-        for($i = 0; $i < count($table1) ; $i++){
+        for ($i = 0; $i < count($table1); $i++) {
             $item1 = $table1[$i];
             $item2 = $table2[$i];
-            if ($item1['name'] != $item2['name']){
+            if ($item1['name'] != $item2['name']) {
                 return false;
             }
-            if ($item1['price'] != $item2['price']){
+            if ($item1['price'] != $item2['price']) {
                 return false;
             }
         }

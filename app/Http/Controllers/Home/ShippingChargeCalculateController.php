@@ -17,6 +17,11 @@ use GuzzleHttp\Promise;
 
 class ShippingChargeCalculateController extends BaseController
 {
+    public function index()
+    {
+        return $this->response();
+    }
+
     public function store(Request $request)
     {
         $this->validate($request, [
@@ -128,6 +133,8 @@ class ShippingChargeCalculateController extends BaseController
 
 class EmptyOrderAdapter implements ShippingOrderInterface
 {
+    public $id = null;
+    public $orderId = null;
     public $weight;
     public $width;
     public $height;

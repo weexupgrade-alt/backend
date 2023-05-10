@@ -229,7 +229,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     /**
      * 获取首次上架时间
-     * @return void
+     * @return mixed
      */
     public function getFirstPutOnTime($id)
     {
@@ -249,7 +249,8 @@ class WarehouseEntry extends AppModel implements Auditable
      * @return $entries
      * 批量获取首次上架时间
      */
-    public static function getFirstPutOnTimeBatch($entries){
+    public static function getFirstPutOnTimeBatch($entries)
+    {
         $entries_ids = $entries->pluck('id')->toArray();
 
         $batch = WarehousesStorageCommodity::whereIn('source_id', $entries_ids)->where('source', 'warehouse-entry')
@@ -451,7 +452,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
                 // 库存变更
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id'=>$this->id]));
+                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id]));
                 $manager->setMeta($this->entryId);
                 $manager->doInventory();
 

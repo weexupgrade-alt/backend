@@ -79,7 +79,7 @@ class FakeBulkStorageHistoryManager extends ChargeManager
 
         $charge = $pricePerDay * $this->costTerm;
 
-        return new ChargeItem(static::CHARGE_NAME_STORAGE, $charge);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge);
     }
 
     public function syncChargeDetails($paidNow = true)

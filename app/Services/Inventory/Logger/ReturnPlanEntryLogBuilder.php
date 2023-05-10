@@ -56,7 +56,6 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
 
         /** @var BulkWarehouseInventoryLogger $logger */
         foreach ($this->changedLog as $key => $logger) {
-
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
             $meta = [

@@ -2,11 +2,8 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 class WarehouseOutboundLogBuilder extends WarehouseInventoryLogger
 {
-
-
     public function saveLog()
     {
         $this->setLogData($this->buildLog());
@@ -14,5 +11,4 @@ class WarehouseOutboundLogBuilder extends WarehouseInventoryLogger
         $this->checkAndSaveOld();
         $this->clearLogData();
     }
-
 }

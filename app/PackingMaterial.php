@@ -10,7 +10,7 @@ class PackingMaterial extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    const BARCODE_PREFIX = '[PKG]';
+    public const BARCODE_PREFIX = '[PKG]';
 
     protected $fillable = [
         'name',

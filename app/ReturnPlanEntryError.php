@@ -8,10 +8,10 @@ use App\Exceptions\UserStatementException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
-use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnPlanEntryError extends Model implements Auditable
@@ -22,11 +22,11 @@ class ReturnPlanEntryError extends Model implements Auditable
 
     private $chargeManager = null;
 
-    const STATE_DISCARDED = 'discarded';
-    const STATE_BARCODE_CHANGED = 'barcode_changed';
-    const STATE_WAITING_FOR_PROCESS = 'waiting_for_process';
-    const STATE_WAITING_FOR_TAKE_PHOTO = 'waiting_for_take_photo';
-    const STATE_PHOTO_TAKEN = 'photo_taken';
+    public const STATE_DISCARDED = 'discarded';
+    public const STATE_BARCODE_CHANGED = 'barcode_changed';
+    public const STATE_WAITING_FOR_PROCESS = 'waiting_for_process';
+    public const STATE_WAITING_FOR_TAKE_PHOTO = 'waiting_for_take_photo';
+    public const STATE_PHOTO_TAKEN = 'photo_taken';
 
     protected $casts = [
         'images' => 'array',
@@ -145,7 +145,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 $this->save();
 
                 // 计费以及扣费
-                $this->doCharge([ChargeManager::CHARGE_NAME_CHANGE_BARCODE]);
+                $this->doCharge([ChargeManager::getChargeName('CHARGE_NAME_CHANGE_BARCODE')]);
             } catch (LogicException | UserStatementException | ChargeException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -155,7 +155,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     // 弃置
     public function discard()
     {
-        \DB::transaction(function () {
+        DB::transaction(function () {
             try {
                 $commodity = BulkCommodity::where('barCode', $this->barcode)->where('user_id', $this->user_id)->first();
 
@@ -167,7 +167,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 $this->save();
 
                 // 计费以及扣费
-                $this->doCharge([ChargeManager::CHARGE_NAME_DISCARD]);
+                $this->doCharge([ChargeManager::getChargeName('CHARGE_NAME_DISCARD')]);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -177,14 +177,14 @@ class ReturnPlanEntryError extends Model implements Auditable
     // 确认拍照
     public function photoTaken($images)
     {
-        \DB::transaction(function () use ($images) {
+        DB::transaction(function () use ($images) {
             try {
                 $this->images = $images;
                 $this->state = static::STATE_PHOTO_TAKEN;
                 $this->save();
 
                 // 计费以及扣费
-                $this->doCharge([ChargeManager::CHARGE_NAME_TAKE_PHOTO]);
+                $this->doCharge([ChargeManager::getChargeName('CHARGE_NAME_TAKE_PHOTO')]);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }

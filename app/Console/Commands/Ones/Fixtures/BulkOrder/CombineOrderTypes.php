@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Redis;
 
 class CombineOrderTypes extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -24,7 +23,7 @@ class CombineOrderTypes extends Command
      */
     protected $description = '合并大宗订单的类型';
 
-    const LOG = 'combine_order_types';
+    public const LOG = 'combine_order_types';
 
     /**
      * Create a new command instance.
@@ -44,26 +43,26 @@ class CombineOrderTypes extends Command
     public function handle()
     {
         $toSave = 1 == $this->option('save') ? true : false;
-        $this->comment('START bulkOrder:CombineOrderTypes.'.(int)$toSave);
+        $this->comment('START bulkOrder:CombineOrderTypes.' . (int)$toSave);
         $savedCount = 0;
         $cantTransferCount = 0;
 
-        BulkOutboundOrder::withTrashed()->chunk(1000, function($orders) use ($toSave, &$savedCount, &$cantTransferCount) {
+        BulkOutboundOrder::withTrashed()->chunk(1000, function ($orders) use ($toSave, &$savedCount, &$cantTransferCount) {
             foreach ($orders as $_order) {
                 if (!($_order->source)) {
-                    Helper::writeLog(static::LOG, 'source is empty.'.$_order->id);
+                    Helper::writeLog(static::LOG, 'source is empty.' . $_order->id);
                     continue;
                 }
                 $cantTransferTypes = ['ve'];
                 if (in_array($_order->type, BulkOutboundOrder::supportOrderTypes())) {
                     continue;
-                }else if (in_array($_order->source, $cantTransferTypes)) {
+                } elseif (in_array($_order->source, $cantTransferTypes)) {
                     $cantTransferCount++;
                     $newType = $_order->source;
-                    $transMsg = 'transfer type : old='.$_order->type . '| new=' . $newType . '| id='.$_order->id;
-                }else {
+                    $transMsg = 'transfer type : old=' . $_order->type . '| new=' . $newType . '| id=' . $_order->id;
+                } else {
                     $newType = BulkOutboundOrder::sourceToType($_order->source);
-                    $transMsg = 'transfer type : old='.$_order->type . '| new=' . $newType . '| id='.$_order->id;
+                    $transMsg = 'transfer type : old=' . $_order->type . '| new=' . $newType . '| id=' . $_order->id;
                 }
 
                 $this->line($transMsg);
@@ -77,6 +76,6 @@ class CombineOrderTypes extends Command
             }
         });
 
-        $this->comment('DONE savedCount='.$savedCount.' | cantTransferCount=' . $cantTransferCount);
+        $this->comment('DONE savedCount=' . $savedCount . ' | cantTransferCount=' . $cantTransferCount);
     }
 }

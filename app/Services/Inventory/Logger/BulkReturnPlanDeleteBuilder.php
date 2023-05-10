@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\BulkWarehouseInventoryLog;
@@ -12,7 +11,6 @@ use App\BulkWarehouseInventoryLog;
  */
 class BulkReturnPlanDeleteBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE;

@@ -2,7 +2,6 @@
 
 namespace App;
 
-
 class WarehouseInventoryLog extends InventoryLog
 {
     protected $table = 'warehouse_inventory_logs';
