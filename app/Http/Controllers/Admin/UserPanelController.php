@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\RestDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveProductsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\SaveTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveUsersTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveVendorsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeDiscountsTransferRequest;
@@ -15,6 +16,7 @@ use App\Http\Requests\Admin\UserPanel\TakeDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeInvoicesToBillsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeProductsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
 use App\Services\UserPanel\UserPanelService;
 use GuzzleHttp\Exception\GuzzleException;
@@ -1169,5 +1171,29 @@ class UserPanelController extends BaseController
     {
         $retData = $this->userPanel->getVendorsTemplateForTransfer($vendorType, $name);
         return $this->response($retData);
+    }
+
+    /**
+     * @param TakeTruckChargesTransferRequest $request
+     * @param $id
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function takeTruckChargesTransfer(TakeTruckChargesTransferRequest $request, $id)
+    {
+        $retData = $this->userPanel->getTruckChargeForTransfer($id, $request->validated());
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
+     * @param SaveTruckChargesTransferRequest $request
+     * @param $id
+     * @return JsonResponse
+     * @throws GuzzleException
+     */
+    public function saveTruckChargesTransfer(SaveTruckChargesTransferRequest $request, $id)
+    {
+        $retData = $this->userPanel->postTruckChargeForTransfer($id, $request->validated());
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 }

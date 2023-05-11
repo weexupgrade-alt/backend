@@ -286,6 +286,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 用户面板-动态显示模板
     Route::get('user-panel/vendors/{vendorType}/{name}', 'UserPanelController@takeVendorsTemplateTransfer')->name('admin.user-panel.take-vendors-template-transfer');
+
+    // 用户面板-卡车收费项相关
+    Route::get('user-panel/truck_charges/u/{id}', 'UserPanelController@takeTruckChargesTransfer')->name('admin.user-panel.take-truck-charges-transfer');
+    Route::post('user-panel/truck_charges/u/{id}/save', 'UserPanelController@saveTruckChargesTransfer')->name('admin.user-panel.save-truck-charges-transfer');
     /**
      * 转发前端请求调用用户面板数据
      * --End

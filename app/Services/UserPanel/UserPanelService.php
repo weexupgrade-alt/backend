@@ -13,6 +13,7 @@ use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\ServerException;
 use Illuminate\Support\Arr;
 
 class UserPanelService
@@ -121,6 +122,7 @@ class UserPanelService
      * @param mixed|null $default
      * @return mixed
      * @throws GuzzleException
+     * @throws LogicException
      */
     public function requestAuthentic(string $name, string $method, string $url, mixed $data, string $key = "data", mixed $default = null): mixed
     {
@@ -134,18 +136,18 @@ class UserPanelService
             if ($default === 'export') {
                 return $body;
             }
-            return json_decode($body, true);
-        } catch (ClientException $exception) {
-            $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = (string)$exception->getResponse()->getBody();
-            Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
-            // 保持原汁原味的错误返回
-            $responseBody = json_decode($responseBody, true);
+            $responseBody = json_decode($body, true);
             if (empty($responseBody['data'])) {
                 $responseBody['data'] = [];
             }
             return $responseBody;
+        } catch (ServerException $exception) {
+            // 主要处理用户面板异常报错，在这里进行捕获
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            Helper::WriteLog("user-service-api", "UserPanel-Error: {$message}, Request: {$requestBody}");
+            // 返回错误
+            throw new LogicException($message, 0, $exception);
         }
     }
 
@@ -270,7 +272,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Discounts", "POST", "/discounts/u/{$userId}/save", [
             'json' => $postData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -283,7 +285,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Discounts", "POST", "/discounts/confirm", [
             'json' => $postData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -295,7 +297,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Discounts", "DELETE", "/discounts/reset", [
             'json' => $postData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -309,7 +311,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
             'query' => $queryData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -323,7 +325,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
             'json' => $postData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -337,7 +339,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Products", "GET", "/products/u/{$userId}", [
             'query' => $queryData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -351,7 +353,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Products", "POST", "/products/u/{$userId}/save", [
             'json' => $postData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -365,7 +367,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("DiscountTests", "GET", "/discount_tests/u/{$userId}", [
             'query' => $queryData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -378,7 +380,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("DiscountTests", "POST", "/discount_tests/confirm", [
             'json' => $postData,
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -389,7 +391,7 @@ class UserPanelService
      */
     public function getUsersForTransfer(int $userId): mixed
     {
-        return $this->requestAuthentic("Users", "GET", "/users/{$userId}", [], 'data', 'authentic');
+        return $this->requestAuthentic("Users", "GET", "/users/{$userId}", []);
     }
 
     /**
@@ -403,7 +405,7 @@ class UserPanelService
     {
         return $this->requestAuthentic("Users", "POST", "/users/{$userId}/save", [
             'json' => $postData
-        ], 'data', 'authentic');
+        ]);
     }
 
     /**
@@ -466,6 +468,34 @@ class UserPanelService
     public function getVendorsTemplateForTransfer($vendorType, $name): mixed
     {
         return $this->requestAuthentic("Vendors", "GET", "/vendors/{$vendorType}/{$name}", [], 'data', 'export');
+    }
+
+    /**
+     * 去用户面板获取卡车费用， 作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getTruckChargeForTransfer(int $userId, array $queryData): mixed
+    {
+        return $this->requestAuthentic("TruckCharge", "GET", "/truck_charges/u/{$userId}", [
+            'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 去用户面板保存卡车费用， 作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postTruckChargeForTransfer(int $userId, array $postData): mixed
+    {
+        return $this->requestAuthentic("TruckCharge", "POST", "/truck_charges/u/{$userId}/save", [
+            'json' => $postData
+        ]);
     }
 
     public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)

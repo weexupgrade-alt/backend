@@ -1002,6 +1002,18 @@ return [
                     'admin.user-panel.take-vendors-template-transfer',
                 ],
             ],
+            [
+                'name' => '获取卡车收费项',
+                'values' => [
+                    'admin.user-panel.take-truck-charges-transfer'
+                ],
+            ],
+            [
+                'name' => '保存卡车收费项',
+                'values' => [
+                    'admin.user-panel.save-truck-charges-transfer'
+                ],
+            ]
         ],
     ],
     [
