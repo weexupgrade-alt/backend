@@ -27,7 +27,10 @@ $factory->define(ReturnOrder::class, function (Faker $faker) {
         'source' => 'ali',
         'extend_info' => [],
         'user_id' => function () {
-            return factory(User::class)->create()->id;
+            return factory(User::class)->create([
+                'confirmed_clause' => true,
+                'email_verify' => true,
+            ])->id;
         },
     ];
 });
