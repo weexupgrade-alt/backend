@@ -115,16 +115,8 @@ class ReturnOrdersController extends BaseController
 
     public function show($id)
     {
-        $json = request()->input('json');
-
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
-
-        if ($json) {
-            return $this->response($order);
-        }
-
-        $html = view('home.return-orders.show', compact('order'))->render();
-        return response($html);
+        return $this->response($order);
     }
 
     public function update($id, Request $request)
