@@ -20,6 +20,8 @@ class BulkWarehouseStorage extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
+    private $changedStorages = [];
+
     // 装箱批次
     public const TYPE_BOX = 'box';
     // 卡车批次
@@ -328,10 +330,10 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->get()
                     ->filter(function ($container) {
                         return $container->storageBoxes->reduce(function ($carry, $box) {
-                            return $carry + $box->items->sum(function ($item) {
-                                return $item->mounted_count * $item->commodity->volume('m');
-                            });
-                        }, 0) < 2;
+                                return $carry + $box->items->sum(function ($item) {
+                                        return $item->mounted_count * $item->commodity->volume('m');
+                                    });
+                            }, 0) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
@@ -482,9 +484,8 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         $remainNeedCount = $needCount;
-        $cache = new BulkStorageCache();
 
-        \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount) {
+        \DB::transaction(function () use ($warehouseId, $items, $remainNeedCount) {
             foreach ($items as $item) {
                 $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
                 $logBuilder->setWarehouseId($warehouseId);
@@ -527,7 +528,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     $log->meta = $logMeta;
                     $container->logs()->save($log);
 
-                    $cache->cacheChangedStorage(
+                    $this->cacheChangedStorage(
                         $container->id,
                         $container->container_id,
                         $container->warehouse_id,
@@ -556,7 +557,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
                     $remainNeedCount = -$itemRemainCount;
 
-                    $cache->cacheChangedStorage(
+                    $this->cacheChangedStorage(
                         $container->id,
                         $container->container_id,
                         $container->warehouse_id,
@@ -577,7 +578,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         });
 
         // 出库所使用的储位ID数组
-        return $cache->result();
+//        return self()
     }
 
     public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta)
@@ -664,6 +665,50 @@ class BulkWarehouseStorage extends Model implements Auditable
     }
 
 
+    public function getChangedStorages()
+    {
+        return $this->changedStorages;
+    }
+
+    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count)
+    {
+        /*
+         * [
+         *   [
+         *     'container_id' => '',
+         *     'tracking' => '',
+         *     'warehouse_id' => '',
+         *     'count' => ''
+         *   ]
+         * ]
+         */
+        $found = null;
+        foreach ($this->changedStorages as $key => $storage) {
+            if (
+                $storage['container_id'] == $containerID &&
+                $storage['container'] == $container &&
+                $storage['warehouse_id'] == $warehouseID &&
+                $storage['tracking'] == $tracking
+            ) {
+                $found = $key;
+            }
+        }
+
+        if (is_null($found)) {
+            $this->changedStorages[] = [
+                'container_id' => $containerID,
+                'container' => $container,
+                'warehouse_id' => $warehouseID,
+                'tracking' => $tracking,
+                'count' => $count,
+            ];
+
+            return;
+        }
+
+        $this->changedStorages[$found]['count'] += $count;
+    }
+
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
@@ -679,3 +724,52 @@ class BulkWarehouseStorage extends Model implements Auditable
         self::observe(UserDisableObserver::class);
     }
 }
+
+//class BulkStorageCache
+//{
+//    private $changedStorages = [];
+//
+//    public function result()
+//    {
+//        return $this->changedStorages;
+//    }
+//
+//    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count)
+//    {
+//        /*
+//         * [
+//         *   [
+//         *     'container_id' => '',
+//         *     'tracking' => '',
+//         *     'warehouse_id' => '',
+//         *     'count' => ''
+//         *   ]
+//         * ]
+//         */
+//        $found = null;
+//        foreach ($this->changedStorages as $key => $storage) {
+//            if (
+//                $storage['container_id'] == $containerID &&
+//                $storage['container'] == $container &&
+//                $storage['warehouse_id'] == $warehouseID &&
+//                $storage['tracking'] == $tracking
+//            ) {
+//                $found = $key;
+//            }
+//        }
+//
+//        if (is_null($found)) {
+//            $this->changedStorages[] = [
+//                'container_id' => $containerID,
+//                'container' => $container,
+//                'warehouse_id' => $warehouseID,
+//                'tracking' => $tracking,
+//                'count' => $count,
+//            ];
+//
+//            return;
+//        }
+//
+//        $this->changedStorages[$found]['count'] += $count;
+//    }
+//}
