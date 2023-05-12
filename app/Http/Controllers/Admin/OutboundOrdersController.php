@@ -90,7 +90,7 @@ class OutboundOrdersController extends BaseController
     public function show($id)
     {
         $order = OutboundOrder::withTrashed()->with('items.commodity')->find($id);
-        return $this->response($order->toArray());
+        return $this->response($order->appendShowAttribute());
     }
 
     protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)

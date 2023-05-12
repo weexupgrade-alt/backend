@@ -1590,6 +1590,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         ];
     }
 
+    /**
+     * @return $this
+     * @throws LogicException
+     */
+    public function appendShowAttribute()
+    {
+        $this->isUserDefinedChannelOrder = $this->isUserDefinedChannelOrder();
+        $this->hasScanOrderAt = $this->hasScanOrderAt();
+        $this->imageUrls = $this->printLabelImages();
+        $this->trackUrl = $this->getTrackUrl();
+        $this->shipping_channel_detail = $this->getShippingChannel();
+        foreach ($this->items as &$item) {
+            $item->commodity->totalCountByWarehouse = $item->commodity->totalCountByWarehouse($this->warehouse_id);
+            $item->otherSortingCount = $item->otherSortingCount();
+        }
+        unset($item);
+        $this->makeHidden(['price_table']);
+        return $this;
+    }
+
     public static function boot()
     {
         parent::boot();

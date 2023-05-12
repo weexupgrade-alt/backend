@@ -64,7 +64,7 @@ class OutboundOrdersController extends BaseController
         if (!$order) {
             throw new LogicException('找不到订单' . $id);
         }
-        return $this->response($order->toArray());
+        return $this->response($order->appendShowAttribute());
     }
 
     public function batchRevert()
