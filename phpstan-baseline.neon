@@ -46,11 +46,6 @@ parameters:
 			path: app/BulkCommodity.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 104$#"
-			count: 1
-			path: app/BulkCommodity.php
-
-		-
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 6
 			path: app/BulkCommodity.php
@@ -905,10 +900,6 @@ parameters:
 			count: 1
 			path: app/Console/Commands/Manuals/MountedCount/ScanStorageCountDiff.php
 
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/SpecEmptyBulkCommodityStorage.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkWarehouseStorage\\:\\:\\$storageBoxes\\.$#"
@@ -3342,17 +3333,7 @@ parameters:
 			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Services\\\\Inventory\\\\Logger\\\\Logger\\:\\:\\$logModel\\.$#"
-			count: 2
-			path: app/Services/Inventory/Logger/Logger.php
-
-		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\Logger\\:\\:buildLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Logger/Logger.php
-
-		-
-			message: "#^Call to an undefined static method Redis\\:\\:connection\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Inventory/Logger/Logger.php
 
