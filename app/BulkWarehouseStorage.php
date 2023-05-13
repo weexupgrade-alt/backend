@@ -332,8 +332,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                         return $container->storageBoxes->reduce(function ($carry, $box) {
                                 return $carry + $box->items->sum(function ($item) {
                                         return $item->mounted_count * $item->commodity->volume('m');
-                                    });
-                            }, 0) < 2;
+                                });
+                        }, 0) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
@@ -666,30 +666,18 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count)
     {
-        $found = null;
-        foreach ($this->changedStorages as $key => $storage) {
-            if (
-                $storage['container_id'] == $containerID &&
-                $storage['container'] == $container &&
-                $storage['warehouse_id'] == $warehouseID &&
-                $storage['tracking'] == $tracking
-            ) {
-                $found = $key;
-                break;
-            }
-        }
-
-        if (is_null($found)) {
-            $this->changedStorages[] = [
+        $key = "{$containerID}-{$container}-{$warehouseID}-{$tracking}";
+        if (isset($this->changedStorages[$key])) {
+            $this->changedStorages[$key]['count'] += $count;
+        } else {
+            $this->changedStorages[$key] = [
                 'container_id' => $containerID,
                 'container' => $container,
                 'warehouse_id' => $warehouseID,
                 'tracking' => $tracking,
                 'count' => $count,
             ];
-            return;
         }
-        $this->changedStorages[$found]['count'] += $count;
     }
 
     public function hasFullDataAccess($currentWarehouse = null)
