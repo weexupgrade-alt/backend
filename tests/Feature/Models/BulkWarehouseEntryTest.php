@@ -19,7 +19,8 @@ class BulkWarehouseEntryTest extends FeatureTestCase
     /**
      * 测试 doPutAway 方法
      */
-    public function testValidBeforePutAway(){
+    public function testValidBeforePutAway()
+    {
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });

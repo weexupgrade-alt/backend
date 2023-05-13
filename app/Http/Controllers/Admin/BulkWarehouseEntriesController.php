@@ -65,7 +65,7 @@ class BulkWarehouseEntriesController extends BaseController
         if (!$entry) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
-        list($valid,$message) = $entry->validBeforePutAway($isTruck,$isTransport, $arrivedTruckCount, $containerStandard);
+        list($valid, $message) = $entry->validBeforePutAway($isTruck, $isTransport, $arrivedTruckCount, $containerStandard);
         if (!$valid) {
             return $this->response([], $message, 400);
         }

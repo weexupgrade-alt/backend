@@ -433,7 +433,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         if ($isTruck && !$isTransport && !$arrivedTruckCount) {
             $valid = false;
             $message = '实到卡板数必填';
-        }else if  (!$isTruck && $arrivedTruckCount) {
+        } elseif (!$isTruck && $arrivedTruckCount) {
             $valid = false;
             $message = '非卡车批次不可填写实到卡板数';
         }
