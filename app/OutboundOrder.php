@@ -1598,15 +1598,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $this->isUserDefinedChannelOrder = $this->isUserDefinedChannelOrder();
         $this->hasScanOrderAt = $this->hasScanOrderAt();
-        $this->imageUrls = $this->printLabelImages();
         $this->trackUrl = $this->getTrackUrl();
         $this->shipping_channel_detail = $this->getShippingChannel();
+        $this->label = null;
+        if ($this->label_image_url) {
+            $this->label = str_contains($this->label_image_url, 'label-of-pdfs') ? $this->getLabelImageUrlAttribute() :
+                route('images-to-pdf', ['image-urls' => $this->printLabelImages()]);
+        }
         foreach ($this->items as &$item) {
             $item->commodity->totalCountByWarehouse = $item->commodity->totalCountByWarehouse($this->warehouse_id);
             $item->otherSortingCount = $item->otherSortingCount();
         }
         unset($item);
-        $this->makeHidden(['price_table']);
+        $this->makeHidden(['price_table', 'label_image_url']);
         return $this;
     }
 

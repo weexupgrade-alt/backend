@@ -29,15 +29,25 @@ class OutboundOrderTest extends FeatureTestCase
         $order->appendShowAttribute();
 
         // 断言此时 $order 中对应这些值
-        $order = $order->toArray();
-        $this->assertArrayHasKey('isUserDefinedChannelOrder', $order);
-        $this->assertArrayHasKey('hasScanOrderAt', $order);
-        $this->assertArrayHasKey('imageUrls', $order);
-        $this->assertArrayHasKey('trackUrl', $order);
-        $this->assertArrayHasKey('shipping_channel_detail', $order);
-        $this->assertArrayHasKey('items', $order);
-        $this->assertArrayNotHasKey('price_table', $order);
-        $this->assertArrayHasKey('totalCountByWarehouse', $order['items'][0]['commodity']);
-        $this->assertArrayHasKey('otherSortingCount', $order['items'][0]);
+        $orderArr = $order->toArray();
+        $this->assertArrayHasKey('isUserDefinedChannelOrder', $orderArr);
+        $this->assertArrayHasKey('hasScanOrderAt', $orderArr);
+        $this->assertArrayHasKey('label', $orderArr);
+        $this->assertArrayHasKey('trackUrl', $orderArr);
+        $this->assertArrayHasKey('shipping_channel_detail', $orderArr);
+        $this->assertArrayHasKey('items', $orderArr);
+        $this->assertArrayNotHasKey('price_table', $orderArr);
+        $this->assertArrayHasKey('totalCountByWarehouse', $orderArr['items'][0]['commodity']);
+        $this->assertArrayHasKey('otherSortingCount', $orderArr['items'][0]);
+
+        // 测试不同情况下，label 属性的赋值
+        $order->label_image_url = "/label-of-pdfs/hello";
+        $order->appendShowAttribute();
+        $this->assertEquals($order->label, $order->getLabelImageUrlAttribute());
+
+        // 测试不同情况下，label 属性的赋值
+        $order->label_image_url = "abc";
+        $order->appendShowAttribute();
+        $this->assertEquals($order->label, route('images-to-pdf', ['image-urls' => $order->printLabelImages()]));
     }
 }
