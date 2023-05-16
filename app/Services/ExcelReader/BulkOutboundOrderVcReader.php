@@ -43,11 +43,11 @@ class BulkOutboundOrderVcReader implements ToCollection, WithHeadingRow
         });
     }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $collection)
     {
         // 构造订单数据
         $ordersData = [];
-        foreach ($rows as $v) {
+        foreach ($collection as $v) {
             if ($v['shipto|country']) {
                 $ordersData[] = [
                     'warehouse_id'          => $v['warehouse_id'],
@@ -143,6 +143,7 @@ class BulkOutboundOrderVcReader implements ToCollection, WithHeadingRow
                 'count' => $row['count'],
                 'new_barcode' => isset($row['newBarCode']) ? $row['newBarCode'] : null,
             ]);
+            /** @psalm-suppress InvalidArgument */
             $delivery->items()->save($deliveryItem);
         }
     }

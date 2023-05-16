@@ -61,11 +61,6 @@ parameters:
 			path: app/BulkOutboundOrder.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^Binary operation \"\\-\" between 1 and string results in an error\\.$#"
 			count: 1
 			path: app/BulkOutboundOrder.php
@@ -106,11 +101,6 @@ parameters:
 			path: app/BulkOutboundOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/BulkOutboundOrderDelivery.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$commodity\\.$#"
 			count: 2
 			path: app/BulkOutboundOrderDelivery.php
@@ -121,27 +111,7 @@ parameters:
 			path: app/BulkOutboundOrderDelivery.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$delivery\\.$#"
-			count: 5
-			path: app/BulkOutboundOrderDeliveryBox.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items\\.$#"
-			count: 4
-			path: app/BulkOutboundOrderDeliveryBox.php
-
-		-
-			message: "#^Relation 'delivery' is not found in App\\\\BulkOutboundOrderDeliveryBox model\\.$#"
-			count: 1
-			path: app/BulkOutboundOrderDeliveryBox.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/BulkOutboundOrderDeliveryBoxItem.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBoxItem\\:\\:\\$commodity\\.$#"
 			count: 1
 			path: app/BulkOutboundOrderDeliveryBoxItem.php
 
@@ -1167,11 +1137,6 @@ parameters:
 			path: app/Console/Commands/Ones/Fixtures/ProcessBulkStorageRecord.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$delivery\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/ProcessImageUrl.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
 			count: 1
 			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
@@ -1588,22 +1553,12 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkScanOrderController.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 2
 			path: app/Http/Controllers/Admin/BulkScanOrderController.php
 
 		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 18$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkScanOrderController.php
-
-		-
-			message: "#^Relation 'delivery' is not found in App\\\\BulkOutboundOrderDeliveryBox model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkScanOrderController.php
 
@@ -1878,22 +1833,12 @@ parameters:
 			path: app/Http/Controllers/Api/V1/BulkCommoditiesController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$delivery\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V1/BulkOutboundOrdersController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 3
 			path: app/Http/Controllers/Api/V1/BulkOutboundOrdersController.php
 
 		-
 			message: "#^Anonymous function has an unused use \\$deliveries\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V1/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Relation 'delivery' is not found in App\\\\BulkOutboundOrderDeliveryBox model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V1/BulkOutboundOrdersController.php
 
@@ -2043,27 +1988,12 @@ parameters:
 			path: app/Http/Controllers/Api/V2/BulkCommoditiesController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$delivery\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 5
-			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
-
-		-
 			message: "#^Anonymous function has an unused use \\$deliveries\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
 
 		-
 			message: "#^If condition is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Relation 'delivery' is not found in App\\\\BulkOutboundOrderDeliveryBox model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
 
@@ -2183,11 +2113,6 @@ parameters:
 			path: app/Http/Controllers/Auth/RegisterController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 9
-			path: app/Http/Controllers/Bulk/CommoditiesController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/CommodityDiscardController.php
@@ -2208,42 +2133,12 @@ parameters:
 			path: app/Http/Controllers/Bulk/OutboundOrderDeliveriesController.php
 
 		-
-			message: "#^Relation 'order' is not found in App\\\\BulkOutboundOrderDelivery model\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/OutboundOrderDeliveriesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$delivery\\.$#"
-			count: 2
-			path: app/Http/Controllers/Bulk/OutboundOrderDeliveryBoxesController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 2
 			path: app/Http/Controllers/Bulk/OutboundOrderDeliveryBoxesController.php
 
 		-
-			message: "#^Relation 'delivery' is not found in App\\\\BulkOutboundOrderDeliveryBox model\\.$#"
-			count: 2
-			path: app/Http/Controllers/Bulk/OutboundOrderDeliveryBoxesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$packingMaterial\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
-
-		-
-			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator\\:\\:makeHidden\\(\\)\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
 
@@ -2311,11 +2206,6 @@ parameters:
 			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\BaseResourcesController\\:\\:\\$viewNameSpace\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/BaseResourcesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 6
-			path: app/Http/Controllers/Home/CommoditiesController.php
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_direct_order\\.$#"

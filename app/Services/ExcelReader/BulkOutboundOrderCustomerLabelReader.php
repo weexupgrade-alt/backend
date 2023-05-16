@@ -109,11 +109,13 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             'commodity_id' => $commodity->id,
             'count' => $row['count']
         ]);
+        /** @psalm-suppress InvalidArgument */
         $delivery->items()->save($deliveryItem);
 
         $boxItem = new BulkOutboundOrderDeliveryBoxItem();
         $boxItem->commodity_id = $commodity->id;
         $boxItem->count = $row['count'];
+        /** @psalm-suppress InvalidArgument */
         $box->items()->save($boxItem);
     }
 

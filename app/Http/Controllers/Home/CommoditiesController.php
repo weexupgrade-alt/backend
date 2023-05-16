@@ -8,6 +8,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CommoditiesController extends BaseController
 {
@@ -31,10 +32,10 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败, 库存数量不足. 库存数量为' . $commodityTotalCount, 400);
         }
 
-        \DB::transaction(function () use ($commodity, $changeCount, $warehouseId, $newBarCode) {
+        DB::transaction(function () use ($commodity, $changeCount, $warehouseId, $newBarCode) {
             $bulkCommodity = BulkCommodity::where('barCode', $newBarCode)->first();
 
-            if ($bulkCommodity && $bulkCommodity->user_id != \Auth::user()->id) {
+            if ($bulkCommodity && $bulkCommodity->user_id != \auth()->id()) {
                 throw new LogicException("Barcode is exists, please choose new one.");
             }
 

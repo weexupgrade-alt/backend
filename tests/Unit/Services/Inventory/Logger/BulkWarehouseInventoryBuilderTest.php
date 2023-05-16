@@ -40,6 +40,5 @@ class BulkWarehouseInventoryBuilderTest extends TestCase
         $param['event'] = 2;
         $this->expectException(\App\Exceptions\LogicException::class);
         $builder->checkAndSaveOld($new, $param, $bulkCommodity);
-
     }
 }

@@ -431,8 +431,7 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
-
-                $order->confirm();
+                $order->decideAndDoConfirm();
                 $message = '确认成功';
             }
 

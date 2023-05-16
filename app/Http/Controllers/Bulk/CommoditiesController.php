@@ -52,10 +52,10 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败 数量不足 库存数量为' . $commodityTotalCount, 400);
         }
 
-        \DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
+        DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
             $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
 
-            if ($commonCommodity && $commonCommodity->user_id != \Auth::user()->id) {
+            if ($commonCommodity && $commonCommodity->user_id != \auth()->id()) {
                 throw new LogicException("SKU is exists, please choose new one.");
             }
 
@@ -214,9 +214,8 @@ class CommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
-        $user = Auth::user();
         $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
-            ->where('warehouse_id', $warehouseId)->where('user_id', $user->id);
+            ->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
         if ($queryCommodityName) {
             $query->where('commodity_barcode', $queryCommodityName);
@@ -243,7 +242,7 @@ class CommoditiesController extends BaseController
         if ($exportExcel) {
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
             $records = $query->get();
-            return (new BulkCommodityStorageRecordsWriter($records, \Auth::user()->id . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
+            return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
@@ -355,7 +354,7 @@ class CommoditiesController extends BaseController
             }
         });
 
-        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count, $warehouseId);
+        MessageHelper::notifyUserDiscardRequest(\auth()->id(), $commodity->barCode, $count, $warehouseId);
 
         return $this->response();
     }

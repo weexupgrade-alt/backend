@@ -188,6 +188,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
         $boxItem = new BulkOutboundOrderDeliveryBoxItem();
         $boxItem->commodity_id = $commodity->id;
         $boxItem->count = $row['count'];
+        /** @psalm-suppress InvalidArgument */
         $newBox->items()->save($boxItem);
     }
 

@@ -7,11 +7,11 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
-use Auth;
-use DB;
-use Excel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 trait CommoditiesController
 {
@@ -98,7 +98,7 @@ trait CommoditiesController
         }
 
         // 是否带库存查询
-        if($needStorage && $this->getResourceModelName() == BulkCommodity::class){
+        if ($needStorage && $this->getResourceModelName() == BulkCommodity::class) {
             $userId = Auth::user()->id;
             $baseSql = "
             select sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
@@ -109,7 +109,7 @@ trait CommoditiesController
 	 GROUP BY c.commodity_id";
             $result = DB::select($baseSql);
             $need_counts = array_column($result, 'total', "commodity_id");
-            foreach ($commodities as $commodity){
+            foreach ($commodities as $commodity) {
                 $commodity->in_stock_count = key_exists($commodity->id, $need_counts) ? $need_counts[$commodity->id] : 0;
             }
         }
@@ -163,7 +163,7 @@ trait CommoditiesController
             }
         }
 
-        $data['user_id'] = Auth::user()->id;
+        $data['user_id'] = \auth()->id();
         $commodity = $this->createCommodity($data);
 
         // 异常货物认领
@@ -276,7 +276,7 @@ trait CommoditiesController
 
     protected function chainResourceQuery($query)
     {
-        return $query->where('user_id', \Auth::user()->id);
+        return $query->where('user_id', \auth()->id());
     }
 
     protected function findCommodity($id)
