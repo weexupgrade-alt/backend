@@ -141,6 +141,17 @@ class UserPanelService
                 $responseBody['data'] = [];
             }
             return $responseBody;
+        } catch (ClientException $exception) {
+            $message = $exception->getMessage();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = (string)$exception->getResponse()->getBody();
+            Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            // 保持原汁原味的错误返回
+            $responseBody = json_decode($responseBody, true);
+            if (empty($responseBody['data'])) {
+                $responseBody['data'] = [];
+            }
+            return $responseBody;
         } catch (ServerException $exception) {
             // 主要处理用户面板异常报错，在这里进行捕获
             $message = $exception->getMessage();

@@ -123,6 +123,24 @@ class UserPanelControllerTest extends FeatureTestCase
     }
 
     /**
+     * @test
+     * @group user-panel
+     * @return void
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function testItTestFailAndClientException(): void
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400, [], json_encode(['message' => 'error message']))
+        ]);
+
+        $response = $userService->requestAuthentic('name', 'get', 'test', []);
+
+        $this->assertEquals('error message', $response['message']);
+    }
+
+    /**
      * 测试用户面板请求是否通过验证
      * @group user-panel
      * @test
