@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Arr;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkStorageBoxItem extends Model implements Auditable
@@ -102,30 +103,9 @@ class BulkStorageBoxItem extends Model implements Auditable
     /*
      * 根据当前库龄，及货物类型，到价格表中查找当天单价
     */
-    public function getCurrentPrice($getDayRange = false)
+    public function getCurrentPrice(array $priceTable, $getDayRange = false)
     {
         $commodityType = $this->commodity->getCommodityType();
-
-        $service = app('user_panel');
-        $panelConfig = $service->getVendorConfig(
-            $this->commodity->user_id,
-            $this->box->container->warehouse_id,
-            UserPanelService::NAME_VENDOR_SYS_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            'price_table'
-        ) ?: [];
-
-        // 价格表配置文件
-        $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
-        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
-        // 存在自定义价格表则覆盖
-        if (!empty($panelConfig)) {
-            $panelConfig = collect($panelConfig)->filter()->all();
-            $priceTable = array_merge(
-                ["price_table" => Helper::readCsv($priceTableFilePath)],
-                ["price_table" => $panelConfig]
-            );
-        }
 
         $originPrice = 0;
         foreach ($priceTable["price_table"] as $record) {
@@ -180,6 +160,10 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $discount;
     }
 
+    public function getStorageChargeDiscountByPath($discount,$path){
+        return $discount ? Arr::get($discount, $path, null) : null;
+    }
+
     public function getStorageBusySeasonAddtionChargeDiscount()
     {
         return $this->commodity->user->getDiscount(
@@ -205,5 +189,37 @@ class BulkStorageBoxItem extends Model implements Auditable
         }
         $query->setEagerLoads([]);
         return $query;
+    }
+
+
+    /**
+     * @param $user_id
+     * @param $warehouse_id
+     * @return array
+     * 获取用户大宗仓租价格表
+     */
+    public static function getBulkPriceTable($user_id,$warehouse_id): array
+    {
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig(
+            $user_id,
+            $warehouse_id,
+            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            'price_table'
+        ) ?: [];
+
+        // 价格表配置文件
+        $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
+        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
+        // 存在自定义价格表则覆盖
+        if (!empty($panelConfig)) {
+            $panelConfig = collect($panelConfig)->filter()->all();
+            $priceTable = array_merge(
+                ["price_table" => Helper::readCsv($priceTableFilePath)],
+                ["price_table" => $panelConfig]
+            );
+        }
+        return $priceTable;
     }
 }

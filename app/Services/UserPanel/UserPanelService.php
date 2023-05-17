@@ -154,7 +154,19 @@ class UserPanelService
         return $config;
     }
 
-    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
+    /**
+     * @param $userId
+     * @param $warehouseId
+     * @param $name
+     * @param $productType
+     * @param $mode
+     * @return array|\ArrayAccess|mixed|string|null
+     * @throws LogicException
+     * @wuhuaji : 一个函数应当只做一件事，getOneDiscount 函数因为还有额外的处理逻辑
+     * 所以这里提出一个 getDiscount 函数，只从面板中获取某一个折扣。
+     * 使得 从面板获取得的折扣，存在复用的可能。
+     */
+    public function getDiscount($userId, $warehouseId, $name, $productType, $mode): mixed
     {
         $discount = $this->request("Discounts", "GET", "/discounts/u/{$userId}", [
             "query" => [
@@ -164,6 +176,12 @@ class UserPanelService
                 "mode" => $mode,
             ],
         ], "data.0.config", null);
+        return $discount;
+    }
+
+    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
+    {
+        $discount = $this->getDiscount($userId, $warehouseId, $name, $productType, $mode);
 
         if ($discount) {
             if ($mode == static::MODE_DEFAULT) {
@@ -396,4 +414,5 @@ class UserPanelService
 
         return $chargeNames;
     }
+
 }

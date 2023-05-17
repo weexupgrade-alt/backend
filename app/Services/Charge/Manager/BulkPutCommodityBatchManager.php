@@ -208,9 +208,12 @@ class BulkPutCommodityBatchManager extends ChargeManager
         }
         $totalCommodityCount = 0;
         $batchStartPaidAt = null;
+        $priceTable = BulkStorageBoxItem::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
+        $bulkDiscount = $this->bulkCommodity->user->getBulkStorageDiscount($this->meta['warehouse_id']);
+
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
-            list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->bulkCommodity);
+            list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->bulkCommodity, $priceTable, $bulkDiscount);
             $totalChargeMoney += $chargeMoney;
             $logMetaList[] = $logMeta;
 
@@ -238,7 +241,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
     /**
      * @throws
      */
-    protected function getBoxItemCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity)
+    protected function getBoxItemCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, array $priceTable, $bulkDiscount)
     {
         $currentStorageHistory = $boxItem->container()->currentHistory();
         $releasedAt = $currentStorageHistory->released_at;
@@ -264,15 +267,15 @@ class BulkPutCommodityBatchManager extends ChargeManager
         // 库龄
         $putOnDays =  $boxItem->putOnDays();
         // 获取当前库龄所处的价格区间
-        $putOnDayRange = $boxItem->getCurrentPrice(true);
+        $putOnDayRange = $boxItem->getCurrentPrice($priceTable, true);
         // 库存
         $count = $boxItem->mounted_count;
 
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($bulkCommodity->volume('m', 4), $count);
         //这里的价格计算都要保持足够精度，留待合并
-        $originPrice = $boxItem->getCurrentPrice();
+        $originPrice = $boxItem->getCurrentPrice($priceTable);
         $charge = $originPrice * $totalVolume;
-        $discount = $boxItem->getStorageChargeDiscount("{$commodityType}.{$putOnDayRange}");
+        $discount = $boxItem->getStorageChargeDiscountByPath($bulkDiscount,"{$commodityType}.{$putOnDayRange}");
         $finalCharge = ChargeManager::countMoneyByDiscount($charge, $discount, 6);
 
         $logMeta = [
@@ -320,11 +323,13 @@ class BulkPutCommodityBatchManager extends ChargeManager
         }
 
         $boxItems = $this->getChargeableBoxItems();
+        $priceTable = BulkStorageBoxItem::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
+
         $totalChargeMoney = 0;
         $totalCommodityCount = 0;
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
-            $itemChargeRes = $this->boxItemExtraCharge($_boxItem, $this->bulkCommodity);
+            $itemChargeRes = $this->boxItemExtraCharge($_boxItem, $this->bulkCommodity, $priceTable);
             if (!is_null($itemChargeRes)) {
                 list($chargeMoney) = $itemChargeRes;
                 $totalChargeMoney += $chargeMoney;
@@ -341,9 +346,9 @@ class BulkPutCommodityBatchManager extends ChargeManager
      * 旺季附加费
      * @throws
      */
-    protected function boxItemExtraCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity)
+    protected function boxItemExtraCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, $priceTable)
     {
-        $originPrice =  $boxItem->getCurrentPrice();
+        $originPrice =  $boxItem->getCurrentPrice($priceTable);
 
         //处于免租期内，无旺季附加费
         if ($originPrice <= 0) {
