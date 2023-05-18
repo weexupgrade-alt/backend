@@ -239,7 +239,14 @@ class BulkPutCommodityBatchManager extends ChargeManager
     }
 
     /**
-     * @throws
+     * @param BulkStorageBoxItem $boxItem
+     * @param BulkCommodity $bulkCommodity
+     * @param array $priceTable
+     * @param $bulkDiscount
+     * @return array
+     * @throws ChargeException
+     * @throws \App\Exceptions\InventoryException
+     * @throws \App\Exceptions\LogicException
      */
     protected function getBoxItemCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, array $priceTable, $bulkDiscount)
     {
@@ -343,8 +350,12 @@ class BulkPutCommodityBatchManager extends ChargeManager
     }
 
     /**
+     * @param BulkStorageBoxItem $boxItem
+     * @param BulkCommodity $bulkCommodity
+     * @param $priceTable
+     * @return array|null
+     * @throws \Exception
      * 旺季附加费
-     * @throws
      */
     protected function boxItemExtraCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, $priceTable)
     {
