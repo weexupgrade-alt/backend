@@ -262,7 +262,8 @@ class UserPanelServiceTest extends TestCase
     }
 
 
-    public function testGetDiscount(){
+    public function testGetDiscount()
+    {
         $mockDiscount = [ // mock 面板返回的折扣值
             'T_LRG' => [
                 '(0-30' => sprintf("%.2f", mt_rand() / mt_getrandmax()),
@@ -298,9 +299,13 @@ class UserPanelServiceTest extends TestCase
         });
 
         $user_panel = app('user_panel');
-        $result = $user_panel->getDiscount(80000,1,UserPanelService::NAME_STORAGE,
+        $result = $user_panel->getDiscount(
+            80000,
+            1,
+            UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_CARGO);
+            UserPanelService::MODE_BY_CARGO
+        );
         $this->assertEquals($mockDiscount, $result);
     }
 }

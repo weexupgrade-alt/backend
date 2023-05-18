@@ -160,7 +160,8 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $discount;
     }
 
-    public function getStorageChargeDiscountByPath($discount,$path){
+    public function getStorageChargeDiscountByPath($discount, $path)
+    {
         return $discount ? Arr::get($discount, $path, null) : null;
     }
 
@@ -198,7 +199,7 @@ class BulkStorageBoxItem extends Model implements Auditable
      * @return array
      * 获取用户大宗仓租价格表
      */
-    public static function getBulkPriceTable($user_id,$warehouse_id): array
+    public static function getBulkPriceTable($user_id, $warehouse_id): array
     {
         $service = app('user_panel');
         $panelConfig = $service->getVendorConfig(

@@ -85,7 +85,7 @@ class BulkStorageBoxItemTest extends FeatureTestCase
         $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         $putOnDayRange = $item->getCurrentPrice($priceTable, true);
-        $discount = $item->getStorageChargeDiscountByPath($bulkDiscount,"{$commodityType}.{$putOnDayRange}");
+        $discount = $item->getStorageChargeDiscountByPath($bulkDiscount, "{$commodityType}.{$putOnDayRange}");
         $this->assertEquals($discount, $mockDiscount[$commodityType][$putOnDayRange]);
     }
 
@@ -93,7 +93,8 @@ class BulkStorageBoxItemTest extends FeatureTestCase
     /**
      * 测试 面板和本地价格表叠加
      */
-    public function testGetBulkPriceTable(){
+    public function testGetBulkPriceTable()
+    {
         $mockPriceTable = [ // mock 面板返回的折扣值
             [
                 "days" =>  "(0-30",
@@ -122,5 +123,4 @@ class BulkStorageBoxItemTest extends FeatureTestCase
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         $this->assertEquals($bulkPriceTable, $priceTable);
     }
-
 }

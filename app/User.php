@@ -474,10 +474,13 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function getBulkStorageDiscount($warehouseId)
     {
         $service = app('user_panel');
-        return $service->getDiscount($this->id, $warehouseId,
+        return $service->getDiscount(
+            $this->id,
+            $warehouseId,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_CARGO);
+            UserPanelService::MODE_BY_CARGO
+        );
     }
 
 

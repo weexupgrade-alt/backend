@@ -282,7 +282,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         //这里的价格计算都要保持足够精度，留待合并
         $originPrice = $boxItem->getCurrentPrice($priceTable);
         $charge = $originPrice * $totalVolume;
-        $discount = $boxItem->getStorageChargeDiscountByPath($bulkDiscount,"{$commodityType}.{$putOnDayRange}");
+        $discount = $boxItem->getStorageChargeDiscountByPath($bulkDiscount, "{$commodityType}.{$putOnDayRange}");
         $finalCharge = ChargeManager::countMoneyByDiscount($charge, $discount, 6);
 
         $logMeta = [

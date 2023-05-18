@@ -1,7 +1,9 @@
 <?php
+
 /**
  * @note 这个文件应该已经废弃了，大宗储位计费走的是：BulkPutCommodityBatchManager, 待进一步确定是否可删除
  */
+
 namespace App\Services\Charge\Manager;
 
 use App\BulkStorageBox;
