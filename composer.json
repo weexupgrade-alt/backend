@@ -18,6 +18,7 @@
         "fideloper/proxy": "^4.0",
         "fruitcake/laravel-cors": "^2.0",
         "godruoyi/php-snowflake": "dev-master",
+        "graham-campbell/markdown": "^13.1",
         "guzzlehttp/guzzle": "^7.0.1",
         "iidestiny/laravel-filesystem-oss": "^2.1",
         "imangazaliev/didom": "^1.14",

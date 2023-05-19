@@ -297,6 +297,11 @@ class OutboundOrdersController extends BaseController
 
     public function update($id, Request $request)
     {
+        $this->validate($request, [
+            'warehouseId' => 'integer|max:999999999999999999',
+            'refNo'       => 'string|max:255',
+        ]);
+
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $isTransport = $request->input('isTransport', false);
         $billThirdParty = $request->json('billThirdParty', []);
@@ -351,6 +356,11 @@ class OutboundOrdersController extends BaseController
 
     public function store(Request $request)
     {
+        $this->validate($request, [
+            'warehouseId' => 'integer|max:999999999999999999',
+            'refNo'       => 'string|max:255',
+        ]);
+
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $type = $request->input('type');
         $isTransport = $request->input('isTransport', false);
@@ -433,12 +443,6 @@ class OutboundOrdersController extends BaseController
             if ($eventName == 'confirm') {
                 $order->decideAndDoConfirm();
                 $message = '确认成功';
-            }
-
-            // 退回草稿
-            if ($eventName == 'cancel_confirm') {
-                $order->runEvent('cancel_confirm');
-                $message = '退回成功';
             }
 
             if ($eventName == 'confirm-sub-box') {

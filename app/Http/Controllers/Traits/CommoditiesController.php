@@ -108,9 +108,9 @@ trait CommoditiesController
 	 where b.deleted_at is null and d.user_id= $userId
 	 GROUP BY c.commodity_id";
             $result = DB::select($baseSql);
-            $need_counts = array_column($result, 'total', "commodity_id");
+            $needCounts = array_column($result, 'total', "commodity_id");
             foreach ($commodities as $commodity) {
-                $commodity->in_stock_count = key_exists($commodity->id, $need_counts) ? $need_counts[$commodity->id] : 0;
+                $commodity->in_stock_count = key_exists($commodity->id, $needCounts) ? $needCounts[$commodity->id] : 0;
             }
         }
 
