@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Truck;
 
 use App\Http\Controllers\Controller;
+use App\Models\TruckQueryOrder;
 use App\Services\GoogleGeoService;
 use Illuminate\Http\Request;
 
@@ -17,9 +18,17 @@ class HomeController extends Controller
         return $this->response(compact('user'));
     }
 
-    public function piers()
+    public function piers(Request $request)
     {
-        return $this->response(array_keys(config('truck_dock_pier')));
+        $queryId = $request->get('queryId');
+        $res = array_keys(config('truck_dock_pier'));
+        if ($queryId) {
+            $query = TruckQueryOrder::find($queryId);
+            if ($query && isset($query['dock'])) {
+                $res[] = $query['dock'];
+            }
+        }
+        return $this->response($res);
     }
 
     public function getPostalCode(Request $request)

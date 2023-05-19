@@ -26,7 +26,7 @@ class QueryOrdersHomeController extends Controller
      */
     public function index(Request $request)
     {
-        $query = TruckQueryOrder::where('userId', $this->userId);
+        $query = TruckQueryOrder::Query();
         $res = $this->buildQuery($query, $request)->paginate(request('perPage', 20));
         $res->append('charge_items');
         return $this->response($res);

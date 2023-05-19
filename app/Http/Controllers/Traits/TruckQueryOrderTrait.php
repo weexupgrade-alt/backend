@@ -18,6 +18,8 @@ trait TruckQueryOrderTrait
     {
         $request->validate([
             'status' => 'string|in:draft,quering,auto_responsed,answered,used,outdated',
+            'userId' => 'numeric|gte:80000',
+            'user_id' => 'numeric|gte:80000',
             'querySN' => 'alpha_num|max:16',
             'query_sn' => 'alpha_num|max:16',
             'liveOrDrop' => 'string|in:live,drop',
@@ -30,6 +32,11 @@ trait TruckQueryOrderTrait
             'orderDir' => 'string|in:asc,desc'
         ]);
         TruckQueryOrder::checkOutdated();
+        // 筛选用户
+        $userId = isset($this->userId) ? $this->userId : $request->input('userId') ?? $request->input('user_id');
+        if ($userId) {
+            $query->where('userId', $userId);
+        }
         // 查询单状态
         $status = $request->input('status');
         if ($status) {

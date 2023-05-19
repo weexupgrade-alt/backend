@@ -144,6 +144,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     public function testQueryWithParamsSuccess()
     {
         $params = [
+            'userId' => 80000,
             'status' => $this->faker->randomElement(['draft','quering','answered','used','outdated']),
             'querySN' => $this->faker->numerify('TQ8###########'),
             'liveOrDrop' => $this->faker->randomElement(['live','drop']),
