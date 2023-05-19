@@ -190,8 +190,8 @@ class OnlineChargeController extends Controller
         } catch (PayPalConnectionException $exception) {
             $message = $exception->getMessage();
             $data = $exception->getData();
-            \Log::error('paypal exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
-            NotifyServer::sendError('paypalCallback exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
+            \Log::error('paypal exception: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
+            NotifyServer::sendError('paypalCallback exception: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
@@ -290,9 +290,12 @@ class OnlineChargeController extends Controller
             $approval_url = $payment->getApprovalLink();
             return redirect()->away($approval_url);
         } catch (PayPalConnectionException $exception) {
-            $data = $exception->getData();
-            \Log::error('paypal exception: ' . $data);
-            NotifyServer::sendError('paypal exception: ' . $data);
+            $info = [
+                'data' => $exception->getData(),
+                'message' => $exception->getMessage(),
+            ];
+            \Log::error('paypal exception: ' . json_encode($info));
+            NotifyServer::sendError('paypal exception: ' . json_encode($info));
             throw new LogicException('PayPalConnectionException ' . $exception->getMessage());
         }
     }
