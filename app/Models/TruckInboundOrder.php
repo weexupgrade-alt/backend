@@ -59,7 +59,6 @@ class TruckInboundOrder extends Model implements Auditable
         'inbound_type' => 'required|string|in:express,partly,full',
         'container_number' => 'nullable|string',
         'warehouse_id' => 'required|numeric|gt:0',
-        'unloading_fee' => 'nullable|numeric',
         'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
         'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
@@ -202,22 +201,25 @@ class TruckInboundOrder extends Model implements Auditable
         }
         return round($sum, 2);
     }
+    public function getDefaultChargeItems()
+    {
+        $defaultItems = config('truck_outbound_charge');
+        $userService = app('user_panel');
+        $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->user_id, $this->warehouse_id, 'truck_outbound');
+        return empty($configItems) ? $defaultItems : $configItems;
+    }
     public function getUnloadingChargeName()
     {
         return TruckInboundOrderManager::getChargeName('CHARGE_NAME_UNLOADING', 'name');
     }
     public function getUnloadingChargeItem()
     {
-        $manipulateCharge = round($this->unloading_fee, 2);
-        if ($manipulateCharge <= 0) {
-            throw new LogicException("卸柜费不能为空");
-        }
-        $charges = config('truck_outbound_charge');
-        foreach ($charges as $item) {
+        $ret = [];
+        foreach ($this->getDefaultChargeItems() as $item) {
             if ($item['name'] == $this->getUnloadingChargeName()) {
-                $item['price'] = $manipulateCharge;
-                $item['final_price'] = $manipulateCharge;
-                return $item;
+                $ret = $item;
+                $ret['final_price'] = $item['price'];
+                return $ret;
             }
         }
         throw new LogicException("获取卸柜费项目失败");

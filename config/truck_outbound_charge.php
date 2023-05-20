@@ -8,7 +8,7 @@ return [
     [
         'name' => 'UNLOADING',
         'chinese_name' => '卸柜费',
-        'price' => 0,
+        'price' => 1000,
         'amount' => 1,
         'unit' => '次',
         'final_price' => 0,

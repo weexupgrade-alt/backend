@@ -177,7 +177,6 @@ class TruckOutboundOrder extends Model implements Auditable
                 'to' => self::STATE_SORTED,
                 'before' => function () {
                     $this->checkShippingTime();
-                    $this->checkManipulateFee();
                     $this->checkActualCount();
                 }
             ],
@@ -435,12 +434,6 @@ class TruckOutboundOrder extends Model implements Auditable
     {
         if (!$this->inboundOrder->actual_shipping_time) {
             throw new LogicException("实际入库时间尚未填写");
-        }
-    }
-    public function checkManipulateFee()
-    {
-        if ($this->inboundOrder->unloading_fee <= 0) {
-            throw new LogicException("卸柜费尚未填写");
         }
     }
     public function canRunReadyEvent()

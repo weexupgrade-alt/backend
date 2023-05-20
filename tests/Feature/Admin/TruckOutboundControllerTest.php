@@ -346,34 +346,6 @@ class TruckOutboundControllerTest extends FeatureTestCase
             ->assertSeeText('\u5b9e\u9645\u5165\u5e93\u65f6\u95f4\u5c1a\u672a\u586b\u5199'); //实际入库时间尚未填写
     }
     /**
-     * 出单清点失败 - 卸柜费未填写
-     *
-     * @group TruckService
-     */
-    public function testOutboundSortWithNullManipulateFeeFail()
-    {
-        $outbound = factory(TruckOutboundOrder::class)->create(
-            [
-            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK
-            ]
-        );
-        $inbound = TruckInboundOrder::find($outbound->inbound_id);
-        factory(OrderAddress::class)->create(
-            [
-            'orderable_type' => TruckOutboundOrder::class,
-            'orderable_id' => $outbound->id,
-            'phone' => $this->faker->numerify('###########'),
-            ]
-        );
-        $inbound->unloading_fee = 0;
-        $inbound->runEvent('submit');
-        $this->adminSignIn()->patchJson(
-            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
-            ['event' => 'sort']
-        )->assertStatus(422)
-            ->assertSeeText('\u5378\u67dc\u8d39\u5c1a\u672a\u586b\u5199'); //卸柜费尚未填写
-    }
-    /**
      * 出单清点失败 - 未填写实际数量
      *
      * @group TruckService
