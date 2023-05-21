@@ -11,7 +11,6 @@ use App\BulkCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
 
-
 class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
