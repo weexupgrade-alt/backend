@@ -16,6 +16,7 @@ use Hashids\Hashids;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
+use PayPal\Api\Payment;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
 use URL;
@@ -151,6 +152,15 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('AliLog', function () {
             return new App\Services\AliLog();
+        });
+
+        $this->app->singleton('PaypalPayment', function () {
+            return new Payment();
+        });
+
+        // 绑定一个 PaypalPaymentFromPaymentId 对象，接收2个参数
+        $this->app->singleton('PaypalPaymentFromPaymentId', function ($app, $parameters) {
+            return Payment::get($parameters[0], $parameters[1]);
         });
     }
 }
