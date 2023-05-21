@@ -91,8 +91,6 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
             'state' => WarehouseEntry::STATE_CONFIRMED
         ]);
 
-
-        $this->seed(AdminUserSeeder::class);
         $response = $this->adminSignIn()->post(route('admin.bulk-warehouse-entries.do-put-away'), [
             'id' => $bulkEntry->id,
             'isTruck' => true,
