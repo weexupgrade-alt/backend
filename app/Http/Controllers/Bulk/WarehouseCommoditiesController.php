@@ -81,6 +81,8 @@ class WarehouseCommoditiesController extends BaseController
             ->orderBy('id');
         }
 
+        $commodityQuery = $commodityQuery->orderBy('id');
+
         if ($exportExcel) {
             $resources = $commodityQuery->get();
         } else {

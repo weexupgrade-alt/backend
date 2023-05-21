@@ -24,7 +24,6 @@ class BulkWarehouseEntryManager extends InventoryManager
     public function saveInventoryLog()
     {
         $this->loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
-        $this->loggerBuilder->saveLog();
 
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
@@ -57,11 +56,10 @@ class BulkWarehouseEntryManager extends InventoryManager
                 "entry_id" => $meta['entry_id'],
                 'container_id' => implode(',', $containerIds),
                 'container' => implode(',', $containers),
-
             ];
-            $log = ModelLog::build($params);
-            $changed['commodity']->logs()->save($log);
+            $this->loggerBuilder->setOldLog($params);
         }
+        $this->loggerBuilder->saveLog();
     }
 
     public function saveInventories()

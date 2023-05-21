@@ -5,6 +5,8 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -24,6 +26,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $label_image_url
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
+ * @property \App\BulkOutboundOrderDelivery $delivery
+ * @method   \App\BulkOutboundOrderDelivery delivery()
+ * @method   \App\BulkOutboundOrderDeliveryBoxItem items()
  *
  */
 class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
@@ -75,7 +80,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                         $errMsg = 'Tracking ' . $model->tracking_no . ' 已存在于以下订单: ';
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
-                            if ($order = $_box->delivery->order) {
+                            if ($order = $_box->delivery->order) { /** @phpstan-ignore-line */
                                 $errCount++;
                                 $errMsg .= $order->orderId . ', ';
                             }
@@ -126,12 +131,20 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         });
     }
 
-    public function items()
+    /**
+     * 获取拥有的发货单装箱明细
+     * HasMany<BulkOutboundOrderDeliveryBoxItem>
+     */
+    public function items(): HasMany
     {
         return $this->hasMany(BulkOutboundOrderDeliveryBoxItem::class, 'box_id');
     }
 
-    public function delivery()
+    /**
+     * 获取所属的发货单
+     * BelongsTo<BulkOutboundOrderDelivery>
+     */
+    public function delivery(): BelongsTo
     {
         return $this->belongsTo(BulkOutboundOrderDelivery::class, 'delivery_id');
     }
@@ -257,7 +270,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $weight = 0;
 
         foreach ($this->items as $item) {
-            if (!$item->commodity) {
+            if (!$item->commodity) { /** @phpstan-ignore-line */
                 throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $weight += $item->commodity->weight * $item->count;
@@ -271,7 +284,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $volume = 0;
 
         foreach ($this->items as $item) {
-            if (!$item->commodity) {
+            if (!$item->commodity) { /** @phpstan-ignore-line */
                 throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;

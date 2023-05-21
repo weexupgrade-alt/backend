@@ -23,6 +23,9 @@ use Illuminate\Support\Facades\Redis;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -699,7 +702,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         // upload-packing-slip 上传箱唛
         // edit-mark 添加备注
 
-        if (starts_with(\Route::currentRouteName(), 'admin')) {
+        if (starts_with(Route::currentRouteName(), 'admin')) {
             return $this->getAdminActions();
         } else {
             return $this->getUserActions();
@@ -1030,7 +1033,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $commodity = BulkCommodity::query()
                     ->withoutDisabled()
                     ->where('id', $item['id'])
-                    ->where('user_id', \Auth::user()->id)
+                    ->where('user_id', \auth()->id())
                     ->first();
 
                 if (!$commodity) {
@@ -1117,14 +1120,18 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 );
             }
 
-            // TODO::下边注释的代码在合并相关功能上线的时候注意打开（2022.11.11 v2分支上线注释）
-            //                创建时跟踪号重复则弹框提醒
-            //                 $info = BulkOutboundOrderDeliveryBox::query()->where('tracking_no', $boxData['tracking_no'])->first();
-            //                 if ($info) {
-            //                     throw new LogicException(__("exceptions.tracking-repeat", [
-            //                         'key' => 'Box' . ($index + 1)
-            //                     ]));
-            //                 }
+            // 创建时跟踪号重复则弹框提醒
+            $info = BulkOutboundOrderDeliveryBox::query()
+                ->where('tracking_no', $boxData['tracking_no'])
+                ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                ->whereHas('delivery.order')
+                ->first();
+
+            if ($info) {
+                throw new LogicException(__("exceptions.tracking-repeat", [
+                    'key' => 'Box' . ($index + 1)
+                ]));
+            }
 
             if (!isset($boxData['label_image_url']) && !isset($boxData['label_image_base64'])) {
                 throw new LogicException(
@@ -1144,7 +1151,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                 $commodity = BulkCommodity::query()
                     ->withoutDisabled()
                     ->where('id', $item['id'])
-                    ->where('user_id', \Auth::user()->id)
+                    ->where('user_id', \auth()->id())
                     ->first();
 
                 if (!$commodity) {
@@ -1190,7 +1197,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
                     \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000));
                     throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
-                    \Log::info("图片转PDF失败:$key", [$e->getMessage()]);
+                    Log::info("图片转PDF失败:$key", [$e->getMessage()]);
                     \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000));
                 }
             }
@@ -1446,7 +1453,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
         // $largestPackage = current($packages);
 
         try {
-            \DB::transaction(
+            DB::transaction(
                 function () use ($deliveries, $packages) {
                     $rows = [];
                     foreach ($deliveries as $delivery) {
@@ -2073,7 +2080,7 @@ class BulkOutboundOrder extends AppModel implements Auditable, IChargeable
     {
         Helper::WriteLog('charging_queue', '[runCharge] Start OrderId: ' . $this->orderId);
 
-        \DB::transaction(
+        DB::transaction(
             function () {
                 if (!isset($this->priceTable['sum'])) {
                     throw new LogicException('订单无法计算价格');

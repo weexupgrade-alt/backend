@@ -31,7 +31,7 @@ class BulkCommodityLogBuilder extends BulkWarehouseInventoryBuilder
         $containers = collect($this->getChangedStorages())->pluck('container')->all();
         $containerIds = collect($this->getChangedStorages())->pluck('container_id')->all();
         /** @var BulkWarehouseInventoryLogger $logger */
-        foreach ($this->getChangedLog() as $logger) {
+        foreach ($this->getChangedLog() as $key => $logger) {
             $commodity = $logger->getBulkCommodity();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
@@ -48,6 +48,8 @@ class BulkCommodityLogBuilder extends BulkWarehouseInventoryBuilder
 
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
             $commodity->warehouseLogs()->save($log);
+
+            $this->checkAndSaveOld($log, $this->oldLog[$key], $commodity);
         }
     }
 }

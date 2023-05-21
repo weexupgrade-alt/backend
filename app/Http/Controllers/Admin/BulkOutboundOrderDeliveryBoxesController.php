@@ -62,7 +62,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         $deliveryId = $request->input('delivery_id');
 
         $delivery = BulkOutboundOrderDelivery::find($deliveryId);
-        if (!$delivery || !$delivery->order) {
+        if (!$delivery || !$delivery->order) { /** @phpstan-ignore-line */
             return $this->response([], '不存在的大宗订单', 422);
         }
 
@@ -90,7 +90,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
                     'count' => $itemData['count'],
                     'commodity_id' => $itemData['commodity_id']
                 ]);
-
+                /** @psalm-suppress InvalidArgument */
                 $box->items()->save($item);
             }
 
@@ -128,7 +128,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
                 'count' => $itemData['count'],
                 'commodity_id' => $itemData['commodity_id']
             ]);
-
+            /** @psalm-suppress InvalidArgument */
             $box->items()->save($item);
         }
 
@@ -156,7 +156,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
     {
         $box = BulkOutboundOrderDeliveryBox::find($id);
         if ($box) {
-            if ($box->items()) {
+            if ($box->items()) { /** @phpstan-ignore-line */
                 $box->items()->delete();
             }
             $box->delete();

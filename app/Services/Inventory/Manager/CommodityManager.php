@@ -34,7 +34,6 @@ class CommodityManager extends InventoryManager
     public function saveInventoryLog()
     {
         $this->loggerBuilder->setCommodity($this->inventoryable);
-        $this->loggerBuilder->saveLog();
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
@@ -67,9 +66,9 @@ class CommodityManager extends InventoryManager
                 'container' => implode(',', $containers),
 
             ];
-            $log = ModelLog::build($params);
-            $changed['commodity']->logs()->save($log);
+            $this->loggerBuilder->setOldLog($params);
         }
+        $this->loggerBuilder->saveLog();
     }
 
     public function saveInventories()

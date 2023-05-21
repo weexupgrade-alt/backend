@@ -62,9 +62,12 @@ class SpecEmptyBulkCommodityStorage extends Command
     }
 
     /**
-     * Execute the console command.
+     * @param $userId
+     * @param $box
+     * @param $logMeta
      * @return void
-     * @throws
+     * @throws InventoryException
+     * @throws LogicException
      */
     public static function emptyBox($userId, $box, $logMeta)
     {

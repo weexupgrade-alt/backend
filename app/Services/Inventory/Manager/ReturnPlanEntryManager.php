@@ -20,7 +20,6 @@ class ReturnPlanEntryManager extends InventoryManager
     public function saveInventoryLog()
     {
         $this->loggerBuilder->setBox($this->inventoryable);
-        $this->loggerBuilder->saveLog();
         $tracking = $this->inventoryable->trackingNumber();
         $userId = $this->inventoryable->userId();
         $type = $this->inventoryable->storageType();
@@ -53,10 +52,9 @@ class ReturnPlanEntryManager extends InventoryManager
                 'commodity_barcode' => $changed['commodity']->barCode,
                 'user_id' => $changed['commodity']->user_id,
             ];
-
-            $log = ModelLog::build($params);
-            $this->result->logs()->save($log);
+            $this->loggerBuilder->setOldLog($params);
         }
+        $this->loggerBuilder->saveLog();
     }
 
     public function saveInventories()

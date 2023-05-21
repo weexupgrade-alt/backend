@@ -204,6 +204,8 @@ class BulkWarehouseEntriesController extends BaseController
             });
         }
 
+        $commodityQuery = $commodityQuery->orderBy('id');
+
         if ($exportExcel) {
             $resources = $commodityQuery->get();
         } else {
