@@ -4,7 +4,6 @@ namespace App\Services\Inventory\Logger;
 
 abstract class SignalLogger
 {
-
     protected static self $instance;
 
 

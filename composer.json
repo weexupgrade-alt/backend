@@ -46,7 +46,8 @@
         "symfony/yaml": "^5.0",
         "tymon/jwt-auth": "1.0.x-dev",
         "vinkla/hashids": "9.*",
-        "webit/eval-math": "^1.0"
+        "webit/eval-math": "^1.0",
+        "zipto/aliyun-log-php-sdk": "0.0.4"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^2.6",
@@ -92,7 +93,8 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
-            "easywechat-composer/easywechat-composer": true
+            "easywechat-composer/easywechat-composer": true,
+            "php-http/discovery": false
         }
     }
 }

@@ -17,6 +17,8 @@ use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class TimingTask extends Command
 {
@@ -54,10 +56,12 @@ class TimingTask extends Command
 
         foreach ($entryErrors as $entryError) {
             try {
-                $entryError->doCharge([ChargeManager::CHARGE_NAME_HANDLE_TIMEOUT], ChargeManager::CHARGE_TERM_PERIODICALLY, true);
+                $entryError->doCharge([ChargeManager::getChargeName('CHARGE_NAME_HANDLE_TIMEOUT')], ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             } catch (\Exception $ex) {
-                if (!$ex instanceof LogicException && !$ex instanceof InventoryException) NotifyServer::sendError(Helper::exceptionMsg($ex));
-                \Log::error($ex->getMessage());
+                if (!$ex instanceof LogicException && !$ex instanceof InventoryException) {
+                    NotifyServer::sendError(Helper::exceptionMsg($ex));
+                }
+                Log::error($ex->getMessage());
                 Helper::WriteLog('return-error-handle-timeout', $ex->getTraceAsString());
             }
         }
@@ -70,10 +74,12 @@ class TimingTask extends Command
     {
         $storages = BulkStorageHistory::query()
             ->where(function (Builder $query) {
-                // 要扣储位费的储位应该是未释放的储位（released_at is null）或者已经释放的储位但释放时间离上次扣费时间超过15天，表示该储位至少有一轮费用没扣（released_at > last_paid_at + 15days）
+                // 要扣储位费的储位应该是未释放的储位（released_at is null）
+                // 或者已经释放的储位但释放时间离上次扣费时间超过15天，
+                // 表示该储位至少有一轮费用没扣（released_at > last_paid_at + 15days）
                 // 如果是后者，那么在执行补扣费时，不判断该储位还有没有货物，因为释放的储位必然是没货的。
                 return $query->whereNull('released_at')
-                    ->orWhere('released_at', '>', \DB::raw("last_paid_at + interval '15' day"));
+                    ->orWhere('released_at', '>', DB::raw("last_paid_at + interval '15' day"));
             })
             ->where('next_paid_at', '<=', Carbon::now())
             ->get();

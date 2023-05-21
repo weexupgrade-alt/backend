@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkCommodity;
 use App\InventoryLog;
 use App\BulkWarehouseInventoryLog;
@@ -15,7 +14,6 @@ use App\Services\SnowflakeService;
  */
 class ReturnPlanErrorLogBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR;
@@ -27,7 +25,7 @@ class ReturnPlanErrorLogBuilder extends BulkWarehouseInventoryBuilder
         $containers = collect($this->changedStorages)->pluck('container_id')->all();
 
         /** @var BulkWarehouseInventoryLogger $logger */
-        foreach ($this->changedLog as $logger) {
+        foreach ($this->changedLog as $key => $logger) {
             $bulkCommodity = $logger->getBulkCommodity();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
@@ -46,6 +44,8 @@ class ReturnPlanErrorLogBuilder extends BulkWarehouseInventoryBuilder
 
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
             $bulkCommodity->warehouseLogs()->save($log);
+
+            $this->checkAndSaveOld($log, $this->oldLog[$key], $bulkCommodity);
         }
     }
 }

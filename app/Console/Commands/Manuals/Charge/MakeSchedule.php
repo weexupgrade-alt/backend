@@ -48,4 +48,4 @@ class MakeSchedule extends Command
         $chargeable = $chargeableClass::findOrFail($typeId);
         ScheduleServer::makeNewSchedule($type, $chargeable, $scheduleSymbol);
     }
- }
+}

@@ -57,7 +57,7 @@ class ConfirmBulkOutboundOrder extends Command
 
             return;
         } catch (\Throwable $th) {
-            Helper::WriteLog('zipto_sales', "[confirm-bulkoutboundorder-error] ".$th->getMessage());
+            Helper::WriteLog('zipto_sales', "[confirm-bulkoutboundorder-error] " . $th->getMessage());
             throw $th;
         }
     }

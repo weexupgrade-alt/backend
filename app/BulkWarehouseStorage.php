@@ -21,22 +21,22 @@ class BulkWarehouseStorage extends Model implements Auditable
     use HasSnowflakePrimary;
 
     // 装箱批次
-    const TYPE_BOX = 'box';
+    public const TYPE_BOX = 'box';
     // 卡车批次
-    const TYPE_TRUCK = 'truck';
+    public const TYPE_TRUCK = 'truck';
     // 整装箱转运批次
-    const TYPE_TRANSPORT_BOX = 'transport_box';
+    public const TYPE_TRANSPORT_BOX = 'transport_box';
     // 整卡车转运批次
-    const TYPE_TRANSPORT_TRUCK = 'transport_truck';
+    public const TYPE_TRANSPORT_TRUCK = 'transport_truck';
 
     // 退仓计划占用储位
-    const SOURCE_RETURN_PLAN_ENTRY = 'return_plan_entry';
+    public const SOURCE_RETURN_PLAN_ENTRY = 'return_plan_entry';
     // 大宗头程上架占用储位
-    const SOURCE_WAREHOUSE_ENTRY = 'bulk_warehouse_entry';
+    public const SOURCE_WAREHOUSE_ENTRY = 'bulk_warehouse_entry';
     // 小包转大宗占用储位
-    const SOURCE_FROM_COMMODITY = 'from_commodity';
+    public const SOURCE_FROM_COMMODITY = 'from_commodity';
     // 零星上架
-    const SOURCE_SCATTERED_PUT_AWAY = 'scattered-put-away';
+    public const SOURCE_SCATTERED_PUT_AWAY = 'scattered-put-away';
 
     // 来源决定出库顺序
     // 小转大，大宗头程，退仓扫描，零星上架，卡车批次
@@ -157,8 +157,10 @@ class BulkWarehouseStorage extends Model implements Auditable
         $now = Carbon::now();
         // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
         $transportTypes = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
-        if ($source === static::SOURCE_RETURN_PLAN_ENTRY
-            || ($source === static::SOURCE_WAREHOUSE_ENTRY && in_array($this->type, $transportTypes))) {
+        if (
+            $source === static::SOURCE_RETURN_PLAN_ENTRY
+            || ($source === static::SOURCE_WAREHOUSE_ENTRY && in_array($this->type, $transportTypes))
+        ) {
             $nextPaidAt = Carbon::now()->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
         } else {
             $nextPaidAt = Carbon::now();
@@ -326,10 +328,10 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->get()
                     ->filter(function ($container) {
                         return $container->storageBoxes->reduce(function ($carry, $box) {
-                                return $carry + $box->items->sum(function ($item) {
-                                        return $item->mounted_count * $item->commodity->volume('m');
-                                    });
-                            }, 0) < 2;
+                            return $carry + $box->items->sum(function ($item) {
+                                return $item->mounted_count * $item->commodity->volume('m');
+                            });
+                        }, 0) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
@@ -400,7 +402,9 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $newItem['count'] += $currentItem->count;
                         $currentItem->update($newItem);
                     } else {
-                        if (!$storageBatch->exists) $storageBatch->save();
+                        if (!$storageBatch->exists) {
+                            $storageBatch->save();
+                        }
                         $newItem['storage_batch_id'] = $storageBatch->id;
                         $newItem['put_on_at'] = $putOnAt;
                         $createdBoxItem = $storageBox->items()->create($newItem);
@@ -435,7 +439,9 @@ class BulkWarehouseStorage extends Model implements Auditable
             }
 
             foreach ($box->items() as $boxItem) {
-                if (!$storageBatch->exists) $storageBatch->save();
+                if (!$storageBatch->exists) {
+                    $storageBatch->save();
+                }
                 $createdBoxItem = $storageBox->items()->create([
                     'commodity_id' => $boxItem['commodity_id'],
                     'commodity_type' => BulkCommodity::class,
@@ -633,9 +639,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'container_id' => $container->id,
                     'container' => $container->container_id,
                 ];
-                $modelLog = $commodity->logs()->save(
-                    ModelLog::build($params)
-                );
 
                 $logger = new BulkWarehouseInventoryLogger();
                 $logger->setMeta($logMeta);
@@ -647,6 +650,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $logger->setWarehouseId($warehouse->id);
                 $builder = new BulkScatteredPutAwayLogBuilder();
                 $builder->setChangedLog($logger);
+                $builder->setOldLog($params);
                 $builder->saveLog();
 
                 // 增加仓库统计总数

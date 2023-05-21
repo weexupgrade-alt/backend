@@ -68,14 +68,14 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
-    
+
     public $current_order;
 
     protected $shipping_channel;
 
-    const TYPE_SHIPPING_CHANNEL_UPS = 'ups';
-    const TYPE_SHIPPING_CHANNEL_FEDEX = 'fedex';
-    const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
+    public const TYPE_SHIPPING_CHANNEL_UPS = 'UPS_GRD';
+    public const TYPE_SHIPPING_CHANNEL_FEDEX = 'FedEx_GRD';
+    public const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
 
     protected $fillable = [
         'shipping_channel_key',
@@ -347,14 +347,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     public function getShippingChannelKey()
     {
         $channelKey = $this->shipping_channel_key;
-
-        if ($channelKey == static::TYPE_SHIPPING_CHANNEL_UPS) {
-            $channelKey = 'UPS_Grd';
-        }
-
-        if ($channelKey == static::TYPE_SHIPPING_CHANNEL_FEDEX) {
-            $channelKey = 'FedEx';
-        }
 
         return $channelKey;
     }

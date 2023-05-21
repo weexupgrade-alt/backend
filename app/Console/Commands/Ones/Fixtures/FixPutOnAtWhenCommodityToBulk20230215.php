@@ -95,9 +95,9 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
 
         self::handelMsg('开始修复');
         if ($this->option('save')) {
-           self::handelMsg('保存数据');
+            self::handelMsg('保存数据');
         } else {
-           self::handelMsg('不保存数据');
+            self::handelMsg('不保存数据');
         }
 
         try {
@@ -105,18 +105,16 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
             BulkStorageBoxItem::query()
                 ->dontCache()
                 ->with('batch')
-                ->whereHas('batch', function (Builder $query)
-                {
+                ->whereHas('batch', function (Builder $query) {
                     $query->where('source', BulkWarehouseStorage::SOURCE_FROM_COMMODITY);
                 })
                 ->where('created_at', '>', '2022-04-19')
                 ->where('mounted_count', '>', 0)
-                ->chunkById(100, function ($items)
-                {
+                ->chunkById(100, function ($items) {
                     foreach ($items as $item) {
                         $this->total++;
-                        self::handelMsg($item->id.'-'.$item->commodity->barCode.'-开始修复');
-                        self::handelMsg($item->id.'-修复前上架时间：'.$item->put_on_at);
+                        self::handelMsg($item->id . '-' . $item->commodity->barCode . '-开始修复');
+                        self::handelMsg($item->id . '-修复前上架时间：' . $item->put_on_at);
 
                         // 查询大宗商品对应的小包商品
                         $commodity = Commodity::query()
@@ -127,7 +125,7 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
 
                         if (!$commodity) {
                             $this->cantFindCommodity++;
-                            self::handelMsg($item->id.'-未找到 SKU 为：'.$item->commodity->SKU.'或者 barCode 为：'.$item->commodity->barCode.'的小包商品');
+                            self::handelMsg($item->id . '-未找到 SKU 为：' . $item->commodity->SKU . '或者 barCode 为：' . $item->commodity->barCode . '的小包商品');
                             continue;
                         }
 
@@ -142,7 +140,6 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
                             ->first();
 
                         if (!$storageCommodity) {
-
                             // 不存在未释放的，则查询在大宗批次创建之前的，在大宗批次创建之后释放的小包批次
                             $storageCommodity = WarehousesStorageCommodity::query()
                                 ->whereNotNull('released_at')
@@ -157,34 +154,32 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
                                 $this->bulkCreated++;
 
                                 // 不存在已释放批次，则使用大宗批次创建时间
-                                self::handelMsg($item->id.'-修复后上架时间为大宗批次创建时间');
+                                self::handelMsg($item->id . '-修复后上架时间为大宗批次创建时间');
                                 $put_on_at = $item->batch->created_at;
                             } else {
                                 $this->released++;
 
-                                self::handelMsg($item->id.'-修复后上架时间为已释放的批次：'.$storageCommodity->id);
+                                self::handelMsg($item->id . '-修复后上架时间为已释放的批次：' . $storageCommodity->id);
                                 $put_on_at = $storageCommodity->put_on_at;
                             }
-
                         } else {
                             $this->unRelease++;
 
-                            self::handelMsg($item->id.'-修复后上架时间为未释放的批次：'.$storageCommodity->id);
+                            self::handelMsg($item->id . '-修复后上架时间为未释放的批次：' . $storageCommodity->id);
                             $put_on_at = $storageCommodity->put_on_at;
                         }
 
-                        self::handelMsg($item->id.'-修复后上架时间：'.$put_on_at);
+                        self::handelMsg($item->id . '-修复后上架时间：' . $put_on_at);
 
                         // 时间一样无需修复
                         if ($item->put_on_at == $put_on_at) {
                             $this->notNeed++;
-                            self::handelMsg($item->id.'-前后时间一样无需修复');
+                            self::handelMsg($item->id . '-前后时间一样无需修复');
                             continue;
                         }
 
                         if ($this->option('save')) {
-                            DB::transaction(function () use($item, $put_on_at)
-                            {
+                            DB::transaction(function () use ($item, $put_on_at) {
                                 // 更新「大宗上架批次商品」上架时间
                                 $item->put_on_at =  $put_on_at;
                                 $item->save();
@@ -194,7 +189,7 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
                                 $item->batch->save();
                             });
 
-                            self::handelMsg($item->id.'-修复完成');
+                            self::handelMsg($item->id . '-修复完成');
                         }
                         $this->fixed++;
                     }
@@ -203,16 +198,15 @@ class FixPutOnAtWhenCommodityToBulk20230215 extends Command
             $isMatch = $this->total == $this->fixed + $this->cantFindCommodity + $this->notNeed ? '匹配' : '不匹配';
 
             self::handelMsg('修复完成');
-            self::handelMsg('总数：'.$this->total);
-            self::handelMsg('找不到对应的小包商品：'.$this->cantFindCommodity);
-            self::handelMsg('未释放批次数量：'.$this->unRelease);
-            self::handelMsg('已释放批次数量：'.$this->released);
-            self::handelMsg('大宗批次创建时间数量：'.$this->bulkCreated);
-            self::handelMsg('前后时间相等无需修复：'.$this->notNeed);
-            self::handelMsg('已修复：'.$this->fixed);
-            self::handelMsg('校验数量是否匹配：'.$isMatch);
+            self::handelMsg('总数：' . $this->total);
+            self::handelMsg('找不到对应的小包商品：' . $this->cantFindCommodity);
+            self::handelMsg('未释放批次数量：' . $this->unRelease);
+            self::handelMsg('已释放批次数量：' . $this->released);
+            self::handelMsg('大宗批次创建时间数量：' . $this->bulkCreated);
+            self::handelMsg('前后时间相等无需修复：' . $this->notNeed);
+            self::handelMsg('已修复：' . $this->fixed);
+            self::handelMsg('校验数量是否匹配：' . $isMatch);
             return;
-
         } catch (\Throwable $th) {
             self::handelMsg($th->getMessage());
             throw $th;

@@ -138,14 +138,15 @@ class BulkWarehouseEntriesController extends BaseController
         $currentState = $request->input('state');
         if (!$currentState || !in_array($currentState, BulkWarehouseEntry::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
-        }else {
-            return $this->_spreadBatchCommonDeal($request, $currentState, BTaskAdminBulkWarehouseEntriesDelete::class);
+        } else {
+            return $this->spreadBatchCommonDeal($request, $currentState, BTaskAdminBulkWarehouseEntriesDelete::class);
         }
     }
 
 
     // 查询大宗库存
-    public function warehouseCommodities(Request $request){
+    public function warehouseCommodities(Request $request)
+    {
         $this->validate($request, [
             'userId' => 'integer',
         ]);
@@ -163,8 +164,14 @@ class BulkWarehouseEntriesController extends BaseController
                 $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
                     ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
             })
-            ->select("bulk_commodities.id","bulk_commodities.SKU","bulk_commodities.declareChineseName",
-                "bulk_commodities.declareEnglishName","bulk_commodities.barCode","bulk_commodities.user_id");
+            ->select(
+                "bulk_commodities.id",
+                "bulk_commodities.SKU",
+                "bulk_commodities.declareChineseName",
+                "bulk_commodities.declareEnglishName",
+                "bulk_commodities.barCode",
+                "bulk_commodities.user_id"
+            );
 
         $orderBy = $request->input('orderBy', 'id');
         $orderDir = $request->input('orderDir', 'asc');
@@ -191,7 +198,7 @@ class BulkWarehouseEntriesController extends BaseController
 
         if ($isEnabled == 'true') {
             $commodityQuery = $commodityQuery->where('state', 'enabled');
-        } else if ($isEnabled == 'false') {
+        } elseif ($isEnabled == 'false') {
             $commodityQuery = $commodityQuery->where('state', 'disabled');
         }
 
@@ -221,26 +228,26 @@ class BulkWarehouseEntriesController extends BaseController
         }
 
 
-        foreach ($resources as $info){
+        foreach ($resources as $info) {
             $sql = 'select a."source",sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
 	 inner join bulk_storage_boxes b on a.id=b.container_id
 	 inner join bulk_storage_box_items c on b.id=c.box_id
      inner join bulk_warehouse_storages w on b.container_id=w.id
-	 where b.deleted_at is null and commodity_id= ' . $info->id .' and w.warehouse_id= '. $warehouseId .'
+	 where b.deleted_at is null and commodity_id= ' . $info->id . ' and w.warehouse_id= ' . $warehouseId . '
 	 GROUP BY a."source",c.commodity_id
 	 ORDER BY c.commodity_id';
             $res = DB::select($sql);
-            $du = array_column($res, 'total',"source");
+            $du = array_column($res, 'total', "source");
 
-            if(!array_key_exists('bulk_warehouse_entry',$du)){
+            if (!array_key_exists('bulk_warehouse_entry', $du)) {
                 $du['bulk_warehouse_entry'] = 0;
             }
 
-            if(!array_key_exists('from_commodity',$du)){
+            if (!array_key_exists('from_commodity', $du)) {
                 $du['from_commodity'] = 0;
             }
 
-            if(!array_key_exists('return_plan_entry',$du)){
+            if (!array_key_exists('return_plan_entry', $du)) {
                 $du['return_plan_entry'] = 0;
             }
 
@@ -263,9 +270,9 @@ class BulkWarehouseEntriesController extends BaseController
      * @author wuhuaji
      * @return \Illuminate\Http\JsonResponse
      */
-    public function batch($id,Request $request)
+    public function batch($id, Request $request)
     {
-        if(empty($id)){
+        if (empty($id)) {
             return $this->response([], '商品ID必传', 400);
         }
 

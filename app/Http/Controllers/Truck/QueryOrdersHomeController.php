@@ -11,6 +11,7 @@ use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 class QueryOrdersHomeController extends Controller
 {
     use TruckQueryOrderTrait;
+
     protected $userId;
 
     public function __construct()
@@ -52,7 +53,7 @@ class QueryOrdersHomeController extends Controller
         $order = new TruckQueryOrder($validatedData);
         $order->userId = $this->userId;
         $order->fillDefault()->checkDate()->save();
-        return $this->response(['orderId'=>$order->id,'querySN'=>$order->querySN]);
+        return $this->response(['orderId' => $order->id,'querySN' => $order->querySN]);
     }
 
     /**

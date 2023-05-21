@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-
 use App\BulkCommodity;
 use App\Commodity;
 use App\InventoryLog;
@@ -16,7 +15,6 @@ use App\Services\SnowflakeService;
  */
 class CommodityLogBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY;
@@ -47,7 +45,7 @@ class CommodityLogBuilder extends BulkWarehouseInventoryBuilder
 
         $commodity = $this->getCommodity();
         /** @var BulkWarehouseInventoryLogger $logger */
-        foreach ($this->changedLog as $logger) {
+        foreach ($this->changedLog as $key => $logger) {
             $bulkCommodity = $logger->getBulkCommodity();
 
             $logger->setEvent($this->event);
@@ -58,7 +56,7 @@ class CommodityLogBuilder extends BulkWarehouseInventoryBuilder
                 'before_count' => $logger->getBeforeQuantity(),
                 'after_count' => $logger->getAfterQuantity(),
                 'container_id' => $containerIds,
-                'container'=>$containers
+                'container' => $containers
             ];
             $logger->setMeta($meta);
             $logger->setContainerId(implode(',', $containerIds));
@@ -67,6 +65,8 @@ class CommodityLogBuilder extends BulkWarehouseInventoryBuilder
 
             $log = BulkWarehouseInventoryLog::build($params);
             $bulkCommodity->logs()->save($log);
+
+            $this->checkAndSaveOld($log, $this->oldLog[$key], $bulkCommodity);
         }
     }
 }

@@ -2,103 +2,91 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Services\ExcelWriter\UserStatementRecordWriter;
-use App\UserBill;
-use App\UserStatementRecord;
-use Carbon\Carbon;
+use App\Services\ExcelWriter\UserStatementFromUserServiceWriter;
 use Illuminate\Http\Request;
-use App\UserStatement;
-use Auth;
-use Excel;
+use Illuminate\Support\Facades\Auth;
 
 class UserStatementsController extends BaseController
 {
     public function index(Request $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
-        $queryOrderId = $request->input('queryOrderId');
-        $queryUserId = $request->input('queryUserId');
-        $queryStatementId = $request->input('queryStatementId');
+        $service = app('user_panel');
+
+        $warehouseId    = $request->input('warehouseId');
+        $statementId    = $request->input('statementId');
+        $orderId        = $request->input('orderId');
+        $direction      = $request->input('direction');
         $queryDateRange = $request->input('queryDateRange');
-        $queryShopName = $request->input('queryShopName');
-        $queryCatgory = $request->input('queryCatgory');
-        $exportExcel = $request->input('exportExcel', false);
-        $statementsQuery = UserStatement::where('user_id', Auth::user()->id)->orderBy('id', 'desc');
-        $statementrecordsQuery = UserStatementRecord::where('user_id', Auth::user()->id)->orderBy('id', 'desc');
+        $exportExcel    = $request->input('exportExcel', false);
+        $page           = $request->input('page', 1);
+        $perPage        = $request->input('perPage', 50);
 
-        if ($queryOrderId) {
-            $statementsQuery->where('order_id', 'like', '%' . $queryOrderId . '%');
-            $statementrecordsQuery->where('order_id', 'like', '%' . $queryOrderId . '%');
-        }
-
-        if ($queryUserId) {
-            $statementsQuery->where('user_id', $queryUserId);
-            $statementrecordsQuery->where('user_id', $queryUserId);
-        }
-
-        if ($queryStatementId) {
-            $statementsQuery->where('statementId', 'like', '%' . $queryStatementId . '%');
-            $statementrecordsQuery->where('statementId', 'like', '%' . $queryStatementId . '%');
-        }
-
-        if ($queryShopName) {
-            $statementsQuery->whereHas('order', function ($query) use ($queryShopName) {
-                $query->where('shop_name', 'like', '%' . $queryShopName . '%');
-            });
-
-
-            $statementrecordsQuery->whereHas('order', function ($query) use ($queryShopName) {
-                $query->where('shop_name', 'like', '%' . $queryShopName . '%');
-            });
-        }
-
-        if ($queryCatgory) {
-            if ($queryCatgory == 'out') {
-                $statementsQuery->where('out', '>', 0);
-                $statementrecordsQuery->where('out', '>', 0);
-            }
-
-            if ($queryCatgory == 'in') {
-                $statementsQuery->where('in', '>', 0);
-                $statementrecordsQuery->where('in', '>', 0);
-            }
-        }
-
-        $startDate = null;
-        $endDate   = null;
-
+        $query = [
+            'user_id'   => Auth::user()->id,
+            'page'      => $page,
+            'per_page'  => $perPage,
+        ];
+        $warehouseId    && $query['warehouse_id']   = $warehouseId;
+        $statementId    && $query['statement_id']   = $statementId;
+        $orderId        && $query['order_id']       = $orderId;
+        $direction      && $query['direction']      = $direction;
         if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+            [$createdFrom, $createdTo] = explode(' - ', $queryDateRange);
 
-            $statementsQuery->whereBetween('created_at', [$from, $to]);
-            $statementrecordsQuery->whereBetween('created_at', [$from, $to]);
+            $query['created_from']  = $createdFrom;
+            $query['created_to']    = $createdTo;
         }
 
         if ($exportExcel) {
-            $startDate = Carbon::parse($startDate);
-            $endDate = Carbon::parse($endDate);
-
-            if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 31) {
-                return $this->response([], '导出记录最多不能超过30天，请核对', 400);
+            $fileName = $query['user_id'];
+            foreach ($query as $k => $v) {
+                if (!in_array($k, ['page', 'per_page', 'user_id'])) {
+                    $fileName .= '-' . $v;
+                }
             }
-
-            return (new UserStatementRecordWriter($statementrecordsQuery->get(), '金额流水.csv'))->download();
+            $fileName .= '-statements.csv';
+            return (new UserStatementFromUserServiceWriter($query, $fileName))->download();
         }
 
-
-        $statements = $statementsQuery->paginate(request('perPage', 20));
-
-        return $this->response($statements);
+        return $service->getStatements($query);
     }
 
-    public function bill()
+    public function bill(Request $request)
     {
-        $bills = UserBill::where('user_id', Auth::user()->id)->orderBy('id', 'desc')->paginate(request('perPage', 20));
+        $service = app('user_panel');
 
-        return $this->response($bills);
+        $has_paid           = $request->input('has_paid');
+        $period_started_at  = $request->input('period_started_at');
+        $period_ended_at    = $request->input('period_ended_at');
+        $billed_started_at  = $request->input('billed_started_at');
+        $billed_ended_at    = $request->input('billed_ended_at');
+        $page               = $request->input('page', 1);
+        $per_page           = $request->input('per_page', 50);
+
+        $query = [
+            'user_id'   => Auth::user()->id,
+            'page'      => $page,
+            'per_page'  => $per_page,
+        ];
+        null != $has_paid && $query['has_paid'] = (bool)$has_paid;
+        if ($period_started_at && $period_ended_at) {
+            $query['period_started_at'] = $period_started_at;
+            $query['period_ended_at'] = $period_ended_at;
+        }
+        if ($billed_started_at && $billed_ended_at) {
+            $query['billed_started_at'] = $billed_started_at;
+            $query['billed_ended_at'] = $billed_ended_at;
+        }
+
+        return $service->getBills($query);
+    }
+
+    public function invoicesExportByUuid(Request $request)
+    {
+        $service = app('user_panel');
+
+        $bill_uuid = $request->bill_uuid;
+
+        return $service->invoicesExportByUuid($bill_uuid);
     }
 }

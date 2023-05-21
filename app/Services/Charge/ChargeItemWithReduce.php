@@ -9,7 +9,6 @@ use App\Exceptions\LogicException;
  */
 class ChargeItemWithReduce extends ChargeItem
 {
-
     /**
      * @var array
      * 存放需要累加的子元素，每个子元素需要是 ChargeItem 对象
@@ -21,9 +20,10 @@ class ChargeItemWithReduce extends ChargeItem
      * 往 subItem 中添加一个 数组
      * @return void
      */
-    public function appendSub($item){
+    public function appendSub($item)
+    {
         // 如果 $item 不是 ChargeItem 对象，抛出异常
-        if(!($item instanceof ChargeItem)){
+        if (!($item instanceof ChargeItem)) {
             throw new LogicException("appendSub 参数必须是 ChargeItem 对象");
         }
         $this->subItem[] = $item;
@@ -33,7 +33,8 @@ class ChargeItemWithReduce extends ChargeItem
      * @return array
      * 获得所有的 subItem
      */
-    public function getSubItem(){
+    public function getSubItem()
+    {
         return $this->subItem;
     }
 
@@ -43,10 +44,10 @@ class ChargeItemWithReduce extends ChargeItem
     public function base()
     {
         // 对所有 subItem 进行累加
-        $base  =  array_reduce($this->subItem, function($carry, $item){
+        $base  =  array_reduce($this->subItem, function ($carry, $item) {
             return $carry + $item->base();
         }, 0);
-        $this->base = round($base,2);
+        $this->base = round($base, 2);
         return $this->base;
     }
 
@@ -56,10 +57,10 @@ class ChargeItemWithReduce extends ChargeItem
     public function price()
     {
         // 对所有 subItem 进行累加
-        $price = array_reduce($this->subItem, function($carry, $item){
+        $price = array_reduce($this->subItem, function ($carry, $item) {
             return $carry + $item->price();
         }, 0);
-        return round($price,2); //10.46;
+        return round($price, 2); //10.46;
     }
 
     /**
@@ -69,7 +70,7 @@ class ChargeItemWithReduce extends ChargeItem
      */
     public function toArray($append = [])
     {
-        $subItems = array_map(function($item){
+        $subItems = array_map(function ($item) {
             return $item->toArray();
         }, $this->subItem);
         return parent::toArray([

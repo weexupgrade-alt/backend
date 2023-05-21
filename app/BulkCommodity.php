@@ -68,14 +68,18 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     /**
-     * @param bool $lockForUpdate 是否上锁。注意仅查询的话就不要用！
-     * @throws
+     * @param $warehouseId
+     * @param $lockForUpdate
+     * @return CommodityWarehouse|\Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Relations\HasMany|\LaravelIdea\Helper\App\_IH_CommodityWarehouse_QB|object
+     * @throws InventoryException
      */
     public function commodityWarehouse($warehouseId, $lockForUpdate = false)
     {
         $query = $this->warehouses()
             ->where('warehouse_id', $warehouseId);
-        if ($lockForUpdate) $query->lockForUpdate();
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
         $warehouse = $query->first();
 
         if (!$warehouse) {
@@ -292,7 +296,9 @@ class BulkCommodity extends Commodity implements Auditable
                 $warehouseId = $entryError->storageBox->container->warehouse_id;
                 $errorCommodity = static::query()->where('barCode', $this->barCode)->first();
 
-                if (!$errorCommodity) continue;
+                if (!$errorCommodity) {
+                    continue;
+                }
 
                 $warehouseBox = BulkWarehouseBox::build(
                     [
@@ -311,7 +317,7 @@ class BulkCommodity extends Commodity implements Auditable
                 $storageBatch->user_id = $warehouseBox->userId();
                 $storageBatch->warehouse_id = $warehouseBox->warehouseId();
                 $storageBatch->source = $warehouseBox->sourceFrom();
-                $storageBatch->source_id = $entryError->entryBox ? $entryError->entryBox->entry_id : null;;
+                $storageBatch->source_id = $entryError->entryBox ? $entryError->entryBox->entry_id : null;
                 $storageBatch->put_at = Carbon::now();
 
                 // 占用储位，储位下的tracking
@@ -325,9 +331,9 @@ class BulkCommodity extends Commodity implements Auditable
                 $entryError->delete();
 
                 $params = [
-                    'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                    'meta' => ['action'=>'error-commodity-barcode-matched'],
-                    'warehouse_id'=> $warehouseId,
+                    'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                    'meta' => ['action' => 'error-commodity-barcode-matched'],
+                    'warehouse_id' => $warehouseId,
                     'change_method' => 'error-commodity-matched',
                     'before_quantity' => $_beforeCount,
                     'after_quantity' => $_afterCount,
@@ -432,6 +438,7 @@ class BulkCommodity extends Commodity implements Auditable
                     $log->commodity_name = $commodity->declareChineseName;
                     $log->commodity_barcode = $commodity->barCode;
                     $log->user_id = $commodity->user_id;
+                    $log->add_quantity = 0;
 
                     $log->container_id = $box->container_id;
                     $log->container = $container->container_id;
@@ -446,7 +453,6 @@ class BulkCommodity extends Commodity implements Auditable
 
                     // 满足扣减条件
                     if ($itemRemainCount >= 0) {
-
                         $logMeta['count'] = $remainNeedCount;
                         $logMeta['before_count'] = $item->mounted_count;
                         $logMeta['after_count'] =
@@ -457,13 +463,14 @@ class BulkCommodity extends Commodity implements Auditable
                         $log->before_quantity = $logMeta['before_count'];
                         $log->after_quantity  = $logMeta['after_count'];
 
-                        $container->logs()->save($log);
+//                        $container->logs()->save($log);
 
                         $logger->setDeduceQuantity($remainNeedCount);
                         $logger->setBeforeQuantity($item->mounted_count);
                         $logger->setMeta($logMeta);
                         $logBuilder = new BulkCommodityDiscardLogBuilder();
                         $logBuilder->setChangedLog($logger);
+                        $logBuilder->setOldLog($log->attributes);
                         $logBuilder->saveLog();
 
 
@@ -501,13 +508,13 @@ class BulkCommodity extends Commodity implements Auditable
                         $log->after_quantity  = $logMeta['after_count'];
 
                         $log->meta = $logMeta;
-                        $container->logs()->save($log);
 
                         $logger->setDeduceQuantity($item->mounted_count);
                         $logger->setBeforeQuantity($item->mounted_count);
                         $logger->setMeta($logMeta);
                         $logBuilder = new BulkCommodityDiscardLogBuilder();
                         $logBuilder->setChangedLog($logger);
+                        $logBuilder->setOldLog($log->attributes);
                         $logBuilder->saveLog();
 
                         $item->mounted_count = 0;
@@ -533,7 +540,6 @@ class BulkCommodity extends Commodity implements Auditable
                 }
 
                 $commodity->deduceWarehouseMountedCount($needCount, $warehouseId);
-
             } catch (\Exception $exception) {
                 throw new InventoryException($exception->getMessage());
             }

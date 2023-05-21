@@ -60,9 +60,9 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
 
         if ($type == '整柜') {
             return WarehouseEntry::TYPE_FULL;
-        } else if ($type == '散卡') {
+        } elseif ($type == '散卡') {
             return WarehouseEntry::TYPE_PARTLY;
-        } else if ($type == '快递') {
+        } elseif ($type == '快递') {
             return WarehouseEntry::TYPE_EXPRESS;
         } else {
             return null;

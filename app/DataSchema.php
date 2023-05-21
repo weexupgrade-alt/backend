@@ -10,7 +10,8 @@ class DataSchema
     public static function hasColumn(Model $model, $column, $getFromPool = false)
     {
         return in_array(
-            strtolower($column), array_map('strtolower', static::getColumnListing($model, $getFromPool))
+            strtolower($column),
+            array_map('strtolower', static::getColumnListing($model, $getFromPool))
         );
     }
 

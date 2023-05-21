@@ -18,6 +18,7 @@ use Tests\Feature\ZiptoTestCase;
 class CommodityPutAwayTest extends ZiptoTestCase
 {
     use RefreshDatabase;
+
     /**
      * 测试创建头程
      */

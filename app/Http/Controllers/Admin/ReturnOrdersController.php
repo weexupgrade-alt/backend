@@ -6,6 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
+use App\Services\ExcelWriter\ReturnOrderWriter;
 use Illuminate\Http\Request;
 
 class ReturnOrdersController extends BaseController
@@ -45,6 +46,10 @@ class ReturnOrdersController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('queryState');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
+        // 精准查询移除时间限制
+        $removeTime = false;
 
         $orders_query = ReturnOrder::query()->withTrashed()
             ->where('warehouse_id', $warehouseId)
@@ -53,10 +58,14 @@ class ReturnOrdersController extends BaseController
 
         if ($queryOrderId) {
             $orders_query->where('orderId', $queryOrderId)->orWhere('tracking_no', $queryOrderId);
+            // 根据订单查找，属于精确查找，不用限制时间了
+            $removeTime = true;
         }
 
         if ($queryUserId) {
             $orders_query->where('user_id', $queryUserId);
+            // 根据用户id查找，属于精确查找，不用限制时间了
+            $removeTime = true;
         }
 
         if ($queryState) {
@@ -67,6 +76,20 @@ class ReturnOrdersController extends BaseController
             }
         }
 
+        if ($exportExcel) {
+            if ($ids) {
+                $orders_query->whereIn('id', explode(',', $ids));
+            }
+            /**
+             * 在这里做下查询限制：如果用户提交条件没有关于时间的筛选，那么默认查询最近3个月的单，
+             * 如果用户提交的有时间筛选，那么判断时间是否大于3个月，如果超过3个月则给个提示，不能超过3个月。
+             * 此功能前端暂时没有关于时间的筛选，直接查询最近三个月的数据进行导出
+             */
+            if (!$removeTime) {
+                $orders_query->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
+            }
+            return (new ReturnOrderWriter($orders_query->get(), '退件订单列表.csv'))->download();
+        }
         $orders = $orders_query->paginate(request('perPage', 20));
 
         return $this->response($orders);

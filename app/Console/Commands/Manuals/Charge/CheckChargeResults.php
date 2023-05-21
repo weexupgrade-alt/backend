@@ -51,7 +51,7 @@ class CheckChargeResults extends Command
     public function handle()
     {
         $this->scheduleSymbol = $this->option('symbol');
-        Helper::WriteLog('charge_schedule', __CLASS__.' ####### '.$this->scheduleSymbol);
+        Helper::WriteLog('charge_schedule', __CLASS__ . ' ####### ' . $this->scheduleSymbol);
         $checkTypes = [
             ScheduleServer::TYPE_COMMODITY_STORAGE,
             ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
@@ -79,20 +79,20 @@ class CheckChargeResults extends Command
 
             $detailsSumDiffSchedule = $scheduleResult->sum - $detailsResult->sum;
 
-            $msg .= $type." 当前：\n"."schedules执行计划" . $scheduleResult->count. "，";
+            $msg .= $type . " 当前：\n" . "schedules执行计划" . $scheduleResult->count . "，";
             if (is_numeric($scheduleDoneDiffCount) && $scheduleDoneDiffCount == 0) {
                 $msg .= '和chargeables一致。';
-            }else if (is_numeric($scheduleDoneDiffCount)) {
-                $msg .= '比chargeables差了'.$scheduleDoneDiffCount.'。';
-            }else {
+            } elseif (is_numeric($scheduleDoneDiffCount)) {
+                $msg .= '比chargeables差了' . $scheduleDoneDiffCount . '。';
+            } else {
                 $msg  .= 'chargeables无法获取。';
             }
-            $msg .= " | details完成总额".$detailsResult->sum . ", ";
+            $msg .= " | details完成总额" . $detailsResult->sum . ", ";
             if (is_numeric($detailsSumDiffSchedule) && $detailsSumDiffSchedule == 0) {
                 $msg .= '和schedules一致。';
-            }else if (is_numeric($detailsSumDiffSchedule)) {
-                $msg .= '比schedules差了'.$detailsSumDiffSchedule.'。';
-            }else {
+            } elseif (is_numeric($detailsSumDiffSchedule)) {
+                $msg .= '比schedules差了' . $detailsSumDiffSchedule . '。';
+            } else {
                 $msg  .= 'schedules无法获取。';
             }
 
@@ -102,22 +102,23 @@ class CheckChargeResults extends Command
         ChargeScheduleNotify::sendInfo($msg);
 
         $bulkItemNoBatchIds = [];
-        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch) as $_itemId)
-        {
+        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch) as $_itemId) {
             try {
                 $boxItem = BulkStorageBoxItem::find($_itemId);
-                if ($boxItem->storage_batch_id) continue;
+                if ($boxItem->storage_batch_id) {
+                    continue;
+                }
                 $user = User::find($boxItem->box->container->user_id);
                 if ($user && $user->state !== 'disabled') {
-                    Helper::writeLog('charge_schedule', 'check for suspicious id: bulk item no batch|'.$_itemId.'|'.$user->id);
+                    Helper::writeLog('charge_schedule', 'check for suspicious id: bulk item no batch|' . $_itemId . '|' . $user->id);
                     $bulkItemNoBatchIds[] = $_itemId;
                 }
-            }catch (\Exception $e) {
-                Helper::writeLog('charge_schedule', 'check for suspicious id error|'.$e->getMessage().'|'.$e->getFile().'|'.$e->getLine());
+            } catch (\Exception $e) {
+                Helper::writeLog('charge_schedule', 'check for suspicious id error|' . $e->getMessage() . '|' . $e->getFile() . '|' . $e->getLine());
             }
         }
         if (!empty($bulkItemNoBatchIds)) {
-            ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: '.json_encode($bulkItemNoBatchIds));
+            ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: ' . json_encode($bulkItemNoBatchIds));
         }
     }
- }
+}

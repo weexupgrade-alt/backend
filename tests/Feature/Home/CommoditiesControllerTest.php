@@ -27,18 +27,18 @@ class CommoditiesControllerTest extends FeatureTestCase
     {
         $params = [
             //"id"=>$this->faker->numerify('##'),
-            "SKU"=>$this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
-            'declareEnglishName'=>$this->faker->realText(20),
-            'declareChineseName'=>$this->faker->realText(20),
-            'declareValue'=>$this->faker->numerify('##'),
-            'weight'=>$this->faker->numerify('##'),
-            'length'=>$this->faker->numerify('##'),
-            'height'=>$this->faker->numerify('###'),
-            'width'=>$this->faker->numerify('####'),
-            'category_id'=>$this->faker->numerify('##'),
+            "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
+            'declareEnglishName' => $this->faker->realText(20),
+            'declareChineseName' => $this->faker->realText(20),
+            'declareValue' => $this->faker->numerify('##'),
+            'weight' => $this->faker->numerify('##'),
+            'length' => $this->faker->numerify('##'),
+            'height' => $this->faker->numerify('###'),
+            'width' => $this->faker->numerify('####'),
+            'category_id' => $this->faker->numerify('##'),
         ];
-        $response = $this->hostUserLoginBefore()->postJson("home/commodities",$params);
-        $response->assertStatus(200)->assertJson(['code'=>200]);
+        $response = $this->hostUserLoginBefore()->postJson("home/commodities", $params);
+        $response->assertStatus(200)->assertJson(['code' => 200]);
     }
 
     /**
@@ -63,7 +63,7 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'length' => $this->faker->numerify('##'),
                 'height' => $this->faker->numerify('###'),
                 'width' => $this->faker->numerify('####'),
-                'category_id'=>$this->faker->numerify('##'),
+                'category_id' => $this->faker->numerify('##'),
             ];
             $response = $this->hostUserLoginBefore()->postJson("home/commodities", $params);
             $response->assertStatus(400)->assertJson(['code' => 400]);

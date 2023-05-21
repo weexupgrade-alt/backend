@@ -10,10 +10,10 @@ use GuzzleHttp\Exception\ClientException;
 
 class WalmartService
 {
-    const SVC_NAME = 'Drop Ship Vendor Services';
-    const CONSUMER_ID = '237368d9-87f4-438b-b330-cb56f704fdaf';
-    const CONSUMER_CHANNEL_TYPE = 'd62e611e-606e-41b9-96cf-38ee37331c47';
-    const PRIVATE_KEY = 'MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGBAK4M+G1GCJt7X534xzJ2L0tA7n4hdmzV/qRnvkWbsZgcXKd+7WKmj2JduAYyLO4/WH8GIVXegQf2b8g77bMYSXa9gNqH1mHoHBv2harhPe1L4JMkXQJUGO1TL4q61SS52AoNSqNT75xgyUnAJu6FxmcxaerDadvauStgBvqIgD1NAgMBAAECgYBSYxVdNF9yqc2zC0XPXx438v5xegmCrzEgRXNNo8tHA3XgWzanEcyhdVdcp3eZNyb+yboR2Ycea8qx75wuwHpVEHtEzActHrJt7UzlLVWWjFdzqa5TeqBIFRWt+body7tToapr4EyzUaMN/KaoTFXEuaDql85RhJaTWpXLRZkwQQJBAN4Cb3A3+LUP5euJwkGaINxKyCN+TF2z2YylSRy+163yiddFAc7eJkuWBGfAQshBtwpy7UZ4fh5jSsW7soltZtkCQQDIss8uS8v+8m0SI+DhkZQj0Df0yfBMOEMMpx0hk7jSUd/DbnARDczo5js7BJPIwdx4ttG2XuUhZCd2jXLYy8mVAkBccxEq3vP/mjY5hm1RWjiS48VCGob8gjd2vSGcCdDQy+4gqcjd915lHXyKI+Lrd4ocnM04ClcimmB5xPbNCbTJAkEAutjt1bYvZ12feeH5PUfhWS5Cyh0vIGbI1YDHuDjlOrmKz1GD9/yXJsUho6JxS9hgP+pEd7sFKv8pVk/9+iRPuQJAUjHW2U+2CuiL/4jivItUmlT5TudOi7+eHoAmEInY5cGSUb8KOoa5GTrewfYlCeJK88t4FCupO61pcbWIfBuF3A==';
+    public const SVC_NAME = 'Drop Ship Vendor Services';
+    public const CONSUMER_ID = '237368d9-87f4-438b-b330-cb56f704fdaf';
+    public const CONSUMER_CHANNEL_TYPE = 'd62e611e-606e-41b9-96cf-38ee37331c47';
+    public const PRIVATE_KEY = 'MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGBAK4M+G1GCJt7X534xzJ2L0tA7n4hdmzV/qRnvkWbsZgcXKd+7WKmj2JduAYyLO4/WH8GIVXegQf2b8g77bMYSXa9gNqH1mHoHBv2harhPe1L4JMkXQJUGO1TL4q61SS52AoNSqNT75xgyUnAJu6FxmcxaerDadvauStgBvqIgD1NAgMBAAECgYBSYxVdNF9yqc2zC0XPXx438v5xegmCrzEgRXNNo8tHA3XgWzanEcyhdVdcp3eZNyb+yboR2Ycea8qx75wuwHpVEHtEzActHrJt7UzlLVWWjFdzqa5TeqBIFRWt+body7tToapr4EyzUaMN/KaoTFXEuaDql85RhJaTWpXLRZkwQQJBAN4Cb3A3+LUP5euJwkGaINxKyCN+TF2z2YylSRy+163yiddFAc7eJkuWBGfAQshBtwpy7UZ4fh5jSsW7soltZtkCQQDIss8uS8v+8m0SI+DhkZQj0Df0yfBMOEMMpx0hk7jSUd/DbnARDczo5js7BJPIwdx4ttG2XuUhZCd2jXLYy8mVAkBccxEq3vP/mjY5hm1RWjiS48VCGob8gjd2vSGcCdDQy+4gqcjd915lHXyKI+Lrd4ocnM04ClcimmB5xPbNCbTJAkEAutjt1bYvZ12feeH5PUfhWS5Cyh0vIGbI1YDHuDjlOrmKz1GD9/yXJsUho6JxS9hgP+pEd7sFKv8pVk/9+iRPuQJAUjHW2U+2CuiL/4jivItUmlT5TudOi7+eHoAmEInY5cGSUb8KOoa5GTrewfYlCeJK88t4FCupO61pcbWIfBuF3A==';
 
     protected $client;
 
@@ -37,7 +37,7 @@ class WalmartService
         ];
     }
 
-    function getAuthSignature($url, $requestMethod, $timestamp)
+    public function getAuthSignature($url, $requestMethod, $timestamp)
     {
         $authData = static::CONSUMER_ID . "\n";
         $authData .= $url . "\n";
@@ -55,7 +55,7 @@ class WalmartService
         return null;
     }
 
-    function convertPkcs8ToPem($der)
+    public function convertPkcs8ToPem($der)
     {
         static $BEGIN_MARKER = "-----BEGIN PRIVATE KEY-----";
         static $END_MARKER = "-----END PRIVATE KEY-----";

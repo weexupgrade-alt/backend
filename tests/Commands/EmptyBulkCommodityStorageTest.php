@@ -1,5 +1,7 @@
 <?php
+
 namespace Tests\Commands;
+
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
@@ -9,7 +11,6 @@ use Tests\TestCase;
 
 class EmptyBulkCommodityStorageTest extends TestCase
 {
-
     /**
      * @test
      * @return void

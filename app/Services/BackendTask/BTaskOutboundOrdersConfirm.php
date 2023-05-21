@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class BTaskOutboundOrdersConfirm extends BackendTaskService
 {
-    CONST TYPE = 'outbound_orders_confirm';
+    public const TYPE = 'outbound_orders_confirm';
 
     protected static $type = self::TYPE;
 
@@ -30,23 +30,23 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
                 if (OutboundOrder::STATE_DRAFT === $where["value"]) {
                     $validatedState = true;
                 }
-            }else if (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
+            } elseif (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
                 $validatedWarehouse = true;
             }
         }
 
         if (true !== $validatedState || true !== $validatedWarehouse) {
-            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:'.$query->toSql());
+            Helper::writeLog(static::$logFile, 'validTargetsQuery Query failed:' . $query->toSql());
             throw new \Exception('The Query is not validated to make a task.');
         }
     }
 
-    protected function validAndInitData(array $originTargets, $user, array $originParams) : array
+    protected function validAndInitData(array $originTargets, $user, array $originParams): array
     {
         return $this->_defaultValidAndInitData($originTargets, $user, $originParams);
     }
 
-    protected function doJob($targetId, &$target) : int
+    protected function doJob($targetId, &$target): int
     {
         $orderId = $targetId;
 
@@ -57,7 +57,7 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
 
         if (!$order) {
             throw new LogicException('该订单已被删除。');
-        }else {
+        } else {
             $order->runEvent('confirm');
         }
 

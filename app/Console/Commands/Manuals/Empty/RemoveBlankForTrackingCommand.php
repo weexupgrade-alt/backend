@@ -15,13 +15,13 @@ class RemoveBlankForTrackingCommand extends Command
     {
         \DB::table('bulk_outbound_order_delivery_boxes')
             ->where('tracking_no', 'like', '% %')
-            ->chunkById(1000,function ($boxes){
-                foreach ($boxes as $box){
+            ->chunkById(1000, function ($boxes) {
+                foreach ($boxes as $box) {
                     $tracking = Helper::removeBlank($box->tracking_no);
                     Helper::writeLog('bulk_tracking_blank', "id:{$box->id} tracking_no:{$box->tracking_no} => {$tracking}");
                     \DB::table('bulk_outbound_order_delivery_boxes')
-                        ->where('id',$box->id)
-                        ->update(['tracking_no'=>$tracking]);
+                        ->where('id', $box->id)
+                        ->update(['tracking_no' => $tracking]);
                 }
             });
     }

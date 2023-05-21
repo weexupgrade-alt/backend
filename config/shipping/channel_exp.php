@@ -9,7 +9,7 @@ $watermarkParams = [
 return [
     'ZIPTO_EXP' => [
         'name' => 'ZIPTO EXP',
-        'chinese_name' => '至美通快速小包',
+        'chinese_name' => '至美通快速小包（EXP)',
         'english_name' => 'ZIPTO EXP',
         'api' => 'zipto_exp',
         'api_params' => [],
@@ -31,7 +31,7 @@ return [
     ],
     'ZIPTO_EXP_PLUS' => [
         'name' => 'ZIPTO EXP PLUS',
-        'chinese_name' => '至美通快速大包',
+        'chinese_name' => '至美通快速大包（EXP)',
         'english_name' => 'ZIPTO EXP PLUS',
         'api' => 'zipto_exp',
         'api_params' => [],
@@ -74,14 +74,14 @@ return [
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
         'disabled' => true,
     ],
-    'ZIPTO_LTL_DELIVERY' => [
-        'name' => 'ZIPTO LTL Delivery',
+    'ZIPTO_HD_LTL' => [
+        'name' => 'ZIPTO HD LTL',
         'chinese_name' => '至美通住宅地址卡车',
-        'english_name' => 'ZIPTO Home Delivery LTL',
+        'english_name' => 'ZIPTO HD LTL',
         'api' => 'void',
         'api_params' => [],
         'vol_weight_parameter' => 6700, // 体积重=长*宽*高/6700，实重与体积重取大值
-        'fule_rate' => 0.416,
+        'fule_rate' => 0.404,
         'price_table' => 'zipto_ltl',
         'price_table_weight_unit' => 'lb',
         'zone_table' => 'zipto_ltl_zone',
@@ -108,12 +108,26 @@ return [
                 '609.6-1016' => 350,
             ],
         ], // 服务费
-        // 'remote_extra_table' => '??_zone',
-        // 'remote_extra_price' => [
-        //     'zonea' => 0.17,// 0.17每磅，最低50
-        //     'zoneb' => 0.25, // 0.25每磅，最低75
-        // ],
-        // 发件省或收件省是CA，满足一个或两个，都额外收$15
+        'remote_extra_price_type' => 'weight', //偏远地区附加费类型 weight 按重量 fixed 按固定值
+        'remote_extra_table' => 'exp_zone',
+        'remote_extra_price' => [ //偏远地区附加费
+            'zonea' => [
+                'per_pound' => 0.17, //每磅附加费
+                'min_price' => 50, //最小附加费金额
+            ],
+            'zoneb' => [
+                'per_pound' => 0.25,
+                'min_price' => 75,
+            ],
+        ],
+        'province_extra_price' => [ //特定发件或收件省/州附加运费
+            'shipTo' => [
+                'CA' => 17,
+            ],
+            'shipFrom' => [
+                'CA' => 17,
+            ]
+        ]
     ],
     'ZIPTO_USPS' => [
         'name' => 'ZIPTO USPS',

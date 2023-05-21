@@ -27,11 +27,11 @@ class ShippingOrdersController extends BaseController
         if ($request->input('updateType') == 'price') {
             $chargeItems = [];
             $charges = $request->only([
-                ChargeManager::CHARGE_NAME_SHIPPING,
-                ChargeManager::CHARGE_NAME_FUEL,
-                ChargeManager::CHARGE_NAME_HANDLE,
-                ChargeManager::CHARGE_NAME_SERVICE,
-                ChargeManager::CHARGE_NAME_PACKING
+                ChargeManager::getChargeName('CHARGE_NAME_SHIPPING'),
+                ChargeManager::getChargeName('CHARGE_NAME_FUEL'),
+                ChargeManager::getChargeName('CHARGE_NAME_HANDLE'),
+                ChargeManager::getChargeName('CHARGE_NAME_SERVICE'),
+                ChargeManager::getChargeName('CHARGE_NAME_PACKING')
             ]);
 
             foreach ($charges as $key => $value) {

@@ -10,7 +10,6 @@ use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkOutboundOrderLogBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseLogBuilder;
 
 class BulkOutboundOrderManager extends InventoryManager
 {
@@ -29,7 +28,6 @@ class BulkOutboundOrderManager extends InventoryManager
     public function saveInventoryLog()
     {
         $this->loggerBuilder->setItem($this->inventoryable);
-        $this->loggerBuilder->saveLog();
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
@@ -49,12 +47,12 @@ class BulkOutboundOrderManager extends InventoryManager
                 'boxes' => $boxes
             ], $meta);
             $params = [
-                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
-                'warehouse_id'=> $this->order->warehouse_id,
+                'warehouse_id' => $this->order->warehouse_id,
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $this->inventoryable->commodity->id,
@@ -67,10 +65,9 @@ class BulkOutboundOrderManager extends InventoryManager
                 'container_id' => implode(',', $containerIds),
                 'container' => implode(',', $containers),
             ];
-
-            $log = ModelLog::build($params);
-            $this->inventoryable->commodity->logs()->save($log);
+            $this->loggerBuilder->setOldLog($params);
         }
+        $this->loggerBuilder->saveLog();
     }
 
     public function saveInventories()
@@ -112,6 +109,4 @@ class BulkOutboundOrderManager extends InventoryManager
     {
         return $this->order;
     }
-
-
 }

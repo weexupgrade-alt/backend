@@ -21,7 +21,6 @@ class ResetPasswordController extends Controller
     | explore this trait and override any methods you wish to tweak.
     |
     */
-
     use ResetsPasswords;
 
     /**
@@ -84,13 +83,17 @@ class ResetPasswordController extends Controller
                 $query->where('username', $data['userIdentifier'])
                     ->orWhere('id', $data['userIdentifier']);
             });
-        }else {
+        } else {
             $query->where('username', $data['userIdentifier']);
         }
         $users = $query->get();
 
-        if ($users->count() > 1) return $this->response([], '匹配到的用户数大于1，请联系客服。', 400);
-        if ($users->count() < 1) return $this->response([], '依据您输入的手机号、及用户名或ID，系统匹配不到该用户。', 400);
+        if ($users->count() > 1) {
+            return $this->response([], '匹配到的用户数大于1，请联系客服。', 400);
+        }
+        if ($users->count() < 1) {
+            return $this->response([], '依据您输入的手机号、及用户名或ID，系统匹配不到该用户。', 400);
+        }
         $user = $users->first();
 
         $codeCheck = SmsCode::checkCode($data['mobile_country_code'], $data['mobile'], $data['mobileCode']);
@@ -100,6 +103,6 @@ class ResetPasswordController extends Controller
 
         $this->resetPassword($user, $data['password']);
 
-        return $this->response(['username'=>$user->username]);
+        return $this->response(['username' => $user->username]);
     }
 }

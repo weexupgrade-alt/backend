@@ -20,7 +20,6 @@ class ReturnPlanEntryManager extends InventoryManager
     public function saveInventoryLog()
     {
         $this->loggerBuilder->setBox($this->inventoryable);
-        $this->loggerBuilder->saveLog();
         $tracking = $this->inventoryable->trackingNumber();
         $userId = $this->inventoryable->userId();
         $type = $this->inventoryable->storageType();
@@ -30,7 +29,7 @@ class ReturnPlanEntryManager extends InventoryManager
 
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $params = [
-                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => [
                     'change-type' =>  InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
                     'container_id' => $containerIds,
@@ -44,8 +43,8 @@ class ReturnPlanEntryManager extends InventoryManager
                 'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
                 'container_id' => implode(',', $containerIds),
                 'container' => implode(',', $containers),
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $changed['commodity']->id,
@@ -53,12 +52,9 @@ class ReturnPlanEntryManager extends InventoryManager
                 'commodity_barcode' => $changed['commodity']->barCode,
                 'user_id' => $changed['commodity']->user_id,
             ];
-
-            $log = ModelLog::build($params);
-            $this->result->logs()->save($log);
+            $this->loggerBuilder->setOldLog($params);
         }
-
-
+        $this->loggerBuilder->saveLog();
     }
 
     public function saveInventories()

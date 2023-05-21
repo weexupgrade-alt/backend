@@ -11,7 +11,6 @@ use App\BulkWarehouseInventoryLog;
  */
 class BulkCommodityDiscardLogBuilder extends BulkWarehouseInventoryBuilder
 {
-
     protected $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
 
     protected $method = InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD;
@@ -20,7 +19,7 @@ class BulkCommodityDiscardLogBuilder extends BulkWarehouseInventoryBuilder
     public function saveLog()
     {
         /** @var BulkWarehouseInventoryLogger $logger */
-        foreach ($this->getChangedLog() as $logger) {
+        foreach ($this->getChangedLog() as $key => $logger) {
             $commodity = $logger->getBulkCommodity();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
@@ -32,12 +31,14 @@ class BulkCommodityDiscardLogBuilder extends BulkWarehouseInventoryBuilder
                 'container_id' => $logger->getContainerId(),
                 'change-type' => 'discard',
             ];
-            $meta = array_merge($meta,$logger->getMeta());
+            $meta = array_merge($meta, $logger->getMeta());
             $logger->setMeta($meta);
 
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
             $container = BulkWarehouseStorage::find($logger->getContainerId());
             $container->bulkWarehouseLogs()->save($log);
+
+            $this->checkAndSaveOld($log, $this->oldLog[$key], $container);
         }
     }
 }

@@ -14,16 +14,32 @@ use Illuminate\Support\Facades\Redis;
 
 class EBayService
 {
-
-    const CARRIER_MAP = [
-        'ZIPTO_EXP' => 'ZIPTO',
-        'ZIPTO_EXP_PLUS' => 'ZIPTO',
-        'DHL_EC_Expedited_PLUS' => 'DHL'
+    public const CARRIER_MAP = [
+        'ZIPTO_EXP' => 'USPS',
+        'ZIPTO_EXP_PLUS' => 'USPS',
+        'DHL_EC_EXP_PLUS' => 'USPS',
+        'DHL_EC_MAX' => 'USPS',
+        'DHL_EC_EXP' => 'USPS',
+        'UPS_GRD' => 'UPS',
+        'UPS_2_DAY_AIR' => 'UPS',
+        'FedEx_GRD' => 'FedEx',
     ];
+
+    public const PRODUCT_MAP = [
+        'ZIPTO_EXP' => 'USPS Lightweight Parcel',
+        'ZIPTO_EXP_PLUS' => 'USPS Parcel Select',
+        'DHL_EC_EXP' => 'DHL eCommerce Expedited',
+        'DHL_EC_EXP_PLUS' => 'DHL eCommerce Expedited Plus',
+        'DHL_EC_MAX' => 'DHL eCommerce Expedited Max',
+        'UPS_GRD' => 'UPS Ground',
+        'UPS_2_DAY_AIR' => 'UPS 2nd Day Air',
+        'FedEx_GRD' => 'FedEx Ground',
+    ];
+
 
     protected $clinet;
 
-    const EBAY_ACCESS_TOKEN_KEY = 'ebay_access_token';
+    public const EBAY_ACCESS_TOKEN_KEY = 'ebay_access_token';
 
     public function __construct()
     {
@@ -63,7 +79,6 @@ class EBayService
             Redis::connection()->client()->setex($this->getAccessTokenKey(), $response['expires_in'], $response['access_token']);
         }
         return $response['access_token'];
-
     }
 
     public function buildEabyParams(OutboundOrder $order, $ebayParams)
@@ -74,7 +89,7 @@ class EBayService
                 'ebayItemID' => $ebayParams['ebayItemID'],
                 'ebayTransactionID' => $ebayParams['ebayTransactionID'],
                 'lastMileCarrier' => self::CARRIER_MAP[$order->shipping_channel_key],
-                'lastMileProduct' => $order->shipping_channel_key,
+                'lastMileProduct' => self::PRODUCT_MAP[$order->shipping_channel_key],
                 'lastMileTrackingNum' => $order->tracking_no,
                 'lastMileShippingFee' => '0.0',
                 'whVendor' => 'ZIPTO',
@@ -95,7 +110,7 @@ class EBayService
                 'itemHeight' => $commodity->height,
                 'itemWidth' => $commodity->width,
                 'skuNo' => $commodity->SKU,
-                'skuInvQty' => $commodity->getAvailableStock() + $item->count,
+                'skuInvQty' => $item->count,
                 'skuProdName' => $commodity->declareEnglishName,
                 'skuQuantity' => $item->count,
                 'outboundID' => $order->orderId,

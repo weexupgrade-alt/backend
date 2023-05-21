@@ -78,7 +78,7 @@ class ChargeItem
             'addtion' => $this->addtion,
             'logMeta' => $this->logMeta,
             'price' => round($this->price(), 2),
-        ],$append);
+        ], $append);
     }
 
     public function calcPrice($base, $operator, $participator)
@@ -100,7 +100,4 @@ class ChargeItem
                 throw new LogicException('Unsupported operator');
         }
     }
-
-
-
 }

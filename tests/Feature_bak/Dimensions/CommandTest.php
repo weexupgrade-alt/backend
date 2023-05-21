@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Artisan;
 
 class CommandTest extends TestCase
 {
-
     public function test_dimensions_correct_command()
     {
 

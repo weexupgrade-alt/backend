@@ -27,7 +27,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
     // TODO 缺折扣
     public function getUnloadingBoxes()
     {
-        $name = static::CHARGE_NAME_UNLOADING_BOXES;
+        $name = static::getChargeName('CHARGE_NAME_UNLOADING_BOXES');
         $charge = 0;
 
         return new ChargeItem($name, $charge);
@@ -36,7 +36,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
     // TODO 缺折扣
     public function getUnloadingSkus()
     {
-        $name = static::CHARGE_NAME_UNLOADING_SKUS;
+        $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
         $charge = 0;
 
         return new ChargeItem($name, $charge);

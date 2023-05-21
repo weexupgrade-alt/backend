@@ -2,73 +2,74 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Exceptions\LogicException;
-use App\User;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Foundation\Auth\AuthenticatesUsers;
+use Carbon\Carbon;
 
 class EmployeeLoginController extends Controller
 {
-    use AuthenticatesUsers;
-    protected $redirectTo = '/home';
-
-    public function __construct()
+    public function login(Request $request)
     {
-        $this->middleware('guest');
-    }
-
-    public function loginForm($account_id)
-    {
-        try {
-            $id = app('hash_id')->decode($account_id)[0];
-        } catch (\ErrorException $e) {
-            throw new LogicException('无效企业地址');
-        }
-
-        $user = User::find($id);
-
-        if (is_null($user)) {
-            throw new LogicException('无效企业地址');
-        }
-
-        return view('auth.ram-login', [
-            'login_url' => route('ram-login', ['account_id' => $account_id]),
-            'account_id' => $account_id,
-            'user' => $user
-        ]);
-    }
-
-    public function username()
-    {
-        return 'username';
-    }
-
-    protected function guard()
-    {
-        return \Auth::guard('user_employee');
-    }
-
-    protected function validateLogin(Request $request)
-    {
-        $this->validate($request, [
-            $this->username() => 'required',
-            'password' => 'required',
-            'user_id' => 'required',
-        ]);
-    }
-
-    protected function credentials(Request $request)
-    {
-        $data = $request->only($this->username(), 'password');
-        return array_merge($data, [
+        $credentials = $request->only(['username', 'password']);
+        $credentials = array_merge($credentials, [
             'user_id' => app('hash_id')->decode($request->input('user_id'))[0]
         ]);
+
+        if (!$token = auth('user_employee')->attempt($credentials)) {
+            return response()->json(['errors' => 'Unauthorized'], 401);
+        }
+
+        return $this->respondWithToken($token);
     }
 
-    protected function authenticated(Request $request, $userEmployee)
+    public function me()
     {
-        $user = $userEmployee->user;
-        \Auth::guard('web')->login($user);
+        if (!$emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+            return response()->json(['errors' => 'Unauthorized'], 401);
+        }
+
+        // 返回子账户信息
+        $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user()->load('user');
+
+        return response()->json($employeeUser);
+    }
+
+    public function logout()
+    {
+        // 登出子账户
+        if ($emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+            \Auth::guard('user_employee')->setToken($emplyeeToken)->logout();
+        }
+        auth()->logout();
+        return response()->json(['message' => 'Logged out successfully.']);
+    }
+
+    public function refresh()
+    {
+        // 刷新token
+        if ($emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+            return $this->respondWithToken(\Auth::guard('user_employee')->setToken($emplyeeToken)->refresh());
+        }
+    }
+
+    protected function respondWithToken($token)
+    {
+        $employeeUser = \Auth::guard('user_employee')->user();
+        $employeeUser->updated_at = Carbon::now();
+        $employeeUser->save();
+        $user = $employeeUser->user;
+
+        // 设置子账号标识
+        $user->employee_token = $token;
+
+        $token = \Auth::guard('web')->login($user);
+        unset($user->employee_token);
+
+        return response()->json([
+            'access_token' => $token,
+            'employeeUser' => $employeeUser,
+            'token_type' => 'bearer',
+            'expires_in' => auth()->factory()->getTTL() * 60
+        ]);
     }
 }

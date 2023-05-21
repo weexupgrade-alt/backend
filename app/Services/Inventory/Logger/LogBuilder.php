@@ -6,7 +6,6 @@ use App\Services\SnowflakeService;
 
 class LogBuilder
 {
-
     protected $requestId;
 
     public function __construct()

@@ -56,7 +56,6 @@ class DimensionsCorrect extends Command
     {
         $this->getTables();
         switch ($this->argument('action')) {
-
             case 'update':
                 $this->actionUpdate();
                 break;
@@ -84,7 +83,8 @@ class DimensionsCorrect extends Command
     // 列举zipto中所有的数据表名
     private function getTables()
     {
-        $this->allTables = \DB::connection()->getDoctrineSchemaManager()->listTableNames();
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        $this->allTables =  \DB::connection()->getDoctrineSchemaManager()->listTableNames();
     }
 
     // 过滤存在长宽高字段的表
@@ -106,7 +106,7 @@ class DimensionsCorrect extends Command
 
     private function actionCheck()
     {
-        $this->recordsCount=0;
+        $this->recordsCount = 0;
         $this->info("开始检查需要校正尺寸的记录");
         foreach (array_keys($this->keys) as $key) {
             $this->filterTables($key);
@@ -116,7 +116,7 @@ class DimensionsCorrect extends Command
 
     private function actionUpdate()
     {
-        $this->recordsCount=0;
+        $this->recordsCount = 0;
         $this->info("开始进行尺寸校正");
         foreach (array_keys($this->keys) as $key) {
             $this->filterTables($key);
@@ -126,7 +126,7 @@ class DimensionsCorrect extends Command
 
     private function actionRestore()
     {
-        $this->recordsCount=0;
+        $this->recordsCount = 0;
         $this->info("开始恢复尺寸校正数据");
         foreach (array_keys($this->keys) as $key) {
             $this->filterTables($key);
@@ -134,7 +134,7 @@ class DimensionsCorrect extends Command
         }
     }
 
-    // 获取当前时间 格式 Y-m-d G:i:s 
+    // 获取当前时间 格式 Y-m-d G:i:s
     private function now()
     {
         return Carbon::now()->toDateTimeString();
@@ -153,7 +153,6 @@ class DimensionsCorrect extends Command
                 ->select($columns)
                 ->chunkById(100, function ($records) use ($class, &$count, $table) {
                     foreach ($records as $record) {
-
                         [$id, $length, $width, $height] = [...array_values((array)$record)];
                         if (!Helper::isDimensionsCorrect($length, $width, $height)) {
                             $class->recordsCount++;
@@ -163,8 +162,8 @@ class DimensionsCorrect extends Command
                 });
         }
 
-        
-        $this->info("包含字段'".join(",",$this->keys[$key])."'的表与待校正记录数");
+
+        $this->info("包含字段'" . join(",", $this->keys[$key]) . "'的表与待校正记录数");
         dump($count);
     }
 
@@ -180,7 +179,6 @@ class DimensionsCorrect extends Command
 
         $count = [];
         foreach ($this->filteredTables[$key] as $table) {
-            
             $count[$table] = 0;
 
             // 要查询的字段
@@ -191,7 +189,7 @@ class DimensionsCorrect extends Command
             $class = $this;
             \DB::table($table)
                 ->select($columns)
-                ->chunkById(100, function ($records) use ($class, &$count,$table, $key) {
+                ->chunkById(100, function ($records) use ($class, &$count, $table, $key) {
                     foreach ($records as $record) {
                         $data = (array)$record;
 
@@ -215,7 +213,7 @@ class DimensionsCorrect extends Command
                     }
                 });
         }
-        $this->info("包含字段'".join(",",$this->keys[$key])."'的表和已校正的记录数");
+        $this->info("包含字段'" . join(",", $this->keys[$key]) . "'的表和已校正的记录数");
         dump($count);
     }
 
@@ -229,8 +227,6 @@ class DimensionsCorrect extends Command
         if (!\File::exists($file)) {
             $this->warn($file . " 文件不存在，无需恢复");
         } else {
-
-            
             $count = [];
             $fileData = \File::get($file);
             $lines = explode("\n", $fileData);
@@ -238,28 +234,24 @@ class DimensionsCorrect extends Command
                 $record = json_decode($line, true);
                 dump($record);
                 if (isset($record['id'])) {
-                   
                     \DB::table($record['table'])->where(
                         'id',
                         $record['id']
                     )->update($record['from']);
                     $this->recordsCount++;
-                    if(!isset($count[$record['table']])){
-                        $count[$record['table']]=1;
-                    }else{
+                    if (!isset($count[$record['table']])) {
+                        $count[$record['table']] = 1;
+                    } else {
                         $count[$record['table']]++;
                     }
-                    
                 }
             }
             //将文件移动保存，防止重复恢复
             \File::move($file, $file . "." . str_replace(" ", "_", $this->now()) . ".restored");
 
-            $this->info("包含字段'".join(",",$this->keys[$key])."'的表和已恢复的记录数");
+            $this->info("包含字段'" . join(",", $this->keys[$key]) . "'的表和已恢复的记录数");
             dump($count);
         }
-
-        
     }
 
     // 尺寸校正
@@ -282,7 +274,7 @@ class DimensionsCorrect extends Command
         foreach ($keys as $index => $key) {
             $result[$key] = $dimensions[$index];
         }
-        // $result['长' => ? , '宽' => ? ,'高' => ?] 
+        // $result['长' => ? , '宽' => ? ,'高' => ?]
         return $result;
     }
 }

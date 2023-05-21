@@ -45,7 +45,7 @@ class OutboundOrdersController extends BaseController
 
         // PAC_SS 渠道,未填写价格不允许执行扣费
         if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-            throw new LogicException("订单：".$order->orderId.' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
+            throw new LogicException("订单：" . $order->orderId . ' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
         }
 
         if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
@@ -118,7 +118,7 @@ class OutboundOrdersController extends BaseController
         $isOutOfStock = $request->input('isOutOfStock', null);
         if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
             $isOutOfStock = true;
-        }else if (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
+        } elseif (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
             $isOutOfStock = false;
         }
 
@@ -132,9 +132,9 @@ class OutboundOrdersController extends BaseController
 
         if ($SKU) {
             $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
-            if($commodities->isNotEmpty()) {
+            if ($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
-                $ordersQuery->whereHas('items',function($query) use ($commodityIds){
+                $ordersQuery->whereHas('items', function ($query) use ($commodityIds) {
                     $query->whereIn('commodity_id', $commodityIds);
                 });
             }
@@ -147,7 +147,7 @@ class OutboundOrdersController extends BaseController
                 $ordersQuery->where(function ($_query) use ($queryOrderIds) {
                     $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds);
                 });
-            } else if (count($queryOrderIds) == 1) {
+            } else {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($_query) use ($qOrderId) {
                     $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
@@ -208,7 +208,7 @@ class OutboundOrdersController extends BaseController
 
         if (true === $isOutOfStock) {
             $ordersQuery->where('stock_sufficiency', false);
-        }else if (false === $isOutOfStock) {
+        } elseif (false === $isOutOfStock) {
             $ordersQuery->where('stock_sufficiency', true);
         }
 
@@ -263,7 +263,7 @@ class OutboundOrdersController extends BaseController
         if (!$currentState || !in_array($currentState, OutboundOrder::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
         } else {
-            return $this->_spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
+            return $this->spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
         }
     }
 
@@ -271,9 +271,8 @@ class OutboundOrdersController extends BaseController
      * @param Request $request
      * @param $serviceClass
      * @return \Illuminate\Http\JsonResponse
-     * @throws
      */
-    protected function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    protected function spreadBatchCommonDeal(Request $request, $serviceClass)
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //目前仅仅是为了记录在task中，和实际搜索无关。
@@ -285,8 +284,9 @@ class OutboundOrdersController extends BaseController
 
         if ($preCheck) { //预检，只是返回可执行的单位的总数
             $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
                 throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            }
         } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
             $service = $serviceClass::makeNew($originTargets, $this->currentUser(), ['search' => $search]);
@@ -344,7 +344,7 @@ class OutboundOrdersController extends BaseController
             return $this->response([], $e->getMessage(), 400);
         }
 
-        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no,$order->warehouse_id);
+        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no, $order->warehouse_id);
         return $this->response();
     }
 

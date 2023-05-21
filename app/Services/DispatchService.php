@@ -100,7 +100,8 @@ class DispatchService
      * @param [type] $type
      * @return void
      */
-    public function getBulkStorage($warehouseId, $type) {
+    public function getBulkStorage($warehouseId, $type)
+    {
         return $this->request("Get Bulk Storage", "GET", "/bulk-storage/query?warehouse_id={$warehouseId}&type={$type}", [], "data", []);
     }
 
@@ -151,7 +152,8 @@ class DispatchService
      * @param [type] $data
      * @return void
      */
-    public function bulkStorageCheck($data) {
+    public function bulkStorageCheck($data)
+    {
 
         return $this->request("Bulk Storage Check", "POST", "/bulk-storage/check", [
             "json" => [
@@ -163,7 +165,8 @@ class DispatchService
     /**
      *小包储位复检
      */
-    public function commodityStorageCheck($data) {
+    public function commodityStorageCheck($data)
+    {
         return $this->request("Commodity Storage Check", "POST", "/commodity-storage/check", [
             "json" => [
                 "containers" => $data
@@ -175,7 +178,8 @@ class DispatchService
     /**
      *大宗储位touch
      */
-    public function bulkStorageTouch($id,$warehouse_id,$container_id) {
+    public function bulkStorageTouch($id, $warehouse_id, $container_id)
+    {
         return $this->request("Bulk Storage Touch", "POST", "/bulk-storage/touch", [
             "json" => [
                 "id" => $id,
@@ -189,7 +193,8 @@ class DispatchService
     /**
      *小包储位touch
      */
-    public function commodityStorageTouch($id,$warehouse_id,$container_id) {
+    public function commodityStorageTouch($id, $warehouse_id, $container_id)
+    {
         return $this->request("Commodity Storage Touch", "POST", "/commodity-storage/touch", [
             "json" => [
                 "id" => $id,
@@ -205,7 +210,8 @@ class DispatchService
      * data 数组元素，必填：user_id , 可选: email / mobile / mobile_country_code
      * 即： $data = ['user_id' => xxx, 'email' => xxx, 'mobile' => xxx, 'mobile_country_code' => xxx]
      */
-    public function updateUser($data){
+    public function updateUser($data)
+    {
         return $this->request("User Update", "POST", "/user-version/update", [
             "json" => $data,
         ], 'data', 'throw');
@@ -215,7 +221,8 @@ class DispatchService
     /**
      * 通知 dispatch 同步储位
      */
-    public function syncStorage(){
+    public function syncStorage()
+    {
         return $this->request("Sync Storage", "GET", "/storage/sync", [], 'data', 'throw');
     }
 }

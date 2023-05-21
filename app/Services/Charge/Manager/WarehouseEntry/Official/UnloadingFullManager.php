@@ -17,27 +17,27 @@ class UnloadingFullManager extends ChargeManager
     public function __construct(WarehouseEntry $entry)
     {
         $this->chargesMap = [
-            static::CHARGE_NAME_UNLOADING => [
+            static::getChargeName('CHARGE_NAME_UNLOADING') => [
                 '20GP' => 200.00,
                 '40GP' => 350.00,
                 '40HQ' => 420.00,
                 '45HQ' => 550.00,
             ],
-            static::CHARGE_NAME_LIVE_UNLOADING => [
+            static::getChargeName('CHARGE_NAME_LIVE_UNLOADING') => [
                 '20GP' => 50.00,
                 '40GP' => 100.00,
                 '40HQ' => 100.00,
                 '45HQ' => 150.00,
             ],
             // 某规格的箱子，其分箱数大于某数，收对应费用
-            static::CHARGE_NAME_UNLOADING_BOXES => [
+            static::getChargeName('CHARGE_NAME_UNLOADING_BOXES') => [
                 '20GP' => 250,
                 '40GP' => 650,
                 '40HQ' => 650,
                 '45HQ' => 700,
             ],
             // 某规格的箱子，其SKU数大于某数，收对应费用
-            static::CHARGE_NAME_UNLOADING_SKUS => [
+            static::getChargeName('CHARGE_NAME_UNLOADING_SKUS') => [
                 '20GP' => 25,
                 '40GP' => 25,
                 '40HQ' => 25,
@@ -105,7 +105,7 @@ class UnloadingFullManager extends ChargeManager
     // TODO 缺折扣
     public function getUnloadingCharge()
     {
-        $name = static::CHARGE_NAME_UNLOADING;
+        $name = static::getChargeName('CHARGE_NAME_UNLOADING');
         $charges = $this->chargesMap[$name];
 
         return new ChargeItem($name, $charges[$this->containerStandard]);
@@ -118,7 +118,7 @@ class UnloadingFullManager extends ChargeManager
             return null;
         }
 
-        $name = static::CHARGE_NAME_LIVE_UNLOADING;
+        $name = static::getChargeName('CHARGE_NAME_LIVE_UNLOADING');
         $charges = $this->chargesMap[$name];
         $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING, '+');
 
@@ -129,7 +129,7 @@ class UnloadingFullManager extends ChargeManager
     // TODO 缺折扣
     public function getUnloadingBoxes()
     {
-        $name = static::CHARGE_NAME_UNLOADING_BOXES;
+        $name = static::getChargeName('CHARGE_NAME_UNLOADING_BOXES');
         $charges = $this->chargesMap[$name];
         $perBoxCharge = 0.5;
 
@@ -153,7 +153,7 @@ class UnloadingFullManager extends ChargeManager
     // TODO 缺折扣
     public function getUnloadingSkus()
     {
-        $name = static::CHARGE_NAME_UNLOADING_SKUS;
+        $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
         $charges = $this->chargesMap[$name];
         $perSKUCharge = 5;
 

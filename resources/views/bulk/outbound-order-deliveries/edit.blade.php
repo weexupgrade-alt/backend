@@ -15,7 +15,7 @@
         'field' => '发货渠道',
         'value' => $delivery->shipping_channel_key,
         'collections' => [
-            ['ups', 'UPS'], ['fedex', 'Fedex'], ['truck', '卡车'], $customChannel
+            ['ups', 'UPS_GRD'], ['fedex', 'FedEx_GRD'], ['truck', '卡车'], $customChannel
         ]
     ])
     <div class="form-group">

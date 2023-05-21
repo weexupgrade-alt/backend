@@ -19,13 +19,13 @@ class BackendTask extends Model implements Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    CONST STATUS_INIT = 200;
-    CONST STATUS_PROCESSING = 300;
-    CONST STATUS_ENDED = 500;
+    public const STATUS_INIT = 200;
+    public const STATUS_PROCESSING = 300;
+    public const STATUS_ENDED = 500;
 
-    CONST TARGET_STATUS_FAILED = 100;
-    CONST TARGET_STATUS_INIT = 200;
-    CONST TARGET_STATUS_ENDED = 500;
+    public const TARGET_STATUS_FAILED = 100;
+    public const TARGET_STATUS_INIT = 200;
+    public const TARGET_STATUS_ENDED = 500;
 
     protected static $statuses = [
         self::STATUS_INIT => ['name' => '等待中'],
@@ -45,7 +45,7 @@ class BackendTask extends Model implements Auditable
     {
         return [
             BackendTask::STATUS_INIT,
-            BackendTask::STATUS_PROCESSING,
+            BackendTask::STATUS_PROCESSING
         ];
     }
 
@@ -56,7 +56,7 @@ class BackendTask extends Model implements Auditable
                     ->whereIn('status', $activeStatusList);
         if ($showAllUsers) {
             $d = $query->get();
-        }else {
+        } else {
             $unionQuery = clone $query;
             $d = $query->where('user_id', $user->id)
                 ->where('user_type', $user->getMorphClass());
@@ -70,7 +70,6 @@ class BackendTask extends Model implements Auditable
                 $unionQuery->where('created_at', '>', Carbon::today())
                     ->whereIn('type', $adminType);
                 $d->union($unionQuery);
-
             }
             $d->get();
         }
@@ -108,7 +107,7 @@ class BackendTask extends Model implements Auditable
             ->where('user_type', $user->getMorphClass());
         $query->where(function ($_query) use ($activeStatusList, $now) {
             $_query->whereIn('status', $activeStatusList)
-                ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600*1)); // 已结束的保留显示1小时
+                ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600 * 1)); // 已结束的保留显示1小时
         });
 
         $tasksQuery = $query->orderBy('status', 'asc')

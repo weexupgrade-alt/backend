@@ -52,8 +52,8 @@ class WarehouseEntriesController extends BaseController
         $currentState = $request->input('state');
         if (!$currentState || !in_array($currentState, [BulkWarehouseEntry::STATE_DRAFT])) {
             throw new LogicException('请先选择合适的状态。');
-        }else {
-            return $this->_spreadBatchCommonDeal($request, $currentState, BTaskBulkWarehouseEntriesDelete::class);
+        } else {
+            return $this->spreadBatchCommonDeal($request, $currentState, BTaskBulkWarehouseEntriesDelete::class);
         }
     }
 }

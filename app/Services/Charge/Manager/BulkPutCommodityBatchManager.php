@@ -14,6 +14,7 @@ use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class BulkPutCommodityBatchManager extends ChargeManager
 {
@@ -35,17 +36,19 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
         $commodityBatchMap = [];
         $resultCollect = new Collection();
-        foreach($query->get() as $v)
-        {
+        foreach ($query->get() as $v) {
             $v->setAppends([]);
             if (!$v->storage_batch_id) {
                 try {
                     //NotifyServer::sendError('该BulkStorageBoxItem找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
                     ScheduleDealer::setNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch, $v->id);
-                }catch(\Exception $e) {}
+                } catch (\Exception $e) {
+                }
                 continue;
             }
-            if (!isset($commodityBatchMap[$v->storage_batch_id])) $commodityBatchMap[$v->storage_batch_id] = [];
+            if (!isset($commodityBatchMap[$v->storage_batch_id])) {
+                $commodityBatchMap[$v->storage_batch_id] = [];
+            }
             if (!isset($commodityBatchMap[$v->storage_batch_id][$v->commodity_id])) {
                 $commodityBatch = BulkWarehousesPutCommodityBatch::query()
                     ->where('parent_batch_id', $v->storage_batch_id)
@@ -53,8 +56,9 @@ class BulkPutCommodityBatchManager extends ChargeManager
                     ->first();
                 if (!$commodityBatch) {
                     try {
-                        NotifyServer::sendError('该BulkStorageBoxItem找不到所属 commodity_batch 记录, 无法扣费：id='.$v->id);
-                    }catch(\Exception $e) {}
+                        NotifyServer::sendError('该BulkStorageBoxItem找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id);
+                    } catch (\Exception $e) {
+                    }
                     continue;
                 }
                 $resultCollect->add($commodityBatch);
@@ -71,7 +75,9 @@ class BulkPutCommodityBatchManager extends ChargeManager
         $this->chargeable = $putCommodityBatch;
         $this->today = Carbon::now();
 
-        if ($this->isBoundSchedule()) return;
+        if ($this->isBoundSchedule()) {
+            return;
+        }
 
         $this->busyTime = [
             Carbon::parse($this->busyTime[0]),
@@ -102,7 +108,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
     private function refreshPaidAt()
     {
-        \DB::transaction(function () {
+        DB::transaction(function () {
             $executedAt = $this->today;
             foreach ($this->getChargeableBoxItems() as $_boxItem) {
                 $_boxItem->last_executed_at = $executedAt;
@@ -122,7 +128,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
     private function calcVolume($volumeOfMeter, $count)
     {
         // 体积换算 cm转换成m. 精度取小数4位
-        $originVolume = sprintf("%f",  $volumeOfMeter);
+        $originVolume = sprintf("%f", $volumeOfMeter);
         //体积计算，不足0.001立方米按0.001立方米计算
         $volume = ceil($originVolume * 1000)  / 1000;
         // 计算总体积 ，精度也是按照 0.001 立方米计算
@@ -175,7 +181,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
 
-    protected function _doChargeBefore()
+    protected function subDoChargeBefore()
     {
         $this->refreshPaidAt();
     }
@@ -186,7 +192,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
     public function getStorageCharge()
     {
         $boxItems = $this->getChargeableBoxItems();
-        Helper::WriteLog('charge_schedule', 'BulkStorageBoxItemCommodityManager getChargeableBoxItems: '.$this->chargeable->id.'|' .json_encode($boxItems->toArray()));
+        Helper::WriteLog('charge_schedule', 'BulkStorageBoxItemCommodityManager getChargeableBoxItems: ' . $this->chargeable->id . '|' . json_encode($boxItems->toArray()));
         $logMetaList = [];
         $totalChargeMoney = 0;
 
@@ -194,10 +200,10 @@ class BulkPutCommodityBatchManager extends ChargeManager
         foreach ($boxItems as $_boxItem) {
             $lastExecuted = $_boxItem->last_executed_at;
             if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-                throw new ChargeException("last_paid_at was executed in 12 hours. itemId=".$_boxItem->id);
+                throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $_boxItem->id);
             }
             if ($_boxItem->commodity_id !== $this->chargeable->commodity_id) {
-                throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=".$_boxItem->id);
+                throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=" . $_boxItem->id);
             }
         }
         $totalCommodityCount = 0;
@@ -218,7 +224,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         //任何批次如果不为0，则至少收1美分
         if ($totalChargeMoney > 0) {
             $totalChargeMoney = max(0.01, round($totalChargeMoney, 2));
-        }else {
+        } else {
             $totalChargeMoney = round($totalChargeMoney, 2);
         }
 
@@ -226,7 +232,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         $batchStartPaidAtText = $batchStartPaidAt ? $batchStartPaidAt->format('Y-m-d') : '?';
         $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$batchStartPaidAtText}~{$this->today->toDateString()}, 数量:{$totalCommodityCount}, 仓租:{$totalChargeMoney}";
 
-        return new ChargeItem(static::CHARGE_NAME_STORAGE, $totalChargeMoney, [], [], $logMetaList);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $totalChargeMoney, [], [], $logMetaList);
     }
 
     /**
@@ -240,7 +246,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
             throw new ChargeException("released_at bulk storage found. itemId=" . $boxItem->id);
         }
         if ($currentStorageHistory->isTransport()) {
-            throw new ChargeException("Bulk storage charge of box item can't be from transport container. itemId=".$boxItem->id);
+            throw new ChargeException("Bulk storage charge of box item can't be from transport container. itemId=" . $boxItem->id);
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间；免租期通过 price_table 控制
@@ -328,7 +334,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         $totalChargeMoney = round($totalChargeMoney, 2);
         //$this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量:{$totalCommodityCount}, 旺季附加费:{$totalChargeMoney}";
         $this->newMessage[] = "旺季附加费:{$totalChargeMoney}";
-        return new ChargeItem(static::CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL, $totalChargeMoney);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $totalChargeMoney);
     }
 
     /**

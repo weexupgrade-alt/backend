@@ -181,6 +181,8 @@ return [
         App\Providers\RouteServiceProvider::class,
         \App\Providers\PermissionGuardServiceProvider::class,
         OwenIt\Auditing\AuditingServiceProvider::class,
+        // 引入Kafka Service Provider
+        App\Providers\KafkaServiceProvider::class,
     ],
 
     /*

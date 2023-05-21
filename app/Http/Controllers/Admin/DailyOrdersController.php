@@ -25,9 +25,9 @@ class DailyOrdersController extends BaseController
                         'warehouses_storage_commodities.count as count',
                         'commodities.*',
                     )->leftJoin('warehouses_storage_commodities', function ($join) use ($warehouseId) {
-                            $join->on('warehouses_storage_commodities.commodity_id', '=', 'commodities.id')
-                                ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
-                    });;
+                        $join->on('warehouses_storage_commodities.commodity_id', '=', 'commodities.id')
+                            ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
+                    });
                 }
             ])
             ->where('state', OutboundOrder::STATE_SORTED)

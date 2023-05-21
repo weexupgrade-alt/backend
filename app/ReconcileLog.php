@@ -8,11 +8,12 @@ use App\Traits\HasSnowflakePrimary;
 class ReconcileLog extends Model
 {
     use HasSnowflakePrimary;
+
     protected $table = 'reconcile_logs';
 
-    const STATUS_IGNORED = 'ignored';
-    const STATUS_PROCESSED = 'processed';
-    const STATUS_PENDING = 'pending';
+    public const STATUS_IGNORED = 'ignored';
+    public const STATUS_PROCESSED = 'processed';
+    public const STATUS_PENDING = 'pending';
 
     public function logable()
     {
