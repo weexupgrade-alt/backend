@@ -1271,6 +1271,7 @@ class SyncOrdersWayfair extends Command
                                 'commodity_id' => $item['commodity_id'],
                                 'count' => $item['count']
                             ]);
+                            /** @psalm-suppress InvalidArgument */
                             $delivery->items()->save($deliveryItem);
                         }
 

@@ -7,12 +7,12 @@ use Tests\TestCase;
 
 class LoggerTest extends TestCase
 {
-
     /**
      * saveToOld 方法测试
      * @return void
      */
-    public function testSaveToOld(){
+    public function testSaveToOld()
+    {
         $logger = $this->getMockBuilder(WarehouseOutboundLogBuilder::class)
             ->onlyMethods(['getLogData', 'getOldLogData','setLogData'])
             ->getMock();
