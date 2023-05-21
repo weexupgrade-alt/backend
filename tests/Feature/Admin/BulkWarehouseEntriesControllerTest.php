@@ -2,13 +2,19 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BulkWarehouseEntry;
+use App\WarehouseEntry;
+use Database\Seeders\AdminUserSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\FeatureTestCase;
 use App\BulkCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Tests\FeatureTestCase;
 
 class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 {
+    use DatabaseTransactions;
+
     private $user = null;
 
     public function setUp(): void
@@ -70,6 +76,30 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                 'state' => 'disabled',
             ]
         ]);
+    }
+
+    /**
+     * 大宗头程校验：卡车 + 非转运 批次，必填实到卡板数
+     */
+    public function testPutawayMustHaveArrived()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+        });
+        // 先创建一个大宗入库单
+        $bulkEntry = factory(BulkWarehouseEntry::class)->create([
+            'state' => WarehouseEntry::STATE_CONFIRMED
+        ]);
+
+
+        $this->seed(AdminUserSeeder::class);
+        $response = $this->adminSignIn()->post(route('admin.bulk-warehouse-entries.do-put-away'), [
+            'id' => $bulkEntry->id,
+            'isTruck' => true,
+            'isTransport' => false,
+        ]);
+        $response->assertStatus(400);
+        $response->assertSee('实到卡板数必填');
     }
 
     /**

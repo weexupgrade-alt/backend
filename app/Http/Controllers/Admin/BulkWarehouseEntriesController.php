@@ -62,29 +62,12 @@ class BulkWarehouseEntriesController extends BaseController
 
         /** @var BulkWarehouseEntry $entry */
         $entry = $this->findResourceById($id);
-
         if (!$entry) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
-
-        if (!$containerStandard && $entry->entry_type == BulkWarehouseEntry::TYPE_FULL) {
-            return $this->response([], '货柜规格必填', 400);
-        }
-
-        if (!$isTruck && $arrivedTruckCount) {
-            return $this->response([], '只有卡车批次才可设置卡车卡板数', 400);
-        }
-
-        if ($entry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $entry->is_truck) {
-            return $this->response([], '该入库单已上架且为卡车批次，不可重复上架', 400);
-        }
-
-        if ($entry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $entry->is_transport != $isTransport) {
-            return $this->response([], '该入库单已上架且为转运，不可修改为非转运', 400);
-        }
-
-        if ($entry->state == BulkWarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
-            return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
+        list($valid, $message) = $entry->validBeforePutAway($isTruck, $isTransport, $arrivedTruckCount, $containerStandard);
+        if (!$valid) {
+            return $this->response([], $message, 400);
         }
 
         try {
