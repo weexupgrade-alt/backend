@@ -158,7 +158,7 @@ class AppServiceProvider extends ServiceProvider
             return new Payment();
         });
 
-        // 绑定一个 PaypalPaymentFromPaymentId 对象，接收2个参数
+        // Paypal 回调时，需要用到，提前绑定到容器中
         $this->app->singleton('PaypalPaymentFromPaymentId', function ($app, $parameters) {
             return Payment::get($parameters[0], $parameters[1]);
         });

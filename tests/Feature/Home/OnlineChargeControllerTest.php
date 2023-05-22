@@ -15,9 +15,10 @@ use Tests\FeatureTestCase;
  */
 class OnlineChargeControllerTest extends FeatureTestCase
 {
-
-    public function testPaypalSuccess(){
-        $response = $this->hostUserLoginBefore()->post(route('home.online-charge.create'),
+    public function testPaypalSuccess()
+    {
+        $response = $this->hostUserLoginBefore()->post(
+            route('home.online-charge.create'),
             ['amount' => 100, 'payment' => 'paypal']
         );
         $response->assertStatus(302);
@@ -42,7 +43,8 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('PayPalConnectionException Connection error');
 
-        $response = $this->hostUserLoginBefore()->post(route('home.online-charge.create'),
+        $response = $this->hostUserLoginBefore()->post(
+            route('home.online-charge.create'),
             ['amount' => 100, 'payment' => 'paypal']
         );
         $response->assertStatus(500);
@@ -65,7 +67,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $this->withoutExceptionHandling();
         // 先清空日志
         $storage_path = storage_path('logs/paypal.log');
-        file_put_contents($storage_path,"");
+        file_put_contents($storage_path, "");
 
         $payment = \Mockery::mock('PaypalPaymentFromPaymentId');
         $payment->shouldReceive('execute')->andThrow(new PayPalConnectionException('url', 'Connection error', 500));
@@ -76,7 +78,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             return $payment;
         });
 
-        $this->hostUserLoginBefore()->get(route('home.online-charge.paypal-callback',[
+        $this->hostUserLoginBefore()->get(route('home.online-charge.paypal-callback', [
             'paymentId' => "EC-6AN42713MW579040T", 'PayerID' => 2, 'u' => 3
         ]));
         // 断言 日志有 data 和 message ,和 Connection error
@@ -84,7 +86,5 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $this->assertStringContainsString("data", $log);
         $this->assertStringContainsString("message", $log);
         $this->assertStringContainsString("Connection error", $log);
-
     }
-
 }
