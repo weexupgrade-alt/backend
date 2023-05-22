@@ -159,8 +159,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Paypal 回调时，需要用到，提前绑定到容器中
-        $this->app->singleton('PaypalPaymentFromPaymentId', function ($app, $parameters) {
-            return Payment::get($parameters[0], $parameters[1]);
+        $this->app->singleton('PaypalPaymentFromPaymentId', function ($app, array $parameters) {
+            list($paymentId, $apiContext) = $parameters;
+            return Payment::get($paymentId, $apiContext);
         });
     }
 }
