@@ -128,7 +128,7 @@ class TruckOutboundOrder extends Model implements Auditable
         'count' => 'required|integer|between:1,10000',
         'volume' => 'required|numeric|between:0.01,10000',
         'actual_weight' => 'required|numeric|between:0.01,10000',
-        'actual_count' => 'nullable|integer|lte:count',
+        'actual_count' => 'nullable|integer|gte:0',
         'shipping_fee' => 'nullable|numeric|gte:0',
         'custom_fee' => 'nullable|numeric|gte:0',
         'remark' => 'nullable|string|max:255',
@@ -426,7 +426,8 @@ class TruckOutboundOrder extends Model implements Auditable
 
     public function checkActualCount()
     {
-        if ($this->actual_count <= 0 || $this->actual_count > $this->count) {
+        if ($this->actual_count <= 0) {
+            // 实际数量可能超过预报数量，装错或填写错误
             throw new LogicException("实际数量填写错误");
         }
     }
@@ -438,6 +439,7 @@ class TruckOutboundOrder extends Model implements Auditable
     }
     public function canRunReadyEvent()
     {
+        $this->checkValid();
         if ($this->outbound_type == self::TYPE_HOLD) {
             throw new LogicException("请选择发货类型");
         }
@@ -505,7 +507,7 @@ class TruckOutboundOrder extends Model implements Auditable
         }
         if ($this->outbound_type == self::TYPE_TRUCK) {
             if (
-                $this->outbound_dest == self::DEST_AMAZON
+                ($this->outbound_dest == self::DEST_AMAZON || $this->outbound_des == self::DEST_PRIVATE)
                 && (empty($this->plan_fba_time) || empty($this->actual_fba_time))
             ) {
                 throw new LogicException("请填写FBA时间");
@@ -569,10 +571,7 @@ class TruckOutboundOrder extends Model implements Auditable
     }
     public function getDefaultChargeItems()
     {
-        $defaultItems = config('truck_outbound_charge');
-        $userService = app('user_panel');
-        $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->user_id, $this->warehouse_id, 'truck_outbound');
-        return empty($configItems) ? $defaultItems : $configItems;
+        return $this->inboundOrder->getDefaultChargeItems();
     }
     public function getChargeTable()
     {

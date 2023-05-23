@@ -134,7 +134,6 @@ class TruckOutboundControllerTest extends FeatureTestCase
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $invalid = [
-            'inbound_id' => $this->faker->numerify('TI###########'),
             'outbound_type' => $this->faker->sentence(),
             'shipping_mark' => $this->faker->sentence(),
             'shipment_id' => $this->faker->numerify("FBA##########"),
@@ -903,7 +902,37 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundFinishWithNullFbaTimeFail()
+    public function testOutboundFinishDestAmazon()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
+            'outbound_dest' => TruckOutboundOrder::DEST_AMAZON,
+            'is_custom' => false,
+            'plan_fba_time' => null,
+            'actual_fba_time' => null
+            ]
+        );
+        factory(OrderAddress::class)->create(
+            [
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+            ]
+        );
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['event' => 'finish']
+        )->assertStatus(422)
+            ->assertSeeText('\u8bf7\u586b\u5199FBA\u65f6\u95f4'); //请填写FBA时间
+    }
+    /**
+     * 出单完成失败 - 送Amazon未填写FBA时间
+     *
+     * @group TruckService
+     */
+    public function testOutboundFinishDestPrivateWithNullFbaTimeFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [

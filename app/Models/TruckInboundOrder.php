@@ -203,7 +203,11 @@ class TruckInboundOrder extends Model implements Auditable
     }
     public function getDefaultChargeItems()
     {
-        $defaultItems = config('truck_outbound_charge');
+        $config = config('truck_outbound_charge');
+        $defaultItems = $config['default'];
+        if (isset($config[$this->warehouse_id])) {
+            $defaultItems = array_merge($defaultItems, $config[$this->warehouse_id]);
+        }
         $userService = app('user_panel');
         $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->user_id, $this->warehouse_id, 'truck_outbound');
         return empty($configItems) ? $defaultItems : $configItems;

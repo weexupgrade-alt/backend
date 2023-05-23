@@ -310,7 +310,7 @@ class TruckQueryOrder extends Model implements Auditable
         $defaultItems = config('truck_charge_details');
         $userService = app('user_panel');
         $warehouseId = $this->warehouseId ?? 0;
-        $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->userId, $warehouseId, 'truck_delivery');
+        $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->userId, $warehouseId, 'truck_delivery', $this->dock);
         return empty($configItems) ? $defaultItems : $configItems;
     }
 

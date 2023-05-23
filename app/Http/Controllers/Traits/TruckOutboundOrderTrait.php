@@ -142,7 +142,8 @@ trait TruckOutboundOrderTrait
                 }
                 $changes = [];
                 if ($order->isState(TruckOutboundOrder::STATE_PAUSED)) {
-                    $changes = array_diff(array_keys($order->getDirty()), ['outbound_type']);
+                    $allowParam = ['outbound_type','country','state','city','street1','street2','postal_code','phone','email'];
+                    $changes = array_diff(array_keys($order->getDirty()), $allowParam);
                 }
                 if (
                     $order->isState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP)
@@ -192,7 +193,8 @@ trait TruckOutboundOrderTrait
             $address = OrderAddress::where('orderable_id', $order->id)->where('orderable_type', TruckOutboundOrder::class)->first();
             $address->update($addressData);
         } elseif ($request->has('street1')) {
-            $order->storeAddress($request->toArray());
+            $addressData = $request->only('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
+            $order->storeAddress($addressData);
         }
         if ($request->has('event')) {
             $event = $request->validate(

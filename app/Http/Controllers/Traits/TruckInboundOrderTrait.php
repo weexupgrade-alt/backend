@@ -104,7 +104,7 @@ trait TruckInboundOrderTrait
                     throw new LogicException($vali->errors()->first());
                 }
                 $created = TruckOutboundOrder::create($outboundOrder);
-                if ($created->requireAddress()) {
+                if ($created->requireAddress() || isset($outboundOrder['street1'])) {
                     $created->storeAddress($outboundOrder);
                 }
             }

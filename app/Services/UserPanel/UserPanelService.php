@@ -395,11 +395,12 @@ class UserPanelService
 
         return $chargeNames;
     }
-    public function getTruckChargesWithDefault($defaultItems, $userId, $warehouseId, $mode)
+    public function getTruckChargesWithDefault($defaultItems, $userId, $warehouseId, $mode, $dockPiers = null)
     {
         $configItems = $this->request("TruckCharges", "GET", "/truck_charges/u/{$userId}", [
             "query" => [
                 "warehouse_id" => $warehouseId,
+                "dock_piers" => $dockPiers,
                 "mode" => $mode,
             ],
         ], 'data', []);
