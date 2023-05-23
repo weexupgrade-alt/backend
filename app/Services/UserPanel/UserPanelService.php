@@ -183,27 +183,25 @@ class UserPanelService
     {
         $discount = $this->getDiscount($userId, $warehouseId, $name, $productType, $mode);
 
+        $result = null;
         if ($discount) {
             if ($mode == static::MODE_DEFAULT) {
-                return isset($discount["value"]) ? $discount["value"] : null;
+                $result = isset($discount["value"]) ? $discount["value"] : null;
             }
 
             if ($mode == static::MODE_BY_MONTH) {
                 $month = "month_" . Carbon::now("UTC")->month;
-                return isset($discount[$month]) ? $discount[$month] : null;
+                $result = isset($discount[$month]) ? $discount[$month] : null;
             }
 
             // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
             // cargo: {"T25": {"0_30": 0.8}}
-            if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
-                if (!$path) {
-                    return null;
-                }
-                return Arr::get($discount, $path, null);
+            if ($path && ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO)) {
+                $result = Arr::get($discount, $path, null);
             }
         }
 
-        return null;
+        return $result;
     }
 
     public function pushCommodityHandleDiscounts08($userId)
@@ -414,5 +412,4 @@ class UserPanelService
 
         return $chargeNames;
     }
-
 }

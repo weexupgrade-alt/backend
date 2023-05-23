@@ -194,17 +194,17 @@ class BulkStorageBoxItem extends Model implements Auditable
 
 
     /**
-     * @param $user_id
-     * @param $warehouse_id
+     * @param $userId
+     * @param $warehouseId
      * @return array
      * 获取用户大宗仓租价格表
      */
-    public static function getBulkPriceTable($user_id, $warehouse_id): array
+    public static function getBulkPriceTable($userId, $warehouseId): array
     {
         $service = app('user_panel');
         $panelConfig = $service->getVendorConfig(
-            $user_id,
-            $warehouse_id,
+            $userId,
+            $warehouseId,
             UserPanelService::NAME_VENDOR_SYS_STORAGE,
             UserPanelService::TYPE_BULK_COMMODITY,
             'price_table'
@@ -217,7 +217,7 @@ class BulkStorageBoxItem extends Model implements Auditable
         if (!empty($panelConfig)) {
             $panelConfig = collect($panelConfig)->filter()->all();
             $priceTable = array_merge(
-                ["price_table" => Helper::readCsv($priceTableFilePath)],
+                $priceTable,
                 ["price_table" => $panelConfig]
             );
         }
