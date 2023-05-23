@@ -36,7 +36,7 @@ $factory->define(WarehouseEntry::class, function (Faker $faker) {
             return factory(User::class)->create()->id;
         },
         'warehouse_id' => function () {
-            return factory(Warehouse::class)->create()->id;
+            return `factory(Warehouse::class)->create()->id`;
         },
     ];
 });

@@ -206,6 +206,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
                 throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=" . $_boxItem->id);
             }
         }
+        dd($boxItems);
         $totalCommodityCount = 0;
         $batchStartPaidAt = null;
         $priceTable = BulkStorageBoxItem::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
