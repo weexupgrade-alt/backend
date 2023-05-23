@@ -1602,7 +1602,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->shipping_channel_detail = $this->getShippingChannel();
         $this->label = null;
         if ($this->label_image_url) {
-            $this->label = str_contains($this->label_image_url, 'label-of-pdfs') ? $this->getLabelImageUrlAttribute() :
+            $this->label = str_contains($this->label_image_url, 'label-of-pdfs') || $this->isUserDefinedChannelOrder() ? $this->getLabelImageUrlAttribute() :
                 route('images-to-pdf', ['image-urls' => $this->printLabelImages()]);
         }
         foreach ($this->items as &$item) {
