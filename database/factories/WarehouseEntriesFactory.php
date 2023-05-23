@@ -12,7 +12,7 @@ $factory->define(WarehouseEntry::class, function (Faker $faker) {
         'entryId' => $faker->word(),
         'trackingNumber' => $faker->word(),
         'selfDelivery' => $faker->boolean(),
-        'weight' => $faker->numberBetween(1,100),
+        'weight' => $faker->numberBetween(1, 100),
         'delivery' => $faker->word(),
         'state' => $faker->randomElement(['draft','on_shelves','on_shelves','shipping','reserved','confirmed']),
         'sender' => $faker->word(),
@@ -36,7 +36,7 @@ $factory->define(WarehouseEntry::class, function (Faker $faker) {
             return factory(User::class)->create()->id;
         },
         'warehouse_id' => function () {
-            return `factory(Warehouse::class)->create()->id`;
+            return factory(Warehouse::class)->create()->id;
         },
     ];
 });
