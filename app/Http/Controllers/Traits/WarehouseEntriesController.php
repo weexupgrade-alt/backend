@@ -53,6 +53,7 @@ trait WarehouseEntriesController
     {
         $entryId = $request->input('entryId', null);
         $isTransport = $request->input('isTransport');
+        $filterZeroBoxEntry = $request->input('filterZeroBoxEntry', false); // 用来和 isTransport 一起过滤掉没有箱子的入库单
         $isOfficialShipper = $request->input('isOfficialShipper');
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
@@ -69,6 +70,11 @@ trait WarehouseEntriesController
             $resourcesQuery->where('entryId', 'like', 'BA%');
             if ($isTransport) {
                 $resourcesQuery->where('is_transport', $isTransport);
+                if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
+                    $resourcesQuery->whereHas('boxes', function ($q) {
+                        $q->whereDoesntHave('order');
+                    });
+                }
             }
         }
 
