@@ -41,9 +41,9 @@ class FeatureTestCase extends TestCase
             $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
             $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
             $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
             foreach ($mockParam as $key => $value) {
                 $return = isset($value['return']) ? $value['return'] : [];
                 if (isset($value['args'])) {

@@ -206,7 +206,14 @@ class TruckInboundOrder extends Model implements Auditable
         $config = config('truck_outbound_charge');
         $defaultItems = $config['default'];
         if (isset($config[$this->warehouse_id])) {
-            $defaultItems = array_merge($defaultItems, $config[$this->warehouse_id]);
+            foreach ($config[$this->warehouse_id] as $configVal) {
+                foreach ($defaultItems as &$defaultVal) {
+                    if ($defaultVal['name'] == $configVal['name']) { // 合并相同收费名称的项
+                        $defaultVal = $configVal;
+                        break;
+                    }
+                }
+            }
         }
         $userService = app('user_panel');
         $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->user_id, $this->warehouse_id, 'truck_outbound');

@@ -452,10 +452,15 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $res = $this->signIn($user)->get(
             route("truck.outbound-orders.show", ['outbound_order' => $outbound->id])
         )->assertStatus(200)->decodeResponseJson();
-        foreach ($res['data']['charge_items'] as $val) {
-            if ($val['name'] == 'CHNAGE_BARCODE') {
-                $this->assertEquals($val['price'], 888);
+        $config = $this->getTruckOutboundChargesMockData(); // 用户面板设置的费用
+        $nameArr = array_column($res['data']['charge_items'], 'name');
+        foreach ($config as $configVal) {
+            if ($configVal['name'] == 'UNLOADING') { // 操作条目不包含卸柜费
+                continue;
             }
+            $this->assertContains($configVal['name'], $nameArr);
+            $idx = array_search($configVal['name'], $nameArr);
+            $this->assertEquals($configVal['price'], $res['data']['charge_items'][$idx]['price']);
         }
     }
     /**

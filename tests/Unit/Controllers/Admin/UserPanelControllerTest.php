@@ -951,7 +951,7 @@ class UserPanelControllerTest extends FeatureTestCase
     }
 
     /**
-     * 保存卡车费用-请求通过
+     * 保存卡车一阶段费用-请求通过
      * @group user-panel
      * @test
      * @return void
@@ -959,11 +959,43 @@ class UserPanelControllerTest extends FeatureTestCase
      */
     public function testItSaveTruckChargeTransfer(): void
     {
+        $data = [
+            'warehouse_id' => 0,
+            'name' => 'TRUCK/CHASSIS',
+            'mode' => 'truck_delivery',
+            'dock_piers' => 'Los Angeles/Long Beach',
+            'config' => [
+                'value' => 2.00,
+            ],
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-truck-charges-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(200);
 
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/truck_charges/u/80000/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postTruckChargeForTransfer(80000, $data);
+        $this->assertIsArray($response);
+    }
+    /**
+     * 保存卡车二阶段费用-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testItSaveTruckChargeWithDockPierTransfer(): void
+    {
         $data = [
             'warehouse_id' => 1,
-            'name' => 'asd',
-            'mode' => 'truck_delivery',
+            'name' => 'UNLOADING',
+            'mode' => 'truck_outbound',
             'config' => [
                 'value' => 2.00,
             ],

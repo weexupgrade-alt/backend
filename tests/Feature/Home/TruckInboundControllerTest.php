@@ -605,4 +605,27 @@ class TruckInboundControllerTest extends FeatureTestCase
         $this->expectExceptionMessage('填写的柜号不正确');
         $inbound->runEvent('submit');
     }
+    /**
+     * 入单获取配置的费用
+     * @group TruckService
+     */
+    public function testInboundChargeItemsSuccess()
+    {
+        $warehouseId = 1;
+        $warehouse = Warehouse::find($warehouseId);
+        $warehouse->has_truck_service = true;
+        $warehouse->save();
+        $inbound = factory(TruckInboundOrder::class)->create([
+            'warehouse_id' => $warehouse->id
+        ]);
+        $config = config('truck_outbound_charge'); // 配置文件设置的费用
+        $this->assertTrue(isset($config[$warehouseId]));
+        $chargeItems = $inbound->getDefaultChargeItems();
+        $nameArr = array_column($chargeItems, 'name');
+        foreach ($config[$warehouseId] as $configVal) {
+            $this->assertContains($configVal['name'], $nameArr);
+            $idx = array_search($configVal['name'], $nameArr);
+            $this->assertEquals($configVal['price'], $chargeItems[$idx]['price']);
+        }
+    }
 }

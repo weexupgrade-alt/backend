@@ -507,7 +507,7 @@ class TruckOutboundOrder extends Model implements Auditable
         }
         if ($this->outbound_type == self::TYPE_TRUCK) {
             if (
-                ($this->outbound_dest == self::DEST_AMAZON || $this->outbound_des == self::DEST_PRIVATE)
+                ($this->outbound_dest == self::DEST_AMAZON || $this->outbound_dest == self::DEST_PRIVATE)
                 && (empty($this->plan_fba_time) || empty($this->actual_fba_time))
             ) {
                 throw new LogicException("请填写FBA时间");

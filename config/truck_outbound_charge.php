@@ -10,7 +10,7 @@ return [
         [
             'name' => 'UNLOADING',
             'chinese_name' => '卸柜费',
-            'price' => 1000,
+            'price' => 500,
             'amount' => 1,
             'unit' => '次',
             'final_price' => 0,
@@ -51,6 +51,17 @@ return [
             'unit' => '卡板',
             'final_price' => 0,
             'note' => '',
+        ],
+    ],
+    '1' => [
+        [
+            'name' => 'UNLOADING',
+            'chinese_name' => '卸柜费',
+            'price' => 1000,
+            'amount' => 1,
+            'unit' => '次',
+            'final_price' => 0,
+            'note' => '根据柜型确定',
         ],
     ]
 ];

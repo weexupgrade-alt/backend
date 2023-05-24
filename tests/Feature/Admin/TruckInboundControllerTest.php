@@ -81,7 +81,7 @@ class TruckInboundControllerTest extends FeatureTestCase
      * @group TruckService
      * @group TruckService
      */
-    public function test_inbound_list_success()
+    public function testInboundListSuccess()
     {
         $this->adminSignIn()->get(
             route("admin.truck.inbound-orders.index"),
