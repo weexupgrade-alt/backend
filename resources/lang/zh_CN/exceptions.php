@@ -34,6 +34,7 @@ return [
     'tracking-required-for' => ':key Tracking未填写',
     'tracking-required' => '退仓扫描追踪号tracking不可为空',
     'direct-order-required' => '没有选择虚拟仓订单',
+    'tracking-repeat' => ':key Tracking重复',
 
     // 费用
     'deduce-balance-failed' => '客户余额和信用额度不足，无法扣减余额，客户余额为： :beforeAmount，信用额度： :credit，尝试扣款金额：:amount，扣费原因： :remark',

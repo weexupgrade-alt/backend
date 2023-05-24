@@ -20,6 +20,8 @@ class BulkWarehouseStorage extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
+    private $changedStorages = []; //用于缓存变动的储位，static::outbound 函数用
+
     // 装箱批次
     public const TYPE_BOX = 'box';
     // 卡车批次
@@ -328,9 +330,9 @@ class BulkWarehouseStorage extends Model implements Auditable
                     ->get()
                     ->filter(function ($container) {
                         return $container->storageBoxes->reduce(function ($carry, $box) {
-                            return $carry + $box->items->sum(function ($item) {
-                                return $item->mounted_count * $item->commodity->volume('m');
-                            });
+                                return $carry + $box->items->sum(function ($item) {
+                                        return $item->mounted_count * $item->commodity->volume('m');
+                                });
                         }, 0) < 2;
                     })
                     ->first();
@@ -482,8 +484,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         $remainNeedCount = $needCount;
-        $cache = new BulkStorageCache();
-
+        $cache = new self();
         \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount) {
             foreach ($items as $item) {
                 $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
@@ -577,7 +578,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         });
 
         // 出库所使用的储位ID数组
-        return $cache->result();
+        return $cache->changedStorages;
     }
 
     public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta)
@@ -639,9 +640,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'container_id' => $container->id,
                     'container' => $container->container_id,
                 ];
-                $modelLog = $commodity->logs()->save(
-                    ModelLog::build($params)
-                );
 
                 $logger = new BulkWarehouseInventoryLogger();
                 $logger->setMeta($logMeta);
@@ -653,6 +651,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $logger->setWarehouseId($warehouse->id);
                 $builder = new BulkScatteredPutAwayLogBuilder();
                 $builder->setChangedLog($logger);
+                $builder->setOldLog($params);
                 $builder->saveLog();
 
                 // 增加仓库统计总数
@@ -663,6 +662,21 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
     }
 
+    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count)
+    {
+        $key = "{$containerID}-{$container}-{$warehouseID}-{$tracking}";
+        if (isset($this->changedStorages[$key])) {
+            $this->changedStorages[$key]['count'] += $count;
+        } else {
+            $this->changedStorages[$key] = [
+                'container_id' => $containerID,
+                'container' => $container,
+                'warehouse_id' => $warehouseID,
+                'tracking' => $tracking,
+                'count' => $count,
+            ];
+        }
+    }
 
     public function hasFullDataAccess($currentWarehouse = null)
     {
@@ -677,54 +691,5 @@ class BulkWarehouseStorage extends Model implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
-    }
-}
-
-class BulkStorageCache
-{
-    private $changedStorages = [];
-
-    public function result()
-    {
-        return $this->changedStorages;
-    }
-
-    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count)
-    {
-        /*
-         * [
-         *   [
-         *     'container_id' => '',
-         *     'tracking' => '',
-         *     'warehouse_id' => '',
-         *     'count' => ''
-         *   ]
-         * ]
-         */
-        $found = null;
-        foreach ($this->changedStorages as $key => $storage) {
-            if (
-                $storage['container_id'] == $containerID &&
-                $storage['container'] == $container &&
-                $storage['warehouse_id'] == $warehouseID &&
-                $storage['tracking'] == $tracking
-            ) {
-                $found = $key;
-            }
-        }
-
-        if (is_null($found)) {
-            $this->changedStorages[] = [
-                'container_id' => $containerID,
-                'container' => $container,
-                'warehouse_id' => $warehouseID,
-                'tracking' => $tracking,
-                'count' => $count,
-            ];
-
-            return;
-        }
-
-        $this->changedStorages[$found]['count'] += $count;
     }
 }

@@ -7,9 +7,19 @@ use App\Services\SingletonPool\PoolAdminUserOwnUsers;
 use App\Traits\RoleUser;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\Auth;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
+/**
+ * App\AdminUser
+ * @package App
+ *
+ * @property \App\AdminRole|null $role
+ * @property string $email
+ * @property int $default_warehouse
+ * @method static \Illuminate\Notifications\RoutesNotifications|User notify($value)
+ */
 class AdminUser extends Authenticatable implements RoleUserContract, Auditable, JWTSubject
 {
     use \OwenIt\Auditing\Auditable;
@@ -79,7 +89,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public static function ownUsersFromPool($current = null)
     {
         $id = 'ownUsers_';
-        $id .= $current ? $current->id : \Auth::guard('admin')->user()->id;
+        $id .= $current ? $current->id : Auth::guard('admin')->user()->id;
         $sPool = PoolAdminUserOwnUsers::i();
         if (!$sPool->exists($id)) {
             $sPool->set($id, static::ownUsers($current));
@@ -90,7 +100,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public static function ownUsers($current = null)
     {
         $userIDs = [];
-        $currentAdmin = $current ?: \Auth::guard('admin')->user();
+        $currentAdmin = $current ?: Auth::guard('admin')->user();
 
         if ($currentAdmin) {
             $users = User::withoutGlobalScope(
@@ -99,7 +109,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                 ->where('admin_user_id', $currentAdmin->id)
                 ->get();
 
-            if ($users) {
+            if ($users->count() > 0) {
                 $userIDs = $users->pluck("id")->all();
             }
         }
@@ -110,7 +120,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public static function ownPermissions($warehouse = null)
     {
         $permissions = [];
-        $currentAdmin = \Auth::guard('admin')->user();
+        $currentAdmin = Auth::guard('admin')->user();
 
         if ($currentAdmin) {
             $permissions = $currentAdmin->role->permissions($warehouse);

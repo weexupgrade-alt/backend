@@ -229,7 +229,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     /**
      * 获取首次上架时间
-     * @return void
+     * @return mixed
      */
     public function getFirstPutOnTime($id)
     {

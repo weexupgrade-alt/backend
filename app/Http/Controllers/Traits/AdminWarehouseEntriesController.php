@@ -135,9 +135,8 @@ trait AdminWarehouseEntriesController
      * @param Request $request
      * @param $serviceClass
      * @return \Illuminate\Http\JsonResponse
-     * @throws
      */
-    protected function _spreadBatchCommonDeal(Request $request, $state, $serviceClass)
+    protected function spreadBatchCommonDeal(Request $request, $state, $serviceClass)
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。

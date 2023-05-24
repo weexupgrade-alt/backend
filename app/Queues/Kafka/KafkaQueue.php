@@ -50,35 +50,36 @@ class KafkaQueue extends Queue implements QueueContract
     {
 
         $this->consumer->subscribe([$queue]);
+        while (true) { /** @phpstan-ignore-line */
+            try {
+                $message = $this->consumer->consume(120 * 1000);
+                switch ($message->err) {
+                    case RD_KAFKA_RESP_ERR_NO_ERROR:
+                        //处理任务
+                        $payload = json_decode($message->payload);
 
-        try {
-            $message = $this->consumer->consume(120 * 1000);
-            switch ($message->err) {
-                case RD_KAFKA_RESP_ERR_NO_ERROR:
-                    //处理任务
-                    $payload = json_decode($message->payload);
-
-                    if (isset($payload->job)) {
-                        /** @var KafkaJob $job */
-                        $job = unserialize($payload->job);
-                        if (isset($payload->data)) {
-                            $job->data = $payload->data;
+                        if (isset($payload->job)) {
+                            /** @var KafkaJob $job */
+                            $job = unserialize($payload->job);
+                            if (isset($payload->data)) {
+                                $job->data = $payload->data;
+                            }
+                            $job->handle();
                         }
-                        $job->handle();
-                    }
-                    break;
-                case RD_KAFKA_RESP_ERR__PARTITION_EOF:
-                    \App\Helper::writeLog("kafka_queue", "No more messages");
-                    break;
-                case RD_KAFKA_RESP_ERR__TIMED_OUT:
-                    \App\Helper::writeLog("kafka_queue", "Timed out");
-                    break;
-                default:
-                    \App\Helper::writeLog("kafka_queue", $message->err);
-                    break;
+                        break;
+                    case RD_KAFKA_RESP_ERR__PARTITION_EOF:
+                        \App\Helper::writeLog("kafka_queue", "No more messages");
+                        break;
+                    case RD_KAFKA_RESP_ERR__TIMED_OUT:
+                        \App\Helper::writeLog("kafka_queue", "Timed out");
+                        break;
+                    default:
+                        \App\Helper::writeLog("kafka_queue", $message->err);
+                        break;
+                }
+            } catch (\Exception $e) {
+                \App\Helper::writeLog("kafka_queue", "exception:" . $e->getMessage());
             }
-        } catch (\Exception $e) {
-            \App\Helper::writeLog("kafka_queue", "exception:" . $e->getMessage());
         }
     }
 }

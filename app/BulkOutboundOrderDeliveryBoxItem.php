@@ -6,6 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * Class BulkOutboundOrderDeliveryBoxItem
+ * @package App
+ * @property int $id
+ * @property \Carbon\Carbon $created_at
+ * @property \Carbon\Carbon $updated_at
+ * @property \App\BulkCommodity $commodity
+ * @method   \App\BulkOutboundOrderDelivery delivery()
+ * @method   \App\BulkOutboundOrderDeliveryBoxItem items()
+ *
+ */
 class BulkOutboundOrderDeliveryBoxItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;

@@ -173,7 +173,7 @@ class BulkOutboundOrdersController extends BaseController
         if (!$currentState || in_array($currentState, BulkOutboundOrder::adminCanNotDeleteStates())) { //注意是canNot的状态
             throw new LogicException('请先选择合适的状态。');
         } else {
-            return $this->_spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);
+            return $this->spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);
         }
     }
 
@@ -182,7 +182,8 @@ class BulkOutboundOrdersController extends BaseController
      * @return \Illuminate\Http\JsonResponse
      * @throws Exception
      */
-    public function _spreadBatchCommonDeal(Request $request, $serviceClass)
+    // phpcs:ignore
+    public function spreadBatchCommonDeal(Request $request, $serviceClass)
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();
@@ -414,8 +415,8 @@ class BulkOutboundOrdersController extends BaseController
             Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | data : ' . $task);
 
             //任务已经存在，显示任务进度和结果
-            $html = view('admin.bulk.outbound-orders.print-labels', ['task' => $task])->render();
-            return response($html)->send();
+            $html = view('admin.bulk.outbound-orders.print-labels', ['task' => $task]);
+            return response($html);
         }
 
         $labelUrls = [];
@@ -442,22 +443,33 @@ class BulkOutboundOrdersController extends BaseController
         BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
             ->update(['last_printed_at' => Carbon::now()]);
 
-        //创建右上角任务
-        BTaskAdminBulkOutboundOrderPrintLabels::makeNew($ids, \Auth::guard('admin')->user(), ['taskHash' => $taskHash]);
+        $error = '';
+        try {
+            //创建右上角任务
+            BTaskAdminBulkOutboundOrderPrintLabels::makeNew(
+                $ids,
+                \Auth::guard('admin')->user(),
+                [
+                    'taskHash' => $taskHash,
+                    'concurrency' => BTaskAdminBulkOutboundOrderPrintLabels::$concurrency,
+                ]
+            );
 
-        //生产消息提交给Kafka
-        $message = array();
-        $message['taskHash'] = $taskHash;
-        $message['taskType'] = BTaskAdminBulkOutboundOrderPrintLabels::TYPE;
-        $message['apiType'] = 'pdf-merge';
-        $message['ids'] = $ids;
-        $message['fileUrls'] = $labelUrls;
+            //生产消息提交给Kafka
+            $message = array();
+            $message['taskHash'] = $taskHash;
+            $message['taskType'] = BTaskAdminBulkOutboundOrderPrintLabels::TYPE;
+            $message['apiType'] = 'pdf-merge';
+            $message['ids'] = $ids;
+            $message['fileUrls'] = $labelUrls;
 
-        AdminBulkOutboundOrderPrintLabels::dispatch($message);
-        Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
-
-        $html = view('admin.bulk.outbound-orders.print-labels', ['task' => null])->render();
-        return response($html)->send();
+            AdminBulkOutboundOrderPrintLabels::dispatch($message);
+            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
+        } catch (LogicException $e) {
+            $error = $e->getMessage();
+        }
+        $html = view('admin.bulk.outbound-orders.print-labels', ['task' => null , 'error' => $error]);
+        return response($html);
     }
     /**
      * 批量打印大宗订单label；合并多个PDF为一个PDF
@@ -660,8 +672,8 @@ class BulkOutboundOrdersController extends BaseController
 
         if ($task) {
             Helper::writeLog('kafka_bulk_get_labels', $id . ' | task data : ' . $task);
-            $html = view('admin.bulk.outbound-orders.get-labels', ['task' => $task])->render();
-            return response($html)->send();
+            $html = view('admin.bulk.outbound-orders.get-labels', ['task' => $task]);
+            return response($html);
         }
 
         //创建右上角任务
@@ -676,8 +688,8 @@ class BulkOutboundOrdersController extends BaseController
 
         AdminBulkOutboundOrderGetLabels::dispatch($message);
         Helper::writeLog('kafka_bulk_sget_labels', $id . ' | task disptached with message : ' . json_encode($message));
-        $html = view('admin.bulk.outbound-orders.get-labels', ['task' => null])->render();
-        return response($html)->send();
+        $html = view('admin.bulk.outbound-orders.get-labels', ['task' => null]);
+        return response($html);
     }
 
     public function getLabels($id)

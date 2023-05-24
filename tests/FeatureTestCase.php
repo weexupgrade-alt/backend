@@ -42,6 +42,8 @@ class FeatureTestCase extends TestCase
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
+            $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
             foreach ($mockParam as $key => $value) {
                 $return = isset($value['return']) ? $value['return'] : [];
                 if (isset($value['args'])) {
@@ -66,7 +68,7 @@ class FeatureTestCase extends TestCase
                 'username' => 'test_user',
                 'name' => 'test_user',
                 'email' => 'test_user@gmail.com',
-                'email_verify' => true,
+                'email_verify' => 1,
                 'confirmed_clause' => true,
                 'can_use_direct_order' => true,
                 'can_use_return_plan' => true,

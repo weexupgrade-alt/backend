@@ -6,9 +6,6 @@ use App\Helper;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
-use DB;
-use Auth;
-use Excel;
 use App\Commodity;
 use App\ReturnPlanEntryBoxItem;
 use App\BulkWarehouseEntry;
@@ -20,6 +17,9 @@ use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 trait WarehouseEntriesController
 {
@@ -155,9 +155,8 @@ trait WarehouseEntriesController
      * @param Request $request
      * @param $serviceClass
      * @return \Illuminate\Http\JsonResponse
-     * @throws
      */
-    protected function _spreadBatchCommonDeal(Request $request, $state, $serviceClass)
+    protected function spreadBatchCommonDeal(Request $request, $state, $serviceClass)
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。
@@ -180,7 +179,7 @@ trait WarehouseEntriesController
             }
         } else { //放入后台异步任务执行
             $originTargets = $query->pluck('id')->all();
-            $service = $serviceClass::makeNew($originTargets, \Auth::user(), ['search' => $search]);
+            $service = $serviceClass::makeNew($originTargets, Auth::user(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
         }
@@ -225,7 +224,8 @@ trait WarehouseEntriesController
 
     protected function getCommodities()
     {
-        return \Auth::user()->commodities;
+        /** @psalm-suppress NoInterfaceProperties */
+        return Auth::user()->commodities;
     }
 
     public function batchStore(Request $request)
@@ -528,7 +528,7 @@ trait WarehouseEntriesController
         if (!$warehouseEntry) {
             return $this->response([], '未找到对应的入库单，请核对', 400);
         } else {
-            \DB::transaction(function () use ($warehouseEntry) {
+            DB::transaction(function () use ($warehouseEntry) {
                 try {
                     $chargeManager = $warehouseEntry->getChargeManager();
                     $chargeManager->setMeta(['warehouse_id' => $warehouseEntry->warehouse_id]);

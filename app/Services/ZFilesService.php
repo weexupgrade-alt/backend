@@ -14,11 +14,14 @@ class ZFilesService
 
     public function __construct()
     {
+        $timeout = env('CURL_HTTP_REQUEST_TIMEOUT', 60);
         $this->client = new Client([
-            'base_uri' => config('services.zfiles.server_uri')
+            'base_uri' => config('services.zfiles.server_uri'),
+            'timeout' => $timeout
         ]);
         $this->clientjs = new Client([
-            'base_uri' => config('services.zfiles.server_uri_js')
+            'base_uri' => config('services.zfiles.server_uri_js'),
+            'timeout' => $timeout
         ]);
     }
 

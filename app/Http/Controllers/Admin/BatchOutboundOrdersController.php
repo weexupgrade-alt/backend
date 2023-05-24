@@ -80,8 +80,8 @@ class BatchOutboundOrdersController extends BaseController
         if ($task) {
             //任务已经存在，显示任务进度和结果
             Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | data : ' . $task);
-            $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => $task])->render();
-            return response($html)->send();
+            $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => $task]);
+            return response($html);
         }
 
         $imageUrls = $orders->map(function ($order) {
@@ -96,21 +96,33 @@ class BatchOutboundOrdersController extends BaseController
         Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | image urls: ' . json_encode($imageUrls));
         //创建右上角任务
         $user = \Auth::guard('admin')->user();
-        BTaskAdminBatchOutboundOrderPrintLabels::makeNew($ids, $user, ['taskHash' => $taskHash]);
-        //生产消息提交给Kafka
-        $message = array();
-        $message['taskHash'] = $taskHash;
-        $message['taskType'] = BTaskAdminBatchOutboundOrderPrintLabels::TYPE;
-        $message['apiType'] = 'pdf-merge';
-        $message['ids'] = $ids;
-        $message['fileUrls'] = $imageUrls;
 
-        AdminBatchOutboundOrderPrintLabels::dispatch($message);
-        Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
+        $error = '';
+        try {
+            BTaskAdminBatchOutboundOrderPrintLabels::makeNew(
+                $ids,
+                $user,
+                [
+                    'taskHash' => $taskHash ,
+                    'concurrency' => BTaskAdminBatchOutboundOrderPrintLabels::$concurrency
+                ]
+            );
+             //生产消息提交给Kafka
+            $message = array();
+            $message['taskHash'] = $taskHash;
+            $message['taskType'] = BTaskAdminBatchOutboundOrderPrintLabels::TYPE;
+            $message['apiType'] = 'pdf-merge';
+            $message['ids'] = $ids;
+            $message['fileUrls'] = $imageUrls;
 
-        $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null])->render();
+            AdminBatchOutboundOrderPrintLabels::dispatch($message);
+            Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
+        } catch (LogicException $e) {
+            $error = $e->getMessage();
+        }
+        $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null , 'error' => $error]);
 
-        return response($html)->send();
+        return response($html);
     }
 
 
@@ -124,8 +136,7 @@ class BatchOutboundOrdersController extends BaseController
     public function printLabels(Request $request)
     {
         if (env('KAFKA_ENABLE', false) == true && $request->input('version') != 'old') {
-            $this->printLabelsByKafka($request);
-            return;
+            return $this->printLabelsByKafka($request);
         }
 
         Helper::writeLog('BatchPrintLabel', '进入到控制器-' . date('Y-m-d H:i:s'));
