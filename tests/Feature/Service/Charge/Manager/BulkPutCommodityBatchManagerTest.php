@@ -148,6 +148,13 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
 
     private function getExtraCharge($commodity)
     {
+        $priceTable = BulkStorageBoxItem::getBulkPriceTable($commodity->user_id, 1);
+        $originPrice =  $this->boxItem->getCurrentPrice($priceTable);
+        //处于免租期内，无旺季附加费
+        if ($originPrice <= 0) {
+            return 0;
+        }
+
         $count = $this->boxItem->mounted_count;
         $originVolume = sprintf("%f", $commodity->volume('m', 4));
         $volume = ceil($originVolume * 1000)  / 1000;
