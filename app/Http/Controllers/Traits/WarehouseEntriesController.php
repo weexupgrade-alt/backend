@@ -49,6 +49,20 @@ trait WarehouseEntriesController
         return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
     }
 
+    protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
+    {
+        $resourcesQuery->where('entryId', 'like', 'BA%');
+        if ($isTransport) {
+            $resourcesQuery->where('is_transport', $isTransport);
+            if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
+                $resourcesQuery->whereHas('boxes', function ($q) {
+                    $q->whereDoesntHave('order');
+                });
+            }
+        }
+        return $resourcesQuery;
+    }
+
     protected function dealCommonQueries(Request $request)
     {
         $entryId = $request->input('entryId', null);
@@ -64,19 +78,9 @@ trait WarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id);
 
-        if (WarehouseEntry::class === $this->getResourceModelName()) {
-            $resourcesQuery->where('entryId', 'like', 'A%');
-        } else {
-            $resourcesQuery->where('entryId', 'like', 'BA%');
-            if ($isTransport) {
-                $resourcesQuery->where('is_transport', $isTransport);
-                if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
-                    $resourcesQuery->whereHas('boxes', function ($q) {
-                        $q->whereDoesntHave('order');
-                    });
-                }
-            }
-        }
+        $resourcesQuery = WarehouseEntry::class === $this->getResourceModelName() ?
+            $resourcesQuery->where('entryId', 'like', 'A%') :
+            $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
