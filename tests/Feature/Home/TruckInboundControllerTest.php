@@ -386,6 +386,9 @@ class TruckInboundControllerTest extends FeatureTestCase
     {
         $path = 'tests/files/test_truck_inbound_import.xlsx';
         $user = User::find(80000);
+        $warehouse = Warehouse::find(1);
+        $warehouse->has_truck_service = false;
+        $warehouse->save();
         $this->assertFileExists($path);
         $this->signIn($user)->postJson(
             route("truck.inbound-orders.batch-store"),
@@ -609,7 +612,7 @@ class TruckInboundControllerTest extends FeatureTestCase
      * 入单获取配置的费用
      * @group TruckService
      */
-    public function testInboundChargeItemsSuccess()
+    public function testGetInboundChargeItemsSuccess()
     {
         $warehouseId = 1;
         $warehouse = Warehouse::find($warehouseId);
@@ -627,5 +630,23 @@ class TruckInboundControllerTest extends FeatureTestCase
             $idx = array_search($configVal['name'], $nameArr);
             $this->assertEquals($configVal['price'], $chargeItems[$idx]['price']);
         }
+    }
+    /**
+     * 入单获取配置的费用失败
+     * @group TruckService
+     */
+    public function testGetInboundChargeItemsFail()
+    {
+        $warehouse = factory(Warehouse::class)->create([
+            'id' => 1000,
+            'has_truck_service' => true,
+        ]);
+        $inbound = factory(TruckInboundOrder::class)->create([
+            'warehouse_id' => $warehouse->id
+        ]);
+        $config = config('truck_outbound_charge'); // 配置文件设置的费用
+        $this->assertFalse(isset($config[$warehouse->id]));
+        $this->expectExceptionMessage("仓库ID：{$warehouse->id}尚未配置收费项目");
+        $inbound->getDefaultChargeItems();
     }
 }

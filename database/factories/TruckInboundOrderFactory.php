@@ -16,11 +16,7 @@ $factory->define(
             'inbound_sn' => $faker->numerify('TI8###########'),
             'inbound_type' => $faker->randomElement(['express','partly','full']),
             'container_number' => $faker->regexify('[A-Z]{4}\d{7}'),
-            'warehouse_id' => function () {
-                return factory(Warehouse::class)->create([
-                    'has_truck_service' => true,
-                ])->id;
-            },
+            'warehouse_id' => 1,
             'user_id' => function () {
                 return factory(User::class)->create([
                     'confirmed_clause' => true,

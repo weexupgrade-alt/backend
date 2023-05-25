@@ -1151,4 +1151,54 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->refresh();
         $this->assertTrue($outbound->isState(TruckOutboundOrder::STATE_REJECTED_CUSTOM_PICK));
     }
+    /**
+     * 出单完成 - 快递类型自动填写交付时间，默认为提柜到仓第二天
+     *
+     * @group TruckService
+     */
+    public function testOutboundExpressTypeFinishWithShippingTimeSuccess()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+            'outbound_type' => TruckOutboundOrder::TYPE_EXPRESS,
+            ]
+        );
+        $lastWeekDay = Carbon::now()->subDays(14);
+        $inbound = $outbound->inboundOrder;
+        $inbound->actual_shipping_time = $lastWeekDay->next(Carbon::MONDAY);
+        $inbound->changeState(TruckInboundOrder::STATE_SUBMITTED);
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
+        $outbound->checkChargeTable()->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['event' => 'finish']
+        )->assertStatus(200);
+        $outbound->refresh();
+        $this->assertEquals($outbound->shipping_time, $lastWeekDay->next(Carbon::TUESDAY));
+    }
+    /**
+     * 出单完成 - 快递类型自动填写交付时间，遇到周末顺延至下周一
+     *
+     * @group TruckService
+     */
+    public function testOutboundExpressTypeFinishWithShippingTimeDelaySuccess()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+            'outbound_type' => TruckOutboundOrder::TYPE_EXPRESS,
+            ]
+        );
+        $lastWeekDay = Carbon::now()->subDays(14);
+        $inbound = $outbound->inboundOrder;
+        $inbound->actual_shipping_time = $lastWeekDay->next(Carbon::FRIDAY);
+        $inbound->changeState(TruckInboundOrder::STATE_SUBMITTED);
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
+        $outbound->checkChargeTable()->save();
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['event' => 'finish']
+        )->assertStatus(200);
+        $outbound->refresh();
+        $this->assertEquals($outbound->shipping_time, $lastWeekDay->next(Carbon::MONDAY));
+    }
 }

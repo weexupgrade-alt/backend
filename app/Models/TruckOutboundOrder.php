@@ -65,19 +65,19 @@ class TruckOutboundOrder extends Model implements Auditable
     ];
 
     protected $casts = [
-        'charge_table' => 'array',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'plan_fba_time' => 'datetime',
-        'actual_fba_time' => 'datetime',
-        'pallet_time' => 'datetime',
-        'shipping_time' => 'datetime',
-        'pickup_time' => 'datetime',
-        'ready_time' => 'datetime',
-        'paused_time' => 'datetime',
-        'cargo_receipt' => 'array',
+        'charge_table'      => 'array',
+        'created_at'        => 'datetime',
+        'updated_at'        => 'datetime',
+        'plan_fba_time'     => 'datetime',   // 计划FBA时间
+        'actual_fba_time'   => 'datetime',   // 实际FBA时间
+        'pallet_time'       => 'datetime',   // 打托完成时间
+        'shipping_time'     => 'datetime',   // 交付时间
+        'pickup_time'       => 'datetime',   // 揽收时间
+        'ready_time'        => 'datetime',   // 等待发货时间
+        'paused_time'       => 'datetime',   // 暂存时间
+        'cargo_receipt'     => 'array',
         'proof_of_delivery' => 'array',
-        'bill_of_landing' => 'array',
+        'bill_of_landing'   => 'array',
     ];
     protected $fillable = [
         'inbound_id',
@@ -517,7 +517,13 @@ class TruckOutboundOrder extends Model implements Auditable
                 throw new LogicException("请上传货物收据");
             }
         } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
-            $this->shipping_time = Carbon::now();
+            // 默认时间为提柜到仓第二天交付，遇到周末顺延至周一交付
+            // 此处提柜到仓使用卸柜入库的时间，交付时间为系统中的发货时间
+            $actualShippingTime = Carbon::parse($this->inboundOrder->actual_shipping_time);
+            $this->shipping_time = $actualShippingTime->addDays(1);
+            if (Carbon::parse($this->shipping_time)->isWeekend()) {
+                $this->shipping_time = $actualShippingTime->next(Carbon::MONDAY);
+            }
         }
     }
 

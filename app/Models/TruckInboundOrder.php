@@ -204,17 +204,10 @@ class TruckInboundOrder extends Model implements Auditable
     public function getDefaultChargeItems()
     {
         $config = config('truck_outbound_charge');
-        $defaultItems = $config['default'];
-        if (isset($config[$this->warehouse_id])) {
-            foreach ($config[$this->warehouse_id] as $configVal) {
-                foreach ($defaultItems as &$defaultVal) {
-                    if ($defaultVal['name'] == $configVal['name']) { // 合并相同收费名称的项
-                        $defaultVal = $configVal;
-                        break;
-                    }
-                }
-            }
+        if (!isset($config[$this->warehouse_id])) {
+            throw new LogicException("仓库ID：{$this->warehouse_id}尚未配置收费项目");
         }
+        $defaultItems = $config[$this->warehouse_id];
         $userService = app('user_panel');
         $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->user_id, $this->warehouse_id, 'truck_outbound');
         return empty($configItems) ? $defaultItems : $configItems;
@@ -225,10 +218,10 @@ class TruckInboundOrder extends Model implements Auditable
     }
     public function getUnloadingChargeItem()
     {
-        $ret = [];
         foreach ($this->getDefaultChargeItems() as $item) {
             if ($item['name'] == $this->getUnloadingChargeName()) {
                 $ret = $item;
+                $ret['amount'] = 1;
                 $ret['final_price'] = $item['price'];
                 return $ret;
             }
