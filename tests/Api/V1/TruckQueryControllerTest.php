@@ -121,6 +121,42 @@ class TruckQueryControllerTest extends FeatureTestCase
         $this->assertEquals($query->currentState(), TruckQueryOrder::STATE_AUTO_RESPONSED);
     }
     /**
+     * 询价单提交失败 - 未找到询价单
+     * @group TruckService
+     */
+    public function testSubmitQueryWithWrongQuerySNFail()
+    {
+        $user = User::find(80000);
+        $user->api_token = str_random(10);
+        $user->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->postJson(
+            route("api.v1.truckQueryOrderSubmit"),
+            [ 'query_sn' => $this->faker->numerify('TQ8###########')]
+        )->assertStatus(400)
+        ->assertSeeText('\u6ca1\u6709\u627e\u5230\u8fd9\u4e2a\u8ba2\u5355');  // 没有找到这个订单
+    }
+    /**
+     * 询价单提交失败 - 已提交过
+     * @group TruckService
+     */
+    public function testSubmitQueryWithSubmittedQueryFail()
+    {
+        $query = factory(TruckQueryOrder::class)->create();
+        $user = $query->user;
+        $user->api_token = str_random(10);
+        $user->save();
+        $query->changeState(TruckQueryOrder::STATE_QUERING);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ])->postJson(
+            route("api.v1.truckQueryOrderSubmit"),
+            [ 'query_sn' => $query->querySN]
+        )->assertStatus(400)
+        ->assertSeeText('\u8be2\u4ef7\u5355\u5df2\u7ecf\u63d0\u4ea4\u8fc7');  // 询价单已经提交过
+    }
+    /**
      * 询价单列表查询
      * @group TruckService
      */

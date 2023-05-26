@@ -3,26 +3,23 @@
 namespace App\Http\Controllers\External;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Models\ExternalShortLink;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Redirector;
 
 class ShortLinkController extends Controller
 {
-    protected function getLink($code)
+    protected function getLink(string $code): ExternalShortLink
     {
-        if (empty($code)) {
-            throw new LogicException('Code无效');
-        }
         ExternalShortLink::setOutdatedInvalid();
         $link = ExternalShortLink::where('code', $code)->first();
         if (empty($link) || !$link->isValid()) {
             throw new LogicException('链接无效或已过期');
         }
-
         return $link;
     }
-    public function index($code)
+    public function index(string $code): RedirectResponse|Redirector
     {
         $link = $this->getLink($code);
         if (empty($link->redirect_to)) {

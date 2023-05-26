@@ -13,6 +13,7 @@ class TruckServiceManagerTest extends TestCase
 
     /**
      * 当不覆盖getChargeTable时，返回空
+     * @group Unit/Services
      */
     public function testChargeTable()
     {
@@ -21,6 +22,7 @@ class TruckServiceManagerTest extends TestCase
     }
     /**
      * 转换ChargeTableItem 为 ChargeItem时，如不包含 chinese_name 或 final_price,抛异常
+     * @group Unit/Services
      */
     public function testTableItemToChargeItemWithNullItem()
     {
@@ -31,6 +33,7 @@ class TruckServiceManagerTest extends TestCase
     }
     /**
      * 转换ChargeTableItem 为 ChargeItem时，如不包含 chinese_name 或 final_price,抛异常
+     * @group Unit/Services
      */
     public function testTableItemToChargeItemWithNullChineseName()
     {
@@ -43,6 +46,7 @@ class TruckServiceManagerTest extends TestCase
     }
     /**
      * 转换ChargeTableItem 为 ChargeItem时，如不包含 chinese_name 或 final_price,抛异常
+     * @group Unit/Services
      */
     public function testTableItemToChargeItemWithNullFinalPrice()
     {
@@ -55,6 +59,7 @@ class TruckServiceManagerTest extends TestCase
     }
     /**
      * converName 转换超重费名称
+     * @group Unit/Services
      */
     public function testConvertName()
     {

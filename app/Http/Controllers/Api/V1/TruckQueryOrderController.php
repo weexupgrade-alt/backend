@@ -221,7 +221,7 @@ class TruckQueryOrderController extends ApiController
             $order = null;
             $valid = $request->validate([
                 'order_id' => 'required_without:query_sn|numeric',
-                'query_sn' => 'required_without:order_id|regex:/TQ8\d{13}/',
+                'query_sn' => 'required_without:order_id|regex:/TQ8\d{11}/',
             ]);
             if (isset($valid['order_id'])) {
                 $order = TruckQueryOrder::find($valid['order_id']);

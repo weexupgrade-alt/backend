@@ -1793,6 +1793,11 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\Models\\\\ExternalShortLink\\:\\:\\$linkable\\.$#"
+			count: 1
+			path: app/Http/Controllers/External/TruckDeliveryOrderController.php
+
+		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$commodities\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V1/AliExpress/ReturnOrdersController.php

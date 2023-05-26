@@ -6,17 +6,26 @@ use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Models\TruckDeliveryOrder;
 use App\Models\ExternalShortLink;
+use Illuminate\Http\JsonResponse;
 
 class TruckDeliveryOrderController extends ShortLinkController
 {
-    public function limitedDetail(Request $request)
+    protected function getDeliveryOrder(string|null $code): TruckDeliveryOrder
     {
-        $code = $request->input('code');
+        if (empty($code)) {
+            throw new LogicException('Code无效');
+        }
         $link = $this->getLink($code);
         $order = $link->linkable;
         if ($link->linkable_type != TruckDeliveryOrder::class || empty($order)) {
             throw new LogicException('未找到关联的送货单');
         }
+        return $order;
+    }
+    public function limitedDetail(Request $request): JsonResponse
+    {
+        $code = $request->input('code');
+        $order = $this->getDeliveryOrder($code);
         $data = $order->only([
             'deliverySN',
             'emails',
@@ -26,39 +35,30 @@ class TruckDeliveryOrderController extends ShortLinkController
             'freePerDiemUntil',
             'containerNumber',
         ]);
-        $upload_code = ExternalShortLink::genCode();
+        $uploadCode = ExternalShortLink::genCode();
         ExternalShortLink::create([
-            'code' => $upload_code,
+            'code' => $uploadCode,
             'linkable_id' => $order->id,
             'linkable_type' => TruckDeliveryOrder::class,
-            'redirect_to' => route('external.truck-delivery-order-detail', ['code' => $upload_code])
+            'redirect_to' => route('external.truck-delivery-order-detail', ['code' => $uploadCode])
         ]);
         // 使链接失效
-        $link->valid = false;
-        $link->save();
-        $data['upload_code'] = $upload_code;
+        ExternalShortLink::setInValid(TruckDeliveryOrder::class, $order->id);
+        $data['upload_code'] = $uploadCode;
         return $this->response($data);
     }
-    public function uploadDoFile(Request $request)
+    public function uploadDoFile(Request $request): JsonResponse
     {
         $code = $request->input('code');
-        $do_url = $request->input('do_url');
-        if (empty($code)) {
-            throw new LogicException('Code无效');
-        }
-        if (empty($do_url)) {
+        $doUrl = $request->input('do_url');
+        if (empty($doUrl)) {
             throw new LogicException('请上传DO文件');
         }
-        $link = $this->getLink($code);
-        $order = $link->linkable;
-        if ($link->linkable_type != TruckDeliveryOrder::class || empty($order)) {
-            throw new LogicException('未找到关联的送货单');
-        }
-        $order->editable('dourl')->saveDourl($do_url);
+        $order = $this->getDeliveryOrder($code);
+        $order->editable('dourl')->saveDourl($doUrl);
         $order->save();
         // 使链接失效
-        $link->valid = false;
-        $link->save();
+        ExternalShortLink::setInValid(TruckDeliveryOrder::class, $order->id);
         return $this->response();
     }
 }

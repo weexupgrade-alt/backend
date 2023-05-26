@@ -42,13 +42,13 @@ class ExternalShortLink extends Model implements Auditable
     }
     public function isValid()
     {
-        $valid_before = Carbon::parse($this->valid_before);
-        return $this->valid && Carbon::now()->isBefore($valid_before);
+        $validBefore = Carbon::parse($this->valid_before);
+        return $this->valid && Carbon::now()->isBefore($validBefore);
     }
-    public static function setInValid($linkable_type, $linkable_id)
+    public static function setInValid($linkableType, $linkableId)
     {
-        return self::where('linkable_type', $linkable_type)
-            ->where('linkable_id', $linkable_id)
+        return self::where('linkable_type', $linkableType)
+            ->where('linkable_id', $linkableId)
             ->update(['valid' => false]);
     }
     public static function setOutdatedInvalid()
