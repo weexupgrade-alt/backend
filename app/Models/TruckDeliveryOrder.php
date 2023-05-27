@@ -61,6 +61,7 @@ class TruckDeliveryOrder extends Model implements Auditable
         'returned_at' => 'datetime',
         'history_change' => 'array',
         'extra_files' => 'array',
+        'saved_charges' => 'array',
     ];
 
     protected $fillable = [
@@ -138,6 +139,8 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'before' => function () {
                     // 提交后发送对外短链接邮件
                     $this->sendEmail();
+                    // 保存价格表
+                    $this->saveDefaultCharges();
                 }
             ],
             [
@@ -217,6 +220,11 @@ class TruckDeliveryOrder extends Model implements Auditable
                 }
             }
         });
+    }
+    protected function saveDefaultCharges()
+    {
+        $this->saved_charges = $this->queryOrder->chargeItems;
+        $this->save();
     }
 
     public function canRunAppointEvent()
@@ -431,7 +439,13 @@ class TruckDeliveryOrder extends Model implements Auditable
 
     public function getDefaultChargeItems()
     {
-        return $this->queryOrder->getDefaultChargeItems();
+        if (is_null($this->currentState()) || $this->isState(self::STATE_DRAFT)) {
+            return $this->queryOrder->chargeItems;
+        }
+        if (empty($this->saved_charges)) {
+            throw new LogicException("送货单价格表出错");
+        }
+        return $this->saved_charges;
     }
     public function getChargeTable()
     {
@@ -484,24 +498,11 @@ class TruckDeliveryOrder extends Model implements Auditable
             if (isset($item['final']) && !isset($item['final_price'])) {
                 $item['final_price'] = $item['final'];
             }
-            $merged = $this->checkAndMergeItem($item);
+            // 草稿状态的送货单，如果扣费项目单价出现变动，则更新为新设置的单价和总价
+            $merged = $this->checkAndMergeItem($item, $this->isState(self::STATE_DRAFT));
             if (!is_null($merged)) {
                 if (in_array($key, $mutex)) {
                     throw new LogicException("扣费项目:{$merged['chinese_name']}与已有项目冲突");
-                }
-                if (starts_with($key, $this->getHazmatChargeName())) {
-                    // 检查危险品柜型与实际是否相符
-                    $hazmatStd = substr($key, -2);
-                    if ($hazmatStd != $queryStd && $queryStd != 'Other') {
-                        throw new LogicException("扣费项目:{$merged['chinese_name']}与柜型不符");
-                    }
-                }
-                if (starts_with($key, $this->getOverweightChargeName())) {
-                    // 检查超重柜型与实际是否相符
-                    $overweightStd = substr($key, 17, 2);
-                    if ($overweightStd != $queryStd && $queryStd != 'Other') {
-                        throw new LogicException("扣费项目:{$merged['chinese_name']}与柜型不符");
-                    }
                 }
                 $mutex = array_merge($mutex, $merged['mutex']);
                 // 只显示当前扣费项目

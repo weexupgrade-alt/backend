@@ -61,7 +61,7 @@ class TruckInboundOrder extends Model implements Auditable
         'warehouse_id' => 'required|numeric|gt:0',
         'user_id' => 'numeric|gte:80000',
         'plan_shipping_time' => 'nullable|date',
-        'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time',
+        'actual_shipping_time' => 'nullable|date|after_or_equal:plan_shipping_time|before_or_equal:now',
         'finish_time' => 'nullable|date|after_or_equal:actual_shipping_time',
         'outbound_orders' => 'array',
     ];

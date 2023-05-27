@@ -9,6 +9,7 @@ use Mockery\MockInterface;
 use App\Models\TruckQueryOrder;
 use App\Models\TruckDeliveryOrder;
 use Database\Seeders\TestingSeeder;
+use App\Services\Sender\SenderService;
 use Illuminate\Foundation\Testing\WithFaker;
 
 class TruckDeliveryControllerTest extends FeatureTestCase
@@ -28,6 +29,10 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         // mock message service
         $this->mock('message_server', function (MockInterface $mock) {
             $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
+        });
+        // mock sender-service
+        $this->mock(SenderService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('email')->withAnyArgs()->andReturn([]);
         });
     }
     /**
@@ -92,19 +97,22 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      */
     public function testUpdateDeliveryOverweightWithNullFileFail()
     {
+        $query = factory(TruckQueryOrder::class)->create([
+            'weight' => 2000
+        ]);
         $delivery = factory(TruckDeliveryOrder::class)->create([
+            'queryId' => $query->id,
+            'userId' => $query->userId,
             'extra_files' => null,
         ]);
-        $delivery->state = $this->faker->randomElement([
+        $delivery->runEvent('submit');
+        $toState = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_APPOINTED,
            TruckDeliveryOrder::STATE_LOADED,
            TruckDeliveryOrder::STATE_DELIVERED,
            TruckDeliveryOrder::STATE_UNLOADED,
         ]);
-        $delivery->save();
-        $query = TruckQueryOrder::find($delivery->queryId);
-        $query->weight = 2000;
-        $query->save();
+        $delivery->changeState($toState);
         $submit = [];
         foreach ($query->chargeItems as $item) {
             if (starts_with($item['name'], $delivery->getOverweightChargeName())) {
@@ -129,8 +137,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             'arrivedAt' => Carbon::now()->subHour(),
             'appointed_at' => null
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_SUBMITTED;
-        $delivery->save();
+        $delivery->runEvent('submit');
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'appoint','appointed_at' => Carbon::now()]
@@ -146,8 +153,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             'arrivedAt' => Carbon::now()->subHour(),
             'appointed_at' => null
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_SUBMITTED;
-        $delivery->save();
+        $delivery->runEvent('submit');
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'appoint']
@@ -160,16 +166,18 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      */
     public function testDeliveryLoadSuccess()
     {
+        $query = factory(TruckQueryOrder::class)->create([
+            'drayage' => $this->faker->randomFloat(2, 1, 1999)
+        ]);
         $delivery = factory(TruckDeliveryOrder::class)->create([
+            'queryId' => $query->id,
+            'userId' => $query->userId,
             'arrivedAt' => Carbon::now()->subHour(),
             'appointed_at' => Carbon::now(),
             'loaded_at' => null,
         ]);
-        $query = TruckQueryOrder::find($delivery->queryId);
-        $query->drayage = $this->faker->randomFloat(2, 1, 1999);
-        $query->save();
-        $delivery->state = TruckDeliveryOrder::STATE_APPOINTED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_APPOINTED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'load','loaded_at' => Carbon::now()]
@@ -181,16 +189,18 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      */
     public function testDeliveryLoadCreditCheckFail()
     {
+        $query = factory(TruckQueryOrder::class)->create([
+            'drayage' => $this->faker->randomFloat(2, 4001, 5000)
+        ]);
         $delivery = factory(TruckDeliveryOrder::class)->create([
+            'queryId' => $query->id,
+            'userId' => $query->userId,
             'arrivedAt' => Carbon::now()->subHour(),
             'appointed_at' => Carbon::now(),
             'loaded_at' => null,
         ]);
-        $query = TruckQueryOrder::find($delivery->queryId);
-        $query->drayage = $this->faker->randomFloat(2, 4001, 5000);
-        $query->save();
-        $delivery->state = TruckDeliveryOrder::STATE_APPOINTED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_APPOINTED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'load','loaded_at' => Carbon::now()]
@@ -203,16 +213,18 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      */
     public function testDeliveryLoadTimeCheckFail()
     {
+        $query = factory(TruckQueryOrder::class)->create([
+            'drayage' => $this->faker->randomFloat(2, 1001, 2000)
+        ]);
         $delivery = factory(TruckDeliveryOrder::class)->create([
+            'queryId' => $query->id,
+            'userId' => $query->userId,
             'arrivedAt' => Carbon::now()->subHour(),
             'appointed_at' => Carbon::now(),
             'loaded_at' => null,
         ]);
-        $query = TruckQueryOrder::find($delivery->queryId);
-        $query->drayage = $this->faker->randomFloat(2, 1000, 2000);
-        $query->save();
-        $delivery->state = TruckDeliveryOrder::STATE_APPOINTED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_APPOINTED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'load']
@@ -229,8 +241,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             'arrivedAt' => Carbon::now()->subHours(2),
             'loaded_at' => Carbon::now()->subHour(),
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_LOADED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_LOADED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'deliver','delivered_at' => Carbon::now()]
@@ -245,8 +257,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'loaded_at' => Carbon::now()->addHour(),
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_LOADED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_LOADED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'deliver','delivered_at' => Carbon::now()]
@@ -262,8 +274,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'delivered_at' => null
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_LOADED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_LOADED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'deliver']
@@ -279,8 +291,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => null,
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_DELIVERED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_DELIVERED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'unload']
@@ -295,8 +307,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => Carbon::now()->subHour(),
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_UNLOADED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_UNLOADED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'return', 'returned_at' => Carbon::now()]
@@ -311,8 +323,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => Carbon::now()->addHour(),
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_UNLOADED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_UNLOADED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'return', 'returned_at' => Carbon::now()]
@@ -328,8 +340,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'returned_at' => null,
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_UNLOADED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_UNLOADED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'return']
@@ -343,8 +355,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testUpdateDeliveryParamAfterReturnedFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
-        $delivery->state = TruckDeliveryOrder::STATE_RETURNED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_RETURNED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['email' => $this->faker->email()]
@@ -357,6 +369,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testUpdateDeliveryParamAfterFinishedFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
             TruckDeliveryOrder::STATE_FINISHED,
             TruckDeliveryOrder::STATE_UNCHARGED
@@ -377,6 +390,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryChargeSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
             TruckDeliveryOrder::STATE_RETURNED,
             TruckDeliveryOrder::STATE_UNCHARGED,
@@ -398,6 +412,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryChargeStateFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_DRAFT,
            TruckDeliveryOrder::STATE_SUBMITTED,
@@ -422,8 +437,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'pod' => null
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_RETURNED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_RETURNED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'finish']
@@ -439,8 +454,8 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'eir' => null
         ]);
-        $delivery->state = TruckDeliveryOrder::STATE_RETURNED;
-        $delivery->save();
+        $delivery->runEvent('submit');
+        $delivery->changeState(TruckDeliveryOrder::STATE_RETURNED);
         $this->adminSignIn()->patchJson(
             route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
             ['event' => 'finish']
@@ -454,6 +469,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryAddChargeItemSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_SUBMITTED,
            TruckDeliveryOrder::STATE_APPOINTED,
@@ -462,7 +478,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
            TruckDeliveryOrder::STATE_UNLOADED,
         ]);
         $delivery->save();
-        $query = TruckQueryOrder::find($delivery->queryId);
+        $query = $delivery->queryOrder;
         $chassisName = $query->isOverweight() ? $delivery->getTriAxleChargeName() : $delivery->getChassisChargeName();
         $sum = 0;
         $submit = [];
@@ -493,6 +509,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryAddOldChargeItemSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_SUBMITTED,
            TruckDeliveryOrder::STATE_APPOINTED,
@@ -533,6 +550,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryAddMutexChargeItemFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_SUBMITTED,
            TruckDeliveryOrder::STATE_APPOINTED,
@@ -563,6 +581,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryDeleteChassisFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_SUBMITTED,
            TruckDeliveryOrder::STATE_APPOINTED,
@@ -583,83 +602,13 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ->assertSeeText('\u8f66\u67b6\u8d39\u4e0d\u80fd\u5220\u9664'); // 车架费不能删除
     }
     /**
-     * 送货单更新扣费项目失败-危险品与柜型不符
-     * @group TruckService
-     */
-    public function testDeliveryAddIncorrectHazmatChargeItemFail()
-    {
-        $delivery = factory(TruckDeliveryOrder::class)->create();
-        $delivery->state = $this->faker->randomElement([
-           TruckDeliveryOrder::STATE_SUBMITTED,
-           TruckDeliveryOrder::STATE_APPOINTED,
-           TruckDeliveryOrder::STATE_LOADED,
-           TruckDeliveryOrder::STATE_DELIVERED,
-           TruckDeliveryOrder::STATE_UNLOADED,
-        ]);
-        $delivery->save();
-        $query = TruckQueryOrder::find($delivery->queryId);
-        $query->containerStandard = $this->faker->randomElement(['20GP','40GP','40HQ','45HQ']);
-        $query->save();
-        $mutex = [];
-        foreach (config('truck_charge_details') as $item) {
-            if (
-                starts_with($item['name'], $delivery->getHazmatChargeName()) &&
-                substr($item['name'], -2) != $query->getContainerStd()
-            ) {
-                $item['amount'] = 1;
-                $item['final_price'] = $item['price'];
-                $mutex[] = $item;
-            }
-        }
-        $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
-            ['chargeTable' => $mutex]
-        )->assertStatus(422)
-        ->assertSeeText('\u4e0e\u67dc\u578b\u4e0d\u7b26'); // 与柜型不符
-    }
-    /**
-     * 送货单更新扣费项目失败-超重与柜型不符
-     * @group TruckService
-     */
-    public function testDeliveryAddIncorrectOverweightChargeItemFail()
-    {
-        $delivery = factory(TruckDeliveryOrder::class)->create();
-        $delivery->state = $this->faker->randomElement([
-           TruckDeliveryOrder::STATE_SUBMITTED,
-           TruckDeliveryOrder::STATE_APPOINTED,
-           TruckDeliveryOrder::STATE_LOADED,
-           TruckDeliveryOrder::STATE_DELIVERED,
-           TruckDeliveryOrder::STATE_UNLOADED,
-        ]);
-        $delivery->save();
-        $query = TruckQueryOrder::find($delivery->queryId);
-        $query->containerStandard = $this->faker->randomElement(['20GP','40GP','40HQ','45HQ']);
-        $query->save();
-        $mutex = [];
-        foreach (config('truck_charge_details') as $item) {
-            if (
-                starts_with($item['name'], $delivery->getOverweightChargeName()) &&
-                substr($item['name'], 17, 2) != $query->getContainerStd()
-            ) {
-                $item['amount'] = 1;
-                $item['final_price'] = $item['price'];
-                $mutex[] = $item;
-                break;
-            }
-        }
-        $this->adminSignIn()->patchJson(
-            route("admin.truck.deliveries.update", ['delivery' => $delivery->id]),
-            ['chargeTable' => $mutex]
-        )->assertStatus(422)
-        ->assertSeeText('\u4e0e\u67dc\u578b\u4e0d\u7b26'); // 与柜型不符
-    }
-    /**
      * 送货单更新扣费项目失败-非法输入
      * @group TruckService
      */
     public function testDeliveryWrongChargeItemFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_SUBMITTED,
            TruckDeliveryOrder::STATE_APPOINTED,
@@ -692,6 +641,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryUpdateAddChargeItemSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_SUBMITTED,
            TruckDeliveryOrder::STATE_APPOINTED,
@@ -726,6 +676,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryUpdateSubChargeItemSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_SUBMITTED,
            TruckDeliveryOrder::STATE_APPOINTED,
@@ -760,6 +711,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testDeliveryUpdateSubChargeItemAmountSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
+        $delivery->runEvent('submit');
         $delivery->state = $this->faker->randomElement([
            TruckDeliveryOrder::STATE_SUBMITTED,
            TruckDeliveryOrder::STATE_APPOINTED,

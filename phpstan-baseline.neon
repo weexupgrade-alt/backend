@@ -2709,7 +2709,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\TruckDeliveryOrder\\:\\:\\$queryOrder\\.$#"
-			count: 3
+			count: 4
 			path: app/Models/TruckDeliveryOrder.php
 
 		-

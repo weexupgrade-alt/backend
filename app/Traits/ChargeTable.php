@@ -48,7 +48,13 @@ trait ChargeTable
         return $this->chargeItemNames;
     }
 
-    public function checkAndMergeItem($charge)
+    /**
+     * 计算并检查传入的扣费项目与默认项目是否一致
+     *
+     * @param array $charge 扣费项目
+     * @param bool $forceMerge 当计算的总价与传入的总价不一致时,是否强制更新
+     */
+    public function checkAndMergeItem($charge, $forceMerge = false)
     {
         $names = $this->getChargeItemNames();
         $items = $this->getDefaultChargeItems();
@@ -71,8 +77,13 @@ trait ChargeTable
                 throw new LogicException("扣费项目: {$ret['chinese_name']}数量填写错误");
             }
         }
-        if ($ret['price'] > 0 && floatval(bcmul((string)$intAmount, (string)$ret['price'], 2)) != $roundFinal) {
-            throw new LogicException("扣费项目: {$ret['chinese_name']}计费错误");
+        $calcultedFinal = floatval(bcmul((string)$intAmount, (string)$ret['price'], 2));
+        if ($ret['price'] > 0 && $calcultedFinal != $roundFinal) {
+            if ($forceMerge) {
+                $roundFinal = $calcultedFinal;
+            } else {
+                throw new LogicException("扣费项目: {$ret['chinese_name']}计费错误");
+            }
         }
         if ($roundFinal == 0) {
             return null;

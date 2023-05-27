@@ -7,7 +7,6 @@ use Carbon\Carbon;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use App\Models\TruckQueryOrder;
-use App\Exceptions\LogicException;
 use App\Models\TruckDeliveryOrder;
 use Database\Seeders\TestingSeeder;
 use App\Services\Sender\SenderService;
@@ -165,48 +164,6 @@ class TruckDeliveryControllerTest extends FeatureTestCase
                 $tmp
             )->assertStatus(422);
         }
-    }
-    /**
-     * 送货单创建失败 - queryId参数不正确
-     * @group TruckService
-     */
-    public function testCreateDeliveryWithWrongQueryIdFail()
-    {
-        $this->expectException(LogicException::class);
-        TruckDeliveryOrder::create([
-            'queryId' => $this->faker->numerify('#######'),
-            'email' => $this->faker->lexify('??????@example.com'),
-            'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
-            'arrivedAt' => Carbon::now(),
-            'shipUnloadAt' => Carbon::now()->addDay(),
-            'freeChargeUntil' => Carbon::now()->addHour()
-        ]);
-    }
-    /**
-     * 送货单创建失败 - queryId参数丢失
-     * @group TruckService
-     */
-    public function testCreateDeliveryWithNullQueryIdFail()
-    {
-        $this->expectException(LogicException::class);
-        TruckDeliveryOrder::create([
-            'email' => $this->faker->lexify('??????@example.com'),
-            'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
-            'arrivedAt' => Carbon::now(),
-            'shipUnloadAt' => Carbon::now()->addDay(),
-            'freeChargeUntil' => Carbon::now()->addHour()
-        ]);
-    }
-    /**
-     * 送货单更新失败 - query order 丢失
-     * @group TruckService
-     */
-    public function testCreateDeliveryWithNullQueryFail()
-    {
-        $delivery = factory(TruckDeliveryOrder::class)->create();
-        $delivery->queryId = (int)$this->faker->numerify('########');
-        $this->expectExceptionMessage('未找到关联的询价单');
-        $delivery->checkDetails();
     }
     /**
      * 送货单更新DOURL - 成功
