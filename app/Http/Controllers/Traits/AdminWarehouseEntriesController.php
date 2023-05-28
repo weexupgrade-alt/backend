@@ -63,14 +63,36 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('entry_type', $entryType);
         }
 
-        if ($trackingNumber) {
-            $resourcesQuery->where('trackingNumber', $trackingNumber);
+        // 批量查询entryId ASN编码
+        if ($entryId) {
+            $queryEntryIds = explode(',', $entryId);
+
+            if (count($queryEntryIds) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryEntryIds) {
+                    $_query->orWhereIn('entryId', $queryEntryIds);
+                });
+            } else {
+                $qEntryId = array_pop($queryEntryIds);
+                $resourcesQuery->where(function ($_query) use ($qEntryId) {
+                    $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
+                });
+            }
         }
 
-        if (isset($entryId)) {
-            $resourcesQuery->where(function ($_query) use ($entryId) {
-                $_query->where('entryId', 'like', '%' . $entryId . '%');
-            });
+        // 批量查询trackingNumber 运单号
+        if ($trackingNumber) {
+            $queryTrackingNumbers = explode(',', $trackingNumber);
+
+            if (count($queryTrackingNumbers) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryTrackingNumbers) {
+                    $_query->orWhereIn('trackingNumber', $queryTrackingNumbers);
+                });
+            } else {
+                $qTrackingNumber = array_pop($queryTrackingNumbers);
+                $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
+                    $_query->orWhere('trackingNumber', $qTrackingNumber);
+                });
+            }
         }
 
         if (isset($userId)) {
@@ -104,7 +126,9 @@ trait AdminWarehouseEntriesController
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
             $entries = $resourcesQuery->limit(8000)->get();
-            $entries = $this->getResourceModelName() == WarehouseEntry::class ? WarehouseEntry::getFirstPutOnTimeBatch($entries) : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $entries = $this->getResourceModelName() == WarehouseEntry::class
+                ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
+                : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
             return (new WarehouseEntryWriter($entries, $exportName))->download();
         }
 
