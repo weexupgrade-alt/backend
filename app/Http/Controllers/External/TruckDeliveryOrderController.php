@@ -35,6 +35,9 @@ class TruckDeliveryOrderController extends ShortLinkController
             'freePerDiemUntil',
             'containerNumber',
         ]);
+        // 使链接失效
+        ExternalShortLink::setInValid(TruckDeliveryOrder::class, $order->id);
+        // 所有关联送货单的链接失效后创建新的上传code
         $uploadCode = ExternalShortLink::genCode();
         ExternalShortLink::create([
             'code' => $uploadCode,
@@ -42,8 +45,6 @@ class TruckDeliveryOrderController extends ShortLinkController
             'linkable_type' => TruckDeliveryOrder::class,
             'redirect_to' => route('external.truck-delivery-order-detail', ['code' => $uploadCode])
         ]);
-        // 使链接失效
-        ExternalShortLink::setInValid(TruckDeliveryOrder::class, $order->id);
         $data['upload_code'] = $uploadCode;
         return $this->response($data);
     }

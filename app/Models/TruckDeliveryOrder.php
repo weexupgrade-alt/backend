@@ -315,6 +315,11 @@ class TruckDeliveryOrder extends Model implements Auditable
         // 邮件标题
         $containerNumber = $this->containerNumber ?? '-';
         $title = "上传DO【{$containerNumber}】 / DO, [{$containerNumber}] upload";
+        // 邮件同步发送给操作团队
+        $copyTo = config('truck_do_email_copy_to');
+        foreach ($copyTo as $copyEmail) {
+            $sender->email($copyEmail, 'truck-delivery-order', '至美通海外仓客户', $title, $data);
+        }
         foreach ($this->emails as $email) {
             $sender->email($email, 'truck-delivery-order', '至美通海外仓客户', $title, $data);
         }
